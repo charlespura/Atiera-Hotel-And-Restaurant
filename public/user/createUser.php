@@ -71,7 +71,7 @@ try {
     hr_exec("
         INSERT INTO users (user_id, username, email, password_hash, reference_image, face_token, is_active, is_verified, verification_token, verification_expires)
         VALUES (?, ?, ?, ?, ?, ?, 1, 0, ?, ?)
-    ", [$user_id, (string) $username, $email, $password_hash, $reference_image, $faceToken, $verification_token, $verification_expires]);
+    ", [$user_id, (string) $username, $email, $password_hash, $reference_image, $faceToken, hash('sha256', $verification_token), $verification_expires]); // only the hash is kept
     if ($reference_image && ($faceProblem = hr3_face_photo_problem(hr_db(), $user_id)) !== null) {
         $messageType = 'warning';
         $message .= ' ⚠️ The face service cannot use the photo (' . $faceProblem . '). Upload a clearer, front-facing photo in User Profile.';

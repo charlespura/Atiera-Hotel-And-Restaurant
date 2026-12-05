@@ -118,7 +118,7 @@ try {
             } elseif (!$user['is_verified'] && !$isLocal) {
                 require_once APP_ROOT . '/app/Services/Mail/account-verification.php';
                 $token = bin2hex(random_bytes(32));
-                app_auth_exec($mainConn, 'UPDATE users SET verification_token = ?, verification_expires = NOW() + INTERVAL 24 HOUR WHERE user_id = ?', [$token, $userId]);
+                app_auth_exec($mainConn, 'UPDATE users SET verification_token = ?, verification_expires = NOW() + INTERVAL 24 HOUR WHERE user_id = ?', [hash('sha256', $token), $userId]); // only the hash is kept
                 // The address comes from BASE_URL in .env, never from the request's Host header (app_app_origin()).
                 $verification_link = app_app_origin() . app_url('/user/verify-email.php?token=' . urlencode($token));
                 sendVerificationEmail($user['email'], $user['username'], $verification_link);

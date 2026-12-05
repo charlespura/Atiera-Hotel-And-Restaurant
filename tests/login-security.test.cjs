@@ -180,3 +180,18 @@ test('the migration can be imported twice', () => {
         assert.match(sql, new RegExp(`CREATE TABLE IF NOT EXISTS ${table} \\(`));
     }
 });
+
+test('both password-reset pages sign out other sessions, and reset links are stored only as hashes', () => {
+    const forgot = read('public/user/forgotPassword.php');
+    assert.match(forgot, /app_auth_after_password_change\(\$conn, \(string\) \$resetUser\['user_id'\], false\)/, 'forgotPassword.php ends other sessions');
+    assert.match(read('public/user/resetPassword.php'), /app_auth_after_password_change\(/, 'resetPassword.php ends other sessions');
+    assert.doesNotMatch(forgot, /\.\.\/\.\.\/\.\.\/\.env/, 'no .env outside the project');
+    // Every place that writes or reads a link token uses its SHA-256.
+    assert.match(forgot, /\$tokenHash = hash\('sha256', \$token\)/);
+    assert.match(forgot, /\$token = hash\('sha256', \(string\) \$token\)/);
+    assert.match(read('public/user/verify-email.php'), /hash\('sha256', \(string\) \$token\)/);
+    assert.match(read('public/user/createUser.php'), /hash\('sha256', \$verification_token\)/);
+    assert.match(read('app/Http/Controllers/Auth/LoginController.php'), /verification_token = \?.*hash\('sha256', \$token\)/);
+    assert.match(read('app/Support/hr1.php'), /INSERT INTO password_resets .*hash\('sha256', \$token\)/);
+    assert.match(read('public/user/resetPassword.php'), /FROM password_resets WHERE token=\?", \[hash\('sha256'/);
+});

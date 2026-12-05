@@ -16,48 +16,16 @@ require __DIR__ . '/../../vendor/autoload.php';
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 
-// Load environment variables
-function loadEnv($path) {
-    if (!file_exists($path)) return false;
-    $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-    foreach ($lines as $line) {
-        $line = trim($line);
-        if (!$line || strpos($line, '#') === 0) continue;
-
-        if (strpos($line, '=') !== false) {
-            list($name, $value) = explode('=', $line, 2);
-            $name = trim($name);
-            $value = trim($value);
-            $value = preg_replace('/^["\'](.*)["\']$/', '$1', $value);
-            putenv($name . "=" . $value);
-            $_ENV[$name] = $value;
-        }
-    }
-    return true;
-}
-
-// Try multiple paths for .env
-$envPaths = [
-    __DIR__ . '/../../.env',
-    __DIR__ . '/../../../.env',
-    __DIR__ . '/../../../../.env',
-    dirname(__DIR__, 3) . '/../.env',
-];
-
-$envLoaded = false;
-foreach ($envPaths as $path) {
-    if (file_exists($path)) {
-        $envLoaded = loadEnv($path);
-        break;
-    }
-}
+// Mail settings from the project's .env (app_env(); the old loader also read .env files outside the project).
+require_once __DIR__ . '/../../app/Support/env.php';
+require_once __DIR__ . '/../../app/Support/login_security.php';
 
 // Get email configuration
-$mailHost = $_ENV['MAIL_HOST'] ?? getenv('MAIL_HOST');
-$mailUsername = $_ENV['MAIL_USERNAME'] ?? getenv('MAIL_USERNAME');
-$mailPassword = $_ENV['MAIL_PASSWORD'] ?? getenv('MAIL_PASSWORD');
-$mailPort = $_ENV['MAIL_PORT'] ?? getenv('MAIL_PORT') ?: 587;
-$mailFromName = $_ENV['MAIL_FROM_NAME'] ?? getenv('MAIL_FROM_NAME') ?: 'ATIERA System';
+$mailHost = app_env('MAIL_HOST');
+$mailUsername = app_env('MAIL_USERNAME');
+$mailPassword = app_env('MAIL_PASSWORD');
+$mailPort = app_env('MAIL_PORT') ?: 587;
+$mailFromName = app_env('MAIL_FROM_NAME') ?: 'ATIERA System';
 
 // ---- Initial state ----
 $message = '';
@@ -79,9 +47,10 @@ function savePasswordResetToken($conn, $email, $token) {
     $stmt->execute();
     $stmt->close();
 
-    // Save new token
+    // Save new token (only its SHA-256: someone who reads the database cannot use the link)
+    $tokenHash = hash('sha256', $token);
     $stmt = $conn->prepare("UPDATE users SET verification_token = ?, verification_expires = ? WHERE email = ?");
-    $stmt->bind_param("sss", $token, $expires, $email);
+    $stmt->bind_param("sss", $tokenHash, $expires, $email);
 
     if ($stmt->execute()) {
         $stmt->close();
@@ -93,7 +62,8 @@ function savePasswordResetToken($conn, $email, $token) {
 }
 
 function validateResetToken($conn, $token) {
-    // Validate token and check expiration
+    // Validate token and check expiration. The database keeps only the token's SHA-256.
+    $token = hash('sha256', (string) $token);
     $stmt = $conn->prepare("SELECT email, verification_expires FROM users WHERE verification_token = ?");
     $stmt->bind_param("s", $token);
     $stmt->execute();
@@ -289,6 +259,14 @@ if (isset($_POST['reset_password'])) {
 
             if ($stmt->execute()) {
                 $stmt->close();
+
+                // Whoever knew the old password is signed out everywhere, and "Remember me" stops
+                // (the same as user/resetPassword.php and a password change).
+                $resetUser = app_auth_one($conn, 'SELECT user_id FROM users WHERE email = ?', [$email]);
+                if ($resetUser) {
+                    app_auth_after_password_change($conn, (string) $resetUser['user_id'], false);
+                    app_auth_exec($conn, 'UPDATE users SET failed_login_attempts = 0 WHERE user_id = ?', [(string) $resetUser['user_id']]);
+                }
 
                 unset($_SESSION['reset_token']);
                 unset($_SESSION['reset_email']);
