@@ -395,3 +395,6 @@ table.dataTable thead > tr > th:is(.dt-orderable-asc, .dt-orderable-desc):hover 
 .hr-idle-warning p { margin: 0 0 12px; line-height: 1.5; font-size: 14px; }
 .hr-idle-warning div { display: flex; flex-wrap: wrap; gap: 8px; }
 @media print { .hr-idle-warning { display: none; } }
+
+/* Notes inside edit modals that components.js shows or hides per record (hr_edit_attrs __show). */
+[data-edit-show][hidden] { display: none !important; }

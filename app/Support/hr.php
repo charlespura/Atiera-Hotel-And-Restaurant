@@ -125,13 +125,14 @@ function hr_render_flashes(): void
 }
 
 /**
- * An edit form shown as a modal while the page address has ?edit=… (shared ui-modal).
- * Place it after hr_shell_close(). Cancel, Escape and the backdrop go to $closeUrl,
- * and errors from a failed save are shown inside the modal, not hidden behind it.
+ * An add/edit form in the shared ui-modal. Place it after hr_shell_close(), filled for the
+ * record in ?edit= (open) or with the new-record defaults (hidden). Links made with
+ * hr_edit_attrs() open it at once (components.js); Cancel, Escape and the backdrop close it.
+ * Errors from a failed save (which returns to ?edit=) are shown inside the modal.
  */
-function hr_edit_modal_open(string $id, string $title): void
+function hr_edit_modal_open(string $id, string $title, bool $open = true): void
 {
-    echo '<div id="' . hr_e($id) . '" class="ui-modal-form fixed inset-0 bg-black/50 items-center justify-center z-50" data-ui-modal aria-labelledby="' . hr_e($id) . 'Title" role="dialog" aria-modal="true" tabindex="-1">'
+    echo '<div id="' . hr_e($id) . '" class="ui-modal-form fixed inset-0 bg-black/50 items-center justify-center z-50' . ($open ? '' : ' hidden') . '" data-ui-modal data-edit-dialog aria-labelledby="' . hr_e($id) . 'Title" role="dialog" aria-modal="true" tabindex="-1">'
         . '<div class="ui-modal-panel"><h2 class="ui-modal-header" id="' . hr_e($id) . 'Title">' . hr_e($title) . '</h2>';
     foreach ($GLOBALS['hr_rendered_flashes'] ?? [] as $flash) {
         if (in_array($flash['type'], ['danger', 'warning'], true)) {
@@ -149,6 +150,17 @@ function hr_edit_modal_footer(string $closeUrl, string $saveLabel = 'Save'): str
 function hr_edit_modal_close(): void
 {
     echo '</div></div>';
+}
+
+/**
+ * Attributes for an Add or Edit link (keep its ?edit= href): open $modalId filled with $values,
+ * keyed by field name. Optional keys: __lock (read-only field names), __show (data-edit-show
+ * notes to show), __labels (option labels for values the select no longer lists).
+ */
+function hr_edit_attrs(string $modalId, string $title, array $values): string
+{
+    return ' data-edit-modal="' . hr_e($modalId) . '" data-edit-title="' . hr_e($title) . '" data-edit-values="'
+        . hr_e((string) json_encode($values, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG)) . '"';
 }
 
 function hr_redirect(string $url): void
