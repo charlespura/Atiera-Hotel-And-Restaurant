@@ -19,6 +19,16 @@ function app_prepare_page_response(string $html): string
         preg_match('~<script\b[^>]*\btype\s*=\s*[\'"]module[\'"]~i', $html)) {
         return $html;
     }
+    $routes = [];
+    $base = app_navigation_base_path($_SERVER, APP_ROOT);
+    foreach (app_navigation_pages() as $module => $pages) {
+        foreach ($pages as $page) $routes[] = $base . '/' . $module . '/' . $page . '.php';
+    }
+    // navigation.js reloads a page outside these routes natively. Sending it native now avoids
+    // that second load, which ran the page twice and lost its one-time flash messages.
+    if (!in_array($requestPath, $routes, true)) {
+        return $html;
+    }
     $assets = require APP_ROOT . '/config/assets.php';
     $shared = static function (string $attributes) use ($assets): bool {
         if (!preg_match('~\b(?:src|href)\s*=\s*([\'"])(.*?)\1~is', $attributes, $match)) return false;
@@ -50,11 +60,6 @@ function app_prepare_page_response(string $html): string
     unset($part);
     $html = implode('', $parts);
     $html = preg_replace('~<body\b~i', '<body data-hr-navigation', $html, 1);
-    $routes = [];
-    $base = app_navigation_base_path($_SERVER, APP_ROOT);
-    foreach (app_navigation_pages() as $module => $pages) {
-        foreach ($pages as $page) $routes[] = $base . '/' . $module . '/' . $page . '.php';
-    }
     $options = json_encode(['routes' => $routes], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
     return preg_replace('~</head\s*>~i', '<script type="application/json" id="hr-navigation-options">' . $options . '</script></head>', $html, 1);
 }
