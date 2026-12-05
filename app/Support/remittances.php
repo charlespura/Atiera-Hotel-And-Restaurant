@@ -125,13 +125,15 @@ function rem_pagibig(string $from, string $to): array
     return rem_sort($rows);
 }
 
-/** SSS or Pag-IBIG loan amortizations deducted in released payrolls of the month. $agency 'SSS' or 'Pag-IBIG'. */
+/** Agency loan amortizations deducted in released payrolls of the month. */
 function rem_loans(string $agency, string $from, string $to): array
 {
-    $loans = hr_all("SELECT l.employee_id, l.loan_type, l.reference_no, l.loan_no, SUM(d.amount) AS amount
+    $loans = hr_all("SELECT l.employee_id, l.loan_type, t.agency, l.reference_no, l.loan_no, SUM(d.amount) AS amount
                        FROM employee_loan_deductions d JOIN employee_loans l ON l.loan_id = d.loan_id JOIN payroll_periods pp ON pp.period_id = d.period_id
-                      WHERE pp.status = 'Released' AND pp.end_date BETWEEN ? AND ? AND l.loan_type LIKE ?
-                      GROUP BY l.loan_id", [$from, $to, $agency . ' %']);
+                       JOIN hr_loan_types t ON t.name = l.loan_type
+                      WHERE pp.status = 'Released' AND pp.end_date BETWEEN ? AND ? AND t.category = 'Government'
+                        AND (CASE WHEN t.agency IN ('SSS', 'Pag-IBIG') THEN t.agency ELSE 'Other' END) = ?
+                      GROUP BY l.loan_id, t.agency", [$from, $to, $agency]);
     $people = rem_people(array_values(array_unique(array_column($loans, 'employee_id'))));
     $rows = [];
     foreach ($loans as $loan) {

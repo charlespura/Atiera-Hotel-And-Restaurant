@@ -4,10 +4,11 @@ require_once APP_ROOT . '/app/Support/hr4.php';
 require_once APP_ROOT . '/app/Support/log1.php'; // Logistics clearance (issued assets) and FIN final pay
 hr_require_any('separation.clearance.sign', 'separation.approve');
 
-const SEPARATION_TYPES = ['Resignation', 'Termination', 'End of Contract', 'Retirement'];
 const CLEARANCE_AREAS = ['Department', 'HR3', 'IT', 'Logistics', 'Payroll', 'Finance'];
 $me = hr_me();
 $canApprove = hr_can('separation.approve');
+$separationTypes = array_column(hr_all('SELECT name FROM hr_separation_types WHERE is_active = 1 ORDER BY name'), 'name');
+$resignationType = (string) hr_val("SELECT name FROM hr_separation_types WHERE system_key = 'resignation' AND is_active = 1");
 
 /**
  * Who signs which clearance item, by permission: whoever approves separations signs any line; the department line
@@ -47,7 +48,7 @@ if (hr_is_post()) {
             hr_require('separation.approve');
             $target = hr_employee(hr_in('employee_id'));
             $lastDay = hr_date_in('last_day');
-            if (!$target || !in_array(hr_in('type'), SEPARATION_TYPES, true) || !$lastDay || hr_in('reason') === '') {
+            if (!$target || !in_array(hr_in('type'), $separationTypes, true) || !$lastDay || hr_in('reason') === '') {
                 throw new RuntimeException('Choose the employee, type, last day and reason.');
             }
             if (hr_val("SELECT 1 FROM separations WHERE employee_id = ? AND status IN ('Pending','Clearance')", [$target['employee_id']])) {
@@ -283,7 +284,7 @@ $list = hr_all(
       <div class="hr-card-title">Record a separation</div>
       <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="create">
         <label class="hr-field"><span>Employee</span><select name="employee_id" required><?= hr_employee_options(null, hr_get('employee')) ?></select></label>
-        <label class="hr-field"><span>Type</span><select name="type"><?= hr_options(SEPARATION_TYPES, hr_get('type') ?: 'Resignation') ?></select></label>
+        <label class="hr-field"><span>Type<?php if (hr_can('separation.approve') && hr_scope('separation.approve') === 'all'): ?> · <a class="hr-link" href="<?= hr_e(app_url('/separation/types.php')) ?>">Manage types</a><?php endif; ?></span><select name="type" required><?= hr_options($separationTypes, hr_get('type') ?: ($resignationType ?: ($separationTypes[0] ?? ''))) ?></select></label>
         <label class="hr-field"><span>Last working day</span><input type="date" name="last_day" required></label>
         <label class="hr-field"><span>Reason</span><textarea name="reason" rows="3" required></textarea></label>
         <button class="ui-button ui-button-primary" type="submit">Save</button>

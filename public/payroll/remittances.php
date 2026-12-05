@@ -9,6 +9,7 @@ require_once __DIR__ . '/../../bootstrap/app.php';
 require_once APP_ROOT . '/app/Support/remittances.php';
 hr_require_any('payroll.run', 'payroll.approve', 'fin.reports.view');
 $canEdit = hr_can('payroll.approve');
+$isFinContext = hr_get('module') === 'fin';
 
 if (hr_is_post()) {
     hr_csrf_check();
@@ -21,12 +22,13 @@ if (hr_is_post()) {
     }
     hr_audit('hr4.remittance.employer', [], null, ['before' => $before, 'after' => array_map(static fn ($key) => mb_substr(hr_in($key), 0, 255), array_combine(array_keys($before), array_keys($before)))]);
     hr_flash('success', 'Employer details saved.');
-    hr_redirect(hr_self(array_filter(['tab' => hr_get('tab'), 'month' => hr_get('month'), 'year' => hr_get('year')])));
+    hr_redirect(hr_self(array_filter(['module' => $isFinContext ? 'fin' : null, 'tab' => hr_get('tab'), 'month' => hr_get('month'), 'year' => hr_get('year')])));
 }
 
 $tabs = [
     'sss' => ['SSS contributions (R3)', null], 'sss_loans' => ['SSS loans', null], 'philhealth' => ['PhilHealth RF-1', null],
-    'pagibig' => ['Pag-IBIG MCRF', null], 'pagibig_loans' => ['Pag-IBIG loans', null], 'bir' => ['BIR 1601-C', null], 'alphalist' => ['Alphalist (year)', null],
+    'pagibig' => ['Pag-IBIG MCRF', null], 'pagibig_loans' => ['Pag-IBIG loans', null], 'other_loans' => ['Other loans', null],
+    'bir' => ['BIR 1601-C', null], 'alphalist' => ['Alphalist (year)', null],
 ];
 $tab = erp_current_tab($tabs);
 $month = preg_match('/^\d{4}-\d{2}$/', hr_get('month')) ? hr_get('month') : date('Y-m', strtotime('first day of last month'));
@@ -45,6 +47,7 @@ switch ($tab) {
     case 'philhealth': $rows = rem_philhealth($from, $to); break;
     case 'pagibig': $rows = rem_pagibig($from, $to); break;
     case 'pagibig_loans': $rows = rem_loans('Pag-IBIG', $from, $to); break;
+    case 'other_loans': $rows = rem_loans('Other', $from, $to); break;
     case 'bir': $bir = rem_bir_1601c($from, $to); $rows = $bir['schedule']; break;
     default: $rows = rem_alphalist($year);
 }
@@ -55,24 +58,27 @@ $due = [
     'philhealth' => 'Pay and file RF-1 through the PhilHealth EPRS by the 15th of the next month.',
     'pagibig' => 'Remit through Pag-IBIG eSRS / Virtual Pag-IBIG by the 15th of the next month.',
     'pagibig_loans' => 'Remit with the contributions (STLRF).',
+    'other_loans' => 'Review payroll deductions for configured government loan agencies other than SSS and Pag-IBIG.',
     'bir' => 'File BIR Form 1601-C (eFPS or eBIRForms) by the 10th of the next month; December by January 15.',
     'alphalist' => 'Submit with BIR Form 1604-C by January 31; give each employee a BIR 2316.',
 ][$tab];
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php hr_head('Remittance reports'); ?></head>
+<head><?php hr_head($isFinContext ? 'Government Remittances | ' . $tabs[$tab][0] : 'Remittance reports'); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Payroll', 'payroll'); ?>
+<?php hr_shell_open($isFinContext ? 'Government Remittances | ' . $tabs[$tab][0] : 'Payroll', $isFinContext ? 'fin_remittances' : 'payroll'); ?>
 
-<?= erp_tabs($tabs, $tab, $isYear ? ['year' => $year] : ['month' => $month]) ?>
+<?php if (!$isFinContext): ?>
+  <?= erp_tabs($tabs, $tab, $isYear ? ['year' => $year] : ['month' => $month]) ?>
+<?php endif; ?>
 
 <div class="hr-split hr-split-form">
   <div>
     <section class="hr-card">
       <div class="hr-card-title"><span><?= hr_e($tabs[$tab][0]) ?> · <?= hr_e($period) ?></span>
-        <form method="get" class="hr-inline-form"><input type="hidden" name="tab" value="<?= hr_e($tab) ?>">
+        <form method="get" class="hr-inline-form"><?php if ($isFinContext): ?><input type="hidden" name="module" value="fin"><?php endif; ?><input type="hidden" name="tab" value="<?= hr_e($tab) ?>">
           <?php if ($isYear): ?><input class="hr-input" type="number" name="year" min="2020" max="2100" value="<?= $year ?>" aria-label="Year" style="width:100px">
           <?php else: ?><input class="hr-input" type="month" name="month" value="<?= hr_e($month) ?>" aria-label="Month"><?php endif; ?>
           <button class="ui-button ui-button-secondary" type="submit">Show</button></form></div>
@@ -120,11 +126,13 @@ $due = [
         <?php foreach ($rows as $r): ?><tr><td data-label="MID"><?= $missing($r['pagibig_no']) ?></td><td data-label="Last name"><?= hr_e($r['last_name']) ?></td><td data-label="First name"><?= hr_e($r['first_name']) ?></td><td data-label="M.I."><?= hr_e($r['middle_initial']) ?></td>
           <td data-label="Compensation" class="hr-num"><?= hr_money($r['compensation']) ?></td><td data-label="EE" class="hr-num"><?= hr_money($r['ee']) ?></td><td data-label="ER" class="hr-num"><?= hr_money($r['er']) ?></td><td data-label="Total" class="hr-num"><strong><?= hr_money($r['total']) ?></strong></td></tr><?php endforeach; ?>
         </tbody><tfoot><tr><th colspan="5">Total</th><th class="hr-num"><?= $total('ee') ?></th><th class="hr-num"><?= $total('er') ?></th><th class="hr-num"><?= $total('total') ?></th></tr></tfoot>
-      <?php elseif ($tab === 'sss_loans' || $tab === 'pagibig_loans'): ?>
-        <thead><tr><th><?= $tab === 'sss_loans' ? 'SS number' : 'Pag-IBIG MID no.' ?></th><th>Employee name</th><th>Loan type</th><th>Loan number</th><th class="hr-num">Amount deducted</th></tr></thead><tbody>
-        <?php foreach ($rows as $r): ?><tr><td data-label="Number"><?= $missing($tab === 'sss_loans' ? $r['sss_no'] : $r['pagibig_no']) ?></td><td data-label="Name"><?= hr_e($name($r)) ?></td><td data-label="Type"><?= hr_e($r['loan_type']) ?></td>
+      <?php elseif (in_array($tab, ['sss_loans', 'pagibig_loans', 'other_loans'], true)): ?>
+        <?php $loanIdLabel = $tab === 'sss_loans' ? 'SS number' : ($tab === 'pagibig_loans' ? 'Pag-IBIG MID no.' : 'Employee code'); ?>
+        <thead><tr><th><?= hr_e($loanIdLabel) ?></th><th>Employee name</th><th>Loan type</th><?php if ($tab === 'other_loans'): ?><th>Agency</th><?php endif; ?><th>Loan number</th><th class="hr-num">Amount deducted</th></tr></thead><tbody>
+        <?php foreach ($rows as $r): ?><tr><td data-label="Number"><?= $missing((string) ($tab === 'sss_loans' ? $r['sss_no'] : ($tab === 'pagibig_loans' ? $r['pagibig_no'] : $r['employee_code']))) ?></td><td data-label="Name"><?= hr_e($name($r)) ?></td><td data-label="Type"><?= hr_e($r['loan_type']) ?></td>
+          <?php if ($tab === 'other_loans'): ?><td data-label="Agency"><?= hr_e($r['agency']) ?></td><?php endif; ?>
           <td data-label="Loan number"><?= hr_e($r['reference_no'] ?: $r['loan_no']) ?></td><td data-label="Amount" class="hr-num"><strong><?= hr_money($r['amount']) ?></strong></td></tr><?php endforeach; ?>
-        </tbody><tfoot><tr><th colspan="4">Total</th><th class="hr-num"><?= $total('amount') ?></th></tr></tfoot>
+        </tbody><tfoot><tr><th colspan="<?= $tab === 'other_loans' ? 5 : 4 ?>">Total</th><th class="hr-num"><?= $total('amount') ?></th></tr></tfoot>
       <?php elseif ($tab === 'bir'): ?>
         <thead><tr><th>TIN</th><th>Employee name</th><th class="hr-num">Compensation</th><th class="hr-num">13th month (exempt)</th><th class="hr-num">SSS/PHIC/HDMF</th><th class="hr-num">Taxable</th><th class="hr-num">Tax withheld</th><th class="hr-num">Adjustment</th></tr></thead><tbody>
         <?php foreach ($rows as $r): ?><tr><td data-label="TIN"><?= $missing($r['tin']) ?></td><td data-label="Name"><?= hr_e($name($r)) ?></td><td data-label="Compensation" class="hr-num"><?= hr_money($r['gross']) ?></td>

@@ -5,7 +5,7 @@
  *
  *   Company loan    Pending → Approved (HR) → FIN releases the money → Active → Paid
  *                   (Rejected, Cancelled before release; Stopped by HR with a note)
- *   Government loan entered Active by the payroll officer from the SSS / Pag-IBIG billing → Paid or Stopped
+ *   Government loan entered Active by Payroll from the agency billing → Paid or Stopped
  *
  * A payroll deducts one installment per Active loan, government loans first, never more than the pay left
  * after the other deductions (what does not fit waits for the next payroll). A deduction counts as paid when
@@ -13,21 +13,54 @@
  */
 require_once __DIR__ . '/hr.php';
 
-const LOAN_COMPANY_TYPES = ['Cash advance', 'Salary loan'];
-const LOAN_GOVERNMENT_TYPES = ['SSS salary loan', 'SSS calamity loan', 'Pag-IBIG multi-purpose loan', 'Pag-IBIG calamity loan'];
+/** Loan types offered in HR4 and Self-Service. Inactive types remain available to historical loan rows. */
+function loan_types(?string $category = null, bool $activeOnly = true): array
+{
+    $where = [];
+    $params = [];
+    if ($category !== null && in_array($category, ['Company', 'Government'], true)) {
+        $where[] = 'category = ?';
+        $params[] = $category;
+    }
+    if ($activeOnly) {
+        $where[] = 'is_active = 1';
+    }
+    return hr_all('SELECT * FROM hr_loan_types' . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY name', $params);
+}
+
+/** Metadata is keyed by the stored loan name because existing loan rows retain their label for history. */
+function loan_type_info(string $type): ?array
+{
+    static $cache = [];
+    if (!array_key_exists($type, $cache)) {
+        $cache[$type] = hr_one('SELECT * FROM hr_loan_types WHERE name = ?', [$type]);
+    }
+    return $cache[$type];
+}
 
 function loan_is_company(string $type): bool
 {
-    return in_array($type, LOAN_COMPANY_TYPES, true);
+    $info = loan_type_info($type);
+    return $info ? $info['category'] === 'Company' : in_array($type, ['Cash advance', 'Salary loan'], true);
 }
 
 /** The account a payroll deduction for this loan type is credited to. */
 function loan_account(string $type): string
 {
-    if (loan_is_company($type)) {
-        return '1120'; // Advances to employees: the employee pays the company back
+    $info = loan_type_info($type);
+    if ($info) {
+        return (string) $info['account_code'];
     }
-    return strncmp($type, 'SSS', 3) === 0 ? '2115' : '2135'; // owed to SSS / Pag-IBIG until remitted
+    if (in_array($type, ['Cash advance', 'Salary loan'], true)) {
+        return '1120';
+    }
+    if (strncmp($type, 'SSS ', 4) === 0) {
+        return '2115';
+    }
+    if (strncmp($type, 'Pag-IBIG ', 9) === 0) {
+        return '2135';
+    }
+    throw new RuntimeException('Accounting settings are missing for loan type "' . $type . '".');
 }
 
 /** What has really been paid on a loan: deductions of released payrolls and from final pay. */
@@ -64,8 +97,9 @@ function loan_request_error(?array $employee, string $type, float $amount, int $
     if (!$employee) {
         return 'Your account is not linked to an employee record. Please contact HR.';
     }
-    if (!loan_is_company($type)) {
-        return 'Choose a cash advance or a salary loan. SSS and Pag-IBIG loans are applied for at the agency; payroll then deducts them.';
+    $typeInfo = loan_type_info($type);
+    if (!$typeInfo || !(int) $typeInfo['is_active'] || $typeInfo['category'] !== 'Company') {
+        return 'Choose an active company loan type. Government loans are entered by Payroll from the agency billing.';
     }
     $limits = loan_limits($employee);
     if ($limits['max_amount'] <= 0) {
@@ -80,8 +114,9 @@ function loan_request_error(?array $employee, string $type, float $amount, int $
     if ($installments < 1 || $installments > $limits['max_installments']) {
         return 'Choose between 1 and ' . $limits['max_installments'] . ' payrolls to pay it back.';
     }
-    if (hr_val("SELECT 1 FROM employee_loans WHERE employee_id = ? AND loan_type IN ('Cash advance', 'Salary loan') AND status IN ('Pending', 'Approved', 'Active')", [$employee['employee_id']])) {
-        return 'You already have a cash advance or salary loan that is waiting or not yet paid. Pay it off first.';
+    if (hr_val("SELECT 1 FROM employee_loans l JOIN hr_loan_types t ON t.name = l.loan_type
+                 WHERE l.employee_id = ? AND t.category = 'Company' AND l.status IN ('Pending', 'Approved', 'Active')", [$employee['employee_id']])) {
+        return 'You already have a company loan that is waiting or not yet paid. Pay it off first.';
     }
     return null;
 }
@@ -92,8 +127,9 @@ function loan_request_error(?array $employee, string $type, float $amount, int $
  */
 function loan_payroll_deductions(string $employeeId, array $period, float $available): array
 {
-    $loans = hr_all("SELECT * FROM employee_loans WHERE employee_id = ? AND status = 'Active' AND (start_date IS NULL OR start_date <= ?)
-                      ORDER BY FIELD(loan_type, 'Cash advance', 'Salary loan'), created_at", [$employeeId, $period['end_date']]);
+    $loans = hr_all("SELECT l.* FROM employee_loans l JOIN hr_loan_types t ON t.name = l.loan_type
+                      WHERE l.employee_id = ? AND l.status = 'Active' AND (l.start_date IS NULL OR l.start_date <= ?)
+                      ORDER BY t.category = 'Company', l.created_at", [$employeeId, $period['end_date']]);
     $deductions = [];
     foreach ($loans as $loan) {
         // Every other payroll's deduction counts, released or not, so two open periods never take the same installment.
@@ -127,6 +163,18 @@ function loan_period_by_account(string $periodId): array
     return $byAccount;
 }
 
+/** Company loan balances taken from final pay, grouped by their configured receivable account. */
+function loan_final_pay_by_account(string $separationId): array
+{
+    $byAccount = [];
+    foreach (hr_all('SELECT t.account_code, SUM(d.amount) AS amount FROM employee_loan_deductions d
+                       JOIN employee_loans l ON l.loan_id = d.loan_id JOIN hr_loan_types t ON t.name = l.loan_type
+                      WHERE d.separation_id = ? GROUP BY t.account_code', [$separationId]) as $row) {
+        $byAccount[$row['account_code']] = round((float) $row['amount'], 2);
+    }
+    return $byAccount;
+}
+
 /** After a payroll is released: close the loans it paid off and tell the employees. */
 function loan_close_paid_after_release(string $periodId): void
 {
@@ -146,7 +194,8 @@ function loan_close_paid_after_release(string $periodId): void
 function loan_open_company_balances(string $employeeId): array
 {
     $loans = [];
-    foreach (hr_all("SELECT * FROM employee_loans WHERE employee_id = ? AND status = 'Active' AND loan_type IN ('Cash advance', 'Salary loan') ORDER BY created_at", [$employeeId]) as $loan) {
+    foreach (hr_all("SELECT l.* FROM employee_loans l JOIN hr_loan_types t ON t.name = l.loan_type
+                      WHERE l.employee_id = ? AND l.status = 'Active' AND t.category = 'Company' ORDER BY l.created_at", [$employeeId]) as $loan) {
         $loan['balance'] = loan_balance($loan);
         if ($loan['balance'] >= 0.01) {
             $loans[] = $loan;
@@ -157,7 +206,7 @@ function loan_open_company_balances(string $employeeId): array
 
 /**
  * Final pay is completed: take $amount (from hr4_final_pay()'s loan_deduction) off the open company loans,
- * close them, and stop the government loans (their balance is settled with SSS / Pag-IBIG directly).
+ * close them, and stop government loans (their remaining balance is settled with the agency directly).
  */
 function loan_settle_final_pay(string $separationId, string $employeeId, float $amount): void
 {
@@ -172,8 +221,9 @@ function loan_settle_final_pay(string $separationId, string $employeeId, float $
         hr_exec("UPDATE employee_loans SET status = ?, closed_at = NOW(), review_note = ? WHERE loan_id = ?",
             [$left < 0.01 ? 'Paid' : 'Stopped', $left < 0.01 ? 'Settled from final pay.' : 'Final pay covered ' . hr_money($take) . '; ' . hr_money($left) . ' is still owed to the company.', $loan['loan_id']]);
     }
-    hr_exec("UPDATE employee_loans SET status = 'Stopped', closed_at = NOW(), review_note = 'Employee separated: settle the remaining balance with the agency.'
-              WHERE employee_id = ? AND status = 'Active' AND loan_type NOT IN ('Cash advance', 'Salary loan')", [$employeeId]);
+    hr_exec("UPDATE employee_loans l JOIN hr_loan_types t ON t.name = l.loan_type
+                SET l.status = 'Stopped', l.closed_at = NOW(), l.review_note = 'Employee separated: settle the remaining balance with the agency.'
+              WHERE l.employee_id = ? AND l.status = 'Active' AND t.category = 'Government'", [$employeeId]);
     hr_exec("UPDATE employee_loans SET status = 'Cancelled', review_note = 'Employee separated before the money was released.'
               WHERE employee_id = ? AND status IN ('Pending', 'Approved')", [$employeeId]);
 }

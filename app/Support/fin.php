@@ -431,7 +431,8 @@ function fin_sync_hr_vouchers(): void
             // HR4 company loans and cash advances: approved ones wait for the money to be paid out.
             foreach (hr_all("SELECT l.loan_id, l.loan_no, l.loan_type, l.principal, e.department_id, CONCAT(e.first_name, ' ', e.last_name) AS name
                                FROM employee_loans l JOIN employees e ON e.employee_id = l.employee_id
-                              WHERE l.status = 'Approved' AND l.released_at IS NULL AND l.loan_type IN ('Cash advance', 'Salary loan')") as $l) {
+                               JOIN hr_loan_types t ON t.name = l.loan_type
+                              WHERE l.status = 'Approved' AND l.released_at IS NULL AND t.category = 'Company'") as $l) {
                 fin_upsert_voucher('employee_loans', $l['loan_id'], 'Employee loan', $l['name'], $l['department_id'],
                     $l['loan_type'] . ' ' . $l['loan_no'] . ' to ' . $l['name'], (float) $l['principal'], 0.0);
             }
@@ -505,12 +506,12 @@ function fin_release_voucher(array $voucher, string $method, string $reference, 
                 if ($totals['sc'] > 0) {
                     $lines[] = fin_dr('2170', $totals['sc'], null, 'Service charge shared with staff (RA 11360)');
                 }
-                // Loan installments: company loans reduce Advances to employees (1120); SSS and Pag-IBIG loans are
-                // owed to the agency until remitted (2115, 2135).
+                // Credit each loan type's configured receivable or agency payable account.
                 $loanLines = loan_period_by_account($period['period_id']);
                 $other = $totals['ded'] - $totals['sss'] - $totals['ph'] - $totals['pi'] - $totals['tax'] - array_sum($loanLines);
                 foreach ($loanLines as $account => $amount) {
-                    $lines[] = fin_cr($account, $amount, null, ['1120' => 'Loan and cash advance installments', '2115' => 'SSS loan amortizations', '2135' => 'Pag-IBIG loan amortizations'][$account]);
+                    $accountName = (string) hr_val('SELECT name FROM fin_accounts WHERE account_code = ?', [$account]);
+                    $lines[] = fin_cr($account, $amount, null, 'Loan deductions · ' . ($accountName ?: $account));
                 }
                 $gap = fin_round($totals['gross'] - $totals['ded'] - $totals['net']);
                 if (abs($gap) > 1) {
@@ -546,7 +547,7 @@ function fin_release_voucher(array $voucher, string $method, string $reference, 
                     throw new RuntimeException('This loan is no longer approved in HR4.');
                 }
                 fin_post('Employee loan', $loan['loan_id'], $today, $loan['loan_type'] . ' ' . $loan['loan_no'] . ' to ' . $v['payee_name'],
-                    [fin_dr('1120', $loan['principal'], $loan['department_id'], $loan['loan_type'] . ' ' . $loan['loan_no']), fin_cr($cashAccount, $loan['principal'])], 'Posted', $userId);
+                    [fin_dr(loan_account($loan['loan_type']), $loan['principal'], $loan['department_id'], $loan['loan_type'] . ' ' . $loan['loan_no']), fin_cr($cashAccount, $loan['principal'])], 'Posted', $userId);
                 // Payrolls ending from today deduct the installments.
                 hr_exec("UPDATE employee_loans SET status = 'Active', released_at = NOW(), start_date = ? WHERE loan_id = ?", [$today, $loan['loan_id']]);
                 if ($loan['user_id']) {
@@ -581,11 +582,16 @@ function fin_release_voucher(array $voucher, string $method, string $reference, 
                 if (!$separation || $separation['status'] !== 'Completed' || $separation['final_pay_paid_at']) {
                     throw new RuntimeException('This final pay is not waiting for payment.');
                 }
-                // A cash advance or salary loan taken off the final pay was still pay earned: it settles Advances to employees.
+                // Loan deductions from final pay settle the receivable accounts configured for those loan types.
                 $loanSettled = fin_round((float) (json_decode((string) $separation['final_pay_breakdown'], true)['loan_deduction'] ?? 0));
                 $earned = fin_round((float) $separation['final_pay_amount'] + $loanSettled);
+                $settlementLines = [];
+                foreach (loan_final_pay_by_account($separation['separation_id']) as $account => $amount) {
+                    $accountName = (string) hr_val('SELECT name FROM fin_accounts WHERE account_code = ?', [$account]);
+                    $settlementLines[] = fin_cr($account, $amount, null, 'Loan settled from final pay · ' . ($accountName ?: $account));
+                }
                 fin_post('Final pay', $separation['separation_id'], $today, 'Final pay of ' . $v['payee_name'],
-                    [fin_dr('5100', $earned, $separation['department_id'], 'Final pay'), fin_cr('1120', $loanSettled, null, 'Loans settled from final pay'),
+                    [fin_dr('5100', $earned, $separation['department_id'], 'Final pay'), ...$settlementLines,
                      fin_cr($cashAccount, $separation['final_pay_amount'])], 'Posted', $userId);
                 hr_exec('UPDATE separations SET final_pay_paid_at = NOW() WHERE separation_id = ?', [$separation['separation_id']]);
                 fin_budget_record('fin_vouchers', $v['voucher_id'], 'Actual', $year, (string) $separation['department_id'], ['5100' => $earned]);
