@@ -318,9 +318,15 @@ elseif (isset($_GET['token'])) {
 elseif (isset($_POST['send_reset'])) {
 
     $email = trim($_POST['email'] ?? '');
+    // Limits per address and per email (app/Support/rate_limit.php), so the form cannot flood anyone's inbox.
+    require_once __DIR__ . '/../../app/Support/rate_limit.php';
 
     if (!$email) {
         $message = "❌ Please enter your email.";
+        $messageType = "error";
+        $showRequestForm = true;
+    } elseif (app_rate_limited('staff_forgot', 10, 3600) || app_rate_limited('staff_forgot_email', 3, 3600, 'email:' . substr(hash('sha256', mb_strtolower($email)), 0, 32))) {
+        $message = "❌ Too many reset requests. Please try again in an hour.";
         $messageType = "error";
         $showRequestForm = true;
     } else {

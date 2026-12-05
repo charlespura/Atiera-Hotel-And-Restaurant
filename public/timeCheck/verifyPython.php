@@ -114,7 +114,10 @@ if (!$geoAllowed) {
 $recent = array_values(array_filter((array) ($_SESSION['face_python_attempts'] ?? []), static function ($at) {
     return is_int($at) && $at > time() - 60;
 }));
-if (count($recent) >= FP_ATTEMPTS_PER_MINUTE) {
+// Also per address in the database (app/Support/rate_limit.php): a script that drops its cookie gets a new session
+// every time. A shared kiosk serves many staff, so the address may try six times as often.
+require_once __DIR__ . '/../../app/Support/rate_limit.php';
+if (count($recent) >= FP_ATTEMPTS_PER_MINUTE || app_rate_limited('face_clock', FP_ATTEMPTS_PER_MINUTE * 6, 60)) {
     fp_reply(['ok' => false, 'type' => 'error', 'code' => 'too_many', 'message' => 'Too many tries. Please wait a minute.'], 429);
 }
 $recent[] = time();

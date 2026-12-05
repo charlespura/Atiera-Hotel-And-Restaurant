@@ -14,11 +14,15 @@ if (session_status() === PHP_SESSION_NONE) {
 /** Simple rate limit per session: $max attempts per $seconds for $key. */
 function booking_rate_limited(string $key, int $max = 5, int $seconds = 600): bool
 {
+    // Per browser session (the visitor's own count) and per IP address in the database (app/Support/rate_limit.php):
+    // a script that drops its cookie gets a new session every time, but not a new address. Many guests can share
+    // one address (hotel Wi-Fi), so the address may make four times as many attempts.
+    require_once __DIR__ . '/rate_limit.php';
     $now = time();
     $hits = array_filter($_SESSION['rate'][$key] ?? [], static fn ($t) => $t > $now - $seconds);
     $hits[] = $now;
     $_SESSION['rate'][$key] = $hits;
-    return count($hits) > $max;
+    return count($hits) > $max || app_rate_limited('booking_' . $key, $max * 4, $seconds);
 }
 
 const BOOKING_MOBILE_HINT = 'Philippine mobile (09171234567 or +639171234567), or + and the country code for a number abroad.';
