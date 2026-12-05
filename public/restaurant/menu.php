@@ -128,6 +128,11 @@ $items = hr_all("SELECT m.*, (SELECT COALESCE(SUM(r.qty * i.avg_cost), 0) FROM r
                   ORDER BY COALESCE(ct.sort_order, 9999), m.category, m.name");
 $photos = site_menu_photo_urls(array_column($items, 'menu_item_id'));
 $editing = hr_get('item') !== '' ? (hr_get('item') === 'new' ? [] : hr_one('SELECT * FROM rest_menu_items WHERE menu_item_id = ?', [hr_get('item')])) : null;
+// Values for the edit modal (hr_edit_attrs): Add and Edit fill the same form.
+$outletValues = static fn (array $o): array => ['outlet_id' => $o['outlet_id'] ?? '', 'name' => $o['name'] ?? '', 'storeroom_id' => $o['storeroom_id'] ?? '',
+    'department_id' => $o['department_id'] ?? '', 'is_active' => (string) (int) ($o['is_active'] ?? 1), 'description' => $o['description'] ?? '',
+    'opens_at' => substr((string) ($o['opens_at'] ?? ''), 0, 5), 'closes_at' => substr((string) ($o['closes_at'] ?? ''), 0, 5),
+    'show_online' => (string) (int) ($o['show_online'] ?? 0), 'takes_bookings' => (string) (int) ($o['takes_bookings'] ?? 0)];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -142,10 +147,10 @@ $editing = hr_get('item') !== '' ? (hr_get('item') === 'new' ? [] : hr_one('SELE
     $edit = hr_get('outlet') !== '' ? (hr_one('SELECT * FROM rest_outlets WHERE outlet_id = ?', [hr_get('outlet')]) ?: []) : []; ?>
   <div class="hr-split hr-split-form">
     <section class="hr-card">
-      <div class="flex items-center justify-between gap-4"><div class="hr-card-title">Outlets <small>Where each outlet takes its ingredients and which department earns the sales</small></div><button class="ui-button ui-button-primary" type="button" id="addOutletButton">Add outlet</button></div>
+      <div class="flex items-center justify-between gap-4"><div class="hr-card-title">Outlets <small>Where each outlet takes its ingredients and which department earns the sales</small></div><button class="ui-button ui-button-primary" type="button" id="addOutletButton"<?= hr_edit_attrs('outletModal', 'Add outlet', $outletValues([])) ?>>Add outlet</button></div>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Outlet</th><th>Storeroom (LOG1)</th><th>Department (FIN)</th><th></th></tr></thead><tbody>
       <?php foreach ($outlets as $o): ?><tr><td data-label="Outlet"><strong><?= hr_e($o['name']) ?></strong> <?= $o['is_active'] ? '' : hr_badge('Inactive') ?><br><small class="hr-muted"><?= $o['show_online'] ? 'On the website' . ($o['takes_bookings'] ? ' · table requests' : '') . (site_hours($o) !== '' ? ' · ' . hr_e(site_hours($o)) : '') : 'Not on the website' ?></small></td><td data-label="Storeroom"><?= hr_e($o['storeroom'] ?? 'None: no stock deduction') ?></td>
-        <td data-label="Department"><?= hr_e($o['department_name'] ?? 'Not set') ?></td><td data-label=""><div class="hr-actions"><button class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" type="button" aria-label="Edit <?= hr_e($o['name']) ?>" title="Edit <?= hr_e($o['name']) ?>" data-edit-outlet="<?= hr_e(json_encode($o, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG)) ?>"></button><a class="ui-action" href="<?= hr_e(hr_self(['tab' => 'outlets', 'outlet' => $o['outlet_id']])) ?>">Photos</a></div></td></tr><?php endforeach; ?>
+        <td data-label="Department"><?= hr_e($o['department_name'] ?? 'Not set') ?></td><td data-label=""><div class="hr-actions"><button class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" type="button" aria-label="Edit <?= hr_e($o['name']) ?>" title="Edit <?= hr_e($o['name']) ?>"<?= hr_edit_attrs('outletModal', 'Edit outlet: ' . $o['name'], $outletValues($o)) ?>></button><a class="ui-action" href="<?= hr_e(hr_self(['tab' => 'outlets', 'outlet' => $o['outlet_id']])) ?>">Photos</a></div></td></tr><?php endforeach; ?>
       </tbody></table></div>
       <p class="hr-muted">Without a department, sales still post to FIN but are not counted against a department's budget or report.</p>
     </section>
@@ -217,66 +222,23 @@ $editing = hr_get('item') !== '' ? (hr_get('item') === 'new' ? [] : hr_one('SELE
 <?php hr_shell_close(); ?>
 </div>
 <?php if ($tab === 'outlets'): ?>
-<div id="outletModal" class="ui-modal-form fixed inset-0 bg-black/50 <?= $formError !== '' ? '' : 'hidden' ?> items-center justify-center z-50" data-ui-modal aria-labelledby="outletModalTitle" role="dialog" aria-modal="true" tabindex="-1">
-  <div class="ui-modal-panel">
-    <h2 class="ui-modal-header" id="outletModalTitle"><?= $formOutletId !== '' ? 'Edit outlet: ' . hr_e($formValues['name'] ?? '') : 'Add outlet' ?></h2>
-    <?php if ($formError !== ''): ?><p class="hr-alert hr-alert-danger" role="alert"><?= hr_e($formError) ?></p><?php endif; ?>
-    <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="outlet_save"><input type="hidden" name="tab" value="outlets"><input type="hidden" name="outlet_id" id="outlet_id" value="<?= hr_e($formOutletId) ?>">
-      <label class="hr-field"><span>Name</span><input name="name" id="outlet_name" required maxlength="80" value="<?= hr_e($formValues['name'] ?? '') ?>"></label>
-      <label class="hr-field"><span>Storeroom</span><select name="storeroom_id" id="outlet_storeroom_id"><?= log_storeroom_options($formValues['storeroom_id'] ?? null, true) ?></select></label>
-      <label class="hr-field"><span>Department</span><select name="department_id" id="outlet_department_id"><?= hr_department_options($formValues['department_id'] ?? null) ?></select></label>
-      <label class="hr-field"><span>Status</span><select name="is_active" id="outlet_is_active"><?= hr_options_map(['1' => 'Active', '0' => 'Inactive'], (string) ($formValues['is_active'] ?? '1')) ?></select></label>
-      <div class="hr-section-title">Guest website</div>
-      <label class="hr-field"><span>Description</span><textarea name="description" id="outlet_description" rows="2" maxlength="500" placeholder="What guests can expect"><?= hr_e($formValues['description'] ?? '') ?></textarea></label>
-      <div class="hr-form-row">
-        <label class="hr-field"><span>Opens</span><input type="time" name="opens_at" id="outlet_opens_at" value="<?= hr_e(substr((string) ($formValues['opens_at'] ?? ''), 0, 5)) ?>"></label>
-        <label class="hr-field"><span>Closes</span><input type="time" name="closes_at" id="outlet_closes_at" value="<?= hr_e(substr((string) ($formValues['closes_at'] ?? ''), 0, 5)) ?>"></label>
-      </div>
-      <label class="hr-field"><span>Show on the website</span><select name="show_online" id="outlet_show_online"><?= hr_options_map(['1' => 'Yes', '0' => 'No'], (string) ($formValues['show_online'] ?? '0')) ?></select></label>
-      <label class="hr-field"><span>Online table requests</span><select name="takes_bookings" id="outlet_takes_bookings"><?= hr_options_map(['1' => 'Yes: guests can request a table (Tables → Online requests)', '0' => 'No'], (string) ($formValues['takes_bookings'] ?? '0')) ?></select></label>
-      <div class="ui-modal-footer"><button class="ui-button ui-button-secondary" type="button" data-ui-modal-close onclick="closeOutletModal()">Cancel</button><button class="ui-button ui-button-primary" type="submit">Save outlet</button></div>
-    </form>
+<?php hr_edit_modal_open('outletModal', $formOutletId !== '' ? 'Edit outlet: ' . ($formValues['name'] ?? '') : 'Add outlet', $formError !== '', $formError); ?>
+<form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="outlet_save"><input type="hidden" name="tab" value="outlets"><input type="hidden" name="outlet_id" id="outlet_id" value="<?= hr_e($formOutletId) ?>">
+  <label class="hr-field"><span>Name</span><input name="name" id="outlet_name" required maxlength="80" value="<?= hr_e($formValues['name'] ?? '') ?>"></label>
+  <label class="hr-field"><span>Storeroom</span><select name="storeroom_id" id="outlet_storeroom_id"><?= log_storeroom_options($formValues['storeroom_id'] ?? null, true) ?></select></label>
+  <label class="hr-field"><span>Department</span><select name="department_id" id="outlet_department_id"><?= hr_department_options($formValues['department_id'] ?? null) ?></select></label>
+  <label class="hr-field"><span>Status</span><select name="is_active" id="outlet_is_active"><?= hr_options_map(['1' => 'Active', '0' => 'Inactive'], (string) ($formValues['is_active'] ?? '1')) ?></select></label>
+  <div class="hr-section-title">Guest website</div>
+  <label class="hr-field"><span>Description</span><textarea name="description" id="outlet_description" rows="2" maxlength="500" placeholder="What guests can expect"><?= hr_e($formValues['description'] ?? '') ?></textarea></label>
+  <div class="hr-form-row">
+    <label class="hr-field"><span>Opens</span><input type="time" name="opens_at" id="outlet_opens_at" value="<?= hr_e(substr((string) ($formValues['opens_at'] ?? ''), 0, 5)) ?>"></label>
+    <label class="hr-field"><span>Closes</span><input type="time" name="closes_at" id="outlet_closes_at" value="<?= hr_e(substr((string) ($formValues['closes_at'] ?? ''), 0, 5)) ?>"></label>
   </div>
-</div>
-<script>
-function closeOutletModal() { document.getElementById('outletModal').classList.add('hidden'); }
-document.getElementById('addOutletButton').addEventListener('click', function () {
-  const modal = document.getElementById('outletModal');
-  modal.querySelector('form').reset();
-  modal.querySelector('[role="alert"]')?.remove();
-  document.getElementById('outletModalTitle').textContent = 'Add outlet';
-  document.getElementById('outlet_id').value = '';
-  document.getElementById('outlet_name').value = '';
-  document.getElementById('outlet_storeroom_id').value = '';
-  document.getElementById('outlet_department_id').value = '';
-  document.getElementById('outlet_is_active').value = '1';
-  document.getElementById('outlet_description').value = '';
-  document.getElementById('outlet_opens_at').value = '';
-  document.getElementById('outlet_closes_at').value = '';
-  document.getElementById('outlet_show_online').value = '0';
-  document.getElementById('outlet_takes_bookings').value = '0';
-  modal.classList.remove('hidden');
-});
-document.querySelectorAll('[data-edit-outlet]').forEach(function (button) {
-  button.addEventListener('click', function () {
-    const record = JSON.parse(button.dataset.editOutlet);
-    const modal = document.getElementById('outletModal');
-    modal.querySelector('[role="alert"]')?.remove();
-    document.getElementById('outletModalTitle').textContent = 'Edit outlet: ' + record.name;
-    document.getElementById('outlet_id').value = record.outlet_id;
-    document.getElementById('outlet_name').value = record.name;
-    document.getElementById('outlet_storeroom_id').value = record.storeroom_id || '';
-    document.getElementById('outlet_department_id').value = record.department_id || '';
-    document.getElementById('outlet_is_active').value = Number(record.is_active) ? '1' : '0';
-    document.getElementById('outlet_description').value = record.description || '';
-    document.getElementById('outlet_opens_at').value = (record.opens_at || '').slice(0, 5);
-    document.getElementById('outlet_closes_at').value = (record.closes_at || '').slice(0, 5);
-    document.getElementById('outlet_show_online').value = Number(record.show_online) ? '1' : '0';
-    document.getElementById('outlet_takes_bookings').value = Number(record.takes_bookings) ? '1' : '0';
-    modal.classList.remove('hidden');
-  });
-});
-</script>
+  <label class="hr-field"><span>Show on the website</span><select name="show_online" id="outlet_show_online"><?= hr_options_map(['1' => 'Yes', '0' => 'No'], (string) ($formValues['show_online'] ?? '0')) ?></select></label>
+  <label class="hr-field"><span>Online table requests</span><select name="takes_bookings" id="outlet_takes_bookings"><?= hr_options_map(['1' => 'Yes: guests can request a table (Tables → Online requests)', '0' => 'No'], (string) ($formValues['takes_bookings'] ?? '0')) ?></select></label>
+  <?= hr_edit_modal_footer(hr_self(['tab' => 'outlets']), 'Save outlet') ?>
+</form>
+<?php hr_edit_modal_close(); ?>
 <?php endif; ?>
 </body>
 </html>
