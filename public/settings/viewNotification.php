@@ -31,7 +31,7 @@ if (session_status() === PHP_SESSION_NONE) {
               <h1 class="text-xl font-semibold text-gray-800">Notifications</h1>
               <span id="notifPageCount" class="hr-badge hr-badge-neutral" title="Unread">0</span>
             </div>
-            <button id="markAllPageReadBtn" type="button" class="text-sm text-gray-600 hover:text-gray-800 transition-colors flex items-center space-x-1">
+            <button id="markAllPageReadBtn" type="button" class="ui-button ui-button-secondary">
               <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
               </svg>
@@ -55,7 +55,7 @@ if (session_status() === PHP_SESSION_NONE) {
             </div>
           </div>
           <div class="notif-more">
-            <button id="notifLoadMore" type="button" class="notif-more-button" hidden>Load more</button>
+            <button id="notifLoadMore" type="button" class="ui-button ui-button-secondary notif-more-button" hidden>Load more</button>
           </div>
         </div>
       <?php hr_shell_close(); ?>
@@ -77,10 +77,7 @@ if (session_status() === PHP_SESSION_NONE) {
     .notif-page-new { padding: 1px 8px; border-radius: 6px; background: var(--info-bg); color: var(--info-text); font-weight: 600; }
     .notif-page-day { padding: 8px 16px; background: var(--surface-muted); color: var(--muted); font-size: 12px; font-weight: 650; letter-spacing: .02em; }
     .notif-more { display: flex; justify-content: center; margin-top: 12px; }
-    .notif-more-button { padding: 7px 18px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--accent); font-size: 13px; font-weight: 600; }
-    .notif-more-button:hover { background: var(--accent-soft); }
     .notif-more-button:disabled { opacity: .6; cursor: progress; }
-    .notif-more-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   </style>
 
   <script>

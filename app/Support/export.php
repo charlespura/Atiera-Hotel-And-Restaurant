@@ -305,7 +305,7 @@ function hr_export_require_identity(string $label): void
         <label class="hr-field"><span>Your login password</span>
           <input type="password" name="_export_password" autocomplete="current-password" required autofocus></label>
         <div class="export-actions"><button class="ui-button ui-button-primary" type="submit">Continue</button>
-          <button class="ui-button" type="button" onclick="window.close(); history.back();">Cancel</button></div>
+          <button class="ui-button ui-button-secondary" type="button" onclick="window.close(); history.back();">Cancel</button></div>
       </form>');
     exit;
 }
@@ -634,14 +634,14 @@ function hr_export_ready(array $ctx, string $fileName, ?string $innerFile = null
       <div class="export-password">
         <span>One-time password for this file</span>
         <strong id="export-password">' . htmlspecialchars($ctx['password']) . '</strong>
-        <button class="ui-button" type="button" id="copy-password">Copy password</button>
+        <button class="ui-button ui-button-secondary" type="button" id="copy-password">Copy password</button>
       </div>
       <p class="export-warning">This password is shown only once and opens only this file. Send the file and the password
          <strong>separately</strong> (for example, the file by email and the password by chat or text message).
          If it is lost, an admin can look it up under Settings › Export protection.</p>
       ' . $zipHelp . '
       <div class="export-actions"><a class="ui-button ui-button-primary" href="' . htmlspecialchars($download) . '">Download file</a>
-        <button class="ui-button" type="button" onclick="window.close(); history.back();">Close</button></div>
+        <button class="ui-button ui-button-secondary" type="button" onclick="window.close(); history.back();">Close</button></div>
       <p class="export-note">The download link works for ' . HR_EXPORT_HOURS . ' hours, only for you.</p>
       <script>document.getElementById("copy-password").addEventListener("click", function () {
         var text = document.getElementById("export-password").textContent, button = this;

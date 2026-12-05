@@ -126,7 +126,7 @@ $payrollFinal = $payroll && in_array($payroll['status'], ['Approved', 'Released'
     <div class="hr-card-title">Reopen the cut-off <small>Only until the payroll for these dates is approved</small></div>
     <form method="post" class="hr-form" style="max-width:640px"><?= hr_csrf_field() ?><input type="hidden" name="action" value="reopen"><input type="hidden" name="start" value="<?= hr_e($start) ?>">
       <label class="hr-field"><span>Reason</span><textarea name="reason" rows="2" maxlength="500" required placeholder="For example: a sick leave certificate came in late"></textarea></label>
-      <button class="ui-button" type="submit" data-ui-confirm="Reopen the cut-off <?= hr_e($label) ?>? Payroll is told to wait." data-ui-confirm-accept="Reopen">Reopen</button>
+      <button class="ui-button ui-button-secondary" type="submit" data-ui-confirm="Reopen the cut-off <?= hr_e($label) ?>? Payroll is told to wait." data-ui-confirm-accept="Reopen">Reopen</button>
     </form>
   <?php endif; ?>
 </section>

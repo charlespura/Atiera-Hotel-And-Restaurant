@@ -220,7 +220,7 @@
         return '<div class="k-center"><h2>' + t('how_eat') + '</h2><div class="k-pair">'
             + '<button class="k-choice" type="button" data-type="Dine-in">' + icon('plate') + '<b>' + t('dine_in') + '</b><span>' + t('dine_in_sub') + '</span></button>'
             + '<button class="k-choice" type="button" data-type="Take-out">' + icon('bag') + '<b>' + t('take_out') + '</b><span>' + t('take_out_sub') + '</span></button>'
-            + '</div><div><button class="k-back" type="button" data-go="home">' + icon('back') + t('back') + '</button></div></div>';
+            + '</div><div><button class="ui-button ui-button-secondary ui-button-touch k-back" type="button" data-go="home">' + icon('back') + t('back') + '</button></div></div>';
     }
 
     function qtyOf(id) { var l = S.cart.lines.filter(function (x) { return x.menu_item_id === id; })[0]; return l ? l.qty : 0; }
@@ -247,8 +247,8 @@
 
     function cartBar(label, go) {
         return '<div class="k-bar"><div class="k-bar-sum"><b>' + peso(S.cart.total) + '</b><span>' + S.cart.count + ' ' + t('items') + ' · ' + (S.orderType === 'Dine-in' ? t('dine_in') : t('take_out')) + '</span></div>'
-            + '<button class="k-btn k-btn-ghost" type="button" data-go="type">' + t('back') + '</button>'
-            + '<button class="k-btn k-btn-gold k-btn-big" type="button" data-go="' + go + '"' + (S.cart.count ? '' : ' disabled') + '>' + label + '</button></div>';
+            + '<button class="ui-button ui-button-secondary ui-button-touch k-btn" type="button" data-go="type">' + t('back') + '</button>'
+            + '<button class="ui-button ui-button-primary ui-button-touch ui-button-touch-large k-btn" type="button" data-go="' + go + '"' + (S.cart.count ? '' : ' disabled') + '>' + label + '</button></div>';
     }
 
     function cartScreen() {
@@ -271,8 +271,8 @@
             + '<label class="k-field"><span>' + t('order_note') + ' <small>(' + t('optional') + ')</small></span><input class="k-input" data-form="note" maxlength="200" autocomplete="off" value="' + esc(S.form.note) + '"></label>'
             + '<input class="k-honey" data-form="website" tabindex="-1" autocomplete="off" aria-hidden="true">'
             + '<p class="k-note">' + icon('info') + '<span>' + t('pay_note') + '</span></p>'
-            + '<button class="k-btn k-btn-gold k-btn-big k-btn-wide" type="button" data-act="send-order" style="margin-top:18px"' + (c.count && open && S.form.name.trim() && !S.busy ? '' : ' disabled') + '>' + (S.busy ? t('sending') : t('send_order') + ' · ' + peso(c.total)) + '</button></div>';
-        return '<div class="k-scroll"><button class="k-back" type="button" data-go="menu">' + icon('back') + t('add_more') + '</button>'
+            + '<button class="ui-button ui-button-primary ui-button-touch ui-button-touch-large k-btn k-btn-wide" type="button" data-act="send-order" style="margin-top:18px"' + (c.count && open && S.form.name.trim() && !S.busy ? '' : ' disabled') + '>' + (S.busy ? t('sending') : t('send_order') + ' · ' + peso(c.total)) + '</button></div>';
+        return '<div class="k-scroll"><button class="ui-button ui-button-secondary ui-button-touch k-back" type="button" data-go="menu">' + icon('back') + t('add_more') + '</button>'
             + '<div class="k-two"><div><h2 style="margin:8px 0 18px">' + t('your_order') + '</h2>' + lines + totals + '</div>' + side + '</div></div>';
     }
 
@@ -282,7 +282,7 @@
             + '<div class="k-ticket"><span>' + t('your_no') + '</span><strong>' + esc(d.ref_no) + '</strong><span>' + esc(d.name) + ' · ' + esc(d.type) + '</span></div>'
             + '<p style="font-size:24px;margin:0">' + t('pay_at_counter') + ' <b>' + peso(d.total) + '</b></p>'
             + '<div class="k-qr" data-qr><span>' + t('scan_follow') + '</span></div>'
-            + '<div><button class="k-btn k-btn-gold k-btn-big" type="button" data-act="restart">' + t('new_order') + '</button></div></div>';
+            + '<div><button class="ui-button ui-button-primary ui-button-touch ui-button-touch-large k-btn" type="button" data-act="restart">' + t('new_order') + '</button></div></div>';
     }
     function drawQr() {
         var box = root.querySelector('[data-qr]');
@@ -298,7 +298,7 @@
             + '<label class="k-field"><span>' + t('arrive') + '</span><input class="k-input" type="date" data-stay="arrival" min="' + esc(today) + '" value="' + esc(s.arrival) + '"></label>'
             + '<label class="k-field"><span>' + t('leave') + '</span><input class="k-input" type="date" data-stay="departure" min="' + esc(addDays(today, 1)) + '" value="' + esc(s.departure) + '"></label>'
             + '<div class="k-field"><span>' + t('guests') + '</span><div class="k-qty"><button type="button" data-guests="-1" aria-label="−">−</button><output>' + s.guests + '</output><button type="button" data-guests="1" aria-label="+">+</button></div></div>'
-            + '<button class="k-btn k-btn-gold" type="button" data-act="find-rooms"' + (S.busy ? ' disabled' : '') + '>' + t('find_rooms') + '</button>'
+            + '<button class="ui-button ui-button-primary ui-button-touch k-btn" type="button" data-act="find-rooms"' + (S.busy ? ' disabled' : '') + '>' + t('find_rooms') + '</button>'
             + '<div class="k-chips" style="grid-column:1/-1"><button class="k-chip" type="button" data-quick="0,1">' + t('tonight') + '</button><button class="k-chip" type="button" data-quick="1,1">' + t('tomorrow') + '</button><button class="k-chip" type="button" data-quick="0,2">' + t('two_nights') + '</button></div></div>';
         var list = '';
         if (S.rooms) {
@@ -308,10 +308,10 @@
                     + '<div class="k-room-body"><h3>' + esc(r.name) + '</h3><span class="k-muted">' + t('sleeps') + ' ' + r.max_guests + (r.amenities ? ' · ' + esc(r.amenities) : '') + '</span>'
                     + (r.state === 'open' ? '<span class="k-stamp">' + peso(r.total) + ' · ' + r.nights + ' ' + t('nights') + '</span><span class="k-tag">' + r.free + ' ' + t('free') + '</span>'
                         : '<span class="k-tag is-off">' + (r.state === 'full' ? t('full') : t('too_small') + ' ' + r.max_guests) + '</span>')
-                    + (off ? '' : '<button class="k-btn k-btn-gold k-btn-wide" type="button" data-room="' + esc(r.type_id) + '">' + t('choose') + '</button>') + '</div></div>';
+                    + (off ? '' : '<button class="ui-button ui-button-primary ui-button-touch k-btn k-btn-wide" type="button" data-room="' + esc(r.type_id) + '">' + t('choose') + '</button>') + '</div></div>';
             }).join('') + '</div>';
         }
-        return '<div class="k-scroll"><button class="k-back" type="button" data-go="home">' + icon('back') + t('back') + '</button><h2 style="margin:8px 0 18px">' + t('stay_title') + '</h2>'
+        return '<div class="k-scroll"><button class="ui-button ui-button-secondary ui-button-touch k-back" type="button" data-go="home">' + icon('back') + t('back') + '</button><h2 style="margin:8px 0 18px">' + t('stay_title') + '</h2>'
             + (S.error ? '<p class="k-error" role="alert">' + esc(S.error) + '</p>' : '') + stay + list + '</div>';
     }
 
@@ -319,7 +319,7 @@
         var d = S.roomDraft, f = S.form;
         if (!d) { S.screen = 'rooms'; return roomsScreen(); }
         var ok = f.first_name.trim() && f.last_name.trim() && f.phone.trim() && f.consent && !S.busy;
-        return '<div class="k-scroll"><button class="k-back" type="button" data-go="rooms">' + icon('back') + t('change_room') + '</button>'
+        return '<div class="k-scroll"><button class="ui-button ui-button-secondary ui-button-touch k-back" type="button" data-go="rooms">' + icon('back') + t('change_room') + '</button>'
             + '<div class="k-two"><div><h2 style="margin:8px 0 18px">' + t('your_details') + '</h2>'
             + (S.error ? '<p class="k-error" role="alert">' + esc(S.error) + '</p>' : '')
             + '<div class="k-grid2"><label class="k-field"><span>' + t('first') + '</span><input class="k-input" data-form="first_name" maxlength="80" autocomplete="off" value="' + esc(f.first_name) + '"></label>'
@@ -332,7 +332,7 @@
             + '<div class="k-room"><div class="k-room-body"><p class="k-eyebrow">' + t('book_room') + '</p><h3>' + esc(d.name) + '</h3>'
             + '<span>' + esc(niceDate(d.arrival)) + ' → ' + esc(niceDate(d.departure)) + '</span><span class="k-muted">' + d.nights + ' ' + t('nights') + ' · ' + d.guests + ' ' + t('guests').toLowerCase() + '</span>'
             + '<span class="k-stamp">' + peso(d.total) + ' ' + t('for_stay') + '</span><p class="k-note">' + icon('info') + '<span>' + t('go_desk') + '</span></p>'
-            + '<button class="k-btn k-btn-gold k-btn-big k-btn-wide" type="button" data-act="send-room"' + (ok ? '' : ' disabled') + '>' + (S.busy ? t('sending') : t('send_request')) + '</button></div></div></div></div>';
+            + '<button class="ui-button ui-button-primary ui-button-touch ui-button-touch-large k-btn k-btn-wide" type="button" data-act="send-room"' + (ok ? '' : ' disabled') + '>' + (S.busy ? t('sending') : t('send_request')) + '</button></div></div></div></div>';
     }
 
     function doneRoom() {
@@ -340,7 +340,7 @@
         return '<div class="k-done"><div class="k-check-mark">' + icon('check') + '</div><h2>' + t('request_sent') + '</h2>'
             + '<div class="k-ticket"><span>' + t('your_ref') + '</span><strong>' + esc(d.res_no) + '</strong><span>' + esc(d.room) + ' · ' + esc(niceDate(d.arrival)) + ' → ' + esc(niceDate(d.departure)) + '</span></div>'
             + '<p style="font-size:24px;margin:0">' + peso(d.total) + ' · ' + d.nights + ' ' + t('nights') + '</p><p class="k-muted" style="max-width:36ch;margin:0 auto">' + t('go_desk') + '</p>'
-            + '<div><button class="k-btn k-btn-gold k-btn-big" type="button" data-act="restart">' + t('new_order') + '</button></div></div>';
+            + '<div><button class="ui-button ui-button-primary ui-button-touch ui-button-touch-large k-btn" type="button" data-act="restart">' + t('new_order') + '</button></div></div>';
     }
 
     /* ---------- AI helper ---------- */
@@ -573,7 +573,7 @@
         if ((S.screen === 'done_order' || S.screen === 'done_room') && idle > DONE_MS) { restart(); return; }
         if (!busyScreen() || idle < IDLE_MS || S.busy || S.ai.busy) return;
         var left = IDLE_COUNT;
-        document.body.insertAdjacentHTML('beforeend', '<div class="k-overlay" role="alertdialog" aria-modal="true"><div class="k-dialog"><h2>' + t('still') + '</h2><p class="k-muted">' + t('still_sub') + '</p><div class="k-count">' + left + '</div><button class="k-btn k-btn-gold k-btn-big" type="button" data-still>' + t('still_yes') + '</button></div></div>');
+        document.body.insertAdjacentHTML('beforeend', '<div class="k-overlay" role="alertdialog" aria-modal="true"><div class="k-dialog"><h2>' + t('still') + '</h2><p class="k-muted">' + t('still_sub') + '</p><div class="k-count">' + left + '</div><button class="ui-button ui-button-primary ui-button-touch ui-button-touch-large k-btn" type="button" data-still>' + t('still_yes') + '</button></div></div>');
         var overlay = document.querySelector('.k-overlay');
         overlay.querySelector('[data-still]').addEventListener('click', function () { last = Date.now(); hideIdle(); });
         counting = setInterval(function () {

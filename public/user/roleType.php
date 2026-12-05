@@ -197,9 +197,9 @@ $roles = hr_all("SELECT * FROM roles ORDER BY created_at DESC");
       </div>
       <div class="ui-modal-footer flex justify-end space-x-2 pt-3">
         <button type="button" onclick="closeEditModal()"
-                class="ui-button ui-button-secondary px-3 py-1 rounded bg-gray-300 hover:bg-gray-400" data-ui-modal-close>Cancel</button>
+                class="ui-button ui-button-secondary" data-ui-modal-close>Cancel</button>
         <button type="submit" name="update_role"
-                class="ui-button ui-button-primary px-3 py-1 rounded bg-green-500 text-white hover:bg-green-600">Save</button>
+                class="ui-button ui-button-primary">Save</button>
       </div>
     </form>
   </div>
@@ -216,9 +216,9 @@ $roles = hr_all("SELECT * FROM roles ORDER BY created_at DESC");
     </p>
     <div class="ui-modal-footer flex justify-end space-x-3">
       <button onclick="closeDeleteModal()"
-              class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700" data-ui-modal-close type="button">Cancel</button>
+              class="ui-button ui-button-secondary" data-ui-modal-close type="button">Cancel</button>
       <a id="confirmDeleteBtn" href="#" data-hr-post
-         class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">Delete</a>
+         class="ui-button ui-button-danger">Delete</a>
     </div>
   </div>
 </div>

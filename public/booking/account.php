@@ -214,10 +214,10 @@ $titles = ['dashboard' => 'My bookings', 'register' => 'Create an account', 'ver
     <p class="site-eyebrow">My booking</p>
     <h1>Hello, <?= hr_e($customer['first_name']) ?>.</h1>
     <p class="site-muted">Room and table requests made with <strong><?= hr_e($customer['email']) ?></strong> appear here.</p>
-    <form method="post" style="margin: 18px 0 30px"><?= hr_csrf_field() ?><input type="hidden" name="action" value="logout"><button class="site-btn site-btn-ghost" type="submit">Sign out</button></form>
+    <form method="post" style="margin: 18px 0 30px"><?= hr_csrf_field() ?><input type="hidden" name="action" value="logout"><button class="ui-button ui-button-secondary site-btn" type="submit">Sign out</button></form>
     <?php if (!$rows): ?>
       <div class="site-result"><strong>No bookings yet</strong><span>When you request a room or table with this account, its status will appear here.</span></div>
-      <p><a class="site-btn site-btn-gold" href="<?= hr_e($homeUrl) ?>#stay">Find a room</a></p>
+      <p><a class="ui-button ui-button-primary site-btn" href="<?= hr_e($homeUrl) ?>#stay">Find a room</a></p>
     <?php else: ?>
       <h2>Your reservations</h2>
       <?php foreach ($rows as $row):
@@ -253,7 +253,7 @@ $titles = ['dashboard' => 'My bookings', 'register' => 'Create an account', 'ver
     <p class="site-eyebrow">One last step</p><h1>Verify your email</h1>
     <p class="site-muted">Confirm that you own this email address before viewing bookings linked to it.</p>
     <form method="post" class="site-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="verify"><input type="hidden" name="token" value="<?= hr_e($verifyToken) ?>">
-      <button class="site-btn site-btn-gold" type="submit">Verify email and continue</button>
+      <button class="ui-button ui-button-primary site-btn" type="submit">Verify email and continue</button>
     </form>
   </section>
 
@@ -261,14 +261,14 @@ $titles = ['dashboard' => 'My bookings', 'register' => 'Create an account', 'ver
   <section class="site-wrap site-panel site-narrow">
     <p class="site-eyebrow">Link expired</p><h1>This link can’t be used</h1>
     <p class="site-muted">Sign in to request another verification email, or request a new password reset link.</p>
-    <p class="site-actions"><a class="site-btn site-btn-gold" href="<?= hr_e($accountUrl) ?>">Sign in</a><a class="site-btn site-btn-ghost" href="<?= hr_e($accountUrl . '?action=forgot') ?>">Reset password</a></p>
+    <p class="site-actions"><a class="ui-button ui-button-primary site-btn" href="<?= hr_e($accountUrl) ?>">Sign in</a><a class="ui-button ui-button-secondary site-btn" href="<?= hr_e($accountUrl . '?action=forgot') ?>">Reset password</a></p>
   </section>
 
 <?php elseif ($view === 'verify-pending'): ?>
   <section class="site-wrap site-panel site-narrow">
     <p class="site-eyebrow">Check your email</p><h1>Confirm your address to continue</h1>
     <p class="site-muted">Open the verification link we sent. It expires after 24 hours. If you already verified, sign in below.</p>
-    <p><a class="site-btn site-btn-gold" href="<?= hr_e($accountUrl) ?>">Go to sign in</a></p>
+    <p><a class="ui-button ui-button-primary site-btn" href="<?= hr_e($accountUrl) ?>">Go to sign in</a></p>
   </section>
 
 <?php elseif ($view === 'forgot'): ?>
@@ -277,7 +277,7 @@ $titles = ['dashboard' => 'My bookings', 'register' => 'Create an account', 'ver
     <p class="site-muted">Enter your account email. If it belongs to a verified account, we’ll send a reset link.</p>
     <form method="post" class="site-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="forgot">
       <label class="site-field"><span>Email address</span><input type="email" name="email" required maxlength="128" autocomplete="email"></label>
-      <button class="site-btn site-btn-gold" type="submit">Send reset link</button>
+      <button class="ui-button ui-button-primary site-btn" type="submit">Send reset link</button>
     </form>
     <p class="site-muted site-small"><a href="<?= hr_e($accountUrl) ?>">Back to sign in</a></p>
   </section>
@@ -288,7 +288,7 @@ $titles = ['dashboard' => 'My bookings', 'register' => 'Create an account', 'ver
     <form method="post" class="site-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="reset"><input type="hidden" name="token" value="<?= hr_e($resetToken) ?>">
       <label class="site-field"><span>New password</span><input type="password" name="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
       <label class="site-field"><span>Confirm password</span><input type="password" name="password_confirm" required minlength="8" maxlength="72" autocomplete="new-password"></label>
-      <button class="site-btn site-btn-gold" type="submit">Save password</button>
+      <button class="ui-button ui-button-primary site-btn" type="submit">Save password</button>
     </form>
   </section>
 
@@ -307,7 +307,7 @@ $titles = ['dashboard' => 'My bookings', 'register' => 'Create an account', 'ver
         <label class="site-field"><span>Password</span><input type="password" name="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
         <label class="site-field"><span>Confirm password</span><input type="password" name="password_confirm" required minlength="8" maxlength="72" autocomplete="new-password"></label>
         <label class="site-check"><input type="checkbox" name="consent" value="1" required> <span>I agree that ATIERA uses my account and booking details to manage my reservations.</span></label>
-        <button class="site-btn site-btn-gold site-btn-wide" type="submit">Create account</button>
+        <button class="ui-button ui-button-primary site-btn site-btn-wide" type="submit">Create account</button>
       </form>
       <p class="site-muted site-small">Already have an account? <a href="<?= hr_e($accountUrl) ?>">Sign in</a>.</p>
     <?php else: ?>
@@ -316,7 +316,7 @@ $titles = ['dashboard' => 'My bookings', 'register' => 'Create an account', 'ver
       <form method="post" class="site-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="login">
         <label class="site-field"><span>Email address</span><input type="email" name="email" required maxlength="128" autocomplete="email"></label>
         <label class="site-field"><span>Password</span><input type="password" name="password" required autocomplete="current-password"></label>
-        <button class="site-btn site-btn-gold site-btn-wide" type="submit">Sign in</button>
+        <button class="ui-button ui-button-primary site-btn site-btn-wide" type="submit">Sign in</button>
       </form>
       <p class="site-muted site-small"><a href="<?= hr_e($accountUrl . '?action=forgot') ?>">Forgot password?</a> · New here? <a href="<?= hr_e($accountUrl . '?tab=register') ?>">Create an account</a>.</p>
       <p class="site-muted site-small">Booked as a guest? <a href="<?= hr_e($homeUrl . '?status=1') ?>">Check one booking with its reference and email</a>.</p>

@@ -67,9 +67,6 @@ $e = static fn ($value) => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8'
   dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 16px 0; }
   dt { color: var(--muted, #5c6c82); }
   dd { margin: 0; }
-  .button { display: inline-block; border: 0; border-radius: 10px; padding: 12px 18px; font-weight: 600; font-size: 15px; cursor: pointer; text-decoration: none; }
-  .danger { background: #b42318; color: #fff; }
-  .primary { background: #244b85; color: #fff; }
   .muted { color: var(--muted, #5c6c82); font-size: 14px; }
 </style>
 </head>
@@ -88,22 +85,22 @@ $e = static fn ($value) => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8'
     <?= app_form_token_field() ?>
     <input type="hidden" name="alert" value="<?= $e($alertId) ?>">
     <input type="hidden" name="key" value="<?= $e($key) ?>">
-    <button class="button danger" type="submit">It wasn't me: sign out everywhere</button>
+    <button class="ui-button ui-button-danger" type="submit">It wasn't me: sign out everywhere</button>
   </form>
   <p class="muted">If it was you, just close this page.</p>
 <?php elseif ($state === 'done'): ?>
   <h1>Your account is signed out everywhere</h1>
   <p>Whoever signed in can no longer use your account in that browser. Because they knew your password, <strong>change it now</strong>.</p>
-  <p><a class="button primary" href="<?= $e(app_url('/user/forgotPassword.php')) ?>">Reset my password</a></p>
+  <p><a class="ui-button ui-button-primary" href="<?= $e(app_url('/user/forgotPassword.php')) ?>">Reset my password</a></p>
   <p class="muted">Then sign in again. Consider turning on two-factor authentication or adding a passkey in Sign-in &amp; security.</p>
 <?php elseif ($state === 'used'): ?>
   <h1>Already done</h1>
   <p>This link was already used: your account was signed out everywhere. If you have not yet, reset your password.</p>
-  <p><a class="button primary" href="<?= $e(app_url('/user/forgotPassword.php')) ?>">Reset my password</a></p>
+  <p><a class="ui-button ui-button-primary" href="<?= $e(app_url('/user/forgotPassword.php')) ?>">Reset my password</a></p>
 <?php else: ?>
   <h1>This link no longer works</h1>
   <p>Links in sign-in emails work once, for 7 days. If you think someone else is using your account, reset your password now and then sign out other sessions in Sign-in &amp; security.</p>
-  <p><a class="button primary" href="<?= $e(app_url('/user/forgotPassword.php')) ?>">Reset my password</a></p>
+  <p><a class="ui-button ui-button-primary" href="<?= $e(app_url('/user/forgotPassword.php')) ?>">Reset my password</a></p>
 <?php endif; ?>
 </main>
 </body>

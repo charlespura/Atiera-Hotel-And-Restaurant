@@ -23,7 +23,7 @@ $isManager = $helpScope === 'department';
           <section class="hr-card" aria-labelledby="demo-help-heading">
             <h3 id="demo-help-heading" class="hr-card-title">See HR3 in action</h3>
             <p class="text-gray-600 mb-4">A narrated introduction to your workspace, from attendance and schedules to leave, claims, and ATIERAbot.</p>
-            <button type="button" class="demo-launch" data-demo-open aria-haspopup="dialog" aria-controls="system-demo">
+            <button type="button" class="ui-button ui-button-secondary demo-launch" data-demo-open aria-haspopup="dialog" aria-controls="system-demo">
               <span class="demo-launch-icon" aria-hidden="true">&#9654;</span>
               <span>Watch the HR3 demo</span><span class="demo-launch-note">With narration</span>
             </button>

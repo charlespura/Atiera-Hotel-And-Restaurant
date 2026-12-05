@@ -89,8 +89,7 @@ $inputClass = 'ui-input w-full px-4 py-3 border border-gray-300 dark:border-gray
   }
   html.dark .card{ background:rgba(17,24,39,.92); border-color:rgba(71,85,105,.55); box-shadow:0 16px 48px rgba(0,0,0,.5); }
   html.dark input:-webkit-autofill{ -webkit-box-shadow:0 0 0 1000px #0b1220 inset !important; -webkit-text-fill-color:#e5e7eb !important; }
-  .pw-toggle{ position:absolute; right:.75rem; top:50%; transform:translateY(-50%); font-size:.8rem; font-weight:600; color:#2342a6; background:none; border:0; cursor:pointer; padding:.25rem; }
-  html.dark .pw-toggle{ color:#93c5fd; }
+  .pw-toggle{ font-size:.8rem; font-weight:600; }
   .pw-input{ padding-right:4rem !important; }
   .pw-rules{ list-style:none; padding-left:0; margin:0; }
   .pw-rules li + li{ margin-top:.25rem; }
@@ -120,7 +119,7 @@ $inputClass = 'ui-input w-full px-4 py-3 border border-gray-300 dark:border-gray
 
   <div class="flex items-center justify-between mb-2">
     <h1 class="text-xl font-bold text-slate-700 dark:text-slate-200 mb-0">Set your password</h1>
-    <button type="button" data-theme-toggle class="ui-button ui-button-secondary text-sm" aria-pressed="false" title="Toggle dark mode"><span data-theme-label>Dark mode</span></button>
+    <button type="button" data-theme-toggle class="ui-button ui-button-secondary" aria-pressed="false" title="Toggle dark mode"><span data-theme-label>Dark mode</span></button>
   </div>
 
   <?php if (!$linkValid && !$done): ?>
@@ -150,14 +149,14 @@ $inputClass = 'ui-input w-full px-4 py-3 border border-gray-300 dark:border-gray
       <div class="relative mb-4">
         <input type="password" id="password" name="new_password" autocomplete="new-password" minlength="8" required
                aria-describedby="password-rules" class="<?= $inputClass ?> pw-input" placeholder="At least 8 characters">
-        <button type="button" class="pw-toggle" data-pw-toggle="password" aria-label="Show password">Show</button>
+        <button type="button" class="ui-field-action pw-toggle" data-pw-toggle="password" aria-label="Show password">Show</button>
       </div>
 
       <label for="confirm_password" class="block text-gray-900 dark:text-gray-300 font-semibold mb-2">Confirm password <span class="text-red-500" aria-hidden="true">*</span></label>
       <div class="relative mb-1">
         <input type="password" id="confirm_password" name="confirm_password" autocomplete="new-password" required
                aria-describedby="confirm-help" class="<?= $inputClass ?> pw-input" placeholder="Type it again">
-        <button type="button" class="pw-toggle" data-pw-toggle="confirm_password" aria-label="Show password">Show</button>
+        <button type="button" class="ui-field-action pw-toggle" data-pw-toggle="confirm_password" aria-label="Show password">Show</button>
       </div>
       <p id="confirm-help" class="text-xs pw-help mb-4 text-gray-500 dark:text-gray-400" aria-live="polite"></p>
 

@@ -54,11 +54,7 @@ $loIcon = static fn (string $paths): string => '<svg viewBox="0 0 24 24" fill="n
   .lo-spacer { flex: 1; }
   .lo-view-actions { display: flex; gap: 8px; margin-left: auto; }
   .lo-field { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--lo-muted); }
-  .lo-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: 12.5px; font-weight: 600; line-height: 1; color: var(--lo-text); background: var(--lo-surface); border: 1px solid var(--lo-line); border-radius: 10px; padding: 8px 11px; cursor: pointer; transition: background .15s, border-color .15s; }
-  .lo-btn:hover { background: var(--lo-hover); }
-  .lo-btn svg { width: 15px; height: 15px; flex: none; }
-  .lo-btn.is-primary { background: var(--lo-accent); border-color: transparent; color: var(--lo-surface); }
-  .lo-btn.is-primary:hover { filter: brightness(1.08); }
+  .lo-btn { flex: 0 0 auto; }
   .lo-full-exit, .lo:fullscreen .lo-full-enter { display: none; }
   .lo:fullscreen .lo-full-exit { display: block; }
   .lo-switch { display: inline-flex; align-items: center; gap: 9px; font: inherit; font-size: 13px; font-weight: 600; color: var(--lo-text); background: none; border: 0; padding: 4px 2px; cursor: pointer; }
@@ -80,7 +76,7 @@ $loIcon = static fn (string $paths): string => '<svg viewBox="0 0 24 24" fill="n
   .lo-chip[aria-pressed="true"] { border-color: var(--zone); background: color-mix(in srgb, var(--zone) 14%, var(--lo-surface)); }
   .lo-chip-count { min-width: 20px; text-align: center; font-size: 10.5px; font-weight: 700; color: var(--lo-muted); background: var(--lo-soft); border-radius: 999px; padding: 2px 6px; font-variant-numeric: tabular-nums; }
   .lo-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--zone); box-shadow: 0 0 0 1px var(--lo-ring); }
-  .lo-btn:focus-visible, .lo-chip:focus-visible, .lo-seg button:focus-visible, .lo-switch:focus-visible, .lo-icon-btn:focus-visible, .lo-log-item:focus-visible, .lo-sign:focus-visible { outline: 2px solid var(--lo-accent); outline-offset: 2px; }
+  .lo-chip:focus-visible, .lo-seg button:focus-visible, .lo-switch:focus-visible, .lo-log-item:focus-visible, .lo-sign:focus-visible { outline: 2px solid var(--lo-accent); outline-offset: 2px; }
 
   /* Stage: the 3D floor. The canvas is transparent, so the sky gradient follows the theme and the hour. */
   .lo-stage { position: relative; flex: 1; min-height: 340px; overflow: hidden; background: linear-gradient(180deg, var(--lo-sky-top), var(--lo-sky-bottom)); }
@@ -140,9 +136,6 @@ $loIcon = static fn (string $paths): string => '<svg viewBox="0 0 24 24" fill="n
   .lo-card dd { margin: 0; }
   .lo-card-actions { display: flex; gap: 8px; }
   .lo-card-actions .lo-btn { flex: 1; }
-  .lo-icon-btn { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--lo-muted); cursor: pointer; }
-  .lo-icon-btn:hover { background: var(--lo-soft); color: var(--lo-text); }
-  .lo-icon-btn svg { width: 16px; height: 16px; }
   .lo-status { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; font-size: 12px; font-weight: 600; line-height: 1; padding: 5px 10px; border-radius: 999px; color: var(--lo-muted); background: var(--lo-soft); }
   .lo-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
   .lo-status[data-status="in"] { color: var(--success-text, #20653d); background: var(--success-bg, #eaf7ef); }
@@ -194,7 +187,7 @@ $loIcon = static fn (string $paths): string => '<svg viewBox="0 0 24 24" fill="n
 
   /* Story mode: menu under the toolbar button and the caption bar on the stage */
   .lo-story-wrap { position: relative; }
-  .lo-btn[aria-pressed="true"] { background: var(--lo-accent); border-color: transparent; color: var(--lo-surface); }
+  .lo-btn[aria-pressed="true"] { background: var(--lo-accent) !important; border-color: var(--lo-accent) !important; color: #fff !important; }
   .lo-story-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 6; width: 300px; max-width: calc(100vw - 32px); display: grid; gap: 2px; padding: 6px; background: var(--lo-surface); border: 1px solid var(--lo-line); border-radius: 12px; box-shadow: 0 14px 36px rgb(15 23 42 / .22); }
   .lo-story-menu button { display: grid; gap: 3px; text-align: left; font: inherit; color: var(--lo-text); background: none; border: 0; border-radius: 8px; padding: 9px 10px; cursor: pointer; }
   .lo-story-menu button:hover, .lo-story-menu button:focus-visible { background: var(--lo-soft); outline: none; }
@@ -202,7 +195,7 @@ $loIcon = static fn (string $paths): string => '<svg viewBox="0 0 24 24" fill="n
   .lo-story-menu span { font-size: 11.5px; color: var(--lo-muted); line-height: 1.35; }
   .lo-caption { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 4; width: min(560px, calc(100% - 24px)); color: var(--lo-text); background: var(--lo-surface); border: 1px solid var(--lo-line); border-left: 4px solid var(--zone, var(--lo-accent)); border-radius: 12px; padding: 10px 12px; box-shadow: 0 10px 28px rgb(15 23 42 / .2); }
   .lo-cap-top { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--lo-muted); }
-  .lo-cap-top .lo-icon-btn { margin-left: auto; width: 26px; height: 26px; }
+  .lo-cap-top .lo-icon-btn { margin-left: auto; }
   .lo-caption h4 { margin: 4px 0 2px; font-size: 15px; font-weight: 600; }
   .lo-caption p { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--lo-muted); }
   .lo-cap-module { display: inline-block; margin-top: 6px; font-size: 11px; font-weight: 600; color: var(--zone, var(--lo-accent)); }
@@ -251,7 +244,7 @@ $loIcon = static fn (string $paths): string => '<svg viewBox="0 0 24 24" fill="n
         </div>
       </div>
       <div class="lo-story-wrap" data-lo-story-wrap>
-        <button type="button" class="lo-btn" data-lo-story aria-haspopup="menu" aria-expanded="false" aria-pressed="false" title="Follow one process across departments">
+        <button type="button" class="ui-button ui-button-secondary lo-btn" data-lo-story aria-haspopup="menu" aria-expanded="false" aria-pressed="false" title="Follow one process across departments">
           <?= $loIcon('<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>') ?>
           <span class="lo-btn-text">Story</span>
         </button>
@@ -259,11 +252,11 @@ $loIcon = static fn (string $paths): string => '<svg viewBox="0 0 24 24" fill="n
       </div>
       <span class="lo-spacer"></span>
       <div class="lo-view-actions">
-        <button type="button" class="lo-btn" data-lo-reset title="Show the whole floor">
+        <button type="button" class="ui-button ui-button-secondary lo-btn" data-lo-reset title="Show the whole floor">
           <?= $loIcon('<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="8" width="10" height="8" rx="1"/>') ?>
           <span class="lo-btn-text">Whole floor</span>
         </button>
-        <button type="button" class="lo-btn" data-lo-full aria-pressed="false" title="Full screen">
+        <button type="button" class="ui-button ui-button-secondary lo-btn" data-lo-full aria-pressed="false" title="Full screen">
           <span class="lo-full-enter"><?= $loIcon('<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>') ?></span>
           <span class="lo-full-exit"><?= $loIcon('<path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/>') ?></span>
           <span class="lo-btn-text" data-lo-full-label>Full screen</span>
@@ -278,7 +271,7 @@ $loIcon = static fn (string $paths): string => '<svg viewBox="0 0 24 24" fill="n
       </div>
       <div class="lo-caption" data-lo-caption hidden role="region" aria-label="Story">
         <div class="lo-cap-top"><span data-cap-story></span><span aria-hidden="true">·</span><span data-cap-step></span>
-          <button type="button" class="lo-icon-btn" data-cap-stop aria-label="Stop the story" title="Stop the story"><?= $loIcon('<rect x="6" y="6" width="12" height="12" rx="1"/>') ?></button></div>
+          <button type="button" class="ui-icon-button lo-icon-btn" data-cap-stop aria-label="Stop the story" title="Stop the story"><?= $loIcon('<rect x="6" y="6" width="12" height="12" rx="1"/>') ?></button></div>
         <h4 data-cap-title></h4>
         <p data-cap-text></p>
         <p class="lo-cap-note" data-cap-note hidden></p>
@@ -292,7 +285,7 @@ $loIcon = static fn (string $paths): string => '<svg viewBox="0 0 24 24" fill="n
             <h3 data-card-name></h3>
             <div class="lo-card-role" data-card-role></div>
           </div>
-          <button type="button" class="lo-icon-btn" data-card-close aria-label="Close" title="Close (Esc)"><?= $loIcon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>') ?></button>
+          <button type="button" class="ui-icon-button lo-icon-btn" data-card-close aria-label="Close" title="Close (Esc)"><?= $loIcon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>') ?></button>
         </div>
         <span class="lo-status" data-card-status></span>
         <dl>
@@ -300,7 +293,7 @@ $loIcon = static fn (string $paths): string => '<svg viewBox="0 0 24 24" fill="n
           <dt>Live actions today</dt><dd data-card-count></dd>
         </dl>
         <div class="lo-card-actions">
-          <button type="button" class="lo-btn is-primary" data-card-follow>Follow</button>
+          <button type="button" class="ui-button ui-button-primary lo-btn" data-card-follow>Follow</button>
         </div>
       </div>
       <div class="lo-loading" data-lo-loading>

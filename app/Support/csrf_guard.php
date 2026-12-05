@@ -230,9 +230,11 @@ h1 { margin: 0 0 8px; font-size: 22px; }
 p { margin: 0 0 20px; color: var(--muted); }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .actions form { margin: 0; }
-.actions a, .actions button { display: inline-block; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
-.actions .primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
-.actions a:focus-visible, .actions button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.actions a, .actions button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: 600 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; text-decoration: none; cursor: pointer; transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease; }
+.actions a:hover, .actions button:hover { background: var(--bg); }
+.actions .primary { background: #244b85; border-color: #244b85; color: #fff; }
+.actions .primary:hover { background: #183867; border-color: #183867; }
+.actions a:focus-visible, .actions button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>
 </head>
 <body>

@@ -114,8 +114,6 @@ $e = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES,
         .pref-table .is-muted { opacity: .45; }
         .pref-note { margin: 14px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--info-bg); color: var(--info-text); font-size: 13px; line-height: 1.55; }
         .pref-actions { display: flex; justify-content: flex-end; }
-        .pref-save { padding: 9px 22px; border-radius: 10px; background: var(--accent-strong); color: #fff; font-weight: 600; }
-        .pref-save:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
         @media (max-width: 640px) {
             .pref-switches { grid-template-columns: 1fr; }
             .pref-card-header, .pref-card-body { padding: 16px; }
@@ -194,7 +192,7 @@ $e = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES,
                     </section>
 
                     <div class="pref-actions">
-                        <button type="submit" name="update_preferences" value="1" class="pref-save">Save preferences</button>
+                        <button type="submit" name="update_preferences" value="1" class="ui-button ui-button-primary">Save preferences</button>
                     </div>
                 </form>
             <?php hr_shell_close(); ?>

@@ -101,7 +101,7 @@ if ($workforce) {
       <?php if ($quick): ?>
         <nav class="dash-actions" aria-label="Quick actions">
           <?php foreach ($quick as $action): ?>
-            <a class="dash-action" href="<?= hr_e($action['href']) ?>"><i data-lucide="<?= hr_e($action['icon']) ?>" aria-hidden="true"></i><?= hr_e($action['label']) ?>
+            <a class="ui-button ui-button-hero dash-action" href="<?= hr_e($action['href']) ?>"><i data-lucide="<?= hr_e($action['icon']) ?>" aria-hidden="true"></i><?= hr_e($action['label']) ?>
               <?php if ($action['count'] > 0): ?><span class="dash-action-count" aria-label="<?= (int) $action['count'] ?> waiting"><?= (int) $action['count'] ?></span><?php endif; ?></a>
           <?php endforeach; ?>
         </nav>
@@ -150,7 +150,7 @@ if ($workforce) {
         <?php endforeach; ?>
       </div>
       <?php if (count($todos) > 8): ?>
-        <div class="dash-more"><button type="button" class="dash-link-button" data-dash-more aria-controls="dash-todos" aria-expanded="false" hidden>
+        <div class="dash-more"><button type="button" class="ui-button ui-button-secondary dash-link-button" data-dash-more aria-controls="dash-todos" aria-expanded="false" hidden>
           <i data-lucide="chevrons-down" aria-hidden="true"></i><span>Show <?= count($todos) - 8 ?> more</span></button></div>
       <?php endif; ?>
     <?php else: ?>
@@ -202,7 +202,7 @@ if ($workforce) {
         <select id="dash-days" name="days">
           <?php foreach (DASH_PERIODS as $option): ?><option value="<?= $option ?>"<?= $option === $days ? ' selected' : '' ?>>Last <?= $option ?> days</option><?php endforeach; ?>
         </select>
-        <button type="submit" class="dash-link-button" data-dash-apply>Apply</button>
+        <button type="submit" class="ui-button ui-button-secondary dash-link-button" data-dash-apply>Apply</button>
       </form>
     </div>
 

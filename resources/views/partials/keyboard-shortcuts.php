@@ -31,7 +31,7 @@ function renderShortcutsModal() {
         <div class="ui-modal-panel shortcuts-modal-content">
             <div class="shortcuts-modal-header">
                 <h2 id="shortcuts_helper-shortcutsModal-title" class="ui-modal-title">Keyboard Shortcuts <span class="role-badge"><?php echo htmlspecialchars(function_exists('hr_display_role') ? hr_display_role() : 'Employee'); // label only ?></span></h2>
-                <button class="ui-button ui-button-secondary close-btn" onclick="closeShortcutsModal()" data-ui-modal-close="" aria-label="Close dialog" type="button">&times;</button>
+                <button class="ui-icon-button" onclick="closeShortcutsModal()" data-ui-modal-close="" aria-label="Close dialog" type="button">&times;</button>
             </div>
             <div class="shortcuts-modal-body">
                 <div class="platform-indicator">
@@ -148,18 +148,6 @@ function renderShortcutsModal() {
         color: white;
         border-radius: 4px;
         text-transform: capitalize;
-    }
-
-    .close-btn {
-        background: none;
-        border: none;
-        font-size: 28px;
-        cursor: pointer;
-        color: var(--ps-page-text, #666);
-    }
-
-    .close-btn:hover {
-        color: var(--ps-page-text, #000);
     }
 
     .platform-indicator {

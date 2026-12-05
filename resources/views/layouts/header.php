@@ -111,9 +111,9 @@ if ($hrExportReport): ?>
   <div class="flex items-center gap-2 sm:gap-3">
     <!-- Fullscreen Button -->
     <div class="relative group hidden sm:block">
-      <button type="button" id="fullscreenBtn" aria-label="Enter fullscreen" aria-pressed="false" class="header-icon-button p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-300">
+      <button type="button" id="fullscreenBtn" aria-label="Enter fullscreen" aria-pressed="false" class="header-icon-button ui-icon-button">
         <svg id="clockIcon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" 
-             class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600 transition-transform duration-200 group-hover:scale-110">
+             class="w-4 h-4 sm:w-5 sm:h-5">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
                 d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
         </svg>
@@ -126,8 +126,8 @@ if ($hrExportReport): ?>
     
     <!-- Keyboard Shortcuts Button (Desktop) -->
     <div class="relative group hidden sm:block">
-      <button type="button" aria-label="Keyboard shortcuts" onclick="openShortcutsModal()" class="header-icon-button p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-300" title="Keyboard Shortcuts (Shift+? or F1)">
-        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <button type="button" aria-label="Keyboard shortcuts" onclick="openShortcutsModal()" class="header-icon-button ui-icon-button" title="Keyboard Shortcuts (Shift+? or F1)">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <rect x="3" y="5" width="18" height="14" rx="2" stroke-width="1.7" />
           <path stroke-linecap="round" stroke-width="1.7" d="M7 9h.01M11 9h.01M15 9h2M7 12h.01M11 12h.01M15 12h2M7 15h10" />
         </svg>
@@ -143,8 +143,8 @@ if ($hrExportReport): ?>
   
   <!-- Mobile Shortcut Button (visible on mobile only) -->
   <div class="relative group sm:hidden">
-    <button type="button" aria-label="Keyboard shortcuts" onclick="openShortcutsModal()" class="header-icon-button p-1.5 hover:bg-gray-100 rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-300" title="Keyboard Shortcuts">
-      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <button type="button" aria-label="Keyboard shortcuts" onclick="openShortcutsModal()" class="header-icon-button ui-icon-button" title="Keyboard Shortcuts">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <rect x="3" y="5" width="18" height="14" rx="2" stroke-width="1.7" />
         <path stroke-linecap="round" stroke-width="1.7" d="M7 9h.01M11 9h.01M15 9h2M7 12h.01M11 12h.01M15 12h2M7 15h10" />
       </svg>
@@ -179,9 +179,9 @@ if ($hrExportReport): ?>
 
     <!-- Enhanced Notification Bell -->
     <div class="relative" id="notificationContainer">
-      <button id="notifBell" type="button" aria-label="Notifications" aria-controls="notifDropdown" aria-expanded="false" class="header-icon-button relative p-1.5 sm:p-2.5 hover:bg-gray-100 rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-300 group">
+      <button id="notifBell" type="button" aria-label="Notifications" aria-controls="notifDropdown" aria-expanded="false" class="header-icon-button ui-icon-button relative group">
         <span class="notification-bell-glyph" aria-hidden="true">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600 group-hover:text-gray-800 transition-all duration-300 group-hover:scale-110" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
           </svg>
         </span>

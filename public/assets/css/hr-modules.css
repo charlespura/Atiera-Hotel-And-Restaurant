@@ -65,6 +65,7 @@
    panel below, both full width. Short fields flow into columns so the form is not stretched. */
 .hr-split.hr-split-form { grid-template-columns: minmax(0, 1fr); }
 .hr-split-form > :last-child:not(:first-child) { order: -1; }
+.hr-split-form > .hr-split-help:last-child { order: 0; }
 .hr-split-form > :last-child:not(:first-child) .hr-form,
 .hr-split-form > :last-child:not(:first-child).hr-card > .hr-form { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); align-items: start; }
 .hr-split-form .hr-form > .hr-form-row { display: contents; }
@@ -134,10 +135,10 @@
 .hr-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 .hr-filters .hr-field { min-width: 200px; }
 .hr-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
-.hr-pill { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--border); color: var(--text); background: var(--surface); text-decoration: none; font-size: 13px; font-weight: 600; }
+.hr-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--border); color: var(--text); background: var(--surface); text-decoration: none; font-size: 13px; font-weight: 600; }
 .hr-pill:hover { background: var(--surface-muted); }
 .hr-pill.is-active, .hr-pill[aria-current="page"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-.hr-pill .hr-count { margin-left: 6px; color: var(--muted); font-weight: 500; }
+.hr-pill .hr-count { color: var(--muted); font-weight: 500; }
 .hr-pill.is-active .hr-count { color: inherit; opacity: .8; }
 
 /* Applicant pipeline board */

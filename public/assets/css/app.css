@@ -142,22 +142,6 @@ body.app-page .app-page-content.attendance-workspace > main > * { margin-block: 
 .clock-panel-row dd.is-warn { color: var(--warning-text); }
 .clock-panel-detail { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
 .clock-panel-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; vertical-align: 1px; }
-.app-page .account-toolbar .header-icon-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  padding: 9px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--muted);
-}
-.app-page .account-toolbar .header-icon-button:hover {
-  background: var(--surface-muted);
-  color: var(--text);
-}
 .app-page .account-profile-button {
   min-height: 44px;
   max-width: 100%;
@@ -343,25 +327,6 @@ main :is(h2, h3) { letter-spacing: -.02em; }
 }
 :where(input, textarea)::placeholder { color: var(--subtle); }
 :where(form label) { font-weight: 550; }
-.app-page .button-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  gap: 8px;
-  padding: 10px 16px;
-  border: 1px solid #244b85;
-  border-radius: 8px;
-  background: #244b85;
-  color: #fff !important;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.5;
-  text-decoration: none;
-  transition: background-color 120ms ease, border-color 120ms ease;
-}
-.app-page .button-primary:hover { background: #183867; border-color: #183867; }
-.app-page .button-primary:focus-visible { outline-color: var(--accent); outline-offset: 3px; }
 :where(table) { border-collapse: collapse; font-size: 13px; }
 :where(table th) { font-size: 11px; font-weight: 650; letter-spacing: .045em; text-align: left; }
 :where(table tr, table th, table td) { border-color: var(--border); }
@@ -389,7 +354,6 @@ main :is(h2, h3) { letter-spacing: -.02em; }
   main > .flex.items-center.justify-between.border-b { flex-wrap: wrap; gap: 12px; }
   #headerContainer { width: 100%; justify-content: flex-end; gap: 8px; }
   .app-page .account-toolbar { gap: 6px; }
-  .app-page .account-toolbar .header-icon-button { min-width: 44px; width: 44px; min-height: 44px; height: 44px; }
   .app-page .account-clock { min-height: 44px; line-height: 44px; padding: 0 8px; }
   .account-clock-date { display: none; }
   #clockContainer { position: static; }

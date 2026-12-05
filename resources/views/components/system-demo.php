@@ -27,7 +27,7 @@ $demoDefault = $demoLibrary['story'];
       <h2 id="system-demo-title">See your workspace in action.</h2>
       <p>A narrated walkthrough of the actual system · Names masked · Forms shown without submitting</p>
     </div>
-    <button class="system-demo-close" type="button" data-demo-close aria-label="Close demonstration" autofocus>✕</button>
+    <button class="ui-icon-button system-demo-close" type="button" data-demo-close aria-label="Close demonstration" autofocus>✕</button>
   </div>
   <div class="system-demo-versions" role="group" aria-label="Choose demonstration">
     <?php foreach ($demoLibrary as $demoKey => $demoVariant): ?>

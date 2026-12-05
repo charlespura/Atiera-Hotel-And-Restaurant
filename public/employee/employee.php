@@ -189,7 +189,7 @@ if (session_status() === PHP_SESSION_NONE) {
                     </select>
                 </div>
                 <div class="flex items-end">
-                    <button type="submit" class="ui-button ui-button-primary rounded w-full sm:w-auto">
+                    <button type="submit" class="ui-button ui-button-primary w-full sm:w-auto">
                         Search
                     </button>
                 </div>
@@ -275,10 +275,10 @@ if (session_status() === PHP_SESSION_NONE) {
                 </p>
 
                 <div class="ui-modal-footer flex justify-end space-x-3">
-                    <button onclick="closeDeleteModal()" class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700" data-ui-modal-close type="button">
+                    <button onclick="closeDeleteModal()" class="ui-button ui-button-secondary" data-ui-modal-close type="button">
                         Cancel
                     </button>
-                    <a id="confirmDeleteBtn" href="#" class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">
+                    <a id="confirmDeleteBtn" href="#" class="ui-button ui-button-danger">
                         Delete
                     </a>
                 </div>

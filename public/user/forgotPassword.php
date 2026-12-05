@@ -500,7 +500,7 @@ if (isset($_COOKIE['theme'])) {
   <!-- Add Dark Mode Toggle Button -->
   <div class="flex items-center justify-between mb-4">
     <h3 class="text-xl font-bold text-slate-600 dark:text-slate-400 mb-0">Password Recovery</h3>
-    <button type="button" id="modeBtn" data-theme-toggle class="ui-button ui-button-secondary text-sm" aria-pressed="false" title="Toggle dark mode"><span data-theme-label>Dark mode</span></button>
+    <button type="button" id="modeBtn" data-theme-toggle class="ui-button ui-button-secondary" aria-pressed="false" title="Toggle dark mode"><span data-theme-label>Dark mode</span></button>
   </div>
 
   <?php if ($message): ?>

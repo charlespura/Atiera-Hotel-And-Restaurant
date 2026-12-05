@@ -32,12 +32,8 @@
   background: var(--hero-fill); border: 1px solid var(--hero-line); font-size: 12px; font-weight: 600; color: var(--hero-ink); }
 .dash-scope svg { width: 14px; height: 14px; }
 .dash-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
-.dash-action { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 14px; border-radius: 10px;
-  background: var(--hero-fill); border: 1px solid var(--hero-line); color: var(--hero-ink) !important; font-size: 13px; font-weight: 600;
-  white-space: nowrap; text-decoration: none; transition: background-color .15s ease, transform .15s ease; }
-.dash-action:hover { background: rgba(255, 255, 255, .22); transform: translateY(-1px); }
-.dash-action:focus-visible, .dash-hero a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.dash-action svg { width: 16px; height: 16px; }
+.dash-action { white-space: nowrap; }
+.dash-action:focus-visible, .dash-hero a:focus-visible { outline: 2px solid #fff !important; outline-offset: 2px; }
 .dash-action-count { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: #fff; color: #183867; font-size: 12px; font-weight: 700; text-align: center; }
 
 /* My day panel inside the banner */
@@ -97,10 +93,6 @@
 .dash-todo-count { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .dash-todo > svg:last-child { width: 16px; height: 16px; color: var(--muted); }
 .dash-more { margin-top: 12px; display: flex; justify-content: center; }
-.dash-link-button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 14px; border-radius: 10px; border: 1px solid var(--border);
-  background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; }
-.dash-link-button:hover { background: var(--surface-muted); }
-.dash-link-button svg { width: 15px; height: 15px; }
 .dash-clear { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 14px; border: 1px solid var(--success-border);
   background: var(--success-bg); color: var(--success-text); font-size: 14px; }
 .dash-clear strong { display: block; font-size: 15px; }
@@ -251,8 +243,8 @@ a.dash-kpi:hover { border-color: var(--accent); box-shadow: var(--shadow-panel);
 }
 @keyframes dash-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .dash-todo, .dash-action { transition: none; }
-  .dash-todo:hover, .dash-action:hover { transform: none; }
+  .dash-todo { transition: none; }
+  .dash-todo:hover { transform: none; }
 }
 
 /* ---------- Responsive ---------- */

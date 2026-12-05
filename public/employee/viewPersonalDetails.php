@@ -449,12 +449,12 @@ $statuses    = hr_all("SELECT status_id, name FROM employee_statuses ORDER BY st
 
             <div class="flex items-center space-x-4 pt-4">
               <?php if ($canEditEmployee): ?>
-              <button type="submit" class="ui-button ui-button-primary bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-6 rounded-lg flex items-center space-x-2 transition duration-200">
+              <button type="submit" class="ui-button ui-button-primary">
                 <i data-lucide="save" class="w-4 h-4"></i>
                 <span>Save Changes</span>
               </button>
               <?php endif; ?>
-              <a href="employee.php" class="ui-button ui-button-secondary bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-2.5 px-6 rounded-lg flex items-center space-x-2 transition duration-200 border border-gray-300">
+              <a href="employee.php" class="ui-button ui-button-secondary">
                 <i data-lucide="x" class="w-4 h-4"></i>
                 <span>Cancel</span>
               </a>
