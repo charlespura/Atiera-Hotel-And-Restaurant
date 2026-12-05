@@ -5,8 +5,8 @@ require __DIR__ . '/../app/Services/Chatbot/HrActionTools.php';
 final class ChatbotScreenshotStore implements HrActionStore
 {
     public function read(string $sql, array $parameters = [], bool $employees = false): array {
-        if (str_contains($sql,'FROM employees')) return [['employee_id'=>'demo-employee','user_id'=>'demo-admin','department_id'=>'demo-team','gender'=>'Male','employee_name'=>'Demo Employee']];
-        if (str_contains($sql,'FROM claim_event_types')) return [['event_type_id'=>'demo-event','event_name'=>'Test Transport']];
+        if (str_contains($sql,'FROM employees')) return [['employee_id'=>'employee','user_id'=>'admin','department_id'=>'team','gender'=>'Male','employee_name'=>'Demo Employee']];
+        if (str_contains($sql,'FROM claim_event_types')) return [['event_type_id'=>'event','event_name'=>'Test Transport']];
         if (str_contains($sql,'FROM currencies')) return [['currency_code'=>'PHP']];
         return [];
     }
@@ -16,10 +16,10 @@ final class ChatbotScreenshotStore implements HrActionStore
 session_save_path(sys_get_temp_dir());
 session_start();
 $employeeMode=in_array('--employee',$argv,true);
-$_SESSION=['user_id'=>'demo-admin','employee_id'=>'demo-employee','roles'=>$employeeMode?'Employee':'Admin','chatbot_csrf'=>'demo-only'];
+$_SESSION=['user_id'=>'admin','employee_id'=>'employee','roles'=>$employeeMode?'Employee':'Admin','chatbot_csrf'=>'demo-only'];
 $_SERVER['REQUEST_METHOD']='GET'; $_SERVER['SCRIPT_NAME']='/chatbot.php';
 $_SERVER['DOCUMENT_ROOT']=dirname(__DIR__).'/public'; $_SERVER['HTTP_HOST']='localhost';
-$actions=new HrActionTools(new ChatbotScreenshotStore(),['user_id'=>'demo-admin','employee_id'=>'demo-employee','role'=>$employeeMode?'Employee':'Admin']);
+$actions=new HrActionTools(new ChatbotScreenshotStore(),['user_id'=>'admin','employee_id'=>'employee','role'=>$employeeMode?'Employee':'Admin']);
 $prepared=$employeeMode ? $actions->execute('prepare_claim_draft',['event_type'=>'Test Transport','currency_code'=>'PHP','purpose'=>'Work-related transport'])
     : $actions->execute('prepare_shift',['shift_code'=>'D','name'=>'Day Shift','start_time'=>'09:00','end_time'=>'18:00','break_minutes'=>60,'overnight'=>false]);
 $question=$employeeMode?'Create my reimbursement draft for Test Transport, PHP, for work-related transport.':'Create Shift D, Day Shift, 09:00–18:00, 60-minute break, not overnight.';

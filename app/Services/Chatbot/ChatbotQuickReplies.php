@@ -8,12 +8,14 @@ final class ChatbotQuickReplies
     private $execute;
     private array $allowed;
     private ChatbotNavigation $navigation;
+    private ?ChatbotAccess $access;
 
-    public function __construct(callable $execute, array $definitions, ChatbotNavigation $navigation)
+    public function __construct(callable $execute, array $definitions, ChatbotNavigation $navigation, ?ChatbotAccess $access = null)
     {
         $this->execute = $execute;
         $this->allowed = array_column(array_column($definitions, 'function'), 'name');
         $this->navigation = $navigation;
+        $this->access = $access;
     }
 
     public function reply(string $question, string $scope, array $clock): ?array
@@ -21,6 +23,9 @@ final class ChatbotQuickReplies
         $plan = ChatbotIntents::match($question, $scope, $clock['date']);
         if ($plan === null) return null;
         if ($plan['kind'] === 'clarification') return $this->response($plan['reply'], [], $clock, $plan);
+        if ($plan['kind'] === 'order_status' && !($this->access?->has('pos.use') || $this->access?->has('pos.supervise'))) {
+            return $this->response('You need Restaurant POS access to check an order’s payment status.', [], $clock, $plan, false);
+        }
         if (!in_array($plan['tool'], $this->allowed, true)) return null;
         try { $result = ($this->execute)($plan['tool'], $plan['arguments']); }
         catch (Throwable $error) { $result = ['success' => false]; }
@@ -32,8 +37,39 @@ final class ChatbotQuickReplies
         if (is_string($result['report_url'] ?? null) && $this->navigation->allows($result['report_url'], $scope)) {
             $links = [['page' => $plan['page'], 'title' => 'Open filtered report', 'url' => $result['report_url']]];
         }
-        if (($result['success'] ?? false) !== true) return $this->response('HR records are temporarily unavailable. Please open the system page or try again.', $links, $clock, $plan, false);
+        if (($result['success'] ?? false) !== true) {
+            $message = $plan['kind'] === 'order_status'
+                ? 'Restaurant order records are temporarily unavailable. Please open Restaurant POS or try again.'
+                : 'HR records are temporarily unavailable. Please open the system page or try again.';
+            return $this->response($message, $links, $clock, $plan, false);
+        }
         if ($plan['kind'] === 'navigation') return $this->response($links ? 'Open ' . $links[0]['title'] . ' using the link below.' : 'That system page is unavailable for your access.', $links, $clock, $plan);
+        if ($plan['kind'] === 'order_status') {
+            $record = $result['records'][0] ?? null;
+            if (!is_array($record)) {
+                return $this->response('I could not find order ' . $plan['arguments']['order_no'] . ' in the orders available to your POS role.', $links, $clock, $plan);
+            }
+            $orderNo = (string) ($record['order_no'] ?? $plan['arguments']['order_no']);
+            $status = (string) ($record['status'] ?? 'Unknown');
+            $total = '₱' . number_format((float) ($record['total'] ?? 0), 2);
+            if ($status === 'Paid') {
+                $reply = 'Yes. Order ' . $orderNo . ' is paid (' . $total . ').';
+                if (!empty($record['payment_method'])) $reply .= ' Payment: ' . $record['payment_method'] . '.';
+            } elseif ($status === 'Open') {
+                $reply = 'No. Order ' . $orderNo . ' is still open and unpaid. Current total: ' . $total . '.';
+            } elseif ($status === 'Charged to room') {
+                $reply = 'Order ' . $orderNo . ' is closed and charged to the room; it was not paid at the counter. Total: ' . $total . '.';
+            } elseif ($status === 'Void') {
+                $reply = 'Order ' . $orderNo . ' is void and was not paid. Total: ' . $total . '.';
+            } else {
+                $reply = 'Order ' . $orderNo . ' has status “' . $status . '”. Total: ' . $total . '.';
+            }
+            if (!empty($record['closed_at'])) {
+                $timestamp = strtotime((string) $record['closed_at']);
+                if ($timestamp !== false) $reply .= ' Closed ' . date('M j, Y g:i A', $timestamp) . '.';
+            }
+            return $this->response($reply, $links, $clock, $plan);
+        }
         if ($plan['kind'] === 'statistics') {
             $stats = $result['statistics'] ?? [];
             if (!isset($stats['verified_linked_accounts'], $stats['employee_linked_accounts'])) return $this->response('Account statistics are temporarily unavailable. Please try again.', [], $clock, $plan, false);

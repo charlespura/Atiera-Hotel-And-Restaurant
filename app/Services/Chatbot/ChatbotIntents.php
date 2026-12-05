@@ -54,6 +54,14 @@ final class ChatbotIntents
     {
         $text = strtolower(trim(preg_replace('/\s+/u', ' ', $question) ?? $question));
         $text = rtrim($text, '?.!');
+        if (preg_match('/\b(ORD-\d{4}-\d{1,12})\b/i', $question, $orderMatch)
+            && preg_match('/\b(order|paid|payment|status|charge|charged|void|bayad)\b/i', $question)) {
+            return [
+                'arguments' => ['dataset' => 'restaurant_order_status', 'order_no' => strtoupper($orderMatch[1]), 'limit' => 1],
+                'language' => preg_match('/\b(bayad|na ba)\b/i', $question) ? 'tl' : 'en',
+                'scope' => 'all', 'kind' => 'order_status', 'tool' => 'get_module_records', 'page' => 'pos',
+            ];
+        }
         for ($i = 0; $i < 2; $i++) $text = preg_replace('/^(?:please |show me |what is |what\x{2019}s |what\x{27}s |pakita |paki )/u', '', $text) ?? $text;
         $aliases = [
             'schedule ko ngayon' => 'my shift today', 'shift ko ngayon' => 'my shift today', 'may pasok ba ako ngayon' => 'my shift today',
