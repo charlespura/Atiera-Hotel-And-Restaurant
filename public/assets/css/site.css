@@ -28,6 +28,10 @@
     --off: #7b6f62;
     --shadow: 0 22px 50px -30px rgba(70, 45, 20, 0.55);
     --radius: 24px;
+    --text: var(--ink);
+    --border: var(--line-strong);
+    --accent: var(--gold-ink);
+    --surface-muted: var(--bg-2);
     --serif: 'Fraunces', 'Iowan Old Style', Georgia, serif;
     --sans: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
     color-scheme: light;
@@ -64,7 +68,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 450; letter-spacing: -0.015
 em { font-style: italic; color: var(--gold-ink); }
 .i { width: 1.05em; height: 1.05em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.16em; flex: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 6px; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
 .site-skip { position: absolute; left: 16px; top: -60px; z-index: 100; padding: 10px 16px; border-radius: 12px; background: var(--gold); color: #1b1309; font-weight: 700; }
 .site-skip:focus { top: 12px; }
 .site-wrap { width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 20px; }
@@ -84,13 +88,12 @@ em { font-style: italic; color: var(--gold-ink); }
 .site-nav { display: flex; align-items: center; gap: 6px; }
 .site-nav a { padding: 8px 12px; border-radius: 999px; color: var(--ink-2); font-size: 0.92rem; font-weight: 600; text-decoration: none; }
 .site-nav a:hover { color: var(--gold-ink); background: var(--gold-soft); }
-.site-nav .site-nav-pill { border: 1px solid var(--gold); color: var(--gold-ink); margin-left: 6px; }
-.site-theme { width: 38px; height: 38px; margin-left: 4px; display: inline-grid; place-items: center; border-radius: 50%; border: 1px solid var(--line-strong); background: transparent; color: var(--ink-2); cursor: pointer; }
-.site-theme:hover { color: var(--gold-ink); border-color: var(--gold); }
+.site-nav .site-nav-pill { margin-left: 6px; }
+.site-theme { margin-left: 4px; }
 .site-theme svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .site-theme-sun, html[data-theme="dark"] .site-theme-moon { display: none; }
 html[data-theme="dark"] .site-theme-sun { display: block; }
-.site-menu-button { display: none; width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--line-strong); background: transparent; cursor: pointer; position: relative; }
+.site-menu-button { display: none; position: relative; }
 .site-menu-button span:first-child, .site-menu-button span:first-child::before, .site-menu-button span:first-child::after { position: absolute; left: 11px; width: 18px; height: 2px; border-radius: 2px; background: var(--ink); content: ''; transition: transform 0.2s; }
 .site-menu-button span:first-child { top: 19px; }
 .site-menu-button span:first-child::before { left: 0; top: -6px; }
@@ -107,11 +110,7 @@ html[data-theme="dark"] .site-theme-sun { display: block; }
 .hr-alert-info { border-color: var(--gold); background: var(--gold-soft); }
 
 /* ---------- Buttons, chips, forms ---------- */
-.site-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 22px; border-radius: 999px; border: 1px solid transparent; font: 700 0.95rem/1 var(--sans); text-decoration: none; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s, background 0.15s; }
-.site-btn-gold { background: linear-gradient(135deg, #f2cd81, #c88a2a); color: #1b1309; box-shadow: 0 12px 26px -16px rgba(200, 138, 42, 0.9); }
-.site-btn-gold:hover { color: #1b1309; transform: translateY(-1px); box-shadow: 0 16px 30px -16px rgba(200, 138, 42, 1); }
-.site-btn-ghost { border-color: var(--line-strong); color: var(--ink); background: transparent; }
-.site-btn-ghost:hover { border-color: var(--gold); color: var(--gold-ink); }
+/* Booking actions share the department button component. */
 .site-btn-wide { width: 100%; }
 .site-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 .site-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; border: 1px solid var(--line-strong); color: var(--ink-2); }

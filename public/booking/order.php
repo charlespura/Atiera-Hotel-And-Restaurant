@@ -130,10 +130,10 @@ $status = $mine ? qr_guest_status($mine) : null;
       <?= $status['step'] >= 0 && $status['step'] < 3 ? 'This page updates by itself.' : '' ?>
     </p>
     <p class="site-actions">
-      <a class="site-btn site-btn-gold" href="<?= hr_e(hr_self(['k' => $key])) ?>">Order more</a>
+      <a class="ui-button ui-button-primary site-btn" href="<?= hr_e(hr_self(['k' => $key])) ?>">Order more</a>
       <?php if ($mine['status'] === 'Pending'): ?>
         <form method="post"><?= hr_csrf_field() ?><input type="hidden" name="k" value="<?= hr_e($key) ?>"><input type="hidden" name="o" value="<?= hr_e($token) ?>">
-          <button class="site-btn site-btn-ghost" name="action" value="cancel" type="submit">Cancel this order</button></form>
+          <button class="ui-button ui-button-secondary site-btn" name="action" value="cancel" type="submit">Cancel this order</button></form>
       <?php endif; ?>
     </p>
   </section>
@@ -145,7 +145,7 @@ $status = $mine ? qr_guest_status($mine) : null;
     <p class="site-muted">To keep your room bill safe, please enter the last name the room is booked under.</p>
     <form method="post" class="site-form"><?= hr_csrf_field() ?><input type="hidden" name="k" value="<?= hr_e($key) ?>"><input type="hidden" name="action" value="verify">
       <label class="site-field"><span>Last name</span><input name="last_name" required maxlength="80" autocomplete="family-name" autofocus></label>
-      <button class="site-btn site-btn-gold site-btn-wide" type="submit">Continue to the menu</button>
+      <button class="ui-button ui-button-primary site-btn site-btn-wide" type="submit">Continue to the menu</button>
     </form>
   </section>
 
@@ -206,7 +206,7 @@ $status = $mine ? qr_guest_status($mine) : null;
 
         <div class="site-qr-bar">
           <span><b data-qr-count>0</b> item(s) · <b data-qr-total><?= hr_money(0) ?></b></span>
-          <button class="site-btn site-btn-gold" type="submit" data-qr-send disabled>Send order</button>
+          <button class="ui-button ui-button-primary site-btn" type="submit" data-qr-send disabled>Send order</button>
         </div>
       </form>
     <?php endif; ?>

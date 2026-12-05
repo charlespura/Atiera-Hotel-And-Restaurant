@@ -250,7 +250,7 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
                       <span class="text-red-500 ml-1">*</span>
                     </label>
                 <button type="button" id="generatePassword"
-                      class="ui-button ui-button-secondary text-sm">
+                      class="ui-button ui-button-secondary">
                       <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                         <path fill-rule="evenodd" d="M12.586 4.586a2 2 0 112.828 2.828l-3 3a2 2 0 01-2.828 0 1 1 0 00-1.414 1.414 4 4 0 005.656 0l3-3a4 4 0 00-5.656-5.656l-1.5 1.5a1 1 0 101.414 1.414l1.5-1.5zm-5 5a2 2 0 012.828 0 1 1 0 101.414-1.414 4 4 0 00-5.656 0l-3 3a4 4 0 105.656 5.656l1.5-1.5a1 1 0 10-1.414-1.414l-1.5 1.5a2 2 0 11-2.828-2.828l3-3z" clip-rule="evenodd" />
                       </svg>
@@ -345,7 +345,7 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
                     <label class="hr-label">
                       Profile Image
                       <button type="button" id="profileInfoBtn"
-                              class="ml-2 text-gray-400 hover:text-blue-600 focus:outline-none transition-colors duration-200"
+                              class="ui-icon-button ml-2"
                               aria-label="Information">
                         <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
                           <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
@@ -435,7 +435,7 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
             <div class="ui-modal-header flex items-center justify-between gap-3 mb-4">
               <h3 id="cameraModalTitle" class="text-xl font-bold text-gray-900">Capture Profile Image</h3>
               <button type="button" id="closeCamera" data-ui-modal-close aria-label="Close camera"
-                      class="ui-modal-close text-gray-400 hover:text-gray-600 transition-colors duration-200">
+                      class="ui-icon-button ui-modal-close">
                 <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                 </svg>

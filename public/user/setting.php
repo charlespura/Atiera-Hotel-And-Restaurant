@@ -160,7 +160,7 @@ $bot_invite_link = 'https://discord.com/oauth2/authorize?client_id=' . $client_i
                     <span class="font-semibold"><?= htmlspecialchars($discord_username) ?> Connected ✅</span>
                 </div>
                 <button onclick="openDeleteModal('<?= $employee_id ?>', '<?= htmlspecialchars($discord_username) ?>')"
-                        class="ui-button ui-button-danger px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold transition" type="button">
+                        class="ui-button ui-button-danger" type="button">
                     Disconnect
                 </button>
             </div>
@@ -185,11 +185,11 @@ $bot_invite_link = 'https://discord.com/oauth2/authorize?client_id=' . $client_i
 
     <div class="ui-modal-footer flex justify-center space-x-4">
       <button onclick="closeDeleteModal()"
-              class="ui-button ui-button-secondary px-5 py-2 rounded-lg bg-gray-300 hover:bg-gray-400 text-gray-700 font-semibold transition" data-ui-modal-close type="button">
+              class="ui-button ui-button-secondary" data-ui-modal-close type="button">
         No, Keep Connected
       </button>
       <a id="confirmDeleteBtn" href="#" data-hr-post
-         class="ui-button ui-button-danger px-5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold transition">
+         class="ui-button ui-button-danger">
         Yes, Disconnect
       </a>
     </div>

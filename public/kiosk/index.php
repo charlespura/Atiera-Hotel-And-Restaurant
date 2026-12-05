@@ -24,6 +24,7 @@ header('Referrer-Policy: no-referrer');
 <meta name="theme-color" content="#14100c">
 <title>ATIÉRA · Self-service</title>
 <link rel="icon" type="image/png" href="<?= hr_e(app_url('/picture/logo2.png')) ?>">
+<link rel="stylesheet" href="<?= hr_e($asset('assets/css/components.css')) ?>">
 <link rel="stylesheet" href="<?= hr_e($asset('assets/css/kiosk.css')) ?>">
 <script src="<?= hr_e($asset('assets/vendor/qrcode/qrcode-generator.js')) ?>" defer></script>
 <script src="<?= hr_e($asset('assets/js/kiosk.js')) ?>" defer></script>

@@ -304,9 +304,9 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
             <?php endif; ?>
             <form method="post" class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3">
               <?php echo app_form_token_field(); ?>
-              <button type="submit" name="backup_action" value="backup" class="ui-button ui-button-primary rounded-xl">Back up now</button>
-              <button type="submit" name="backup_action" value="test" class="px-3 py-2 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-300 rounded-xl text-sm font-semibold"<?php echo $newestBackup ? '' : ' disabled'; ?>>Test restore</button>
-              <button type="submit" name="backup_action" value="download" class="px-3 py-2 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-300 rounded-xl text-sm font-semibold"<?php echo $newestBackup ? '' : ' disabled'; ?>>Download newest</button>
+              <button type="submit" name="backup_action" value="backup" class="ui-button ui-button-primary">Back up now</button>
+              <button type="submit" name="backup_action" value="test" class="ui-button ui-button-secondary"<?php echo $newestBackup ? '' : ' disabled'; ?>>Test restore</button>
+              <button type="submit" name="backup_action" value="download" class="ui-button ui-button-secondary"<?php echo $newestBackup ? '' : ' disabled'; ?>>Download newest</button>
             </form>
             <p class="text-xs text-gray-500 mt-3">Daily job: <code>tools/cron/backup_database.php</code>. Copies are encrypted with <?php echo htmlspecialchars(backup_key_source() ?? 'BACKUP_KEY'); ?>; keep that key and a downloaded copy somewhere off this server.</p>
           </div>
@@ -365,7 +365,7 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
                       <form method="post">
                         <?php echo app_form_token_field(); ?>
                         <!-- The shared confirm dialog (public/assets/js/components.js, data-ui-confirm) -->
-                        <button type="submit" name="cron_run" value="<?php echo htmlspecialchars($jobKey); ?>" class="ui-button ui-button-secondary rounded-xl"
+                        <button type="submit" name="cron_run" value="<?php echo htmlspecialchars($jobKey); ?>" class="ui-button ui-button-secondary"
                                 data-ui-confirm="<?php echo htmlspecialchars('Run "' . $job['label'] . '" now?'); ?>"
                                 data-ui-confirm-message="<?php echo htmlspecialchars($job['does'] . '. It does its real work, the same as the scheduled run.'); ?>"
                                 data-ui-confirm-accept="Run now" data-ui-confirm-tone="primary"<?php echo $health['state'] === 'running' ? ' disabled' : ''; ?>>Run now</button>
@@ -438,7 +438,7 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
                         <h3 class="font-medium text-gray-800 mb-1 truncate">Warning</h3>
                         <p class="text-gray-600 text-sm line-clamp-2"><?php echo htmlspecialchars($alert); ?></p>
                       </div>
-                      <button class="ml-2 text-gray-400 hover:text-gray-600">
+                      <button type="button" class="ui-icon-button ml-2" aria-label="Dismiss alert" onclick="this.parentElement.remove()">
                         <i data-lucide="x" class="w-4 h-4"></i>
                       </button>
                     </div>

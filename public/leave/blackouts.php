@@ -88,7 +88,7 @@ $types = hr_all('SELECT leave_type_id, leave_name, ignores_blackout FROM leave_t
             <label class="hr-check"><input type="checkbox" name="exempt[]" value="<?= (int) $t['leave_type_id'] ?>" <?= (int) $t['ignores_blackout'] ? 'checked' : '' ?>> <span><?= hr_e($t['leave_name']) ?></span></label>
           <?php endforeach; ?>
         </div>
-        <p style="margin-top:12px"><button class="ui-button" type="submit">Save</button></p>
+        <p style="margin-top:12px"><button class="ui-button ui-button-primary" type="submit">Save</button></p>
       </form>
     </section>
   </div>

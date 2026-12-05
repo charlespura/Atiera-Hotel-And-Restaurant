@@ -20,6 +20,10 @@
     --gold-2: #f0c46a;
     --gold-ink: #1a1208;
     --gold-soft: rgba(217, 164, 65, 0.16);
+    --text: var(--ink);
+    --border: var(--line-strong);
+    --accent: var(--gold-2);
+    --surface-muted: var(--surface-2);
     --ok: #7cc48a;
     --ok-soft: rgba(124, 196, 138, 0.15);
     --warn: #f0a35e;
@@ -47,7 +51,7 @@ body.kiosk {
 input, textarea, button, select { font: inherit; color: inherit; }
 input, textarea { user-select: text; -webkit-user-select: text; }
 button { cursor: pointer; }
-:focus-visible { outline: 3px solid var(--gold-2); outline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--gold-2); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .k-app { height: 100%; display: flex; flex-direction: column; }
@@ -82,15 +86,9 @@ h3 { font-size: 24px; }
 .k-small { font-size: 16px; }
 em.k-gold { color: var(--gold-2); font-style: italic; }
 
-/* ---------- Buttons ---------- */
-.k-btn { min-height: var(--tap); padding: 0 28px; border-radius: 18px; border: 1px solid var(--line-strong); background: var(--surface-2); font-weight: 800; font-size: 20px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; transition: transform .08s ease, background .15s; }
-.k-btn:active { transform: scale(.97); }
-.k-btn[disabled] { opacity: .4; pointer-events: none; }
-.k-btn-gold { background: linear-gradient(180deg, var(--gold-2), var(--gold)); color: var(--gold-ink); border-color: transparent; box-shadow: 0 14px 30px -16px rgba(240, 196, 106, .8); }
-.k-btn-ghost { background: transparent; }
+/* Kiosk actions use shared styles with larger touch targets. */
 .k-btn-wide { width: 100%; }
-.k-btn-big { min-height: 84px; font-size: 24px; border-radius: 22px; }
-.k-back { min-height: 56px; padding: 0 18px; border: 0; background: none; color: var(--ink-2); font-weight: 700; display: inline-flex; gap: 8px; align-items: center; }
+.k-back { flex: 0 0 auto; }
 .k-icon { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
 /* ---------- Home ---------- */

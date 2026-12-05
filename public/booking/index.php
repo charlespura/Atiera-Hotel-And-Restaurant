@@ -227,7 +227,7 @@ $titles = ['done' => 'Request sent', 'table_done' => 'Table request sent', 'stat
       <li><strong>You get an email</strong> at <?= hr_e($d['email']) ?> with the deposit details (<?= $info['deposit_nights'] ?> night(s)). Nothing was charged today.</li>
       <li><strong>We welcome you</strong> from <?= hr_e($time12($info['checkin'])) ?> on your arrival day.</li>
     </ol>
-    <p class="site-actions"><a class="site-btn site-btn-ghost" href="<?= hr_e($customer ? app_url('/booking/account.php') : hr_self(['status' => 1])) ?>">Check my booking</a><a class="site-btn site-btn-gold" href="<?= hr_e(hr_self()) ?>#dine">Reserve a table too</a><?php if (!$customer): ?><a class="site-btn site-btn-ghost" href="<?= hr_e(app_url('/booking/account.php?tab=register')) ?>">Create account to track bookings</a><?php endif; ?></p>
+    <p class="site-actions"><a class="ui-button ui-button-secondary site-btn" href="<?= hr_e($customer ? app_url('/booking/account.php') : hr_self(['status' => 1])) ?>">Check my booking</a><a class="ui-button ui-button-primary site-btn" href="<?= hr_e(hr_self()) ?>#dine">Reserve a table too</a><?php if (!$customer): ?><a class="ui-button ui-button-secondary site-btn" href="<?= hr_e(app_url('/booking/account.php?tab=register')) ?>">Create account to track bookings</a><?php endif; ?></p>
   </section>
 
 <?php elseif ($view === 'table_done'): $d = $_SESSION['table_done']; ?>
@@ -240,7 +240,7 @@ $titles = ['done' => 'Request sent', 'table_done' => 'Table request sent', 'stat
       <li><strong>The restaurant checks the time</strong> and confirms your table by email at <?= hr_e($d['email']) ?>.</li>
       <li><strong>Plans changed?</strong> Call us at <?= hr_e($info['phone']) ?> and give your reference.</li>
     </ol>
-    <p class="site-actions"><a class="site-btn site-btn-ghost" href="<?= hr_e($customer ? app_url('/booking/account.php') : hr_self(['status' => 1])) ?>">Check my booking</a><a class="site-btn site-btn-gold" href="<?= hr_e(hr_self()) ?>#stay">See our rooms</a><?php if (!$customer): ?><a class="site-btn site-btn-ghost" href="<?= hr_e(app_url('/booking/account.php?tab=register')) ?>">Create account to track bookings</a><?php endif; ?></p>
+    <p class="site-actions"><a class="ui-button ui-button-secondary site-btn" href="<?= hr_e($customer ? app_url('/booking/account.php') : hr_self(['status' => 1])) ?>">Check my booking</a><a class="ui-button ui-button-primary site-btn" href="<?= hr_e(hr_self()) ?>#stay">See our rooms</a><?php if (!$customer): ?><a class="ui-button ui-button-secondary site-btn" href="<?= hr_e(app_url('/booking/account.php?tab=register')) ?>">Create account to track bookings</a><?php endif; ?></p>
   </section>
 
 <?php elseif ($view === 'status'): $lookup = $_SESSION['booking_lookup'] ?? null; unset($_SESSION['booking_lookup']); ?>
@@ -258,7 +258,7 @@ $titles = ['done' => 'Request sent', 'table_done' => 'Table request sent', 'stat
     <form method="post" class="site-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="lookup">
       <label class="site-field"><span>Reference number</span><input name="res_no" required maxlength="20" placeholder="RES-2026-0001 or TBL-2026-0001" autocomplete="off"></label>
       <label class="site-field"><span>Email used for the booking</span><input type="email" name="email" required maxlength="128" autocomplete="email"></label>
-      <button class="site-btn site-btn-gold" type="submit">Check</button></form>
+      <button class="ui-button ui-button-primary site-btn" type="submit">Check</button></form>
   </section>
 
 <?php elseif ($view === 'request'): ?>
@@ -284,7 +284,7 @@ $titles = ['done' => 'Request sent', 'table_done' => 'Table request sent', 'stat
             <div class="site-row"><label class="site-field"><span>Arrival</span><input type="date" name="arrival" min="<?= $today ?>" value="<?= hr_e($arrival) ?>" required data-arrival></label>
               <label class="site-field"><span>Departure</span><input type="date" name="departure" value="<?= hr_e($departure) ?>" required data-departure></label></div>
             <label class="site-field"><span>Guests</span><input type="number" name="guests" min="1" max="12" value="<?= $guests ?>"></label>
-            <button class="site-btn site-btn-gold" type="submit">Check these dates</button></form>
+            <button class="ui-button ui-button-primary site-btn" type="submit">Check these dates</button></form>
         <?php else: $q = $chosen['quote']; ?>
           <div class="site-summary">
             <div><span>Arrive</span><strong><?= hr_date($arrival, 'M j') ?></strong><small><?= hr_date($arrival, 'D') ?> · from <?= hr_e($time12($info['checkin'])) ?></small></div>
@@ -303,7 +303,7 @@ $titles = ['done' => 'Request sent', 'table_done' => 'Table request sent', 'stat
             <label class="site-field"><span>Special requests</span><textarea name="special_requests" rows="2" maxlength="500" placeholder="Arrival time, airport pickup, extra bed…"></textarea></label>
             <label class="site-honey" aria-hidden="true"><span>Website</span><input name="website" tabindex="-1" autocomplete="off"></label>
             <label class="site-check"><input type="checkbox" name="consent" value="1" required> <span>I agree that ATIERA uses my details to handle this booking (Data Privacy Act of 2012).</span></label>
-            <button class="site-btn site-btn-gold site-btn-wide" type="submit">Send booking request</button>
+            <button class="ui-button ui-button-primary site-btn site-btn-wide" type="submit">Send booking request</button>
             <?php if (!$customer): ?><p class="site-muted site-small">Want to see all your bookings in one place? <a href="<?= hr_e(app_url('/booking/account.php?tab=register')) ?>">Create an optional guest account</a>.</p><?php endif; ?>
           </form>
         <?php endif; ?>
@@ -326,7 +326,7 @@ $titles = ['done' => 'Request sent', 'table_done' => 'Table request sent', 'stat
             and leaving on <label><span class="sr-only">Departure date</span><input type="date" name="departure" min="<?= date('Y-m-d', strtotime('+1 day')) ?>" value="<?= hr_e($departure) ?>" required data-departure></label>,
             with <label><span class="sr-only">Guests</span><select name="guests"><?php for ($g = 1; $g <= 6; $g++): ?><option value="<?= $g ?>" <?= $g === $guests ? 'selected' : '' ?>><?= $g ?></option><?php endfor; ?></select></label> <?= $guests === 1 ? 'guest' : 'guests' ?>.
           </p>
-          <button class="site-btn site-btn-gold" type="submit">See rooms and prices <span aria-hidden="true">→</span></button>
+          <button class="ui-button ui-button-primary site-btn" type="submit">See rooms and prices <span aria-hidden="true">→</span></button>
           <p class="site-plan-foot">Nothing is charged online · We confirm by email · <a href="#dine">Booking a table instead?</a></p>
         </form>
       </div>
@@ -372,14 +372,14 @@ $titles = ['done' => 'Request sent', 'table_done' => 'Table request sent', 'stat
             <div class="site-room-foot">
               <?php if ($r['state'] === 'open'): ?>
                 <p><span class="site-chip <?= $r['free'] <= 2 ? 'site-chip-warn' : 'site-chip-ok' ?>"><?= $r['free'] <= 2 ? 'Only ' . (int) $r['free'] . ' left' : 'Available' ?></span> <strong><?= $peso($q['total']) ?></strong> for <?= (int) $q['nights'] ?> night(s)</p>
-                <a class="site-btn site-btn-gold" href="<?= hr_e(hr_self(['arrival' => $arrival, 'departure' => $departure, 'guests' => $guests, 'type' => $r['type_id']])) ?>">Request this room</a>
+                <a class="ui-button ui-button-primary site-btn" href="<?= hr_e(hr_self(['arrival' => $arrival, 'departure' => $departure, 'guests' => $guests, 'type' => $r['type_id']])) ?>">Request this room</a>
               <?php elseif ($r['state'] === 'full'): ?>
-                <p><span class="site-chip site-chip-off">Fully booked on these dates</span></p><a class="site-btn site-btn-ghost" href="#plan">Try other dates</a>
+                <p><span class="site-chip site-chip-off">Fully booked on these dates</span></p><a class="ui-button ui-button-secondary site-btn" href="#plan">Try other dates</a>
               <?php elseif ($r['state'] === 'too_small'): ?>
                 <p><span class="site-chip site-chip-off">Sleeps up to <?= (int) $r['max_guests'] ?></span></p>
               <?php else: ?>
                 <p class="site-muted">Add your dates to see the total for your stay.</p>
-                <a class="site-btn site-btn-ghost" href="<?= hr_e(hr_self(['type' => $r['type_id'], 'arrival' => $arrival, 'departure' => $departure, 'guests' => $guests])) ?>">Check dates</a>
+                <a class="ui-button ui-button-secondary site-btn" href="<?= hr_e(hr_self(['type' => $r['type_id'], 'arrival' => $arrival, 'departure' => $departure, 'guests' => $guests])) ?>">Check dates</a>
               <?php endif; ?>
             </div>
           </div>
@@ -438,7 +438,7 @@ $titles = ['done' => 'Request sent', 'table_done' => 'Table request sent', 'stat
               <label class="site-field"><span>Occasion or requests</span><input name="notes" maxlength="255" placeholder="Birthday, high chair, window seat…" value="<?= hr_e($tableForm['notes'] ?? '') ?>"></label>
               <label class="site-honey" aria-hidden="true"><span>Website</span><input name="website" tabindex="-1" autocomplete="off"></label>
               <label class="site-check"><input type="checkbox" name="consent" value="1" required> <span>I agree that ATIERA uses my details to handle this request.</span></label>
-              <button class="site-btn site-btn-gold site-btn-wide" type="submit">Request a table</button>
+              <button class="ui-button ui-button-primary site-btn site-btn-wide" type="submit">Request a table</button>
               <?php if (!$customer): ?><p class="site-muted site-small">You can <a href="<?= hr_e(app_url('/booking/account.php?tab=register')) ?>">create an optional guest account</a> to see all your bookings in one place.</p><?php endif; ?>
               <p class="site-muted site-small">The restaurant confirms by email. Groups over <?= $info['max_party'] ?>: see events below.</p>
             </form>
@@ -461,8 +461,8 @@ $titles = ['done' => 'Request sent', 'table_done' => 'Table request sent', 'stat
         <p class="site-lead"><?= hr_e($info['events']) ?></p>
         <?php if ($halls): ?><ul class="site-halls"><?php foreach ($halls as $h): ?><li><span><?= hr_e($h['name']) ?></span><i aria-hidden="true"></i><strong><?= $h['capacity'] ? 'up to ' . (int) $h['capacity'] . ' guests' : '' ?></strong></li><?php endforeach; ?></ul><?php endif; ?>
         <p class="site-actions">
-          <?php if ($info['email'] !== ''): ?><a class="site-btn site-btn-gold" href="mailto:<?= hr_e($info['email']) ?>?subject=<?= rawurlencode('Event inquiry') ?>">Ask about an event</a><?php endif; ?>
-          <?php if ($info['phone'] !== ''): ?><a class="site-btn site-btn-ghost" href="tel:<?= hr_e(preg_replace('/[^0-9+]/', '', $info['phone'])) ?>">Call <?= hr_e($info['phone']) ?></a><?php endif; ?>
+          <?php if ($info['email'] !== ''): ?><a class="ui-button ui-button-primary site-btn" href="mailto:<?= hr_e($info['email']) ?>?subject=<?= rawurlencode('Event inquiry') ?>">Ask about an event</a><?php endif; ?>
+          <?php if ($info['phone'] !== ''): ?><a class="ui-button ui-button-secondary site-btn" href="tel:<?= hr_e(preg_replace('/[^0-9+]/', '', $info['phone'])) ?>">Call <?= hr_e($info['phone']) ?></a><?php endif; ?>
         </p>
       </div>
     </div>

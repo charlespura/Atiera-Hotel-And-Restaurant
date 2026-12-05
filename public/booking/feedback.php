@@ -51,7 +51,7 @@ if (hr_is_post()) {
         <?php endforeach; ?>
       </fieldset>
       <label class="site-field"><span>Tell us more (optional)</span><textarea name="comments" rows="4" maxlength="2000"></textarea></label>
-      <button class="site-btn site-btn-gold" type="submit">Send feedback</button>
+      <button class="ui-button ui-button-primary site-btn" type="submit">Send feedback</button>
     </form>
   <?php endif; ?>
 </section>

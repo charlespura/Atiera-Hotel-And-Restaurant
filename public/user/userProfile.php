@@ -230,7 +230,7 @@ $users = hr_all("
       <h2 class="hr-card-title">Employee Account</h2>
 
       <?php if ($canManageUsers): ?>
-      <a href="createUser.php" class="button-primary inline-flex items-center justify-center px-4 py-2 text-white font-medium rounded-lg mb-6">Create Account</a>
+      <a href="createUser.php" class="ui-button ui-button-primary mb-6">Create Account</a>
       <?php endif; ?>
 
       <h2 class="hr-card-title">User Profiles</h2>
@@ -328,7 +328,7 @@ $(document).ready(function() {
    <!-- Image Preview Modal -->
    <div id="imagePreviewModal" class="ui-modal hidden fixed inset-0 bg-black/70 flex items-end md:items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300 z-50" data-ui-modal aria-label="Image preview" role="dialog" aria-modal="true" tabindex="-1">
        <div id="modalContent" class="ui-modal-panel ui-modal-panel-image relative transform translate-y-10 md:translate-y-0 md:scale-90 opacity-0 transition-all duration-300">
-           <button id="closeImagePreview" class="ui-button ui-button-secondary absolute top-2 right-2 text-red-600 text-2xl" data-ui-modal-close type="button" aria-label="Close dialog" title="Close dialog"><i data-lucide="x" aria-hidden="true"></i></button>
+           <button id="closeImagePreview" class="ui-icon-button ui-icon-button-danger absolute top-2 right-2" data-ui-modal-close type="button" aria-label="Close dialog" title="Close dialog"><i data-lucide="x" aria-hidden="true"></i></button>
            <img id="imagePreview" class="max-w-[90vw] max-h-[90vh] rounded shadow-lg mx-auto" alt="Preview">
        </div>
    </div>
@@ -431,8 +431,8 @@ $(document).ready(function() {
         </div>
 
         <div class="ui-modal-footer flex justify-end space-x-2 pt-3">
-          <button type="button" onclick="closeEditModal()" class="ui-button ui-button-secondary px-3 py-1 rounded bg-gray-300 hover:bg-gray-400" data-ui-modal-close>Cancel</button>
-          <button type="submit" name="update_user" class="ui-button ui-button-primary px-3 py-1 rounded bg-green-500 text-white hover:bg-green-600">Save</button>
+          <button type="button" onclick="closeEditModal()" class="ui-button ui-button-secondary" data-ui-modal-close>Cancel</button>
+          <button type="submit" name="update_user" class="ui-button ui-button-primary">Save</button>
         </div>
       </form>
     </div>
@@ -444,8 +444,8 @@ $(document).ready(function() {
       <h2 class="ui-modal-header text-lg font-bold mb-4" id="deleteModalTitle">Delete user account?</h2>
       <p class="mb-6 text-gray-600">The selected record will be permanently deleted.</p>
       <div class="ui-modal-footer flex justify-end space-x-3">
-        <button onclick="closeDeleteModal()" class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400" data-ui-modal-close type="button">Cancel</button>
-        <a id="confirmDeleteBtn" href="#" data-hr-post class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">Delete</a>
+        <button onclick="closeDeleteModal()" class="ui-button ui-button-secondary" data-ui-modal-close type="button">Cancel</button>
+        <a id="confirmDeleteBtn" href="#" data-hr-post class="ui-button ui-button-danger">Delete</a>
       </div>
     </div>
   </div>

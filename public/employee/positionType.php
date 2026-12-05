@@ -201,8 +201,8 @@ function closeDeleteModal(){
       <label for="addModal_default_hours_per_week" class="hr-label">Hours per week</label>
         <input type="number" step="0.01" name="default_hours_per_week" placeholder="Hours per Week" class="hr-input mb-3" id="addModal_default_hours_per_week">
       <div class="ui-modal-footer flex justify-end space-x-2">
-        <button type="button" onclick="closeModal('addModal')" class="ui-button ui-button-secondary px-4 py-2 bg-gray-300 rounded hover:bg-gray-400" data-ui-modal-close>Cancel</button>
-        <button type="submit" name="add_position" class="ui-button ui-button-primary px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">Add</button>
+        <button type="button" onclick="closeModal('addModal')" class="ui-button ui-button-secondary" data-ui-modal-close>Cancel</button>
+        <button type="submit" name="add_position" class="ui-button ui-button-primary">Add</button>
       </div>
     </form>
   </div>
@@ -230,8 +230,8 @@ function closeDeleteModal(){
       <label for="edit_hours" class="hr-label">Hours per week</label>
         <input type="number" step="0.01" name="default_hours_per_week" id="edit_hours" placeholder="Hours per Week" class="hr-input mb-3">
       <div class="ui-modal-footer flex justify-end space-x-2">
-        <button type="button" onclick="closeModal('editModal')" class="ui-button ui-button-secondary px-4 py-2 bg-gray-300 rounded hover:bg-gray-400" data-ui-modal-close>Cancel</button>
-        <button type="submit" name="edit_position" class="ui-button ui-button-primary px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">Save</button>
+        <button type="button" onclick="closeModal('editModal')" class="ui-button ui-button-secondary" data-ui-modal-close>Cancel</button>
+        <button type="submit" name="edit_position" class="ui-button ui-button-primary">Save</button>
       </div>
     </form>
   </div>
@@ -245,8 +245,8 @@ function closeDeleteModal(){
       The selected record will be permanently deleted. Are you sure you want to continue?
     </p>
     <div class="ui-modal-footer flex justify-end space-x-3">
-      <button onclick="closeDeleteModal()" class="ui-button ui-button-secondary px-4 py-2 rounded bg-gray-300 hover:bg-gray-400 text-gray-700" data-ui-modal-close type="button">Cancel</button>
-      <a id="confirmDeleteBtn" href="#" data-hr-post class="ui-button ui-button-danger px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white">Delete</a>
+      <button onclick="closeDeleteModal()" class="ui-button ui-button-secondary" data-ui-modal-close type="button">Cancel</button>
+      <a id="confirmDeleteBtn" href="#" data-hr-post class="ui-button ui-button-danger">Delete</a>
     </div>
   </div>
 </div>

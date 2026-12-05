@@ -9,9 +9,7 @@ require_once __DIR__ . '/../../../app/Support/navigation.php';
 
         <!-- SEARCH ICON BUTTON (collapsed view) -->
         <button
-            class="search-icon hidden w-10 h-10 rounded-lg
-                   bg-gray-700 hover:bg-gray-600
-                   flex items-center justify-center transition"
+            class="ui-icon-button search-icon hidden"
             aria-label="Open search"
         >
             <svg class="h-5 w-5 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -21,7 +19,7 @@ require_once __DIR__ . '/../../../app/Support/navigation.php';
         </button>
 
         <!-- FULL SEARCH (expanded view) -->
-        <div class="ui-field search-input relative w-full">
+        <div class="ui-field ui-field-has-action search-input relative w-full">
             <div class="ui-field-icon absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none" aria-hidden="true">
                 <svg class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -56,8 +54,7 @@ require_once __DIR__ . '/../../../app/Support/navigation.php';
         <!-- CLEAR BUTTON -->
         <button
             id="clearSearch"
-            class="hidden absolute inset-y-0 right-0 pr-3 flex items-center
-                   text-gray-400 hover:text-gray-600 transition-colors"
+            class="ui-field-action hidden"
             aria-label="Clear search"
         >
             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

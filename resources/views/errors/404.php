@@ -70,26 +70,6 @@
             margin-top: 20px;
         }
 
-        .btn {
-            display: inline-block;
-            padding: 12px 30px;
-            background: linear-gradient(135deg, #007bff, #0056b3);
-            color: #fff;
-            text-decoration: none;
-            border: none;
-            border-radius: 50px;
-            font-size: 18px;
-            font-weight: 700;
-            box-shadow: 0 8px 15px rgba(0, 123, 255, 0.4);
-            transition: all 0.3s ease;
-            cursor: pointer;
-        }
-
-        .btn:hover {
-            background: linear-gradient(135deg, #0056b3, #003d80);
-            box-shadow: 0 10px 20px rgba(0, 123, 255, 0.6);
-            transform: translateY(-2px);
-        }
     </style>
 <?php
 require_once __DIR__ . '/../../../app/Support/navigation.php';
@@ -103,7 +83,7 @@ require_once __DIR__ . '/../../../app/Support/navigation.php';
         <div class="message">Lost in the Digital Void.</div>
         <div class="btn-container">
             <!-- Note: The anchor tag now points to a safe relative path -->
-          <a href="<?= app_url() ?>/timesheet/dashboard.php" class="btn">Return to Safety</a>
+          <a href="<?= app_url() ?>/timesheet/dashboard.php" class="ui-button ui-button-primary">Return to Safety</a>
         </div>
     </div>
 

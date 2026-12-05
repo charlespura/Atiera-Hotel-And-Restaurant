@@ -200,7 +200,7 @@ foreach (['shift', 'leave', 'attendance', 'claims'] as $moduleKey) {
   <div class="hr-card-title">Configurable dropdowns <small>Add, edit, deactivate or remove business-defined options.</small></div>
   <nav class="hr-pills" aria-label="Dropdown type groups" style="margin-bottom:14px">
     <?php foreach ($manageableGroups as $key => $group): ?>
-      <a class="hr-pill<?= $key === $groupKey ? ' active' : '' ?>" href="<?= hr_e($baseUrl . '?group=' . rawurlencode($key)) ?>"><?= hr_e($group['label']) ?></a>
+      <a class="hr-pill<?= $key === $groupKey ? ' is-active' : '' ?>"<?= $key === $groupKey ? ' aria-current="page"' : '' ?> href="<?= hr_e($baseUrl . '?group=' . rawurlencode($key)) ?>"><?= hr_e($group['label']) ?></a>
     <?php endforeach; ?>
   </nav>
 
@@ -234,7 +234,7 @@ foreach (['shift', 'leave', 'attendance', 'claims'] as $moduleKey) {
       </tbody></table></div>
     </section>
 
-    <aside class="hr-card">
+    <aside class="hr-card<?= is_array($editing) ? '' : ' hr-split-help' ?>">
       <?php if (is_array($editing)): $type = $editing ?: ['is_active' => 1, 'sort_order' => 0]; ?>
         <div class="hr-card-title"><?= !empty($type['type_id']) ? 'Edit ' . hr_e($type['name']) : 'Add a type' ?> <small><a class="hr-link" href="<?= hr_e($baseUrl . '?group=' . rawurlencode($groupKey)) ?>">Close</a></small></div>
         <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="group" value="<?= hr_e($groupKey) ?>"><input type="hidden" name="action" value="save"><input type="hidden" name="type_id" value="<?= hr_e($type['type_id'] ?? '') ?>">
@@ -253,7 +253,7 @@ foreach (['shift', 'leave', 'attendance', 'claims'] as $moduleKey) {
       <?php else: ?>
         <div class="hr-card-title">How this dropdown works</div>
         <p class="hr-muted">Active options appear in new records. Renaming a used type updates its linked records. Used types can be deactivated; unused types can be deleted.</p>
-        <a class="ui-button ui-button-primary" href="<?= hr_e($baseUrl . '?group=' . rawurlencode($groupKey) . '&edit=new') ?>">+ Add a type</a>
+        <a class="ui-button ui-button-primary" style="margin-top:12px" href="<?= hr_e($baseUrl . '?group=' . rawurlencode($groupKey) . '&edit=new') ?>">+ Add a type</a>
       <?php endif; ?>
     </aside>
   </div>

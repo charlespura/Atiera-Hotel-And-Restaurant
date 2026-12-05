@@ -289,7 +289,7 @@ $show = static function ($value) use ($names): string {
       <label class="hr-field"><span>From</span><input type="date" name="from" value="<?= hr_e($from) ?>"></label>
       <label class="hr-field"><span>To</span><input type="date" name="to" value="<?= hr_e($to) ?>"></label>
       <button class="ui-button ui-button-primary" type="submit">Filter</button>
-      <a class="ui-button" href="<?= hr_e(hr_self()) ?>">Reset</a>
+      <a class="ui-button ui-button-secondary" href="<?= hr_e(hr_self()) ?>">Reset</a>
     </form>
   </section>
 

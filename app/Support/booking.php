@@ -122,6 +122,7 @@ function booking_head(string $title, string $description = ''): void
     echo '<link rel="icon" type="image/png" href="' . hr_e(app_url('/picture/logo2.png')) . '">';
     echo '<link rel="preload" href="' . hr_e(app_url('/assets/site/fonts/fraunces.woff2')) . '" as="font" type="font/woff2" crossorigin>';
     echo '<script src="' . hr_e(booking_asset('assets/js/theme.js')) . '"></script>';
+    echo '<link rel="stylesheet" href="' . hr_e(booking_asset('assets/css/components.css')) . '">';
     echo '<link rel="stylesheet" href="' . hr_e(booking_asset('assets/css/site.css')) . '">';
     echo '<script src="' . hr_e(booking_asset('assets/js/site.js')) . '" defer></script>';
 }
@@ -134,13 +135,13 @@ function booking_open(): void
     echo '<header class="site-header"><div class="site-wrap site-header-inner">';
     echo '<a class="site-brand" href="' . hr_e($home) . '"><img src="' . hr_e(app_url('/picture/logo2.png')) . '" alt="" width="22" height="28">'
         . '<span class="site-brand-word">ATIÉRA</span><span class="site-brand-sub">Hotel &amp; Restaurant</span></a>';
-    echo '<button class="site-menu-button" type="button" aria-expanded="false" aria-controls="site-nav" data-site-menu><span></span><span class="sr-only">Menu</span></button>';
+    echo '<button class="ui-icon-button site-menu-button" type="button" aria-expanded="false" aria-controls="site-nav" data-site-menu><span></span><span class="sr-only">Menu</span></button>';
     echo '<nav class="site-nav" id="site-nav" aria-label="Main">';
     foreach ($links as $anchor => $label) {
         echo '<a href="' . hr_e($home . $anchor) . '">' . $label . '</a>';
     }
-    echo '<a class="site-nav-pill" href="' . hr_e(app_url('/booking/account.php')) . '">My booking</a>';
-    echo '<button type="button" class="site-theme" data-theme-toggle aria-pressed="false" title="Light or dark">'
+    echo '<a class="ui-button ui-button-primary site-nav-pill" href="' . hr_e(app_url('/booking/account.php')) . '">My booking</a>';
+    echo '<button type="button" class="ui-icon-button site-theme" data-theme-toggle aria-pressed="false" title="Light or dark">'
         . '<svg class="site-theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'
         . '<svg class="site-theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'
         . '<span class="sr-only" data-theme-label>Dark mode</span></button>';

@@ -113,7 +113,7 @@ require_once __DIR__ . '/../../../app/Support/navigation.php';
         <span class="auth-eyebrow">ATIERA TEAM WORKSPACE</span>
         <h1 id="brandHeading">Great hospitality.<br><span>Exceptional people.</span></h1>
         <p>Your people, your workplace, and your day.<br>All connected in one secure space.</p>
-        <button type="button" class="demo-launch" data-demo-open aria-haspopup="dialog" aria-controls="system-demo">
+        <button type="button" class="ui-button ui-button-hero demo-launch" data-demo-open aria-haspopup="dialog" aria-controls="system-demo">
           <span class="demo-launch-icon" aria-hidden="true">&#9654;</span>
           <span>Watch the HR3 demo</span><span class="demo-launch-note">With narration</span>
         </button>
@@ -132,7 +132,7 @@ require_once __DIR__ . '/../../../app/Support/navigation.php';
         <a class="auth-mobile-brand" href="index.php" aria-label="ATIERA home"><img src="picture/logo.png" alt="ATIERA"></a>
         <span class="auth-portal-label">ATIERA WORKSPACE</span>
         <div class="auth-toolbar-actions">
-          <button id="modeBtn" type="button" class="auth-theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Switch color theme" title="Switch color theme">
+          <button id="modeBtn" type="button" class="auth-theme-toggle ui-button ui-button-secondary" data-theme-toggle aria-pressed="false" aria-label="Switch color theme" title="Switch color theme">
             <span data-theme-icon aria-hidden="true">☾</span><span data-theme-label>Dark mode</span>
           </button>
           <?php include_once APP_ROOT . '/resources/views/partials/accessibility-menu.php'; ?>
@@ -143,7 +143,7 @@ require_once __DIR__ . '/../../../app/Support/navigation.php';
           <span class="auth-eyebrow auth-card-eyebrow">WELCOME TO ATIERA</span>
           <h2>Sign in to your workspace</h2>
           <p class="auth-subtitle">Enter your assigned account credentials to continue.</p>
-          <button type="button" class="demo-launch demo-launch-mobile" data-demo-open aria-haspopup="dialog" aria-controls="system-demo">
+          <button type="button" class="ui-button ui-button-secondary demo-launch demo-launch-mobile" data-demo-open aria-haspopup="dialog" aria-controls="system-demo">
             <span class="demo-launch-icon" aria-hidden="true">&#9654;</span>
             <span>Watch the HR3 demo</span><span class="demo-launch-note">With narration</span>
           </button>
@@ -196,7 +196,7 @@ require_once __DIR__ . '/../../../app/Support/navigation.php';
         class="input pr-12 peer" placeholder=" " required>
       <label for="password" class="float-label">Password</label>
       <div class="icon-right flex items-center gap-1">
-        <button type="button" id="togglePw" class="w-9 h-9 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center" aria-label="Show password" aria-pressed="false" title="Show/Hide password">
+        <button type="button" id="togglePw" class="ui-icon-button" aria-label="Show password" aria-pressed="false" title="Show/Hide password">
           <svg id="eyeOn" width="18" height="18" viewBox="0 0 24 24" fill="none">
             <path d="M12 5C7 5 2.73 8.11 1 12c1.73 3.89 6 7 11 7s9.27-3.11 11-7c-1.73-3.89-6-7-11-7Zm0 11a4 4 0 1 1 4-4 4 4 0 0 1-4 4Z" fill="currentColor"/>
           </svg>
@@ -239,7 +239,7 @@ require_once __DIR__ . '/../../../app/Support/navigation.php';
 </div>
 
   <!-- Submit -->
-<button id="submitBtn" type="submit" class="btn" aria-live="polite">
+<button id="submitBtn" type="submit" class="btn ui-button ui-button-primary" aria-live="polite">
   <span id="btnText">Sign In</span>
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
 </button>
@@ -260,17 +260,17 @@ document.querySelector("form").addEventListener("submit", function () {
 
 <div class="auth-alternatives">
   <!-- Passkey (Face ID, Touch ID, Windows Hello, security key): shown only where the browser supports passkeys -->
-  <button id="passkeySignInBtn" type="button" class="btn btn-outline auth-passkey" hidden>
+  <button id="passkeySignInBtn" type="button" class="btn btn-outline ui-button ui-button-secondary auth-passkey" hidden>
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 9.5-4.9"/><circle cx="17.5" cy="14.5" r="2.5"/><path d="m19.3 16.3 2.7 2.7-1.5 1.5M20.5 18.5l-1 1"/></svg>
     <span data-passkey-label>Sign in with a passkey</span>
   </button>
   <!-- Quick Sign-In Button -->
-  <button id="quickSignInBtn" type="button" class="btn btn-outline">
+  <button id="quickSignInBtn" type="button" class="btn btn-outline ui-button ui-button-secondary">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m13 2-9 12h7l-1 8 10-13h-7l1-7Z"/></svg>
     Quick sign in
   </button>
   <!-- QR Sign-In Button -->
-  <button id="qrSignInBtn" type="button" class="btn btn-outline">
+  <button id="qrSignInBtn" type="button" class="btn btn-outline ui-button ui-button-secondary">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h2v2h-2zM20 15h1v3M15 20v1h3M21 20v1"/></svg>
     QR sign in
   </button>
@@ -301,7 +301,7 @@ document.querySelector("form").addEventListener("submit", function () {
               <h3 class="text-xl font-bold  text-slate-500 dark:text-slate-400 mb-4">Verify this browser</h3>
 
 
-            <button type="button" class="modal-close" onclick="closeDeviceModal()" aria-label="Close modal">
+            <button type="button" class="ui-icon-button modal-close" onclick="closeDeviceModal()" aria-label="Close modal">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M18 6L6 18M6 6l12 12"/>
                 </svg>
@@ -348,7 +348,7 @@ document.querySelector("form").addEventListener("submit", function () {
                 </div>
                 <input type="hidden" name="verification_code" id="fullCode">
                 
-                <button type="submit" id="verifyBtn" class="btn btn-primary btn-full">
+                <button type="submit" id="verifyBtn" class="btn ui-button ui-button-primary btn-full">
                     <span id="btnVerifyText">Verify and sign in</span>
                 </button>
 
@@ -578,7 +578,7 @@ function startCountdown() {
     <!-- Close Button -->
     <div class="flex justify-center pt-2">
       <button id="closeModalBtn"
-              class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-medium shadow transition">
+              class="ui-button ui-button-secondary">
         Close
       </button>
     </div>
@@ -723,7 +723,7 @@ modal.addEventListener('click', (e) => {
 
     <div class="flex justify-center pt-4">
       <button id="closeQrModalBtn"
-              class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-medium shadow transition">
+              class="ui-button ui-button-secondary">
         Close
       </button>
     </div>
@@ -905,10 +905,10 @@ $remaining = $step - ($currentUnixTime % $step);
 
       <!-- Buttons -->
       <div class="flex justify-end gap-2 pt-4">
-        <button type="submit" form="cancelLoginForm" class="px-4 py-2 rounded-xl bg-gray-200 hover:bg-gray-300 text-gray-800 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-gray-200 transition">
+        <button type="submit" form="cancelLoginForm" class="ui-button ui-button-secondary">
           Cancel
         </button>
-        <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium shadow transition">
+        <button type="submit" class="ui-button ui-button-primary">
           Verify
         </button>
       </div>
@@ -1089,7 +1089,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <h4 id="popupTitle" class="text-xl font-extrabold text-center" style="color:var(--gold)">Hello, Admin 👋</h4>
       <p id="popupMsg" class="mt-1 text-sm text-center text-slate-600 dark:text-slate-400 typing"></p>
       <div class="mt-4 flex justify-center">
-        <button id="popupOkBtn" class="btn !w-auto px-4 py-2 text-sm">OK</button>
+        <button id="popupOkBtn" class="btn ui-button ui-button-primary !w-auto">OK</button>
       </div>
     </div>
   </div>

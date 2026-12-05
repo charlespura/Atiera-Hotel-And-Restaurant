@@ -1,4 +1,6 @@
-/* Shared actions, form fields, data tables and dialogs. */
+/* Shared actions, form fields, data tables and dialogs.
+   Use ui-button + one variant for actions, ui-action for compact table actions, and ui-icon-button for icon-only actions.
+   Keep page styles focused on layout; the kiosk uses ui-button-touch to preserve its larger touch targets. */
 .ui-actions { display: flex; flex-direction: row; align-items: center; justify-content: center; flex-wrap: nowrap; gap: 8px; min-width: max-content; }
 .ui-action, .ui-button {
   display: inline-flex !important;
@@ -19,8 +21,26 @@
   white-space: nowrap;
   box-shadow: none !important;
   cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
+.ui-action, .ui-button { background: var(--surface) !important; color: var(--text) !important; }
+.ui-action:not(.ui-action-edit):not(.ui-action-view):not(.ui-action-delete):not(.ui-action-approve):not(.ui-action-reject):hover:not(:disabled):not([aria-disabled="true"]),
+.ui-button:not(.ui-button-primary):not(.ui-button-secondary):not(.ui-button-success):not(.ui-button-danger):not(.ui-button-hero):hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--surface-muted) !important; border-color: var(--accent) !important;
+}
+.ui-icon-button {
+  display: inline-grid; place-items: center; flex: 0 0 40px; width: 40px; height: 40px;
+  padding: 8px !important; border: 1px solid transparent !important; border-radius: 8px !important;
+  background: transparent !important; color: var(--muted) !important; cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.ui-icon-button:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--surface-muted) !important; color: var(--text) !important; }
+.ui-icon-button:disabled { opacity: .5; cursor: not-allowed; }
+.ui-icon-button[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.ui-icon-button:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 2px; }
+.ui-icon-button :is(svg, i) { width: 18px; height: 18px; }
+.ui-icon-button-danger { background: var(--danger-bg) !important; color: var(--danger-text) !important; border-color: var(--danger-border) !important; }
+.ui-icon-button-danger:hover:not(:disabled):not([aria-disabled="true"]) { background: color-mix(in srgb, var(--danger-bg) 78%, var(--danger-border)) !important; border-color: var(--danger-text) !important; }
 .ui-action-icon { position: relative; width: 36px; height: 36px; padding: 8px !important; }
 .ui-action-delete.ui-action-icon { gap: 0; font-size: 0 !important; }
 .ui-action-icon > .ui-action-label {
@@ -38,24 +58,29 @@
 .ui-action-delete { background: var(--danger-bg) !important; color: var(--danger-text) !important; border-color: var(--danger-border) !important; }
 .ui-action-approve { background: var(--success-bg) !important; color: var(--success-text) !important; border-color: var(--success-border) !important; }
 .ui-action-reject { background: var(--warning-bg) !important; color: var(--warning-text) !important; border-color: var(--warning-border) !important; }
-.ui-action-edit:hover, .ui-action-view:hover { background: var(--info-bg) !important; border-color: var(--accent) !important; }
-.ui-action-delete:hover { border-color: var(--danger-text) !important; }
-.ui-action-approve:hover { border-color: var(--success-text) !important; }
-.ui-action-reject:hover { border-color: var(--warning-text) !important; }
+.ui-action-edit:hover:not(:disabled):not([aria-disabled="true"]), .ui-action-view:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--info-bg) !important; border-color: var(--accent) !important; }
+.ui-action-delete:hover:not(:disabled):not([aria-disabled="true"]) { background: color-mix(in srgb, var(--danger-bg) 78%, var(--danger-border)) !important; border-color: var(--danger-text) !important; }
+.ui-action-approve:hover:not(:disabled):not([aria-disabled="true"]) { background: color-mix(in srgb, var(--success-bg) 78%, var(--success-border)) !important; border-color: var(--success-text) !important; }
+.ui-action-reject:hover:not(:disabled):not([aria-disabled="true"]) { background: color-mix(in srgb, var(--warning-bg) 78%, var(--warning-border)) !important; border-color: var(--warning-text) !important; }
 .ui-action :is(svg, i) { color: inherit !important; }
-.ui-action:focus-visible, .ui-button:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 3px; }
-.ui-action-delete:focus-visible { outline-color: var(--danger-text) !important; }
-.ui-action:disabled, .ui-button:disabled, .ui-action[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
-.ui-action.hidden, .ui-button.hidden, .ui-action[hidden], .ui-button[hidden] { display: none !important; }
+.ui-action:focus-visible, .ui-button:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 2px; }
+.ui-action:disabled, .ui-button:disabled, .ui-action[aria-disabled="true"], .ui-button[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.ui-action.hidden, .ui-button.hidden, .ui-icon-button.hidden, .ui-field-action.hidden,
+.ui-action[hidden], .ui-button[hidden], .ui-icon-button[hidden], .ui-field-action[hidden] { display: none !important; }
 .ui-button { min-height: 44px; padding: 10px 16px !important; }
+.ui-button-touch { min-height: 64px !important; padding: 0 28px !important; font-size: 20px !important; font-weight: 800; }
+.ui-button-touch-large { min-height: 84px !important; font-size: 24px !important; }
+.ui-button-touch :is(svg, i) { width: 26px !important; height: 26px !important; flex-basis: 26px; }
 .ui-button-primary { background: #244b85 !important; color: #fff !important; border-color: #244b85 !important; }
-.ui-button-primary:hover { background: #183867 !important; border-color: #183867 !important; }
+.ui-button-primary:hover:not(:disabled):not([aria-disabled="true"]) { background: #183867 !important; border-color: #183867 !important; }
+.ui-button-hero { background: rgb(255 255 255 / .12) !important; color: #fff !important; border-color: rgb(255 255 255 / .32) !important; }
+.ui-button-hero:hover:not(:disabled):not([aria-disabled="true"]) { background: rgb(255 255 255 / .22) !important; border-color: rgb(255 255 255 / .42) !important; }
 .ui-button-success { background: var(--success-bg) !important; color: var(--success-text) !important; border-color: var(--success-border) !important; }
-.ui-button-success:hover { border-color: var(--success-text) !important; }
+.ui-button-success:hover:not(:disabled):not([aria-disabled="true"]) { background: color-mix(in srgb, var(--success-bg) 78%, var(--success-border)) !important; border-color: var(--success-text) !important; }
 .ui-button-secondary { background: var(--surface) !important; color: var(--text) !important; border-color: var(--border) !important; }
-.ui-button-secondary:hover { background: var(--surface-muted) !important; }
+.ui-button-secondary:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--surface-muted) !important; }
 .ui-button-danger { background: #b72f42 !important; color: #fff !important; border-color: #b72f42 !important; }
-.ui-button-danger:hover { background: #952235 !important; border-color: #952235 !important; }
+.ui-button-danger:hover:not(:disabled):not([aria-disabled="true"]) { background: #952235 !important; border-color: #952235 !important; }
 
 /* Reserve icon space explicitly, including after Lucide changes i elements to SVG. */
 .ui-field, .input-icon-wrapper { position: relative; min-width: 0; }
@@ -91,9 +116,12 @@
   padding: 10px !important; margin: 0 !important;
   border: 0; border-radius: 7px;
   background: transparent; color: var(--muted);
+  transition: background-color 120ms ease, color 120ms ease;
 }
 .ui-field-action :is(i, svg) { width: 18px !important; height: 18px !important; }
-.ui-field-action:hover { color: var(--accent); background: var(--accent-soft); }
+.ui-field-action:hover:not(:disabled):not([aria-disabled="true"]) { color: var(--accent); background: var(--accent-soft); }
+.ui-field-action:disabled, .ui-field-action[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.ui-field-action:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ui-input:focus-visible, .ui-field-control:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--accent); }
 .ui-input[aria-invalid="true"], .ui-input.input-error { border-color: var(--danger-text) !important; background-color: var(--danger-bg) !important; }
 .ui-form-tip { padding: 16px; border: 1px solid var(--info-border) !important; border-radius: 10px; background: var(--info-bg) !important; color: var(--text); }
@@ -253,8 +281,6 @@ table.dataTable thead > tr > th:is(.dt-orderable-asc, .dt-orderable-desc):hover 
 .ui-modal-panel :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea) { min-height: 44px; }
 .ui-modal-panel label { color: var(--text); }
 .ui-modal-panel > :is(p, .text-gray-600, .text-gray-500) { color: var(--muted); line-height: 1.6; }
-.ui-modal-close { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 40px; width: 40px; height: 40px; padding: 8px !important; border-radius: 8px; background: var(--surface-muted); color: var(--muted); }
-.ui-modal-close:hover { color: var(--text); background: var(--surface-hover); }
 .ui-modal-panel-image, .ui-modal-preview > .ui-modal-panel { width: auto !important; max-width: 100% !important; max-height: none; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; overflow: visible; }
 .ui-modal-panel-wide { --ui-modal-width: 1000px; }
 .ui-modal-panel :is(.overflow-x-auto, .ui-table-scroll) { min-width: 0; max-width: 100%; }
@@ -269,6 +295,7 @@ table.dataTable thead > tr > th:is(.dt-orderable-asc, .dt-orderable-desc):hover 
 .swal2-styled.swal2-confirm, .swal2-styled.swal2-cancel { min-height: 44px; border-radius: 8px; box-shadow: none !important; }
 
 @media (max-width: 767px) {
+  .ui-icon-button { flex-basis: 44px; width: 44px; height: 44px; }
   .ui-action, .ui-action-icon { min-width: 44px; min-height: 44px !important; }
   .ui-action-icon { width: 44px; height: 44px; }
   .ui-modal { padding: 16px !important; }
@@ -281,7 +308,7 @@ table.dataTable thead > tr > th:is(.dt-orderable-asc, .dt-orderable-desc):hover 
   :is(.dataTables_filter, .dt-search) input { flex: 1 1 160px; width: 100%; min-width: 0; }
   :is(.dataTables_paginate, .dt-paging) { justify-content: flex-start; }
 }
-@media (prefers-reduced-motion: reduce) { .ui-action, .ui-button { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ui-icon-button, .ui-action, .ui-button { transition: none; } }
 @media print { .ui-actions, .ui-action, .ui-modal, .dataTables_filter, .dataTables_length, .dataTables_paginate, .dt-search, .dt-length, .dt-paging, .dt-processing { display: none !important; } .dt-container .dt-layout-table > .dt-layout-cell { overflow: visible; border: 0; } .ui-table-scroll { overflow: visible; border: 0; } }
 
 /* Shared password gate: native method buttons retain keyboard activation. */
