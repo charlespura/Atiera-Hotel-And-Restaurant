@@ -93,3 +93,22 @@ test('loading env.php for a plain .env does not load Composer', () => {
     assert.ok(source.indexOf('app_env_needs_dotenv($content)') < source.indexOf("require_once APP_ROOT . '/vendor/autoload.php'"),
         'the plain-file check runs before Composer is loaded');
 });
+
+test('no page turns on error display by itself (APP_DEBUG decides, app/Support/env.php)', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const root = path.resolve(__dirname, '..');
+    const found = [];
+    const walk = dir => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+            const full = path.join(dir, entry.name);
+            if (entry.isDirectory()) {
+                if (!['vendor', 'node_modules', 'uploads'].includes(entry.name)) walk(full);
+            } else if (entry.name.endsWith('.php') && /ini_set\(\s*['"]display(?:_startup)?_errors['"]\s*,\s*['"]?(?:1|on|true)/i.test(fs.readFileSync(full, 'utf8'))) {
+                found.push(path.relative(root, full));
+            }
+        }
+    };
+    for (const dir of ['app', 'public', 'resources', 'config', 'bootstrap']) walk(path.join(root, dir));
+    assert.deepEqual(found, []);
+});

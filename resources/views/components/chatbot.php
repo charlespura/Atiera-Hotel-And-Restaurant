@@ -5,9 +5,7 @@ require_once APP_ROOT . '/app/Services/Chatbot/ChatbotNavigation.php';
 require_once APP_ROOT . '/app/Services/Chatbot/ChatbotIntents.php';
 require_once APP_ROOT . '/app/Services/Chatbot/ChatbotAccess.php';
 require_once APP_ROOT . '/app/Support/rbac.php';
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
+// Error display follows APP_DEBUG (app_apply_error_settings() in app/Support/env.php); this widget must not turn it on.
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
