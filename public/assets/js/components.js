@@ -22,22 +22,27 @@
   }
 
   function prepareActions(root) {
-    elements(root, '[data-ui-action]').forEach(function (action) {
+    elements(root, '[data-ui-action], .ui-action-edit, .ui-action-delete, button').forEach(function (action) {
+      var label = action.textContent.trim();
       var kind = action.getAttribute('data-ui-action');
+      // Buttons inside dialogs (e.g. the confirm "Remove"/"Delete" button) keep their words.
+      if (!symbols[kind] && action.closest('dialog, .ui-modal, [data-ui-modal], [role="dialog"]')) return;
+      if (!symbols[kind]) {
+        if (action.classList.contains('ui-action-edit') && /^edit\b/i.test(label)) kind = 'edit';
+        else if (action.classList.contains('ui-action-delete') && /^(delete|remove)\b/i.test(label)) kind = 'delete';
+        else if (action.tagName === 'BUTTON' && /^remove\b/i.test(label)) kind = 'delete';
+      }
       if (!symbols[kind]) return;
       action.classList.add('ui-action', 'ui-action-' + kind);
-      var label = action.textContent.trim();
       if (!action.getAttribute('aria-label')) action.setAttribute('aria-label', action.getAttribute('title') || label || kind.charAt(0).toUpperCase() + kind.slice(1));
       if (!action.getAttribute('title')) action.setAttribute('title', action.getAttribute('aria-label'));
       var variant = action.getAttribute('data-ui-action-variant');
-      var compactDelete = kind === 'delete' && (variant === 'icon' || (variant !== 'label' && !!action.closest('table')));
-      if (compactDelete) {
+      var compactIcon = variant !== 'label';
+      if (compactIcon) {
         action.classList.add('ui-action-icon');
         action.setAttribute('data-ui-action-variant', 'icon');
       } else if (variant === 'label') {
         action.classList.remove('ui-action-icon');
-      } else if (!label) {
-        action.classList.add('ui-action-icon');
       }
       if (!action.querySelector('[data-ui-action-symbol="' + kind + '"]')) {
         var previous = action.querySelector('svg, i');
@@ -57,7 +62,7 @@
         else action.prepend(svg);
       }
       // Hide record labels visually without discarding nodes, IDs or handlers.
-      if (compactDelete) Array.from(action.children).forEach(function (child) {
+      if (compactIcon) Array.from(action.children).forEach(function (child) {
         if (/^(svg|i)$/i.test(child.tagName) || child.querySelector('svg, i')) return;
         child.classList.add('ui-action-label');
       });

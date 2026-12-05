@@ -296,7 +296,7 @@ $weightUsed = $appraisal ? array_sum(array_column($appraisal['goals'], 'weight')
         <?php endif; ?>
       </td>
       <?php if ($appraisal['status'] === 'Goal setting' && $canReview && $cycleOpen): ?>
-        <td data-label=""><button class="ui-action" form="del-<?= hr_e($g['goal_id']) ?>">Remove</button></td>
+        <td data-label=""><button class="ui-action" data-ui-action="delete" form="del-<?= hr_e($g['goal_id']) ?>">Remove</button></td>
       <?php endif; ?>
     </tr>
   <?php endforeach; ?>

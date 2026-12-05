@@ -154,7 +154,7 @@ $pill = static fn (string $value, string $label) => '<a class="ui-action' . ($ty
       </dl>
       <?php if ($canManage): ?>
         <form method="post" class="hr-actions" style="margin-top:14px"><?= hr_csrf_field() ?><input type="hidden" name="matter_id" value="<?= hr_e($view['matter_id']) ?>">
-          <a class="ui-button ui-button-secondary" href="<?= hr_e(hr_self(['edit' => $view['matter_id']])) ?>">Edit</a>
+          <a class="ui-button ui-button-secondary" data-ui-action="edit" href="<?= hr_e(hr_self(['edit' => $view['matter_id']])) ?>">Edit</a>
           <button class="ui-button ui-button-secondary" name="action" value="<?= $view['status'] === 'Open' ? 'close' : 'reopen' ?>"><?= $view['status'] === 'Open' ? ($view['type'] === 'Case' ? 'Close case' : 'Mark closed') : 'Reopen' ?></button>
         </form>
       <?php endif; ?>

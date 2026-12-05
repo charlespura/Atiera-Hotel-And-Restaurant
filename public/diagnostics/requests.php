@@ -416,7 +416,7 @@ $canRequest = hr_can('diagnostic.request');
   <p><?= $view['proposed_date'] ? 'The clinic proposed a new date: <strong>' . hr_e(hr_date($view['proposed_date'])) . '</strong>. Open the form to confirm it (or choose another date) and resubmit.'
       : 'HR sent this request back. Read the remarks above, fix the form and resubmit, or cancel the request.' ?></p>
   <div class="hr-actions">
-    <a class="ui-button ui-button-primary" href="<?= hr_e(app_url('/diagnostics/new.php') . '?id=' . rawurlencode($view['request_id'])) ?>"><i data-lucide="pencil" class="w-4 h-4"></i> Edit scheduling form</a>
+    <a class="ui-button ui-button-primary" data-ui-action="edit" href="<?= hr_e(app_url('/diagnostics/new.php') . '?id=' . rawurlencode($view['request_id'])) ?>"><i data-lucide="pencil" class="w-4 h-4"></i> Edit scheduling form</a>
     <form method="post" class="hr-inline-form" onsubmit="return confirm('Cancel this request? You can file a new one later.')"><?= hr_csrf_field() ?>
       <input type="hidden" name="request_id" value="<?= hr_e($view['request_id']) ?>"><button class="ui-button ui-button-danger" name="action" value="cancel">Cancel request</button></form>
   </div>

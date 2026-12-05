@@ -127,7 +127,7 @@ $counts = array_column(hr_all('SELECT status, COUNT(*) n FROM suppliers GROUP BY
     <p><a class="hr-link" href="<?= hr_e(hr_self()) ?>">← All suppliers</a></p>
     <section class="hr-card">
       <div class="hr-card-title"><span><?= hr_e($view['name']) ?> <?= hr_badge($view['status']) ?></span>
-        <?php if ($canManage): ?><small><a class="hr-link" href="<?= hr_e(hr_self(['edit' => $view['supplier_id']])) ?>">Edit details</a></small><?php endif; ?></div>
+        <?php if ($canManage): ?><small><a class="hr-link" data-ui-action="edit" href="<?= hr_e(hr_self(['edit' => $view['supplier_id']])) ?>">Edit details</a></small><?php endif; ?></div>
       <div class="hr-grid hr-grid-4" style="margin-bottom:12px">
         <?= erp_stat('Deliveries', (string) (int) ($r['deliveries'] ?? 0)) ?>
         <?= erp_stat('On time', $r ? round((float) $r['on_time']) . '%' : '—') ?>
