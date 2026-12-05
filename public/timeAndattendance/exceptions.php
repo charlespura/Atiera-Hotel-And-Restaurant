@@ -101,7 +101,7 @@ $ownerText = static fn (string $owner): string => ['employee' => 'the employee',
 <head><?php hr_head('Attendance exceptions'); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Time and Attendance | Exceptions', 'attendance'); ?>
+<?php hr_shell_open('Time & Attendance | Exceptions', 'attendance'); ?>
 
 <div class="hr-grid hr-grid-4">
   <div class="hr-stat"><div class="hr-stat-label">Open</div><div class="hr-stat-value"><?= count($open) ?></div><div class="hr-stat-note"><?= hr_e(hr_date($filters['from'], 'M j')) ?> – <?= hr_e(hr_date($filters['to'], 'M j')) ?></div></div>

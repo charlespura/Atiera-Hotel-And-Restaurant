@@ -52,7 +52,7 @@ for ($i = 0; $i < 6; $i++) {
 <head><?php hr_head('Publish roster'); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Shift and Schedule | Publish roster', 'shift'); ?>
+<?php hr_shell_open('Shift & Schedule | Publish roster', 'shift'); ?>
 
 <section class="hr-card">
   <form method="get" class="hr-filters">

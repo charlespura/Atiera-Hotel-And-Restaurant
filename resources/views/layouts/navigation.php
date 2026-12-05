@@ -23,6 +23,7 @@ $sidebarIcon = static function ($name) {
         'badge' => '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2M15 12h2M7 16h10"/>',
         'megaphone' => '<path d="m3 11 18-5v12L3 14v-3Z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
         'calendar' => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18m-12 4h2m3 0h2m-7 3h2"/>',
+        'calendar-check' => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/><path d="m8 16 2 2 4-4"/>',
         'file' => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8m-8 4h6"/>',
         'leave' => '<path d="M22 2 9 15m13-13-8 20-5-7-7-5Z"/>',
         'wallet' => '<path d="M20 8V5a2 2 0 0 0-2-2H5a3 3 0 0 0 0 6h15v11H5a3 3 0 0 1-3-3V6m18 7h-4v4h4"/>',
@@ -58,6 +59,16 @@ $sidebarIcon = static function ($name) {
         'wrench' => '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4Z"/>',
         'folder' => '<path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
         'receipt' => '<path d="M5 2v20l3-2 2 2 2-2 2 2 2-2 3 2V2l-3 2-2-2-2 2-2-2-2 2Z"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+        'inbox' => '<path d="M4 4h16l2 11h-6l-2 3h-4l-2-3H2L4 4Z"/><path d="M2 15h5l2 3h6l2-3h5"/>',
+        'list-check' => '<path d="M8 6h13M8 12h13M8 18h13"/><path d="m3 6 1 1 2-2m-3 7 1 1 2-2m-3 7 1 1 2-2"/>',
+        'file-check' => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 14l2 2 5-5"/>',
+        'party' => '<path d="m5 3 2 2m10-2-2 2M3 11h3m12 0h3M12 2v3m-6 7 3 9 3-4 3 4 3-9"/>',
+        'coins' => '<ellipse cx="9" cy="6" rx="6" ry="3"/><path d="M3 6v5c0 1.7 2.7 3 6 3 1.1 0 2.1-.1 3-.4M3 11v5c0 1.7 2.7 3 6 3 1.2 0 2.4-.2 3.3-.5M15 10c-3.3 0-6 1.3-6 3s2.7 3 6 3 6-1.3 6-3-2.7-3-6-3Zm-6 3v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/>',
+        'building-2' => '<path d="M3 22V7l9-4v19M12 10h9v12M7 10h.01M7 14h.01M7 18h.01M16 14h.01M19 14h.01M16 18h.01M19 18h.01M2 22h20"/>',
+        'send' => '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+        'ledger' => '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5M8 7h8M8 11h6"/>',
+        'hand-coins' => '<path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"/><path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m2 16 6 6"/><circle cx="16" cy="9" r="2.9"/><circle cx="6" cy="5" r="3"/>',
+        'pie' => '<path d="M21.2 15.9A10 10 0 1 1 8 2.8"/><path d="M22 12A10 10 0 0 0 12 2v10Z"/>',
         'piggy' => '<path d="M19 9a7 7 0 0 0-7-4H9a7 7 0 0 0-6 7c0 2.2 1 4 2.6 5.3L6 21h3l.5-2h5l.5 2h3l.6-3.2A6 6 0 0 0 21 13h1V10h-2Z"/><path d="M15 10h.01"/>',
         'landmark' => '<path d="M3 21h18M5 21V10m4 11V10m6 11V10m4 11V10M2 10l10-7 10 7Z"/>',
         'globe' => '<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
@@ -109,50 +120,50 @@ $sidebarSections = [
         ['GM Dashboard', '/executive/dashboard.php', 'chart', '/executive/dashboard.php', $canSee('executive.dashboard.view')],
         ['Live Office', '/executive/liveOffice.php', 'building', '/executive/liveOffice.php', $canSee('executive.dashboard.view')],
         ['Announcements', '/announcements/board.php', 'megaphone', '/announcements/', true],
-        ['My Approvals', '/approvals/inbox.php', 'clipboard', '/approvals/', (bool) array_intersect_key($_SESSION['permissions'] ?? [], array_flip(HR_APPROVAL_PERMISSIONS))],
+        ['My Approvals', '/approvals/inbox.php', 'inbox', '/approvals/', (bool) array_intersect_key($_SESSION['permissions'] ?? [], array_flip(HR_APPROVAL_PERMISSIONS))],
         ['Employee', '/employee/employee.php', 'users', '/employee/', $canManage('employee.view')],
     ],
-    'HR1 · Recruitment' => [
+    'HR1 · Talent Acquisition' => [
         ['Recruitment', '/recruitment/requisitions.php', 'briefcase', '/recruitment/', $canSee('recruitment.requisition.create', 'recruitment.requisition.approve', 'recruitment.job.manage')],
         ['Applicants', '/applicants/pipeline.php', 'user-search', '/applicants/', $canSee('recruitment.application.view')],
-        ['Onboarding', '/onboarding/tasks.php', 'clipboard', '/onboarding/', $canManage('onboarding.task.view')],
+        ['Onboarding', '/onboarding/tasks.php', 'list-check', '/onboarding/', $canManage('onboarding.task.view')],
         ['Performance', $canSee('performance.review', 'performance.manage') ? '/performance/appraisals.php' : ($canSee('probation.review.submit', 'probation.review.approve') ? '/performance/probation.php' : '/performance/myAppraisal.php'),
             'award', '/performance/', $canSee('performance.review', 'performance.manage', 'performance.self', 'probation.review.submit', 'probation.review.approve')],
         ['Recognition', '/recognition/wall.php', 'star', '/recognition/', $canSee('recognition.post')],
     ],
-    'HR2 · Development' => [
+    'HR2 · Talent Development' => [
         ['Competencies', '/competency/library.php', 'target', '/competency/', $canSee('competency.assess', 'competency.manage')],
-        ['Learning (LMS)', '/learning/courses.php', 'book', '/learning/', $canSee('learning.course.enroll', 'learning.course.manage')],
+        ['Learning', '/learning/courses.php', 'book', '/learning/', $canSee('learning.course.enroll', 'learning.course.manage')],
         ['Training', '/training/sessions.php', 'graduation', '/training/', $canSee('training.session.manage', 'training.attendance.mark')],
         ['Succession', '/succession/plans.php', 'trending', '/succession/', $canSee('succession.plan.view')],
-        ['Self-Service', '/ess/home.php', 'id-card', '/ess/|/benefits/myBenefits.php|/loans/myLoans.php', $canSee('ess.profile.update')],
+        ['Self-Service', '/ess/home.php', 'id-card', '/ess/|/benefits/myBenefits.php|/loans/myLoans.php|/performance/myAppraisal.php|/employee/governmentIds.php', $canSee('ess.profile.update')],
     ],
-    'HR3 · Operations' => [
+    'HR3 · Workforce' => [
         $hr3Links[0], $hr3Links[1], $hr3Links[2],
         ['Overtime & OB', '/overtime/requests.php', 'timer', '/overtime/', $canSee('overtime.request', 'overtime.approve', 'ob.request', 'ob.approve')],
         $hr3Links[3], $hr3Links[4],
     ],
-    'HR4 · Payroll & HCM' => [
-        ['Payroll', '/payroll/periods.php', 'banknote', '/payroll/', $canSee('payroll.run', 'payroll.approve', 'payroll.release')],
-        ['Loans & Advances', '/loans/requests.php', 'wallet', '/loans/requests.php', $canSee('loan.approve', 'loan.manage')],
+    'HR4 · Compensation and HCM' => [
+        ['Payroll', '/payroll/periods.php', 'coins', '/payroll/', $canSee('payroll.run', 'payroll.approve', 'payroll.release')],
+        ['Loans & Advances', '/loans/requests.php', 'hand-coins', '/loans/requests.php', $canSee('loan.approve', 'loan.manage')],
         ['Compensation', '/compensation/grades.php', 'percent', '/compensation/', $canSee('compensation.manage', 'compensation.approve')],
         ['Benefits', '/benefits/plans.php', 'heart', '/benefits/plans.php', $canSee('benefits.manage')],
         ['Diagnostic Scheduling', '/diagnostics/requests.php', 'stethoscope', '/diagnostics/', $canSee('diagnostic.request', 'diagnostic.approve', 'diagnostic.setup', 'diagnostic.bill')],
         ['Separation', '/separation/requests.php', 'door', '/separation/', $canSee('separation.clearance.sign', 'separation.approve')],
-        ['HR Analytics', '/analytics/overview.php', 'chart', '/analytics/', $canSee('analytics.view')],
+        ['HR Analytics', '/analytics/overview.php', 'pie', '/analytics/', $canSee('analytics.view')],
     ],
     'ADM · Administrative' => [
-        ['Facilities', '/administrative/facilities.php', 'building', '/administrative/facilities.php', $canSee('facility.reserve', 'facility.manage')],
+        ['Facilities', '/administrative/facilities.php', 'building-2', '/administrative/facilities.php', $canSee('facility.reserve', 'facility.manage')],
         ['Documents & Records', '/administrative/records.php', 'archive', '/administrative/records.php', $canSee('records.view', 'records.manage')],
         ['Legal', '/administrative/legal.php', 'scale', '/administrative/legal.php', $canSee('legal.view', 'legal.manage')],
         ['Visitors', '/administrative/visitors.php', 'badge', '/administrative/visitors.php', $canSee('visitor.register', 'visitor.manage')],
     ],
     'CORE1 · Hotel' => [
         ['Front Desk', '/hotel/frontdesk.php', 'bell', '/hotel/frontdesk.php', $canSee('frontdesk.manage')],
-        ['Reservations', '/hotel/reservations.php', 'calendar', '/hotel/reservations.php', $canSee('reservation.manage')],
+        ['Reservations', '/hotel/reservations.php', 'calendar-check', '/hotel/reservations.php', $canSee('reservation.manage')],
         ['Rooms & Rates', '/hotel/rooms.php', 'bed', '/hotel/rooms.php', $canSee('room.view', 'room.manage')],
         ['Housekeeping', '/hotel/housekeeping.php', 'sparkles', '/hotel/housekeeping.php', $canSee('housekeeping.view', 'housekeeping.manage')],
-        ['Guests & Feedback', '/hotel/guests.php', 'users', '/hotel/guests.php', $canSee('guest.manage')],
+        ['Guests & Feedback', '/hotel/guests.php', 'user-search', '/hotel/guests.php', $canSee('guest.manage')],
         ['Website', '/hotel/website.php', 'globe', '/hotel/website.php', $canSee('room.manage')],
     ],
     'CORE2 · Restaurant' => [
@@ -161,15 +172,15 @@ $sidebarSections = [
         ['QR Orders', '/restaurant/qr.php', 'qr', '/restaurant/qr.php', $canSee('pos.use', 'table.manage', 'pos.supervise')],
         ['Tables', '/restaurant/tables.php', 'table', '/restaurant/tables.php', $canSee('table.manage')],
         ['Menu & Recipes', '/restaurant/menu.php', 'utensils', '/restaurant/menu.php', $canSee('menu.manage')],
-        ['Banquets & Events', '/restaurant/banquets.php', 'calendar', '/restaurant/banquets.php', $canSee('banquet.manage')],
+        ['Banquets & Events', '/restaurant/banquets.php', 'party', '/restaurant/banquets.php', $canSee('banquet.manage')],
     ],
-    'LOG1 · Logistics' => [
-        ['Purchase Requests', '/logistics/requests.php', 'clipboard', '/logistics/requests.php', $canSee('purchase.request', 'purchase.approve', 'budget.check', 'purchase.order')],
-        ['Purchase Orders', '/logistics/orders.php', 'cart', '/logistics/orders.php', $canSee('purchase.order', 'purchase.po.approve', 'inventory.manage', 'logistics.documents.view', 'payables.manage')],
+    'LOG1 · Logistics 1' => [
+        ['Purchase Requests', '/logistics/requests.php', 'cart', '/logistics/requests.php', $canSee('purchase.request', 'purchase.approve', 'budget.check', 'purchase.order')],
+        ['Purchase Orders', '/logistics/orders.php', 'file-check', '/logistics/orders.php', $canSee('purchase.order', 'purchase.po.approve', 'inventory.manage', 'logistics.documents.view', 'payables.manage')],
         ['Suppliers', '/logistics/suppliers.php', 'store', '/logistics/suppliers.php', $canSee('supplier.manage', 'purchase.order', 'payables.manage', 'logistics.documents.view')],
         ['Inventory', '/logistics/inventory.php', 'package', '/logistics/inventory.php', $canSee('inventory.view', 'inventory.request', 'inventory.manage')],
         ['Assets & Maintenance', '/logistics/assets.php', 'wrench', '/logistics/assets.php', $canSee('asset.view', 'asset.manage', 'maintenance.request', 'maintenance.manage')],
-        ['Logistics Documents', '/logistics/documents.php', 'folder', '/logistics/documents.php', $canSee('logistics.documents.view')],
+        ['Documents', '/logistics/documents.php', 'folder', '/logistics/documents.php', $canSee('logistics.documents.view')],
     ],
     'LOG2 · Fleet' => [
         ['Trips', '/fleet/trips.php', 'route', '/fleet/trips.php', $canSee('trip.request', 'trip.dispatch', 'trip.drive')],
@@ -179,10 +190,10 @@ $sidebarSections = [
     'FIN · Financials' => [
         ['Payables & Payments', '/financials/payables.php', 'banknote', '/financials/payables.php', $canSee('payables.manage', 'disbursement.approve', 'disbursement.release')],
         ['Receivables', '/financials/receivables.php', 'receipt', '/financials/receivables.php', $canSee('receivables.manage')],
-        ['General Ledger', '/financials/ledger.php', 'book', '/financials/ledger.php', $canSee('ledger.view', 'ledger.post')],
+        ['General Ledger', '/financials/ledger.php', 'ledger', '/financials/ledger.php', $canSee('ledger.view', 'ledger.post')],
         ['Budgets', '/financials/budgets.php', 'piggy', '/financials/budgets.php', $canSee('budget.view', 'budget.manage')],
         ['Financial Reports', '/financials/reports.php', 'landmark', '/financials/reports.php', $canSee('fin.reports.view')],
-        ['Government Remittances', '/payroll/remittances.php?module=fin', 'receipt', '/payroll/remittances.php', $canSee('fin.reports.view') && !$canSee('payroll.run', 'payroll.approve')],
+        ['Government Remittances', '/payroll/remittances.php?module=fin', 'send', '/payroll/remittances.php', $canSee('fin.reports.view') && !$canSee('payroll.run', 'payroll.approve')],
     ],
     'Administration' => [
         ['User Management', '/user/userProfile.php', 'user-plus', '/user/userProfile.php|/user/createUser.php|/user/userLog.php|/user/roleType.php', hr_scope_at_least('user.manage', 'all')],
@@ -208,13 +219,29 @@ $GLOBALS['APP_SIDEBAR_SECTIONS'] = array_map(
     static fn (array $links): array => array_map(static fn (array $link): array => ['title' => $link[0], 'url' => app_url() . $link[1]], $links),
     $sidebarSections
 );
-$isSidebarActive = static function ($patterns) use ($currentPath) {
+$sidebarMatchLength = static function ($patterns) use ($currentPath): int {
+    $best = 0;
     foreach (explode('|', $patterns) as $pattern) {
-        if (strpos($currentPath, $pattern) !== false) {
-            return true;
+        if ($pattern !== '' && strpos($currentPath, $pattern) !== false) {
+            $best = max($best, strlen($pattern));
         }
     }
-    return false;
+    return $best;
+};
+// Only one link is current: the most specific matching prefix wins (on a tie, the first in the sidebar), so a page
+// reached from two places, such as My appraisal under Performance and Self-Service, highlights one item.
+$sidebarActiveLabel = null;
+$sidebarActiveLength = 0;
+foreach ($sidebarSections as $links) {
+    foreach ($links as $link) {
+        $length = $sidebarMatchLength($link[3]);
+        if ($length > $sidebarActiveLength) {
+            [$sidebarActiveLabel, $sidebarActiveLength] = [$link[0], $length];
+        }
+    }
+}
+$isSidebarActive = static function ($patterns, ?string $label = null) use ($sidebarMatchLength, $sidebarActiveLabel): bool {
+    return $sidebarMatchLength($patterns) > 0 && ($label === null || $sidebarActiveLabel === null || $label === $sidebarActiveLabel);
 };
 
 // Use the current module's links for mobile shortcuts, so restaurant, hotel,
@@ -223,7 +250,7 @@ $mobileNavLinks = $hr3Links;
 foreach ($sidebarSections as $links) {
     $activeIndex = null;
     foreach ($links as $index => $link) {
-        if ($isSidebarActive($link[3])) {
+        if ($isSidebarActive($link[3], $link[0])) {
             $activeIndex = $index;
             break;
         }
@@ -277,7 +304,7 @@ foreach ($sidebarSections as $links) {
                 $sectionLinksId = 'sidebar-section-links-' . $sectionKey;
                 $sectionActive = false;
                 foreach ($links as $sectionLink) {
-                    if ($isSidebarActive($sectionLink[3])) { $sectionActive = true; break; }
+                    if ($isSidebarActive($sectionLink[3], $sectionLink[0])) { $sectionActive = true; break; }
                 }
             ?>
             <section class="sidebar-section<?= $sectionActive ? ' is-current' : '' ?>" aria-label="<?= $escapeSidebar($heading) ?>">
@@ -289,7 +316,7 @@ foreach ($sidebarSections as $links) {
                     </button>
                 </h2>
                 <div class="sidebar-section-links" id="<?= $escapeSidebar($sectionLinksId) ?>">
-                    <?php foreach ($links as $link): $active = $isSidebarActive($link[3]); ?>
+                    <?php foreach ($links as $link): $active = $isSidebarActive($link[3], $link[0]); ?>
                         <a href="<?= app_url() ?><?= $escapeSidebar($link[1]) ?>" class="sidebar-link<?= $active ? ' is-active' : '' ?>" data-route-prefix="<?= $escapeSidebar($link[3]) ?>" title="<?= $escapeSidebar($link[0]) ?>"<?= $active ? ' aria-current="page"' : '' ?>>
                             <?= $sidebarIcon($link[2]) ?><span class="sidebar-text"><?= $escapeSidebar($link[0]) ?></span>
                         </a>
@@ -306,15 +333,17 @@ foreach ($sidebarSections as $links) {
             'Dashboard' => 'Home', 'Announcements' => 'News', 'Employee' => 'Staff', 'Live Office' => 'Office',
             'Time & Attendance' => 'Time', 'Shift & Schedule' => 'Shift', 'Claims & Reimbursement' => 'Claims',
             'Leave Management' => 'Leave', 'Timesheet & Cut-off' => 'Timesheet', 'Purchase Orders' => 'Orders',
-            'Logistics Documents' => 'Docs', 'General Ledger' => 'Ledger', 'Fuel & Costs' => 'Fuel', 'Audit Trail' => 'Audit',
+            'Documents' => 'Docs', 'General Ledger' => 'Ledger', 'Fuel & Costs' => 'Fuel', 'Audit Trail' => 'Audit',
             'Kitchen Display' => 'Kitchen', 'Menu & Recipes' => 'Menu', 'Banquets & Events' => 'Events',
             'Rooms & Rates' => 'Rooms', 'Guests & Feedback' => 'Guests', 'Documents & Records' => 'Records',
             'Payables & Payments' => 'Payables', 'Financial Reports' => 'Reports', 'Purchase Requests' => 'Requests',
             'Assets & Maintenance' => 'Assets', 'Vehicles & Drivers' => 'Vehicles', 'User Management' => 'Users',
-            'Roles & Permissions' => 'Roles', 'Learning (LMS)' => 'Learning', 'Overtime & OB' => 'Overtime',
+            'Roles & Permissions' => 'Roles', 'Overtime & OB' => 'Overtime',
+            'GM Dashboard' => 'GM', 'My Approvals' => 'Approvals', 'Loans & Advances' => 'Loans',
+            'Government Remittances' => 'Remittances', 'HR Analytics' => 'HR data', 'Diagnostic Scheduling' => 'Check-ups',
         ];
     ?>
-    <?php foreach ($mobileNavLinks as $link): $active = $isSidebarActive($link[3]); ?>
+    <?php foreach ($mobileNavLinks as $link): $active = $isSidebarActive($link[3], $link[0]); ?>
         <a href="<?= app_url() ?><?= $escapeSidebar($link[1]) ?>" class="bottom-nav-item<?= $active ? ' active' : '' ?>" data-route-prefix="<?= $escapeSidebar($link[3]) ?>"<?= $active ? ' aria-current="page"' : '' ?>><?= $sidebarIcon($link[2]) ?><span><?= $escapeSidebar($shortNames[$link[0]] ?? $link[0]) ?></span></a>
     <?php endforeach; ?>
 </nav>

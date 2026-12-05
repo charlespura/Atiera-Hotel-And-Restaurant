@@ -96,7 +96,7 @@ test('attendance exceptions compare a day with its schedule, and each goes to th
 
 test('the HR3 sidebar and tabs follow the flow; CCTV and the old anomaly check are gone', t => {
     const nav = read('resources/views/layouts/navigation.php');
-    const hr3 = nav.slice(nav.indexOf('$hr3Links = ['), nav.indexOf("'HR4 · Payroll & HCM'"));
+    const hr3 = nav.slice(nav.indexOf('$hr3Links = ['), nav.indexOf("'HR4 · Compensation and HCM'"));
     const order = ['Shift & Schedule', 'Time & Attendance', 'Leave Management', 'Timesheet & Cut-off', 'Claims & Reimbursement'].map(label => hr3.indexOf(`'${label}'`));
     assert.ok(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1])), 'plan → clock → leave → cut-off → claims');
     assert.match(hr3, /\$hr3Links\[2\],\s*\['Overtime & OB'[\s\S]*?\],\s*\$hr3Links\[3\], \$hr3Links\[4\]/, 'overtime sits between leave and the cut-off');

@@ -765,7 +765,7 @@ function hr_module_tabs_config(): array
         ]],
         // HR3 Workforce, in the order of the flow: plan and publish the roster → clock → exceptions and requests →
         // cut-off → payroll. Every page shows them through hr_shell_open() / hr_module_tabs().
-        'shift' => ['Shift and Schedule', [
+        'shift' => ['Shift & Schedule', [
             ['/staffing/planner.php', 'Staffing planner', 'trending-up', ['schedule.manage'], false, ['scope' => 'department']],
             ['/shift/assignShift.php', 'Roster', 'calendar-range', ['schedule.manage'], false, ['scope' => 'department']],
             ['/shift/assignShift.php', 'My schedule', 'calendar-range', ['schedule.view'], false, ['unless' => ['schedule.manage', 'department']]],
@@ -777,7 +777,7 @@ function hr_module_tabs_config(): array
             ['/shift/statusType.php', 'Status types', 'badge-check', ['schedule.manage'], false, ['scope' => 'department', 'configure' => true]],
             ['/shift/holiday.php', 'Holidays', 'calendar-heart', ['schedule.manage'], false, ['scope' => 'department', 'configure' => true]],
         ]],
-        'attendance' => ['Time and Attendance', [
+        'attendance' => ['Time & Attendance', [
             ['/timeAndattendance/time.php', 'Attendance log', 'clock', ['attendance.view']],
             ['/timeAndattendance/exceptions.php', 'Exceptions', 'triangle-alert', ['attendance.view']],
             ['/timeAndattendance/corrections.php', 'Corrections', 'pencil-line', ['attendance.correction.request', 'attendance.correction.approve']],
@@ -798,13 +798,13 @@ function hr_module_tabs_config(): array
             ['/overtime/requests.php', 'Overtime requests', 'timer', ['overtime.request', 'overtime.approve']],
             ['/overtime/officialBusiness.php', 'Official business', 'map-pin', ['ob.request', 'ob.approve']],
         ]],
-        'timesheet' => ['Timesheet and Cut-off', [
+        'timesheet' => ['Timesheet & Cut-off', [
             ['/timesheet/timesheet.php', 'Timesheet', 'clock', ['timesheet.view']],
             ['/timesheet/timesheet15day.php', 'Cut-off review', 'calendar-days', ['timesheet.approve'], false, ['scope' => 'department']],
             ['/timesheet/cutoff.php', 'Close the cut-off', 'lock', ['timesheet.approve', 'payroll.run'], false, ['scope' => 'department']],
             ['/timesheet/timesheetReport.php', 'Report', 'bar-chart-2', ['timesheet.view'], false, ['scope' => 'department']],
         ]],
-        'claims' => ['Claims and Reimbursement', [
+        'claims' => ['Claims & Reimbursement', [
             ['/claims/viewAssignClaim.php', 'Claims to review', 'folder-open', ['claims.approve'], false, ['scope' => 'department']],
             ['/claims/viewAssignClaim.php', 'My claims', 'folder-open', ['claims.view'], false, ['unless' => ['claims.approve', 'department']]],
             ['/claims/claims.php?reset=1', 'File a claim', 'file-plus', ['claims.submit', 'claims.approve']],

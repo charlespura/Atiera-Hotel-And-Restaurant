@@ -76,7 +76,7 @@ $number = static fn ($value): string => rtrim(rtrim(number_format((float) $value
 <head><?php hr_head('Attendance rules'); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Time and Attendance | Attendance rules', 'attendance'); ?>
+<?php hr_shell_open('Time & Attendance | Attendance rules', 'attendance'); ?>
 
 <div class="hr-alert hr-alert-info">These rules drive the whole HR3 flow: the kiosk, timesheets, exceptions, leave and what payroll pays. A change applies from now on; closed cut-offs and approved payrolls keep what they had.</div>
 

@@ -70,7 +70,7 @@ $when = static fn (?string $value): string => $value ? date('M j, g:i A', strtot
 <head><?php hr_head('Attendance corrections'); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Time and Attendance | Corrections', 'attendance'); ?>
+<?php hr_shell_open('Time & Attendance | Corrections', 'attendance'); ?>
 
 <div class="hr-split hr-split-form">
   <div>
