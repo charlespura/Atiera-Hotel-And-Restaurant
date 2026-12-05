@@ -79,7 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $positionsById = array_column($positions, null, 'position_id');
     $selectionIsValid = in_array((string) $department_id, $departmentIds, true)
         && isset($positionsById[$position_id])
-        && hr_employee_position_matches_department($positionsById[$position_id], (string) $department_id, $departments);
+        && hr_employee_position_matches_department($positionsById[$position_id], (string) $department_id);
     $contractTypeId = trim((string) ($contract_type_id ?? ''));
     $contractTypeAllowed = $contractTypeId === ''
         || (string) ($auditBefore['contract_type_id'] ?? '') === $contractTypeId
@@ -377,7 +377,7 @@ $statuses    = hr_all("SELECT status_id, name FROM employee_statuses ORDER BY st
                     <select id="employee_position_id" name="position_id" class="hr-input ui-input" required>
                       <option value="">Select Position</option>
                       <?php foreach($positions as $p): ?>
-                        <?php $positionScope = hr_employee_position_department_scope($p, $departments); ?>
+                        <?php $positionScope = hr_employee_position_department_scope($p); ?>
                         <option value="<?php echo safe($p['position_id']); ?>"
                           data-department-id="<?php echo safe($positionScope ?? ''); ?>"
                           <?php if($employee['position_id'] == $p['position_id']) echo 'selected'; ?>>
