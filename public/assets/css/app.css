@@ -106,19 +106,42 @@ body.app-page .app-page-content.attendance-workspace > main > * { margin-block: 
   gap: 8px;
 }
 .app-page .account-clock {
-  display: flex;
-  align-items: center;
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
   min-height: 40px;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
+  padding: 0 10px;
+  border: 1px solid transparent;
   border-radius: 8px;
-  background: var(--surface);
-  box-shadow: none;
-  color: var(--muted);
+  background: transparent;
+  color: var(--text);
   white-space: nowrap;
-  font-size: 12px;
+  line-height: 40px;
   font-variant-numeric: tabular-nums;
+  transition: background-color .15s ease;
 }
+.app-page .account-clock:hover,
+.app-page .account-clock[aria-expanded="true"] { background: var(--surface-muted); }
+.account-clock-time { font-size: 14px; font-weight: 650; letter-spacing: -.01em; }
+.account-clock-date { color: var(--muted); font-size: 12px; }
+.account-clock-drift { position: absolute; top: 8px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--warning-text); }
+.account-clock-drift[hidden] { display: none; }
+.clock-panel { width: min(320px, calc(100vw - 24px)); border: 1px solid var(--border); border-radius: 14px; }
+.clock-panel-head { padding: 16px 18px 14px; border-bottom: 1px solid var(--border); }
+.clock-panel-time { margin: 0; color: var(--text); font-size: 24px; font-weight: 650; letter-spacing: -.03em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.clock-panel-date { margin: 2px 0 0; color: var(--text); font-size: 13px; }
+.clock-panel-zone { margin: 2px 0 0; color: var(--muted); font-size: 11px; }
+.clock-panel-drift { margin: 0; padding: 10px 18px; border-bottom: 1px solid var(--border); background: var(--warning-bg); color: var(--warning-text); font-size: 12px; line-height: 1.5; }
+.clock-panel-drift[hidden] { display: none; }
+.clock-panel-rows { margin: 0; padding: 6px 0; }
+.clock-panel-row { display: grid; grid-template-columns: 96px 1fr; gap: 10px; padding: 8px 18px; font-size: 13px; line-height: 1.45; }
+.clock-panel-row dt { color: var(--muted); font-size: 12px; }
+.clock-panel-row dd { margin: 0; min-width: 0; color: var(--text); font-weight: 550; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.clock-panel-row dd.is-done { color: var(--success-text); }
+.clock-panel-row dd.is-warn { color: var(--warning-text); }
+.clock-panel-detail { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+.clock-panel-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; vertical-align: 1px; }
 .app-page .account-toolbar .header-icon-button {
   display: inline-flex;
   align-items: center;
@@ -367,7 +390,10 @@ main :is(h2, h3) { letter-spacing: -.02em; }
   #headerContainer { width: 100%; justify-content: flex-end; gap: 8px; }
   .app-page .account-toolbar { gap: 6px; }
   .app-page .account-toolbar .header-icon-button { min-width: 44px; width: 44px; min-height: 44px; height: 44px; }
-  .app-page .account-clock { min-height: 36px; padding: 7px 9px; font-size: 11px; }
+  .app-page .account-clock { min-height: 44px; line-height: 44px; padding: 0 8px; }
+  .account-clock-date { display: none; }
+  #clockContainer { position: static; }
+  .clock-panel { right: 8px; }
   .app-page .account-toolbar :is(#notificationContainer, #profileContainer) { position: static; }
   .app-page .account-menu { top: 100%; right: 0; max-width: 100%; max-height: calc(100dvh - 230px); }
   #headerContainer > .flex-1 { display: none; }

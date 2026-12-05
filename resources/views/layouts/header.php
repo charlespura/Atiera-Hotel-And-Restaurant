@@ -107,12 +107,8 @@ if ($hrExportReport): ?>
 <!-- Header Container -->
 <div class="account-toolbar relative flex items-center gap-2 sm:gap-4" id="headerContainer">
   
-  <!-- Left: Clock + SVG + Shortcuts -->
+  <!-- Left: Fullscreen + Shortcuts -->
   <div class="flex items-center gap-2 sm:gap-3">
-    <div class="account-clock bg-gray-100 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg">
-      <span id="clock" class="text-xs sm:text-sm text-gray-700 font-mono font-medium"></span>
-    </div>
-    
     <!-- Fullscreen Button -->
     <div class="relative group hidden sm:block">
       <button type="button" id="fullscreenBtn" aria-label="Enter fullscreen" aria-pressed="false" class="header-icon-button p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-300">
@@ -157,7 +153,30 @@ if ($hrExportReport): ?>
   
   <!-- Right: Notifications + Profile -->
   <div class="flex items-center gap-1 sm:gap-2">
-    
+
+    <!-- Clock: Philippine time from the server, so it matches clock-ins and the audit trail on any device.
+         Opens today's details (public/include/clockInfo.php). -->
+    <div class="relative" id="clockContainer">
+      <button type="button" id="clockButton" class="account-clock" aria-controls="clockPanel" aria-expanded="false"
+              data-server-ms="<?= (int) round(microtime(true) * 1000) ?>" data-info-url="<?= htmlspecialchars(app_url('/include/clockInfo.php'), ENT_QUOTES) ?>"
+              aria-label="Philippine time. Show today's shift and payroll dates">
+        <time id="clock" class="account-clock-time"></time>
+        <span id="clockDate" class="account-clock-date" aria-hidden="true"></span>
+        <span id="clockDrift" class="account-clock-drift" hidden aria-hidden="true"></span>
+      </button>
+      <div id="clockPanel" class="account-menu clock-panel absolute right-0 top-full mt-2 hidden" hidden>
+        <div class="clock-panel-head">
+          <p id="clockPanelTime" class="clock-panel-time"></p>
+          <p id="clockPanelDate" class="clock-panel-date"></p>
+          <p class="clock-panel-zone">Philippine time (UTC+8) · server clock</p>
+        </div>
+        <p id="clockPanelDrift" class="clock-panel-drift" hidden></p>
+        <dl id="clockPanelRows" class="clock-panel-rows" aria-live="polite">
+          <div class="clock-panel-row"><dt>Today</dt><dd>Loading…</dd></div>
+        </dl>
+      </div>
+    </div>
+
     <!-- Enhanced Notification Bell -->
     <div class="relative" id="notificationContainer">
       <button id="notifBell" type="button" aria-label="Notifications" aria-controls="notifDropdown" aria-expanded="false" class="header-icon-button relative p-1.5 sm:p-2.5 hover:bg-gray-100 rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-300 group">
@@ -529,48 +548,157 @@ if ($hrExportReport): ?>
 </style>
 
 <script>
-// Update clock function
-function updateClock() {
-  const now = new Date();
-  
-  // Time
-  let hours = now.getHours().toString().padStart(2,'0');
-  let minutes = now.getMinutes().toString().padStart(2,'0');
-  let seconds = now.getSeconds().toString().padStart(2,'0');
-  let timeString = `${hours}:${minutes}:${seconds}`;
-  
-  // Day + Date
-  const days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
-  const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-  
-  let dayName = days[now.getDay()];
-  let day = now.getDate().toString().padStart(2,'0');
-  let month = months[now.getMonth()];
-  let year = now.getFullYear();
-  
-  // Mobile vs Desktop date format
-  const isMobile = window.innerWidth < 1100;
-  let dateString;
-  if (isMobile) {
-    dateString = `${day}/${month}/${year}`;
-  } else {
-    dateString = `${dayName}, ${day} ${month} ${year}`;
+// Header clock: Philippine time from the server, so every device shows the time the system records.
+// The page gets the server's time when it loads (data-server-ms); the offset to this device's clock is kept,
+// and opening the panel refreshes it from public/include/clockInfo.php.
+const hrClock = (() => {
+  const button = document.getElementById('clockButton');
+  const zone = 'Asia/Manila';
+  const DRIFT_WARN_MS = 120000;
+  const parts = (date, options) => Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: zone, ...options })
+    .formatToParts(date).map(part => [part.type, part.value]));
+  const timeText = (date, seconds = false) => {
+    const p = parts(date, { hour: 'numeric', minute: '2-digit', ...(seconds ? { second: '2-digit' } : {}), hour12: true });
+    return `${p.hour}:${p.minute}${seconds ? ':' + p.second : ''} ${p.dayPeriod}`;
+  };
+  const dateText = (date, long = false) => {
+    const p = parts(date, { weekday: long ? 'long' : 'short', day: 'numeric', month: long ? 'long' : 'short', year: 'numeric' });
+    return long ? `${p.weekday}, ${p.day} ${p.month} ${p.year}` : `${p.weekday}, ${p.day} ${p.month}`;
+  };
+  const isoText = date => {
+    const p = parts(date, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}+08:00`;
+  };
+  const duration = ms => {
+    const minutes = Math.max(1, Math.round(Math.abs(ms) / 60000));
+    if (minutes < 60) return `${minutes} min`;
+    const hours = Math.floor(minutes / 60), rest = minutes % 60;
+    return rest ? `${hours} h ${rest} min` : `${hours} h`;
+  };
+  const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+  let offset = 0;          // server time minus device time, in ms
+  let info = null;         // the last clockInfo.php answer
+  let minuteTimer = null;
+  let secondTimer = null;
+
+  function setServerTime(serverMs) {
+    if (!Number.isFinite(serverMs) || serverMs <= 0) return;
+    offset = serverMs - Date.now();
+    const drift = document.getElementById('clockDrift');
+    const panelDrift = document.getElementById('clockPanelDrift');
+    const off = Math.abs(offset) >= DRIFT_WARN_MS;
+    const text = off ? `This device's clock is ${duration(offset)} ${offset > 0 ? 'behind' : 'ahead'}. The time shown here is the server's.` : '';
+    if (drift) { drift.hidden = !off; }
+    if (panelDrift) { panelDrift.hidden = !off; panelDrift.textContent = text; }
+    if (button) button.title = text;
   }
-  
-  // Update HTML
-  const clockElement = document.getElementById('clock');
-  
-  if (clockElement) {
-    clockElement.textContent = `${dateString} | ${timeString}`;
+  const now = () => new Date(Date.now() + offset);
+
+  function render() {
+    const date = now();
+    const time = document.getElementById('clock');
+    if (time) {
+      time.textContent = timeText(date);
+      time.dateTime = isoText(date);
+    }
+    const day = document.getElementById('clockDate');
+    if (day) day.textContent = dateText(date);
+    if (isOpen()) renderPanel();
   }
 
-}
+  // Wake at the next minute; the button shows no seconds, so it does not need to change more often.
+  function scheduleMinute() {
+    clearTimeout(minuteTimer);
+    if (document.visibilityState === 'hidden') return;
+    minuteTimer = setTimeout(() => { render(); scheduleMinute(); }, 60000 - (now().getTime() % 60000) + 50);
+  }
 
-setInterval(updateClock, 1000);
-updateClock();
+  const isOpen = () => button && button.getAttribute('aria-expanded') === 'true';
 
-// Update clock format on resize
-window.addEventListener('resize', updateClock);
+  function row(label, value, detail = '', tone = '') {
+    return `<div class="clock-panel-row"><dt>${escapeHtml(label)}</dt><dd${tone ? ` class="is-${tone}"` : ''}>${value}`
+      + (detail ? `<span class="clock-panel-detail">${escapeHtml(detail)}</span>` : '') + '</dd></div>';
+  }
+
+  function renderPanel() {
+    const date = now();
+    const panelTime = document.getElementById('clockPanelTime');
+    const panelDate = document.getElementById('clockPanelDate');
+    if (panelTime) panelTime.textContent = timeText(date, true);
+    if (panelDate) panelDate.textContent = dateText(date, true);
+    const rows = document.getElementById('clockPanelRows');
+    if (!rows || !info) return;
+
+    const html = [];
+    if (info.employee) {
+      const shift = info.shift;
+      if (shift) {
+        const start = new Date(shift.start), end = new Date(shift.end), t = date.getTime();
+        const detail = t < start ? `Starts in ${duration(start - t)}`
+          : t < end ? `Ends in ${duration(end - t)}` : `Ended ${duration(t - end)} ago`;
+        html.push(row('Your shift', `${escapeHtml(shift.name)} · ${timeText(start)} – ${timeText(end)}`, detail));
+
+        const att = info.attendance;
+        if (att && att.clock_out) html.push(row('Attendance', `Clocked out ${timeText(new Date(att.clock_out))}`, `In at ${timeText(new Date(att.clock_in))}`, 'done'));
+        else if (att && att.clock_in) html.push(row('Attendance', `Clocked in ${timeText(new Date(att.clock_in))}`, '', 'done'));
+        else html.push(row('Attendance', 'Not clocked in', t >= start ? 'Your shift has started' : '', t >= start ? 'warn' : ''));
+      } else {
+        html.push(row('Your shift', info.rest_day ? 'Rest day' : 'No shift today'));
+      }
+    }
+    if (info.holiday) {
+      const dot = info.holiday.color ? `<span class="clock-panel-dot" style="background:${info.holiday.color}"></span>` : '';
+      html.push(row('Holiday', `${dot}${escapeHtml(info.holiday.name)}`, info.holiday.type));
+    }
+    if (info.cutoff) {
+      const midnight = ymd => new Date(`${ymd}T00:00:00+08:00`);
+      const shortDate = ymd => { const p = parts(midnight(ymd), { month: 'short', day: 'numeric' }); return `${p.month} ${p.day}`; };
+      const days = Math.round((midnight(info.cutoff.date) - midnight(isoText(date).slice(0, 10))) / 86400000);
+      const when = days <= 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`;
+      const pay = info.cutoff.pay_date ? ` · pay day ${shortDate(info.cutoff.pay_date)}` : '';
+      html.push(row('Payroll cut-off', `${shortDate(info.cutoff.date)}${pay}`, when));
+    }
+    if (info.error) html.push(row('Note', escapeHtml(info.error)));
+    rows.innerHTML = html.join('') || row('Today', 'Nothing scheduled');
+  }
+
+  async function loadInfo() {
+    if (!button) return;
+    try {
+      const sent = Date.now();
+      const response = await fetch(button.dataset.infoUrl, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+      if (!response.ok) throw new Error(response.status);
+      info = await response.json();
+      // Half the round trip is the best guess of how old the server's "now" is.
+      setServerTime(info.now + (Date.now() - sent) / 2);
+    } catch (error) {
+      info = { error: "Today's details could not be loaded." };
+    }
+    render();
+  }
+
+  function onOpenChange(open) {
+    clearInterval(secondTimer);
+    if (!open) return;
+    renderPanel();
+    loadInfo();
+    secondTimer = setInterval(() => { if (isOpen()) renderPanel(); else clearInterval(secondTimer); }, 1000);
+  }
+
+  setServerTime(Number(button?.dataset.serverMs));
+  render();
+  scheduleMinute();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') { render(); scheduleMinute(); }
+    else { clearTimeout(minuteTimer); clearInterval(secondTimer); }
+  });
+
+  return { render, onOpenChange };
+})();
+
+// Older code calls this name.
+function updateClock() { hrClock.render(); }
 
 // Fullscreen only changes this document. Links and forms use normal browser navigation.
 const fullscreenBtn = document.getElementById('fullscreenBtn');
@@ -633,7 +761,8 @@ updateFullscreenButton();
 function initializeAccountMenus() {
   const menus = [
     [document.getElementById('userDropdownToggle'), document.getElementById('userDropdown')],
-    [document.getElementById('notifBell'), document.getElementById('notifDropdown')]
+    [document.getElementById('notifBell'), document.getElementById('notifDropdown')],
+    [document.getElementById('clockButton'), document.getElementById('clockPanel')]
   ].filter(([button, menu]) => button && menu);
 
   function setOpen(button, menu, open) {
@@ -644,6 +773,7 @@ function initializeAccountMenus() {
     menu.classList.toggle('opacity-0', !open);
     menu.classList.toggle('scale-100', open);
     menu.classList.toggle('opacity-100', open);
+    if (button.id === 'clockButton') hrClock.onOpenChange(open);
   }
 
   menus.forEach(([button, menu]) => {
@@ -693,11 +823,6 @@ document.addEventListener("DOMContentLoaded", function() {
   }, 30000);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && Date.now() - notifLastLoad > 10000) loadNotifications();
-  });
-  
-  // Handle orientation change
-  window.addEventListener('orientationchange', function() {
-    updateClock();
   });
 
 });
