@@ -148,6 +148,7 @@ const HR_APPROVAL_PERMISSIONS = [
     'ess.request.approve', 'document.manage', 'compensation.approve', 'benefits.manage', 'separation.approve', 'diagnostic.approve',
     'loan.approve', 'payroll.approve', 'facility.manage', 'purchase.approve', 'budget.check', 'purchase.po.approve', 'inventory.manage',
     'disbursement.approve', 'disbursement.release', 'ledger.approve', 'reservation.manage', 'table.manage', 'trip.dispatch',
+    'onboarding.document.verify', 'supplier.manage', 'banquet.manage',
 ];
 
 /**
