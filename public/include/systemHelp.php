@@ -25,7 +25,7 @@ $isManager = $helpScope === 'department';
             <p class="text-gray-600 mb-4">A narrated introduction to your workspace, from attendance and schedules to leave, claims, and ATIERAbot.</p>
             <button type="button" class="ui-button ui-button-secondary demo-launch" data-demo-open aria-haspopup="dialog" aria-controls="system-demo">
               <span class="demo-launch-icon" aria-hidden="true">&#9654;</span>
-              <span>Watch the HR3 demo</span><span class="demo-launch-note">With narration</span>
+              <span>Watch the HR3 walkthrough</span><span class="demo-launch-note">With narration</span>
             </button>
           </section>
           <section class="hr-card">
@@ -37,11 +37,11 @@ $isManager = $helpScope === 'department';
                 <p class="text-sm text-gray-600">Manage employee profiles, departments, and positions.</p>
               </div>
               <div class="border rounded-xl p-4">
-                <p class="font-semibold text-gray-800">Time and Attendance</p>
+                <p class="font-semibold text-gray-800">Time &amp; Attendance</p>
                 <p class="text-sm text-gray-600">Clock in/out, attendance logs, and anomalies.</p>
               </div>
               <div class="border rounded-xl p-4">
-                <p class="font-semibold text-gray-800">Shift and Schedule</p>
+                <p class="font-semibold text-gray-800">Shift &amp; Schedule</p>
                 <p class="text-sm text-gray-600">Assign shifts, review schedules, and requests.</p>
               </div>
               <div class="border rounded-xl p-4">
@@ -53,7 +53,7 @@ $isManager = $helpScope === 'department';
                 <p class="text-sm text-gray-600">Leave balances, requests, approvals, and assignments.</p>
               </div>
               <div class="border rounded-xl p-4">
-                <p class="font-semibold text-gray-800">Claims and Reimbursement</p>
+                <p class="font-semibold text-gray-800">Claims &amp; Reimbursement</p>
                 <p class="text-sm text-gray-600">Submit, approve, and track claims.</p>
               </div>
               <div class="border rounded-xl p-4">

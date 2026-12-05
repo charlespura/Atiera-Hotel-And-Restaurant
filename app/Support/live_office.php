@@ -19,18 +19,18 @@
 require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
 require_once APP_ROOT . '/app/Support/audit.php';
 
-/** Zones on the floor: key => [label, short tag, shirt colour]. The layout itself is in the JS file. */
+/** Zones on the floor: key => [label, short tag, shirt color]. The layout itself is in the JS file. */
 function lo_zones(): array
 {
     return [
-        'core1' => ['CORE1 · Hotel front office', 'CORE1', '#2f7dd1'],
-        'core2' => ['CORE2 · Restaurant & kitchen', 'CORE2', '#d9572b'],
-        'hr1' => ['HR1 · Recruitment', 'HR1', '#8e5bd6'],
-        'hr2' => ['HR2 · Training & development', 'HR2', '#c2469a'],
-        'hr3' => ['HR3 · Time, leave & claims', 'HR3', '#1f9e8a'],
-        'hr4' => ['HR4 · Payroll & benefits', 'HR4', '#5a6fd8'],
+        'core1' => ['CORE1 · Hotel', 'CORE1', '#2f7dd1'],
+        'core2' => ['CORE2 · Restaurant', 'CORE2', '#d9572b'],
+        'hr1' => ['HR1 · Talent Acquisition', 'HR1', '#8e5bd6'],
+        'hr2' => ['HR2 · Talent Development', 'HR2', '#c2469a'],
+        'hr3' => ['HR3 · Workforce', 'HR3', '#1f9e8a'],
+        'hr4' => ['HR4 · Compensation and HCM', 'HR4', '#5a6fd8'],
         'fin' => ['FIN · Financials', 'FIN', '#2c9e4b'],
-        'log1' => ['LOG1 · Warehouse & purchasing', 'LOG1', '#c98a17'],
+        'log1' => ['LOG1 · Logistics 1', 'LOG1', '#c98a17'],
         'log2' => ['LOG2 · Fleet', 'LOG2', '#7a7f87'],
         'adm' => ['ADM · Administrative', 'ADM', '#b0413e'],
         'gm' => ['GM office', 'GM', '#262b33'],

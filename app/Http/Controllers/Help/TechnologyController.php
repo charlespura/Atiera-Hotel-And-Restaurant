@@ -91,7 +91,7 @@ $stack = [
     [
         'title' => 'Custom Modules Built In This Project',
         'items' => [
-            'Time and Attendance',
+            'Time & Attendance',
             'Shift Scheduling',
             'Timesheet Management',
             'Leave Management',

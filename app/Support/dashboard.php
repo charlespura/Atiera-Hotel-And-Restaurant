@@ -456,7 +456,7 @@ function dash_overview(): array
             $tasks = (int) hr_val('SELECT COUNT(*) FROM onboarding_tasks WHERE employee_id = ? AND completed_at IS NULL', [$empId]);
             $courses = (int) hr_val("SELECT COUNT(*) FROM course_enrollments x JOIN courses c ON c.course_id = x.course_id WHERE x.employee_id = ? AND x.status <> 'Completed' AND c.is_mandatory = 1", [$empId]);
             $todo('ME', 'My onboarding tasks', $tasks, 'Steps HR asked you to finish', '/ess/home.php', 'list-checks', 'info');
-            $todo('ME', 'Required courses to finish', $courses, 'Learning (LMS)', '/learning/courses.php', 'book-open', 'info');
+            $todo('ME', 'Required courses to finish', $courses, 'Learning', '/learning/courses.php', 'book-open', 'info');
         }
         if ($empId !== '') {
             $unread = (int) hr_val("SELECT COUNT(*) FROM announcements a
