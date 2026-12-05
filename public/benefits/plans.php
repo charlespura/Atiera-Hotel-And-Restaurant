@@ -77,6 +77,10 @@ $editing = $formPlanId !== '' ? hr_one('SELECT * FROM benefit_plans WHERE plan_i
 $planForm = $formValues ?: ($editing ?? []);
 $planTypes = $benefitTypes;
 if (!empty($planForm['type']) && !in_array($planForm['type'], $planTypes, true)) $planTypes[] = $planForm['type'];
+// Values for the edit modal (hr_edit_attrs): Add and Edit fill the same form.
+$planValues = static fn (array $p): array => ['plan_id' => $p['plan_id'] ?? '', 'name' => $p['name'] ?? '', 'provider' => $p['provider'] ?? '',
+    'type' => $p['type'] ?? ($benefitTypes[0] ?? ''), 'coverage' => $p['coverage'] ?? '', 'employee_share' => (string) ($p['employee_share'] ?? '0'),
+    'employer_share' => (string) ($p['employer_share'] ?? '0'), 'is_active' => (int) ($p['is_active'] ?? 1)];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -88,12 +92,12 @@ if (!empty($planForm['type']) && !in_array($planForm['type'], $planTypes, true))
 <div class="hr-split hr-split-form">
   <div>
     <section class="hr-card">
-      <div class="flex items-center justify-between gap-4"><div class="hr-card-title">HMO and benefit plans <small>Employee share is deducted from payroll (half per semi-monthly payslip)</small></div><button class="ui-button ui-button-primary" type="button" id="addPlanButton">Add plan</button></div>
+      <div class="flex items-center justify-between gap-4"><div class="hr-card-title">HMO and benefit plans <small>Employee share is deducted from payroll (half per semi-monthly payslip)</small></div><button class="ui-button ui-button-primary" type="button" id="addPlanButton"<?= hr_edit_attrs('planModal', 'Add plan', $planValues([])) ?>>Add plan</button></div>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Plan</th><th>Type</th><th class="hr-num">Employee / employer per month</th><th>Members</th><th></th></tr></thead><tbody>
       <?php foreach ($plans as $p): ?>
         <tr><td data-label="Plan"><strong><?= hr_e($p['name']) ?></strong> <?= $p['is_active'] ? '' : hr_badge('Archived') ?><br><small class="hr-muted"><?= hr_e($p['provider']) ?> · <?= hr_e($p['coverage']) ?></small></td>
           <td data-label="Type"><?= hr_e($p['type']) ?></td><td data-label="Shares" class="hr-num"><?= hr_money($p['employee_share']) ?> / <?= hr_money($p['employer_share']) ?></td>
-          <td data-label="Members"><?= (int) $p['members'] ?></td><td data-label=""><button class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" type="button" aria-label="Edit <?= hr_e($p['name']) ?>" title="Edit <?= hr_e($p['name']) ?>" data-edit-plan="<?= hr_e(json_encode($p, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG)) ?>"></button></td></tr>
+          <td data-label="Members"><?= (int) $p['members'] ?></td><td data-label=""><button class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" type="button" aria-label="Edit <?= hr_e($p['name']) ?>" title="Edit <?= hr_e($p['name']) ?>"<?= hr_edit_attrs('planModal', 'Edit plan: ' . $p['name'], $planValues($p)) ?>></button></td></tr>
       <?php endforeach; ?>
       <?php if (!$plans) echo hr_empty(5, 'No plans yet.'); ?>
       </tbody></table></div>
@@ -127,62 +131,18 @@ if (!empty($planForm['type']) && !in_array($planForm['type'], $planTypes, true))
 
 <?php hr_shell_close(); ?>
 </div>
-<div id="planModal" class="ui-modal-form fixed inset-0 bg-black/50 <?= $formError !== '' || is_array($editing) ? '' : 'hidden' ?> items-center justify-center z-50" data-ui-modal aria-labelledby="planModalTitle" role="dialog" aria-modal="true" tabindex="-1">
-  <div class="ui-modal-panel">
-    <h2 class="ui-modal-header" id="planModalTitle"><?= $formPlanId !== '' || ($editing && !empty($editing['plan_id'])) ? 'Edit plan: ' . hr_e($planForm['name'] ?? '') : 'Add plan' ?></h2>
-    <?php if ($formError !== ''): ?><p class="hr-alert hr-alert-danger" role="alert"><?= hr_e($formError) ?></p><?php endif; ?>
-    <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="save_plan"><input type="hidden" name="plan_id" id="plan_id" value="<?= hr_e($formPlanId ?: ($editing['plan_id'] ?? '')) ?>">
-      <label class="hr-field"><span>Name</span><input name="name" id="plan_name" required maxlength="128" value="<?= hr_e($planForm['name'] ?? '') ?>"></label>
-      <div class="hr-form-row"><label class="hr-field"><span>Provider</span><input name="provider" id="plan_provider" maxlength="128" value="<?= hr_e($planForm['provider'] ?? '') ?>"></label>
-        <label class="hr-field"><span>Type<?php if (hr_can('benefits.manage') && hr_scope('benefits.manage') === 'all'): ?> · <a class="hr-link" href="<?= hr_e(app_url('/benefits/types.php')) ?>">Manage types</a><?php endif; ?></span><select name="type" id="plan_type" required><?= hr_options($planTypes, $planForm['type'] ?? ($benefitTypes[0] ?? '')) ?></select>
-          <?php if (!$benefitTypes): ?><small>No active types are configured.</small><?php endif; ?></label></div>
-      <label class="hr-field"><span>Coverage</span><textarea name="coverage" id="plan_coverage" rows="2"><?= hr_e($planForm['coverage'] ?? '') ?></textarea></label>
-      <div class="hr-form-row"><label class="hr-field"><span>Employee share / month</span><input type="number" step="0.01" min="0" name="employee_share" id="plan_employee_share" value="<?= hr_e($planForm['employee_share'] ?? '0') ?>"></label>
-        <label class="hr-field"><span>Employer share / month</span><input type="number" step="0.01" min="0" name="employer_share" id="plan_employer_share" value="<?= hr_e($planForm['employer_share'] ?? '0') ?>"></label></div>
-      <label class="hr-check"><input type="checkbox" name="is_active" id="plan_is_active" value="1" <?= array_key_exists('is_active', $formValues) ? ($formValues['is_active'] ? 'checked' : '') : (($planForm['is_active'] ?? 1) ? 'checked' : '') ?>> Open for enrollment</label>
-      <div class="ui-modal-footer"><button class="ui-button ui-button-secondary" type="button" data-ui-modal-close onclick="closePlanModal()">Cancel</button><button class="ui-button ui-button-primary" type="submit">Save</button></div>
-    </form>
-  </div>
-</div>
-<script>
-const activeBenefitTypes = <?= json_encode($benefitTypes, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>;
-function closePlanModal() { document.getElementById('planModal').classList.add('hidden'); }
-document.getElementById('addPlanButton').addEventListener('click', function () {
-  const modal = document.getElementById('planModal');
-  modal.querySelector('form').reset();
-  modal.querySelector('[role="alert"]')?.remove();
-  document.getElementById('planModalTitle').textContent = 'Add plan';
-  document.getElementById('plan_id').value = '';
-  document.getElementById('plan_name').value = '';
-  document.getElementById('plan_provider').value = '';
-  const type = document.getElementById('plan_type');
-  type.replaceChildren(...activeBenefitTypes.map(function (value) { return new Option(value, value); }));
-  type.selectedIndex = 0;
-  document.getElementById('plan_coverage').value = '';
-  document.getElementById('plan_employee_share').value = '0';
-  document.getElementById('plan_employer_share').value = '0';
-  document.getElementById('plan_is_active').checked = true;
-  modal.classList.remove('hidden');
-});
-document.querySelectorAll('[data-edit-plan]').forEach(function (button) {
-  button.addEventListener('click', function () {
-    const record = JSON.parse(button.dataset.editPlan);
-    const modal = document.getElementById('planModal');
-    modal.querySelector('[role="alert"]')?.remove();
-    document.getElementById('planModalTitle').textContent = 'Edit plan: ' + record.name;
-    document.getElementById('plan_id').value = record.plan_id;
-    document.getElementById('plan_name').value = record.name;
-    document.getElementById('plan_provider').value = record.provider || '';
-    const type = document.getElementById('plan_type');
-    if (!Array.from(type.options).some(function (option) { return option.value === record.type; })) type.add(new Option(record.type, record.type));
-    type.value = record.type;
-    document.getElementById('plan_coverage').value = record.coverage || '';
-    document.getElementById('plan_employee_share').value = record.employee_share;
-    document.getElementById('plan_employer_share').value = record.employer_share;
-    document.getElementById('plan_is_active').checked = Number(record.is_active) === 1;
-    modal.classList.remove('hidden');
-  });
-});
-</script>
+<?php hr_edit_modal_open('planModal', $formPlanId !== '' || ($editing && !empty($editing['plan_id'])) ? 'Edit plan: ' . ($planForm['name'] ?? '') : 'Add plan', $formError !== '' || is_array($editing), $formError); ?>
+<form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="save_plan"><input type="hidden" name="plan_id" id="plan_id" value="<?= hr_e($formPlanId ?: ($editing['plan_id'] ?? '')) ?>">
+  <label class="hr-field"><span>Name</span><input name="name" id="plan_name" required maxlength="128" value="<?= hr_e($planForm['name'] ?? '') ?>"></label>
+  <div class="hr-form-row"><label class="hr-field"><span>Provider</span><input name="provider" id="plan_provider" maxlength="128" value="<?= hr_e($planForm['provider'] ?? '') ?>"></label>
+    <label class="hr-field"><span>Type<?php if (hr_can('benefits.manage') && hr_scope('benefits.manage') === 'all'): ?> · <a class="hr-link" href="<?= hr_e(app_url('/benefits/types.php')) ?>">Manage types</a><?php endif; ?></span><select name="type" id="plan_type" required><?= hr_options($planTypes, $planForm['type'] ?? ($benefitTypes[0] ?? '')) ?></select>
+      <?php if (!$benefitTypes): ?><small>No active types are configured.</small><?php endif; ?></label></div>
+  <label class="hr-field"><span>Coverage</span><textarea name="coverage" id="plan_coverage" rows="2"><?= hr_e($planForm['coverage'] ?? '') ?></textarea></label>
+  <div class="hr-form-row"><label class="hr-field"><span>Employee share / month</span><input type="number" step="0.01" min="0" name="employee_share" id="plan_employee_share" value="<?= hr_e($planForm['employee_share'] ?? '0') ?>"></label>
+    <label class="hr-field"><span>Employer share / month</span><input type="number" step="0.01" min="0" name="employer_share" id="plan_employer_share" value="<?= hr_e($planForm['employer_share'] ?? '0') ?>"></label></div>
+  <label class="hr-check"><input type="checkbox" name="is_active" id="plan_is_active" value="1" <?= array_key_exists('is_active', $formValues) ? ($formValues['is_active'] ? 'checked' : '') : (($planForm['is_active'] ?? 1) ? 'checked' : '') ?>> Open for enrollment</label>
+  <?= hr_edit_modal_footer(hr_self(), 'Save') ?>
+</form>
+<?php hr_edit_modal_close(); ?>
 </body>
 </html>
