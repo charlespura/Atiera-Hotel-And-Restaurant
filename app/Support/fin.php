@@ -431,8 +431,8 @@ function fin_sync_hr_vouchers(): void
             // HR4 company loans and cash advances: approved ones wait for the money to be paid out.
             foreach (hr_all("SELECT l.loan_id, l.loan_no, l.loan_type, l.principal, e.department_id, CONCAT(e.first_name, ' ', e.last_name) AS name
                                FROM employee_loans l JOIN employees e ON e.employee_id = l.employee_id
-                               JOIN hr_loan_types t ON t.name = l.loan_type
-                              WHERE l.status = 'Approved' AND l.released_at IS NULL AND t.category = 'Company'") as $l) {
+                               " . LOAN_TYPE_JOIN . "
+                              WHERE l.status = 'Approved' AND l.released_at IS NULL AND " . LOAN_CATEGORY_SQL . " = 'Company'") as $l) {
                 fin_upsert_voucher('employee_loans', $l['loan_id'], 'Employee loan', $l['name'], $l['department_id'],
                     $l['loan_type'] . ' ' . $l['loan_no'] . ' to ' . $l['name'], (float) $l['principal'], 0.0);
             }

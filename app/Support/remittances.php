@@ -128,12 +128,13 @@ function rem_pagibig(string $from, string $to): array
 /** Agency loan amortizations deducted in released payrolls of the month. */
 function rem_loans(string $agency, string $from, string $to): array
 {
-    $loans = hr_all("SELECT l.employee_id, l.loan_type, t.agency, l.reference_no, l.loan_no, SUM(d.amount) AS amount
+    $agencySql = LOAN_AGENCY_SQL;
+    $loans = hr_all("SELECT l.employee_id, l.loan_type, $agencySql AS agency, l.reference_no, l.loan_no, SUM(d.amount) AS amount
                        FROM employee_loan_deductions d JOIN employee_loans l ON l.loan_id = d.loan_id JOIN payroll_periods pp ON pp.period_id = d.period_id
-                       JOIN hr_loan_types t ON t.name = l.loan_type
-                      WHERE pp.status = 'Released' AND pp.end_date BETWEEN ? AND ? AND t.category = 'Government'
-                        AND (CASE WHEN t.agency IN ('SSS', 'Pag-IBIG') THEN t.agency ELSE 'Other' END) = ?
-                      GROUP BY l.loan_id, t.agency", [$from, $to, $agency]);
+                       " . LOAN_TYPE_JOIN . "
+                      WHERE pp.status = 'Released' AND pp.end_date BETWEEN ? AND ? AND " . LOAN_CATEGORY_SQL . " = 'Government'
+                        AND (CASE WHEN $agencySql IN ('SSS', 'Pag-IBIG') THEN $agencySql ELSE 'Other' END) = ?
+                      GROUP BY l.loan_id", [$from, $to, $agency]);
     $people = rem_people(array_values(array_unique(array_column($loans, 'employee_id'))));
     $rows = [];
     foreach ($loans as $loan) {

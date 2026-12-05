@@ -28,6 +28,16 @@ function loan_types(?string $category = null, bool $activeOnly = true): array
     return hr_all('SELECT * FROM hr_loan_types' . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY name', $params);
 }
 
+/*
+ * SQL for a loan row `l` with `LEFT JOIN hr_loan_types t ON t.name = l.loan_type`. A loan whose type name is not in
+ * hr_loan_types (an old row, or the 20261226 migration not run yet) keeps the rules used before types were configurable,
+ * so it is never skipped by payroll, final pay, accounting or the remittance reports.
+ */
+const LOAN_TYPE_JOIN = 'LEFT JOIN hr_loan_types t ON t.name = l.loan_type';
+const LOAN_CATEGORY_SQL = "COALESCE(t.category, CASE WHEN l.loan_type IN ('Cash advance', 'Salary loan') THEN 'Company' ELSE 'Government' END)";
+const LOAN_AGENCY_SQL = "COALESCE(t.agency, CASE WHEN l.loan_type LIKE 'SSS %' THEN 'SSS' WHEN l.loan_type LIKE 'Pag-IBIG %' THEN 'Pag-IBIG' ELSE 'Other' END)";
+const LOAN_ACCOUNT_SQL = "COALESCE(t.account_code, CASE WHEN l.loan_type IN ('Cash advance', 'Salary loan') THEN '1120' WHEN l.loan_type LIKE 'SSS %' THEN '2115' ELSE '2135' END)";
+
 /** Metadata is keyed by the stored loan name because existing loan rows retain their label for history. */
 function loan_type_info(string $type): ?array
 {
@@ -54,13 +64,8 @@ function loan_account(string $type): string
     if (in_array($type, ['Cash advance', 'Salary loan'], true)) {
         return '1120';
     }
-    if (strncmp($type, 'SSS ', 4) === 0) {
-        return '2115';
-    }
-    if (strncmp($type, 'Pag-IBIG ', 9) === 0) {
-        return '2135';
-    }
-    throw new RuntimeException('Accounting settings are missing for loan type "' . $type . '".');
+    // Not in hr_loan_types: same rule as LOAN_ACCOUNT_SQL, so posting never stops on an unknown name.
+    return strncmp($type, 'SSS ', 4) === 0 ? '2115' : '2135';
 }
 
 /** What has really been paid on a loan: deductions of released payrolls and from final pay. */
@@ -114,8 +119,8 @@ function loan_request_error(?array $employee, string $type, float $amount, int $
     if ($installments < 1 || $installments > $limits['max_installments']) {
         return 'Choose between 1 and ' . $limits['max_installments'] . ' payrolls to pay it back.';
     }
-    if (hr_val("SELECT 1 FROM employee_loans l JOIN hr_loan_types t ON t.name = l.loan_type
-                 WHERE l.employee_id = ? AND t.category = 'Company' AND l.status IN ('Pending', 'Approved', 'Active')", [$employee['employee_id']])) {
+    if (hr_val("SELECT 1 FROM employee_loans l " . LOAN_TYPE_JOIN . "
+                 WHERE l.employee_id = ? AND " . LOAN_CATEGORY_SQL . " = 'Company' AND l.status IN ('Pending', 'Approved', 'Active')", [$employee['employee_id']])) {
         return 'You already have a company loan that is waiting or not yet paid. Pay it off first.';
     }
     return null;
@@ -127,9 +132,9 @@ function loan_request_error(?array $employee, string $type, float $amount, int $
  */
 function loan_payroll_deductions(string $employeeId, array $period, float $available): array
 {
-    $loans = hr_all("SELECT l.* FROM employee_loans l JOIN hr_loan_types t ON t.name = l.loan_type
+    $loans = hr_all("SELECT l.* FROM employee_loans l " . LOAN_TYPE_JOIN . "
                       WHERE l.employee_id = ? AND l.status = 'Active' AND (l.start_date IS NULL OR l.start_date <= ?)
-                      ORDER BY t.category = 'Company', l.created_at", [$employeeId, $period['end_date']]);
+                      ORDER BY " . LOAN_CATEGORY_SQL . " = 'Company', l.created_at", [$employeeId, $period['end_date']]);
     $deductions = [];
     foreach ($loans as $loan) {
         // Every other payroll's deduction counts, released or not, so two open periods never take the same installment.
@@ -167,9 +172,9 @@ function loan_period_by_account(string $periodId): array
 function loan_final_pay_by_account(string $separationId): array
 {
     $byAccount = [];
-    foreach (hr_all('SELECT t.account_code, SUM(d.amount) AS amount FROM employee_loan_deductions d
-                       JOIN employee_loans l ON l.loan_id = d.loan_id JOIN hr_loan_types t ON t.name = l.loan_type
-                      WHERE d.separation_id = ? GROUP BY t.account_code', [$separationId]) as $row) {
+    foreach (hr_all('SELECT ' . LOAN_ACCOUNT_SQL . ' AS account_code, SUM(d.amount) AS amount FROM employee_loan_deductions d
+                       JOIN employee_loans l ON l.loan_id = d.loan_id ' . LOAN_TYPE_JOIN . '
+                      WHERE d.separation_id = ? GROUP BY 1', [$separationId]) as $row) {
         $byAccount[$row['account_code']] = round((float) $row['amount'], 2);
     }
     return $byAccount;
@@ -194,8 +199,8 @@ function loan_close_paid_after_release(string $periodId): void
 function loan_open_company_balances(string $employeeId): array
 {
     $loans = [];
-    foreach (hr_all("SELECT l.* FROM employee_loans l JOIN hr_loan_types t ON t.name = l.loan_type
-                      WHERE l.employee_id = ? AND l.status = 'Active' AND t.category = 'Company' ORDER BY l.created_at", [$employeeId]) as $loan) {
+    foreach (hr_all("SELECT l.* FROM employee_loans l " . LOAN_TYPE_JOIN . "
+                      WHERE l.employee_id = ? AND l.status = 'Active' AND " . LOAN_CATEGORY_SQL . " = 'Company' ORDER BY l.created_at", [$employeeId]) as $loan) {
         $loan['balance'] = loan_balance($loan);
         if ($loan['balance'] >= 0.01) {
             $loans[] = $loan;
@@ -221,9 +226,9 @@ function loan_settle_final_pay(string $separationId, string $employeeId, float $
         hr_exec("UPDATE employee_loans SET status = ?, closed_at = NOW(), review_note = ? WHERE loan_id = ?",
             [$left < 0.01 ? 'Paid' : 'Stopped', $left < 0.01 ? 'Settled from final pay.' : 'Final pay covered ' . hr_money($take) . '; ' . hr_money($left) . ' is still owed to the company.', $loan['loan_id']]);
     }
-    hr_exec("UPDATE employee_loans l JOIN hr_loan_types t ON t.name = l.loan_type
+    hr_exec("UPDATE employee_loans l " . LOAN_TYPE_JOIN . "
                 SET l.status = 'Stopped', l.closed_at = NOW(), l.review_note = 'Employee separated: settle the remaining balance with the agency.'
-              WHERE l.employee_id = ? AND l.status = 'Active' AND t.category = 'Government'", [$employeeId]);
+              WHERE l.employee_id = ? AND l.status = 'Active' AND " . LOAN_CATEGORY_SQL . " = 'Government'", [$employeeId]);
     hr_exec("UPDATE employee_loans SET status = 'Cancelled', review_note = 'Employee separated before the money was released.'
               WHERE employee_id = ? AND status IN ('Pending', 'Approved')", [$employeeId]);
 }
