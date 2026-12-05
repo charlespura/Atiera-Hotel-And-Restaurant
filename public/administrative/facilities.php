@@ -166,6 +166,10 @@ unset($q);
 $editing = $canManage && $formFacilityId !== '' ? hr_one('SELECT * FROM facilities WHERE facility_id = ?', [$formFacilityId]) : ($canManage && !hr_is_post() && hr_get('edit') !== '' ? hr_one('SELECT * FROM facilities WHERE facility_id = ?', [hr_get('edit')]) : null);
 $facilityForm = $formValues ?: ($editing ?? []);
 $activeFacilityTypes = hr_configurable_type_values('facility_type');
+// Values for the edit modal (hr_edit_attrs): Add and Edit fill the same form.
+$facilityValues = static fn (array $f): array => ['facility_id' => $f['facility_id'] ?? '', 'name' => $f['name'] ?? '',
+    'type' => $f['type'] ?? (in_array('Room', $activeFacilityTypes, true) ? 'Room' : ($activeFacilityTypes[0] ?? '')), 'location' => $f['location'] ?? '',
+    'capacity' => (string) ($f['capacity'] ?? ''), 'description' => $f['description'] ?? '', 'is_active' => (string) (int) ($f['is_active'] ?? 1)];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -233,13 +237,13 @@ $activeFacilityTypes = hr_configurable_type_values('facility_type');
 
     <?php if ($canManage): ?>
     <section class="hr-card">
-      <div class="flex items-center justify-between gap-4"><div class="hr-card-title">Facilities <small><?= count($active) ?> active</small></div><button class="ui-button ui-button-primary" type="button" id="addFacilityButton">Add facility</button></div>
+      <div class="flex items-center justify-between gap-4"><div class="hr-card-title">Facilities <small><?= count($active) ?> active</small></div><button class="ui-button ui-button-primary" type="button" id="addFacilityButton"<?= hr_edit_attrs('facilityModal', 'Add facility', $facilityValues([])) ?>>Add facility</button></div>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Name</th><th>Type</th><th>Location</th><th class="hr-num">Capacity</th><th>Status</th><th></th></tr></thead><tbody>
       <?php foreach ($facilities as $f): ?>
         <tr><td data-label="Name"><?= hr_e($f['name']) ?><?= $f['description'] ? '<br><small class="hr-muted">' . hr_e($f['description']) . '</small>' : '' ?></td>
           <td data-label="Type"><?= hr_e($f['type']) ?></td><td data-label="Location"><?= hr_e($f['location'] ?? '—') ?></td>
           <td data-label="Capacity" class="hr-num"><?= $f['capacity'] ? (int) $f['capacity'] : '—' ?></td><td data-label="Status"><?= hr_badge($f['is_active'] ? 'Active' : 'Inactive') ?></td>
-          <td data-label=""><button class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" type="button" aria-label="Edit <?= hr_e($f['name']) ?>" title="Edit <?= hr_e($f['name']) ?>" data-edit-facility="<?= hr_e(json_encode($f, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG)) ?>"></button></td></tr>
+          <td data-label=""><button class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" type="button" aria-label="Edit <?= hr_e($f['name']) ?>" title="Edit <?= hr_e($f['name']) ?>"<?= hr_edit_attrs('facilityModal', 'Edit facility: ' . $f['name'], $facilityValues($f)) ?>></button></td></tr>
       <?php endforeach; ?>
       </tbody></table></div>
     </section>
@@ -267,63 +271,17 @@ $activeFacilityTypes = hr_configurable_type_values('facility_type');
 <?php hr_shell_close(); ?>
 </div>
 <?php if ($canManage): ?>
-<div id="facilityModal" class="ui-modal-form fixed inset-0 bg-black/50 <?= $formError !== '' || is_array($editing) ? '' : 'hidden' ?> items-center justify-center z-50" data-ui-modal aria-labelledby="facilityModalTitle" role="dialog" aria-modal="true" tabindex="-1">
-  <div class="ui-modal-panel">
-    <h2 class="ui-modal-header" id="facilityModalTitle"><?= $formFacilityId !== '' || ($editing && !empty($editing['facility_id'])) ? 'Edit facility: ' . hr_e($facilityForm['name'] ?? '') : 'Add facility' ?></h2>
-    <?php if ($formError !== ''): ?><p class="hr-alert hr-alert-danger" role="alert"><?= hr_e($formError) ?></p><?php endif; ?>
-    <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="facility_save"><input type="hidden" name="facility_id" id="facility_id" value="<?= hr_e($formFacilityId ?: ($editing['facility_id'] ?? '')) ?>">
-      <label class="hr-field"><span>Name</span><input name="name" id="facility_name" required maxlength="128" value="<?= hr_e($facilityForm['name'] ?? '') ?>"></label>
-      <label class="hr-field"><span>Type<?php if (hr_scope('facility.manage') === 'all'): ?> · <a class="hr-link" href="<?= hr_e(app_url('/settings/configurableTypes.php?group=facility_type')) ?>">Manage types</a><?php endif; ?></span><select name="type" id="facility_type"><?= hr_options(hr_configurable_type_values('facility_type', $facilityForm['type'] ?? null), $facilityForm['type'] ?? 'Room') ?></select></label>
-      <label class="hr-field"><span>Location</span><input name="location" id="facility_location" maxlength="128" value="<?= hr_e($facilityForm['location'] ?? '') ?>"></label>
-      <label class="hr-field"><span>Capacity (people)</span><input type="number" name="capacity" id="facility_capacity" min="1" value="<?= hr_e($facilityForm['capacity'] ?? '') ?>"></label>
-      <label class="hr-field"><span>Description</span><input name="description" id="facility_description" maxlength="500" value="<?= hr_e($facilityForm['description'] ?? '') ?>"></label>
-      <label class="hr-field"><span>Status</span><select name="is_active" id="facility_is_active"><?= hr_options_map(['1' => 'Active', '0' => 'Inactive (cannot be booked)'], (string) ($facilityForm['is_active'] ?? '1')) ?></select></label>
-      <div class="ui-modal-footer"><button class="ui-button ui-button-secondary" type="button" data-ui-modal-close onclick="closeFacilityModal()">Cancel</button><button class="ui-button ui-button-primary" type="submit">Save facility</button></div>
-    </form>
-  </div>
-</div>
-<script>
-const activeFacilityTypes = <?= json_encode($activeFacilityTypes, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>;
-function closeFacilityModal() { document.getElementById('facilityModal').classList.add('hidden'); }
-document.getElementById('addFacilityButton').addEventListener('click', function () {
-  const modal = document.getElementById('facilityModal');
-  modal.querySelector('form').reset();
-  modal.querySelector('[role="alert"]')?.remove();
-  document.getElementById('facilityModalTitle').textContent = 'Add facility';
-  document.getElementById('facility_id').value = '';
-  document.getElementById('facility_name').value = '';
-  const type = document.getElementById('facility_type');
-  type.replaceChildren(...activeFacilityTypes.map(function (value) { return new Option(value, value); }));
-  type.value = activeFacilityTypes.includes('Room') ? 'Room' : (activeFacilityTypes[0] || '');
-  document.getElementById('facility_location').value = '';
-  document.getElementById('facility_capacity').value = '';
-  document.getElementById('facility_description').value = '';
-  document.getElementById('facility_is_active').value = '1';
-  modal.classList.remove('hidden');
-});
-document.querySelectorAll('[data-edit-facility]').forEach(function (button) {
-  button.addEventListener('click', function () {
-    const record = JSON.parse(button.dataset.editFacility);
-    const modal = document.getElementById('facilityModal');
-    modal.querySelector('[role="alert"]')?.remove();
-    document.getElementById('facilityModalTitle').textContent = 'Edit facility: ' + record.name;
-    document.getElementById('facility_id').value = record.facility_id;
-    document.getElementById('facility_name').value = record.name;
-    const type = document.getElementById('facility_type');
-    if (!Array.from(type.options).some(function (option) { return option.value === record.type; })) {
-      const option = new Option(record.type, record.type);
-      option.dataset.recordOnly = 'true';
-      type.add(option);
-    }
-    type.value = record.type;
-    document.getElementById('facility_location').value = record.location || '';
-    document.getElementById('facility_capacity').value = record.capacity || '';
-    document.getElementById('facility_description').value = record.description || '';
-    document.getElementById('facility_is_active').value = Number(record.is_active) ? '1' : '0';
-    modal.classList.remove('hidden');
-  });
-});
-</script>
+<?php hr_edit_modal_open('facilityModal', $formFacilityId !== '' || ($editing && !empty($editing['facility_id'])) ? 'Edit facility: ' . ($facilityForm['name'] ?? '') : 'Add facility', $formError !== '' || is_array($editing), $formError); ?>
+<form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="facility_save"><input type="hidden" name="facility_id" id="facility_id" value="<?= hr_e($formFacilityId ?: ($editing['facility_id'] ?? '')) ?>">
+  <label class="hr-field"><span>Name</span><input name="name" id="facility_name" required maxlength="128" value="<?= hr_e($facilityForm['name'] ?? '') ?>"></label>
+  <label class="hr-field"><span>Type<?php if (hr_scope('facility.manage') === 'all'): ?> · <a class="hr-link" href="<?= hr_e(app_url('/settings/configurableTypes.php?group=facility_type')) ?>">Manage types</a><?php endif; ?></span><select name="type" id="facility_type"><?= hr_options(hr_configurable_type_values('facility_type', $facilityForm['type'] ?? null), $facilityForm['type'] ?? 'Room') ?></select></label>
+  <label class="hr-field"><span>Location</span><input name="location" id="facility_location" maxlength="128" value="<?= hr_e($facilityForm['location'] ?? '') ?>"></label>
+  <label class="hr-field"><span>Capacity (people)</span><input type="number" name="capacity" id="facility_capacity" min="1" value="<?= hr_e($facilityForm['capacity'] ?? '') ?>"></label>
+  <label class="hr-field"><span>Description</span><input name="description" id="facility_description" maxlength="500" value="<?= hr_e($facilityForm['description'] ?? '') ?>"></label>
+  <label class="hr-field"><span>Status</span><select name="is_active" id="facility_is_active"><?= hr_options_map(['1' => 'Active', '0' => 'Inactive (cannot be booked)'], (string) ($facilityForm['is_active'] ?? '1')) ?></select></label>
+  <?= hr_edit_modal_footer(hr_self(), 'Save facility') ?>
+</form>
+<?php hr_edit_modal_close(); ?>
 <?php endif; ?>
 </body>
 </html>
