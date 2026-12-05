@@ -28,3 +28,13 @@ test('the page shows the delivery numbers once and each action once', () => {
     assert.match(page, /<a href="\?stats=1" target="_blank" rel="noopener">Raw statistics \(JSON\)<\/a>/);
     assert.match(web, /\$delivery\['stuck'\] && !\$delivery\['missing'\]/, 'warns when the scheduled job is not running');
 });
+
+test('the email diagnostic page never prints user rows or unescaped values', () => {
+    const page = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public/settings/emailNotification.php'), 'utf8');
+    const diagnose = page.slice(page.indexOf("if (isset($_GET['diagnose']))"), page.indexOf('"Send now" on the Email Settings page'));
+    assert.ok(diagnose.length > 100, 'the diagnostic block is found');
+    assert.doesNotMatch(diagnose, /SELECT \*/, 'no whole rows');
+    assert.doesNotMatch(diagnose, /FROM users/, 'no users table');
+    assert.doesNotMatch(diagnose, /->error\b/, 'no database error text');
+    assert.doesNotMatch(diagnose, /\. \$row\['(?!notification_id'\]|log_id'\])/, 'every printed value is escaped or an integer');
+});
