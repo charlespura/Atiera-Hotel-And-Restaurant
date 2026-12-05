@@ -177,16 +177,21 @@ function hr3_cutoff_payroll_status(string $start, string $end): array
 {
     $closed = [];
     $open = [];
-    foreach (hr3_cutoff_periods(4, $end) as [$s, $e]) {
-        if ($e < $start || $s > $end) {
-            continue;
-        }
+    if ($end < $start) {
+        return ['warning', 'The payroll date range is invalid.'];
+    }
+    $cursor = new DateTimeImmutable($start, new DateTimeZone('Asia/Manila'));
+    $last = new DateTimeImmutable($end, new DateTimeZone('Asia/Manila'));
+    while ($cursor <= $last) {
+        [$s, $e] = hr3_half_month($cursor->format('Y-m-d'));
         $row = hr3_cutoff_get($s, $e);
         if ($row && $row['status'] === 'Closed') {
             $closed[] = hr3_period_label($s, $e) . ' (closed ' . hr_date((string) $row['closed_at'], 'M j') . ($row['override_reason'] ? ', with open items' : '') . ')';
         } else {
             $open[] = hr3_period_label($s, $e);
         }
+        $cursor = new DateTimeImmutable($e, new DateTimeZone('Asia/Manila'));
+        $cursor = $cursor->modify('+1 day');
     }
     if (!$open) {
         return ['success', 'HR3 cut-off closed for ' . implode(' and ', $closed) . ': attendance, leave and overtime are final.'];
