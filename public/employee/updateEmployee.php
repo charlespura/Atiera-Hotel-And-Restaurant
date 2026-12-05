@@ -46,13 +46,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $positionUnchanged = (string) ($auditBefore['position_id'] ?? '') === (string) $position_id
         && (string) ($auditBefore['department_id'] ?? '') === (string) $department_id;
     if (!$positionUnchanged && (string) $position_id !== '') {
-        $departments = hr_all('SELECT department_id, code, name FROM departments');
-        $position = hr_one('SELECT position_id, title, department_id FROM positions WHERE position_id = ?', [(string) $position_id]);
-        if (!$position || !in_array((string) $department_id, array_column($departments, 'department_id'), true)) {
+        $position = hr_one('SELECT position_id, department_id FROM positions WHERE position_id = ?', [(string) $position_id]);
+        if (!$position || !hr_val('SELECT 1 FROM departments WHERE department_id = ?', [(string) $department_id])) {
             http_response_code(400);
             exit('Choose a valid department and position.');
         }
-        if (!hr_employee_position_matches_department($position, (string) $department_id, $departments)) {
+        if (!hr_employee_position_matches_department($position, (string) $department_id)) {
             http_response_code(400);
             exit('Choose a position that belongs to the selected department.');
         }

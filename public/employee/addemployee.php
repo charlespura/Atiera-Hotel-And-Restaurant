@@ -217,7 +217,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!in_array($formData['department_id'], $departmentIds, true)) {
         $errors[] = 'Please select a valid department.';
     } elseif (isset($positionsById[$formData['position_id']])
-        && !hr_employee_position_matches_department($positionsById[$formData['position_id']], $formData['department_id'], $departments)) {
+        && !hr_employee_position_matches_department($positionsById[$formData['position_id']], $formData['department_id'])) {
         $errors[] = 'Please choose a position that belongs to the selected department.';
     } elseif (!isset($positionsById[$formData['position_id']]) && $formData['position_id'] !== '') {
         $errors[] = 'Please select a valid position.';
@@ -801,7 +801,7 @@ $statuses = hr_all("SELECT status_id, name FROM employee_statuses ORDER BY statu
                         <option value="">Select Position</option>
                         <?php
                         foreach($positions as $p): ?>
-                            <?php $positionScope = hr_employee_position_department_scope($p, $departments); ?>
+                            <?php $positionScope = hr_employee_position_department_scope($p); ?>
                             <option value="<?php echo htmlspecialchars($p['position_id'], ENT_QUOTES, 'UTF-8'); ?>"
                                 data-department-id="<?= htmlspecialchars($positionScope ?? '', ENT_QUOTES, 'UTF-8') ?>"
                                 <?= (isset($formData['position_id']) && $formData['position_id'] == $p['position_id']) ? 'selected' : '' ?>>

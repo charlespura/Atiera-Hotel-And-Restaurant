@@ -317,38 +317,16 @@ function hr_position_options($selected = null, bool $blank = true): string
     return hr_options_map(array_column($rows, 'label', 'position_id'), $selected, $blank, 'Select position…');
 }
 
-/**
- * Return the department a position belongs to for employee forms. Positions created before department
- * assignment was added remain available to every department; explicit department prefixes such as
- * "HR3 Assistant" are scoped to a matching department when the row itself is still unassigned.
- */
-function hr_employee_position_department_scope(array $position, array $departments): ?string
+/** The department a position belongs to, or null when it is open to every department. */
+function hr_employee_position_department_scope(array $position): ?string
 {
     $departmentId = trim((string) ($position['department_id'] ?? ''));
-    if ($departmentId !== '') {
-        return $departmentId;
-    }
-
-    $title = trim((string) ($position['title'] ?? ''));
-    if ($title === '') {
-        return null;
-    }
-
-    foreach ($departments as $department) {
-        foreach (['code', 'name'] as $field) {
-            $label = trim((string) ($department[$field] ?? ''));
-            if ($label !== '' && preg_match('/^' . preg_quote($label, '/') . '(?:\\s|[-:])/iu', $title)) {
-                return (string) $department['department_id'];
-            }
-        }
-    }
-
-    return null;
+    return $departmentId !== '' ? $departmentId : null;
 }
 
-function hr_employee_position_matches_department(array $position, string $departmentId, array $departments): bool
+function hr_employee_position_matches_department(array $position, string $departmentId): bool
 {
-    $scope = hr_employee_position_department_scope($position, $departments);
+    $scope = hr_employee_position_department_scope($position);
     return $scope === null || $scope === $departmentId;
 }
 
