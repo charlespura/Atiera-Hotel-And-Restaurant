@@ -23,14 +23,19 @@ if (hr_is_post()) {
         } elseif ($max && $min > $max) {
             hr_flash('danger', 'The minimum salary is higher than the maximum.');
         } else {
-            $id = hr_uuid();
-            hr_exec('INSERT INTO job_requisitions (requisition_id, department_id, position_id, contract_type_id, slots, reason, salary_min, salary_max, needed_by, justification, requested_by)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                [$id, $departmentId, $positionId, hr_in('contract_type_id') ?: null, $slots, hr_in('reason') === 'Replacement' ? 'Replacement' : 'New',
-                 $min ?: null, $max ?: null, hr_date_in('needed_by'), hr_in('justification') ?: null, $me['user_id']]);
-            hr_audit('hr1.requisition.create', ['requisition_id' => $id]);
-            hr_notify_permission('recruitment.requisition.approve', $departmentId, 'job_requisitions', $id, 'Manpower request needs approval', $me['name'] . " requested $slots headcount.");
-            hr_flash('success', 'Manpower request sent for approval.');
+            $contractTypeId = hr_in('contract_type_id');
+            if ($contractTypeId !== '' && !hr_val('SELECT 1 FROM contract_types WHERE contract_type_id = ? AND is_active = 1', [$contractTypeId])) {
+                hr_flash('danger', 'Choose an active employment type, or select Any.');
+            } else {
+                $id = hr_uuid();
+                hr_exec('INSERT INTO job_requisitions (requisition_id, department_id, position_id, contract_type_id, slots, reason, salary_min, salary_max, needed_by, justification, requested_by)
+                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                    [$id, $departmentId, $positionId, $contractTypeId ?: null, $slots, hr_in('reason') === 'Replacement' ? 'Replacement' : 'New',
+                     $min ?: null, $max ?: null, hr_date_in('needed_by'), hr_in('justification') ?: null, $me['user_id']]);
+                hr_audit('hr1.requisition.create', ['requisition_id' => $id]);
+                hr_notify_permission('recruitment.requisition.approve', $departmentId, 'job_requisitions', $id, 'Manpower request needs approval', $me['name'] . " requested $slots headcount.");
+                hr_flash('success', 'Manpower request sent for approval.');
+            }
         }
     }
 
@@ -105,7 +110,7 @@ $requisitions = hr_all(
       ORDER BY FIELD(r.status, "Pending", "Approved", "Rejected", "Cancelled"), r.created_at DESC',
     $params
 );
-$contracts = hr_all("SELECT contract_type_id, name FROM contract_types WHERE name <> '' ORDER BY name");
+$contracts = hr_all("SELECT contract_type_id, name FROM contract_types WHERE is_active = 1 AND name <> '' ORDER BY name");
 $myDepartment = $me['department_id'] ? hr_val('SELECT name FROM departments WHERE department_id = ?', [$me['department_id']]) : null;
 ?>
 <!DOCTYPE html>
@@ -178,7 +183,7 @@ $myDepartment = $me['department_id'] ? hr_val('SELECT name FROM departments WHER
         <label class="hr-field"><span>Slots</span><input type="number" name="slots" min="1" max="50" value="1" required></label>
         <label class="hr-field"><span>Reason</span><select name="reason"><?= hr_options(['New', 'Replacement']) ?></select></label>
       </div>
-      <label class="hr-field"><span>Employment type</span><select name="contract_type_id"><?= hr_options_map(array_column($contracts, 'name', 'contract_type_id'), hr_contract_type_id('Probationary'), true, 'Any') ?></select></label>
+      <label class="hr-field"><span>Employment type<?php if (hr_scope('employee.edit') === 'all'): ?> · <a class="hr-link" href="<?= hr_e(app_url('/employee/contractType.php')) ?>">Manage types</a><?php endif; ?></span><select name="contract_type_id"><?= hr_options_map(array_column($contracts, 'name', 'contract_type_id'), hr_probationary_contract_type_id(), true, 'Any') ?></select></label>
       <div class="hr-form-row">
         <label class="hr-field"><span>Salary from (monthly)</span><input type="number" name="salary_min" min="0" step="0.01"></label>
         <label class="hr-field"><span>Salary to</span><input type="number" name="salary_max" min="0" step="0.01"></label>

@@ -17,6 +17,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$canEditEmployee) {
     exit('You do not have permission to edit employee records.');
 }
 
+$departments = hr_all("SELECT department_id, code, name FROM departments ORDER BY name");
+$positions = hr_all("SELECT position_id, title, department_id FROM positions ORDER BY title");
+
 // Initialize message variables
 $message = '';
 $messageType = '';
@@ -72,7 +75,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 salary_amount = ?
             WHERE employee_id = ?";
 
-    try {
+    $departmentIds = array_column($departments, 'department_id');
+    $positionsById = array_column($positions, null, 'position_id');
+    $selectionIsValid = in_array((string) $department_id, $departmentIds, true)
+        && isset($positionsById[$position_id])
+        && hr_employee_position_matches_department($positionsById[$position_id], (string) $department_id, $departments);
+    $contractTypeId = trim((string) ($contract_type_id ?? ''));
+    $contractTypeAllowed = $contractTypeId === ''
+        || (string) ($auditBefore['contract_type_id'] ?? '') === $contractTypeId
+        || (bool) hr_val('SELECT 1 FROM contract_types WHERE contract_type_id = ? AND is_active = 1', [$contractTypeId]);
+
+    if (!$selectionIsValid) {
+        $message = 'Choose a position that belongs to the selected department.';
+        $messageType = 'error';
+    } elseif (!$contractTypeAllowed) {
+        $message = 'Choose an active employment type.';
+        $messageType = 'error';
+    } else try {
         hr_exec($sql, [
             $employee_code,
             $first_name,
@@ -87,7 +106,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $end_date,
             $department_id,
             $position_id,
-            $contract_type_id,
+            $contractTypeId !== '' ? $contractTypeId : null,
             $status === null ? null : (int) $status,
             $salary_currency,
             $salary_amount === null ? null : (float) $salary_amount,
@@ -129,10 +148,8 @@ if (!empty($_SESSION['rbac_loaded']) && !hr_can('employee.view', ['employee_id' 
     exit('You do not have permission to view this employee.');
 }
 
-// Fetch dropdown data
-$departments = hr_all("SELECT department_id, name FROM departments ORDER BY name");
-$positions   = hr_all("SELECT position_id, title FROM positions ORDER BY title");
-$contracts   = hr_all("SELECT contract_type_id, name FROM contract_types ORDER BY name");
+// Fetch the remaining dropdown data.
+$contracts   = hr_all("SELECT contract_type_id, name FROM contract_types WHERE name <> '' AND (is_active = 1 OR contract_type_id = ?) ORDER BY name", [$employee['contract_type_id'] ?? '']);
 $statuses    = hr_all("SELECT status_id, name FROM employee_statuses ORDER BY status_id");
 ?>
 
@@ -162,6 +179,32 @@ $statuses    = hr_all("SELECT status_id, name FROM employee_statuses ORDER BY st
   <script>
     document.addEventListener("DOMContentLoaded", function () {
       lucide.createIcons();
+
+      const departmentSelect = document.getElementById('employee_department_id');
+      const positionSelect = document.getElementById('employee_position_id');
+      const positionChoices = Array.from(positionSelect.options).slice(1).map(option => option.cloneNode(true));
+      const positionPrompt = positionSelect.options[0].cloneNode(true);
+
+      function refreshPositions(preserveSelection) {
+        const selectedPosition = preserveSelection ? positionSelect.value : '';
+        const departmentId = departmentSelect.value;
+        positionSelect.replaceChildren(positionPrompt.cloneNode(true));
+        positionSelect.options[0].textContent = departmentId ? 'Select Position' : 'Select Department First';
+
+        if (departmentId) {
+          positionChoices.forEach(option => {
+            const scope = option.dataset.departmentId || '';
+            if (!scope || scope === departmentId) positionSelect.appendChild(option.cloneNode(true));
+          });
+        }
+
+        if (selectedPosition && Array.from(positionSelect.options).some(option => option.value === selectedPosition)) {
+          positionSelect.value = selectedPosition;
+        }
+      }
+
+      departmentSelect.addEventListener('change', function () { refreshPositions(false); });
+      refreshPositions(true);
     });
   </script>
 </head>
@@ -332,19 +375,24 @@ $statuses    = hr_all("SELECT status_id, name FROM employee_statuses ORDER BY st
                   <div class="ui-field ui-field-has-icon input-icon-wrapper">
                     <i data-lucide="badge" class="ui-field-icon w-4 h-4" aria-hidden="true"></i>
                     <select id="employee_position_id" name="position_id" class="hr-input ui-input" required>
+                      <option value="">Select Position</option>
                       <?php foreach($positions as $p): ?>
-                        <option value="<?php echo $p['position_id']; ?>" <?php if($employee['position_id'] == $p['position_id']) echo 'selected'; ?>>
-                          <?php echo safe($p['title']); ?>
+                        <?php $positionScope = hr_employee_position_department_scope($p, $departments); ?>
+                        <option value="<?php echo safe($p['position_id']); ?>"
+                          data-department-id="<?php echo safe($positionScope ?? ''); ?>"
+                          <?php if($employee['position_id'] == $p['position_id']) echo 'selected'; ?>>
+                          <?php echo safe($p['title'] . ($positionScope === null ? ' · All departments' : '')); ?>
                         </option>
                       <?php endforeach; ?>
                     </select>
                   </div>
                 </div>
                 <div>
-                  <label for="employee_contract_type_id" class="hr-label">Contract Type</label>
+                  <label for="employee_contract_type_id" class="hr-label">Employment Type<?php if ($canEditEmployee): ?> · <a class="hr-link" href="<?= hr_e(app_url('/employee/contractType.php')) ?>">Manage types</a><?php endif; ?></label>
                   <div class="ui-field ui-field-has-icon input-icon-wrapper">
                     <i data-lucide="file-text" class="ui-field-icon w-4 h-4" aria-hidden="true"></i>
                     <select id="employee_contract_type_id" name="contract_type_id" class="hr-input ui-input">
+                      <option value="">No employment type</option>
                       <?php foreach($contracts as $c): ?>
                         <option value="<?php echo $c['contract_type_id']; ?>" <?php if($employee['contract_type_id'] == $c['contract_type_id']) echo 'selected'; ?>>
                           <?php echo safe($c['name']); ?>

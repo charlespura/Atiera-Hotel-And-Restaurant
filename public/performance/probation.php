@@ -45,7 +45,7 @@ if (hr_is_post() && $review) {
             hr_tx(function () use ($review, $employee, $me, $isFinal) {
                 hr_exec("UPDATE probation_reviews SET status = 'Approved', approved_by = ?, approved_at = NOW() WHERE review_id = ?", [$me['user_id'], $review['review_id']]);
                 if ($isFinal && $review['recommendation'] === 'Regularize') {
-                    $regular = hr_contract_type_id('Regular') ?? hr_contract_type_id('Permanent');
+                    $regular = hr_regular_contract_type_id() ?? hr_contract_type_id('Permanent');
                     hr_exec('UPDATE employees SET contract_type_id = ? WHERE employee_id = ?', [$regular, $employee['employee_id']]);
                     hr_exec("INSERT INTO employee_job_history (history_id, employee_id, change_type, from_department_id, to_department_id, from_position_id, to_position_id, effective_date, remarks, changed_by)
                              VALUES (?, ?, 'Regularization', ?, ?, ?, ?, CURDATE(), 'Passed probation', ?)",
@@ -59,7 +59,7 @@ if (hr_is_post() && $review) {
                 hr_flash('success', $employee['full_name'] . ' is now a Regular employee.');
             } elseif ($isFinal) {
                 hr_flash('warning', 'Approved: do not regularize. Start the separation (End of Contract) before the probation ends.',
-                    app_url('/separation/requests.php?employee=' . rawurlencode($employee['employee_id']) . '&type=End+of+Contract'));
+                    app_url('/separation/requests.php?employee=' . rawurlencode($employee['employee_id']) . '&type=' . rawurlencode((string) hr_val("SELECT name FROM hr_separation_types WHERE system_key = 'end_of_contract' AND is_active = 1"))));
             } else {
                 hr_flash('success', 'Month-' . $review['review_month'] . ' review approved.');
             }

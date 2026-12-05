@@ -4,17 +4,22 @@ require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_
 
 error_reporting(E_ALL);
 
+$departments = hr_all("SELECT department_id, name FROM departments ORDER BY name");
+$departmentIds = array_column($departments, 'department_id');
+
 // --- Add Position ---
 if(isset($_POST['add_position'])){
     $code = $_POST['code'];
     $title = $_POST['title'];
     $grade = $_POST['grade'];
     $hours = $_POST['default_hours_per_week'];
+    $departmentId = trim((string) ($_POST['department_id'] ?? ''));
+    $departmentId = $departmentId !== '' && in_array($departmentId, $departmentIds, true) ? $departmentId : null;
 
     // Generate UUID for position_id
     $position_id = uniqid('', true);
 
-    hr_exec("INSERT INTO positions (position_id, code, title, grade, default_hours_per_week, created_at) VALUES (?, ?, ?, ?, ?, NOW())", [$position_id, (string) $code, (string) $title, (string) $grade, (float) $hours]);
+    hr_exec("INSERT INTO positions (position_id, code, title, grade, default_hours_per_week, department_id, created_at) VALUES (?, ?, ?, ?, ?, ?, NOW())", [$position_id, (string) $code, (string) $title, (string) $grade, (float) $hours, $departmentId]);
 
     header("Location: positionType.php");
     exit;
@@ -27,8 +32,10 @@ if(isset($_POST['edit_position'])){
     $title = $_POST['title'];
     $grade = $_POST['grade'];
     $hours = $_POST['default_hours_per_week'];
+    $departmentId = trim((string) ($_POST['department_id'] ?? ''));
+    $departmentId = $departmentId !== '' && in_array($departmentId, $departmentIds, true) ? $departmentId : null;
 
-    hr_exec("UPDATE positions SET code=?, title=?, grade=?, default_hours_per_week=? WHERE position_id=?", [(string) $code, (string) $title, (string) $grade, (float) $hours, (string) $id]);
+    hr_exec("UPDATE positions SET code=?, title=?, grade=?, default_hours_per_week=?, department_id=? WHERE position_id=?", [(string) $code, (string) $title, (string) $grade, (float) $hours, $departmentId, (string) $id]);
 
     header("Location: positionType.php");
     exit;
@@ -57,12 +64,13 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 // Open Edit Modal
-function editPosition(id, code, title, grade, hours){
+function editPosition(id, code, title, grade, hours, departmentId){
     document.getElementById('edit_id').value = id;
     document.getElementById('edit_code').value = code;
     document.getElementById('edit_title').value = title;
     document.getElementById('edit_grade').value = grade;
     document.getElementById('edit_hours').value = hours;
+    document.getElementById('edit_department_id').value = departmentId;
     document.getElementById('editModal').classList.remove('hidden');
 }
 
@@ -109,6 +117,7 @@ function closeDeleteModal(){
             <tr>
                 <th>Code</th>
                 <th>Title</th>
+                <th>Department</th>
                 <th>Grade</th>
                 <th>Hours/Week</th>
                 <th>Created At</th>
@@ -118,7 +127,7 @@ function closeDeleteModal(){
 
         <tbody>
             <?php
-            $sql = "SELECT * FROM positions ORDER BY created_at DESC";
+            $sql = "SELECT p.*, d.name AS department_name FROM positions p LEFT JOIN departments d ON d.department_id = p.department_id ORDER BY p.created_at DESC";
             $rows = hr_all($sql);
 
             if($rows){
@@ -126,12 +135,15 @@ function closeDeleteModal(){
                     $id = $row['position_id'];
                     $code = htmlspecialchars($row['code'] ?? '', ENT_QUOTES);
                     $title = htmlspecialchars($row['title'] ?? '', ENT_QUOTES);
+                    $departmentId = htmlspecialchars($row['department_id'] ?? '', ENT_QUOTES);
+                    $departmentName = htmlspecialchars($row['department_name'] ?? 'All departments', ENT_QUOTES);
                     $grade = htmlspecialchars($row['grade'] ?? '', ENT_QUOTES);
                     $hours = $row['default_hours_per_week'] ?? 40;
 
                     echo "<tr class='text-xs sm:text-sm'>";
                     echo "<td class='px-4 py-3 whitespace-nowrap'>{$code}</td>";
                     echo "<td class='px-4 py-3 whitespace-nowrap'>{$title}</td>";
+                    echo "<td class='px-4 py-3 whitespace-nowrap'>{$departmentName}</td>";
                     echo "<td class='px-4 py-3 whitespace-nowrap'>{$grade}</td>";
                     echo "<td class='px-4 py-3 whitespace-nowrap'>{$hours}</td>";
                     echo "<td class='px-4 py-3 whitespace-nowrap'>{$row['created_at']}</td>";
@@ -141,7 +153,7 @@ function closeDeleteModal(){
 
                                 <!-- Edit Button -->
                                 <button
-                                    onclick=\"editPosition('{$id}','{$code}','{$title}','{$grade}','{$hours}')\"
+                                    onclick=\"editPosition('{$id}','{$code}','{$title}','{$grade}','{$hours}','{$departmentId}')\"
                                     class='ui-action ui-action-edit ui-action-icon p-2 bg-blue-500 hover:bg-blue-600 text-white rounded transition' data-ui-action='edit' aria-label='Edit position' title='Edit position' type='button'>
                                     <i data-lucide='pencil' aria-hidden='true'></i>
                                 </button>
@@ -177,6 +189,13 @@ function closeDeleteModal(){
         <input type="text" name="code" placeholder="Code" class="hr-input mb-3" required id="addModal_code">
       <label for="addModal_title" class="hr-label">Position title</label>
         <input type="text" name="title" placeholder="Title" class="hr-input mb-3" required id="addModal_title">
+      <label for="add_department_id" class="hr-label">Department</label>
+        <select name="department_id" id="add_department_id" class="hr-input mb-3">
+          <option value="">All departments / no department assigned</option>
+          <?php foreach ($departments as $department): ?>
+            <option value="<?= htmlspecialchars($department['department_id'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($department['name'], ENT_QUOTES, 'UTF-8') ?></option>
+          <?php endforeach; ?>
+        </select>
       <label for="addModal_grade" class="hr-label">Grade</label>
         <input type="text" name="grade" placeholder="Grade" class="hr-input mb-3" id="addModal_grade">
       <label for="addModal_default_hours_per_week" class="hr-label">Hours per week</label>
@@ -199,6 +218,13 @@ function closeDeleteModal(){
         <input type="text" name="code" id="edit_code" placeholder="Code" class="hr-input mb-3" required>
       <label for="edit_title" class="hr-label">Position title</label>
         <input type="text" name="title" id="edit_title" placeholder="Title" class="hr-input mb-3" required>
+      <label for="edit_department_id" class="hr-label">Department</label>
+        <select name="department_id" id="edit_department_id" class="hr-input mb-3">
+          <option value="">All departments / no department assigned</option>
+          <?php foreach ($departments as $department): ?>
+            <option value="<?= htmlspecialchars($department['department_id'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($department['name'], ENT_QUOTES, 'UTF-8') ?></option>
+          <?php endforeach; ?>
+        </select>
       <label for="edit_grade" class="hr-label">Grade</label>
         <input type="text" name="grade" id="edit_grade" placeholder="Grade" class="hr-input mb-3">
       <label for="edit_hours" class="hr-label">Hours per week</label>
@@ -228,8 +254,8 @@ function closeDeleteModal(){
 <script>
 $(function () {
     $('#positionsTable').DataTable({
-        order: [[4, 'desc']],
-        columnDefs: [{ targets: 5, orderable: false, searchable: false }],
+        order: [[5, 'desc']],
+        columnDefs: [{ targets: 6, orderable: false, searchable: false }],
         language: { emptyTable: 'No positions found.', zeroRecords: 'No matching positions found.' }
     });
 });
