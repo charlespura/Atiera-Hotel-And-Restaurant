@@ -148,6 +148,37 @@
     var state = Object.assign({}, window.history.state, { hrNavigation: true, scroll: content ? content.scrollTop : 0 });
     window.history.replaceState(state, '', window.location.href);
   }
+  // Remember where the clicked tab or submitted form sat on screen, so the
+  // new page can put it back in the same spot even when the list got shorter.
+  function scrollAnchor(content, element) {
+    var anchor = { top: content.scrollTop };
+    if (!element || !content.contains(element)) return anchor;
+    var all = Array.from(content.querySelectorAll(element.tagName));
+    anchor.tag = element.tagName;
+    anchor.index = all.indexOf(element);
+    anchor.href = element.tagName === 'A' ? element.href : null;
+    anchor.offset = element.getBoundingClientRect().top - content.getBoundingClientRect().top;
+    return anchor;
+  }
+  function restoreAnchor(content, anchor) {
+    var element = null;
+    if (anchor.tag) {
+      var all = Array.from(content.querySelectorAll(anchor.tag));
+      if (anchor.href) element = all.find(function (node) { return node.href === anchor.href && node.matches(keepScrollLinks); }) || null;
+      if (!element) element = all[anchor.index] || null;
+    }
+    var target = anchor.top;
+    if (element) {
+      content.scrollTop = 0;
+      target = element.getBoundingClientRect().top - content.getBoundingClientRect().top - anchor.offset;
+    }
+    var missing = target - (content.scrollHeight - content.clientHeight);
+    if (missing > 0) {
+      var padding = parseFloat(window.getComputedStyle(content).paddingBottom) || 0;
+      content.style.paddingBottom = Math.ceil(padding + missing) + 'px';
+    }
+    content.scrollTop = Math.max(0, target);
+  }
   function disposePage() {
     if (current) { current.dispose(); current = null; }
     pageNodes.forEach(function (node) { node.remove(); });
@@ -185,6 +216,8 @@
     var request = new AbortController(); pending = request;
     var visit = ++sequence;
     if (!options.pop) saveScroll();
+    var oldContent = contentOf(document);
+    var kept = options.keepScroll && url.pathname === window.location.pathname && !url.hash && oldContent ? scrollAnchor(oldContent, options.anchor) : null;
     setBusy(true);
     try {
       var response = await nativeFetch(url.href, { credentials: 'same-origin', headers: { 'X-HR-Navigation': '1', 'Accept': 'text/html' }, signal: request.signal });
@@ -230,7 +263,9 @@
       if (window.HRSidebar) window.HRSidebar.close();
       await startPage(imported, scripts, finalUrl.href, pageNodes);
       if (visit !== sequence) return false;
-      imported.scrollTop = options.pop ? Number(options.scroll || 0) : 0;
+      if (options.pop) imported.scrollTop = Number(options.scroll || 0);
+      else if (kept) restoreAnchor(imported, kept);
+      else imported.scrollTop = 0;
       if (url.hash) {
         var anchor = document.getElementById(decodeURIComponent(url.hash.slice(1)));
         if (anchor) anchor.scrollIntoView();
@@ -262,19 +297,38 @@
     data.forEach(function (value, key) { if (typeof value === 'string') url.searchParams.append(key, value); });
     return eligible(url.href);
   }
+  var keepScrollLinks = '.hr-pill, [data-keep-scroll] a, a[data-keep-scroll]';
+  var keepScrollKey = 'hr-keep-scroll';
+  // Pages outside the router reload fully; carry the scroll across that reload.
+  function rememberNativeScroll(link) {
+    var content = contentOf(document);
+    var url;
+    try { url = new URL(link.href, window.location.href); } catch (_) { return; }
+    if (!content || url.pathname !== window.location.pathname || url.hash) return;
+    try { window.sessionStorage.setItem(keepScrollKey, JSON.stringify({ path: url.pathname, top: content.scrollTop })); } catch (_) {}
+  }
+  function restoreNativeScroll() {
+    var saved;
+    try { saved = JSON.parse(window.sessionStorage.getItem(keepScrollKey) || 'null'); window.sessionStorage.removeItem(keepScrollKey); } catch (_) { return; }
+    var content = contentOf(document);
+    if (saved && content && saved.path === window.location.pathname) content.scrollTop = Number(saved.top) || 0;
+  }
   document.addEventListener('click', function (event) {
+    var keepLink = !event.defaultPrevented && event.button === 0 && event.target.closest && event.target.closest(keepScrollLinks);
+    if (keepLink && keepLink.href && (!started || !eligible(keepLink.href))) rememberNativeScroll(keepLink);
     if (!started || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     var link = event.target.closest && event.target.closest('a[href]');
     if (!link || link.hasAttribute('download') || link.hasAttribute('data-native-navigation') || (link.target && link.target !== '_self') || link.hasAttribute('onclick') || link.hasAttribute('data-ui-confirm')) return;
     var url = eligible(link.href);
     if (!url) return;
-    event.preventDefault(); navigate(url.href);
+    // Filter tabs stay where the reader is looking instead of jumping to the top.
+    event.preventDefault(); navigate(url.href, { keepScroll: link.matches(keepScrollLinks), anchor: link });
   });
   document.addEventListener('submit', function (event) {
     if (!started || event.defaultPrevented) return;
     var url = getFormUrl(event.target, event.submitter);
     if (!url) return;
-    event.preventDefault(); navigate(url.href);
+    event.preventDefault(); navigate(url.href, { keepScroll: true, anchor: event.target });
   });
   window.HTMLFormElement.prototype.submit = function () {
     var url = started && getFormUrl(this);
@@ -286,6 +340,7 @@
     navigate(window.location.href, { pop: true, scroll: event.state && event.state.scroll });
   });
   async function initialize() {
+    restoreNativeScroll();
     var options = document.getElementById('hr-navigation-options');
     var content = contentOf(document);
     if (!document.body.hasAttribute('data-hr-navigation') || !options || !content) return;

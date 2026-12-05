@@ -32,12 +32,15 @@ if (hr_is_post()) {
             $values = [hr_in('title'), hr_in('description') ?: null, hr_in('category') ?: null, isset($_POST['is_mandatory']) ? 1 : 0,
                 max(1, min(100, (int) hr_in('passing_score', '70'))), in_array(hr_in('status'), ['Draft', 'Published', 'Archived'], true) ? hr_in('status') : 'Draft'];
             if ($courseId !== '') {
+                // An edit stays on the catalog, where the change was made.
                 hr_exec('UPDATE courses SET title = ?, description = ?, category = ?, is_mandatory = ?, passing_score = ?, status = ? WHERE course_id = ?', [...$values, $courseId]);
-            } else {
-                $courseId = hr_uuid();
-                hr_exec('INSERT INTO courses (title, description, category, is_mandatory, passing_score, status, course_id, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [...$values, $courseId, $me['user_id']]);
+                hr_flash('success', 'Course saved.');
+                hr_redirect(hr_self());
             }
-            hr_flash('success', 'Course saved. Add lessons and quiz questions on the course page.');
+            // A new course has no lessons yet, so open its page to add them.
+            $courseId = hr_uuid();
+            hr_exec('INSERT INTO courses (title, description, category, is_mandatory, passing_score, status, course_id, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [...$values, $courseId, $me['user_id']]);
+            hr_flash('success', 'Course added. Add its lessons and quiz questions below.');
             hr_redirect(app_url('/learning/course.php?id=' . rawurlencode($courseId)));
         }
     }
