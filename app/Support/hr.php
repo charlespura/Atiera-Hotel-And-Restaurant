@@ -112,6 +112,7 @@ function hr_render_flashes(): void
 {
     $messages = $_SESSION['hr_flash'] ?? [];
     unset($_SESSION['hr_flash']);
+    $GLOBALS['hr_rendered_flashes'] = $messages; // an open edit modal repeats the errors (hr_edit_modal_open)
     foreach ($messages as $flash) {
         $type = in_array($flash['type'], ['success', 'info', 'warning', 'danger', 'dev'], true) ? $flash['type'] : 'info';
         echo '<div class="hr-alert hr-alert-' . $type . '" role="' . ($type === 'danger' ? 'alert' : 'status') . '">'
@@ -121,6 +122,33 @@ function hr_render_flashes(): void
         }
         echo '</div>';
     }
+}
+
+/**
+ * An edit form shown as a modal while the page address has ?edit=… (shared ui-modal).
+ * Place it after hr_shell_close(). Cancel, Escape and the backdrop go to $closeUrl,
+ * and errors from a failed save are shown inside the modal, not hidden behind it.
+ */
+function hr_edit_modal_open(string $id, string $title): void
+{
+    echo '<div id="' . hr_e($id) . '" class="ui-modal-form fixed inset-0 bg-black/50 items-center justify-center z-50" data-ui-modal aria-labelledby="' . hr_e($id) . 'Title" role="dialog" aria-modal="true" tabindex="-1">'
+        . '<div class="ui-modal-panel"><h2 class="ui-modal-header" id="' . hr_e($id) . 'Title">' . hr_e($title) . '</h2>';
+    foreach ($GLOBALS['hr_rendered_flashes'] ?? [] as $flash) {
+        if (in_array($flash['type'], ['danger', 'warning'], true)) {
+            echo '<p class="hr-alert hr-alert-' . $flash['type'] . '" role="alert">' . hr_e($flash['message']) . '</p>';
+        }
+    }
+}
+
+function hr_edit_modal_footer(string $closeUrl, string $saveLabel = 'Save'): string
+{
+    return '<div class="ui-modal-footer"><a class="ui-button ui-button-secondary" data-ui-modal-close href="' . hr_e($closeUrl) . '">Cancel</a>'
+        . '<button class="ui-button ui-button-primary" type="submit">' . hr_e($saveLabel) . '</button></div>';
+}
+
+function hr_edit_modal_close(): void
+{
+    echo '</div></div>';
 }
 
 function hr_redirect(string $url): void
