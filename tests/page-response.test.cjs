@@ -5,9 +5,11 @@ const path = require('node:path');
 const test = require('node:test');
 
 const root = path.resolve(__dirname, '..');
+// The checkout folder name is the URL base (GitHub Actions uses the repository name).
+const base = '/' + path.basename(root);
 const xampp = '/Applications/XAMPP/xamppfiles/bin/php';
 const php = fs.existsSync(xampp) ? xampp : 'php';
-function prepare(html, documentRoot = path.dirname(root), query = {}, requestPath = '/AtieraHotelAndRestaurant/employee/employee.php') {
+function prepare(html, documentRoot = path.dirname(root), query = {}, requestPath = base + '/employee/employee.php') {
     return execFileSync(php, ['-r', `
         require getenv('HR_RESPONSE_ROOT') . '/bootstrap/paths.php';
         require APP_ROOT . '/app/Support/navigation.php';
@@ -95,13 +97,13 @@ test('action and single-use token responses stay native on their first request',
 test('standalone clock and sign-in routes execute natively even if they include shared navigation', () => {
     const html = shell('<script>window.standaloneReady = true;</script>');
     for (const route of ['/timeCheck/clock.php', '/timeCheck/clockin.php', '/timeCheck/clockinPython.php', '/user/quick_signin.php']) {
-        assert.equal(prepare(html, path.dirname(root), {}, '/AtieraHotelAndRestaurant' + route), html, route);
+        assert.equal(prepare(html, path.dirname(root), {}, base + route), html, route);
     }
 });
 
 test('a page outside the navigation routes is sent native, so the browser never loads it a second time', () => {
     // navigation.js would reload such a page natively; that second load ran the page twice and lost its flash messages.
     const html = shell('', '<p>Loan types</p>');
-    assert.equal(prepare(html, path.dirname(root), {}, '/AtieraHotelAndRestaurant/loans/types.php'), html);
-    assert.match(prepare(html, path.dirname(root), {}, '/AtieraHotelAndRestaurant/employee/employee.php'), /<body\b[^>]*\bdata-hr-navigation\b/);
+    assert.equal(prepare(html, path.dirname(root), {}, base + '/loans/types.php'), html);
+    assert.match(prepare(html, path.dirname(root), {}, base + '/employee/employee.php'), /<body\b[^>]*\bdata-hr-navigation\b/);
 });
