@@ -3,7 +3,7 @@
  * HR3 File a claim: create a claim (draft), add its expenses and receipts, submit it, and, for approvers, endorse,
  * approve, return or reject it. Every rule is in app/Support/hr3/claims.php (hr3c_handle_post()): only drafts
  * change, submitting checks the expenses and receipts, the department manager endorses, Finance / Admin approves
- * (never their own claim or one they endorsed), FIN pays. The page opens after a password or NFC check and hides
+ * (never their own claim or one they endorsed), FIN pays. The page opens after a password check and hides
  * amounts until the password is entered again (app/Support/hr3/claims_lock.php).
  *
  * The claim being worked on: ?claim_id= (or the one just created, kept in the session); ?reset=1 starts a new one.
@@ -255,7 +255,7 @@ $filingDays = (int) hr_setting('claim_filing_days', 60);
     <?php endif; ?>
 
     <?php if (isset($_SESSION['verification_method'])): ?>
-      <p class="hr-muted" style="margin-top:14px">Verified with <?= $_SESSION['verification_method'] === 'nfc' ? 'your NFC tag' : 'your password' ?>.</p>
+      <p class="hr-muted" style="margin-top:14px">Verified with your password.</p>
     <?php endif; ?>
   </aside>
 </div>

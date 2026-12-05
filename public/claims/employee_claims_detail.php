@@ -1,7 +1,7 @@
 <?php
 /**
  * HR3 One employee's claims (?employee_id=), opened from Claims to review / My claims. Only for someone whose
- * claims.view scope covers the employee. Each claim opens in claims.php. Opens after a password or NFC check;
+ * claims.view scope covers the employee. Each claim opens in claims.php. Opens after a password check;
  * amounts stay hidden until the password is entered again (app/Support/hr3/claims_lock.php).
  */
 require_once __DIR__ . '/../../bootstrap/app.php'; // sign-in, form token, permissions, audit trail and page access

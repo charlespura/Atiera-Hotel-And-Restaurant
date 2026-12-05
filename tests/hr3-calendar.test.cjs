@@ -57,6 +57,6 @@ test('the budget API keeps amounts behind the claims lock, like the Budget summa
     const api = read('public/claims/claimsSummary.php');
     const lock = api.indexOf("if (!hr3c_lock()['open'] || !hr3c_amounts_revealed()) {");
     assert.ok(lock > 0 && lock < api.indexOf("if ($method === 'GET')"), 'checked before any budget is read or changed');
-    assert.match(api, /unset\(\$_POST\['verify_password'\], \$_GET\['token'\]\);/, 'no password or NFC check through the API');
+    assert.match(api, /unset\(\$_POST\['verify_password'\]\);/, 'no password check through the API');
     assert.match(api, /http_response_code\(423\)/);
 });

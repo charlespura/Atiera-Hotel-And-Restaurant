@@ -2,8 +2,8 @@
 /**
  * HR3 Claims to review / My claims: claims grouped by employee, in the viewer's claims.approve scope (everyone,
  * their department, or only their own). Each row opens the employee's claims (employee_claims_detail.php), and each
- * claim opens in claims.php, where the decisions are made (app/Support/hr3/claims.php). Opens after a password or
- * NFC check; amounts stay hidden until the password is entered again (app/Support/hr3/claims_lock.php).
+ * claim opens in claims.php, where the decisions are made (app/Support/hr3/claims.php). Opens after a password
+ * check; amounts stay hidden until the password is entered again (app/Support/hr3/claims_lock.php).
  */
 require_once __DIR__ . '/../../bootstrap/app.php'; // sign-in, form token, permissions, audit trail and page access
 require_once APP_ROOT . '/app/Support/hr.php';

@@ -284,7 +284,7 @@ table.dataTable thead > tr > th:is(.dt-orderable-asc, .dt-orderable-desc):hover 
 @media (prefers-reduced-motion: reduce) { .ui-action, .ui-button { transition: none; } }
 @media print { .ui-actions, .ui-action, .ui-modal, .dataTables_filter, .dataTables_length, .dataTables_paginate, .dt-search, .dt-length, .dt-paging, .dt-processing { display: none !important; } .dt-container .dt-layout-table > .dt-layout-cell { overflow: visible; border: 0; } .ui-table-scroll { overflow: visible; border: 0; } }
 
-/* Shared password/NFC gate: native method buttons retain keyboard activation. */
+/* Shared password gate: native method buttons retain keyboard activation. */
 .ui-verification-frame { display: flex; min-height: calc(100dvh - 48px); align-items: center; justify-content: center; }
 .ui-verification-panel { --ui-modal-width: 480px; }
 .ui-verification-layout { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
