@@ -30,6 +30,7 @@ mt_srand(20261214);
 
 const OPS_SEED_MARKER = 'demo_ops_seeded';
 const OPS_SEED_OUTLET = 'ops-outlet';
+const OPS_SEED_OLD_OUTLET = 'demo-ops-outlet'; // outlet ID used by the older version of this script, still removed by --remove
 // Sample employer numbers, filled in only where empty and cleared again on --remove.
 const OPS_SEED_EMPLOYER = ['employer_address' => '123 Sample Avenue, Quezon City (sample)', 'employer_tin' => '000-123-456-00000', 'employer_rdo' => '039',
     'employer_sss_no' => '03-0000000-1', 'employer_philhealth_no' => '01-000000000-1', 'employer_pagibig_no' => '2000-0000-0001'];
@@ -96,11 +97,12 @@ function seed_remove(): void
         $ids = static fn (string $sql, array $params = []): array => array_column(hr_all($sql, $params), 'id');
 
         // Payroll (payslips, loan deductions and service charge pools cascade with the period).
-        $periods = seed_marked('payroll_periods');
+        // Rows added by the older version of this script (before seed_marks) are found by its old markers too.
+        $periods = array_values(array_unique(array_merge(seed_marked('payroll_periods'), $ids("SELECT period_id AS id FROM payroll_periods WHERE name LIKE '% (demo)'"))));
         $vouchers = $periods ? $ids('SELECT voucher_id AS id FROM fin_vouchers WHERE source_type = ? AND source_id IN (' . implode(', ', array_fill(0, count($periods), '?')) . ')', ['payroll_periods', ...$periods]) : [];
         $deleteJournal('Payroll', $periods);
         // Loans
-        $loans = seed_marked('employee_loans');
+        $loans = array_values(array_unique(array_merge(seed_marked('employee_loans'), $ids("SELECT loan_id AS id FROM employee_loans WHERE loan_no LIKE 'LN-DEMO-%'"))));
         $vouchers = array_merge($vouchers, $loans ? $ids('SELECT voucher_id AS id FROM fin_vouchers WHERE source_type = ? AND source_id IN (' . implode(', ', array_fill(0, count($loans), '?')) . ')', ['employee_loans', ...$loans]) : []);
         $deleteJournal('Employee loan', $loans);
         if ($vouchers) {
@@ -121,15 +123,16 @@ function seed_remove(): void
         }
 
         // Restaurant bills
-        $orders = $ids('SELECT order_id AS id FROM rest_orders WHERE outlet_id = ?', [OPS_SEED_OUTLET]);
+        $orders = $ids('SELECT order_id AS id FROM rest_orders WHERE outlet_id IN (?, ?)', [OPS_SEED_OUTLET, OPS_SEED_OLD_OUTLET]);
         foreach (array_chunk($orders, 500) as $chunk) {
             $deleteJournal('POS sale', $chunk);
             hr_exec('DELETE FROM rest_orders WHERE order_id IN (' . implode(', ', array_fill(0, count($chunk), '?')) . ')', $chunk); // lines cascade
         }
-        hr_exec('DELETE FROM rest_outlets WHERE outlet_id = ?', [OPS_SEED_OUTLET]);
+        hr_exec('DELETE FROM rest_outlets WHERE outlet_id IN (?, ?)', [OPS_SEED_OUTLET, OPS_SEED_OLD_OUTLET]);
 
         // Banquets
-        foreach (seed_marked('rest_events') as $eventId) {
+        $oldEvents = $ids("SELECT event_id AS id FROM rest_events WHERE event_no LIKE 'DEMO-OPS-%'");
+        foreach (array_unique(array_merge(seed_marked('rest_events'), $oldEvents)) as $eventId) {
             $event = hr_one('SELECT event_id, invoice_id FROM rest_events WHERE event_id = ?', [$eventId]);
             if (!$event) {
                 continue;
@@ -142,7 +145,7 @@ function seed_remove(): void
         }
 
         // Hotel stays
-        $reservations = seed_marked('hotel_reservations');
+        $reservations = array_values(array_unique(array_merge(seed_marked('hotel_reservations'), $ids("SELECT reservation_id AS id FROM hotel_reservations WHERE res_no LIKE 'DEMO-OPS-%'"))));
         foreach (array_chunk($reservations, 200) as $chunk) {
             $marks = implode(', ', array_fill(0, count($chunk), '?'));
             $deleteJournal('Folio', $ids("SELECT item_id AS id FROM hotel_folio_items WHERE reservation_id IN ($marks)", $chunk));
@@ -159,8 +162,15 @@ function seed_remove(): void
             }
         }
 
+        // Older version: attendance, schedules, leave and overtime carried a demo-ops note.
+        hr_exec("DELETE FROM attendance WHERE remarks = 'demo-ops'");
+        hr_exec("DELETE a FROM attendance a JOIN employee_schedules s ON s.schedule_id = a.schedule_id WHERE s.notes = 'demo-ops'");
+        hr_exec("DELETE FROM employee_schedules WHERE notes = 'demo-ops'");
+        hr_exec("DELETE FROM leave_requests WHERE reason = 'Family event (demo-ops)'");
+        hr_exec("DELETE FROM overtime_requests WHERE reason = 'Banquet ran late (demo-ops)'");
+
         // Government IDs and employer details the seed filled in (recognised by its sample values)
-        foreach (hr_all("SELECT * FROM employee_government_ids WHERE employee_id LIKE 'emp-%'") as $row) {
+        foreach (hr_all("SELECT * FROM employee_government_ids WHERE employee_id LIKE 'emp-%' OR employee_id LIKE 'demo-%'") as $row) {
             try {
                 if (preg_match('/^34-56\d{4}-1$/', (string) hr_decrypt($row['sss_no']))) {
                     hr_exec('DELETE FROM employee_government_ids WHERE employee_id = ?', [$row['employee_id']]);
@@ -174,15 +184,18 @@ function seed_remove(): void
         }
 
         // demo.gm
-        hr_exec("DELETE FROM approval_delegations WHERE approver_user_id = 'user-gm' OR backup_user_id = 'user-gm'");
-        hr_exec("DELETE FROM employees WHERE employee_id = 'emp-gm'");
-        if (!hr_val("SELECT 1 FROM user_audit_logs WHERE actor_user_id = 'user-gm' OR target_user_id = 'user-gm' LIMIT 1")) {
-            hr_exec("DELETE FROM user_roles WHERE user_id = 'user-gm'");
-            hr_exec("DELETE FROM user_profiles WHERE user_id = 'user-gm'");
-            hr_exec("DELETE FROM users WHERE user_id = 'user-gm'");
+        // The GM account: current IDs and the older demo-… IDs.
+        foreach ([['user-gm', 'emp-gm', 'pos-gm', 'dept-exec'], ['demo-user-gm', 'demo-emp-gm', 'demo-pos-gm', 'demo-dept-exec']] as [$gmUser, $gmEmployee, $gmPosition, $gmDepartment]) {
+            hr_exec('DELETE FROM approval_delegations WHERE approver_user_id = ? OR backup_user_id = ?', [$gmUser, $gmUser]);
+            hr_exec('DELETE FROM employees WHERE employee_id = ?', [$gmEmployee]);
+            if (!hr_val('SELECT 1 FROM user_audit_logs WHERE actor_user_id = ? OR target_user_id = ? LIMIT 1', [$gmUser, $gmUser])) {
+                hr_exec('DELETE FROM user_roles WHERE user_id = ?', [$gmUser]);
+                hr_exec('DELETE FROM user_profiles WHERE user_id = ?', [$gmUser]);
+                hr_exec('DELETE FROM users WHERE user_id = ?', [$gmUser]);
+            }
+            hr_exec('DELETE FROM positions WHERE position_id = ?', [$gmPosition]);
+            hr_exec('DELETE FROM departments WHERE department_id = ?', [$gmDepartment]);
         }
-        hr_exec("DELETE FROM positions WHERE position_id = 'pos-gm'");
-        hr_exec("DELETE FROM departments WHERE department_id = 'dept-exec'");
         hr_exec('DELETE FROM erp_settings WHERE setting_key = ?', [OPS_SEED_MARKER]);
         hr_exec('DROP TABLE IF EXISTS seed_marks');
         seed_say('Removed ' . count($periods) . ' payroll periods, ' . count($loans) . ' loans, ' . count($orders) . ' restaurant bills, '
