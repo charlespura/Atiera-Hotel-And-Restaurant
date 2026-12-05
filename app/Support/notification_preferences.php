@@ -43,13 +43,6 @@ function app_notification_department_alerts(mysqli $db): array
     return $GLOBALS['app_notification_department_cache'][$key] = $on;
 }
 
-/** Forget cached switches and preferences (after Settings saves them in the same request). */
-function app_notification_preferences_reset(): void
-{
-    $GLOBALS['app_notification_prefs_cache'] = [];
-    $GLOBALS['app_notification_department_cache'] = [];
-}
-
 /**
  * One person's preferences:
  *   ['bell' => bool, 'email' => bool, 'discord' => bool,

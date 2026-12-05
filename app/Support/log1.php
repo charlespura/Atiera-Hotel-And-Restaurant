@@ -101,12 +101,6 @@ function log_post_issue(string $source, string $sourceId, string $departmentId, 
     }
 }
 
-/** Total on hand across storerooms, per item id. */
-function log_stock_totals(): array
-{
-    return array_column(hr_all('SELECT item_id, SUM(qty) AS qty FROM inventory_stock GROUP BY item_id'), 'qty', 'item_id');
-}
-
 /** Active items at or below their reorder level. */
 function log_low_stock(): array
 {
@@ -151,12 +145,6 @@ function log_supplier_ratings(): array
 function log_employee_open_assets(string $employeeId): array
 {
     return hr_all("SELECT asset_tag, name FROM assets WHERE employee_id = ? AND status <> 'Disposed' ORDER BY asset_tag", [$employeeId]);
-}
-
-/** Department name lookup for list pages. */
-function log_department_names(): array
-{
-    return array_column(hr_all('SELECT department_id, name FROM departments'), 'name', 'department_id');
 }
 
 /** Attachments of one document, for the documents panel. */

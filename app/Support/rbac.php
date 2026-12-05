@@ -121,16 +121,6 @@ function hr_hr3_scope(): string
     return $leave !== 'own' || $schedule !== 'own' ? 'department' : 'own';
 }
 
-/** Effective permissions for a user without a web session (cron, CLI), e.g. to check claims.pay. */
-function app_permissions_for_user(mysqli $mainConn, string $userId): array
-{
-    try {
-        return hr_load_access($mainConn, $userId)['permissions'];
-    } catch (Throwable $error) {
-        return [];
-    }
-}
-
 function hr_refresh_session_access(mysqli $mainConn): void
 {
     if (empty($_SESSION['user_id'])) {

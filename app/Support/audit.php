@@ -243,38 +243,6 @@ function app_audit_user_lookup(string $userId): ?array
     return $cache[$userId];
 }
 
-/** "Juan Dela Cruz" for an employee ID (for readable descriptions), or the ID itself. */
-function app_audit_employee_name($employeeId): string
-{
-    static $cache = [];
-    $employeeId = (string) $employeeId;
-    if ($employeeId === '') {
-        return 'unknown employee';
-    }
-    if (isset($cache[$employeeId])) {
-        return $cache[$employeeId];
-    }
-    $cache[$employeeId] = $employeeId;
-    $db = app_audit_db();
-    if ($db) {
-        $mode = (new mysqli_driver())->report_mode;
-        mysqli_report(MYSQLI_REPORT_OFF);
-        $stmt = $db->prepare("SELECT TRIM(CONCAT(first_name, ' ', last_name)) FROM employees WHERE employee_id = ? LIMIT 1");
-        if ($stmt) {
-            $stmt->bind_param('s', $employeeId);
-            if ($stmt->execute()) {
-                $stmt->bind_result($name);
-                if ($stmt->fetch() && trim((string) $name) !== '') {
-                    $cache[$employeeId] = trim((string) $name);
-                }
-            }
-            $stmt->close();
-        }
-        mysqli_report($mode);
-    }
-    return $cache[$employeeId];
-}
-
 /* ======================================================================
  * Cleaning request data before it is stored
  * ==================================================================== */
