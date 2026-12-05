@@ -37,8 +37,6 @@ if (hr_is_post()) {
             hr_flash('danger', 'Employment type not found.');
         } elseif ($systemType && $nameChanged) {
             hr_flash('danger', 'This built-in type is required by an HR workflow and cannot be renamed.');
-        } elseif ($used && $nameChanged) {
-            hr_flash('danger', 'This type is already used by employees or recruitment records, so its name is kept for history.');
         } elseif ($used && $probationChanged) {
             hr_flash('danger', 'This type is already in use, so its probation workflow setting is locked.');
         } elseif (hr_val('SELECT 1 FROM contract_types WHERE name = ? AND contract_type_id <> ?', [$name, $id])) {
@@ -120,9 +118,9 @@ $systemType = $editing && !empty($editing['system_key']);
     <?php if (is_array($editing)): $type = $editing ?: ['is_active' => 1, 'is_probationary' => 0]; ?>
       <div class="hr-card-title"><?= !empty($type['contract_type_id']) ? 'Edit ' . hr_e($type['name']) : 'New employment type' ?> <small><a class="hr-link" href="<?= hr_e(hr_self()) ?>">Close</a></small></div>
       <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="save"><input type="hidden" name="contract_type_id" value="<?= hr_e($type['contract_type_id'] ?? '') ?>">
-        <label class="hr-field"><span>Type name</span><input name="name" required maxlength="64" value="<?= hr_e($type['name'] ?? '') ?>" <?= ($used || $systemType) ? 'readonly' : '' ?>></label>
+        <label class="hr-field"><span>Type name</span><input name="name" required maxlength="64" value="<?= hr_e($type['name'] ?? '') ?>" <?= $systemType ? 'readonly' : '' ?>></label>
         <label class="hr-field"><span>Description</span><textarea name="description" rows="3" maxlength="2000"><?= hr_e($type['description'] ?? '') ?></textarea></label>
-        <?php if ($used && !$systemType): ?><p class="hr-muted" style="margin:0">This type is in use. Its name and workflow setting are locked to preserve existing records.</p><?php endif; ?>
+        <?php if ($used && !$systemType): ?><p class="hr-muted" style="margin:0">This type is in use. Renaming it updates every record that uses it; its probation setting stays locked.</p><?php endif; ?>
         <?php if (!$systemType): ?>
           <?php if ($used): ?><input type="hidden" name="is_probationary" value="<?= (int) ($type['is_probationary'] ?? 0) ?>"><?php endif; ?>
           <label class="hr-check"><input type="checkbox" name="is_probationary" value="1" <?= (int) ($type['is_probationary'] ?? 0) ? 'checked' : '' ?> <?= $used ? 'disabled' : '' ?>> <span>Probationary type (create reviews and exclude from regular appraisal cycles)</span></label>
