@@ -739,6 +739,9 @@ function hr3_correction_decide(string $correctionId, string $action, string $not
     if (!$c || $c['status'] !== 'Pending') {
         return ['ok' => false, 'message' => 'This correction is no longer pending.'];
     }
+    if ((string) ($c['requested_by'] ?? '') === (string) ($_SESSION['user_id'] ?? '')) {
+        return ['ok' => false, 'message' => 'You submitted this correction; another approver must decide it.'];
+    }
     if (!hr3_can_decide('attendance.correction.approve', $c)) {
         return ['ok' => false, 'message' => (string) $c['employee_id'] === (string) ($_SESSION['employee_id'] ?? '')
             ? 'Your own correction goes to your approver.' : 'Only the attendance approver of this employee\'s department can decide this.'];
@@ -750,6 +753,10 @@ function hr3_correction_decide(string $correctionId, string $action, string $not
         return ['ok' => false, 'message' => 'Choose approve or reject.'];
     }
     if ($action === 'Approved') {
+        $current = hr_one('SELECT clock_in, clock_out FROM attendance WHERE schedule_id = ? LIMIT 1', [$c['schedule_id']]);
+        if (($current['clock_in'] ?? null) !== ($c['old_clock_in'] ?? null) || ($current['clock_out'] ?? null) !== ($c['old_clock_out'] ?? null)) {
+            return ['ok' => false, 'message' => 'Attendance changed after this correction was filed. Reject it and ask for a new correction.'];
+        }
         $set = hr3_attendance_set($c['employee_id'], $c['work_date'], $c['clock_in'], $c['clock_out'], 'Correction approved: ' . $c['reason']);
         if (!$set['ok']) {
             return ['ok' => false, 'message' => $set['error']];
