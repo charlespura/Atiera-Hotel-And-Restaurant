@@ -177,6 +177,27 @@ $editing = $edit !== '' ? ($edit === 'new' ? [] : configurable_type_row($groupKe
 $typeForm = $formValues ?: ($editing ?? []);
 $editingUsed = $editing && !empty($editing['type_id']) ? hr_configurable_type_usage($groupKey, $editing['name']) : 0;
 $editingSystem = $editing && !empty($editing['system_key']);
+// Values for the edit modal (hr_edit_attrs). Built-in types keep their name; built-in and used
+// types keep their classification; half-day is only kept by types that already have it.
+$inactiveBehaviors = $spec['inactive_behaviors'] ?? [];
+$typeValues = static function (array $t) use ($spec, $inactiveBehaviors): array {
+    $system = !empty($t['system_key']);
+    $used = !empty($t['type_id']) && (int) ($t['used'] ?? 0) > 0;
+    $values = ['type_id' => $t['type_id'] ?? '', 'name' => $t['name'] ?? '', 'sort_order' => (string) ($t['sort_order'] ?? 0), 'is_active' => (int) ($t['is_active'] ?? 1)];
+    if (!empty($spec['description'])) {
+        $values['description'] = $t['description'] ?? '';
+    }
+    $inactive = false;
+    if (!empty($spec['behaviors'])) {
+        $offered = array_values(array_diff(array_keys($spec['behaviors']), empty($t['type_id']) ? ['half_day'] : []));
+        $values['behavior_key'] = $t['behavior_key'] ?? ($offered[0] ?? '');
+        $inactive = in_array((string) $values['behavior_key'], $inactiveBehaviors, true);
+        $values['__hideOptions'] = empty($t['type_id']) ? ['behavior_key' => ['half_day']] : [];
+    }
+    $values['__lock'] = array_merge($system ? ['name'] : [], $system || $used ? ['behavior_key'] : []);
+    $values['__show'] = array_merge($used && !$system ? ['used'] : [], $system ? ['system'] : [], $inactive && !$system ? ['inactive'] : [], !$system && !$inactive ? ['active'] : []);
+    return $values;
+};
 $baseUrl = app_url('/settings/configurableTypes.php');
 $relatedSettings = [];
 foreach (['shift', 'leave', 'attendance', 'claims'] as $moduleKey) {
@@ -231,7 +252,7 @@ foreach (['shift', 'leave', 'attendance', 'claims'] as $moduleKey) {
 
   <div class="hr-split hr-split-form">
     <section class="hr-card">
-      <div class="flex items-center justify-between gap-4"><div class="hr-card-title"><?= hr_e($spec['label']) ?></div><button class="ui-button ui-button-primary" type="button" id="addTypeButton">Add type</button></div>
+      <div class="flex items-center justify-between gap-4"><div class="hr-card-title"><?= hr_e($spec['label']) ?></div><button class="ui-button ui-button-primary" type="button" id="addTypeButton"<?= hr_edit_attrs('typeModal', 'Add type', $typeValues([])) ?>>Add type</button></div>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Option</th><?php if (!empty($spec['description'])): ?><th>Description</th><?php endif; ?><?php if (!empty($spec['behaviors'])): ?><th>Classification</th><?php endif; ?><th>Status</th><th class="hr-num">Used records</th><th>Order</th><th></th></tr></thead><tbody>
       <?php foreach ($types as $type): ?>
         <tr>
@@ -241,7 +262,7 @@ foreach (['shift', 'leave', 'attendance', 'claims'] as $moduleKey) {
           <td data-label="Status"><?= hr_badge((int) $type['is_active'] ? 'Active' : 'Inactive') ?></td>
           <td data-label="Used records" class="hr-num"><?= (int) $type['used'] ?></td>
           <td data-label="Order"><?= (int) $type['sort_order'] ?></td>
-          <td data-label=""><div class="hr-actions"><button class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" type="button" aria-label="Edit <?= hr_e($type['name']) ?>" title="Edit <?= hr_e($type['name']) ?>" data-edit-type="<?= hr_e(json_encode($type, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG)) ?>"></button><?php if (!empty($type['system_key'])): ?><span class="hr-muted">Required</span><?php else: ?><form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="group" value="<?= hr_e($groupKey) ?>"><input type="hidden" name="action" value="remove"><input type="hidden" name="type_id" value="<?= hr_e($type['type_id']) ?>"><button class="ui-action" type="submit" data-ui-confirm="Remove this type?" data-ui-confirm-accept="Remove type"><?= (int) $type['used'] ? 'Deactivate' : 'Delete' ?></button></form><?php endif; ?></div></td>
+          <td data-label=""><div class="hr-actions"><button class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" type="button" aria-label="Edit <?= hr_e($type['name']) ?>" title="Edit <?= hr_e($type['name']) ?>"<?= hr_edit_attrs('typeModal', 'Edit type: ' . $type['name'], $typeValues($type)) ?>></button><?php if (!empty($type['system_key'])): ?><span class="hr-muted">Required</span><?php else: ?><form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="group" value="<?= hr_e($groupKey) ?>"><input type="hidden" name="action" value="remove"><input type="hidden" name="type_id" value="<?= hr_e($type['type_id']) ?>"><button class="ui-action" type="submit" data-ui-confirm="Remove this type?" data-ui-confirm-accept="Remove type"><?= (int) $type['used'] ? 'Deactivate' : 'Delete' ?></button></form><?php endif; ?></div></td>
         </tr>
       <?php endforeach; ?>
       <?php if (!$types): ?><tr><td colspan="<?= 5 + (int) !empty($spec['description']) + (int) !empty($spec['behaviors']) ?>">No types are configured for this dropdown.</td></tr><?php endif; ?>
@@ -254,92 +275,21 @@ foreach (['shift', 'leave', 'attendance', 'claims'] as $moduleKey) {
 <?php hr_shell_close(); ?>
 </div>
 <?php $modalType = is_array($editing) ? ($editing ?: ['is_active' => 1, 'sort_order' => 0]) : []; if ($formTypeId !== '' && !isset($modalType['type_id'])) $modalType['type_id'] = $formTypeId; $modalOpen = $formError !== '' || is_array($editing); ?>
-<div id="typeModal" class="ui-modal-form fixed inset-0 bg-black/50 <?= $modalOpen ? '' : 'hidden' ?> items-center justify-center z-50" data-ui-modal aria-labelledby="typeModalTitle" role="dialog" aria-modal="true" tabindex="-1">
-  <div class="ui-modal-panel">
-    <h2 class="ui-modal-header" id="typeModalTitle"><?= !empty($modalType['type_id']) ? 'Edit type: ' . hr_e($typeForm['name'] ?? $modalType['name'] ?? '') : 'Add type' ?></h2>
-    <?php if ($formError !== ''): ?><p class="hr-alert hr-alert-danger" role="alert"><?= hr_e($formError) ?></p><?php endif; ?>
-    <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="group" value="<?= hr_e($groupKey) ?>"><input type="hidden" name="action" value="save"><input type="hidden" name="type_id" id="type_id" value="<?= hr_e($formTypeId ?: ($modalType['type_id'] ?? '')) ?>">
-      <label class="hr-field"><span>Type name</span><input name="name" id="type_name" required maxlength="<?= (int) ($spec['max_length'] ?? 100) ?>" value="<?= hr_e($typeForm['name'] ?? '') ?>" <?= $editingSystem ? 'readonly' : '' ?>></label>
-      <?php if (!empty($spec['description'])): ?><label class="hr-field"><span>Description</span><textarea name="description" id="type_description" maxlength="255" rows="3"><?= hr_e($typeForm['description'] ?? '') ?></textarea></label><?php endif; ?>
-      <?php if (!empty($spec['behaviors'])): ?>
-        <label class="hr-field"><span>Classification</span><select name="behavior_key" id="type_behavior" <?= $editingUsed || $editingSystem ? 'disabled' : '' ?>><?php foreach ($spec['behaviors'] as $key => $label): ?><option value="<?= hr_e($key) ?>" <?= ($typeForm['behavior_key'] ?? '') === $key ? 'selected' : '' ?> <?= $key === 'half_day' && empty($modalType['type_id']) ? 'hidden disabled' : '' ?>><?= hr_e($label) ?></option><?php endforeach; ?></select></label>
-        <input type="hidden" name="behavior_key" id="type_behavior_hidden" value="<?= hr_e($typeForm['behavior_key'] ?? $modalType['behavior_key'] ?? '') ?>" <?= $editingUsed || $editingSystem ? '' : 'disabled' ?>>
-      <?php endif; ?>
-      <p class="hr-muted" id="typeUsedHelp" style="margin:0;<?= $editingUsed && !$editingSystem ? '' : 'display:none' ?>">This type is in use. Renaming it updates the linked records, while its classification stays locked. You can also deactivate it for new records.</p>
-      <label class="hr-field"><span>Display order</span><input type="number" name="sort_order" id="type_sort_order" min="0" max="9999" value="<?= hr_e($typeForm['sort_order'] ?? '0') ?>"></label>
-      <div id="typeActiveField" style="<?= $editingSystem || in_array((string) ($typeForm['behavior_key'] ?? ''), $spec['inactive_behaviors'] ?? [], true) ? 'display:none' : '' ?>"><label class="hr-check"><input type="checkbox" name="is_active" id="type_is_active" value="1" <?= array_key_exists('is_active', $formValues) ? ($formValues['is_active'] ? 'checked' : '') : ((int) ($typeForm['is_active'] ?? 1) ? 'checked' : '') ?>> <span>Active (available for new records)</span></label></div>
-      <p class="hr-muted" id="typeInactiveHelp" style="margin:0;<?= in_array((string) ($typeForm['behavior_key'] ?? ''), $spec['inactive_behaviors'] ?? [], true) ? '' : 'display:none' ?>">This workflow is handled in Leave and cannot be offered as a shift request.</p>
-      <p class="hr-muted" id="typeSystemHelp" style="margin:0;<?= $editingSystem ? '' : 'display:none' ?>">This built-in type is needed by a system workflow and stays active.</p>
-      <div class="ui-modal-footer"><button class="ui-button ui-button-secondary" type="button" data-ui-modal-close onclick="closeTypeModal()">Cancel</button><button class="ui-button ui-button-primary" type="submit">Save type</button></div>
-    </form>
-  </div>
-</div>
-<script>
-const inactiveTypeBehaviors = <?= json_encode(array_values($spec['inactive_behaviors'] ?? []), JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>;
-function closeTypeModal() { document.getElementById('typeModal').classList.add('hidden'); }
-function updateTypeBehaviorState(systemType, usedType) {
-  const behavior = document.getElementById('type_behavior');
-  const hiddenBehavior = document.getElementById('type_behavior_hidden');
-  const value = behavior ? behavior.value : '';
-  const inactive = inactiveTypeBehaviors.includes(value);
-  if (behavior) behavior.disabled = systemType || usedType;
-  if (hiddenBehavior) { hiddenBehavior.disabled = !(systemType || usedType); hiddenBehavior.value = value || hiddenBehavior.value; }
-  document.getElementById('typeUsedHelp').style.display = usedType && !systemType ? '' : 'none';
-  document.getElementById('typeInactiveHelp').style.display = inactive && !systemType ? '' : 'none';
-  document.getElementById('typeActiveField').style.display = systemType || inactive ? 'none' : '';
-  document.getElementById('typeSystemHelp').style.display = systemType ? '' : 'none';
-}
-document.getElementById('addTypeButton').addEventListener('click', function () {
-  const modal = document.getElementById('typeModal');
-  modal.querySelector('form').reset();
-  modal.querySelector('[role="alert"]')?.remove();
-  document.getElementById('typeModalTitle').textContent = 'Add type';
-  document.getElementById('type_id').value = '';
-  document.getElementById('type_name').value = '';
-  document.getElementById('type_name').readOnly = false;
-  const description = document.getElementById('type_description');
-  if (description) description.value = '';
-  const behavior = document.getElementById('type_behavior');
-  if (behavior) {
-    Array.from(behavior.options).forEach(function (option) { if (option.value === 'half_day') { option.hidden = true; option.disabled = true; } });
-    behavior.disabled = false;
-    behavior.selectedIndex = Array.from(behavior.options).findIndex(function (option) { return !option.hidden; });
-  }
-  const hiddenBehavior = document.getElementById('type_behavior_hidden');
-  if (hiddenBehavior) { hiddenBehavior.disabled = true; hiddenBehavior.value = behavior ? behavior.value : ''; }
-  document.getElementById('type_sort_order').value = '0';
-  const active = document.getElementById('type_is_active');
-  if (active) active.checked = true;
-  updateTypeBehaviorState(false, false);
-  modal.classList.remove('hidden');
-});
-document.querySelectorAll('[data-edit-type]').forEach(function (button) {
-  button.addEventListener('click', function () {
-    const record = JSON.parse(button.dataset.editType);
-    const modal = document.getElementById('typeModal');
-    modal.querySelector('[role="alert"]')?.remove();
-    document.getElementById('typeModalTitle').textContent = 'Edit type: ' + record.name;
-    document.getElementById('type_id').value = record.type_id;
-    document.getElementById('type_name').value = record.name;
-    document.getElementById('type_name').readOnly = Boolean(record.system_key);
-    const description = document.getElementById('type_description');
-    if (description) description.value = record.description || '';
-    const behavior = document.getElementById('type_behavior');
-    if (behavior) {
-      Array.from(behavior.options).forEach(function (option) { if (option.value === 'half_day') { option.hidden = false; option.disabled = false; } });
-      behavior.value = record.behavior_key || '';
-    }
-    const hiddenBehavior = document.getElementById('type_behavior_hidden');
-    if (hiddenBehavior) hiddenBehavior.value = record.behavior_key || '';
-    document.getElementById('type_sort_order').value = record.sort_order;
-    const active = document.getElementById('type_is_active');
-    if (active) active.checked = Number(record.is_active) === 1;
-    updateTypeBehaviorState(Boolean(record.system_key), Number(record.used) > 0);
-    modal.classList.remove('hidden');
-  });
-});
-const behaviorSelect = document.getElementById('type_behavior');
-if (behaviorSelect) behaviorSelect.addEventListener('change', function () { updateTypeBehaviorState(false, false); });
-</script>
+<?php hr_edit_modal_open('typeModal', !empty($modalType['type_id']) ? 'Edit type: ' . ($typeForm['name'] ?? $modalType['name'] ?? '') : 'Add type', $modalOpen, $formError); ?>
+<form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="group" value="<?= hr_e($groupKey) ?>"><input type="hidden" name="action" value="save"><input type="hidden" name="type_id" value="<?= hr_e($formTypeId ?: ($modalType['type_id'] ?? '')) ?>">
+  <label class="hr-field"><span>Type name</span><input name="name" required maxlength="<?= (int) ($spec['max_length'] ?? 100) ?>" value="<?= hr_e($typeForm['name'] ?? '') ?>" <?= $editingSystem ? 'readonly' : '' ?>></label>
+  <?php if (!empty($spec['description'])): ?><label class="hr-field"><span>Description</span><textarea name="description" maxlength="255" rows="3"><?= hr_e($typeForm['description'] ?? '') ?></textarea></label><?php endif; ?>
+  <?php if (!empty($spec['behaviors'])): ?>
+    <label class="hr-field"><span>Classification</span><select name="behavior_key" <?= $editingUsed || $editingSystem ? 'disabled' : '' ?>><?php foreach ($spec['behaviors'] as $key => $label): ?><option value="<?= hr_e($key) ?>" <?= ($typeForm['behavior_key'] ?? '') === $key ? 'selected' : '' ?> <?= $key === 'half_day' && empty($modalType['type_id']) ? 'hidden disabled' : '' ?>><?= hr_e($label) ?></option><?php endforeach; ?></select></label>
+    <input type="hidden" name="behavior_key" value="<?= hr_e($typeForm['behavior_key'] ?? $modalType['behavior_key'] ?? '') ?>" <?= $editingUsed || $editingSystem ? '' : 'disabled' ?>>
+  <?php endif; ?>
+  <p class="hr-muted" style="margin:0" data-edit-show="used"<?= $editingUsed && !$editingSystem ? '' : ' hidden' ?>>This type is in use. Renaming it updates the linked records, while its classification stays locked. You can also deactivate it for new records.</p>
+  <label class="hr-field"><span>Display order</span><input type="number" name="sort_order" min="0" max="9999" value="<?= hr_e($typeForm['sort_order'] ?? '0') ?>"></label>
+  <div data-edit-show="active"<?= !$editingSystem && !in_array((string) ($typeForm['behavior_key'] ?? ''), $inactiveBehaviors, true) ? '' : ' hidden' ?>><label class="hr-check"><input type="checkbox" name="is_active" value="1" <?= array_key_exists('is_active', $formValues) ? ($formValues['is_active'] ? 'checked' : '') : ((int) ($typeForm['is_active'] ?? 1) ? 'checked' : '') ?>> <span>Active (available for new records)</span></label></div>
+  <p class="hr-muted" style="margin:0" data-edit-show="inactive"<?= !$editingSystem && in_array((string) ($typeForm['behavior_key'] ?? ''), $inactiveBehaviors, true) ? '' : ' hidden' ?>>This workflow is handled in Leave and cannot be offered as a shift request.</p>
+  <p class="hr-muted" style="margin:0" data-edit-show="system"<?= $editingSystem ? '' : ' hidden' ?>>This built-in type is needed by a system workflow and stays active.</p>
+  <?= hr_edit_modal_footer(hr_self(['group' => $groupKey]), 'Save type') ?>
+</form>
+<?php hr_edit_modal_close(); ?>
 </body>
 </html>
