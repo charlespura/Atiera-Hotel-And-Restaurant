@@ -45,8 +45,10 @@ if (hr_is_post() && $review) {
             hr_tx(function () use ($review, $employee, $me, $isFinal) {
                 hr_exec("UPDATE probation_reviews SET status = 'Approved', approved_by = ?, approved_at = NOW() WHERE review_id = ?", [$me['user_id'], $review['review_id']]);
                 if ($isFinal && $review['recommendation'] === 'Regularize') {
-                    $regular = hr_regular_contract_type_id() ?? hr_contract_type_id('Permanent');
-                    hr_exec('UPDATE employees SET contract_type_id = ? WHERE employee_id = ?', [$regular, $employee['employee_id']]);
+                    $regular = hr_regular_contract_type_id();
+                    if ($regular) {
+                        hr_exec('UPDATE employees SET contract_type_id = ? WHERE employee_id = ?', [$regular, $employee['employee_id']]);
+                    }
                     hr_exec("INSERT INTO employee_job_history (history_id, employee_id, change_type, from_department_id, to_department_id, from_position_id, to_position_id, effective_date, remarks, changed_by)
                              VALUES (?, ?, 'Regularization', ?, ?, ?, ?, CURDATE(), 'Passed probation', ?)",
                         [hr_uuid(), $employee['employee_id'], $employee['department_id'], $employee['department_id'], $employee['position_id'], $employee['position_id'], $me['user_id']]);
