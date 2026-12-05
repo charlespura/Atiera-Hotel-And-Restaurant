@@ -8,7 +8,6 @@
 require_once __DIR__ . '/../../bootstrap/app.php';
 require_once APP_ROOT . '/app/Support/hr.php';
 
-const ANNOUNCEMENT_CATEGORIES = ['Announcement' => 'Announcement', 'Policy' => 'Policy', 'Memo' => 'Memo'];
 $me = hr_me();
 $myDept = (string) ($me['department_id'] ?? '');
 $manageScope = hr_scope('announcement.manage'); // null, 'department' or 'all'
@@ -46,7 +45,11 @@ if (hr_is_post()) {
         hr_require('announcement.manage');
         $title = mb_substr(hr_in('title'), 0, 200);
         $body = mb_substr(trim((string) ($_POST['body'] ?? '')), 0, 20000);
-        $category = isset(ANNOUNCEMENT_CATEGORIES[hr_in('category')]) ? hr_in('category') : 'Announcement';
+        $category = hr_in('category');
+        if (!hr_configurable_type_is_active('announcement_category', $category)) {
+            hr_flash('danger', 'Choose an active announcement type.');
+            hr_redirect(hr_self());
+        }
         // Managers can only post to their own department.
         $department = $manageScope === 'all' ? (hr_in('department_id') ?: null) : ($myDept ?: null);
         if ($manageScope !== 'all' && !$department) {
@@ -217,9 +220,15 @@ $departments = $manageScope === 'all' ? array_column(hr_all('SELECT department_i
   <?php if ($manageScope): ?>
   <aside class="hr-card">
     <div class="hr-card-title">Post an announcement or policy</div>
-    <form method="post" enctype="multipart/form-data" class="hr-form" data-native-navigation><?= hr_csrf_field() ?><input type="hidden" name="action" value="post">
+    <form method="post" enctype="multipart/form-data" class="hr-form announcement-post-form" data-native-navigation><?= hr_csrf_field() ?><input type="hidden" name="action" value="post">
       <label class="hr-field"><span>Title</span><input name="title" required maxlength="200"></label>
-      <label class="hr-field"><span>Type</span><select name="category"><?= hr_options_map(ANNOUNCEMENT_CATEGORIES, 'Announcement') ?></select></label>
+      <div class="hr-field">
+        <div class="announcement-type-heading">
+          <label class="hr-label" for="announcementCategory">Type</label>
+          <?php if (hr_scope('announcement.manage') === 'all'): ?><a class="hr-link" href="<?= hr_e(app_url('/settings/configurableTypes.php?group=announcement_category')) ?>">Manage types</a><?php endif; ?>
+        </div>
+        <select id="announcementCategory" name="category"><?= hr_options(hr_configurable_type_values('announcement_category'), 'Announcement') ?></select>
+      </div>
       <label class="hr-field"><span>For</span>
         <?php if ($manageScope === 'all'): ?><select name="department_id"><?= hr_options_map(['' => 'Everyone'] + $departments, '') ?></select>
         <?php else: ?><input value="My department only" disabled><?php endif; ?></label>

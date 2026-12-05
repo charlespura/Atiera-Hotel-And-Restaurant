@@ -56,10 +56,10 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php hr_head($view ? $view['first_name'] . ' ' . $view['last_name'] : 'Guests'); ?></head>
+<head><?php hr_head('Guests & Feedback | ' . $tabs[$tab][0]); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Hotel', 'hotel'); ?>
+<?php hr_shell_open('Guests & Feedback | ' . $tabs[$tab][0], 'core1_guests'); ?>
 
 <?php if ($view): $stays = hr_all("SELECT r.*, t.name AS type_name, rm.room_no, (SELECT COALESCE(SUM(amount), 0) FROM hotel_folio_items f WHERE f.reservation_id = r.reservation_id AND f.amount > 0 AND f.kind NOT IN ('Refund')) AS spent,
                                             fb.rating, fb.comments FROM hotel_reservations r JOIN hotel_room_types t ON t.type_id = r.type_id LEFT JOIN hotel_rooms rm ON rm.room_id = r.room_id
@@ -131,7 +131,6 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
   </div>
   <section class="hr-card">
     <div class="hr-card-title">Guests</div>
-    <?= erp_tabs($tabs, $tab) ?>
     <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Guest</th><th>Rating</th><th>Comments</th><th>When</th></tr></thead><tbody>
     <?php foreach ($feedback as $f): ?><tr><td data-label="Guest"><a class="hr-link" href="<?= hr_e(hr_self(['id' => $f['guest_id']])) ?>"><?= hr_e($f['guest_name']) ?></a><br><small class="hr-muted"><?= hr_e($f['res_no']) ?> · <?= hr_e($f['source']) ?></small></td>
       <td data-label="Rating"><?= str_repeat('★', (int) $f['rating']) . str_repeat('☆', 5 - (int) $f['rating']) ?></td><td data-label="Comments"><?= hr_e($f['comments'] ?? '') ?></td><td data-label="When"><?= hr_datetime($f['created_at']) ?></td></tr><?php endforeach; ?>
@@ -147,7 +146,6 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
                         FROM hotel_guests g $where ORDER BY last_arrival DESC, g.last_name", $q !== '' ? ["%$q%", "%$q%", "%$q%", "%$q%"] : []); ?>
   <section class="hr-card">
     <div class="hr-card-title">Guests</div>
-    <?= erp_tabs($tabs, $tab) ?>
     <form method="get" class="hr-filters" style="margin-bottom:12px"><input class="hr-input" type="search" name="q" value="<?= hr_e($q) ?>" placeholder="Name, email or phone" aria-label="Search guests"></form>
     <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Guest</th><th>Contact</th><th class="hr-num">Stays</th><th>Last arrival</th></tr></thead><tbody>
     <?php foreach ($guests as $g): ?><tr><td data-label="Guest"><a class="hr-link" href="<?= hr_e(hr_self(['id' => $g['guest_id']])) ?>"><strong><?= hr_e($g['first_name'] . ' ' . $g['last_name']) ?></strong></a>

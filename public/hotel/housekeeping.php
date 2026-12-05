@@ -15,7 +15,6 @@ hr_require_any('housekeeping.view', 'housekeeping.manage');
 $me = hr_me();
 $canManage = hr_can('housekeeping.manage');
 $date = hr_date_in('date') ?: date('Y-m-d');
-const HK_KINDS = ['Checkout clean', 'Stayover clean', 'Deep clean', 'Turndown'];
 
 function hk_task(string $id): ?array
 {
@@ -62,7 +61,7 @@ if (hr_is_post()) {
                 }
                 erp_tx(static function () use ($task) {
                     hr_exec("UPDATE hotel_hk_tasks SET status = 'Done', done_at = NOW(), notes = COALESCE(NULLIF(?, ''), notes) WHERE task_id = ?", [mb_substr(hr_in('notes'), 0, 255), $task['task_id']]);
-                    if ($task['kind'] !== 'Turndown') {
+                    if (hr_configurable_type_behavior('housekeeping_task', $task['kind']) !== 'turndown') {
                         hr_exec("UPDATE hotel_rooms SET housekeeping_status = 'Clean' WHERE room_id = ? AND housekeeping_status = 'Dirty'", [$task['room_id']]);
                     }
                 });
@@ -90,12 +89,15 @@ if (hr_is_post()) {
         if ($action === 'task_create') {
             hr_require('housekeeping.manage');
             $room = hr_one('SELECT * FROM hotel_rooms WHERE room_id = ? AND is_active = 1', [hr_in('room_id')]);
-            $kind = in_array(hr_in('kind'), HK_KINDS, true) ? hr_in('kind') : 'Deep clean';
+            $kind = hr_in('kind');
             if (!$room) {
                 throw new RuntimeException('Choose the room.');
             }
+            if (!hr_configurable_type_is_active('housekeeping_task', $kind)) {
+                throw new RuntimeException('Choose an active housekeeping task type.');
+            }
             hotel_hk_task($room['room_id'], $date, $kind, mb_substr(hr_in('notes'), 0, 255) ?: null);
-            if ($kind === 'Deep clean') {
+            if (hr_configurable_type_behavior('housekeeping_task', $kind) === 'deep_clean') {
                 hr_exec("UPDATE hotel_rooms SET housekeeping_status = 'Dirty' WHERE room_id = ? AND housekeeping_status IN ('Clean', 'Inspected')
                           AND NOT EXISTS (SELECT 1 FROM hotel_reservations r WHERE r.room_id = hotel_rooms.room_id AND r.status = 'Checked in')", [$room['room_id']]);
             }
@@ -157,6 +159,7 @@ if (hr_is_post()) {
 $tabs = ['tasks' => [$canManage ? 'Tasks' : 'My rooms', null]];
 if ($canManage) {
     $tabs['rooms'] = ['Room status', null];
+    $tabs['plan'] = ['Plan a task', null];
 }
 $tab = erp_current_tab($tabs);
 [$scopeSql, $scopeParams] = $canManage || hr_scope('housekeeping.view') === 'all' ? ['1 = 1', []] : ['k.employee_id = ?', [$me['employee_id'] ?? '']];
@@ -174,17 +177,23 @@ $roomOptions = hr_options_map(array_column(hr_all('SELECT room_id, room_no FROM 
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php hr_head('Housekeeping'); ?></head>
+<head><?php hr_head('Housekeeping | ' . $tabs[$tab][0]); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Hotel', 'hotel'); ?>
+<?php hr_shell_open('Housekeeping | ' . $tabs[$tab][0], 'core1_housekeeping'); ?>
 
-<div class="hr-split hr-split-form">
+<div class="<?= $tab === 'plan' ? '' : 'hr-split hr-split-form' ?>">
   <section class="hr-card">
     <div class="hr-card-title"><span>Housekeeping</span>
       <form method="get" class="hr-inline-form"><input type="hidden" name="tab" value="<?= hr_e($tab) ?>"><label class="hr-muted">Day <input class="hr-input" type="date" name="date" value="<?= hr_e($date) ?>" onchange="this.form.submit()"></label></form></div>
-    <?= erp_tabs($tabs, $tab, ['date' => $date]) ?>
-    <?php if ($tab === 'rooms'):
+    <?php if ($tab === 'plan'): ?>
+      <div class="hr-card-title">Plan a task</div>
+      <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="task_create"><input type="hidden" name="tab" value="plan"><input type="hidden" name="date" value="<?= hr_e($date) ?>">
+        <label class="hr-field"><span>Room</span><select name="room_id" required><?= $roomOptions ?></select></label>
+        <label class="hr-field"><span>Task<?php if (hr_scope('housekeeping.manage') === 'all'): ?> · <a class="hr-link" href="<?= hr_e(app_url('/settings/configurableTypes.php?group=housekeeping_task')) ?>">Manage types</a><?php endif; ?></span><select name="kind"><?= hr_options(hr_configurable_type_values('housekeeping_task'), 'Deep clean') ?></select></label>
+        <label class="hr-field"><span>Notes</span><input name="notes" maxlength="255"></label>
+        <button class="ui-button ui-button-primary" type="submit">Add for <?= hr_date($date, 'M j') ?></button></form>
+    <?php elseif ($tab === 'rooms'):
         $rooms = hr_all("SELECT rm.*, t.code, (SELECT 1 FROM hotel_reservations r WHERE r.room_id = rm.room_id AND r.status = 'Checked in' LIMIT 1) AS occupied
                            FROM hotel_rooms rm JOIN hotel_room_types t ON t.type_id = rm.type_id WHERE rm.is_active = 1 ORDER BY rm.floor, rm.room_no"); ?>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Room</th><th>Occupied</th><th>Status</th><th>Change</th></tr></thead><tbody>
@@ -220,16 +229,9 @@ $roomOptions = hr_options_map(array_column(hr_all('SELECT room_id, room_no FROM 
       </tbody></table></div>
     <?php endif; ?>
   </section>
+  <?php if ($tab === 'tasks'): ?>
   <aside class="hr-card">
-    <?php if ($canManage): ?>
-      <div class="hr-card-title">Plan a task</div>
-      <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="task_create">
-        <label class="hr-field"><span>Room</span><select name="room_id" required><?= $roomOptions ?></select></label>
-        <label class="hr-field"><span>Task</span><select name="kind"><?= hr_options(HK_KINDS, 'Deep clean') ?></select></label>
-        <label class="hr-field"><span>Notes</span><input name="notes" maxlength="255"></label>
-        <button class="ui-button ui-button-secondary" type="submit">Add for <?= hr_date($date, 'M j') ?></button></form>
-    <?php endif; ?>
-    <div class="hr-card-title" style="margin-top:<?= $canManage ? 20 : 0 ?>px">Report a room problem</div>
+    <div class="hr-card-title">Report a room problem</div>
     <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="report">
       <label class="hr-field"><span>Room</span><select name="room_id" required><?= $roomOptions ?></select></label>
       <label class="hr-field"><span>Problem</span><textarea name="issue" rows="2" maxlength="500" required placeholder="Leaking faucet, TV not working…"></textarea></label>
@@ -237,6 +239,7 @@ $roomOptions = hr_options_map(array_column(hr_all('SELECT room_id, room_no FROM 
       <button class="ui-button ui-button-secondary" type="submit">Send to maintenance (LOG1)</button></form>
     <?php if (hr_can('inventory.request')): ?><p style="margin-top:16px"><a class="hr-link" href="<?= hr_e(app_url('/logistics/inventory.php?tab=requests')) ?>">Request amenities and linen from the storeroom (LOG1)</a></p><?php endif; ?>
   </aside>
+  <?php endif; ?>
 </div>
 
 <?php hr_shell_close(); ?>

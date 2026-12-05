@@ -13,7 +13,6 @@
 require_once __DIR__ . '/core1.php';
 require_once __DIR__ . '/service_charge.php';
 
-const REST_CATEGORIES = ['Breakfast', 'Appetizers', 'Soups and salads', 'Mains', 'Desserts', 'Coffee and tea', 'Drinks', 'Alcohol'];
 const REST_PAY_METHODS = ['Cash', 'Card', 'E-wallet'];
 const REST_ORDER_TYPES = ['Dine-in', 'Take-out', 'Room service'];
 

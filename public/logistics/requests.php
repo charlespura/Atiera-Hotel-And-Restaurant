@@ -220,6 +220,7 @@ if ($view && !pr_visible($view)) {
 $tabs = [];
 if (hr_can('purchase.request')) {
     $tabs['list'] = ['Requests', null];
+    $tabs['new'] = ['New request', null];
 }
 if (hr_can('purchase.approve')) {
     [$w, $p] = erp_scope_where('purchase.approve', 'pr');
@@ -232,7 +233,7 @@ if (hr_can('purchase.order')) {
     $tabs['ready'] = ['Ready to order', (int) hr_val("SELECT COUNT(*) FROM purchase_requests WHERE status = 'Approved'")];
     $tabs['all'] = ['All requests', null];
 }
-$tab = erp_current_tab($tabs);
+$tab = (hr_get('new') !== '' || hr_get('prefill') === 'low') && hr_can('purchase.request') ? 'new' : erp_current_tab($tabs);
 [$where, $params] = match ($tab) {
     'approve' => (static function () { [$w, $p] = erp_scope_where('purchase.approve', 'pr'); return ["pr.status = 'Pending' AND $w", $p]; })(),
     'budget' => ["pr.status = 'Budget check'", []],
@@ -252,7 +253,7 @@ foreach ($tab === 'budget' ? $requests : ($view && $view['status'] === 'Budget c
 }
 
 // New request form, optionally prefilled from the low-stock list.
-$showForm = hr_can('purchase.request') && (hr_get('new') !== '' || hr_get('prefill') === 'low');
+$showForm = hr_can('purchase.request') && ($tab === 'new' || hr_get('new') !== '' || hr_get('prefill') === 'low');
 $prefill = [];
 if ($showForm && hr_get('prefill') === 'low') {
     foreach (array_slice(log_low_stock(), 0, 12) as $item) {
@@ -265,10 +266,10 @@ $itemOptions = static fn ($selected = null) => log_item_options($selected, true,
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php hr_head($view ? $view['pr_no'] : 'Purchase requests'); ?></head>
+<head><?php hr_head('Purchase Requests | ' . $tabs[$tab][0]); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Logistics 1', 'logistics'); ?>
+<?php hr_shell_open('Purchase Requests | ' . $tabs[$tab][0], 'log1_requests'); ?>
 
 <?php if ($view): $lines = pr_lines($view['pr_id']); $check = $checks[$view['pr_id']] ?? null;
     $po = hr_one("SELECT po_id, po_no, status FROM purchase_orders WHERE pr_id = ? AND status <> 'Cancelled' ORDER BY created_at DESC LIMIT 1", [$view['pr_id']]);
@@ -313,7 +314,7 @@ $itemOptions = static fn ($selected = null) => log_item_options($selected, true,
           <label class="hr-field"><span><?= $check['ok'] ? 'Note (needed to return)' : 'Reason (needed to approve over budget or return)' ?></span><textarea name="note" rows="2" maxlength="500"></textarea></label>
           <div class="hr-actions">
             <?php if ($check['ok']): ?><button class="ui-button ui-button-primary" name="action" value="budget_approve">Approve</button>
-            <?php elseif (hr_can('budget.override')): ?><button class="ui-button ui-button-primary" name="action" value="budget_override" data-ui-confirm="Approve over budget?" data-ui-confirm-message="The reason and your name are saved in the audit trail." data-ui-confirm-accept="Approve over budget">Approve over budget</button>
+            <?php elseif (hr_can('budget.override')): ?><button class="ui-button ui-button-primary" name="action" value="budget_override" data-ui-confirm="Approve over budget?" data-ui-confirm-message="The reason and your name are saved in the audit trail." data-ui-confirm-accept="Approve over budget" data-ui-confirm-tone="success">Approve over budget</button>
             <?php else: ?><span class="hr-muted">Over budget. Only a Finance Manager can approve it.</span><?php endif; ?>
             <button class="ui-button ui-button-secondary" name="action" value="budget_reject">Return</button>
           </div>
@@ -370,10 +371,10 @@ $itemOptions = static fn ($selected = null) => log_item_options($selected, true,
   </section>
   <?php endif; ?>
 
+  <?php if (!$showForm): ?>
   <div class="hr-split hr-split-form">
     <section class="hr-card">
       <div class="hr-card-title">Purchase requests</div>
-      <?= erp_tabs($tabs, $tab) ?>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>PR</th><th>Department</th><th>Purpose</th><th class="hr-num">Estimate</th><th>Status</th><?= $tab === 'budget' ? '<th>Budget</th>' : '' ?></tr></thead><tbody>
       <?php foreach ($requests as $r): $c = $checks[$r['pr_id']] ?? null; ?>
         <tr>
@@ -388,7 +389,9 @@ $itemOptions = static fn ($selected = null) => log_item_options($selected, true,
       <?php if (!$requests) echo hr_empty($tab === 'budget' ? 6 : 5, $tab === 'list' ? 'No purchase requests yet.' : 'Nothing waiting here.'); ?>
       </tbody></table></div>
     </section>
-    <aside class="hr-card">
+  </div>
+  <?php else: ?>
+    <section class="hr-card">
       <div class="hr-card-title">How purchasing works</div>
       <ol class="hr-timeline">
         <li>The department sends a purchase request with estimated costs.</li>
@@ -397,9 +400,8 @@ $itemOptions = static fn ($selected = null) => log_item_options($selected, true,
         <li>Procurement gets quotations (3 from <?= hr_money(erp_amount_setting('three_quotes_from', 50000)) ?>) and sends the purchase order.</li>
         <li>The storeroom receives the delivery; Finance records the supplier's invoice and pays it.</li>
       </ol>
-      <?php if (hr_can('purchase.request') && !$showForm): ?><a class="ui-button ui-button-primary" href="<?= hr_e(hr_self(['new' => 1])) ?>">+ New purchase request</a><?php endif; ?>
-    </aside>
-  </div>
+    </section>
+  <?php endif; ?>
 <?php endif; ?>
 
 <?php hr_shell_close(); ?>

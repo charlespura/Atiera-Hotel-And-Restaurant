@@ -327,10 +327,10 @@ $ready = $tab === 'ready' ? hr_all("SELECT pr.*, d.name AS department_name, (SEL
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php hr_head($view ? $view['po_no'] : ($prView ? 'Order ' . $prView['pr_no'] : 'Purchase orders')); ?></head>
+<head><?php hr_head('Purchase Orders | ' . $tabs[$tab][0]); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Logistics 1', 'logistics'); ?>
+<?php hr_shell_open('Purchase Orders | ' . $tabs[$tab][0], 'log1_orders'); ?>
 
 <?php if ($prView): $quotes = po_quotes($prView['pr_id']); $prLines = hr_all('SELECT * FROM purchase_request_lines WHERE pr_id = ? ORDER BY line_id', [$prView['pr_id']]);
     $needed = (float) $prView['estimated_total'] >= $quotesFrom ? 3 : 1; ?>
@@ -465,7 +465,6 @@ $ready = $tab === 'ready' ? hr_all("SELECT pr.*, d.name AS department_name, (SEL
 <?php else: ?>
   <section class="hr-card">
     <div class="hr-card-title">Purchase orders</div>
-    <?= erp_tabs($tabs, $tab) ?>
     <?php if ($tab === 'ready'): ?>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>PR</th><th>Department</th><th>Purpose</th><th class="hr-num">Estimate</th><th>Quotations</th><th></th></tr></thead><tbody>
       <?php foreach ($ready as $r): $needed = (float) $r['estimated_total'] >= $quotesFrom ? 3 : 1; ?>

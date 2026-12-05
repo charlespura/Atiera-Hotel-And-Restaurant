@@ -121,26 +121,25 @@ if (hr_is_post()) {
 }
 
 $waiting = (int) hr_val("SELECT COUNT(*) FROM rest_table_bookings WHERE status = 'Requested'");
-$tabs = ['bookings' => ['Bookings', null], 'requests' => ['Online requests', $waiting], 'setup' => ['Tables', null]];
+$tabs = ['bookings' => ['Bookings', null], 'requests' => ['Online requests', $waiting], 'setup' => ['Tables', null], 'new' => ['New booking', null]];
 $tab = hr_get('tab') === '' && $waiting ? 'requests' : erp_current_tab($tabs);
 $tables = hr_all('SELECT * FROM rest_tables WHERE outlet_id = ? ORDER BY is_active DESC, name', [$outletId]);
 $tableOptions = hr_options_map(array_column(array_map(static fn ($t) => ['id' => $t['table_id'], 'label' => $t['name'] . ' · ' . $t['seats'] . ' seats'], array_filter($tables, static fn ($t) => $t['is_active'])), 'label', 'id'), null, true, 'Any table');
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php hr_head('Tables'); ?></head>
+<head><?php hr_head('Tables | ' . $tabs[$tab][0]); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Restaurant', 'restaurant'); ?>
+<?php hr_shell_open('Tables | ' . $tabs[$tab][0], 'core2_tables'); ?>
 
 <form method="get" class="hr-filters"><input type="hidden" name="tab" value="<?= hr_e($tab) ?>">
   <label class="hr-muted">Outlet <select class="hr-input" name="outlet" onchange="this.form.submit()"><?= rest_outlet_options($outletId) ?></select></label>
   <label class="hr-muted">Day <input class="hr-input" type="date" name="day" value="<?= hr_e($day) ?>" onchange="this.form.submit()"></label></form>
 
-<div class="hr-split hr-split-form">
+<div class="<?= $tab === 'new' ? '' : 'hr-split hr-split-form' ?>">
   <section class="hr-card">
-    <div class="hr-card-title">Tables</div>
-    <?= erp_tabs($tabs, $tab, ['outlet' => $outletId, 'day' => $day]) ?>
+    <div class="hr-card-title"><?= $tab === 'new' ? 'Book a table for ' . hr_date($day, 'M j') : 'Tables' ?></div>
     <?php if ($tab === 'requests'):
         $requests = hr_all("SELECT b.*, o.name AS outlet_name FROM rest_table_bookings b JOIN rest_outlets o ON o.outlet_id = b.outlet_id WHERE b.status = 'Requested' ORDER BY b.reserved_at");
         $tablesByOutlet = [];
@@ -167,6 +166,17 @@ $tableOptions = hr_options_map(array_column(array_map(static fn ($t) => ['id' =>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Table</th><th class="hr-num">Seats</th><th>Status</th></tr></thead><tbody>
       <?php foreach ($tables as $t): ?><tr><td data-label="Table"><?= hr_e($t['name']) ?></td><td data-label="Seats" class="hr-num"><?= (int) $t['seats'] ?></td><td data-label="Status"><?= hr_badge($t['is_active'] ? 'Active' : 'Inactive') ?></td></tr><?php endforeach; ?>
       <?php if (!$tables) echo hr_empty(3, 'No tables yet.'); ?></tbody></table></div>
+    <?php elseif ($tab === 'new'): ?>
+      <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="book"><input type="hidden" name="tab" value="new"><input type="hidden" name="outlet" value="<?= hr_e($outletId) ?>"><input type="hidden" name="day" value="<?= hr_e($day) ?>">
+        <label class="hr-field"><span>Guest name</span><input name="guest_name" required maxlength="120"></label>
+        <div class="hr-form-row">
+          <label class="hr-field"><span>Time</span><input type="time" name="time" required value="19:00"></label>
+          <label class="hr-field"><span>Party size</span><input type="number" name="party_size" min="1" max="60" value="2"></label>
+        </div>
+        <label class="hr-field"><span>Phone</span><input name="phone" maxlength="40"></label>
+        <label class="hr-field"><span>Table</span><select name="table_id"><?= $tableOptions ?></select></label>
+        <label class="hr-field"><span>Notes</span><input name="notes" maxlength="255" placeholder="Birthday, window seat, high chair"></label>
+        <button class="ui-button ui-button-primary" type="submit">Book table</button></form>
     <?php else:
         $bookings = hr_all("SELECT b.*, t.name AS table_name FROM rest_table_bookings b LEFT JOIN rest_tables t ON t.table_id = b.table_id WHERE b.outlet_id = ? AND DATE(b.reserved_at) = ? ORDER BY b.reserved_at", [$outletId, $day]); ?>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Time</th><th>Guest</th><th>Table</th><th>Status</th><th></th></tr></thead><tbody>
@@ -182,29 +192,17 @@ $tableOptions = hr_options_map(array_column(array_map(static fn ($t) => ['id' =>
       </tbody></table></div>
     <?php endif; ?>
   </section>
+  <?php if ($tab === 'setup'): ?>
   <aside class="hr-card">
-    <?php if ($tab === 'setup'): ?>
-      <div class="hr-card-title">Add a table</div>
-      <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="table_save"><input type="hidden" name="outlet" value="<?= hr_e($outletId) ?>"><input type="hidden" name="tab" value="setup">
-        <div class="hr-form-row">
-          <label class="hr-field"><span>Name</span><input name="name" required maxlength="20" placeholder="T7"></label>
-          <label class="hr-field"><span>Seats</span><input type="number" name="seats" min="1" max="30" value="4"></label>
-        </div>
-        <button class="ui-button ui-button-primary" type="submit">Save table</button></form>
-    <?php else: ?>
-      <div class="hr-card-title">Book a table for <?= hr_date($day, 'M j') ?></div>
-      <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="book"><input type="hidden" name="outlet" value="<?= hr_e($outletId) ?>"><input type="hidden" name="day" value="<?= hr_e($day) ?>">
-        <label class="hr-field"><span>Guest name</span><input name="guest_name" required maxlength="120"></label>
-        <div class="hr-form-row">
-          <label class="hr-field"><span>Time</span><input type="time" name="time" required value="19:00"></label>
-          <label class="hr-field"><span>Party size</span><input type="number" name="party_size" min="1" max="60" value="2"></label>
-        </div>
-        <label class="hr-field"><span>Phone</span><input name="phone" maxlength="40"></label>
-        <label class="hr-field"><span>Table</span><select name="table_id"><?= $tableOptions ?></select></label>
-        <label class="hr-field"><span>Notes</span><input name="notes" maxlength="255" placeholder="Birthday, window seat, high chair"></label>
-        <button class="ui-button ui-button-primary" type="submit">Book table</button></form>
-    <?php endif; ?>
+    <div class="hr-card-title">Add a table</div>
+    <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="table_save"><input type="hidden" name="outlet" value="<?= hr_e($outletId) ?>"><input type="hidden" name="tab" value="setup">
+      <div class="hr-form-row">
+        <label class="hr-field"><span>Name</span><input name="name" required maxlength="20" placeholder="T7"></label>
+        <label class="hr-field"><span>Seats</span><input type="number" name="seats" min="1" max="30" value="4"></label>
+      </div>
+      <button class="ui-button ui-button-primary" type="submit">Save table</button></form>
   </aside>
+  <?php endif; ?>
 </div>
 
 <?php hr_shell_close(); ?>

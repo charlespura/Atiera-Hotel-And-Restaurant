@@ -9,12 +9,35 @@
       if (nav.dataset.navigationReady) return;
       nav.dataset.navigationReady = 'true';
 
+      var pageLinks = [];
+      var sectionParams = ['tab', 'type', 'status', 'closed'];
+      var currentUrl = new URL(window.location.href);
+      var hasSectionNavigation = Array.prototype.some.call(nav.querySelectorAll('a[href]'), function (item) {
+        try {
+          var url = new URL(item.getAttribute('href'), currentUrl.href);
+          return url.origin === currentUrl.origin && url.pathname === currentUrl.pathname && sectionParams.some(function (key) {
+            return url.searchParams.has(key);
+          });
+        } catch (error) {
+          return false;
+        }
+      });
       nav.querySelectorAll('a[href]').forEach(function (link) {
         var active = false;
         try {
           var target = new URL(link.getAttribute('href'), window.location.href);
-          active = target.origin === window.location.origin
-            && target.pathname === window.location.pathname;
+          var current = currentUrl;
+          var samePage = target.origin === current.origin && target.pathname === current.pathname;
+          var targetSections = sectionParams.filter(function (key) { return target.searchParams.has(key); });
+          var currentSections = sectionParams.filter(function (key) { return current.searchParams.has(key); });
+          if (samePage && hasSectionNavigation && targetSections.length) {
+            pageLinks.push(link);
+            active = targetSections.length === currentSections.length && targetSections.every(function (key) {
+              return target.searchParams.get(key) === current.searchParams.get(key);
+            });
+          } else {
+            active = samePage && (!hasSectionNavigation || !currentSections.length);
+          }
         } catch (error) {
           // Leave malformed or non-page destinations as ordinary links.
         }
@@ -22,6 +45,10 @@
         if (active) link.setAttribute('aria-current', 'page');
         else link.removeAttribute('aria-current');
       });
+      if (pageLinks.length && !nav.querySelector('[aria-current="page"]')) {
+        pageLinks[0].classList.add('is-active');
+        pageLinks[0].setAttribute('aria-current', 'page');
+      }
 
       nav.querySelectorAll('[data-module-nav-toggle]').forEach(function (button) {
         var wrapper = button.closest('.module-nav-dropdown');

@@ -109,10 +109,10 @@ $types = hr_all('SELECT * FROM hotel_room_types ORDER BY is_active DESC, sort_or
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php hr_head('Rooms'); ?></head>
+<head><?php hr_head('Rooms & Rates | ' . $tabs[$tab][0]); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Hotel', 'hotel'); ?>
+<?php hr_shell_open('Rooms & Rates | ' . $tabs[$tab][0], 'core1_rooms'); ?>
 
 <?php if ($tab === 'board'):
     $rooms = hr_all("SELECT rm.*, t.name AS type_name, t.code,
@@ -136,7 +136,6 @@ $types = hr_all('SELECT * FROM hotel_room_types ORDER BY is_active DESC, sort_or
   </div>
   <section class="hr-card">
     <div class="hr-card-title"><span>Room status</span><small>Occupancy from the front desk · cleaning status from housekeeping</small></div>
-    <?= erp_tabs($tabs, $tab) ?>
     <?php foreach ($floors as $floor => $list): ?>
       <div class="hr-section-title" style="margin-top:12px">Floor <?= (int) $floor ?></div>
       <div class="hr-grid hr-grid-4">
@@ -173,7 +172,6 @@ $types = hr_all('SELECT * FROM hotel_room_types ORDER BY is_active DESC, sort_or
     <div>
       <section class="hr-card">
         <div class="hr-card-title">Room types <small>Rates are per night and include VAT</small></div>
-        <?= erp_tabs($tabs, $tab) ?>
         <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Type</th><th>Guests</th><th class="hr-num">Base rate</th><th class="hr-num">Extra person</th><th class="hr-num">Rooms</th><th></th></tr></thead><tbody>
         <?php foreach ($types as $t): ?>
           <?php $typePhotos = site_room_photos($t); ?>
@@ -245,7 +243,6 @@ $types = hr_all('SELECT * FROM hotel_room_types ORDER BY is_active DESC, sort_or
   <div class="hr-split hr-split-form">
     <section class="hr-card">
       <div class="hr-card-title">Seasonal rates <small>Override the base rate for the nights they cover</small></div>
-      <?= erp_tabs($tabs, $tab) ?>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Season</th><th>Room type</th><th>Dates</th><th class="hr-num">Rate</th><th></th></tr></thead><tbody>
       <?php foreach ($rates as $r): $past = $r['end_date'] < $today; ?>
         <tr><td data-label="Season"><?= hr_e($r['name']) ?> <?= $past ? hr_badge('Closed') : '' ?></td><td data-label="Room type"><?= hr_e($r['type_name']) ?></td>

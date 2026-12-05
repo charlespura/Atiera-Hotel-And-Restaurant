@@ -6,9 +6,6 @@
  */
 require_once __DIR__ . '/core1.php';
 
-const FLEET_VEHICLE_TYPES = ['Van', 'Car', 'SUV', 'Pickup', 'Truck', 'Motorcycle', 'Bus'];
-const FLEET_TRIP_TYPES = ['Guest transfer', 'Staff trip', 'Supplier pickup', 'Delivery', 'Other'];
-
 function fleet_trip(string $id): ?array
 {
     return hr_one("SELECT t.*, v.plate_no, v.name AS vehicle_name, v.seats, CONCAT(r.first_name, ' ', r.last_name) AS requester, r.user_id AS requester_user_id,

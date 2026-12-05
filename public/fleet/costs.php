@@ -51,10 +51,10 @@ $period = static fn (string $tab) => '<form method="get" class="hr-filters" styl
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php hr_head('Fuel and transport costs'); ?></head>
+<head><?php hr_head('Fuel & Costs | ' . $tabs[$tab][0]); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Fleet', 'fleet'); ?>
+<?php hr_shell_open('Fuel & Costs | ' . $tabs[$tab][0], 'log2_costs'); ?>
 
 <?php if ($tab === 'costs'):
     $vehicles = hr_all("SELECT v.vehicle_id, v.plate_no, v.name,
@@ -76,7 +76,6 @@ $period = static fn (string $tab) => '<form method="get" class="hr-filters" styl
   </div>
   <section class="hr-card">
     <div class="hr-card-title">Fleet</div>
-    <?= erp_tabs($tabs, $tab) ?>
     <?= $period('costs') ?>
     <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Vehicle</th><th class="hr-num">Trips</th><th class="hr-num">km</th><th class="hr-num">Fuel</th><th class="hr-num">km / L</th><th class="hr-num">Repairs</th><th class="hr-num">Cost / km</th></tr></thead><tbody>
     <?php foreach ($vehicles as $v): $cost = (float) $v['fuel'] + (float) $v['repairs']; ?>
@@ -102,7 +101,6 @@ $period = static fn (string $tab) => '<form method="get" class="hr-filters" styl
   <div class="hr-split hr-split-form">
     <section class="hr-card">
       <div class="hr-card-title">Fleet</div>
-      <?= erp_tabs($tabs, $tab) ?>
       <?= $period('fuel') ?>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Date</th><th>Vehicle</th><th class="hr-num">Liters</th><th class="hr-num">Amount</th><th>Charged to</th></tr></thead><tbody>
       <?php foreach ($logs as $f): ?><tr><td data-label="Date"><?= hr_date($f['fuel_date']) ?></td><td data-label="Vehicle"><?= hr_e($f['plate_no']) ?><?= $f['trip_no'] ? '<br><small class="hr-muted">' . hr_e($f['trip_no']) . '</small>' : '' ?></td>

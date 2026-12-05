@@ -64,7 +64,7 @@ $waiting = ['rooms' => (int) hr_val("SELECT COUNT(*) FROM hotel_reservations WHE
 <head><?php hr_head('Website'); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Hotel', 'hotel'); ?>
+<?php hr_shell_open('Website'); ?>
 
 <?php if ($info['sample']): ?><div class="hr-alert hr-alert-warning">The website still shows <strong>sample</strong> details (address, phone, email and text). Replace them with ATIERA's real details below.</div><?php endif; ?>
 

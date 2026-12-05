@@ -81,7 +81,7 @@ $types = hr_all('SELECT leave_type_id, leave_name, ignores_blackout FROM leave_t
     </section>
 
     <section class="hr-card">
-      <div class="hr-card-title">Leave that can still be filed on blackout dates <small>Leave nobody can plan</small></div>
+      <div class="hr-card-title">Leave that can still be filed on blackout dates <small><?php if (hr_scope('leave.balance.manage') === 'all'): ?><a class="hr-link" href="<?= hr_e(app_url('/leave/leaveType.php')) ?>">Manage types</a> · <?php endif; ?>Leave nobody can plan</small></div>
       <form method="post"><?= hr_csrf_field() ?><input type="hidden" name="action" value="exempt">
         <div class="hr-actions" style="gap:16px">
           <?php foreach ($types as $t): ?>

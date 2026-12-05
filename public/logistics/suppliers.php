@@ -25,6 +25,8 @@ if (hr_is_post()) {
     if ($action === 'save') {
         $name = mb_substr(hr_in('name'), 0, 160);
         $email = hr_in('email');
+        $category = hr_in('category');
+        $existing = $id !== '' ? hr_one('SELECT supplier_id, category FROM suppliers WHERE supplier_id = ?', [$id]) : null;
         $tin = preg_replace('/[^0-9-]/', '', hr_in('tin'));
         $error = null;
         if ($name === '') {
@@ -33,16 +35,18 @@ if (hr_is_post()) {
             $error = 'Enter a valid email address.';
         } elseif (hr_val('SELECT 1 FROM suppliers WHERE name = ? AND supplier_id <> ?', [$name, $id])) {
             $error = 'A supplier with that name already exists.';
+        } elseif (!hr_configurable_type_is_active('supplier_category', $category) && (!$existing || $category !== $existing['category'])) {
+            $error = 'Choose an active supplier category.';
         }
         if ($error) {
             hr_flash('danger', $error);
             hr_redirect(hr_self(['edit' => $id ?: 'new']));
         }
-        $values = [$name, in_array(hr_in('category'), LOG_SUPPLIER_CATEGORIES, true) ? hr_in('category') : 'Other',
+        $values = [$name, $category,
             mb_substr(hr_in('contact_person'), 0, 128) ?: null, mb_substr(hr_in('phone'), 0, 40) ?: null, $email ?: null,
             mb_substr(hr_in('address'), 0, 255) ?: null, $tin ?: null, hr_in('vat_registered') === '0' ? 0 : 1,
             isset(SUPPLIER_EWT[hr_in('ewt_rate')]) ? (float) hr_in('ewt_rate') : 0.01, max(0, min(180, (int) hr_in('payment_terms_days', '30')))];
-        if ($id !== '' && hr_val('SELECT 1 FROM suppliers WHERE supplier_id = ?', [$id])) {
+        if ($existing) {
             hr_exec('UPDATE suppliers SET name = ?, category = ?, contact_person = ?, phone = ?, email = ?, address = ?, tin = ?, vat_registered = ?, ewt_rate = ?, payment_terms_days = ?
                       WHERE supplier_id = ?', [...$values, $id]);
             hr_audit('log1.supplier.update', ['supplier_id' => $id, 'name' => $name]);
@@ -115,7 +119,7 @@ $counts = array_column(hr_all('SELECT status, COUNT(*) n FROM suppliers GROUP BY
 <head><?php hr_head('Suppliers'); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Logistics 1', 'logistics'); ?>
+<?php hr_shell_open('Suppliers', 'logistics'); ?>
 
 <div class="hr-split hr-split-form">
   <div>
@@ -205,7 +209,7 @@ $counts = array_column(hr_all('SELECT status, COUNT(*) n FROM suppliers GROUP BY
       <div class="hr-card-title"><?= $s ? 'Edit supplier' : 'New supplier' ?></div>
       <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="save"><input type="hidden" name="supplier_id" value="<?= hr_e($s['supplier_id'] ?? '') ?>">
         <label class="hr-field"><span>Name</span><input name="name" required maxlength="160" value="<?= hr_e($s['name'] ?? '') ?>"></label>
-        <label class="hr-field"><span>Category</span><select name="category"><?= hr_options(LOG_SUPPLIER_CATEGORIES, $s['category'] ?? 'Food & beverage') ?></select></label>
+        <label class="hr-field"><span>Category<?php if (hr_scope('supplier.manage') === 'all'): ?> · <a class="hr-link" href="<?= hr_e(app_url('/settings/configurableTypes.php?group=supplier_category')) ?>">Manage types</a><?php endif; ?></span><select name="category"><?= hr_options(hr_configurable_type_values('supplier_category', (string) ($s['category'] ?? '')), $s['category'] ?? 'Food & beverage') ?></select></label>
         <label class="hr-field"><span>Contact person</span><input name="contact_person" maxlength="128" value="<?= hr_e($s['contact_person'] ?? '') ?>"></label>
         <div class="hr-form-row">
           <label class="hr-field"><span>Phone</span><input name="phone" maxlength="40" value="<?= hr_e($s['phone'] ?? '') ?>"></label>

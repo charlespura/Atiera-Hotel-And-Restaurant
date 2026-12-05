@@ -279,7 +279,7 @@ function hr3_notify_schedule_week(string $employeeId, string $monday, ?string $a
 /** A shift request with its employee, type, status and shift, or null. */
 function hr3_shift_request(string $requestId): ?array
 {
-    return hr_all('SELECT r.request_id, r.employee_id, r.request_date, r.notes, rt.type_name, rs.status_name,
+    return hr_all('SELECT r.request_id, r.employee_id, r.request_date, r.notes, rt.type_name, rt.behavior_key, rs.status_name,
                                               s.name AS shift_name, s.start_time, s.end_time
                                          FROM employee_shift_requests r
                                          LEFT JOIN request_types rt ON rt.type_id = r.request_type_id
@@ -291,7 +291,7 @@ function hr3_shift_request(string $requestId): ?array
 /** "an extra shift on Wed, Nov 26: Evening (4:00 PM – 1:00 AM)" */
 function hr3n_shift_request_text(array $request): string
 {
-    $type = str_replace(' ', '_', strtolower(trim((string) $request['type_name']))); // "half day" or "half_day"
+    $type = (string) ($request['behavior_key'] ?? '') ?: str_replace(' ', '_', strtolower(trim((string) $request['type_name']))); // "half day" or "half_day"
     $what = ['extra_shift' => 'an extra shift', 'day_off' => 'a day off', 'half_day' => 'a half day', 'swap' => 'a shift swap'][$type]
         ?? 'a ' . str_replace('_', ' ', $type ?: 'shift change');
     $shift = $request['shift_name'] && $type !== 'day_off' ? ': ' . hr3n_shift($request['shift_name'], $request['start_time'], $request['end_time']) : '';

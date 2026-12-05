@@ -162,7 +162,7 @@ $docs = $view ? [] : hr_all('SELECT d.*, dep.name AS department_name, (SELECT CO
 <head><?php hr_head($view ? $view['doc_no'] : 'Logistics documents'); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Logistics 1', 'logistics'); ?>
+<?php hr_shell_open('Logistics Documents'); ?>
 
 <?php if ($view): $chain = log_doc_chain($view); $files = log_attachments($view['doc_type'], $view['doc_id']); ?>
   <p><a class="hr-link" href="<?= hr_e(hr_self()) ?>">← All documents</a></p>

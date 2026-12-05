@@ -306,7 +306,7 @@ if ($showForm) {
             <label class="hr-field"><span>Employee</span><select name="employee_id" required><?= hr_employee_options('leave.approve', hr_get('employee') ?: ($me['employee_id'] ?? '')) ?></select>
               <small class="hr-muted">Leave you file for someone in your department is approved at once. Your own leave goes to your approver.</small></label>
           <?php endif; ?>
-          <label class="hr-field"><span>Leave type</span><select name="leave_type_id" required><?= hr_options_map($typeOptions, null, true, 'Select type…') ?></select>
+          <label class="hr-field"><span>Leave type<?php if (hr_scope_at_least('leave.approve', 'department')): ?> · <a class="hr-link" href="<?= hr_e(app_url('/leave/leaveType.php')) ?>">Manage types</a><?php endif; ?></span><select name="leave_type_id" required><?= hr_options_map($typeOptions, null, true, 'Select type…') ?></select>
             <?php if (!$typeOptions): ?><small class="hr-muted">You have no leave available to file. HR gives leave balances.</small><?php endif; ?></label>
           <div class="hr-form-row">
             <label class="hr-field"><span>From</span><input type="date" name="start_date" required></label>

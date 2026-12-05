@@ -28,6 +28,11 @@ $SEARCH_PAGES = [
         "keywords" => ["add employee", "new employee", "create employee"],
         "url" => app_url('/employee/addemployee.php')
     ],
+    [
+        "title" => "Create Employee Account",
+        "keywords" => ["create account", "create acc", "create user", "new user account", "create employee account", "user account"],
+        "url" => app_url('/user/createUser.php')
+    ],
 
     /* ================= USER MANAGEMENT ================= */
     [
@@ -130,7 +135,7 @@ $SEARCH_PAGES = [
     [
         "title" => "Shift Request Type",
         "keywords" => ["request type"],
-        "url" => app_url('/shift/reqType.php')
+        "url" => app_url('/settings/configurableTypes.php?group=shift_request_type')
     ],
     [
         "title" => "Shift Status Type",
@@ -206,7 +211,7 @@ $SEARCH_PAGES = [
     [
         "title" => "Event Type",
         "keywords" => ["event type"],
-        "url" => app_url('/claims/eventType.php')
+        "url" => app_url('/settings/configurableTypes.php?group=claim_event_type')
     ],
     [
         "title" => "Expenses Type",

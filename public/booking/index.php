@@ -185,7 +185,9 @@ for ($i = count($hero); $i < 3; $i++) {
 $eventPhotos = site_photos('site', 'events') ?: [['url' => site_photo_url('asset:events-ballroom.jpg'), 'caption' => 'Function hall'], ['url' => site_photo_url('asset:events-wedding.jpg'), 'caption' => '']];
 $outlets = site_outlets();
 $bookable = array_values(array_filter($outlets, static fn ($o) => $o['takes_bookings'] && site_table_slots($o)));
-$menu = hr_all("SELECT name, category, price, description FROM rest_menu_items WHERE is_available = 1 ORDER BY FIELD(category, 'Starters', 'Mains', 'Desserts', 'Drinks'), category, name LIMIT 8");
+$menu = hr_all("SELECT m.name, m.category, m.price, m.description FROM rest_menu_items m
+                 LEFT JOIN hr_configurable_types ct ON ct.group_key = 'restaurant_category' AND ct.name = m.category
+                WHERE m.is_available = 1 ORDER BY COALESCE(ct.sort_order, 9999), m.category, m.name LIMIT 8");
 $halls = hr_all("SELECT name, capacity FROM facilities WHERE type = 'Hall' AND is_active = 1 ORDER BY capacity DESC");
 $tableForm = $_SESSION['table_form'] ?? [];
 unset($_SESSION['table_form']);

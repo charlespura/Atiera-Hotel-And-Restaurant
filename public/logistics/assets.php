@@ -51,13 +51,18 @@ if (hr_is_post()) {
             if ($name === '') {
                 throw new RuntimeException('Enter the asset name.');
             }
+            $old = $id !== '' ? asset_load($id) : null;
+            $category = hr_in('category');
+            if (!hr_configurable_type_is_active('asset_category', $category) && (!$old || $category !== $old['category'])) {
+                throw new RuntimeException('Choose an active asset category.');
+            }
             $every = hr_in('maintenance_every_days') !== '' ? max(1, (int) hr_in('maintenance_every_days')) : null;
             $next = hr_date_in('next_maintenance') ?: ($every ? date('Y-m-d', strtotime("+$every days")) : null);
-            $values = [$name, in_array(hr_in('category'), LOG_ASSET_CATEGORIES, true) ? hr_in('category') : 'Other', mb_substr(hr_in('serial_no'), 0, 64) ?: null,
+            $values = [$name, $category, mb_substr(hr_in('serial_no'), 0, 64) ?: null,
                 mb_substr(hr_in('location'), 0, 128) ?: null, hr_in('department_id') ?: null, hr_in('supplier_id') ?: null, hr_in('po_id') ?: null,
                 hr_date_in('purchase_date'), max(0, hr_num('cost')), hr_in('useful_life_months') !== '' ? max(1, (int) hr_in('useful_life_months')) : null,
                 in_array(hr_in('item_condition'), ['Good', 'Fair', 'Poor'], true) ? hr_in('item_condition') : 'Good', $every, $next, mb_substr(hr_in('notes'), 0, 500) ?: null];
-            if ($id !== '' && ($old = asset_load($id))) {
+            if ($old) {
                 $status = in_array(hr_in('status'), ASSET_STATUSES, true) ? hr_in('status') : $old['status'];
                 if ($status === 'Disposed' && $old['employee_id']) {
                     throw new RuntimeException('Take the asset back from ' . $old['holder'] . ' before disposing of it.');
@@ -246,10 +251,10 @@ $assetPick = static function ($selected = null) {
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php hr_head('Assets and maintenance'); ?></head>
+<head><?php hr_head('Assets & Maintenance | ' . $tabs[$tab][0]); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Logistics 1', 'logistics'); ?>
+<?php hr_shell_open('Assets & Maintenance | ' . $tabs[$tab][0], 'log1_assets'); ?>
 
 <div class="hr-split hr-split-form">
   <div>
@@ -269,7 +274,6 @@ $assetPick = static function ($selected = null) {
                        WHERE $w ORDER BY a.status = 'Disposed', a.asset_tag", $p); ?>
     <section class="hr-card">
       <div class="hr-card-title">Assets and maintenance</div>
-      <?= erp_tabs($tabs, $tab) ?>
       <?php if ($view): $history = hr_all("SELECT h.*, CONCAT(e.first_name, ' ', e.last_name) AS name FROM asset_assignments h JOIN employees e ON e.employee_id = h.employee_id WHERE h.asset_id = ? ORDER BY h.issued_at DESC", [$view['asset_id']]);
             $orders = hr_all('SELECT wo_id, wo_no, type, issue, status, parts_cost, created_at FROM maintenance_orders WHERE asset_id = ? ORDER BY created_at DESC LIMIT 20', [$view['asset_id']]);
             $ageMonths = $view['purchase_date'] ? max(0, (int) floor((time() - strtotime($view['purchase_date'])) / 2629746)) : null;
@@ -323,7 +327,6 @@ $assetPick = static function ($selected = null) {
                        WHERE $w ORDER BY FIELD(w.status, 'Open', 'In progress') DESC, FIELD(w.priority, 'Urgent', 'High', 'Medium', 'Low'), w.created_at DESC", $p); ?>
     <section class="hr-card">
       <div class="hr-card-title">Assets and maintenance</div>
-      <?= erp_tabs($tabs, $tab) ?>
       <?php if ($view): $parts = hr_all('SELECT m.*, i.name, i.unit FROM stock_movements m JOIN inventory_items i ON i.item_id = m.item_id WHERE m.ref_type = "maintenance_orders" AND m.ref_id = ? ORDER BY m.created_at', [$view['wo_id']]); ?>
         <p><a class="hr-link" href="<?= hr_e(hr_self(['tab' => 'maintenance'])) ?>">← All work orders</a></p>
         <div class="hr-section-title"><?= hr_e($view['wo_no']) ?> <?= hr_badge($view['status']) ?> <?= hr_badge($view['priority']) ?> <?= hr_badge($view['type']) ?></div>
@@ -377,7 +380,6 @@ $assetPick = static function ($selected = null) {
                     WHERE a.status <> 'Disposed' AND a.next_maintenance IS NOT NULL AND a.next_maintenance <= DATE_ADD(CURDATE(), INTERVAL 7 DAY) ORDER BY a.next_maintenance"); ?>
     <section class="hr-card">
       <div class="hr-card-title">Assets and maintenance</div>
-      <?= erp_tabs($tabs, $tab) ?>
       <p class="hr-muted">Assets with a maintenance schedule that is due within 7 days. When a preventive work order is done, the next date moves forward automatically.</p>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Asset</th><th>Where</th><th>Due</th><th></th></tr></thead><tbody>
       <?php foreach ($due as $a): ?>
@@ -400,7 +402,7 @@ $assetPick = static function ($selected = null) {
     <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="asset_save"><input type="hidden" name="asset_id" value="<?= hr_e($a['asset_id'] ?? '') ?>"><input type="hidden" name="po_id" value="<?= hr_e($a['po_id'] ?? '') ?>">
       <label class="hr-field"><span>Name</span><input name="name" required maxlength="160" value="<?= hr_e($a['name'] ?? '') ?>" placeholder="For example: Split-type aircon 1.5 HP"></label>
       <div class="hr-form-row">
-        <label class="hr-field"><span>Category</span><select name="category"><?= hr_options(LOG_ASSET_CATEGORIES, $a['category'] ?? 'Room equipment') ?></select></label>
+        <label class="hr-field"><span>Category<?php if (hr_scope('asset.manage') === 'all'): ?> · <a class="hr-link" href="<?= hr_e(app_url('/settings/configurableTypes.php?group=asset_category')) ?>">Manage types</a><?php endif; ?></span><select name="category"><?= hr_options(hr_configurable_type_values('asset_category', (string) ($a['category'] ?? '')), $a['category'] ?? 'Room equipment') ?></select></label>
         <label class="hr-field"><span>Serial no.</span><input name="serial_no" maxlength="64" value="<?= hr_e($a['serial_no'] ?? '') ?>"></label>
       </div>
       <div class="hr-form-row">

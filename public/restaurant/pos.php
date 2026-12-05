@@ -10,7 +10,7 @@
  * are marked "QR" and the bill shows "QR order" when the guest's order opened it.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once APP_ROOT . '/app/Support/core2.php';
+require_once APP_ROOT . '/app/Support/site.php'; // CORE2 helpers + dish photos
 hr_require_any('pos.use', 'pos.supervise');
 
 $me = hr_me();
@@ -137,7 +137,9 @@ if ($canSupervise) {
 }
 $tab = erp_current_tab($tabs);
 $order = hr_get('order') !== '' ? rest_order(hr_get('order')) : null;
-$menu = hr_all('SELECT * FROM rest_menu_items WHERE is_available = 1 ORDER BY FIELD(category, "' . implode('", "', REST_CATEGORIES) . '"), name');
+$menu = hr_all("SELECT m.* FROM rest_menu_items m LEFT JOIN hr_configurable_types ct ON ct.group_key = 'restaurant_category' AND ct.name = m.category
+                WHERE m.is_available = 1 ORDER BY COALESCE(ct.sort_order, 9999), m.category, m.name");
+$photos = site_menu_photo_urls(array_column($menu, 'menu_item_id'));
 $menuOptions = '';
 $group = null;
 foreach ($menu as $m) {
@@ -145,23 +147,76 @@ foreach ($menu as $m) {
         $menuOptions .= ($group !== null ? '</optgroup>' : '') . '<optgroup label="' . hr_e($m['category']) . '">';
         $group = $m['category'];
     }
-    $menuOptions .= '<option value="' . hr_e($m['menu_item_id']) . '">' . hr_e($m['name'] . ' · ' . hr_money($m['price'])) . '</option>';
+    $menuOptions .= '<option value="' . hr_e($m['menu_item_id']) . '" data-photo="' . hr_e($photos[$m['menu_item_id']] ?? '') . '">' . hr_e($m['name'] . ' · ' . hr_money($m['price'])) . '</option>';
 }
 $menuOptions .= $group !== null ? '</optgroup>' : '';
+$lines = $order ? rest_lines($order['order_id']) : [];
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php hr_head($order ? $order['order_no'] : 'Restaurant POS'); ?></head>
-<body class="h-screen overflow-hidden">
-<div class="flex h-full">
-<?php hr_shell_open('Restaurant', 'restaurant'); ?>
+<head><?php hr_head('POS | ' . $tabs[$tab][0]); ?></head>
+<body class="h-screen overflow-hidden<?= $order && $order['status'] !== 'Open' ? ' pos-receipt-page' : '' ?>">
+<?php if ($order && $order['status'] !== 'Open'): $isVoidOrder = $order['status'] === 'Void'; ?>
+  <section class="pos-print-receipt" aria-hidden="true">
+    <header class="pos-receipt-head">
+      <strong>ATIÉRA</strong>
+      <span><?= hr_e($order['outlet']) ?></span>
+      <b><?= $isVoidOrder ? 'VOID' : 'SALES RECEIPT' ?></b>
+    </header>
+    <div class="pos-receipt-meta">
+      <p><span>Order</span><strong><?= hr_e($order['order_no']) ?></strong></p>
+      <p><span>Date</span><strong><?= $order['closed_at'] ? hr_e(date('M j, Y g:i A', strtotime($order['closed_at']))) : '—' ?></strong></p>
+      <p><span>Type</span><strong><?= hr_e($order['order_type']) ?><?= $order['table_name'] ? ' · ' . hr_e($order['table_name']) : '' ?><?= $order['room_no'] ? ' · Room ' . hr_e($order['room_no']) : '' ?></strong></p>
+      <?php if ($order['guest_name']): ?><p><span>Guest</span><strong><?= hr_e($order['guest_name']) ?></strong></p><?php endif; ?>
+      <?php if ($order['server_name']): ?><p><span>Server</span><strong><?= hr_e($order['server_name']) ?></strong></p><?php endif; ?>
+      <?php if ((int) $order['covers'] > 0): ?><p><span>Guests</span><strong><?= (int) $order['covers'] ?></strong></p><?php endif; ?>
+    </div>
+    <table class="pos-receipt-items" data-no-datatable>
+      <thead><tr><th>Item</th><th>Qty</th><th>Amount</th></tr></thead>
+      <tbody>
+        <?php foreach ($lines as $receiptLine): $lineIsVoid = $receiptLine['kitchen_status'] === 'Void'; ?>
+          <tr<?= $lineIsVoid ? ' class="is-void"' : '' ?>>
+            <td><?= hr_e($receiptLine['name']) ?><?= $lineIsVoid ? ' <small>VOID</small>' : '' ?><?= $receiptLine['notes'] ? '<small>' . hr_e($receiptLine['notes']) . '</small>' : '' ?></td>
+            <td><?= (int) $receiptLine['qty'] ?></td>
+            <td><?= hr_money((float) $receiptLine['qty'] * (float) $receiptLine['unit_price']) ?></td>
+          </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table>
+    <div class="pos-receipt-totals">
+      <p><span>Subtotal</span><strong><?= hr_money($order['subtotal']) ?></strong></p>
+      <?php if ((float) $order['discount'] > 0): ?><p><span>Discount</span><strong>−<?= hr_money($order['discount']) ?></strong></p><?php endif; ?>
+      <?php if ((float) $order['service_charge'] > 0): ?><p><span>Service charge</span><strong><?= hr_money($order['service_charge']) ?></strong></p><?php endif; ?>
+      <p class="pos-receipt-grand"><span>Total</span><strong><?= hr_money($order['total']) ?></strong></p>
+      <p><span>VAT included</span><strong><?= hr_money(fin_vat_split((float) $order['total'])[1]) ?></strong></p>
+    </div>
+    <?php if ($order['status'] === 'Paid'): ?>
+      <div class="pos-receipt-payment">
+        <p><span>Payment</span><strong><?= hr_e($order['payment_method'] ?? '—') ?></strong></p>
+        <?php if ($order['payment_method'] === 'Cash'): ?>
+          <p><span>Cash received</span><strong><?= hr_money((float) $order['amount_tendered']) ?></strong></p>
+          <p><span>Change</span><strong><?= hr_money(max(0, (float) $order['amount_tendered'] - (float) $order['total'])) ?></strong></p>
+        <?php elseif ($order['reference_no']): ?>
+          <p><span>Reference</span><strong><?= hr_e($order['reference_no']) ?></strong></p>
+        <?php endif; ?>
+      </div>
+    <?php elseif ($order['status'] === 'Charged to room'): ?>
+      <div class="pos-receipt-payment"><p><span>Payment</span><strong>Charged to room <?= hr_e($order['room_no'] ?? '') ?></strong></p></div>
+    <?php elseif ($isVoidOrder && $order['void_reason']): ?>
+      <div class="pos-receipt-payment"><p><span>Void reason</span><strong><?= hr_e($order['void_reason']) ?></strong></p></div>
+    <?php endif; ?>
+    <footer>Thank you for visiting <?= hr_e($order['outlet']) ?>.</footer>
+  </section>
+<?php endif; ?>
+<div class="flex h-full pos-app">
+<?php hr_shell_open('POS | ' . $tabs[$tab][0], 'core2_pos'); ?>
 
 <?php $qrWaiting = (int) hr_val("SELECT COUNT(*) FROM rest_qr_orders WHERE status = 'Pending'"); if ($qrWaiting): ?>
   <div class="hr-alert hr-alert-warning"><?= $qrWaiting ?> QR order(s) from guests' phones waiting. <a class="hr-link" href="<?= hr_e(app_url('/restaurant/qr.php')) ?>">Accept or reject them</a></div>
 <?php endif; ?>
 <form method="get" class="hr-filters"><label class="hr-muted">Outlet <select class="hr-input" name="outlet" onchange="this.form.submit()"><?= rest_outlet_options($outletId) ?></select></label></form>
 
-<?php if ($order): $lines = rest_lines($order['order_id']); $open = $order['status'] === 'Open'; $unsent = count(array_filter($lines, static fn ($l) => !$l['sent_at'] && $l['kitchen_status'] === 'New')); ?>
+<?php if ($order): $photos += site_menu_photo_urls(array_column($lines, 'menu_item_id')); $open = $order['status'] === 'Open'; $unsent = count(array_filter($lines, static fn ($l) => !$l['sent_at'] && $l['kitchen_status'] === 'New')); ?>
   <p><a class="hr-link" href="<?= hr_e(hr_self(['outlet' => $outletId])) ?>">← Tables and orders</a></p>
   <div class="hr-split hr-split-form">
     <section class="hr-card" id="bill">
@@ -170,7 +225,7 @@ $menuOptions .= $group !== null ? '</optgroup>' : '';
       <?php if ($order['guest_name']): ?><p style="margin-top:0">Guest: <?= hr_e($order['guest_name']) ?> · server <?= hr_e($order['server_name'] ?? '—') ?></p><?php endif; ?>
       <div class="ui-table-scroll"><table class="ui-table" data-no-datatable><thead><tr><th>Dish</th><th class="hr-num">Qty</th><th class="hr-num">Amount</th><th>Kitchen</th><th></th></tr></thead><tbody>
       <?php foreach ($lines as $l): $void = $l['kitchen_status'] === 'Void'; ?>
-        <tr style="<?= $void ? 'opacity:.55;text-decoration:line-through' : '' ?>"><td data-label="Dish"><?= hr_e($l['name']) ?><?= $l['qr_order_id'] ? ' <small class="hr-muted">· QR</small>' : '' ?><?= $l['notes'] ? '<br><small class="hr-muted">' . hr_e($l['notes']) . '</small>' : '' ?><?= $void && $l['void_reason'] ? '<br><small class="hr-muted">Void: ' . hr_e($l['void_reason']) . '</small>' : '' ?></td>
+        <tr style="<?= $void ? 'opacity:.55;text-decoration:line-through' : '' ?>"><td data-label="Dish"><div class="rest-dish"><?= site_dish_thumb($photos[$l['menu_item_id']] ?? null, $l['name'], 40) ?><span><?= hr_e($l['name']) ?><?= $l['qr_order_id'] ? ' <small class="hr-muted">· QR</small>' : '' ?><?= $l['notes'] ? '<br><small class="hr-muted">' . hr_e($l['notes']) . '</small>' : '' ?><?= $void && $l['void_reason'] ? '<br><small class="hr-muted">Void: ' . hr_e($l['void_reason']) . '</small>' : '' ?></span></div></td>
           <td data-label="Qty" class="hr-num"><?= (int) $l['qty'] ?></td><td data-label="Amount" class="hr-num"><?= hr_money((float) $l['qty'] * (float) $l['unit_price']) ?></td>
           <td data-label="Kitchen"><?= $l['sent_at'] ? hr_badge($l['kitchen_status'] === 'New' ? 'Sent' : $l['kitchen_status']) : '<span class="hr-muted">Not sent</span>' ?></td>
           <td data-label=""><?php if ($open && !$void): ?><form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="outlet" value="<?= hr_e($outletId) ?>"><input type="hidden" name="order_id" value="<?= hr_e($order['order_id']) ?>"><input type="hidden" name="line_id" value="<?= hr_e($l['line_id']) ?>">
@@ -186,13 +241,14 @@ $menuOptions .= $group !== null ? '</optgroup>' : '';
         <tr><th colspan="2">Total (VAT included)</th><th class="hr-num"><?= hr_money($order['total']) ?></th><th colspan="2"><small class="hr-muted">VAT <?= hr_money(fin_vat_split((float) $order['total'])[1]) ?></small></th></tr>
       </tfoot></table></div>
       <?php if ($order['status'] !== 'Open'): ?><p class="hr-muted"><?= hr_e($order['payment_method'] ?? '') ?> · <?= hr_datetime($order['closed_at']) ?><?= $order['void_reason'] ? ' · Void: ' . hr_e($order['void_reason']) : '' ?><?= $order['stock_note'] ? '<br>' . hr_e($order['stock_note']) : '' ?></p>
-        <button class="ui-button ui-button-secondary" type="button" onclick="window.print()">Print receipt</button><?php endif; ?>
+        <button class="ui-button ui-button-secondary hr-no-print" type="button" onclick="window.print()">Print receipt</button><?php endif; ?>
     </section>
     <aside class="hr-card">
       <?php if ($open): ?>
         <div class="hr-card-title">Add a dish</div>
         <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="add"><input type="hidden" name="outlet" value="<?= hr_e($outletId) ?>"><input type="hidden" name="order_id" value="<?= hr_e($order['order_id']) ?>">
-          <label class="hr-field"><span>Dish</span><select name="menu_item_id" required><?= $menuOptions ?></select></label>
+          <label class="hr-field"><span>Dish</span><select name="menu_item_id" required data-dish-select><?= $menuOptions ?></select></label>
+          <div class="rest-dish-preview" data-dish-preview hidden><img src="" alt=""><small class="hr-muted">Check the dish with the guest</small></div>
           <div class="hr-form-row">
             <label class="hr-field"><span>Qty</span><input type="number" name="qty" min="1" max="50" value="1"></label>
             <label class="hr-field"><span>Note for the kitchen</span><input name="notes" maxlength="255" placeholder="No onions, well done"></label>
@@ -249,7 +305,6 @@ $menuOptions .= $group !== null ? '</optgroup>' : '';
   </div>
   <section class="hr-card">
     <div class="hr-card-title"><span>Sales</span><form method="get" class="hr-inline-form"><input type="hidden" name="tab" value="sales"><input type="hidden" name="outlet" value="<?= hr_e($outletId) ?>"><input class="hr-input" type="date" name="day" value="<?= hr_e($day) ?>" onchange="this.form.submit()" aria-label="Day"></form></div>
-    <?= erp_tabs($tabs, $tab, ['outlet' => $outletId]) ?>
     <div class="hr-grid hr-grid-3">
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Outlet</th><th class="hr-num">Orders</th><th class="hr-num">Sales</th></tr></thead><tbody>
       <?php foreach ($rows as $r): ?><tr><td data-label="Outlet"><?= hr_e($r['name']) ?></td><td data-label="Orders" class="hr-num"><?= (int) $r['orders'] ?></td><td data-label="Sales" class="hr-num"><?= hr_money($r['total']) ?></td></tr><?php endforeach; ?>
@@ -273,7 +328,6 @@ $menuOptions .= $group !== null ? '</optgroup>' : '';
   <div class="hr-split hr-split-form">
     <section class="hr-card">
       <div class="hr-card-title">Tables and orders</div>
-      <?= erp_tabs($tabs, $tab, ['outlet' => $outletId]) ?>
       <div class="hr-grid hr-grid-4">
       <?php foreach ($tables as $t): ?>
         <?php if ($t['order_id']): ?>
@@ -303,6 +357,19 @@ $menuOptions .= $group !== null ? '</optgroup>' : '';
   </div>
 <?php endif; ?>
 
+<script>
+(function () {
+  var select = document.querySelector('[data-dish-select]'), box = document.querySelector('[data-dish-preview]');
+  if (!select || !box) return;
+  function show() {
+    var opt = select.options[select.selectedIndex], url = opt ? opt.getAttribute('data-photo') : '';
+    box.hidden = !url;
+    if (url) { box.querySelector('img').src = url; box.querySelector('img').alt = opt.textContent; }
+  }
+  select.addEventListener('change', show);
+  show();
+})();
+</script>
 <?php hr_shell_close(); ?>
 </div>
 </body>

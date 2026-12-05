@@ -27,7 +27,11 @@ if (hr_is_post()) {
             [$departmentId] = erp_department_for('trip.request');
             $from = hr_in('depart_date') && preg_match('/^\d{2}:\d{2}$/', hr_in('depart_time')) ? hr_in('depart_date') . ' ' . hr_in('depart_time') . ':00' : null;
             $to = hr_in('return_date') && preg_match('/^\d{2}:\d{2}$/', hr_in('return_time')) ? hr_in('return_date') . ' ' . hr_in('return_time') . ':00' : null;
-            $type = in_array(hr_in('trip_type'), FLEET_TRIP_TYPES, true) ? hr_in('trip_type') : 'Staff trip';
+            $type = hr_in('trip_type');
+            if (!hr_configurable_type_is_active('fleet_trip_type', $type)) {
+                throw new RuntimeException('Choose an active trip type.');
+            }
+            $isGuestTransfer = hr_configurable_type_behavior('fleet_trip_type', $type) === 'guest_transfer';
             $purpose = mb_substr(hr_in('purpose'), 0, 255);
             $res = hr_in('reservation_id') !== '' ? hotel_reservation(hr_in('reservation_id')) : null;
             $po = hr_in('po_id') !== '' ? hr_one("SELECT po_id, po_no FROM purchase_orders WHERE po_id = ? AND status IN ('Issued', 'Partially received')", [hr_in('po_id')]) : null;
@@ -40,17 +44,17 @@ if (hr_is_post()) {
             if ($purpose === '' || hr_in('pickup') === '' || hr_in('destination') === '') {
                 throw new RuntimeException('Enter the purpose, the pickup point and the destination.');
             }
-            if ($type === 'Guest transfer' && (!$res || !in_array($res['status'], ['Confirmed', 'Checked in'], true))) {
+            if ($isGuestTransfer && (!$res || !in_array($res['status'], ['Confirmed', 'Checked in'], true))) {
                 throw new RuntimeException('Choose the guest reservation for the transfer.');
             }
             $id = hr_uuid();
-            $no = erp_tx(static function () use ($id, $purpose, $type, $me, $departmentId, $res, $po, $from, $to) {
+            $no = erp_tx(static function () use ($id, $purpose, $type, $isGuestTransfer, $me, $departmentId, $res, $po, $from, $to) {
                 $no = erp_next_no('TRP');
                 hr_exec('INSERT INTO fleet_trips (trip_id, trip_no, purpose, trip_type, employee_id, department_id, reservation_id, po_id, pickup, destination, depart_at, return_at, passengers, charge_amount, created_by)
                          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                     [$id, $no, $purpose, $type, $me['employee_id'], $departmentId ?: ($_SESSION['department_id'] ?? null), $res['reservation_id'] ?? null, $po['po_id'] ?? null,
                      mb_substr(hr_in('pickup'), 0, 160), mb_substr(hr_in('destination'), 0, 160), $from, $to, max(1, min(60, (int) hr_in('passengers', '1'))),
-                     $type === 'Guest transfer' ? fin_round(max(0, hr_num('charge_amount', erp_amount_setting('guest_transfer_fee', 1500)))) : 0, $me['user_id']]);
+                     $isGuestTransfer ? fin_round(max(0, hr_num('charge_amount', erp_amount_setting('guest_transfer_fee', 1500)))) : 0, $me['user_id']]);
                 return $no;
             });
             hr_notify_permission('trip.dispatch', null, 'fleet_trips', $id, 'Trip request ' . $no, $me['name'] . ': ' . $purpose . ' on ' . hr_date($from, 'M j') . ' ' . date('g:i A', strtotime($from)) . '.');
@@ -154,7 +158,7 @@ if (hr_is_post()) {
                                 hr_in('station'), hr_in('receipt_no'), hr_in('paid_from') ?: '1020', $trip['department_id']);
                         }
                         $charged = false;
-                        if ($trip['trip_type'] === 'Guest transfer' && $trip['reservation_id'] && (float) $trip['charge_amount'] > 0) {
+                        if (hr_configurable_type_behavior('fleet_trip_type', $trip['trip_type']) === 'guest_transfer' && $trip['reservation_id'] && (float) $trip['charge_amount'] > 0) {
                             $res = hotel_reservation($trip['reservation_id']);
                             if ($res && in_array($res['status'], ['Confirmed', 'Checked in'], true)) {
                                 hotel_folio_post($res, 'Transport', 'Transfer ' . $trip['trip_no'] . ': ' . $trip['pickup'] . ' → ' . $trip['destination'], (float) $trip['charge_amount'],
@@ -212,10 +216,10 @@ $showForm = hr_can('trip.request') && (hr_get('new') !== '' || $prefill);
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php hr_head($view ? $view['trip_no'] : 'Trips'); ?></head>
+<head><?php hr_head('Trips | ' . $tabs[$tab][0]); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Fleet', 'fleet'); ?>
+<?php hr_shell_open('Trips | ' . $tabs[$tab][0], 'log2_trips'); ?>
 
 <?php if ($view): $km = $view['odometer_end'] !== null ? (int) $view['odometer_end'] - (int) $view['odometer_start'] : null;
     $fuel = hr_all('SELECT fuel_date, liters, amount, station FROM fleet_fuel_logs WHERE trip_id = ?', [$view['trip_id']]);
@@ -278,12 +282,12 @@ $showForm = hr_can('trip.request') && (hr_get('new') !== '' || $prefill);
   </div>
 
 <?php else: ?>
-  <?php if ($showForm): $isTransfer = (bool) $prefill; $pos = hr_all("SELECT po.po_id, CONCAT(po.po_no, ' · ', s.name) AS label FROM purchase_orders po JOIN suppliers s ON s.supplier_id = po.supplier_id WHERE po.status IN ('Issued', 'Partially received') ORDER BY po.po_no"); ?>
+  <?php if ($showForm): $isTransfer = (bool) $prefill; $transferType = hr_configurable_type_system_name('fleet_trip_type', 'guest_transfer') ?: 'Guest transfer'; $standardType = (string) (hr_val('SELECT name FROM hr_configurable_types WHERE group_key = ? AND behavior_key = ? AND is_active = 1 ORDER BY sort_order, name LIMIT 1', ['fleet_trip_type', 'standard']) ?: ''); $defaultTripType = $isTransfer ? $transferType : $standardType; $pos = hr_all("SELECT po.po_id, CONCAT(po.po_no, ' · ', s.name) AS label FROM purchase_orders po JOIN suppliers s ON s.supplier_id = po.supplier_id WHERE po.status IN ('Issued', 'Partially received') ORDER BY po.po_no"); ?>
   <section class="hr-card">
     <div class="hr-card-title">Request a vehicle <small><a class="hr-link" href="<?= hr_e(hr_self()) ?>">Close</a></small></div>
     <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="request">
       <div class="hr-form-row">
-        <label class="hr-field"><span>Type</span><select name="trip_type"><?= hr_options(FLEET_TRIP_TYPES, $isTransfer ? 'Guest transfer' : 'Staff trip') ?></select></label>
+        <label class="hr-field"><span>Type<?php if (hr_scope('vehicle.manage') === 'all'): ?> · <a class="hr-link" href="<?= hr_e(app_url('/settings/configurableTypes.php?group=fleet_trip_type')) ?>">Manage types</a><?php endif; ?></span><select name="trip_type"><?= hr_options(hr_configurable_type_values('fleet_trip_type'), $defaultTripType) ?></select></label>
         <label class="hr-field"><span>Passengers</span><input type="number" name="passengers" min="1" max="60" value="<?= $prefill ? (int) $prefill['adults'] + (int) $prefill['children'] : 1 ?>"></label>
       </div>
       <label class="hr-field"><span>Purpose</span><input name="purpose" required maxlength="255" value="<?= $prefill ? hr_e('Airport transfer for ' . $prefill['guest_name'] . ' (' . $prefill['res_no'] . ')') : '' ?>"></label>
@@ -320,7 +324,6 @@ $showForm = hr_can('trip.request') && (hr_get('new') !== '' || $prefill);
   <div class="hr-split hr-split-form">
     <section class="hr-card">
       <div class="hr-card-title">Trips</div>
-      <?= erp_tabs($tabs, $tab) ?>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Trip</th><th>When</th><th>Route</th><th>Vehicle and driver</th><th>Status</th></tr></thead><tbody>
       <?php foreach ($trips as $t): ?><tr><td data-label="Trip"><a class="hr-link" href="<?= hr_e(hr_self(['id' => $t['trip_id']])) ?>"><strong><?= hr_e($t['trip_no']) ?></strong></a><br><small class="hr-muted"><?= hr_e($t['trip_type']) ?> · <?= hr_e($t['requester']) ?></small></td>
         <td data-label="When"><?= hr_date($t['depart_at'], 'D, M j') ?><br><small class="hr-muted"><?= date('g:i A', strtotime($t['depart_at'])) ?>–<?= date('g:i A', strtotime($t['return_at'])) ?></small></td>

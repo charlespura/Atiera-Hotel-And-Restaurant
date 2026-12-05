@@ -5,7 +5,7 @@
  * The page refreshes itself every 20 seconds.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once APP_ROOT . '/app/Support/core2.php';
+require_once APP_ROOT . '/app/Support/site.php'; // CORE2 helpers + dish photos
 hr_require('kitchen.view');
 
 $outletId = hr_in('outlet');
@@ -27,6 +27,7 @@ $lines = hr_all("SELECT l.*, o.order_no, o.order_type, o.outlet_id, ou.name AS o
                    LEFT JOIN rest_tables t ON t.table_id = o.table_id LEFT JOIN hotel_reservations r ON r.reservation_id = o.reservation_id LEFT JOIN hotel_rooms rm ON rm.room_id = r.room_id
                   WHERE l.sent_at IS NOT NULL AND l.kitchen_status IN ('New', 'Preparing', 'Ready')" . ($outletId !== '' ? ' AND o.outlet_id = ?' : '') . '
                   ORDER BY l.sent_at, l.created_at', $outletId !== '' ? [$outletId] : []);
+$photos = site_menu_photo_urls(array_column($lines, 'menu_item_id'));
 $tickets = [];
 foreach ($lines as $l) {
     $tickets[$l['order_id']]['head'] = $l;
@@ -35,10 +36,10 @@ foreach ($lines as $l) {
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php hr_head('Kitchen display'); ?><meta http-equiv="refresh" content="20"></head>
+<head><?php hr_head('Kitchen Display'); ?><meta http-equiv="refresh" content="20"></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Restaurant', 'restaurant'); ?>
+<?php hr_shell_open('Kitchen Display'); ?>
 
 <section class="hr-card">
   <div class="hr-card-title"><span>Kitchen display <small><?= count($lines) ?> dish(es) · refreshes every 20 seconds</small></span>
@@ -51,7 +52,7 @@ foreach ($lines as $l) {
       <ul style="list-style:none;padding:0;margin:8px 0">
       <?php foreach ($ticket['lines'] as $l): ?>
         <li style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--border)">
-          <span><strong><?= (int) $l['qty'] ?>×</strong> <?= hr_e($l['name']) ?><?= $l['qr_order_id'] ? ' <small class="hr-muted">QR</small>' : '' ?><?= $l['notes'] ? '<br><small style="color:var(--danger, #b42318)">' . hr_e($l['notes']) . '</small>' : '' ?></span>
+          <span class="rest-dish"><?= site_dish_thumb($photos[$l['menu_item_id']] ?? null, $l['name'], 48) ?><span><strong><?= (int) $l['qty'] ?>×</strong> <?= hr_e($l['name']) ?><?= $l['qr_order_id'] ? ' <small class="hr-muted">QR</small>' : '' ?><?= $l['notes'] ? '<br><small style="color:var(--danger, #b42318)">' . hr_e($l['notes']) . '</small>' : '' ?></span></span>
           <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="outlet" value="<?= hr_e($outletId) ?>"><input type="hidden" name="line_id" value="<?= hr_e($l['line_id']) ?>">
             <?php if ($l['kitchen_status'] === 'New'): ?><button class="ui-action" name="action" value="preparing">Start</button>
             <?php elseif ($l['kitchen_status'] === 'Preparing'): ?><button class="ui-action ui-action-approve" name="action" value="ready">Ready</button>

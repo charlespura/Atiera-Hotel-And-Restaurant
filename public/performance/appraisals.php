@@ -31,7 +31,7 @@ if (hr_is_post()) {
         $start = hr_date_in('period_start');
         $end = hr_date_in('period_end');
         $due = hr_date_in('due_date');
-        if ($name === '' || !in_array($type, ['Annual', 'Mid-year', 'Quarterly'], true) || !$start || !$end || !$due) {
+        if ($name === '' || !hr_configurable_type_is_active('appraisal_cycle', $type) || !$start || !$end || !$due) {
             hr_flash('danger', 'Fill in the name, type, period and due date.');
         } elseif ($end < $start || $due < $start) {
             hr_flash('danger', 'The period end and due date must be after the period start.');
@@ -414,7 +414,7 @@ $weightUsed = $appraisal ? array_sum(array_column($appraisal['goals'], 'weight')
     <div class="hr-card-title">Open a new cycle</div>
     <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="create_cycle">
       <label class="hr-field"><span>Name</span><input name="name" required maxlength="100" placeholder="<?= date('Y') ?> Annual Appraisal"></label>
-      <label class="hr-field"><span>Type</span><select name="cycle_type"><?= hr_options(['Annual', 'Mid-year', 'Quarterly'], 'Annual') ?></select></label>
+      <label class="hr-field"><span>Type<?php if (hr_scope('performance.manage') === 'all'): ?> · <a class="hr-link" href="<?= hr_e(app_url('/settings/configurableTypes.php?group=appraisal_cycle')) ?>">Manage types</a><?php endif; ?></span><select name="cycle_type"><?= hr_options(hr_configurable_type_values('appraisal_cycle'), 'Annual') ?></select></label>
       <div class="hr-form-row">
         <label class="hr-field"><span>Period start</span><input type="date" name="period_start" required value="<?= date('Y') ?>-01-01"></label>
         <label class="hr-field"><span>Period end</span><input type="date" name="period_end" required value="<?= date('Y') ?>-12-31"></label>

@@ -91,7 +91,7 @@ function usage_link(array $u): string
 <head><?php hr_head('Budgets ' . $year); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Financials', 'financials'); ?>
+<?php hr_shell_open('Budgets'); ?>
 
 <div class="hr-grid hr-grid-4">
   <?= erp_stat('Budget ' . $year, hr_money($totals['budget'])) ?>

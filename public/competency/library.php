@@ -15,9 +15,14 @@ if (hr_is_post()) {
             if (hr_in('name') === '') {
                 throw new RuntimeException('Enter a competency name.');
             }
-            $category = in_array(hr_in('category'), ['Core', 'Technical', 'Leadership'], true) ? hr_in('category') : 'Core';
-            if (hr_in('competency_id') !== '') {
-                hr_exec('UPDATE competencies SET name = ?, category = ?, description = ? WHERE competency_id = ?', [hr_in('name'), $category, hr_in('description') ?: null, hr_in('competency_id')]);
+            $category = hr_in('category');
+            $competencyId = hr_in('competency_id');
+            $oldCategory = $competencyId !== '' ? hr_val('SELECT category FROM competencies WHERE competency_id = ?', [$competencyId]) : null;
+            if (!hr_configurable_type_is_active('competency_category', $category) && ($oldCategory === null || $category !== $oldCategory)) {
+                throw new RuntimeException('Choose an active competency category.');
+            }
+            if ($competencyId !== '') {
+                hr_exec('UPDATE competencies SET name = ?, category = ?, description = ? WHERE competency_id = ?', [hr_in('name'), $category, hr_in('description') ?: null, $competencyId]);
             } else {
                 hr_exec('INSERT INTO competencies (competency_id, name, category, description) VALUES (?, ?, ?, ?)', [hr_uuid(), hr_in('name'), $category, hr_in('description') ?: null]);
             }
@@ -49,7 +54,9 @@ if (hr_is_post()) {
     hr_redirect(hr_self(['position' => $positionId]));
 }
 
-$competencies = hr_all('SELECT c.*, (SELECT COUNT(*) FROM position_competencies pc WHERE pc.competency_id = c.competency_id) AS positions FROM competencies c ORDER BY FIELD(category, "Core", "Technical", "Leadership"), name');
+$competencies = hr_all("SELECT c.*, (SELECT COUNT(*) FROM position_competencies pc WHERE pc.competency_id = c.competency_id) AS positions
+                         FROM competencies c LEFT JOIN hr_configurable_types t ON t.group_key = 'competency_category' AND t.name = c.category
+                         ORDER BY COALESCE(t.sort_order, 9999), c.category, c.name");
 $editing = hr_get('edit') !== '' ? hr_one('SELECT * FROM competencies WHERE competency_id = ?', [hr_get('edit')]) : null;
 $required = $positionId !== '' ? array_column(hr_all('SELECT competency_id, required_level FROM position_competencies WHERE position_id = ?', [$positionId]), 'required_level', 'competency_id') : [];
 $levels = [0 => 'Not required', 1 => '1 · Basic', 2 => '2 · Developing', 3 => '3 · Proficient', 4 => '4 · Advanced', 5 => '5 · Expert'];
@@ -97,7 +104,7 @@ $levels = [0 => 'Not required', 1 => '1 · Basic', 2 => '2 · Developing', 3 => 
     <div class="hr-card-title"><?= $editing ? 'Edit competency' : 'Add a competency' ?></div>
     <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="save_competency"><input type="hidden" name="competency_id" value="<?= hr_e($editing['competency_id'] ?? '') ?>"><input type="hidden" name="position" value="<?= hr_e($positionId) ?>">
       <label class="hr-field"><span>Name</span><input name="name" required maxlength="128" value="<?= hr_e($editing['name'] ?? '') ?>"></label>
-      <label class="hr-field"><span>Category</span><select name="category"><?= hr_options(['Core', 'Technical', 'Leadership'], $editing['category'] ?? 'Core') ?></select></label>
+      <label class="hr-field"><span>Category<?php if (hr_scope('competency.manage') === 'all'): ?> · <a class="hr-link" href="<?= hr_e(app_url('/settings/configurableTypes.php?group=competency_category')) ?>">Manage types</a><?php endif; ?></span><select name="category"><?= hr_options(hr_configurable_type_values('competency_category', (string) ($editing['category'] ?? '')), $editing['category'] ?? 'Core') ?></select></label>
       <label class="hr-field"><span>What good looks like</span><textarea name="description" rows="3" maxlength="1000"><?= hr_e($editing['description'] ?? '') ?></textarea></label>
       <div class="hr-actions"><button class="ui-button ui-button-primary" type="submit">Save</button><?php if ($editing): ?><a class="ui-button ui-button-secondary" href="<?= hr_e(hr_self(['position' => $positionId])) ?>">Cancel</a><?php endif; ?></div>
     </form>

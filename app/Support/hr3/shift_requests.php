@@ -25,15 +25,17 @@ function hr3sr_status_id(string $name): ?string
 
 function hr3sr_row(string $requestId): ?array
 {
-    return hr_one("SELECT r.*, rt.type_name, rs.status_name FROM employee_shift_requests r
-                     LEFT JOIN request_types rt ON rt.type_id = r.request_type_id
+    return hr_one("SELECT r.*, rt.type_name, rt.behavior_key, rs.status_name FROM employee_shift_requests r
+                    LEFT JOIN request_types rt ON rt.type_id = r.request_type_id
                      LEFT JOIN request_statuses rs ON rs.status_id = r.status_id
                     WHERE r.request_id = ?", [$requestId]);
 }
 
-function hr3sr_type(string $name): string
+function hr3sr_type(string $name, ?string $behaviorKey = null): string
 {
-    return str_replace(' ', '_', strtolower(trim($name)));
+    return $behaviorKey !== null && $behaviorKey !== ''
+        ? $behaviorKey
+        : str_replace(' ', '_', strtolower(trim($name)));
 }
 
 /**
@@ -41,7 +43,7 @@ function hr3sr_type(string $name): string
  */
 function hr3sr_changes(array $r)
 {
-    $type = hr3sr_type((string) ($r['type_name'] ?? ''));
+    $type = hr3sr_type((string) ($r['type_name'] ?? ''), isset($r['behavior_key']) ? (string) $r['behavior_key'] : null);
     $date = (string) $r['request_date'];
     switch ($type) {
         case 'extra_shift':
@@ -124,9 +126,9 @@ function hr3sr_file(array $in): array
     if (!$own && !hr3_can_decide('schedule.manage', $employee)) {
         return ['ok' => false, 'message' => 'You can file shift requests only for yourself or for employees in your department.'];
     }
-    $typeRow = hr_one('SELECT type_id, type_name, is_active FROM request_types WHERE type_name = ?', [(string) ($in['request_type'] ?? '')]);
+    $typeRow = hr_one('SELECT type_id, type_name, behavior_key, is_active FROM request_types WHERE type_name = ?', [(string) ($in['request_type'] ?? '')]);
     if (!$typeRow || !(int) $typeRow['is_active']) {
-        return ['ok' => false, 'message' => hr3sr_type((string) ($in['request_type'] ?? '')) === 'half_day' ? 'Half day is filed as half-day leave.' : 'Choose a request type.'];
+        return ['ok' => false, 'message' => hr3sr_type((string) ($in['request_type'] ?? ''), $typeRow['behavior_key'] ?? null) === 'half_day' ? 'Half day is filed as half-day leave.' : 'Choose a request type.'];
     }
     $date = (string) ($in['request_date'] ?? '');
     $other = (string) ($in['other_date'] ?? '');
@@ -143,7 +145,7 @@ function hr3sr_file(array $in): array
             return ['ok' => false, 'message' => 'Shift requests can be filed up to ' . HR3SR_MAX_DAYS_AHEAD . ' days ahead.'];
         }
     }
-    $type = hr3sr_type($typeRow['type_name']);
+    $type = hr3sr_type($typeRow['type_name'], $typeRow['behavior_key'] ?? null);
     $swap = $type === 'swap' ? hr3_person((string) ($in['swap_employee_id'] ?? '')) : null;
     if ($type === 'swap' && (!$swap || (string) $swap['employee_id'] === (string) $employee['employee_id'] || (string) $swap['department_id'] !== (string) $employee['department_id'])) {
         return ['ok' => false, 'message' => 'Swap with a co-worker of the same department.'];
@@ -190,7 +192,7 @@ function hr3sr_file(array $in): array
 function hr3sr_peer(string $requestId, bool $accept): array
 {
     $r = hr3sr_row($requestId);
-    if (!$r || hr3sr_type((string) $r['type_name']) !== 'swap' || (string) $r['swap_employee_id'] !== (string) ($_SESSION['employee_id'] ?? '')) {
+    if (!$r || hr3sr_type((string) $r['type_name'], $r['behavior_key'] ?? null) !== 'swap' || (string) $r['swap_employee_id'] !== (string) ($_SESSION['employee_id'] ?? '')) {
         return ['ok' => false, 'message' => 'Swap request not found.'];
     }
     if ($r['status_name'] !== 'pending' || $r['peer_status'] !== 'Pending') {
@@ -224,7 +226,7 @@ function hr3sr_decide(string $requestId, bool $approve, string $note = ''): arra
     }
     $warnings = [];
     if ($approve) {
-        if (hr3sr_type((string) $r['type_name']) === 'swap' && $r['peer_status'] !== 'Accepted') {
+        if (hr3sr_type((string) $r['type_name'], $r['behavior_key'] ?? null) === 'swap' && $r['peer_status'] !== 'Accepted') {
             return ['ok' => false, 'message' => 'The co-worker has not accepted the swap yet.'];
         }
         $changes = hr3sr_changes($r);
@@ -247,7 +249,7 @@ function hr3sr_decide(string $requestId, bool $approve, string $note = ''): arra
     if (function_exists('hr3_notify_shift_request_decided')) {
         hr3_notify_shift_request_decided($requestId, $approve);
     }
-    hr_audit('shift.request.' . ($approve ? 'approve' : 'reject'), ['description' => ($approve ? 'Approved' : 'Rejected') . ' ' . str_replace('_', ' ', hr3sr_type((string) $r['type_name']))
+    hr_audit('shift.request.' . ($approve ? 'approve' : 'reject'), ['description' => ($approve ? 'Approved' : 'Rejected') . ' ' . str_replace('_', ' ', hr3sr_type((string) $r['type_name'], $r['behavior_key'] ?? null))
         . ' request of ' . $employee['name'] . ' for ' . $r['request_date'], 'details' => ['request_id' => $requestId, 'note' => $note, 'warnings' => $warnings],
         'before' => ['status' => 'pending'], 'after' => ['status' => $approve ? 'approved' : 'rejected']]);
     return ['ok' => true, 'message' => 'Request ' . ($approve ? 'approved and applied to the schedule.' : 'rejected.'), 'warnings' => $warnings];

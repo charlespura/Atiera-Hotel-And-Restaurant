@@ -16,7 +16,14 @@ if (hr_is_post()) {
     $action = hr_in('action');
     $back = ['tab' => hr_in('tab') ?: 'menu'];
     try {
-        if (str_starts_with($action, 'photo_')) {
+        if (str_starts_with($action, 'photo_') && hr_in('menu_item_id') !== '') {
+            $dish = hr_val('SELECT menu_item_id FROM rest_menu_items WHERE menu_item_id = ?', [hr_in('menu_item_id')]);
+            if (!$dish) {
+                throw new RuntimeException('Menu item not found.');
+            }
+            $back = ['tab' => 'menu', 'item' => $dish];
+            site_photo_action('menu_item', $dish);
+        } elseif (str_starts_with($action, 'photo_')) {
             $photoOutlet = hr_one('SELECT outlet_id FROM rest_outlets WHERE outlet_id = ?', [hr_in('outlet_id')]);
             if (!$photoOutlet) {
                 throw new RuntimeException('Outlet not found.');
@@ -34,10 +41,17 @@ if (hr_is_post()) {
             if (hr_val('SELECT 1 FROM rest_menu_items WHERE name = ? AND menu_item_id <> ?', [$name, $id])) {
                 throw new RuntimeException('A menu item with that name already exists.');
             }
-            $category = in_array(hr_in('category'), REST_CATEGORIES, true) ? hr_in('category') : 'Mains';
-            $kind = in_array($category, ['Coffee and tea', 'Drinks', 'Alcohol'], true) ? 'Beverage' : 'Food';
+            $old = $id !== '' ? hr_one('SELECT * FROM rest_menu_items WHERE menu_item_id = ?', [$id]) : null;
+            $category = hr_in('category');
+            if (!hr_configurable_type_is_active('restaurant_category', $category) && (!$old || $old['category'] !== $category)) {
+                throw new RuntimeException('Choose an active menu category.');
+            }
+            $kind = hr_configurable_type_behavior('restaurant_category', $category);
+            if (!in_array($kind, ['Food', 'Beverage'], true)) {
+                throw new RuntimeException('This menu category has no valid food or beverage classification.');
+            }
             $values = [$name, $category, $kind, $price, mb_substr(hr_in('description'), 0, 255) ?: null, hr_in('is_available') === '0' ? 0 : 1];
-            if ($id !== '' && hr_val('SELECT 1 FROM rest_menu_items WHERE menu_item_id = ?', [$id])) {
+            if ($old) {
                 hr_exec('UPDATE rest_menu_items SET name = ?, category = ?, kind = ?, price = ?, description = ?, is_available = ? WHERE menu_item_id = ?', [...$values, $id]);
             } else {
                 $id = hr_uuid();
@@ -98,17 +112,19 @@ if (hr_is_post()) {
 
 $tabs = ['menu' => ['Menu and recipes', null], 'outlets' => ['Outlets', null]];
 $tab = erp_current_tab($tabs);
-$items = hr_all('SELECT m.*, (SELECT COALESCE(SUM(r.qty * i.avg_cost), 0) FROM rest_recipe_lines r JOIN inventory_items i ON i.item_id = r.item_id WHERE r.menu_item_id = m.menu_item_id) AS cost,
+$items = hr_all("SELECT m.*, (SELECT COALESCE(SUM(r.qty * i.avg_cost), 0) FROM rest_recipe_lines r JOIN inventory_items i ON i.item_id = r.item_id WHERE r.menu_item_id = m.menu_item_id) AS cost,
                         (SELECT COUNT(*) FROM rest_recipe_lines r WHERE r.menu_item_id = m.menu_item_id) AS ingredients
-                   FROM rest_menu_items m ORDER BY FIELD(m.category, "' . implode('", "', REST_CATEGORIES) . '"), m.name');
+                   FROM rest_menu_items m LEFT JOIN hr_configurable_types ct ON ct.group_key = 'restaurant_category' AND ct.name = m.category
+                  ORDER BY COALESCE(ct.sort_order, 9999), m.category, m.name");
+$photos = site_menu_photo_urls(array_column($items, 'menu_item_id'));
 $editing = hr_get('item') !== '' ? (hr_get('item') === 'new' ? [] : hr_one('SELECT * FROM rest_menu_items WHERE menu_item_id = ?', [hr_get('item')])) : null;
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php hr_head('Menu and recipes'); ?></head>
+<head><?php hr_head('Menu & Recipes | ' . $tabs[$tab][0]); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Restaurant', 'restaurant'); ?>
+<?php hr_shell_open('Menu & Recipes | ' . $tabs[$tab][0], 'core2_menu'); ?>
 
 <?php if ($tab === 'outlets'):
     $outlets = hr_all('SELECT o.*, s.name AS storeroom, d.name AS department_name FROM rest_outlets o LEFT JOIN storerooms s ON s.storeroom_id = o.storeroom_id
@@ -117,7 +133,6 @@ $editing = hr_get('item') !== '' ? (hr_get('item') === 'new' ? [] : hr_one('SELE
   <div class="hr-split hr-split-form">
     <section class="hr-card">
       <div class="hr-card-title">Outlets <small>Where each outlet takes its ingredients and which department earns the sales</small></div>
-      <?= erp_tabs($tabs, $tab) ?>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Outlet</th><th>Storeroom (LOG1)</th><th>Department (FIN)</th><th></th></tr></thead><tbody>
       <?php foreach ($outlets as $o): ?><tr><td data-label="Outlet"><strong><?= hr_e($o['name']) ?></strong> <?= $o['is_active'] ? '' : hr_badge('Inactive') ?><br><small class="hr-muted"><?= $o['show_online'] ? 'On the website' . ($o['takes_bookings'] ? ' · table requests' : '') . (site_hours($o) !== '' ? ' · ' . hr_e(site_hours($o)) : '') : 'Not on the website' ?></small></td><td data-label="Storeroom"><?= hr_e($o['storeroom'] ?? 'None: no stock deduction') ?></td>
         <td data-label="Department"><?= hr_e($o['department_name'] ?? 'Not set') ?></td><td data-label=""><a class="ui-action ui-action-edit" href="<?= hr_e(hr_self(['tab' => 'outlets', 'outlet' => $o['outlet_id']])) ?>">Edit</a></td></tr><?php endforeach; ?>
@@ -151,11 +166,10 @@ $editing = hr_get('item') !== '' ? (hr_get('item') === 'new' ? [] : hr_one('SELE
   <div class="hr-split hr-split-form">
     <section class="hr-card">
       <div class="hr-card-title"><span>Menu</span><small><a class="hr-link" href="<?= hr_e(hr_self(['item' => 'new'])) ?>">+ New menu item</a></small></div>
-      <?= erp_tabs($tabs, $tab) ?>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Item</th><th class="hr-num">Price</th><th class="hr-num">Recipe cost</th><th class="hr-num">Food cost</th><th>Status</th><th></th></tr></thead><tbody>
       <?php $category = null; foreach ($items as $m): [$net] = fin_vat_split((float) $m['price']); $pct = $net > 0 ? (float) $m['cost'] / $net * 100 : 0;
           if ($m['category'] !== $category): $category = $m['category']; ?><tr><td colspan="6" class="hr-section-title" style="margin:0;padding-top:14px"><?= hr_e($category) ?></td></tr><?php endif; ?>
-        <tr><td data-label="Item"><a class="hr-link" href="<?= hr_e(hr_self(['item' => $m['menu_item_id']])) ?>"><strong><?= hr_e($m['name']) ?></strong></a><br><small class="hr-muted"><?= hr_e($m['code']) ?> · <?= (int) $m['ingredients'] ?> ingredient(s)</small></td>
+        <tr><td data-label="Item"><div class="rest-dish"><?= site_dish_thumb($photos[$m['menu_item_id']] ?? null, $m['name']) ?><span><a class="hr-link" href="<?= hr_e(hr_self(['item' => $m['menu_item_id']])) ?>"><strong><?= hr_e($m['name']) ?></strong></a><br><small class="hr-muted"><?= hr_e($m['code']) ?> · <?= (int) $m['ingredients'] ?> ingredient(s)<?= isset($photos[$m['menu_item_id']]) ? '' : ' · no photo' ?></small></span></div></td>
           <td data-label="Price" class="hr-num"><?= hr_money($m['price']) ?></td><td data-label="Recipe cost" class="hr-num"><?= $m['ingredients'] ? hr_money($m['cost']) : '—' ?></td>
           <td data-label="Food cost" class="hr-num"><?= $m['ingredients'] ? '<span style="' . ($pct > 40 ? 'color:var(--danger, #b42318);font-weight:600' : '') . '">' . round($pct) . '%</span>' : '<span class="hr-muted">No recipe</span>' ?></td>
           <td data-label="Status"><?= hr_badge($m['is_available'] ? 'Active' : 'Inactive') ?></td>
@@ -172,12 +186,16 @@ $editing = hr_get('item') !== '' ? (hr_get('item') === 'new' ? [] : hr_one('SELE
         <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="item_save"><input type="hidden" name="menu_item_id" value="<?= hr_e($m['menu_item_id'] ?? '') ?>">
           <label class="hr-field"><span>Name</span><input name="name" required maxlength="120" value="<?= hr_e($m['name'] ?? '') ?>"></label>
           <div class="hr-form-row">
-            <label class="hr-field"><span>Category</span><select name="category"><?= hr_options(REST_CATEGORIES, $m['category'] ?? 'Mains') ?></select></label>
+            <label class="hr-field"><span>Category<?php if (hr_scope('menu.manage') === 'all'): ?> · <a class="hr-link" href="<?= hr_e(app_url('/settings/configurableTypes.php?group=restaurant_category')) ?>">Manage types</a><?php endif; ?></span><select name="category"><?= hr_options(hr_configurable_type_values('restaurant_category', $m['category'] ?? null), $m['category'] ?? 'Mains') ?></select></label>
             <label class="hr-field"><span>Price (VAT incl.)</span><input type="number" name="price" min="0.01" step="0.01" required value="<?= hr_e($m['price'] ?? '') ?>"></label>
           </div>
           <label class="hr-field"><span>Description</span><input name="description" maxlength="255" value="<?= hr_e($m['description'] ?? '') ?>"></label>
           <label class="hr-field"><span>Status</span><select name="is_available"><?= hr_options_map(['1' => 'Available', '0' => 'Not available'], (string) ($m['is_available'] ?? '1')) ?></select></label>
           <button class="ui-button ui-button-primary" type="submit">Save item</button></form>
+        <?php if ($m): ?>
+          <div class="hr-card-title" style="margin-top:20px">Photo <small>The first photo shows on the guest menu, kiosk, POS and kitchen display</small></div>
+          <?= site_photo_manager('menu_item', $m['menu_item_id'], ['menu_item_id' => $m['menu_item_id'], 'tab' => 'menu'], 'No photo yet. Guests and the kitchen only see the name until you add one.') ?>
+        <?php endif; ?>
         <?php if ($m): $recipe = hr_all('SELECT r.*, i.name, i.unit, i.avg_cost FROM rest_recipe_lines r JOIN inventory_items i ON i.item_id = r.item_id WHERE r.menu_item_id = ? ORDER BY i.name', [$m['menu_item_id']]); ?>
           <div class="hr-card-title" style="margin-top:20px">Recipe (per serving) <small><?= hr_money(rest_recipe_cost($m['menu_item_id'])) ?></small></div>
           <?php foreach ($recipe as $r): ?>

@@ -57,14 +57,13 @@ function report_period_form(string $tab, string $from, string $to, bool $range =
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php hr_head('Financial reports'); ?></head>
+<head><?php hr_head('Financial Reports | ' . $tabs[$tab][0]); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Financials', 'financials'); ?>
+<?php hr_shell_open('Financial Reports | ' . $tabs[$tab][0], 'fin_reports'); ?>
 
 <section class="hr-card">
   <div class="hr-card-title">Financial reports</div>
-  <?= erp_tabs($tabs, $tab) ?>
 
 <?php if ($tab === 'summary'):
     $cash = (float) hr_val("SELECT COALESCE(SUM(l.debit - l.credit), 0) FROM fin_journal_lines l JOIN fin_journal j ON j.entry_id = l.entry_id JOIN fin_accounts a ON a.account_code = l.account_code WHERE j.status = 'Posted' AND a.is_cash = 1");

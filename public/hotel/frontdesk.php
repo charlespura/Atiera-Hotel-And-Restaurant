@@ -202,10 +202,10 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php hr_head($view ? 'Folio ' . $view['res_no'] : 'Front desk'); ?></head>
+<head><?php hr_head('Front Desk | ' . $tabs[$tab][0]); ?></head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('Hotel', 'hotel'); ?>
+<?php hr_shell_open('Front Desk | ' . $tabs[$tab][0], 'core1_frontdesk'); ?>
 
 <?php if ($view): $items = hr_all('SELECT * FROM hotel_folio_items WHERE reservation_id = ? ORDER BY posted_date, created_at', [$view['reservation_id']]);
     $balance = hotel_folio_balance($view['reservation_id']);
@@ -287,7 +287,6 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
 <?php else: ?>
   <section class="hr-card">
     <div class="hr-card-title">Front desk <small><?= hr_date($today, 'l, M j, Y') ?> · check-in <?= hr_e(erp_setting('hotel_checkin_time', '14:00')) ?> · check-out <?= hr_e(erp_setting('hotel_checkout_time', '12:00')) ?></small></div>
-    <?= erp_tabs($tabs, $tab) ?>
     <?php if ($tab === 'audit'):
         $inhouse = hr_all("SELECT r.*, rm.room_no, (SELECT COUNT(*) FROM hotel_folio_items f WHERE f.reservation_id = r.reservation_id AND f.source = 'Room night' AND f.source_id = CURDATE()) AS charged
                              FROM hotel_reservations r LEFT JOIN hotel_rooms rm ON rm.room_id = r.room_id WHERE r.status = 'Checked in' ORDER BY rm.room_no");

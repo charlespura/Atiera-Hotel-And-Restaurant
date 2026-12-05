@@ -62,9 +62,10 @@ foreach (hr_all('SELECT competency_id, assessor_type, level, assessed_at FROM co
     $latest[$row['competency_id']][$row['assessor_type'] === 'Self' ? 'self' : 'official'] = $row;
 }
 $rows = hr_all(
-    'SELECT c.competency_id, c.name, c.category, pc.required_level FROM competencies c
+    "SELECT c.competency_id, c.name, c.category, pc.required_level FROM competencies c
        LEFT JOIN position_competencies pc ON pc.competency_id = c.competency_id AND pc.position_id = ?
-      ORDER BY pc.required_level IS NULL, FIELD(c.category, "Core", "Technical", "Leadership"), c.name',
+       LEFT JOIN hr_configurable_types t ON t.group_key = 'competency_category' AND t.name = c.category
+      ORDER BY pc.required_level IS NULL, COALESCE(t.sort_order, 9999), c.category, c.name",
     [(string) $employee['position_id']]
 );
 

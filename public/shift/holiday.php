@@ -233,7 +233,7 @@ $swatch = static fn (string $color): string => '<span aria-hidden="true" style="
         <label class="hr-field"><span>Holiday name</span><input name="holiday_name" required maxlength="200" value="<?= hr_e($h['holiday_name'] ?? '') ?>"></label>
         <div class="hr-form-row">
           <label class="hr-field"><span>Date</span><input type="date" name="holiday_date" required value="<?= hr_e($h['holiday_date'] ?? '') ?>"></label>
-          <label class="hr-field"><span>Type</span><select name="holiday_type_id" required><?= hr_options_map($typeMap, $h['holiday_type_id'], true, 'Select type…') ?></select></label>
+          <label class="hr-field"><span>Type · <a class="hr-link" href="<?= hr_e(app_url('/shift/holiday.php?tab=types')) ?>">Manage types</a></span><select name="holiday_type_id" required><?= hr_options_map($typeMap, $h['holiday_type_id'], true, 'Select type…') ?></select></label>
         </div>
         <label class="hr-field"><span>Status</span><select name="status"><?= hr_options(['Active', 'Inactive'], $h['status']) ?></select></label>
         <label class="hr-field"><span>Description</span><textarea name="description" rows="2" maxlength="1000"><?= hr_e($h['description'] ?? '') ?></textarea></label>

@@ -182,7 +182,7 @@ $sidebarSections = [
         ['General Ledger', '/financials/ledger.php', 'book', '/financials/ledger.php', $canSee('ledger.view', 'ledger.post')],
         ['Budgets', '/financials/budgets.php', 'piggy', '/financials/budgets.php', $canSee('budget.view', 'budget.manage')],
         ['Financial Reports', '/financials/reports.php', 'landmark', '/financials/reports.php', $canSee('fin.reports.view')],
-        ['Government Remittances', '/payroll/remittances.php', 'receipt', '/payroll/remittances.php', $canSee('fin.reports.view') && !$canSee('payroll.run', 'payroll.approve')],
+        ['Government Remittances', '/payroll/remittances.php?module=fin', 'receipt', '/payroll/remittances.php', $canSee('fin.reports.view') && !$canSee('payroll.run', 'payroll.approve')],
     ],
     'Administration' => [
         ['User Management', '/user/userProfile.php', 'user-plus', '/user/userProfile.php|/user/createUser.php|/user/userLog.php|/user/roleType.php', hr_scope_at_least('user.manage', 'all')],
@@ -195,7 +195,7 @@ $sidebarSections = [
 foreach ($sidebarSections as $heading => $links) {
     $links = array_values(array_filter(
         $links,
-        static fn (array $link): bool => $link[4] && is_file(app_public_path($link[1]))
+        static fn (array $link): bool => $link[4] && is_file(app_public_path((string) parse_url($link[1], PHP_URL_PATH)))
     ));
     foreach ($links as $index => $link) {
         $links[$index][1] = hr_module_landing($link[1]);
@@ -264,12 +264,28 @@ foreach ($sidebarSections as $links) {
     <nav class="sidebar-navigation" aria-label="Workspace">
         <?php require APP_ROOT . '/resources/views/partials/global-search.php'; ?>
         <?php foreach ($sidebarSections as $heading => $links): ?>
-            <p class="sidebar-section-label"><?= $escapeSidebar($heading) ?></p>
-            <?php foreach ($links as $link): $active = $isSidebarActive($link[3]); ?>
-                <a href="<?= app_url() ?><?= $escapeSidebar($link[1]) ?>" class="sidebar-link<?= $active ? ' is-active' : '' ?>" data-route-prefix="<?= $escapeSidebar($link[3]) ?>" title="<?= $escapeSidebar($link[0]) ?>"<?= $active ? ' aria-current="page"' : '' ?>>
-                    <?= $sidebarIcon($link[2]) ?><span class="sidebar-text"><?= $escapeSidebar($link[0]) ?></span><span class="sidebar-active-dot" aria-hidden="true"></span>
-                </a>
-            <?php endforeach; ?>
+            <?php
+                $headingParts = explode('·', $heading, 2);
+                $sectionCode = count($headingParts) === 2 ? trim($headingParts[0]) : '';
+                $sectionName = trim(count($headingParts) === 2 ? $headingParts[1] : $heading);
+                $sectionActive = false;
+                foreach ($links as $sectionLink) {
+                    if ($isSidebarActive($sectionLink[3])) { $sectionActive = true; break; }
+                }
+            ?>
+            <section class="sidebar-section<?= $sectionActive ? ' is-current' : '' ?>" aria-label="<?= $escapeSidebar($heading) ?>">
+                <h2 class="sidebar-section-heading">
+                    <?php if ($sectionCode !== ''): ?><span class="sidebar-section-code"><?= $escapeSidebar($sectionCode) ?></span><?php endif; ?>
+                    <span class="sidebar-section-name"><?= $escapeSidebar($sectionName) ?></span>
+                </h2>
+                <div class="sidebar-section-links">
+                    <?php foreach ($links as $link): $active = $isSidebarActive($link[3]); ?>
+                        <a href="<?= app_url() ?><?= $escapeSidebar($link[1]) ?>" class="sidebar-link<?= $active ? ' is-active' : '' ?>" data-route-prefix="<?= $escapeSidebar($link[3]) ?>" title="<?= $escapeSidebar($link[0]) ?>"<?= $active ? ' aria-current="page"' : '' ?>>
+                            <?= $sidebarIcon($link[2]) ?><span class="sidebar-text"><?= $escapeSidebar($link[0]) ?></span><span class="sidebar-active-dot" aria-hidden="true"></span>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            </section>
         <?php endforeach; ?>
     </nav>
 </aside>
