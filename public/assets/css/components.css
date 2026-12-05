@@ -252,7 +252,8 @@ table.dataTable thead > tr > th:is(.dt-orderable-asc, .dt-orderable-desc):hover 
   transition-property: opacity, transform !important;
   z-index: 10000 !important;
 }
-.ui-modal.hidden, .ui-modal[hidden] { display: none !important; }
+/* .ui-modal-form is in the page HTML, so a hidden edit modal stays hidden before components.js adds .ui-modal. */
+.ui-modal.hidden, .ui-modal[hidden], .ui-modal-form.hidden, .ui-modal-form[hidden] { display: none !important; }
 .ui-modal-confirm { display: flex; align-items: center; justify-content: center; }
 .ui-modal-form { display: flex; align-items: center; justify-content: center; }
 .ui-modal-panel {
