@@ -147,6 +147,14 @@ $editing = null;
 if ($canEdit && $edit !== '') {
     $editing = $edit === 'new' ? [] : ($tab === 'types' ? hr_one('SELECT * FROM holiday_types WHERE holiday_type_id = ?', [$edit]) : hr_one('SELECT * FROM holidays WHERE holiday_id = ?', [$edit]));
 }
+// Values for the edit modals (hr_edit_attrs).
+$holidayDefaults = ['status' => 'Active', 'is_recurring_yearly' => 0, 'holiday_type_id' => ''];
+$typeDefaults = ['color_code' => '#3b82f6', 'is_paid' => 1, 'pay_rule' => 'none'];
+$holidayValues = static fn (array $h): array => ['holiday_id' => $h['holiday_id'] ?? '', 'holiday_name' => $h['holiday_name'] ?? '', 'holiday_date' => $h['holiday_date'] ?? '',
+    'holiday_type_id' => $h['holiday_type_id'], 'status' => $h['status'], 'description' => $h['description'] ?? '', 'is_recurring_yearly' => (int) $h['is_recurring_yearly'],
+    '__labels' => ['holiday_type_id' => $h['type_name'] ?? '']];
+$typeValues = static fn (array $t): array => ['type_id' => $t['holiday_type_id'] ?? '', 'type_name' => $t['type_name'] ?? '', 'pay_rule' => $t['pay_rule'],
+    'color_code' => $t['color_code'], 'description' => $t['description'] ?? '', 'is_paid' => (int) $t['is_paid']];
 $swatch = static fn (string $color): string => '<span aria-hidden="true" style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:' . hr_e(preg_match('/^#[0-9a-fA-F]{6}$/', $color) ? $color : '#94a3b8') . '"></span>';
 ?>
 <!DOCTYPE html>
@@ -169,7 +177,7 @@ $swatch = static fn (string $color): string => '<span aria-hidden="true" style="
       <?php if ($canEdit && $tab === 'holidays'): ?><small>
         <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="copy_recurring"><input type="hidden" name="year" value="<?= $year ?>">
           <button class="ui-button ui-button-secondary" type="submit" data-ui-confirm="Copy recurring holidays to <?= $year + 1 ?>?" data-ui-confirm-message="Fixed-date recurring holidays of <?= $year ?> are copied to <?= $year + 1 ?>. Holidays that already exist there are skipped." data-ui-confirm-accept="Copy holidays">Copy recurring to <?= $year + 1 ?></button></form></small><?php endif; ?></div>
-      <?php if ($canEdit): ?><a class="ui-button ui-button-primary" href="<?= hr_e($tab === 'types' ? hr_self(['tab' => 'types', 'edit' => 'new']) : hr_self(['edit' => 'new', 'year' => $year])) ?>"><?= $tab === 'types' ? 'Add holiday type' : 'Add holiday' ?></a><?php endif; ?></div>
+      <?php if ($canEdit): ?><a class="ui-button ui-button-primary" href="<?= hr_e($tab === 'types' ? hr_self(['tab' => 'types', 'edit' => 'new']) : hr_self(['edit' => 'new', 'year' => $year])) ?>"<?= $tab === 'types' ? hr_edit_attrs('holidayTypeModal', 'Add holiday type', $typeValues($typeDefaults)) : hr_edit_attrs('holidayModal', 'Add holiday', $holidayValues($holidayDefaults)) ?>><?= $tab === 'types' ? 'Add holiday type' : 'Add holiday' ?></a><?php endif; ?></div>
     <?= erp_tabs($tabs, $tab, ['year' => $year]) ?>
 
     <?php if ($tab === 'holidays'): ?>
@@ -181,7 +189,7 @@ $swatch = static fn (string $color): string => '<span aria-hidden="true" style="
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Holiday</th><th>Date</th><th>Type</th><th>Pay</th><th>Recurring</th><th>Status</th><th></th></tr></thead><tbody>
       <?php foreach ($holidays as $h): ?>
         <tr>
-          <td data-label="Holiday"><?= $canEdit ? '<a class="hr-link" href="' . hr_e(hr_self(['edit' => $h['holiday_id'], 'year' => $year])) . '"><strong>' . hr_e($h['holiday_name']) . '</strong></a>' : '<strong>' . hr_e($h['holiday_name']) . '</strong>' ?>
+          <td data-label="Holiday"><?= $canEdit ? '<a class="hr-link" href="' . hr_e(hr_self(['edit' => $h['holiday_id'], 'year' => $year])) . '"' . hr_edit_attrs('holidayModal', 'Edit holiday: ' . $h['holiday_name'], $holidayValues($h)) . '><strong>' . hr_e($h['holiday_name']) . '</strong></a>' : '<strong>' . hr_e($h['holiday_name']) . '</strong>' ?>
             <?= $h['description'] ? '<br><small class="hr-muted">' . hr_e($h['description']) . '</small>' : '' ?></td>
           <td data-label="Date" data-order="<?= hr_e($h['holiday_date']) ?>"><?= hr_e(hr_date($h['holiday_date'])) ?><br><small class="hr-muted"><?= date('l', strtotime($h['holiday_date'])) ?></small></td>
           <td data-label="Type"><?= $swatch((string) $h['color_code']) . hr_e($h['type_name']) ?></td>
@@ -189,7 +197,7 @@ $swatch = static fn (string $color): string => '<span aria-hidden="true" style="
           <td data-label="Recurring"><?= (int) $h['is_recurring_yearly'] ? 'Every year' : 'This year' ?></td>
           <td data-label="Status"><?= hr_badge($h['status']) ?></td>
           <td data-label=""><?php if ($canEdit): ?><div class="hr-actions">
-            <a class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" aria-label="Edit <?= hr_e($h['holiday_name']) ?>" title="Edit <?= hr_e($h['holiday_name']) ?>" href="<?= hr_e(hr_self(['edit' => $h['holiday_id'], 'year' => $year])) ?>"></a>
+            <a class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" aria-label="Edit <?= hr_e($h['holiday_name']) ?>" title="Edit <?= hr_e($h['holiday_name']) ?>" href="<?= hr_e(hr_self(['edit' => $h['holiday_id'], 'year' => $year])) ?>"<?= hr_edit_attrs('holidayModal', 'Edit holiday: ' . $h['holiday_name'], $holidayValues($h)) ?>></a>
             <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="delete_holiday"><input type="hidden" name="holiday_id" value="<?= hr_e($h['holiday_id']) ?>">
               <button class="ui-action ui-action-delete" type="submit" data-ui-confirm="Delete <?= hr_e($h['holiday_name']) ?>?" data-ui-confirm-message="The holiday on <?= hr_e(hr_date($h['holiday_date'])) ?> will be deleted. Payroll no longer pays it as a holiday." data-ui-confirm-accept="Delete">Delete</button></form>
           </div><?php endif; ?></td>
@@ -201,13 +209,13 @@ $swatch = static fn (string $color): string => '<span aria-hidden="true" style="
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Type</th><th>Pay rule</th><th>Paid</th><th class="hr-num">Holidays</th><th></th></tr></thead><tbody>
       <?php foreach ($types as $t): ?>
         <tr>
-          <td data-label="Type"><?= $swatch((string) $t['color_code']) ?><?= $canEdit ? '<a class="hr-link" href="' . hr_e(hr_self(['tab' => 'types', 'edit' => $t['holiday_type_id']])) . '"><strong>' . hr_e($t['type_name']) . '</strong></a>' : '<strong>' . hr_e($t['type_name']) . '</strong>' ?>
+          <td data-label="Type"><?= $swatch((string) $t['color_code']) ?><?= $canEdit ? '<a class="hr-link" href="' . hr_e(hr_self(['tab' => 'types', 'edit' => $t['holiday_type_id']])) . '"' . hr_edit_attrs('holidayTypeModal', 'Edit holiday type: ' . $t['type_name'], $typeValues($t)) . '><strong>' . hr_e($t['type_name']) . '</strong></a>' : '<strong>' . hr_e($t['type_name']) . '</strong>' ?>
             <?= $t['description'] ? '<br><small class="hr-muted">' . hr_e($t['description']) . '</small>' : '' ?></td>
           <td data-label="Pay rule"><?= hr_e(HOLIDAY_PAY_RULES[$t['pay_rule']] ?? $t['pay_rule']) ?></td>
           <td data-label="Paid"><span class="hr-badge <?= (int) $t['is_paid'] ? 'hr-badge-success' : 'hr-badge-danger' ?>"><?= (int) $t['is_paid'] ? 'Paid' : 'Unpaid' ?></span></td>
           <td data-label="Holidays" class="hr-num"><?= (int) $t['used'] ?></td>
           <td data-label=""><?php if ($canEdit): ?><div class="hr-actions">
-            <a class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" aria-label="Edit <?= hr_e($t['type_name']) ?>" title="Edit <?= hr_e($t['type_name']) ?>" href="<?= hr_e(hr_self(['tab' => 'types', 'edit' => $t['holiday_type_id']])) ?>"></a>
+            <a class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" aria-label="Edit <?= hr_e($t['type_name']) ?>" title="Edit <?= hr_e($t['type_name']) ?>" href="<?= hr_e(hr_self(['tab' => 'types', 'edit' => $t['holiday_type_id']])) ?>"<?= hr_edit_attrs('holidayTypeModal', 'Edit holiday type: ' . $t['type_name'], $typeValues($t)) ?>></a>
             <?php if (!(int) $t['used']): ?><form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="delete_type"><input type="hidden" name="type_id" value="<?= hr_e($t['holiday_type_id']) ?>">
               <button class="ui-action ui-action-delete" type="submit" data-ui-confirm="Delete <?= hr_e($t['type_name']) ?>?" data-ui-confirm-message="The holiday type will be deleted." data-ui-confirm-accept="Delete">Delete</button></form><?php endif; ?>
           </div><?php endif; ?></td>
@@ -232,8 +240,8 @@ $swatch = static fn (string $color): string => '<span aria-hidden="true" style="
 
 <?php hr_shell_close(); ?>
 </div>
-<?php if ($editing !== null && $tab === 'types'): $t = $editing ?: ['color_code' => '#3b82f6', 'is_paid' => 1, 'pay_rule' => 'none']; ?>
-<?php hr_edit_modal_open('holidayTypeModal', $editing ? 'Edit holiday type: ' . $editing['type_name'] : 'Add holiday type'); ?>
+<?php if ($canEdit && $tab === 'types'): $t = $editing ?: $typeDefaults; ?>
+<?php hr_edit_modal_open('holidayTypeModal', $editing ? 'Edit holiday type: ' . $editing['type_name'] : 'Add holiday type', $editing !== null); ?>
 <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="save_type"><input type="hidden" name="type_id" value="<?= hr_e($t['holiday_type_id'] ?? '') ?>">
   <label class="hr-field"><span>Type name</span><input name="type_name" required maxlength="100" value="<?= hr_e($t['type_name'] ?? '') ?>"></label>
   <label class="hr-field"><span>Pay rule (how payroll pays work on the day)</span><select name="pay_rule"><?= hr_options_map(HOLIDAY_PAY_RULES, $t['pay_rule']) ?></select></label>
@@ -242,8 +250,8 @@ $swatch = static fn (string $color): string => '<span aria-hidden="true" style="
   <label class="hr-check"><input type="checkbox" name="is_paid" value="1" <?= (int) $t['is_paid'] ? 'checked' : '' ?>> <span>Paid holiday</span></label>
   <?= hr_edit_modal_footer(hr_self(['tab' => 'types']), 'Save holiday type') ?>
 </form>
-<?php hr_edit_modal_close(); elseif ($editing !== null): $h = $editing ?: ['status' => 'Active', 'is_recurring_yearly' => 0, 'holiday_type_id' => '']; ?>
-<?php hr_edit_modal_open('holidayModal', $editing ? 'Edit holiday: ' . $editing['holiday_name'] : 'Add holiday'); ?>
+<?php hr_edit_modal_close(); elseif ($canEdit): $h = $editing ?: $holidayDefaults; ?>
+<?php hr_edit_modal_open('holidayModal', $editing ? 'Edit holiday: ' . $editing['holiday_name'] : 'Add holiday', $editing !== null); ?>
 <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="save_holiday"><input type="hidden" name="holiday_id" value="<?= hr_e($h['holiday_id'] ?? '') ?>">
   <label class="hr-field"><span>Holiday name</span><input name="holiday_name" required maxlength="200" value="<?= hr_e($h['holiday_name'] ?? '') ?>"></label>
   <div class="hr-form-row">
