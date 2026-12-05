@@ -535,21 +535,6 @@
     return Math.min(max, Math.max(min, value));
   }
 
-  function setClass(name, on) {
-    root.classList.toggle(name, Boolean(on));
-  }
-
-  function clearContrastClasses() {
-    root.classList.remove(
-      'a11y-contrast-dark',
-      'a11y-contrast-light',
-      'a11y-contrast-high',
-      'a11y-monochrome',
-      'a11y-saturation-high',
-      'a11y-saturation-low'
-    );
-  }
-
   function applyToRoot(targetRoot) {
     targetRoot.classList.add('a11y-ready');
     targetRoot.style.setProperty('--a11y-font-scale', String(1 + (settings.fontSize * 0.1)));
@@ -624,11 +609,6 @@
     document.querySelectorAll('.a11y-control[data-mode="contrast"]').forEach(function (button) {
       button.setAttribute('aria-pressed', String(settings.contrast === button.dataset.value));
     });
-  }
-
-  function openMenu() {
-    widget.classList.add('is-open');
-    toggle.setAttribute('aria-expanded', 'true');
   }
 
   function closeMenu() {

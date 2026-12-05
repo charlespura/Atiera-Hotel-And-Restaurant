@@ -633,52 +633,6 @@ $KEYBOARD_SHORTCUTS = [
 ];
 
 /**
- * Helper function to get shortcuts by category
- */
-function getShortcutsByCategory($category = null) {
-    global $KEYBOARD_SHORTCUTS;
-    
-    if ($category) {
-        return array_filter($KEYBOARD_SHORTCUTS, function($shortcut) use ($category) {
-            return $shortcut['category'] === $category;
-        });
-    }
-    
-    // Group by category
-    $grouped = [];
-    foreach ($KEYBOARD_SHORTCUTS as $shortcut) {
-        $grouped[$shortcut['category']][] = $shortcut;
-    }
-    return $grouped;
-}
-
-
-/**
- * Helper function to get shortcuts by context
- */
-function getShortcutsByContext($context) {
-    global $KEYBOARD_SHORTCUTS;
-    
-    return array_filter($KEYBOARD_SHORTCUTS, function($shortcut) use ($context) {
-        return $shortcut['context'] === $context;
-    });
-}
-
-/**
- * Helper function to get actionable shortcuts (with valid URLs)
- */
-function getActionableShortcuts() {
-    global $KEYBOARD_SHORTCUTS;
-    
-    return array_filter($KEYBOARD_SHORTCUTS, function($shortcut) {
-        return isset($shortcut['url']) && 
-               $shortcut['url'] !== '#' && 
-               $shortcut['url'] !== 'javascript:void(0);' &&
-               !isset($shortcut['disabled']);
-    });
-}
-
-/**
  * Format shortcut keys for display
  */
 function formatShortcutKeys($keys, $platform = 'windows') {

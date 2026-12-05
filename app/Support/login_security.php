@@ -325,11 +325,6 @@ function app_auth_load_user(mysqli $db, string $userId): ?array
                                WHERE u.user_id = ? LIMIT 1", [$userId]);
 }
 
-function app_auth_user_roles(mysqli $db, string $userId): array
-{
-    return array_column(app_auth_all($db, 'SELECT r.name FROM user_roles ur JOIN roles r ON r.role_id = ur.role_id WHERE ur.user_id = ?', [$userId]), 'name');
-}
-
 /**
  * Shared demo accounts from database/seeds (demo.admin, demo.finmanager, …): everyone who tries the system signs in
  * as them, so they are never forced into 2FA and cannot turn it on (the first visitor's phone would lock out the rest).

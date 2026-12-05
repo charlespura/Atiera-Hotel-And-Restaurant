@@ -194,12 +194,6 @@ function approvals_for_me(int $limit = 50): array
     return $groups;
 }
 
-/** Number of items waiting for the signed-in person (dashboard cards). */
-function approvals_count(): int
-{
-    return array_sum(array_column(approvals_for_me(1), 'count'));
-}
-
 /** The page where this kind of request is decided, for the signed-in person (same choice as the bell). */
 function approvals_link(string $source): ?string
 {

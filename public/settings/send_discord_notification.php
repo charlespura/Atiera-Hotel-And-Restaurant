@@ -59,20 +59,4 @@ function sendDiscordDM($bot_token, $discord_id, $message) {
     return false;
 }
 
-/**
- * Check if employee has Discord connected and notification enabled
- */
-function checkEmployeeDiscordPreference($unused, $employee_id) { // first argument kept for older callers
-    $sql = "
-        SELECT 
-            ed.discord_id,
-            ed.username,
-            np.is_discord_enabled
-        FROM employee_discord ed
-        LEFT JOIN notification_preferences np ON np.employee_id = ed.employee_id
-        WHERE ed.employee_id = ?
-    ";
-    
-    return hr_one($sql, [(string) $employee_id]);
-}
 ?>

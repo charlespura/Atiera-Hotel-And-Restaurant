@@ -105,12 +105,3 @@ function fleet_vehicle_options($selected = null, bool $blank = true): string
     return hr_options_map($map, $selected, $blank, 'Select vehicle…');
 }
 
-function fleet_driver_options($selected = null): string
-{
-    $map = [];
-    foreach (hr_all("SELECT d.employee_id, CONCAT(e.first_name, ' ', e.last_name) AS name, d.license_expiry FROM fleet_drivers d JOIN employees e ON e.employee_id = d.employee_id
-                      WHERE d.is_active = 1 AND e.status IN (1, 2) ORDER BY name") as $d) {
-        $map[$d['employee_id']] = $d['name'] . ($d['license_expiry'] < date('Y-m-d') ? ' · license expired' : '');
-    }
-    return hr_options_map($map, $selected, true, 'Select driver…');
-}
