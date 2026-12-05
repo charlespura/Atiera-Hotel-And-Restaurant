@@ -357,11 +357,12 @@ foreach ($rooms as $room) {
 seed_say("Hotel: $stays stays, $nights room nights.");
 
 /* ---- Restaurant: a seeded outlet with bills every day (dine-in and room service carry the service charge) ---- */
-hr_exec("INSERT IGNORE INTO rest_outlets (outlet_id, name, storeroom_id, department_id, is_active, description) VALUES (?, 'Garden Café', NULL, 'dept-fnb', 1, 'Café and terrace dining (no stock is used)')",
-    [OPS_SEED_OUTLET]);
+$fnb = (string) hr_val("SELECT department_id FROM departments WHERE code = 'FNB' LIMIT 1"); // dept-fnb, or the install's own F&B id
+hr_exec("INSERT IGNORE INTO rest_outlets (outlet_id, name, storeroom_id, department_id, is_active, description) VALUES (?, 'Garden Café', NULL, ?, 1, 'Café and terrace dining (no stock is used)')",
+    [OPS_SEED_OUTLET, $fnb]);
 seed_as('demo.restaurant');
 $menu = hr_all('SELECT menu_item_id, name, kind, price FROM rest_menu_items WHERE is_available = 1');
-$servers = array_column(hr_all("SELECT employee_id FROM employees WHERE department_id = 'dept-fnb' AND status IN (1, 2)"), 'employee_id');
+$servers = array_column(hr_all('SELECT employee_id FROM employees WHERE department_id = ? AND status IN (1, 2)', [$fnb]), 'employee_id');
 $bills = 0;
 foreach ($days as $day) {
     $weekend = in_array(date('w', strtotime($day)), ['5', '6', '0'], true);

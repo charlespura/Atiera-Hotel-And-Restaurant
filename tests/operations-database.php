@@ -42,7 +42,9 @@ $check((int) hr_val('SELECT COUNT(*) FROM (SELECT entry_id FROM fin_journal_line
 
 // Payslips add up; released payrolls post exactly what the payslips say.
 $check((int) hr_val('SELECT COUNT(*) FROM payslips WHERE ABS(gross_pay - total_deductions - net_pay) > 0.01') === 0, 'gross - deductions = net on every payslip');
-foreach (hr_all("SELECT period_id, name FROM payroll_periods WHERE name LIKE '% (demo)' AND status = 'Released'") as $period) {
+$releasedPeriods = hr_all("SELECT pp.period_id, pp.name FROM payroll_periods pp JOIN seed_marks m ON m.table_name = 'payroll_periods' AND m.row_id = pp.period_id WHERE pp.status = 'Released'");
+$check(count($releasedPeriods) > 0, 'the seed released at least one payroll (so the checks below run)');
+foreach ($releasedPeriods as $period) {
     $slips = hr_one('SELECT SUM(sss_er + sss_ec + philhealth_er + pagibig_er) er, SUM(service_charge) sc, SUM(withholding_tax + tax_adjustment) tax, SUM(loan_deductions) loans FROM payslips WHERE period_id = ?', [$period['period_id']]);
     $lines = array_column(hr_all("SELECT l.account_code, SUM(l.debit) d, SUM(l.credit) c FROM fin_journal j JOIN fin_journal_lines l ON l.entry_id = j.entry_id
                                    WHERE j.source = 'Payroll' AND j.source_id = ? GROUP BY l.account_code", [$period['period_id']]), null, 'account_code');
@@ -62,7 +64,7 @@ foreach (hr_all('SELECT * FROM service_charge_pools') as $pool) {
 }
 
 // Loans: what is paid is what released payrolls deducted; Advances to employees matches the open company loans.
-$advance = hr_one("SELECT * FROM employee_loans WHERE loan_no = 'LN-DEMO-001'");
+$advance = hr_one("SELECT l.* FROM employee_loans l JOIN seed_marks m ON m.table_name = 'employee_loans' AND m.row_id = l.loan_id WHERE l.loan_no = 'LN-001'");
 $paid = (float) hr_val("SELECT COALESCE(SUM(d.amount), 0) FROM employee_loan_deductions d JOIN payroll_periods pp ON pp.period_id = d.period_id WHERE d.loan_id = ? AND pp.status = 'Released'", [$advance['loan_id']]);
 $check($near(loan_paid($advance['loan_id']), $paid) && $paid > 0, 'cash advance: paid = released deductions');
 $owed = 0.0;
@@ -72,7 +74,7 @@ foreach (hr_all("SELECT * FROM employee_loans WHERE status IN ('Active', 'Paid',
 $check($near(fin_account_balance('1120'), $owed), '1120 Advances to employees = company loans still owed');
 
 // Remittances: the reports add up to the payslips of the month.
-$month = (string) hr_val("SELECT DATE_FORMAT(MIN(end_date), '%Y-%m') FROM payroll_periods WHERE name LIKE '% (demo)' AND status = 'Released'");
+$month = (string) hr_val("SELECT DATE_FORMAT(MIN(pp.end_date), '%Y-%m') FROM payroll_periods pp JOIN seed_marks m ON m.table_name = 'payroll_periods' AND m.row_id = pp.period_id WHERE pp.status = 'Released'");
 [$from, $to] = rem_month_bounds($month);
 $sums = hr_one("SELECT SUM(ps.sss) sss, SUM(ps.sss_er + ps.sss_ec) sss_er, SUM(ps.philhealth + ps.philhealth_er) ph, SUM(ps.pagibig + ps.pagibig_er) pi, SUM(ps.withholding_tax + ps.tax_adjustment) tax
                   FROM payslips ps JOIN payroll_periods pp ON pp.period_id = ps.period_id WHERE pp.status = 'Released' AND pp.run_type = 'Regular' AND pp.end_date BETWEEN ? AND ?", [$from, $to]);

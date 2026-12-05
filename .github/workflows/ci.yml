@@ -156,10 +156,6 @@ jobs:
 
       - name: Remove the operations demo and check nothing of it is left
         run: |
+          HR3_OPERATIONS_DB_TEST=1 php tests/operations-seed-left.php --save
           php database/seeds/20261214_operations_seed.php --remove
-          left=$(docker exec "$DB" mariadb -uroot -N atiera_db -e "SELECT
-            (SELECT COUNT(*) FROM payroll_periods WHERE name LIKE '% (demo)') + (SELECT COUNT(*) FROM employee_loans WHERE loan_no LIKE 'LN-DEMO-%')
-            + (SELECT COUNT(*) FROM rest_orders WHERE outlet_id = 'ops-outlet') + (SELECT COUNT(*) FROM hotel_reservations WHERE res_no LIKE 'DEMO-OPS-%')
-            + (SELECT COUNT(*) FROM attendance WHERE remarks = 'demo-ops') + (SELECT COUNT(*) FROM users WHERE username = 'demo.gm')")
-          echo "rows left: $left"
-          test "$left" -eq 0
+          HR3_OPERATIONS_DB_TEST=1 php tests/operations-seed-left.php
