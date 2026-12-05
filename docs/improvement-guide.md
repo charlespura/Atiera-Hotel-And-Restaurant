@@ -27,8 +27,8 @@ Your project already has the main pieces:
 | Attendance and face recognition | Records arrival, breaks, and departure; uses Face++ to compare faces | `timeCheck/clockin.php:128,264–335`; `timeCheck/verify.php:55–145,260–315` |
 | Shift schedules and requests | Tells employees when to work and lets them ask for changes | `shift/assignShift.php:79–168`; `shift/reqShift.php:197–253` |
 | Timesheets and approvals | Adds working hours and lets reviewers approve them | `timesheet/timesheet.php:276–284`; `timesheet/timesheet15day.php:257–312` |
-| Leave and balances | Handles time-off requests and remaining leave days | `leave/assignLeave.php:370–471`; `mobileAppApi/mobile_leaveApi.php:943–972` |
-| Claims and reimbursements | Records expenses and money to return to employees | `claims/claims.php`; `mobileAppApi/mobile_claimsApi.php:1396–1415,1542–1566` |
+| Leave and balances | Handles time-off requests and remaining leave days | `leave/assignLeave.php:370–471` |
+| Claims and reimbursements | Records expenses and money to return to employees | `claims/claims.php` |
 | Login and security controls | Checks passwords, supports extra login codes, and expires inactive sessions | `app/Http/Controllers/Auth/LoginController.php:124–258,647–734`; `bootstrap/app.php:11–26` |
 | Dashboards and reports | Shows summaries and downloadable records | `timesheet/dashboard.php`; `timesheet/timesheetReport.php` |
 | Shared interface and tests | Provides themes, phone navigation, keyboard controls, and existing automated checks | `docs/ui-architecture.md:54–74`; `tests/components.test.cjs`; `tests/ui-navigation.test.cjs` |
@@ -37,7 +37,7 @@ There are useful details to keep:
 
 - The database already prevents two schedule rows for the same employee and date (`database/schema/atiera_db.sql:527`).
 - Claims already have automatic total calculations in database rules called **triggers** (`database/schema/atiera_db.sql:308–373`). Check that these rules are installed before adding another calculation.
-- Mobile leave cancellation already returns approved leave days inside a **transaction**: related changes succeed together or are undone together (`mobileAppApi/mobile_leaveApi.php:943–972`). Reuse that idea for the web version.
+- The former mobile leave cancellation flow returned approved leave days inside a **transaction**. That endpoint was retired with the mobile app; the web flow should keep related balance and request changes together.
 - Employee import already handles several connection failures safely (`app/Support/employee_sync.php:3–81`; `tests/employee-sync-offline.php:61–104`).
 - Private-folder access rules already exist in `.htaccess:12–14,36–38,51–58`. Check that the deployed server actually follows them.
 
@@ -47,7 +47,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 
 ### B01. Check who is using each API
 
-> **Update 2026-11-27:** the integration APIs listed here were removed (every department is now built in this system, see [LOG1 and FIN](log1-fin.md)). What remains open is the mobile app API (`mobileAppApi/`) and `api/timesheetApiOnline.php`.
+> **Update 2026-11-30:** the integration APIs listed here and the retired mobile app API were removed. Every department now uses this system directly (see [LOG1 and FIN](log1-fin.md)). `api/timesheetApiOnline.php` was retired on 2026-11-30 as well.
 
 **Confirmed code gaps · P0 urgent · Effort: large.** Whether an outside person can reach them on the deployed server still needs testing.
 
@@ -55,7 +55,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** Writing another person's name on a form must not let someone become that person or read their salary.
 - **What to do:** Require a checked login session or login token for every private API. Get the user's identity and role from that proof. Give other systems their own limited access. Use prepared database queries, which keep user input separate from database instructions. Return only the information the caller needs.
 - **Done when:** No login means no private data. An employee cannot become a manager by changing `user_id`. Strange input produces a safe error. Mobile login gives valid proof of identity only after all required login steps, including extra verification, finish.
-- **Where in code:** `api/employeesApi.php:3–36`; `api/TimeandAttendance.php:37–142`; `mobileAppApi/mobile_timesheetApi.php:19–60`; `mobileAppApi/mobile_profileApi.php:35–56,205–225,265–295`; `mobileAppApi/mobile_auth.php:225–229`.
+- **Where in code:** `api/employeesApi.php:3–36`; `api/TimeandAttendance.php:37–142`.
 
 ### B02. Check what each person is allowed to do
 
@@ -105,7 +105,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** A file named like a picture may contain something else. Employee photos and documents belong in a locked drawer.
 - **What to do:** Check actual file type, allowed extension, and size; safely decode/re-save images; use safe filenames. Prevent uploaded files from running as programs. Store private files outside public folders where possible and check permission before downloads. Remove unnecessary face tokens from responses. Write simple consent, retention, and deletion rules.
 - **Done when:** Fake images, executable files, and oversized uploads are refused. Valid images/receipts work. Another employee's private files cannot be downloaded. Demo photos can be removed using the documented process without destroying business history.
-- **Where in code:** `user/createUser.php:64–74`; `mobileAppApi/mobile_profileApi.php:216`; `.htaccess:12`; `docs/architecture.md:34`; `docs/security.md:138–153`.
+- **Where in code:** `user/createUser.php:64–74`; `.htaccess:12`; `docs/architecture.md:34`; `docs/security.md:138–153`.
 
 ### B07. Make the database setup match what the app expects
 
@@ -115,7 +115,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** It is like a recipe missing ingredients. Your current copy may work while a teammate's fresh installation fails.
 - **What to do:** Prepare a complete setup and ordered update files using fake demo data. Include both databases, required lookup values, existing claim-total rules, and the QR setup. Add appropriate rules against duplicate attendance/balances after checking existing data. Protect attendance history when a schedule is cancelled or deleted.
 - **Done when:** A teammate builds a fresh test database from the provided files. Main workflows use valid tables/fields. Duplicate submissions do not create duplicate records. Cancelling a schedule with attendance cannot silently erase the attendance.
-- **Where in code:** Compare `database/schema/atiera_db.sql:95–103,385–409,594–613,890–908,1048–1071` with `timeAndattendance/anomaly_checker.php:112–117`, `api/claimsApi.php:224–226`, `leave/assignLeave.php:370–382`, `timesheet/timesheet_action.php:51`, and `user/createUser.php:129–135`. QR: `docs/qr_login_schema.sql:4–19`. History deletion: `database/schema/atiera_db.sql:70–74`; `mobileAppApi/mobile_shiftApi.php:417–445`.
+- **Where in code:** Compare `database/schema/atiera_db.sql:95–103,385–409,594–613,890–908,1048–1071` with `timeAndattendance/anomaly_checker.php:112–117`, `api/claimsApi.php:224–226`, `leave/assignLeave.php:370–382`, `timesheet/timesheet_action.php:51`, and `user/createUser.php:129–135`. QR: `docs/qr_login_schema.sql:4–19`. History deletion: `database/schema/atiera_db.sql:70–74`.
 
 ### B08. Let employees clock out correctly, including night shifts
 
@@ -155,7 +155,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** Asking for a day off is not the same as getting permission. Opening a notebook should not rewrite the roster.
 - **What to do:** Change the roster only during an authorized move from Pending to Approved. Save approval and roster changes together. Remove the page-load replay. Handle each request type properly and preserve attendance history.
 - **Done when:** Sending or rejecting a request leaves the roster unchanged. Approval changes the intended schedule once. Repeating approval or reopening the page does nothing extra. Later manual edits remain intact.
-- **Where in code:** `mobileAppApi/mobile_shiftApi.php:336–350,387–390,417–445`; `shift/reqShift.php:197–253,299–316`.
+- **Where in code:** `shift/reqShift.php:197–253,299–316`. The former mobile endpoint was removed with the retired app.
 
 ### B12. Check schedule conflicts through every way of saving
 
@@ -165,7 +165,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** One employee cannot be in two places at once or be expected at work during approved leave. A reviewed roster should not disappear unexpectedly.
 - **What to do:** Reuse the same leave, employee, overlap, and history checks for web, mobile, request approval, and auto-balance. Preserve existing assignments by default. Show proposed changes before saving; require an explicit choice to replace assignments.
 - **Done when:** Every save path refuses the same leave/overnight conflicts. Adjacent shifts that do not overlap work. The saved auto-balance matches its preview and clearly reports any unfilled staffing need.
-- **Where in code:** Existing checks: `shift/assignShift.php:129–149,1697`; `mobileAppApi/mobile_addShiftApi.php:512–524`. Other paths: `shift/save_schedule.php:123–134`; `mobileAppApi/mobile_shift_api.php:558–569`; `mobileAppApi/mobile_shiftApi.php:417–462`; `shift/shiftAutoBalance.php:118–152`.
+- **Where in code:** Existing checks: `shift/assignShift.php:129–149,1697`. Other paths: `shift/save_schedule.php:123–134`; `shift/shiftAutoBalance.php:118–152`.
 
 ### B13. Make leave days behave like a correct remaining balance
 
@@ -175,7 +175,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** If someone has five days and takes two, they should have three. Clicking approval again should still leave three. Cancelling approved leave should return the days once.
 - **What to do:** Check valid dates, overlapping Pending/Approved requests, and available days. Decide whether pending requests reserve days. Save status and balance together in a transaction. Deduct only on the first valid approval; return days only on a valid approved cancellation. Keep approved history.
 - **Done when:** Approving twice deducts once; cancelling twice refunds once. Cancelling pending leave changes no used days. Reversed dates and overlapping requests fail. Two four-day requests cannot both use a five-day balance. A failed update leaves both status and balance unchanged. Timesheets/absence records agree afterward.
-- **Where in code:** `leave/assignLeave.php:424–471,497–501,1252–1274`; `mobileAppApi/mobile_leaveApi.php:329–374,943–972,1031–1033,1081–1091`.
+- **Where in code:** `leave/assignLeave.php:424–471,497–501,1252–1274`.
 
 ### B14. Make claims follow the same money and approval rules
 
@@ -185,7 +185,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** A draft is not ready for approval. A reviewed amount should stay the same. PHP 100 plus USD 100 cannot become one meaningful total of 200.
 - **What to do:** Agree one path: draft/Initiated → Submitted → Approved or Rejected; Approved → Paid. Define allowed cancellations and corrections. Require valid positive money amounts and expense dates. Protect status changes from double processing and record the authenticated payer/time/reference. Verify the existing claim-total triggers. Show totals per currency, or use PHP-only demo settings.
 - **Done when:** Web/mobile refuse empty, zero, negative, or invalid claims. Submitted/approved/paid items cannot change silently. Repeated payment records one change. Sample expenses 0.10 + 0.20 give 0.30 in details, totals, and reports. Different currencies stay separate and each total explains which statuses it includes.
-- **Where in code:** `claims/claims.php:336–349,394–415,482–497`; `mobileAppApi/mobile_claimsApi.php:672,1396–1415,1542–1566,1198–1213`; `api/claimsApi.php:200–228`; `claims/employee_claims_detail.php:205–224`; `database/schema/atiera_db.sql:308–373`.
+- **Where in code:** `claims/claims.php:336–349,394–415,482–497`; `api/claimsApi.php:200–228`; `claims/employee_claims_detail.php:205–224`; `database/schema/atiera_db.sql:308–373`.
 
 ### B15. Wait until the right time before saying someone is absent or their shift is incomplete
 
@@ -225,7 +225,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** A broken messenger should not stop you writing the roster. A broken face service should not tell an employee their face is wrong.
 - **What to do:** Save authorized schedule work separately from notification delivery and show delivery status. Put time limits on service calls. Distinguish an unmatched face from an unavailable service. Restrict matching to eligible active users and reduce candidates using a controlled employee/kiosk identity. Use safe retries without repeating business changes.
 - **Done when:** Fake outages finish within the time limit and show truthful messages. A schedule saves once when notifications are unavailable. Face/provider failure writes no attendance, and inactive users cannot clock. Firebase failure never bypasses login checks. Keep existing good employee-feed failure handling.
-- **Where in code:** `shift/save_schedule.php:54–95`; `shift/shiftAutoBalance.php:32–34`; `timeCheck/verify.php:55–87,162–194`; `mobileAppApi/mobile_auth.php:173–181`.
+- **Where in code:** `shift/save_schedule.php:54–95`; `shift/shiftAutoBalance.php:32–34`; `timeCheck/verify.php:55–87,162–194`.
 
 ### B19. Decide how employee imports should handle later changes
 
@@ -267,7 +267,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** A recipe should let another person make the same result. Your explanation should match the software the panel sees.
 - **What to do:** Document PHP/database requirements, both database installs, placeholder-only settings, base URL/timezone, HTTPS camera/location needs, libraries, writable folders, jobs, and restore steps. Draw the database and role/integration flows. Agree the HR counting/approval rules. Prepare fake accounts/data for each role and a short timed demonstration with success and safe failure cases.
 - **Done when:** A teammate installs the test copy using the guide alone. The demo covers schedule → clock/break/out → anomaly review → approved timesheet/report, leave cancellation/balance, claim approval/payment, and a refused unauthorized action. Explain implemented/unfinished/planned work honestly. A fake-data backup restores the demo.
-- **Evidence:** `README.md:119,139–158`; `mobileAppApi/mobile_auth.php:164–188`; `app/Http/Controllers/Config/FirebaseController.php:23`; `settings/emailNotification.php:27–46`; `docs/security.md:40–44`; `bootstrap/app.php:1–29`.
+- **Evidence:** `README.md:119,139–158`; `app/Http/Controllers/Config/FirebaseController.php:23`; `settings/emailNotification.php:27–46`; `docs/security.md:40–44`; `bootstrap/app.php:1–29`.
 
 ### D04. Give the clock page clear errors and a way to retry
 

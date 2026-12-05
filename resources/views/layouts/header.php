@@ -402,7 +402,7 @@ if ($hrExportReport): ?>
               <i data-lucide="log-out" class="w-3 h-3 sm:w-4 sm:h-4 text-red-500"></i>
             </div>
             <div class="min-w-0">
-              <span class="font-medium">Logout</span>
+              <span class="font-medium">Sign out</span>
               <p class="text-[10px] sm:text-xs text-red-400 truncate hidden sm:block">Sign out of your account</p>
             </div>
           </a>

@@ -1,6 +1,6 @@
 # Narrated system demonstration
 
-The **Watch the HR3 demo** button on sign-in and System Help opens a locally
+The **Watch the HR3 walkthrough** button on sign-in and System Help opens a locally
 hosted walkthrough of the **actual application UI**, from sign-in through
 employee records, attendance, scheduling, timesheets, leave, reimbursement,
 account security, reports, and returning to sign-in. It includes English

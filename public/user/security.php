@@ -218,7 +218,7 @@ $forced = !empty($_SESSION['must_setup_2fa']);
       </div>
     </div>
   <?php elseif ($isDemo): ?>
-    <p class="hr-muted">This is a shared demo account: everyone who tries the system signs in with it, so two-factor authentication
+    <p class="hr-muted">This is a shared training account: everyone who tries the system signs in with it, so two-factor authentication
        stays off (one visitor's phone would lock out everyone else). Real staff accounts can turn it on here.</p>
   <?php else: ?>
     <p>Add a second step to your sign-in: after your password, a 6-digit code from an authenticator app on your phone.
@@ -307,7 +307,7 @@ $forced = !empty($_SESSION['must_setup_2fa']);
   <?php endforeach; ?>
   <?php if (!$recent): ?><?= hr_empty(4, 'No sign-ins yet.') ?><?php endif; ?>
   </tbody></table></div>
-  <p class="hr-muted">Something you don't recognise? Sign out the other sessions above and <a class="hr-link" href="<?= hr_e(app_url('/user/changePassword.php')) ?>">change your password</a>.</p>
+  <p class="hr-muted">Something you don't recognize? Sign out the other sessions above and <a class="hr-link" href="<?= hr_e(app_url('/user/changePassword.php')) ?>">change your password</a>.</p>
 </section>
 
 <script src="<?= hr_e(app_url('/assets/vendor/qrcode/qrcode-generator.js')) ?>"></script>

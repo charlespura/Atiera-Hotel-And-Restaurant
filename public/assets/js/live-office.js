@@ -24,7 +24,7 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 
 const root = document.getElementById('lo-root');
 const CONFIG = JSON.parse(document.getElementById('lo-config').textContent);
-const ZONES = CONFIG.zones; // key => [label, tag, colour]
+const ZONES = CONFIG.zones; // key => [label, tag, color]
 const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -160,7 +160,7 @@ function buildWalls(key, room) {
   const tint = room.kind === 'core2' || room.kind === 'pantry' ? PALETTE.tile : room.kind === 'log1' || room.kind === 'log2' ? '#c9c6bf' : PALETTE.floor;
   const slab = box(x1 - x0, 0.04, z1 - z0, tint, (x0 + x1) / 2, 0.02, (z0 + z1) / 2, world, { shadow: false });
   slab.receiveShadow = true;
-  // A coloured strip at the door side so each department is easy to spot
+  // A colored strip at the door side so each department is easy to spot
   box(x1 - x0, 0.05, 0.35, zoneColor, (x0 + x1) / 2, 0.03, z0 + 0.2, world, { shadow: false });
 
   const sides = { N: [[x0, z0], [x1, z0]], S: [[x0, z1], [x1, z1]], W: [[x0, z0], [x0, z1]], E: [[x1, z0], [x1, z1]] };
@@ -493,7 +493,7 @@ function floorLabel(text, x, z) {
 }
 
 /**
- * A room sign: the department's colour tag and a short name; zoomed in it shows the full name.
+ * A room sign: the department's color tag and a short name; zoomed in it shows the full name.
  * Clicking it flies the camera into the room.
  */
 const signs = []; // { nameEl, short, full }
@@ -1152,7 +1152,7 @@ const WORKFLOWS = {
     const attendees = shuffle([...people.values()].filter((p) => !p.npc && p !== trainer && p.zone !== 'gm' && available(p, D))).slice(0, 4);
     if (attendees.length < 2) return false;
     return run([trainer, ...attendees], D, 'training', async () => {
-      log('demo', trainer, 'Runs a training session in the meeting room (Learning → Sessions)', 'hr2');
+      log('demo', trainer, 'Runs a training session in the meeting room (Training → Sessions)', 'hr2');
       await Promise.all([goTo(trainer, spot('meeting', 'whiteboard')), ...attendees.map((a, i) => goTo(a, spot('meeting', 'table', 4 + i)))]);
       attendees.forEach((a) => { a.seated = true; a.anim = 'idle'; a.activity = 'In training'; });
       await trainer.act('present', 4, 'Guest service excellence 101');
@@ -1196,7 +1196,7 @@ const WORKFLOWS = {
     const gm = pick('gm') || pick('fin', /manager/i);
     if (!hr4 || !fin || !gm || gm === fin) return false;
     return run([hr4, fin, gm], D, 'payroll', async () => {
-      log('demo', hr4, 'Runs payroll, sends it to Finance, then to the GM for approval (Payroll periods)', 'hr4');
+      log('demo', hr4, 'Computes payroll, gets approval, then creates the Finance voucher for release (Payroll periods)', 'hr4');
       hr4.seated = true;
       await hr4.act('type', 3, 'Computing payroll: SSS, PhilHealth, Pag-IBIG');
       hr4.say(null);
@@ -1281,7 +1281,7 @@ const WORKFLOWS = {
     if (!admin) return false;
     const visitor = makeNpc('Visitor', '#f59e0b', 'Visitor');
     return run(gm ? [admin, visitor, gm] : [admin, visitor], D, 'visitor', async () => {
-      log('demo', admin, 'Logs a visitor and gives a badge (Visitors log)', 'adm');
+      log('demo', admin, 'Logs a visitor and gives a badge (Visitors)', 'adm');
       await Promise.all([goTo(admin, spot('adm', 'counter')), goTo(visitor, spot('adm', 'guest'))]);
       await visitor.act('talk', 2, 'I have a meeting with the GM');
       visitor.say(null);
@@ -1302,7 +1302,7 @@ const WORKFLOWS = {
     const admin = pick('adm') || pick('hr3');
     if (!admin) return false;
     return run([admin], D, 'records', async () => {
-      log('demo', admin, 'Files a signed contract in the records cabinet (Records & legal)', admin.zone);
+      log('demo', admin, 'Files a signed contract in the records cabinet (Documents & Records)', admin.zone);
       admin.setItem('folder');
       await goTo(admin, spot(admin.zone, 'cabinet'));
       await admin.act('file', 2.5, 'Filed: contract & ID copies');
@@ -1310,11 +1310,11 @@ const WORKFLOWS = {
   },
 
   appraisal: () => inMeetingRoom(async () => {
-    const manager = pick('hr2', /manager/i) || pick('hr2');
-    const staff = pickAnyStaff(['gm', 'hr2']);
+    const manager = pick('hr1', /manager/i) || pick('hr1');
+    const staff = pickAnyStaff(['gm', 'hr1']);
     if (!manager || !staff) return false;
     return run([manager, staff], D, 'appraisal', async () => {
-      log('demo', manager, 'Probation review with an employee (Performance)', 'hr2');
+      log('demo', manager, 'Probation review with an employee (Performance)', 'hr1');
       await Promise.all([goTo(manager, spot('meeting', 'table', 6)), goTo(staff, spot('meeting', 'table', 7))]);
       manager.seated = staff.seated = true;
       await manager.act('talk', 3, 'Great job this quarter!');
@@ -1569,7 +1569,7 @@ const STORIES = [
           await recruiter.act('type', 1.5, 'Applicant → Hired ✔');
         });
         const admin = storyPick('adm', /admin|clerk|officer|staff|assistant/i) || storyPick('hr3');
-        await chapter(story, 1, { zone: 'adm', title: 'Contract and 201 file', module: 'ADM › Records & legal', text: 'The contract is signed and filed with the ID copies in the 201 file.' }, [admin, applicant], async () => {
+        await chapter(story, 1, { zone: 'adm', title: 'Contract and 201 file', module: 'ADM › Documents & Records', text: 'The contract is signed and filed with the ID copies in the 201 file.' }, [admin, applicant], async () => {
           await goTo(applicant, meetPoint(admin));
           admin.setItem('paper');
           await admin.act('handover', 2, 'Sign here po');
@@ -1581,7 +1581,7 @@ const STORIES = [
           await admin.act('file', 2, 'Filed: 201 file ✔');
         });
         const trainer = storyPick('hr2', /trainer|training|coordinator|manager/i) || storyPick('hr2');
-        await chapter(story, 2, { zone: 'hr2', title: 'Onboarding training', module: 'HR2 › Learning › Onboarding', text: 'HR2 runs onboarding and records that the new hire attended.' }, [trainer, applicant], async () => {
+        await chapter(story, 2, { zone: 'hr2', title: 'Orientation training', module: 'HR2 › Training', text: 'HR2 runs orientation and records the new hire’s attendance.' }, [trainer, applicant], async () => {
           await Promise.all([goTo(trainer, spot('meeting', 'whiteboard')), goTo(applicant, spot('meeting', 'table', 0))]);
           applicant.seated = true;
           await trainer.act('present', 3, 'Welcome to ATIERA! House rules');
