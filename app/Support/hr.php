@@ -128,12 +128,19 @@ function hr_render_flashes(): void
  * An add/edit form in the shared ui-modal. Place it after hr_shell_close(), filled for the
  * record in ?edit= (open) or with the new-record defaults (hidden). Links made with
  * hr_edit_attrs() open it at once (components.js); Cancel, Escape and the backdrop close it.
- * Errors from a failed save (which returns to ?edit=) are shown inside the modal.
+ * Errors from a failed save are shown inside the open modal: $error from a save handled on
+ * the same request, plus any error flashes after a save that redirected back to ?edit=.
  */
-function hr_edit_modal_open(string $id, string $title, bool $open = true): void
+function hr_edit_modal_open(string $id, string $title, bool $open = true, string $error = ''): void
 {
-    echo '<div id="' . hr_e($id) . '" class="ui-modal-form fixed inset-0 bg-black/50 items-center justify-center z-50' . ($open ? '' : ' hidden') . '" data-ui-modal data-edit-dialog aria-labelledby="' . hr_e($id) . 'Title" role="dialog" aria-modal="true" tabindex="-1">'
+    echo '<div id="' . hr_e($id) . '" class="ui-modal ui-modal-form fixed inset-0 bg-black/50 items-center justify-center z-50' . ($open ? '' : ' hidden') . '" data-ui-modal data-edit-dialog aria-labelledby="' . hr_e($id) . 'Title" role="dialog" aria-modal="true" tabindex="-1">'
         . '<div class="ui-modal-panel"><h2 class="ui-modal-header" id="' . hr_e($id) . 'Title">' . hr_e($title) . '</h2>';
+    if (!$open) {
+        return;
+    }
+    if ($error !== '') {
+        echo '<p class="hr-alert hr-alert-danger" role="alert">' . hr_e($error) . '</p>';
+    }
     foreach ($GLOBALS['hr_rendered_flashes'] ?? [] as $flash) {
         if (in_array($flash['type'], ['danger', 'warning'], true)) {
             echo '<p class="hr-alert hr-alert-' . $flash['type'] . '" role="alert">' . hr_e($flash['message']) . '</p>';
