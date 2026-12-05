@@ -563,7 +563,7 @@ const APP_AUDIT_WRITE_WORDS = '~(^|_)(approve|reject|decline|deny|cancel|submit|
 const APP_AUDIT_READ_WORDS = '~^(get|view|fetch|list|search|check|download|load|count|show|preview|export|print|report|filter|find|lookup|read|stats|poll|ping|heartbeat|status|calendar|summary)(_|$)~i';
 
 /** Endpoints that only read or poll, or that keep their own log (chat messages). */
-const APP_AUDIT_SKIP_PAGES = '~^(config/(heartbeat|heartbeatApi|mobile_heartbeat)\.php|api/chatbot\.php|chatbot\.php|save_chat_history\.php|get_chat_history\.php|include/(search|search_index|getNotifications|markAsRead|markAllAsRead|updateFullscreenPref)\.php|mobileAppApi/mobile_getServerTimeApi\.php|mobileAppApi/get_(departments|positions)\.php|user/check_(code|qr_login)_status\.php)$~';
+const APP_AUDIT_SKIP_PAGES = '~^(config/heartbeat\.php|api/chatbot\.php|chatbot\.php|save_chat_history\.php|get_chat_history\.php|include/(search|search_index|getNotifications|markAsRead|markAllAsRead|updateFullscreenPref)\.php|mobileAppApi/mobile_getServerTimeApi\.php|mobileAppApi/get_(departments|positions)\.php|user/check_(code|qr_login)_status\.php)$~';
 
 /** Start watching this request. Safe to call more than once. */
 function app_audit_watch_request(): void

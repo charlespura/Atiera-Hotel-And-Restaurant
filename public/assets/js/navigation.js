@@ -26,7 +26,7 @@
     var url;
     try { url = new URL(value, window.location.href); } catch (_) { return false; }
     if (url.origin !== window.location.origin || !/^https?:$/.test(url.protocol) || !routes.has(url.pathname)) return false;
-    if (/\/(?:quick_signin|clockin|clockinPython|clock|downloadApp)\.php$/i.test(url.pathname)) return false;
+    if (/\/(?:quick_signin|clockin|clockinPython|clock)\.php$/i.test(url.pathname)) return false;
     for (var key of url.searchParams.keys()) if (unsafeKeys.test(key)) return false;
     return url;
   }

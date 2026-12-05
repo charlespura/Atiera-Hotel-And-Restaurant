@@ -641,7 +641,6 @@ Set Apache's **DocumentRoot to `AtieraHotelAndRestaurant/public`** and enable it
 
 ```sh
 composer install
-composer install --working-dir=lib/shift
 npm ci
 npm run build:css
 npm test

@@ -107,7 +107,7 @@ function app_navigation_pages(): array
         'timeCheck' => ['clockinPython', 'setOfficeLocation'], // clockin.php and clock.php only redirect to clockinPython.php
         'settings' => ['notificationManagement', 'notificationPreferences', 'viewNotification', 'emailNotification', 'email_dashboard', 'discord_management_notification', 'system_health', 'module_name', 'sessionTimeout', 'chatbotReview'],
         'user' => ['userProfile', 'userLog', 'createUser', 'roleType', 'changePassword', 'pdfReportPassword', 'setting', 'profile', 'privacyPolicy', 'terms', 'quick_signin', 'security'],
-        'include' => ['systemHelp', 'downloadApp'],
+        'include' => ['systemHelp'],
     ];
 }
 

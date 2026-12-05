@@ -36,7 +36,6 @@ Other existing admin, attendance, integration and help folders also moved under 
 
    ```sh
    composer install
-   composer install --working-dir=lib/shift
    npm ci
    npm run build:css
    npm test
@@ -64,7 +63,7 @@ The `public/.htaccess` rules disable directory listings, reject hidden files and
 
 These filesystem helpers do not create browser URLs. Existing relative links, form targets, API paths and stored attachment paths remain relative to the same web root as before. Shared CSS, JavaScript, chatbot navigation and demo media use the new filesystem paths.
 
-Update any external scheduled email command to `php /path/to/AtieraHotelAndRestaurant/tools/cron/email_notifications.php`. The former web path `settings/cron_email_notifications.php` is no longer exposed. The legacy shift exporter's Composer files and installed vendor tree moved together to `lib/shift/`; dependency versions are unchanged.
+Update any external scheduled email command to `php /path/to/AtieraHotelAndRestaurant/tools/cron/email_notifications.php`. The former web path `settings/cron_email_notifications.php` is no longer exposed. The shift exporter now uses the project's own Composer install (the second copy in `lib/shift/` was removed on 2026-12-05).
 
 `public/` means web-accessible, not logged-in-only. Protected PHP pages still enforce their existing session and role checks. Images and existing uploads retain their previous direct-download behavior. This migration does not add authentication to uploaded documents; confidential attachments require private storage and an authorized download handler.
 

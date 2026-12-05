@@ -127,70 +127,6 @@ function getDepartmentStatus() {
     return $departments;
 }
 
-function getApiModuleStatus() {
-    $creds = getDBCredentials('main');
-    $conn = new mysqli($creds['host'],$creds['user'],$creds['pass'],$creds['db']);
-    $statuses = [];
-    if($conn->connect_error) return $statuses;
-
-    // MySQL works out the age: PHP and MySQL may use different time zones.
-    $res = $conn->query("SELECT api_name, last_called, TIMESTAMPDIFF(SECOND, last_called, NOW()) AS age FROM api_heartbeat");
-    if(!$res) return $statuses;
-
-    while($row = $res->fetch_assoc()){
-        if($row['age'] !== null && (int) $row['age'] < 3600) {
-            $statuses[] = [
-                "name" => $row['api_name'],
-                "status" => "OK",
-                "last_called" => $row['last_called']
-            ];
-        } else {
-            $statuses[] = [
-                "name" => $row['api_name'],
-                "status" => "Offline",
-                "last_called" => $row['last_called']
-            ];
-        }
-    }
-
-    $conn->close();
-    return $statuses;
-}
-
-function getMobileApiStatus() {
-    $creds = getDBCredentials('main');
-    $conn = new mysqli($creds['host'],$creds['user'],$creds['pass'],$creds['db']);
-    $statuses = [];
-    if($conn->connect_error) return $statuses;
-
-    // Updated query to include php_file column
-    $res = $conn->query("SELECT api_name, last_called, status, php_file, TIMESTAMPDIFF(SECOND, last_called, NOW()) AS age FROM mobile_api_heartbeat");
-    if(!$res) return $statuses;
-
-    while($row = $res->fetch_assoc()){
-        // Called within the last hour: OK, otherwise Offline with the time. MySQL works out the age
-        // because PHP and MySQL may use different time zones.
-        if($row['age'] !== null && (int) $row['age'] < 3600) {
-            $status = "OK";
-        } else {
-            $status = "Offline";
-        }
-        
-        // Use php_file if available for main display, keep original_name for subtitle
-        $displayName = !empty($row['php_file']) ? $row['php_file'] : $row['api_name'];
-        
-        $statuses[] = [
-            "name" => $displayName, // This will show the PHP filename
-            "friendly_name" => $row['api_name'], // Keep friendly name for subtitle
-            "status" => $status,
-            "last_called" => $row['last_called']
-        ];
-    }
-
-    $conn->close();
-    return $statuses;
-}
-
 // Alerts based on thresholds
 function getAlerts($diskPercent,$memPercent){
     $alerts = [];
@@ -208,8 +144,6 @@ $dbStatusMain = checkDatabase('main');
 $backupHealth = backup_health();
 $backupFiles  = backup_list();
 $backupStatus = backup_status();
-$apiModules   = getApiModuleStatus();
-$mobileApiModules = getMobileApiStatus();
 $departments = getDepartmentStatus();
 $cronJobs    = cron_jobs();
 $cronStatus  = cron_status_all();
@@ -477,115 +411,8 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
             </div>
           </div>
 
-          <!-- Vertical Layout: API Status on top, Alerts below -->
+          <!-- System alerts (the API and mobile API panels were removed with those APIs) -->
           <div class="space-y-8">
-
-            <!-- API Status Panel -->
-            <div class="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-6 shadow-sm border border-orange-200">
-              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-6">
-                <h2 class="hr-card-title sm:mb-0">API Status</h2>
-                <span class="text-sm text-gray-500">Last API Call</span>
-              </div>
-
-              <div class="space-y-4">
-                <?php if(!empty($apiModules)): ?>
-                  <?php foreach($apiModules as $api): ?>
-                    <div class="hr-card flex flex-col sm:flex-row sm:items-center sm:justify-between <?php echo $api['status']=="OK" ? 'border-green-200' : 'border-red-200'; ?>">
-                      
-                      <!-- Left -->
-                      <div class="flex items-center mb-2 sm:mb-0">
-                        <div class="hr-alert mr-4 <?php echo $api['status']=="OK" ? 'hr-alert-success' : 'hr-alert-danger'; ?>">
-                          <i data-lucide="<?php echo $api['status']=="OK" ? 'check-circle' : 'alert-circle'; ?>"
-                             class="w-5 h-5 <?php echo $api['status']=="OK" ? 'text-green-600' : 'text-red-600'; ?>">
-                          </i>
-                        </div>
-                        <div class="overflow-hidden filename-container">
-                          <h3 class="font-medium text-gray-800 no-truncate">
-                            <?php echo htmlspecialchars($api['name']); ?>
-                          </h3>
-                          <p class="text-sm text-gray-500">API Endpoint</p>
-                        </div>
-                      </div>
-
-                      <!-- Right -->
-                      <span class="hr-badge rounded-full <?php echo $api['status']=="OK" ? 'hr-badge-success' : 'hr-badge-danger'; ?>">
-                        <?php
-                          echo $api['status'];
-                          if($api['status'] === 'Offline') {
-                            echo ' (Last: '.date('Y-m-d H:i', strtotime($api['last_called'])).')';
-                          }
-                        ?>
-                      </span>
-
-                    </div>
-                  <?php endforeach; ?>
-                <?php else: ?>
-                  <p class="text-sm text-gray-500 text-center py-4">
-                    No API heartbeat data available
-                  </p>
-                <?php endif; ?>
-              </div>
-              
-            </div>
-
-            <!-- Mobile API Status Panel - UPDATED TO SHOW FULL FILENAMES AND PROPER OFFLINE STATUS -->
-            <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-6 shadow-sm border border-blue-200">
-              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-6">
-                <h2 class="hr-card-title sm:mb-0">Mobile API Status</h2>
-                <span class="text-sm text-gray-500">Last API Call</span>
-              </div>
-
-              <div class="space-y-4">
-                <?php if(!empty($mobileApiModules)): ?>
-                  <?php foreach($mobileApiModules as $mobileApi): ?>
-                    <div class="hr-card flex flex-col sm:flex-row sm:items-center sm:justify-between <?php echo $mobileApi['status']=="OK" ? 'border-green-200' : 'border-red-200'; ?>">
-                      
-                      <!-- Left - with full filename visible -->
-                      <div class="flex items-start sm:items-center mb-2 sm:mb-0 w-full sm:w-auto">
-                        <div class="hr-alert mr-4 flex-shrink-0 <?php echo $mobileApi['status']=="OK" ? 'hr-alert-success' : 'hr-alert-danger'; ?>">
-                          <i data-lucide="<?php echo $mobileApi['status']=="OK" ? 'smartphone' : 'alert-circle'; ?>"
-                             class="w-5 h-5 <?php echo $mobileApi['status']=="OK" ? 'text-green-600' : 'text-red-600'; ?>">
-                          </i>
-                        </div>
-                        <div class="flex-1 min-w-0 filename-container">
-                          <!-- Show PHP filename as main title - NO TRUNCATION -->
-                          <h3 class="font-medium text-gray-800 break-all pr-2">
-                            <?php echo htmlspecialchars($mobileApi['name']); ?>
-                          </h3>
-                          <!-- Show friendly name as subtitle -->
-                          <p class="text-sm text-gray-500 break-all">
-                            <?php 
-                              if(isset($mobileApi['friendly_name']) && $mobileApi['friendly_name'] != $mobileApi['name']) {
-                                  echo htmlspecialchars($mobileApi['friendly_name']);
-                              } else {
-                                  echo 'Mobile API';
-                              }
-                            ?>
-                          </p>
-                        </div>
-                      </div>
-
-                      <!-- Right - Status with timestamp for both OK and Offline, matching Module Status format -->
-                      <div class="flex flex-col items-end flex-shrink-0 mt-2 sm:mt-0">
-                        <span class="hr-badge rounded-full <?php echo $mobileApi['status']=="OK" ? 'hr-badge-success' : 'hr-badge-danger'; ?>">
-                          <?php echo $mobileApi['status']; ?>
-                        </span>
-                        <?php if(!empty($mobileApi['last_called'])): ?>
-                          <span class="text-xs text-gray-500 mt-1 whitespace-nowrap">
-                            Last: <?php echo date('Y-m-d H:i', strtotime($mobileApi['last_called'])); ?>
-                          </span>
-                        <?php endif; ?>
-                      </div>
-
-                    </div>
-                  <?php endforeach; ?>
-                <?php else: ?>
-                  <p class="text-sm text-gray-500 text-center py-4">
-                    No Mobile API heartbeat data available
-                  </p>
-                <?php endif; ?>
-              </div>
-            </div>
 
             <!-- System Alerts Panel -->
             <div class="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-6 shadow-sm border border-orange-200">
@@ -680,25 +507,11 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
                   }
                 }
                 
-                // Update Mobile API Status section
-                const mobileApiSection = document.querySelector('.bg-gradient-to-br.from-blue-50.to-blue-100 .space-y-4');
-                const newMobileApiSection = doc.querySelector('.bg-gradient-to-br.from-blue-50.to-blue-100 .space-y-4');
-                if(mobileApiSection && newMobileApiSection) {
-                  mobileApiSection.innerHTML = newMobileApiSection.innerHTML;
-                }
-                
                 // Update Module Status section
                 const moduleSection = document.querySelector('#modules');
                 const newModuleSection = doc.querySelector('#modules');
                 if(moduleSection && newModuleSection) {
                   moduleSection.innerHTML = newModuleSection.innerHTML;
-                }
-                
-                // Update API Status section
-                const apiSection = document.querySelector('.bg-gradient-to-br.from-orange-50.to-orange-100 .space-y-4');
-                const newApiSection = doc.querySelector('.bg-gradient-to-br.from-orange-50.to-orange-100 .space-y-4');
-                if(apiSection && newApiSection) {
-                  apiSection.innerHTML = newApiSection.innerHTML;
                 }
                 
                 // Update last updated time

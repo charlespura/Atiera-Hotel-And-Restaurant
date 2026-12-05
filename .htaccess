@@ -5,7 +5,7 @@ DirectoryIndex index.php
 RewriteEngine On
 
 RewriteRule (^|/)\. - [F,L]
-RewriteRule ^config/(?!heartbeat\.php$|heartbeatApi\.php$|mobile_heartbeat\.php$) - [F,L,NC]
+RewriteRule ^config/(?!heartbeat\.php$) - [F,L,NC]
 RewriteRule ^(?:app|bootstrap|database|docs|lib|resources|storage|tests|tools|node_modules|vendor)(?:/|$) - [F,L,NC]
 <FilesMatch "^(?:firebase-admin-key\.json|vision-api-sa\.json|composer\.(?:json|lock)|package(?:-lock)?\.json|yarn\.lock)$">
     Require all denied
