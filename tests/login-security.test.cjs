@@ -195,3 +195,14 @@ test('both password-reset pages sign out other sessions, and reset links are sto
     assert.match(read('app/Support/hr1.php'), /INSERT INTO password_resets .*hash\('sha256', \$token\)/);
     assert.match(read('public/user/resetPassword.php'), /FROM password_resets WHERE token=\?", \[hash\('sha256'/);
 });
+
+test('signed-in endpoints without the bootstrap refuse sessions signed out elsewhere', () => {
+    for (const file of ['public/include/getNotifications.php', 'public/include/markAsRead.php', 'public/include/markAllAsRead.php',
+        'public/include/updateFullscreenPref.php', 'public/include/clockInfo.php',
+        'app/Http/Controllers/Chat/GetHistoryController.php', 'app/Http/Controllers/Chat/SaveHistoryController.php']) {
+        const source = read(file);
+        const check = source.indexOf('app_auth_session_still_valid();');
+        assert.ok(check > 0, file + ' checks the session');
+        assert.ok(check < source.search(/empty\(\$_SESSION\['user_id'\]\)|\$employeeId = \$_SESSION/), file + ' checks before its login check');
+    }
+});

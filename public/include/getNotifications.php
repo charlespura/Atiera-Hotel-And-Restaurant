@@ -12,6 +12,9 @@ header('Content-Type: application/json');
 require_once __DIR__ . '/../../bootstrap/paths.php';
 require_once APP_ROOT . '/app/Support/notification_scope.php';
 
+// Signed out from another browser, by "Wasn't me" or a password change: empties the session, so the check below refuses it.
+require_once __DIR__ . '/../../app/Support/login_security.php';
+app_auth_session_still_valid();
 if (empty($_SESSION['user_id'])) {
     echo json_encode(['items' => [], 'unread' => 0, 'has_more' => false]);
     exit;
