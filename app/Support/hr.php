@@ -173,28 +173,37 @@ function hr_datetime(?string $value): string
 
 const HR_BADGE_TONES = [
     'success' => ['Approved', 'Active', 'Verified', 'Completed', 'Hired', 'Accepted', 'Released', 'Published', 'Cleared', 'Present', 'Ready now', 'Done', 'Regularize', 'Hire', 'Ready', 'Acknowledged', 'Inside',
-                  'Accredited', 'Received', 'Paid', 'Posted', 'Matched', 'In use', 'Within budget', 'Good', 'Billed / Closed'],
+                  'Accredited', 'Received', 'Paid', 'Posted', 'Matched', 'In use', 'Within budget', 'Good', 'Billed / Closed', 'Confirmed', 'Checked in', 'Checked out', 'Clean', 'Inspected',
+                  'Available', 'Served', 'Seated', 'Charged to room', 'Resolved', 'Fixed'],
     'warning' => ['Pending', 'Submitted', 'Due', 'Pending Approval', 'Screening', 'Scheduled', 'Computed', 'Clearance', 'Enrolled', 'Invited', 'Assessment', 'Hold', 'Medium', '1-2 years', 'Required', 'Conflict', 'Expected', 'Filed late', 'Self-review', 'Manager review',
-                  'Budget check', 'Pending approval', 'Partially received', 'Partially issued', 'Partially paid', 'Unpaid', 'In progress', 'Under repair', 'Low stock', 'Fair',
-                  'For Approval'],
+                  'Budget check', 'Pending approval', 'Partially received', 'Partially issued', 'Partially paid', 'Unpaid', 'In progress', 'Under repair', 'Low stock', 'Fair', 'Dirty',
+                  'For Approval', 'Requested', 'Reopened', 'No PO', 'Preparing', 'Inquiry', 'Under maintenance'],
     'danger'  => ['Rejected', 'Declined', 'Terminated', 'Failed', 'Absent', 'Cancelled', 'Expired', 'No-show', 'Withdrawn', 'Returned', 'High', 'Reject', 'Do not regularize', 'Overdue',
-                  'Blacklisted', 'Urgent', 'Over budget', 'Out of stock', 'Poor', 'Lost'],
+                  'Blacklisted', 'Urgent', 'Over budget', 'Out of stock', 'Poor', 'Lost', 'Out of order', 'Out of service'],
     'info'    => ['New', 'Shortlisted', 'Interview', 'Offer', 'Sent', 'Open', 'Draft', 'Low', '3+ years', 'Goal setting', 'Issued', 'Ordered', 'In storage', 'Repair', 'Preventive',
-                  'Approved - Pending Confirmation', 'Confirmed / Endorsed', 'Initiated', 'Endorsed'],
-    'purple'  => ['Filled', 'Closed', 'Waived', 'Archived', 'Left', 'Disposed', 'Inactive', 'Void'],
+                  'Approved - Pending Confirmation', 'Confirmed / Endorsed', 'Initiated', 'Endorsed', 'Dispatched', 'On trip', 'Booked', 'Explained'],
+    'purple'  => ['Filled', 'Closed', 'Waived', 'Archived', 'Left', 'Disposed', 'Inactive', 'Void', 'Dismissed', 'Stopped'],
+];
+
+const HR_BADGE_LABELS = [
+    'Pending Approval' => 'Pending', 'Pending approval' => 'Pending',
+    // Diagnostic Scheduling keeps its own step names (For Approval → … → Billed / Closed) from the FSR process.
+    'Request' => 'Requested', 'Done' => 'Completed',
+    'sent' => 'Sent', 'failed' => 'Failed', 'pending' => 'Pending',
 ];
 
 function hr_badge(?string $status): string
 {
     $status = (string) $status;
+    $label = HR_BADGE_LABELS[$status] ?? $status;
     $tone = 'neutral';
     foreach (HR_BADGE_TONES as $name => $values) {
-        if (in_array($status, $values, true)) {
+        if (in_array($label, $values, true)) {
             $tone = $name;
             break;
         }
     }
-    return '<span class="hr-badge hr-badge-' . $tone . '">' . hr_e($status === '' ? '—' : $status) . '</span>';
+    return '<span class="hr-badge hr-badge-' . $tone . '">' . hr_e($label === '' ? '—' : $label) . '</span>';
 }
 
 /** <option> tags for a plain list of values (value = label). */

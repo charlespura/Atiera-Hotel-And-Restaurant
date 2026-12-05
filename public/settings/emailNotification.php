@@ -843,7 +843,7 @@ if (isset($_GET['diagnose'])) {
             echo "<td>" . htmlspecialchars($row['recipient_email'] ?? 'N/A') . "</td>";
             echo "<td class='employee-id'>" . htmlspecialchars($row['recipient_id'] ?? 'N/A') . "</td>";
             echo "<td>" . htmlspecialchars($row['recipient_role'] ?? 'N/A') . "</td>";
-            echo "<td class='$statusClass'>" . htmlspecialchars((string) $row['status']) . "</td>";
+            echo "<td class='$statusClass'>" . htmlspecialchars(ucfirst((string) $row['status'])) . "</td>";
             echo "<td>" . htmlspecialchars($row['error_message'] ?? '') . "</td>";
             echo "</tr>";
         }
@@ -953,7 +953,7 @@ if (PHP_SAPI === 'cli') {
                 <td><?= htmlspecialchars($log['recipient_role'] ?? 'N/A') ?></td>
                 <td>
                   <span class="hr-badge <?= ['sent' => 'hr-badge-success', 'failed' => 'hr-badge-danger', 'pending' => 'hr-badge-warning'][$log['status']] ?? 'hr-badge-neutral' ?>">
-                    <?= htmlspecialchars($log['status']) ?>
+                    <?= htmlspecialchars(ucfirst((string) $log['status'])) ?>
                   </span>
                 </td>
                 <td><?php if ($log['error_message']): ?><span class="text-xs text-red-600 cursor-help" title="<?= htmlspecialchars($log['error_message']) ?>">Error</span><?php endif; ?></td>
