@@ -203,6 +203,11 @@ foreach ($sidebarSections as $heading => $links) {
     $sidebarSections[$heading] = $links;
 }
 $sidebarSections = array_filter($sidebarSections);
+// The keyboard shortcuts dialog (resources/views/partials/keyboard-shortcuts.php) lists these same pages.
+$GLOBALS['APP_SIDEBAR_SECTIONS'] = array_map(
+    static fn (array $links): array => array_map(static fn (array $link): array => ['title' => $link[0], 'url' => app_url() . $link[1]], $links),
+    $sidebarSections
+);
 $isSidebarActive = static function ($patterns) use ($currentPath) {
     foreach (explode('|', $patterns) as $pattern) {
         if (strpos($currentPath, $pattern) !== false) {
@@ -268,6 +273,8 @@ foreach ($sidebarSections as $links) {
                 $headingParts = explode('·', $heading, 2);
                 $sectionCode = count($headingParts) === 2 ? trim($headingParts[0]) : '';
                 $sectionName = trim(count($headingParts) === 2 ? $headingParts[1] : $heading);
+                $sectionKey = strtolower(trim((string) preg_replace('/[^a-z0-9]+/i', '-', $heading), '-'));
+                $sectionLinksId = 'sidebar-section-links-' . $sectionKey;
                 $sectionActive = false;
                 foreach ($links as $sectionLink) {
                     if ($isSidebarActive($sectionLink[3])) { $sectionActive = true; break; }
@@ -275,13 +282,16 @@ foreach ($sidebarSections as $links) {
             ?>
             <section class="sidebar-section<?= $sectionActive ? ' is-current' : '' ?>" aria-label="<?= $escapeSidebar($heading) ?>">
                 <h2 class="sidebar-section-heading">
-                    <?php if ($sectionCode !== ''): ?><span class="sidebar-section-code"><?= $escapeSidebar($sectionCode) ?></span><?php endif; ?>
-                    <span class="sidebar-section-name"><?= $escapeSidebar($sectionName) ?></span>
+                    <button class="sidebar-section-toggle" type="button" data-sidebar-section-toggle data-section-key="<?= $escapeSidebar($sectionKey) ?>" aria-expanded="true" aria-controls="<?= $escapeSidebar($sectionLinksId) ?>">
+                        <?php if ($sectionCode !== ''): ?><span class="sidebar-section-code"><?= $escapeSidebar($sectionCode) ?></span><?php endif; ?>
+                        <span class="sidebar-section-name"><?= $escapeSidebar($sectionName) ?></span>
+                        <svg class="sidebar-section-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
                 </h2>
-                <div class="sidebar-section-links">
+                <div class="sidebar-section-links" id="<?= $escapeSidebar($sectionLinksId) ?>">
                     <?php foreach ($links as $link): $active = $isSidebarActive($link[3]); ?>
                         <a href="<?= app_url() ?><?= $escapeSidebar($link[1]) ?>" class="sidebar-link<?= $active ? ' is-active' : '' ?>" data-route-prefix="<?= $escapeSidebar($link[3]) ?>" title="<?= $escapeSidebar($link[0]) ?>"<?= $active ? ' aria-current="page"' : '' ?>>
-                            <?= $sidebarIcon($link[2]) ?><span class="sidebar-text"><?= $escapeSidebar($link[0]) ?></span><span class="sidebar-active-dot" aria-hidden="true"></span>
+                            <?= $sidebarIcon($link[2]) ?><span class="sidebar-text"><?= $escapeSidebar($link[0]) ?></span>
                         </a>
                     <?php endforeach; ?>
                 </div>

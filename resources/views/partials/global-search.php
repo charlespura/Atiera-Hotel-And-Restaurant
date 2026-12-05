@@ -40,6 +40,7 @@ require_once __DIR__ . '/../../../app/Support/navigation.php';
                        border border-gray-300
                        focus:outline-none transition-all duration-200"
             >
+            <kbd class="sidebar-search-shortcut" aria-hidden="true">/</kbd>
         </div>
 
 

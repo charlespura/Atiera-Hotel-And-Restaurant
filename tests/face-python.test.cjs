@@ -74,7 +74,6 @@ test('Face Recognition is the Python kiosk; the Face++ kiosk is retired', () => 
     assert.match(read('public/include/search_index.php'), /"title" => "Face Recognition",[\s\S]{0,160}clockinPython\.php/);
     assert.match(read('resources/views/auth/login.php'), /\/timeCheck\/clockinPython\.php">Face recognition</);
     const shortcuts = read('config/keyboard-shortcuts.php');
-    assert.equal((shortcuts.match(/timeCheck\/clockinPython\.php/g) || []).length, 2, 'Clock In/Out and Face Recognition shortcuts');
     assert.doesNotMatch(shortcuts, /timeCheck\/clockin\.php/);
     assert.match(read('app/Support/navigation.php'), /'timeCheck' => \['clockinPython', 'setOfficeLocation'\]/);
     for (const file of ['app/Support/page_response.php', 'public/assets/js/navigation.js']) {

@@ -1222,14 +1222,7 @@ function hr_head(string $title): void
 /** Sidebar, page heading, account header, module tabs and messages. */
 function hr_shell_open(string $heading, ?string $module = null): void
 {
-    // The shared header's shortcut helpers read $KEYBOARD_SHORTCUTS with `global`. Loading the
-    // config here (inside a function) would hide it, so publish it to the global scope first.
-    if (!isset($GLOBALS['KEYBOARD_SHORTCUTS'])) {
-        require_once APP_ROOT . '/config/keyboard-shortcuts.php';
-        if (isset($KEYBOARD_SHORTCUTS)) {
-            $GLOBALS['KEYBOARD_SHORTCUTS'] = $KEYBOARD_SHORTCUTS;
-        }
-    }
+    require_once APP_ROOT . '/config/keyboard-shortcuts.php';
     // A page that names its own "Module | Section" heading (for example a record it shows) keeps it. Otherwise the
     // heading follows the active module tab; a page that is not one of the tabs keeps its own heading.
     if ($module !== null && !str_contains($heading, ' | ')) {

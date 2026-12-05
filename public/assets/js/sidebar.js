@@ -76,6 +76,45 @@
     search?.setAttribute('aria-label', 'Search the HR workspace');
     if (search) search.placeholder = 'Search workspace…';
 
+    const sections = [...sidebar.querySelectorAll('.sidebar-section')];
+    const SECTION_STORAGE_KEY = 'atiera:sidebar-collapsed-sections';
+    const sectionButton = section => section.querySelector('[data-sidebar-section-toggle]');
+    // Any department can be folded, the current one too; moving into a department opens it.
+    const setSectionCollapsed = (section, collapsed) => {
+        section.classList.toggle('is-collapsed', Boolean(collapsed));
+        sectionButton(section)?.setAttribute('aria-expanded', String(!collapsed));
+    };
+    const currentSection = () => sections.find(section => section.classList.contains('is-current')) || null;
+    const saveCollapsedSections = () => {
+        const collapsed = sections
+            .filter(section => section.classList.contains('is-collapsed'))
+            .map(section => sectionButton(section)?.dataset.sectionKey)
+            .filter(Boolean);
+        try { localStorage.setItem(SECTION_STORAGE_KEY, JSON.stringify(collapsed)); } catch (_) { /* Storage can be unavailable in private browsing. */ }
+    };
+    let savedCollapsedSections = [];
+    try {
+        const stored = JSON.parse(localStorage.getItem(SECTION_STORAGE_KEY) || '[]');
+        if (Array.isArray(stored)) savedCollapsedSections = stored.filter(key => typeof key === 'string');
+    } catch (_) { /* Storage can be unavailable or contain invalid data. */ }
+    sections.forEach(section => {
+        const key = sectionButton(section)?.dataset.sectionKey;
+        setSectionCollapsed(section, savedCollapsedSections.includes(key));
+        sectionButton(section)?.addEventListener('click', () => {
+            setSectionCollapsed(section, !section.classList.contains('is-collapsed'));
+            saveCollapsedSections();
+        });
+    });
+    let lastCurrent = currentSection();
+    document.addEventListener('hr:navigation:complete', () => {
+        const current = currentSection();
+        if (current && current !== lastCurrent && current.classList.contains('is-collapsed')) {
+            setSectionCollapsed(current, false);
+            saveCollapsedSections();
+        }
+        lastCurrent = current;
+    });
+
     // Sign out after the idle timeout (set by the Super Admin, data-idle-minutes on the sidebar; 15 by default)
     // without activity in any ATIERA tab, with a one-minute warning first. Tabs share the last activity and the
     // last ping through localStorage, so working in one tab keeps the others open.
