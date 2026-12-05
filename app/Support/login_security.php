@@ -391,6 +391,34 @@ function app_auth_totp_step(string $secret, string $code, ?int $lastStep = null)
     return null;
 }
 
+/**
+ * The authenticator app secret as stored: encrypted with HR_DATA_KEY (app/Support/crypto.php), so a copy of the
+ * database alone cannot produce 2FA codes. Without a usable key it is stored as before, and the problem is logged.
+ * tools/encrypt-sensitive-data.php encrypts secrets saved before this.
+ */
+function app_auth_secret_store(string $secret): string
+{
+    require_once APP_ROOT . '/app/Support/crypto.php';
+    try {
+        return (string) hr_encrypt($secret);
+    } catch (Throwable $error) {
+        error_log('2FA secret saved unencrypted: ' . $error->getMessage());
+        return $secret;
+    }
+}
+
+/** The authenticator app secret from the database (plain or encrypted), or '' when it cannot be read. */
+function app_auth_secret_read(?string $stored): string
+{
+    require_once APP_ROOT . '/app/Support/crypto.php';
+    try {
+        return (string) hr_decrypt($stored);
+    } catch (Throwable $error) {
+        error_log('2FA secret could not be decrypted: ' . $error->getMessage());
+        return '';
+    }
+}
+
 /** Checks an authenticator code or a recovery code for this account and uses it up. Returns 'app', 'recovery' or null. */
 function app_auth_check_second_factor(mysqli $db, string $userId, string $code, string $recoveryCode = ''): ?string
 {
@@ -399,7 +427,7 @@ function app_auth_check_second_factor(mysqli $db, string $userId, string $code, 
         return null;
     }
     if ($code !== '') {
-        $step = app_auth_totp_step((string) $user['two_factor_secret'], $code,
+        $step = app_auth_totp_step(app_auth_secret_read($user['two_factor_secret']), $code,
             $user['two_factor_last_step'] === null ? null : (int) $user['two_factor_last_step']);
         if ($step !== null) {
             app_auth_exec($db, 'UPDATE users SET two_factor_last_step = ? WHERE user_id = ?', [$step, $userId]);

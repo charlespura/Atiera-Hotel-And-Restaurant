@@ -206,3 +206,23 @@ test('signed-in endpoints without the bootstrap refuse sessions signed out elsew
         assert.ok(check < source.search(/empty\(\$_SESSION\['user_id'\]\)|\$employeeId = \$_SESSION/), file + ' checks before its login check');
     }
 });
+
+test('authenticator secrets are stored encrypted and still give working codes; old plain secrets keep working', t => {
+    const php = process.env.PHP_BINARY || (fs.existsSync('/Applications/XAMPP/xamppfiles/bin/php') ? '/Applications/XAMPP/xamppfiles/bin/php' : 'php');
+    const result = spawnSync(php, ['-r', `
+        $_SERVER['HTTP_HOST'] = 'localhost';
+        putenv('HR_DATA_KEY=base64:' . base64_encode(random_bytes(32)));
+        require '${root}/app/Support/login_security.php';
+        require_once APP_ROOT . '/lib/google-authenticator/PHPGangsta/GoogleAuthenticator.php';
+        $ga = new PHPGangsta_GoogleAuthenticator(); $secret = $ga->createSecret(32);
+        $stored = app_auth_secret_store($secret);
+        echo json_encode(['encrypted' => str_starts_with($stored, 'enc:v1:') && strlen($stored) <= 255,
+            'code' => app_auth_totp_step(app_auth_secret_read($stored), $ga->getCode($secret)) !== null,
+            'plain' => app_auth_secret_read($secret) === $secret]);
+    `], { encoding: 'utf8' });
+    if (result.error?.code === 'ENOENT') { t.skip('PHP is not installed'); return; }
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), { encrypted: true, code: true, plain: true });
+    assert.match(read('public/user/security.php'), /app_auth_secret_store\(\$secret\)/);
+    assert.match(read('tools/encrypt-sensitive-data.php'), /\['users', 'user_id', \['two_factor_secret'\]\]/);
+});
