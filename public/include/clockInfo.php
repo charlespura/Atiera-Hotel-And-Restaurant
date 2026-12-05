@@ -10,6 +10,9 @@ if (session_status() === PHP_SESSION_NONE) session_start();
 header('Content-Type: application/json');
 header('Cache-Control: no-store');
 
+// Signed out from another browser, by "Wasn't me" or a password change: empties the session, so the check below refuses it.
+require_once __DIR__ . '/../../app/Support/login_security.php';
+app_auth_session_still_valid();
 if (empty($_SESSION['user_id'])) {
     http_response_code(401);
     echo json_encode(['error' => 'Unauthorized']);

@@ -7,6 +7,9 @@ header("Content-Type: application/json");
 require_once APP_ROOT . '/app/Support/db.php';
 $empConn = $shiftConn = hr_db();
 
+// Signed out from another browser, by "Wasn't me" or a password change: empties the session, so the check below refuses it.
+require_once APP_ROOT . '/app/Support/login_security.php';
+app_auth_session_still_valid();
 $employeeId = $_SESSION['employee_id'] ?? null;
 if (!$employeeId) {
     echo json_encode(["success" => false, "error" => "Not logged in"]);
