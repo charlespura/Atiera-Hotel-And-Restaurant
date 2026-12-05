@@ -70,6 +70,7 @@ final class HrModuleDataTools
         'guest_feedback' => ['CORE1', '', ['guest.manage'], 'guests'],
         'restaurant_sales' => ['CORE2', 'per day and outlet', ['pos.supervise', 'fin.reports.view'], 'pos'],
         'open_orders' => ['CORE2', '', ['pos.use', 'pos.supervise', 'kitchen.view'], 'pos'],
+        'restaurant_order_status' => ['CORE2', 'one exact order number', ['pos.use', 'pos.supervise'], 'pos'],
         'menu_items' => ['CORE2', '', ['pos.use', 'pos.supervise', 'menu.manage'], 'menu'],
         'banquets' => ['CORE2', '', ['banquet.manage'], 'banquets'],
         'trips' => ['LOG2', '', ['trip.request', 'trip.dispatch', 'trip.drive'], 'trips'],
@@ -116,6 +117,7 @@ final class HrModuleDataTools
                 . 'pay, claim and contract amounts, contact details, IDs and private comments never are: for those, link the related_page with get_navigation_link.',
             'parameters' => ['type' => 'object', 'properties' => [
                 'dataset' => ['type' => 'string', 'enum' => $names],
+                'order_no' => ['type' => 'string', 'description' => 'Exact order no. (restaurant_order_status only).'],
                 'employee_name' => ['type' => 'string', 'description' => 'Optional name filter (person, guest, item, supplier, outlet, vehicle or department).'],
                 'self_only' => ['type' => 'boolean', 'description' => 'true for my/me questions.'],
                 'status' => ['type' => 'string', 'description' => 'Optional exact status or stage, e.g. Pending, Approved, Interview, Published, Open.'],
@@ -134,9 +136,22 @@ final class HrModuleDataTools
         if (!is_string($dataset) || !in_array($dataset, $this->available(), true)) {
             throw new InvalidArgumentException('That dataset is not available for your role.');
         }
-        $spec = $this->spec($dataset, !empty($arguments['self_only']));
+        $orderNo = $arguments['order_no'] ?? '';
+        if (!is_string($orderNo)) throw new InvalidArgumentException('Invalid order number.');
+        $orderNo = trim($orderNo);
+        if ($dataset === 'restaurant_order_status') {
+            if (!preg_match('/^ORD-\d{4}-\d{1,12}$/D', $orderNo)) throw new InvalidArgumentException('A valid exact restaurant order number is required.');
+            $arguments['limit'] = 1;
+        } elseif ($orderNo !== '') {
+            throw new InvalidArgumentException('Order numbers are only supported for the exact restaurant order lookup.');
+        }
+        $spec = $this->spec($dataset, $dataset !== 'restaurant_order_status' && !empty($arguments['self_only']));
         $where = $spec['where'];
         $params = $spec['params'];
+        if ($dataset === 'restaurant_order_status') {
+            $where[] = 'o.order_no = ?';
+            $params[] = $orderNo;
+        }
         $name = trim((string) ($arguments['employee_name'] ?? ''));
         if ($name !== '' && $spec['person'] !== null) {
             $where[] = 'LOCATE(LOWER(?), LOWER(' . $spec['person'] . ')) > 0';
@@ -606,6 +621,13 @@ final class HrModuleDataTools
                 $s['where'][] = "o.status = 'Open'";
                 $s['order'] = 'o.opened_at'; $s['dates'] = ['DATE(o.opened_at)', 'DATE(o.opened_at)']; $s['person'] = 'ou.name'; $s['scope'] = 'all';
                 $s['sums'] = ['total' => 'o.total'];
+                break;
+            case 'restaurant_order_status':
+                $s['fields'] = 'o.order_no, o.status, o.total, o.payment_method, o.closed_at, ou.name AS outlet';
+                $s['from'] = 'rest_orders o JOIN rest_outlets ou ON ou.outlet_id = o.outlet_id';
+                $s['order'] = 'o.closed_at DESC, o.opened_at DESC';
+                $s['dates'] = null; $s['status'] = null; $s['person'] = null; $s['scope'] = 'pos';
+                $s['note'] = 'Returns only the exact requested order number and its payment status.';
                 break;
             case 'menu_items':
                 $s['fields'] = 'm.code, m.name, m.category, m.kind, m.price, m.is_available';

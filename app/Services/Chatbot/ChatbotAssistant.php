@@ -80,13 +80,14 @@ final class ChatbotAssistant
         $current = $this->clock->context();
         $clockRequested = $this->clock->isRequested($message);
         $question = $clockRequested ? $this->clock->removeRequest($message) : $message;
-        $scope = ChatbotAccess::fromIdentity($identity)->overall();
+        $access = ChatbotAccess::fromIdentity($identity);
+        $scope = $access->overall();
         $guard = new ChatbotReplyGuard($this->navigation, $scope);
         $verifiedLinks = [];
         if ($clockRequested && $question === '') {
             return ['reply' => 'Date & time: ' . $current['display'], 'sources' => [], 'links' => [], 'clock' => $current, 'provider' => 'system', 'checked_at' => $current['datetime'], 'intent' => 'clock'];
         }
-        $quick = (new ChatbotQuickReplies($this->executeTool, $this->definitions, $this->navigation))->reply($question, $scope, $current);
+        $quick = (new ChatbotQuickReplies($this->executeTool, $this->definitions, $this->navigation, $access))->reply($question, $scope, $current);
         if ($quick !== null) {
             $filtered = $guard->filter($quick['reply'], $quick['links'], $clockRequested ? $current : null);
             return array_merge($quick, $filtered);

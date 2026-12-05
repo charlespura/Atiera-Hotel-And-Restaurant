@@ -1441,7 +1441,7 @@ document.getElementById('chatMoreBtn').addEventListener('click', () => {
     panel.hidden = !panel.hidden;
     document.getElementById('chatMoreBtn').setAttribute('aria-expanded', String(!panel.hidden));
 });
-document.getElementById('chatRetryBtn').addEventListener('click', () => sendMessage(chatRequestState.failedMessage));
+document.getElementById('chatRetryBtn').addEventListener('click', () => sendMessage(chatRequestState.failedMessage, true));
 
 // ==================== MESSAGE FUNCTIONS ====================
 
@@ -1551,7 +1551,7 @@ async function readChatResponse(res, onProgress) {
     return { status: Number(final.status) || 200, data: final.body, retryAfter: final.body.retry_after };
 }
 
-async function sendMessage(question = null) {
+async function sendMessage(question = null, isRetry = false) {
     if (chatRequestState.sending) return;
     const msg = (typeof question === 'string' ? question : userInput.value).trim();
     if (!msg) return;
@@ -1559,12 +1559,14 @@ async function sendMessage(question = null) {
     clearChatNotice();
     disableInputs(true);
     document.getElementById('chatStatus').textContent = 'Checking current records or HR guidance…';
-    const userDiv = document.createElement('div');
-    userDiv.className = 'chat-bubble chat-user';
-    userDiv.textContent = msg;
-    chatContent.appendChild(userDiv);
-    chatContent.scrollTop = chatContent.scrollHeight;
-    saveHistory("user", msg);
+    if (!isRetry) {
+        const userDiv = document.createElement('div');
+        userDiv.className = 'chat-bubble chat-user';
+        userDiv.textContent = msg;
+        chatContent.appendChild(userDiv);
+        chatContent.scrollTop = chatContent.scrollHeight;
+        saveHistory("user", msg);
+    }
     
     userInput.value = '';
     showLoadingIndicator();
