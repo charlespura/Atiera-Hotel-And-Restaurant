@@ -162,7 +162,7 @@ if (hr_is_post()) {
                         hr_exec("UPDATE hotel_reservations SET status = 'Checked out', checked_out_at = NOW(), departure = ?, feedback_token = ? WHERE reservation_id = ?",
                             [$until > $res['departure'] ? $res['departure'] : $until, $token, $res['reservation_id']]);
                         hr_exec("UPDATE hotel_rooms SET housekeeping_status = 'Dirty' WHERE room_id = ? AND housekeeping_status <> 'Out of order'", [$res['room_id']]);
-                        hotel_hk_task($res['room_id'], date('Y-m-d'), 'Checkout clean');
+                        hotel_hk_task($res['room_id'], date('Y-m-d'), hr_configurable_type_system_name('housekeeping_task', 'checkout') ?? 'Checkout clean');
                     });
                     hr_notify_permission('housekeeping.manage', null, 'hotel_hk_tasks', (string) $res['room_id'], 'Room to clean', 'Room ' . $res['room_no'] . ' checked out and needs a check-out clean.');
                     $link = hr_absolute_url('/booking/feedback.php?t=' . $token);
