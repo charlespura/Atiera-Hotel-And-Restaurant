@@ -367,11 +367,6 @@ if ($hrExportReport): ?>
                     <span>System</span><span class="account-theme-check" aria-hidden="true">✓</span>
                   </button>
                 </div>
-                <select data-theme-select class="account-theme-native-select" aria-hidden="true" tabindex="-1" hidden>
-                  <option value="light">Light mode</option>
-                  <option value="dark">Dark mode</option>
-                  <option value="system" selected>System</option>
-                </select>
               </div>
             </div>
 
@@ -421,7 +416,6 @@ if ($hrExportReport): ?>
 .account-theme-option:hover, .account-theme-option[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); }
 .account-theme-check { visibility: hidden; color: var(--accent); font-size: 15px; font-weight: 700; }
 .account-theme-option[aria-selected="true"] .account-theme-check { visibility: visible; }
-.account-theme-native-select { display: none; }
 #notifDropdown {
   width: min(420px, calc(100vw - 24px));
   max-height: min(640px, calc(100dvh - 150px));
