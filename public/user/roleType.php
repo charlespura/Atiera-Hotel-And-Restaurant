@@ -158,7 +158,7 @@ $roles = hr_all("SELECT * FROM roles ORDER BY created_at DESC");
             <td><div class="ui-actions justify-center">
 
               <!-- Edit button -->
-              <button onclick='openEditModal(<?= json_encode($row) ?>)'
+              <button onclick='openEditModal(<?= json_encode($row, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>)'
                       class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" aria-label="Edit role" title="Edit role" type="button">
                 <i data-lucide="pencil" aria-hidden="true"></i>
               </button>

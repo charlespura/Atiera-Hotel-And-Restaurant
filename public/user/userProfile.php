@@ -291,7 +291,7 @@ $users = hr_all("
                           <?php if ($canManageUsers): ?>
                           <!-- Edit button -->
                           <button
-                            onclick='openEditModal(<?= json_encode($row) ?>)'
+                            onclick='openEditModal(<?= json_encode($row, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>)'
                             class="ui-action ui-action-edit ui-action-icon w-full sm:w-auto"
                            data-ui-action="edit" aria-label="Edit user" title="Edit user" type="button">
                             <i data-lucide="pencil" aria-hidden="true"></i>
