@@ -12,14 +12,17 @@ SET @pw = '$2y$10$UARLBg9r5.lUfXSY0zUJku8BIMlEOalV6/.bH7M8eXfZJ6JECU21i'; -- Dem
 INSERT IGNORE INTO departments (department_id, code, name, description) VALUES
   ('dept-housekeeping', 'HSK', 'Housekeeping', 'Room cleaning and linen'),
   ('dept-fnb', 'FNB', 'Food & Beverage', 'Restaurant, bar, room service and banquets');
+-- A fresh install already has a Food & Beverage department (code FNB) with its own id, so the insert above is
+-- skipped there: everything below uses whichever department holds the code.
+SET @fnb = (SELECT department_id FROM departments WHERE code = 'FNB' LIMIT 1);
 INSERT IGNORE INTO positions (position_id, code, title, grade, default_hours_per_week, department_id) VALUES
   ('pos-frontdesk-officer', 'FDO', 'Front Desk Officer', 'SG-2', 48, 'dept-front'),
   ('pos-hk-supervisor', 'HKS', 'Housekeeping Supervisor', 'SG-3', 48, 'dept-housekeeping'),
   ('pos-attendant', 'RA', 'Room Attendant', 'SG-1', 48, 'dept-housekeeping'),
-  ('pos-fnb-supervisor', 'FBS', 'Restaurant Supervisor', 'SG-3', 48, 'dept-fnb'),
-  ('pos-server', 'SRV', 'Restaurant Server', 'SG-1', 48, 'dept-fnb'),
-  ('pos-cook', 'COOK', 'Line Cook', 'SG-1', 48, 'dept-fnb'),
-  ('pos-banquet', 'BQT', 'Banquet Coordinator', 'SG-2', 48, 'dept-fnb'),
+  ('pos-fnb-supervisor', 'FBS', 'Restaurant Supervisor', 'SG-3', 48, @fnb),
+  ('pos-server', 'SRV', 'Restaurant Server', 'SG-1', 48, @fnb),
+  ('pos-cook', 'COOK', 'Line Cook', 'SG-1', 48, @fnb),
+  ('pos-banquet', 'BQT', 'Banquet Coordinator', 'SG-2', 48, @fnb),
   ('pos-dispatcher', 'DSP', 'Fleet Dispatcher', 'SG-2', 48, 'dept-logistics'),
   ('pos-driver', 'DRV', 'Driver', 'SG-1', 48, 'dept-logistics');
 
@@ -53,18 +56,18 @@ SELECT e.id, e.code, e.fn, e.ln, e.g, CONCAT(e.k, '@demo.atiera.test'), '0917000
   FROM (SELECT 'emp-frontdesk' id, 'EMP-015' code, 'Faye' fn, 'Front Desk' ln, 'Female' g, 'frontdesk' k, 'dept-front' dept, 'pos-frontdesk-officer' pos, 22000 salary
         UNION ALL SELECT 'emp-housekeeping', 'EMP-016', 'Helen', 'Housekeeping', 'Female', 'housekeeping', 'dept-housekeeping', 'pos-hk-supervisor', 26000
         UNION ALL SELECT 'emp-attendant', 'EMP-017', 'Ana', 'Attendant', 'Female', 'attendant', 'dept-housekeeping', 'pos-attendant', 16500
-        UNION ALL SELECT 'emp-restaurant', 'EMP-018', 'Rico', 'Restaurant', 'Male', 'restaurant', 'dept-fnb', 'pos-fnb-supervisor', 28000
-        UNION ALL SELECT 'emp-server', 'EMP-019', 'Sam', 'Server', 'Male', 'server', 'dept-fnb', 'pos-server', 16500
-        UNION ALL SELECT 'emp-cook', 'EMP-020', 'Carlo', 'Cook', 'Male', 'cook', 'dept-fnb', 'pos-cook', 18000
-        UNION ALL SELECT 'emp-banquet', 'EMP-021', 'Bianca', 'Banquets', 'Female', 'banquet', 'dept-fnb', 'pos-banquet', 24000
+        UNION ALL SELECT 'emp-restaurant', 'EMP-018', 'Rico', 'Restaurant', 'Male', 'restaurant', @fnb, 'pos-fnb-supervisor', 28000
+        UNION ALL SELECT 'emp-server', 'EMP-019', 'Sam', 'Server', 'Male', 'server', @fnb, 'pos-server', 16500
+        UNION ALL SELECT 'emp-cook', 'EMP-020', 'Carlo', 'Cook', 'Male', 'cook', @fnb, 'pos-cook', 18000
+        UNION ALL SELECT 'emp-banquet', 'EMP-021', 'Bianca', 'Banquets', 'Female', 'banquet', @fnb, 'pos-banquet', 24000
         UNION ALL SELECT 'emp-dispatcher', 'EMP-022', 'Dante', 'Dispatcher', 'Male', 'dispatcher', 'dept-logistics', 'pos-dispatcher', 23000
         UNION ALL SELECT 'emp-driver', 'EMP-023', 'Dino', 'Driver', 'Male', 'driver', 'dept-logistics', 'pos-driver', 17500) e;
 
 -- Revenue departments for the seeded records (only when not set yet).
 UPDATE erp_settings SET value = 'dept-front' WHERE setting_key = 'hotel_department_id' AND value = '';
-UPDATE rest_outlets SET department_id = 'dept-fnb' WHERE department_id IS NULL;
+UPDATE rest_outlets SET department_id = @fnb WHERE department_id IS NULL;
 INSERT IGNORE INTO fin_budgets (budget_id, fiscal_year, department_id, account_code, amount, notes, updated_by) VALUES
-  ('bud-fnb-food', YEAR(CURDATE()), 'dept-fnb', '5000', 400000, 'Restaurant food cost', 'user-finmanager'),
+  ('bud-fnb-food', YEAR(CURDATE()), @fnb, '5000', 400000, 'Restaurant food cost', 'user-finmanager'),
   ('bud-log-fuel', YEAR(CURDATE()), 'dept-logistics', '5600', 120000, 'Fleet fuel', 'user-finmanager'),
   ('bud-hsk-amen', YEAR(CURDATE()), 'dept-housekeeping', '5200', 180000, 'Guest amenities', 'user-finmanager');
 
@@ -198,7 +201,7 @@ INSERT IGNORE INTO fin_budget_usage (usage_id, fiscal_year, department_id, accou
 -- =====================================================================
 UPDATE erp_settings SET value = 'dept-housekeeping' WHERE setting_key = 'staffing_dept_housekeeping' AND value = '';
 UPDATE erp_settings SET value = 'dept-front' WHERE setting_key = 'staffing_dept_frontoffice' AND value = '';
-UPDATE erp_settings SET value = 'dept-fnb' WHERE setting_key = 'staffing_dept_fnb' AND value = '';
+UPDATE erp_settings SET value = @fnb WHERE setting_key = 'staffing_dept_fnb' AND value = '';
 INSERT IGNORE INTO employee_schedules (schedule_id, employee_id, shift_id, work_date, status, notes) VALUES
   ('sched-c1', 'emp-driver', 'shift-day', CURDATE(), 'scheduled', NULL),
   ('sched-c2', 'emp-driver', 'shift-day', DATE_ADD(CURDATE(), INTERVAL 1 DAY), 'scheduled', NULL),
