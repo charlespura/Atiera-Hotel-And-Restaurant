@@ -48,24 +48,32 @@ function loan_type_info(string $type): ?array
     return $cache[$type];
 }
 
+/** The rule for a loan type that is not in hr_loan_types, same as LOAN_CATEGORY_SQL. No database. */
+function loan_default_is_company(string $type): bool
+{
+    return in_array($type, ['Cash advance', 'Salary loan'], true);
+}
+
+/** The account for a loan type that is not in hr_loan_types, same as LOAN_ACCOUNT_SQL. No database. */
+function loan_default_account(string $type): string
+{
+    if (loan_default_is_company($type)) {
+        return '1120';
+    }
+    return strncmp($type, 'SSS ', 4) === 0 ? '2115' : '2135';
+}
+
 function loan_is_company(string $type): bool
 {
     $info = loan_type_info($type);
-    return $info ? $info['category'] === 'Company' : in_array($type, ['Cash advance', 'Salary loan'], true);
+    return $info ? $info['category'] === 'Company' : loan_default_is_company($type);
 }
 
-/** The account a payroll deduction for this loan type is credited to. */
+/** The account a payroll deduction for this loan type is credited to; an unknown name never stops posting. */
 function loan_account(string $type): string
 {
     $info = loan_type_info($type);
-    if ($info) {
-        return (string) $info['account_code'];
-    }
-    if (in_array($type, ['Cash advance', 'Salary loan'], true)) {
-        return '1120';
-    }
-    // Not in hr_loan_types: same rule as LOAN_ACCOUNT_SQL, so posting never stops on an unknown name.
-    return strncmp($type, 'SSS ', 4) === 0 ? '2115' : '2135';
+    return $info ? (string) $info['account_code'] : loan_default_account($type);
 }
 
 /** What has really been paid on a loan: deductions of released payrolls and from final pay. */

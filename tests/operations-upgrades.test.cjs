@@ -122,7 +122,8 @@ test('loan installments repay the amount in the number of payrolls chosen', (t) 
             $rows = loan_schedule(['installment' => $i], $amount);
             $out[] = [$i, count($rows), round(array_sum(array_column($rows, 1)), 2), end($rows)[2]];
         }
-        echo json_encode([$out, loan_account('Cash advance'), loan_account('SSS calamity loan'), loan_account('Pag-IBIG multi-purpose loan'), loan_is_company('Salary loan')]);
+        // The built-in rules for a type missing from hr_loan_types; the configured types are checked in tests/operations-database.php.
+        echo json_encode([$out, loan_default_account('Cash advance'), loan_default_account('SSS calamity loan'), loan_default_account('Pag-IBIG multi-purpose loan'), loan_default_is_company('Salary loan')]);
     `], { encoding: 'utf8', env: { ...process.env, HR_TEST_ROOT: root } });
     if (result.error && result.error.code === 'ENOENT') return t.skip('PHP is not installed');
     assert.equal(result.status, 0, result.stderr || result.stdout);
