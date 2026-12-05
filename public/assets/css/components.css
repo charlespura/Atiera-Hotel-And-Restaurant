@@ -41,8 +41,7 @@
 .ui-icon-button :is(svg, i) { width: 18px; height: 18px; }
 .ui-icon-button-danger { background: var(--danger-bg) !important; color: var(--danger-text) !important; border-color: var(--danger-border) !important; }
 .ui-icon-button-danger:hover:not(:disabled):not([aria-disabled="true"]) { background: color-mix(in srgb, var(--danger-bg) 78%, var(--danger-border)) !important; border-color: var(--danger-text) !important; }
-.ui-action-icon { position: relative; width: 36px; height: 36px; padding: 8px !important; }
-.ui-action-delete.ui-action-icon { gap: 0; font-size: 0 !important; }
+.ui-action-icon { position: relative; width: 36px; height: 36px; padding: 8px !important; gap: 0; font-size: 0 !important; }
 .ui-action-icon > .ui-action-label {
   position: absolute !important;
   width: 1px !important; height: 1px !important;
@@ -68,6 +67,7 @@
 .ui-action.hidden, .ui-button.hidden, .ui-icon-button.hidden, .ui-field-action.hidden,
 .ui-action[hidden], .ui-button[hidden], .ui-icon-button[hidden], .ui-field-action[hidden] { display: none !important; }
 .ui-button { min-height: 44px; padding: 10px 16px !important; }
+.ui-button.ui-action-icon { width: 36px; min-width: 36px; height: 36px; min-height: 36px !important; padding: 8px !important; }
 .ui-button-touch { min-height: 64px !important; padding: 0 28px !important; font-size: 20px !important; font-weight: 800; }
 .ui-button-touch-large { min-height: 84px !important; font-size: 24px !important; }
 .ui-button-touch :is(svg, i) { width: 26px !important; height: 26px !important; flex-basis: 26px; }
@@ -297,7 +297,7 @@ table.dataTable thead > tr > th:is(.dt-orderable-asc, .dt-orderable-desc):hover 
 @media (max-width: 767px) {
   .ui-icon-button { flex-basis: 44px; width: 44px; height: 44px; }
   .ui-action, .ui-action-icon { min-width: 44px; min-height: 44px !important; }
-  .ui-action-icon { width: 44px; height: 44px; }
+  .ui-action-icon, .ui-button.ui-action-icon { width: 44px; min-width: 44px; height: 44px; min-height: 44px !important; }
   .ui-modal { padding: 16px !important; }
   .ui-modal-panel { padding: 20px !important; max-width: calc(100vw - 32px) !important; max-height: calc(100dvh - 32px); }
   .ui-modal-footer { gap: 8px; }

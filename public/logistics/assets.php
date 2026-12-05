@@ -428,7 +428,7 @@ $assetPick = static function ($selected = null) {
       <a class="hr-link" href="<?= hr_e(hr_self(['tab' => 'register'])) ?>">Cancel</a>
     </form>
   <?php elseif ($tab === 'register' && !empty($view) && $canManage && $view['status'] !== 'Disposed'): ?>
-    <div class="hr-card-title"><?= $view['employee_id'] ? 'Take back' : 'Issue to an employee' ?> <small><a class="hr-link" href="<?= hr_e(hr_self(['tab' => 'register', 'edit' => $view['asset_id']])) ?>">Edit asset</a></small></div>
+    <div class="hr-card-title"><?= $view['employee_id'] ? 'Take back' : 'Issue to an employee' ?> <small><a class="hr-link" data-ui-action="edit" href="<?= hr_e(hr_self(['tab' => 'register', 'edit' => $view['asset_id']])) ?>">Edit asset</a></small></div>
     <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="asset_id" value="<?= hr_e($view['asset_id']) ?>">
       <?php if ($view['employee_id']): ?>
         <p class="hr-muted" style="margin:0">Issued to <?= hr_e($view['holder']) ?>.</p>

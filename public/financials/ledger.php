@@ -217,7 +217,7 @@ if (hr_dt_requested() && hr_can('ledger.view')) {
     </tbody><tfoot><tr><th colspan="3">Total</th><th class="hr-num"><?= hr_money(array_sum(array_column($lines, 'debit'))) ?></th><th class="hr-num"><?= hr_money(array_sum(array_column($lines, 'credit'))) ?></th></tr></tfoot></table></div>
     <form method="post" class="hr-actions" style="margin-top:12px"><?= hr_csrf_field() ?><input type="hidden" name="entry_id" value="<?= hr_e($view['entry_id']) ?>">
       <?php if ($view['status'] === 'Draft' && hr_can('ledger.approve') && $view['created_by'] !== $me['user_id']): ?><button class="ui-button ui-button-primary" name="action" value="je_post">Post entry</button><?php endif; ?>
-      <?php if ($view['status'] === 'Draft' && ($view['created_by'] === $me['user_id'] || hr_can('ledger.approve'))): ?><button class="ui-button ui-button-secondary" name="action" value="je_delete" data-ui-confirm="Delete this draft?" data-ui-confirm-accept="Delete">Delete draft</button><?php endif; ?>
+      <?php if ($view['status'] === 'Draft' && ($view['created_by'] === $me['user_id'] || hr_can('ledger.approve'))): ?><button class="ui-button ui-button-danger" name="action" value="je_delete" data-ui-action="delete" data-ui-confirm="Delete this draft?" data-ui-confirm-accept="Delete">Delete draft</button><?php endif; ?>
       <?php if ($view['status'] === 'Posted' && $view['source'] === 'Manual' && !$reversedBy && hr_can('ledger.approve')): ?>
         <input class="hr-input" name="reason" maxlength="200" placeholder="Why reverse it?" aria-label="Reason">
         <button class="ui-button ui-button-secondary" name="action" value="je_reverse" data-ui-confirm="Post a reversing entry?" data-ui-confirm-accept="Reverse">Reverse</button><?php endif; ?>

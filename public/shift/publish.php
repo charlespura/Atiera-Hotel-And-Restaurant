@@ -89,7 +89,7 @@ for ($i = 0; $i < 6; $i++) {
 
 <section class="hr-card">
   <div class="hr-card-title"><span>The week <small>Shift codes, rest days and approved leave</small></span>
-    <a class="hr-link" href="<?= hr_e(app_url('/shift/assignShift.php')) ?>">Edit on the roster board</a></div>
+    <a class="hr-link" data-ui-action="edit" href="<?= hr_e(app_url('/shift/assignShift.php')) ?>">Edit on the roster board</a></div>
   <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Employee</th>
     <?php foreach ($dates as $d): ?><th><?= hr_e(date('D j', strtotime($d))) ?></th><?php endforeach; ?></tr></thead><tbody>
   <?php foreach ($week['people'] as $p): ?>

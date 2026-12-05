@@ -221,7 +221,7 @@ $sessions = hr_all(
         <td data-label="HR3 shift"><?= isset($conflicts[$p['employee_id']]) ? hr_badge('Conflict') . '<br><small>' . hr_e($conflicts[$p['employee_id']]) . '</small>' : '<span class="hr-muted">Free</span>' ?></td>
         <td data-label="Attendance"><?php if (hr_can('training.attendance.mark') && $session['status'] !== 'Cancelled'): ?><select class="hr-input" name="attendance[<?= hr_e($p['employee_id']) ?>]"><?= hr_options(['Invited', 'Present', 'Absent'], $p['attendance']) ?></select><?php else: ?><?= hr_badge($p['attendance']) ?><?php endif; ?></td>
         <td data-label="Feedback"><?= $p['rating'] ? (int) $p['rating'] . '/5 ' : '' ?><small class="hr-muted"><?= hr_e($p['feedback']) ?></small></td>
-        <?php if ($canManage): ?><td data-label=""><button class="ui-action" form="remove-<?= hr_e($p['employee_id']) ?>">Remove</button></td><?php endif; ?>
+        <?php if ($canManage): ?><td data-label=""><button class="ui-action" data-ui-action="delete" form="remove-<?= hr_e($p['employee_id']) ?>">Remove</button></td><?php endif; ?>
       </tr>
     <?php endforeach; ?>
     <?php if (!$participants) echo hr_empty(5, 'No participants yet.'); ?>

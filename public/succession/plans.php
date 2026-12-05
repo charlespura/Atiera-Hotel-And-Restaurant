@@ -117,7 +117,7 @@ foreach ($plans as $plan) {
             <label class="hr-field"><span>Readiness</span><select name="readiness"><?= hr_options(['Ready now', '1-2 years', '3+ years'], '1-2 years') ?></select></label>
             <label class="hr-field"><span>Development plan</span><input name="development_plan" maxlength="1000"></label>
             <div class="hr-field"><span>&nbsp;</span><div class="hr-actions"><button class="ui-button ui-button-primary" type="submit">Add</button>
-              <button class="ui-button ui-button-danger" type="submit" name="action" value="delete_plan" formnovalidate data-ui-confirm="Delete this plan?" data-ui-confirm-message="The succession plan and its candidate list are deleted." data-ui-confirm-accept="Delete">Delete plan</button></div></div>
+              <button class="ui-button ui-button-danger" type="submit" name="action" value="delete_plan" formnovalidate data-ui-action="delete" data-ui-confirm="Delete this plan?" data-ui-confirm-message="The succession plan and its candidate list are deleted." data-ui-confirm-accept="Delete">Delete plan</button></div></div>
           </form>
         <?php endif; ?>
       </section>
