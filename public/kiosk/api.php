@@ -53,7 +53,11 @@ if (!hr_is_post()) {
         'kiosk' => ['name' => $kiosk['name'], 'takes_food' => $kiosk['takes_food'], 'takes_rooms' => $kiosk['takes_rooms'],
             'enabled' => guest_kiosk_enabled(), 'ai' => guest_kiosk_ai_enabled()],
         'outlet' => $outlet ? ['name' => $outlet['name'], 'open' => qr_outlet_open($outlet), 'hours' => site_hours($outlet)] : null,
-        'menu' => $kiosk['takes_food'] ? array_map(static fn ($m) => array_diff_key($m, ['code' => 1]), guest_kiosk_menu()) : [],
+        'menu' => $kiosk['takes_food'] ? (static function (): array {
+            $menu = guest_kiosk_menu();
+            $photos = site_menu_photo_urls(array_column($menu, 'id'));
+            return array_map(static fn ($m) => array_diff_key($m, ['code' => 1]) + ['photo' => $photos[$m['id']] ?? null], $menu);
+        })() : [],
         'service_charge_rate' => [ 'Dine-in' => sc_applies_to_order('Dine-in') ? sc_rate() : 0, 'Take-out' => sc_applies_to_order('Take-out') ? sc_rate() : 0],
         'hotel' => ['checkin' => $info['checkin'], 'checkout' => $info['checkout'], 'phone' => $info['phone'], 'today' => date('Y-m-d')],
         'room_draft' => $_SESSION['kiosk_room_draft'] ?? null] + $cartBody());
