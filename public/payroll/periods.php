@@ -6,6 +6,13 @@ hr_require_any('payroll.run', 'payroll.approve', 'payroll.release');
 
 $me = hr_me();
 $period = hr_in('id') !== '' ? hr_one('SELECT * FROM payroll_periods WHERE period_id = ?', [hr_in('id')]) : null;
+$hr3CutoffClosed = true;
+$hr3CutoffText = '';
+if ($period && $period['run_type'] === 'Regular') {
+    require_once APP_ROOT . '/app/Support/hr3/cutoff.php';
+    [$hr3CutoffTone, $hr3CutoffText] = hr3_cutoff_payroll_status($period['start_date'], $period['end_date']);
+    $hr3CutoffClosed = $hr3CutoffTone === 'success';
+}
 
 if (hr_is_post()) {
     hr_csrf_check();
@@ -61,6 +68,9 @@ if (hr_is_post()) {
             hr_require('payroll.approve');
             if ($period['status'] !== 'Computed') {
                 throw new RuntimeException('Only a Computed payroll can be approved.');
+            }
+            if ($period['run_type'] === 'Regular' && !$hr3CutoffClosed) {
+                throw new RuntimeException('Payroll cannot be approved until HR3 closes the cut-off. ' . $hr3CutoffText);
             }
             if ($period['computed_by'] === $me['user_id']) {
                 throw new RuntimeException('You computed this payroll, so another person must approve it.');
@@ -153,7 +163,7 @@ $suggestEnd = $day <= 15 ? date('Y-m-15') : date('Y-m-t');
       <?php if ($period['status'] === 'Computed' && hr_can('payroll.approve') && ($hr3Missing = hr4_unscheduled($period['period_id']))): ?>
         <label class="hr-check"><input type="checkbox" name="confirm_unscheduled" value="1"> I checked the <?= count($hr3Missing) ?> employee(s) without HR3 records</label>
       <?php endif; ?>
-      <?php if ($period['status'] === 'Computed' && hr_can('payroll.approve')): ?><button class="ui-button ui-button-primary" name="action" value="approve" <?= $period['computed_by'] === $me['user_id'] ? 'disabled title="You computed it"' : '' ?>>Approve</button><?php endif; ?>
+      <?php if ($period['status'] === 'Computed' && hr_can('payroll.approve')): ?><button class="ui-button ui-button-primary" name="action" value="approve" <?= $period['computed_by'] === $me['user_id'] ? 'disabled title="You computed it"' : (!$hr3CutoffClosed ? 'disabled title="HR3 must close the cut-off first"' : '') ?>>Approve</button><?php endif; ?>
       <?php if ($period['status'] === 'Approved' && hr_can('payroll.approve')): ?><button class="ui-button ui-button-secondary" name="action" value="reopen">Send back</button><?php endif; ?>
       <?php if ($period['status'] === 'Approved'): $voucher = hr_one("SELECT voucher_id, voucher_no FROM fin_vouchers WHERE source_type = 'payroll_periods' AND source_id = ?", [$period['period_id']]); ?>
         <?php if (hr_can('disbursement.release')): ?><a class="ui-button ui-button-primary" href="<?= hr_e(app_url('/financials/payables.php' . ($voucher ? '?voucher=' . rawurlencode($voucher['voucher_id']) : ''))) ?>">Release in FIN → Payments</a>
