@@ -88,7 +88,7 @@ function app_navigation_pages(): array
         'shift' => ['assignShift', 'viewShift', 'noShift', 'reqShift', 'shiftAutoBalance', 'publish', 'addShift', 'statusType', 'holiday'],
         'leave' => ['assignLeave', 'calendar', 'leaveBalance', 'employeeLeaveBalance', 'leaveType', 'blackouts'],
         'claims' => ['viewAssignClaim', 'claims', 'claimsView', 'employee_claims_list', 'employee_claims_detail', 'expensesType'],
-        'timesheet' => ['dashboard', 'timesheet', 'timesheetReport', 'timesheet15day', 'cutoff', 'manageAllowedLocation'],
+        'timesheet' => ['dashboard', 'timesheet', 'timesheetReport', 'timesheet15day', 'cutoff'],
         'timeAndattendance' => ['time', 'exceptions', 'corrections', 'absenceManagement', 'rules'],
         'overtime' => ['requests', 'officialBusiness'],
         'announcements' => ['board'],

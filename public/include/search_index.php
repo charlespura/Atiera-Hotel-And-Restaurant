@@ -86,14 +86,9 @@ $SEARCH_PAGES = [
         "access" => ['attendance.view', 'all']
     ],
     [
-        "title" => "Allowed Location",
-        "keywords" => ["location", "office location"],
+        "title" => "Office Location and Kiosks",
+        "keywords" => ["location", "manage location", "allowed location", "office location", "kiosk"],
         "url" => app_url('/timeCheck/setOfficeLocation.php')
-    ],
-    [
-        "title" => "Manage Allowed Location",
-        "keywords" => ["manage location", "allowed location"],
-        "url" => app_url('/timesheet/manageAllowedLocation.php')
     ],
 
     /* ================= SHIFT & SCHEDULE ================= */
