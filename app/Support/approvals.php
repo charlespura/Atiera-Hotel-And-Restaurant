@@ -48,7 +48,8 @@ function approval_sources(): array
         // Attendance (app/Support/hr3/exceptions.php): corrections, and exceptions waiting for the manager (their own
         // items, and an employee's item once they explained it) or for HR (company-wide approvers only).
         'attendance_corrections' => ['Attendance corrections', 'attendance.correction.approve', 'attendance_corrections',
-            "SELECT c.correction_id AS id, $emp, CONCAT(DATE_FORMAT(c.work_date, '%b %e'), ' · ', LEFT(c.reason, 80)) AS what, NULL AS amount, c.created_at AS since
+            "SELECT c.correction_id AS id, e.employee_id, e.department_id, c.requested_by AS requester, $name AS who,
+                    CONCAT(DATE_FORMAT(c.work_date, '%b %e'), ' · ', LEFT(c.reason, 80)) AS what, NULL AS amount, c.created_at AS since
                FROM attendance_corrections c JOIN employees e ON e.employee_id = c.employee_id WHERE c.status = 'Pending'"],
         'attendance_exceptions' => ['Attendance exceptions', 'attendance.correction.approve', 'attendance_exceptions',
             "SELECT x.exception_id AS id, $emp, CONCAT(DATE_FORMAT(x.work_date, '%b %e'), ' · ', x.summary) AS what, NULL AS amount, x.created_at AS since
@@ -154,6 +155,20 @@ function approval_sources(): array
             "SELECT t.trip_id AS id, t.employee_id, t.department_id, t.created_by AS requester, COALESCE(d.name, 'Trip') AS who,
                     CONCAT(t.trip_no, ' · ', t.destination, ' · ', DATE_FORMAT(t.depart_at, '%b %e %l:%i %p')) AS what, NULL AS amount, t.created_at AS since
                FROM fleet_trips t LEFT JOIN departments d ON d.department_id = t.department_id WHERE t.status = 'Requested'"],
+        'applicant_documents' => ['Applicant documents', 'onboarding.document.verify', 'applicant_documents',
+            "SELECT d.document_id AS id, NULL AS employee_id, jr.department_id, NULL AS requester, CONCAT(ap.first_name, ' ', ap.last_name) AS who,
+                    CONCAT(COALESCE(p.title, 'Applicant'), ' · ', d.doc_type) AS what, NULL AS amount, d.updated_at AS since
+               FROM applicant_documents d JOIN applications a ON a.application_id = d.application_id JOIN applicants ap ON ap.applicant_id = a.applicant_id
+               JOIN job_postings jp ON jp.posting_id = a.posting_id JOIN job_requisitions jr ON jr.requisition_id = jp.requisition_id LEFT JOIN positions p ON p.position_id = jr.position_id
+              WHERE d.status = 'Submitted' AND a.stage NOT IN ('Rejected', 'Withdrawn', 'Hired')"],
+        'suppliers' => ['Supplier accreditation', 'supplier.manage', 'suppliers',
+            "SELECT s.supplier_id AS id, NULL AS employee_id, NULL AS department_id, s.created_by AS requester, s.name AS who,
+                    CONCAT(s.code, ' · accreditation') AS what, NULL AS amount, s.created_at AS since
+               FROM suppliers s WHERE s.status = 'Pending'"],
+        'rest_events' => ['Banquet inquiries', 'banquet.manage', 'rest_events',
+            "SELECT r.event_id AS id, NULL AS employee_id, NULL AS department_id, r.created_by AS requester, c.name AS who,
+                    CONCAT(r.event_no, ' · ', r.event_name, ' · ', DATE_FORMAT(r.event_date, '%b %e')) AS what, r.total AS amount, r.created_at AS since
+               FROM rest_events r JOIN fin_customers c ON c.customer_id = r.customer_id WHERE r.status = 'Inquiry'"],
     ];
 }
 
@@ -198,7 +213,12 @@ function approvals_for_me(int $limit = 50): array
 function approvals_link(string $source): ?string
 {
     // Where the decision buttons are, when that differs from where the bell opens (leave.php is only the menu).
-    $decide = ['leave_requests' => '/leave/assignLeave.php'][$source] ?? null;
+    $decide = [
+        'leave_requests' => '/leave/assignLeave.php',
+        'applicant_documents' => '/onboarding/requirements.php',
+        'suppliers' => '/logistics/suppliers.php',
+        'rest_events' => '/restaurant/banquets.php',
+    ][$source] ?? null;
     if ($decide && hr_notification_page_allowed($decide)) {
         return app_url($decide);
     }

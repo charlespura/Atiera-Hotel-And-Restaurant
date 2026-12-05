@@ -36,6 +36,7 @@ function hr_notification_meta_map(): array
         'job_offers' => ['HR1 · Recruitment', 'handshake', 'success'],
         'employees' => ['HR1 · Onboarding', 'users', 'accent'],
         'onboarding_tasks' => ['HR1 · Onboarding', 'list-checks', 'warning'],
+        'applicant_documents' => ['HR1 · Onboarding', 'file-check', 'warning'],
         'probation_reviews' => ['HR1 · Performance', 'shield-check', 'purple'],
         'appraisals' => ['HR1 · Performance', 'target', 'purple'],
         'my_appraisal' => ['HR1 · Performance', 'target', 'purple'],
@@ -75,6 +76,7 @@ function hr_notification_meta_map(): array
         'announcements' => ['Announcements', 'megaphone', 'info'],
         // LOG1 Logistics and FIN Financials
         'purchase_requests' => ['LOG1 · Purchasing', 'shopping-cart', 'warning'],
+        'suppliers' => ['LOG1 · Purchasing', 'store', 'warning'],
         'purchase_orders' => ['LOG1 · Purchasing', 'file-check', 'warning'],
         'stock_requests' => ['LOG1 · Inventory', 'package', 'warning'],
         'receiving_reports' => ['LOG1 · Inventory', 'package-check', 'success'],
@@ -88,6 +90,7 @@ function hr_notification_meta_map(): array
         'hotel_feedback' => ['CORE1 · Guests', 'star', 'warning'],
         'rest_orders' => ['CORE2 · Restaurant', 'utensils', 'warning'],
         'rest_table_bookings' => ['CORE2 · Restaurant', 'calendar-check', 'info'],
+        'rest_events' => ['CORE2 · Restaurant', 'party-popper', 'info'],
         'rest_qr_orders' => ['CORE2 · Restaurant', 'qr-code', 'warning'],
         'fleet_trips' => ['LOG2 · Fleet', 'car', 'accent'],
         // Sign-in & security (app/Support/login_security.php): new sign-ins, 2FA and passkey changes
