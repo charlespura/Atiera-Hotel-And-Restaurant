@@ -11,12 +11,21 @@ hr_require_any('room.view', 'room.manage');
 
 $canManage = hr_can('room.manage');
 const ROOM_STATUSES = ['Inspected', 'Clean', 'Dirty', 'Out of order'];
+$formError = '';
+$formValues = [];
+$formRoomId = '';
 
 if (hr_is_post()) {
     hr_csrf_check();
     hr_require('room.manage');
     $action = hr_in('action');
     $back = ['tab' => hr_in('tab') ?: 'board'];
+    if ($action === 'room_save') {
+        $formRoomId = hr_in('room_id');
+        foreach (['room_no', 'floor', 'type_id', 'is_active'] as $field) {
+            $formValues[$field] = isset($_POST[$field]) && is_string($_POST[$field]) ? $_POST[$field] : '';
+        }
+    }
     try {
         if (str_starts_with($action, 'photo_')) {
             $photoType = hr_one('SELECT type_id FROM hotel_room_types WHERE type_id = ?', [hr_in('type_id')]);
@@ -93,9 +102,10 @@ if (hr_is_post()) {
             $back = ['tab' => 'types'];
         }
     } catch (RuntimeException $error) {
-        hr_flash('danger', $error->getMessage());
+        if ($action === 'room_save') $formError = $error->getMessage();
+        else hr_flash('danger', $error->getMessage());
     }
-    hr_redirect(hr_self($back));
+    if ($action !== 'room_save' || $formError === '') hr_redirect(hr_self($back));
 }
 
 $tabs = ['board' => ['Room status', null]];
@@ -167,7 +177,8 @@ $types = hr_all('SELECT * FROM hotel_room_types ORDER BY is_active DESC, sort_or
 <?php elseif ($tab === 'types'):
     $rooms = hr_all('SELECT rm.*, t.name AS type_name FROM hotel_rooms rm JOIN hotel_room_types t ON t.type_id = rm.type_id ORDER BY rm.floor, rm.room_no');
     $editType = hr_get('type') !== '' ? (hr_one('SELECT * FROM hotel_room_types WHERE type_id = ?', [hr_get('type')]) ?: []) : [];
-    $editRoom = hr_get('room') !== '' ? (hr_one('SELECT * FROM hotel_rooms WHERE room_id = ?', [hr_get('room')]) ?: []) : []; ?>
+    $editRoom = $formRoomId !== '' ? hr_one('SELECT * FROM hotel_rooms WHERE room_id = ?', [$formRoomId]) : (!hr_is_post() && hr_get('room') !== '' ? (hr_one('SELECT * FROM hotel_rooms WHERE room_id = ?', [hr_get('room')]) ?: []) : []);
+    $roomForm = $formValues ?: ($editRoom ?? []); ?>
   <div class="hr-split hr-split-form">
     <div>
       <section class="hr-card">
@@ -185,12 +196,12 @@ $types = hr_all('SELECT * FROM hotel_room_types ORDER BY is_active DESC, sort_or
         </tbody></table></div>
       </section>
       <section class="hr-card">
-        <div class="hr-card-title">Rooms</div>
+        <div class="flex items-center justify-between gap-4"><div class="hr-card-title">Rooms</div><button class="ui-button ui-button-primary" type="button" id="addRoomButton">Add room</button></div>
         <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Room</th><th>Type</th><th>Floor</th><th>Cleaning</th><th></th></tr></thead><tbody>
         <?php foreach ($rooms as $r): ?>
           <tr><td data-label="Room"><strong><?= hr_e($r['room_no']) ?></strong> <?= $r['is_active'] ? '' : hr_badge('Inactive') ?></td><td data-label="Type"><?= hr_e($r['type_name']) ?></td>
             <td data-label="Floor"><?= (int) $r['floor'] ?></td><td data-label="Cleaning"><?= hr_badge($r['housekeeping_status']) ?></td>
-            <td data-label=""><a class="ui-action ui-action-edit" href="<?= hr_e(hr_self(['tab' => 'types', 'room' => $r['room_id']])) ?>">Edit</a></td></tr>
+            <td data-label=""><button class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" type="button" aria-label="Edit room <?= hr_e($r['room_no']) ?>" title="Edit room <?= hr_e($r['room_no']) ?>" data-edit-room="<?= hr_e(json_encode($r, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG)) ?>"></button></td></tr>
         <?php endforeach; ?>
         <?php if (!$rooms) echo hr_empty(5, 'No rooms yet.'); ?>
         </tbody></table></div>
@@ -220,16 +231,6 @@ $types = hr_all('SELECT * FROM hotel_room_types ORDER BY is_active DESC, sort_or
         <div class="hr-card-title" style="margin-top:20px">Photos on the website <small><a class="hr-link" href="<?= hr_e(app_url('/booking/index.php#stay')) ?>" target="_blank" rel="noopener">View</a></small></div>
         <?= site_photo_manager('room_type', $editType['type_id'], ['type_id' => $editType['type_id'], 'tab' => 'types'], 'No photos yet. The website shows a sample photo until you upload your own.') ?>
       <?php endif; ?>
-      <div class="hr-card-title" style="margin-top:20px"><?= $editRoom ? 'Edit room' : 'New room' ?></div>
-      <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="room_save"><input type="hidden" name="tab" value="types"><input type="hidden" name="room_id" value="<?= hr_e($editRoom['room_id'] ?? '') ?>">
-        <div class="hr-form-row">
-          <label class="hr-field"><span>Room no.</span><input name="room_no" required maxlength="10" value="<?= hr_e($editRoom['room_no'] ?? '') ?>"></label>
-          <label class="hr-field"><span>Floor</span><input type="number" name="floor" min="0" max="99" value="<?= hr_e($editRoom['floor'] ?? '1') ?>"></label>
-        </div>
-        <label class="hr-field"><span>Type</span><select name="type_id" required><?= hotel_type_options($editRoom['type_id'] ?? null) ?></select></label>
-        <label class="hr-field"><span>Status</span><select name="is_active"><?= hr_options_map(['1' => 'Active', '0' => 'Inactive'], (string) ($editRoom['is_active'] ?? '1')) ?></select></label>
-        <button class="ui-button ui-button-primary" type="submit">Save room</button>
-      </form>
       <div class="hr-card-title" style="margin-top:20px">Revenue department</div>
       <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="department"><input type="hidden" name="tab" value="types">
         <label class="hr-field"><span>Room revenue is earned by</span><select name="department_id"><?= hr_department_options(hotel_department()) ?></select></label>
@@ -272,5 +273,51 @@ $types = hr_all('SELECT * FROM hotel_room_types ORDER BY is_active DESC, sort_or
 
 <?php hr_shell_close(); ?>
 </div>
+<?php if ($tab === 'types' && $canManage): ?>
+<div id="roomModal" class="ui-modal-form fixed inset-0 bg-black/50 <?= $formError !== '' || (!hr_is_post() && hr_get('room') !== '') ? '' : 'hidden' ?> items-center justify-center z-50" data-ui-modal aria-labelledby="roomModalTitle" role="dialog" aria-modal="true" tabindex="-1">
+  <div class="ui-modal-panel">
+    <h2 class="ui-modal-header" id="roomModalTitle"><?= $formRoomId !== '' || !empty($editRoom['room_id']) ? 'Edit room: ' . hr_e($roomForm['room_no'] ?? '') : 'Add room' ?></h2>
+    <?php if ($formError !== ''): ?><p class="hr-alert hr-alert-danger" role="alert"><?= hr_e($formError) ?></p><?php endif; ?>
+    <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="room_save"><input type="hidden" name="tab" value="types"><input type="hidden" name="room_id" id="room_id" value="<?= hr_e($formRoomId ?: ($editRoom['room_id'] ?? '')) ?>">
+      <div class="hr-form-row">
+        <label class="hr-field"><span>Room no.</span><input name="room_no" id="room_no" required maxlength="10" value="<?= hr_e($roomForm['room_no'] ?? '') ?>"></label>
+        <label class="hr-field"><span>Floor</span><input type="number" name="floor" id="room_floor" min="0" max="99" value="<?= hr_e($roomForm['floor'] ?? '1') ?>"></label>
+      </div>
+      <label class="hr-field"><span>Type</span><select name="type_id" id="room_type_id" required><?= hotel_type_options($roomForm['type_id'] ?? null) ?></select></label>
+      <label class="hr-field"><span>Status</span><select name="is_active" id="room_is_active"><?= hr_options_map(['1' => 'Active', '0' => 'Inactive'], (string) ($roomForm['is_active'] ?? '1')) ?></select></label>
+      <div class="ui-modal-footer"><button class="ui-button ui-button-secondary" type="button" data-ui-modal-close onclick="closeRoomModal()">Cancel</button><button class="ui-button ui-button-primary" type="submit">Save room</button></div>
+    </form>
+  </div>
+</div>
+<script>
+function closeRoomModal() { document.getElementById('roomModal').classList.add('hidden'); }
+document.getElementById('addRoomButton').addEventListener('click', function () {
+  const modal = document.getElementById('roomModal');
+  modal.querySelector('form').reset();
+  modal.querySelector('[role="alert"]')?.remove();
+  document.getElementById('roomModalTitle').textContent = 'Add room';
+  document.getElementById('room_id').value = '';
+  document.getElementById('room_no').value = '';
+  document.getElementById('room_floor').value = '1';
+  document.getElementById('room_type_id').selectedIndex = 0;
+  document.getElementById('room_is_active').value = '1';
+  modal.classList.remove('hidden');
+});
+document.querySelectorAll('[data-edit-room]').forEach(function (button) {
+  button.addEventListener('click', function () {
+    const record = JSON.parse(button.dataset.editRoom);
+    const modal = document.getElementById('roomModal');
+    modal.querySelector('[role="alert"]')?.remove();
+    document.getElementById('roomModalTitle').textContent = 'Edit room: ' + record.room_no;
+    document.getElementById('room_id').value = record.room_id;
+    document.getElementById('room_no').value = record.room_no;
+    document.getElementById('room_floor').value = record.floor;
+    document.getElementById('room_type_id').value = record.type_id;
+    document.getElementById('room_is_active').value = Number(record.is_active) ? '1' : '0';
+    modal.classList.remove('hidden');
+  });
+});
+</script>
+<?php endif; ?>
 </body>
 </html>
