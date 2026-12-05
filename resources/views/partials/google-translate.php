@@ -51,8 +51,13 @@
   const menu = document.getElementById('translatePopup');
   const currentLabel = document.getElementById('translateCurrent');
 
+  // Private windows and blocked site data can make localStorage throw; the picker then just starts in English.
+  function savedLanguage() {
+    try { return localStorage.getItem('selectedLanguage'); } catch (error) { return null; }
+  }
+
   function activeLanguage() {
-    const saved = localStorage.getItem('selectedLanguage') || 'en';
+    const saved = savedLanguage() || 'en';
     return languages[saved] ? saved : 'en';
   }
 
@@ -146,7 +151,7 @@
 
   function setLanguage(langCode, restoreFocus = false) {
     if (!languages[langCode]) return;
-    localStorage.setItem('selectedLanguage', langCode);
+    try { localStorage.setItem('selectedLanguage', langCode); } catch (error) { /* the choice lasts for this page only */ }
     renderLangList(langCode);
     setOpen(false);
     if (restoreFocus) btn.focus();
@@ -159,7 +164,7 @@
   // Google Translate init
   window.googleTranslateElementInit = function() {
     new google.translate.TranslateElement({ pageLanguage: 'en', autoDisplay: false }, 'google_translate_element');
-    const savedLang = localStorage.getItem('selectedLanguage');
+    const savedLang = savedLanguage();
     if (savedLang && savedLang !== 'en') setLanguage(savedLang);
   }
 })();
