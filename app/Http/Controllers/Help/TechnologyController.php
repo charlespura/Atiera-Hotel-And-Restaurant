@@ -64,7 +64,7 @@ $stack = [
         'title' => 'AI / Vision / Identity Features',
         'items' => [
             'Python face service (OpenCV YuNet + SFace, MediaPipe), on this computer only',
-            'Gemini API',
+            'Groq API (ATIERAbot and the kiosk helper)',
             'Google Authenticator TOTP',
             'Google reCAPTCHA'
         ]
@@ -74,7 +74,6 @@ $stack = [
         'items' => [
             'Discord Bot API',
             'Discord OAuth2',
-            'Firebase Authentication',
             'SMTP email delivery'
         ]
     ],
@@ -98,7 +97,6 @@ $stack = [
             'Leave Management',
             'Claims Management',
             'User Management',
-            'Mobile API endpoints',
             'Chatbot features',
             'Notification management'
         ]

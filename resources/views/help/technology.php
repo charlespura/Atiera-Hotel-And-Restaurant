@@ -97,8 +97,8 @@
                 <p class="mt-3 leading-7" style="color: var(--text-muted);">
                     Examples found while scanning: Tailwind CDN and compiled Tailwind output, jQuery with DataTables
                     and Select2, Chart.js dashboards, Three.js in the 404 page, a local Python face service
-                    (OpenCV and MediaPipe) for camera-based attendance, Discord notifications and OAuth, Firebase auth config,
-                    Gemini usage in chatbot testing, PHPMailer SMTP, mPDF and PhpSpreadsheet exports, Dotenv-based
+                    (OpenCV and MediaPipe) for camera-based attendance, Discord notifications and OAuth,
+                    the Groq API for ATIERAbot and the kiosk helper, PHPMailer SMTP, mPDF and PhpSpreadsheet exports, Dotenv-based
                     environment loading, Google reCAPTCHA, and Google Authenticator-based 2FA.
                 </p>
             </section>
