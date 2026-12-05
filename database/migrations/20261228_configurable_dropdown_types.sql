@@ -43,7 +43,7 @@ INSERT IGNORE INTO hr_configurable_types (type_id, group_key, name, behavior_key
   (UUID(), 'recognition_badge', 'Innovator', NULL, NULL, 40),
   (UUID(), 'recognition_badge', 'Leadership', NULL, NULL, 50),
   (UUID(), 'legal_type', 'Contract', 'document', NULL, 10),
-  (UUID(), 'legal_type', 'Permit', 'document', NULL, 20),
+  (UUID(), 'legal_type', 'Permit', 'document', 'permit', 20),
   (UUID(), 'legal_type', 'Case', 'case', 'case', 30),
   (UUID(), 'restaurant_category', 'Breakfast', 'Food', NULL, 10),
   (UUID(), 'restaurant_category', 'Appetizers', 'Food', NULL, 20),
@@ -69,14 +69,14 @@ INSERT IGNORE INTO hr_configurable_types (type_id, group_key, name, behavior_key
   (UUID(), 'fleet_trip_type', 'Delivery', 'standard', NULL, 40),
   (UUID(), 'fleet_trip_type', 'Other', 'standard', NULL, 50),
   (UUID(), 'record_category', 'Policy', NULL, NULL, 10),
-  (UUID(), 'record_category', 'Contract', NULL, NULL, 20),
-  (UUID(), 'record_category', 'Permit', NULL, NULL, 30),
+  (UUID(), 'record_category', 'Contract', NULL, 'contract', 20),
+  (UUID(), 'record_category', 'Permit', NULL, 'permit', 30),
   (UUID(), 'record_category', 'Memo', NULL, NULL, 40),
   (UUID(), 'record_category', 'Form', NULL, NULL, 50),
   (UUID(), 'record_category', 'Report', NULL, NULL, 60),
   (UUID(), 'record_category', 'Employee file', NULL, NULL, 70),
-  (UUID(), 'record_category', 'Other', NULL, NULL, 80),
-  (UUID(), 'facility_type', 'Room', NULL, NULL, 10),
+  (UUID(), 'record_category', 'Other', NULL, 'other', 80),
+  (UUID(), 'facility_type', 'Room', NULL, 'room', 10),
   (UUID(), 'facility_type', 'Hall', NULL, 'hall', 20),
   (UUID(), 'facility_type', 'Equipment', NULL, NULL, 30),
   (UUID(), 'facility_type', 'Vehicle', NULL, 'vehicle', 40),
@@ -117,7 +117,16 @@ INSERT IGNORE INTO hr_configurable_types (type_id, group_key, name, behavior_key
   (UUID(), 'announcement_category', 'Announcement', NULL, NULL, 10),
   (UUID(), 'announcement_category', 'Policy', NULL, NULL, 20),
   (UUID(), 'announcement_category', 'Memo', NULL, NULL, 30),
-  (UUID(), 'housekeeping_task', 'Checkout clean', 'standard', NULL, 10),
+  (UUID(), 'housekeeping_task', 'Checkout clean', 'standard', 'checkout', 10),
   (UUID(), 'housekeeping_task', 'Stayover clean', 'standard', NULL, 20),
   (UUID(), 'housekeeping_task', 'Deep clean', 'deep_clean', NULL, 30),
   (UUID(), 'housekeeping_task', 'Turndown', 'turndown', NULL, 40);
+
+-- Names that code still looks up are built in (cannot be renamed, deactivated or deleted). These UPDATEs lock them on
+-- installations that imported this file before the system keys were added; they do nothing on a fresh import.
+UPDATE hr_configurable_types SET system_key = 'permit', is_active = 1 WHERE group_key = 'legal_type' AND name = 'Permit' AND system_key IS NULL;
+UPDATE hr_configurable_types SET system_key = 'contract', is_active = 1 WHERE group_key = 'record_category' AND name = 'Contract' AND system_key IS NULL;
+UPDATE hr_configurable_types SET system_key = 'permit', is_active = 1 WHERE group_key = 'record_category' AND name = 'Permit' AND system_key IS NULL;
+UPDATE hr_configurable_types SET system_key = 'other', is_active = 1 WHERE group_key = 'record_category' AND name = 'Other' AND system_key IS NULL;
+UPDATE hr_configurable_types SET system_key = 'room', is_active = 1 WHERE group_key = 'facility_type' AND name = 'Room' AND system_key IS NULL;
+UPDATE hr_configurable_types SET system_key = 'checkout', is_active = 1 WHERE group_key = 'housekeeping_task' AND name = 'Checkout clean' AND system_key IS NULL;
