@@ -25,13 +25,10 @@ WORKDIR /var/www/html
 
 # Install dependencies first so code edits don't invalidate this layer.
 COPY composer.json composer.lock ./
-COPY lib/shift/composer.json lib/shift/composer.lock ./lib/shift/
-RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --no-autoloader \
-    && composer install --working-dir=lib/shift --no-dev --no-interaction --prefer-dist --no-scripts --no-autoloader
+RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --no-autoloader
 
 COPY . .
 RUN composer dump-autoload --optimize --no-dev \
-    && composer dump-autoload --optimize --no-dev --working-dir=lib/shift \
     && mkdir -p storage/cache/mpdf storage/reports storage/backups storage/chatbot \
     && chown -R www-data:www-data storage public
 

@@ -8,7 +8,7 @@ AddType application/wasm .wasm
 
 RewriteRule (^|/)\. - [F,L]
 RewriteRule ^(?:app|bootstrap|database|docs|lib|resources|storage|tests|tools|node_modules|vendor)(?:/|$) - [F,L,NC]
-RewriteRule ^config/(?!heartbeat\.php$|heartbeatApi\.php$|mobile_heartbeat\.php$) - [F,L,NC]
+RewriteRule ^config/(?!heartbeat\.php$) - [F,L,NC]
 RewriteRule ^(?:HRSuperadmin/config\.php|hr3/(?:config|mainDb|dbEmployee)\.php|shift/vendor)(?:/|$) - [F,L,NC]
 
 # User-controlled media must never execute as server scripts.

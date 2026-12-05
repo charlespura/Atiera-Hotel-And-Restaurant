@@ -58,8 +58,9 @@ test('status ages come from MySQL, never from comparing a MySQL time with PHP ti
     const health = read('public/settings/system_health.php');
     for (const [name, source] of [['system_status.php', helper], ['system_health.php', health]]) {
         assert.doesNotMatch(source, /strtotime\(\$row\['(last_heartbeat|last_called)'\]\)/, `${name} must not compare heartbeat times with PHP time()`);
-        assert.match(source, /TIMESTAMPDIFF\(SECOND, /, `${name} lets MySQL work out the age`);
     }
+    // System Health reads its ages through the helper (its own API panels were removed with those APIs).
+    assert.match(helper, /TIMESTAMPDIFF\(SECOND, /, 'system_status.php lets MySQL work out the age');
     assert.match(helper, /\$status\['stuck'\] = \$status\['oldest_waiting'\] !== null && \$status\['oldest_waiting'\] > 3600;/,
         'emails waiting over an hour are reported, the scheduled job is probably not running');
 });

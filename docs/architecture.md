@@ -22,10 +22,9 @@ The system uses PHP pages with shared application code, views and assets. Worksp
 | `storage/cache/mpdf/` | Generated PDF/font caches. |
 | `storage/reports/` | Temporary CSV, Excel, ZIP and report artifacts. |
 | `lib/` | Bundled PHP dependencies outside Composer, currently the Google Authenticator library. |
-| `vendor/` | Composer-installed PHP dependencies. The existing `lib/shift/vendor/` installation is retained for its current exporter. |
+| `vendor/` | Composer-installed PHP dependencies. |
 | `tests/` | Offline regression checks and isolated presentation fixtures. |
 | `tools/diagnostics/` | Developer diagnostics moved out of the public root. These may send email or contact external services. |
-| `tools/examples/` | Developer examples, including the former chatbot test page. |
 | `docs/` | Project and UI documentation. `docs/archive/` holds the old unreferenced PHP prototype as a text artifact. |
 
 `public/` is the only browser-facing directory. It contains the existing feature folders (`employee/`, `timeAndattendance/`, `timeCheck/`, `shift/`, `timesheet/`, `leave/`, `claims/`, `user/`, `settings/`), APIs, admin/SSO pages and compatibility integration endpoints. Their URL paths are unchanged. Database connection implementations formerly in and now live in `config/database/`. Scheduled email processing moved to `tools/cron/email_notifications.php`; update external cron commands accordingly.
@@ -44,7 +43,6 @@ Files directly inside `public/` that represent existing URLs are small adapters.
 | `logout.php` | `app/Http/Controllers/Auth/LogoutController.php` |
 | `get_chat_history.php` | `app/Http/Controllers/Chat/GetHistoryController.php` |
 | `save_chat_history.php` | `app/Http/Controllers/Chat/SaveHistoryController.php` |
-| `firebase-config.php` | `app/Http/Controllers/Config/FirebaseController.php` |
 | `notFound.php` | `app/Http/Controllers/Errors/NotFoundController.php` and `resources/views/errors/404.php` |
 | `skillAndTechnology.php` | `app/Http/Controllers/Help/TechnologyController.php` and `resources/views/help/technology.php` |
 | `app-shell.php` | `app/Http/Controllers/LegacyShellController.php` |
@@ -138,7 +136,7 @@ The schema snapshot was relocated without executing it or changing database cont
 
 Set Apache's DocumentRoot to `public/`, with `AllowOverride All` for that directory and `mod_rewrite` enabled. See [public-root deployment](public-root.md) and [the XAMPP virtual-host example](apache-vhost.conf). The repository-level `.htaccess` preserves existing `/AtieraHotelAndRestaurant/` URLs for XAMPP installations still serving the parent `htdocs` directory; it routes browser requests into `public/` and denies private files. `public/.htaccess` disables directory listings, denies dotfiles and private paths, preserves legacy asset URLs, and prevents script execution in the existing upload directories. Other web servers need equivalent rules.
 
-Only three thin adapters live under `public/config/`: `heartbeat.php`, `heartbeatApi.php` and `mobile_heartbeat.php`. They include their private implementations in `config/`. The rest of the configuration remains outside the document root.
+Only one thin adapter lives under `public/config/`: `heartbeat.php`. It includes its private implementation in `config/`. The rest of the configuration remains outside the document root.
 
 `tools/` contains CLI developer scripts and scheduled jobs. Inspect a diagnostic before running it: the mail test can send a message, and integration examples can contact external services. Do not publish replacement test URLs. Run scheduled email work using `php tools/cron/email_notifications.php`.
 

@@ -278,7 +278,7 @@ document.querySelector("form").addEventListener("submit", function () {
 
 <p class="auth-footer">
     © 2026 ATIERA BSIT 4101 CLUSTER 1
-    <span class="auth-footer-links"><a href="<?= app_url() ?>/include/downloadApp.php">Download app</a><span aria-hidden="true">·</span><a href="<?= app_url() ?>/timeCheck/clockinPython.php">Face recognition</a></span>
+    <span class="auth-footer-links"><a href="<?= app_url() ?>/timeCheck/clockinPython.php">Face recognition</a></span>
 </p>
 
 </form>
@@ -1280,18 +1280,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const until = Number(localStorage.getItem(lockKey) || '0');
     if (until > Date.now()) { startLockCountdown(until); return true; }
     return false;
-  }
-
-  function startLoading(){ submitBtn.disabled = true; btnText.textContent = 'Checking…'; }
-  function stopLoading(ok=false){
-    if (ok){ btnText.textContent = 'Success'; }
-    else { btnText.textContent = 'Sign In'; submitBtn.disabled = false; }
-  }
-
-  function shakeCard(){
-    const card = document.getElementById('card');
-    card.style.animation = 'shakeX .35s ease-in-out';
-    setTimeout(()=> card.style.animation = '', 360);
   }
 
 

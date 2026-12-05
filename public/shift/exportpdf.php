@@ -10,7 +10,7 @@ require_once APP_ROOT . '/app/Support/hr3/roster.php';
 if (!hr_scope_at_least('schedule.manage', 'department')) {
     hr_forbidden();
 }
-require_once APP_ROOT . '/lib/shift/vendor/autoload.php';
+require_once APP_ROOT . '/vendor/autoload.php'; // mPDF from the project's Composer install (lib/shift/vendor was a second copy)
 
 $department = hr3_shift_report_department((string) ($_POST['department'] ?? ''));
 $position = (string) ($_POST['role'] ?? '');

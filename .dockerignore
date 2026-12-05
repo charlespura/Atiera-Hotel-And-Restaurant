@@ -5,7 +5,6 @@ vision-api-sa.json
 
 # Rebuilt inside the image.
 vendor/
-lib/shift/vendor/
 node_modules/
 
 .git/

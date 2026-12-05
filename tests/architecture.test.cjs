@@ -92,7 +92,6 @@ test('existing public entrypoints remain thin adapters to the organized controll
         'notFound.php': 'Errors/NotFoundController.php',
         'get_chat_history.php': 'Chat/GetHistoryController.php',
         'save_chat_history.php': 'Chat/SaveHistoryController.php',
-        'firebase-config.php': 'Config/FirebaseController.php',
         'app-shell.php': 'LegacyShellController.php',
         'fullscreen.php': 'LegacyFullscreenController.php'
     };
@@ -117,7 +116,7 @@ test('module page URLs and legacy bookmark targets still point to existing publi
         for (const name of names) assert.ok(fs.statSync(path.join(root, 'public', module, name + '.php')).isFile(), `${module}/${name}.php`);
     }
     for (const endpoint of ['include/getNotifications.php', 'include/updateFullscreenPref.php',
-        'config/heartbeat.php', 'config/heartbeatApi.php']) {
+        'config/heartbeat.php']) {
         assert.ok(fs.statSync(path.join(root, 'public', endpoint)).isFile(), `existing endpoint ${endpoint}`);
     }
 });
