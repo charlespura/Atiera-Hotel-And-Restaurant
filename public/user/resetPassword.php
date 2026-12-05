@@ -16,7 +16,7 @@ $done = false;
 $user_id = null;
 
 if ($token !== '') {
-    $row = hr_one("SELECT user_id, expires_at FROM password_resets WHERE token=?", [(string) $token]);
+    $row = hr_one("SELECT user_id, expires_at FROM password_resets WHERE token=?", [hash('sha256', (string) $token)]); // the database keeps only the hash
     if ($row && strtotime($row['expires_at']) >= time()) {
         $linkValid = true;
         $user_id = $row['user_id'];
@@ -46,7 +46,7 @@ if ($linkValid && $_SERVER['REQUEST_METHOD'] === 'POST') {
         app_auth_after_password_change(hr_db(), $user_id, false);
 
         // The link works once.
-        hr_exec("DELETE FROM password_resets WHERE token=?", [(string) $token]);
+        hr_exec("DELETE FROM password_resets WHERE token=?", [hash('sha256', (string) $token)]);
 
         $message = "Your password has been saved. You can now sign in.";
         $messageType = "success";

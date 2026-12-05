@@ -10,7 +10,7 @@ if (isset($_GET['token'])) {
     $token = $_GET['token'];
     
     // Check if token exists and is not expired
-    $user = hr_one("SELECT user_id, username, email FROM users WHERE verification_token = ? AND verification_expires > NOW() AND is_verified = 0", [(string) $token]);
+    $user = hr_one("SELECT user_id, username, email FROM users WHERE verification_token = ? AND verification_expires > NOW() AND is_verified = 0", [hash('sha256', (string) $token)]); // the database keeps only the hash
     
     if ($user) {
         // Update user to verified

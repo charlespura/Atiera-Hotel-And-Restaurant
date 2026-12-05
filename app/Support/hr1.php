@@ -258,7 +258,7 @@ function hr1_hire(string $applicationId): array
 
         // One-time "set your password" link, using the existing reset page.
         $token = bin2hex(random_bytes(32));
-        hr_exec("INSERT INTO password_resets (user_id, token, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 3 DAY))", [$userId, $token]);
+        hr_exec("INSERT INTO password_resets (user_id, token, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 3 DAY))", [$userId, hash('sha256', $token)]); // only the hash is kept
 
         return ['employee_id' => $employeeId, 'user_id' => $userId, 'employee_code' => $code, 'already' => false,
                 'reset_url' => hr_absolute_url('/user/resetPassword.php?token=' . $token), 'email' => $app['email'],
