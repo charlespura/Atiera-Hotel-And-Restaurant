@@ -91,6 +91,15 @@ if ($editing && !in_array($editing['account_code'], array_column($accounts, 'acc
         array_unshift($accounts, $inactiveAccount);
     }
 }
+// Values for the edit modal (hr_edit_attrs): a used type keeps its name, workflow and account.
+$loanTypeDefaults = ['category' => 'Company', 'agency' => 'None', 'account_code' => '1120', 'is_active' => 1];
+$loanTypeValues = static function (array $t): array {
+    $used = (int) ($t['used'] ?? 0) > 0;
+    return ['loan_type_id' => $t['loan_type_id'] ?? '', 'name' => $t['name'] ?? '', 'category' => $t['category'],
+        'agency' => $t['agency'] === 'None' ? '' : $t['agency'], 'account_code' => $t['account_code'], 'is_active' => (int) $t['is_active'],
+        '__lock' => $used ? ['name', 'category', 'agency', 'account_code'] : [], '__show' => $used ? ['used'] : [],
+        '__labels' => ['account_code' => $t['account_code'] . (isset($t['account_name']) ? ' · ' . $t['account_name'] : '')]];
+};
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -102,14 +111,14 @@ if ($editing && !in_array($editing['account_code'], array_column($accounts, 'acc
 <div class="hr-split hr-split-form">
   <section class="hr-card">
     <div class="flex items-center justify-between gap-4"><div class="hr-card-title">Loan types <small>Configure the workflow, agency and payroll account for each type</small></div>
-      <a class="ui-button ui-button-primary" href="<?= hr_e(hr_self(['edit' => 'new'])) ?>">Add loan type</a></div>
+      <a class="ui-button ui-button-primary" href="<?= hr_e(hr_self(['edit' => 'new'])) ?>"<?= hr_edit_attrs('loanTypeModal', 'Add loan type', $loanTypeValues($loanTypeDefaults)) ?>>Add loan type</a></div>
     <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Type</th><th>Workflow</th><th>Agency</th><th>Payroll account</th><th>Status</th><th class="hr-num">Loans</th><th></th></tr></thead><tbody>
     <?php foreach ($types as $type): ?>
-      <tr><td data-label="Type"><a class="hr-link" href="<?= hr_e(hr_self(['edit' => $type['loan_type_id']])) ?>"><strong><?= hr_e($type['name']) ?></strong></a></td>
+      <tr><td data-label="Type"><a class="hr-link" href="<?= hr_e(hr_self(['edit' => $type['loan_type_id']])) ?>"<?= hr_edit_attrs('loanTypeModal', 'Edit loan type: ' . $type['name'], $loanTypeValues($type)) ?>><strong><?= hr_e($type['name']) ?></strong></a></td>
         <td data-label="Workflow"><?= hr_e($type['category']) ?></td><td data-label="Agency"><?= hr_e($type['agency'] === 'None' ? '—' : $type['agency']) ?></td>
         <td data-label="Payroll account"><?= hr_e($type['account_code'] . ' · ' . $type['account_name']) ?></td>
         <td data-label="Status"><?= hr_badge((int) $type['is_active'] ? 'Active' : 'Inactive') ?></td><td data-label="Loans" class="hr-num"><?= (int) $type['used'] ?></td>
-        <td data-label=""><div class="hr-actions"><a class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" aria-label="Edit <?= hr_e($type['name']) ?>" title="Edit <?= hr_e($type['name']) ?>" href="<?= hr_e(hr_self(['edit' => $type['loan_type_id']])) ?>"></a>
+        <td data-label=""><div class="hr-actions"><a class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" aria-label="Edit <?= hr_e($type['name']) ?>" title="Edit <?= hr_e($type['name']) ?>" href="<?= hr_e(hr_self(['edit' => $type['loan_type_id']])) ?>"<?= hr_edit_attrs('loanTypeModal', 'Edit loan type: ' . $type['name'], $loanTypeValues($type)) ?>></a>
           <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="loan_type_id" value="<?= hr_e($type['loan_type_id']) ?>">
           <button class="ui-action ui-action-delete ui-action-icon" data-ui-action="delete" aria-label="Delete <?= hr_e($type['name']) ?>" title="Delete" data-ui-confirm="Remove <?= hr_e($type['name']) ?>?" data-ui-confirm-message="A type used by loans is deactivated instead of deleted." data-ui-confirm-accept="Remove">Delete</button></form></div></td></tr>
     <?php endforeach; ?>
@@ -124,8 +133,8 @@ if ($editing && !in_array($editing['account_code'], array_column($accounts, 'acc
 
 <?php hr_shell_close(); ?>
 </div>
-<?php if ($editing !== null): $type = $editing ?: ['category' => 'Company', 'agency' => 'None', 'account_code' => '1120', 'is_active' => 1]; ?>
-<?php hr_edit_modal_open('loanTypeModal', $editing ? 'Edit loan type: ' . $editing['name'] : 'Add loan type'); ?>
+<?php $type = $editing ?: $loanTypeDefaults; ?>
+<?php hr_edit_modal_open('loanTypeModal', $editing ? 'Edit loan type: ' . $editing['name'] : 'Add loan type', $editing !== null); ?>
 <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="save"><input type="hidden" name="loan_type_id" value="<?= hr_e($type['loan_type_id'] ?? '') ?>">
     <label class="hr-field"><span>Type name</span><input name="name" required maxlength="100" value="<?= hr_e($type['name'] ?? '') ?>" <?= $editingUsed ? 'readonly' : '' ?>></label>
     <label class="hr-field"><span>Workflow</span><select name="category" <?= $editingUsed ? 'disabled' : '' ?>><?= hr_options(['Company', 'Government'], $type['category']) ?></select></label>
@@ -133,11 +142,11 @@ if ($editing && !in_array($editing['account_code'], array_column($accounts, 'acc
     <label class="hr-field"><span>Payroll account</span><select name="account_code" required <?= $editingUsed ? 'disabled' : '' ?>>
       <?php foreach ($accounts as $account): ?><option value="<?= hr_e($account['account_code']) ?>" <?= $type['account_code'] === $account['account_code'] ? 'selected' : '' ?>><?= hr_e($account['account_code'] . ' · ' . $account['name'] . ' (' . $account['type'] . ')' . (!(int) $account['is_active'] ? ' · inactive' : '')) ?></option><?php endforeach; ?>
     </select><small>Company loans require a non-cash Asset receivable account; government deductions require a Liability account.</small></label>
-    <?php if ($editingUsed): ?><p class="hr-muted" style="margin:0">This type is already used. Its name, workflow and account mapping are locked so payroll and posted records keep their meaning.</p><?php endif; ?>
+    <p class="hr-muted" style="margin:0" data-edit-show="used"<?= $editingUsed ? '' : ' hidden' ?>>This type is already used. Its name, workflow and account mapping are locked so payroll and posted records keep their meaning.</p>
     <label class="hr-check"><input type="checkbox" name="is_active" value="1" <?= (int) $type['is_active'] ? 'checked' : '' ?>> <span>Active (offered for new loans)</span></label>
     <?= hr_edit_modal_footer(hr_self(), 'Save loan type') ?>
   </form>
-<?php hr_edit_modal_close(); endif; ?>
+<?php hr_edit_modal_close(); ?>
 
 </body>
 </html>
