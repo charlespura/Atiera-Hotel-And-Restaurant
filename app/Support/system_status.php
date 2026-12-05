@@ -29,7 +29,7 @@ function app_system_departments(): array
              'attendance_exceptions', 'attendance_corrections', 'timesheet_cutoffs', 'schedule_publications', 'leave_blackouts'],
             ['timeAndattendance', 'timeCheck', 'shift', 'timesheet', 'leave', 'claims', 'overtime', 'staffing']],
         'HR4' => ['Payroll & HCM', '/payroll/periods.php',
-            ['salary_grades', 'payroll_periods', 'benefit_plans', 'separations', 'diag_requests', 'payslips.sss_er', 'employee_loans', 'service_charge_pools', 'annual_tax_brackets'],
+            ['salary_grades', 'payroll_periods', 'benefit_plans', 'hr_benefit_types', 'separations', 'hr_separation_types', 'diag_requests', 'payslips.sss_er', 'employee_loans', 'hr_loan_types', 'service_charge_pools', 'annual_tax_brackets'],
             ['payroll', 'compensation', 'benefits', 'diagnostics', 'separation', 'analytics', 'loans']],
         'ADM' => ['Administrative', '/administrative/facilities.php',
             ['facilities', 'records_documents', 'legal_matters', 'visitors'],

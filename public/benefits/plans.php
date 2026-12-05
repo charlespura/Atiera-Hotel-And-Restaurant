@@ -13,10 +13,16 @@ if (hr_is_post()) {
             if (hr_in('name') === '') {
                 throw new RuntimeException('Enter a plan name.');
             }
-            $values = [hr_in('name'), hr_in('provider') ?: null, in_array(hr_in('type'), ['HMO', 'Insurance', 'Allowance', 'Other'], true) ? hr_in('type') : 'HMO',
+            $planId = hr_in('plan_id');
+            $type = hr_in('type');
+            $existingType = $planId !== '' ? hr_val('SELECT type FROM benefit_plans WHERE plan_id = ?', [$planId]) : null;
+            if (!hr_val('SELECT 1 FROM hr_benefit_types WHERE name = ? AND (is_active = 1 OR name = ?)', [$type, $existingType ?? ''])) {
+                throw new RuntimeException('Choose an active benefit type.');
+            }
+            $values = [hr_in('name'), hr_in('provider') ?: null, $type,
                 hr_in('coverage') ?: null, max(0, hr_num('employee_share')), max(0, hr_num('employer_share')), isset($_POST['is_active']) ? 1 : 0];
-            if (hr_in('plan_id') !== '') {
-                hr_exec('UPDATE benefit_plans SET name = ?, provider = ?, type = ?, coverage = ?, employee_share = ?, employer_share = ?, is_active = ? WHERE plan_id = ?', [...$values, hr_in('plan_id')]);
+            if ($planId !== '') {
+                hr_exec('UPDATE benefit_plans SET name = ?, provider = ?, type = ?, coverage = ?, employee_share = ?, employer_share = ?, is_active = ? WHERE plan_id = ?', [...$values, $planId]);
             } else {
                 hr_exec('INSERT INTO benefit_plans (name, provider, type, coverage, employee_share, employer_share, is_active, plan_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [...$values, hr_uuid()]);
             }
@@ -51,6 +57,7 @@ if (hr_is_post()) {
 }
 
 $plans = hr_all("SELECT p.*, (SELECT COUNT(*) FROM benefit_enrollments b WHERE b.plan_id = p.plan_id AND b.status = 'Active') AS members FROM benefit_plans p ORDER BY p.is_active DESC, p.name");
+$benefitTypes = array_column(hr_all('SELECT name FROM hr_benefit_types WHERE is_active = 1 ORDER BY name'), 'name');
 $enrollments = hr_all("SELECT b.*, p.name AS plan_name, p.employee_share, CONCAT(e.first_name, ' ', e.last_name) AS employee FROM benefit_enrollments b
                         JOIN benefit_plans p ON p.plan_id = b.plan_id JOIN employees e ON e.employee_id = b.employee_id
                        ORDER BY b.status = 'Pending' DESC, b.requested_at DESC");
@@ -96,7 +103,8 @@ $editing = hr_get('edit') !== '' ? hr_one('SELECT * FROM benefit_plans WHERE pla
       <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="save_plan"><input type="hidden" name="plan_id" value="<?= hr_e($editing['plan_id'] ?? '') ?>">
         <label class="hr-field"><span>Name</span><input name="name" required maxlength="128" value="<?= hr_e($editing['name'] ?? '') ?>"></label>
         <div class="hr-form-row"><label class="hr-field"><span>Provider</span><input name="provider" maxlength="128" value="<?= hr_e($editing['provider'] ?? '') ?>"></label>
-          <label class="hr-field"><span>Type</span><select name="type"><?= hr_options(['HMO', 'Insurance', 'Allowance', 'Other'], $editing['type'] ?? 'HMO') ?></select></label></div>
+          <label class="hr-field"><span>Type<?php if (hr_can('benefits.manage') && hr_scope('benefits.manage') === 'all'): ?> · <a class="hr-link" href="<?= hr_e(app_url('/benefits/types.php')) ?>">Manage types</a><?php endif; ?></span><select name="type" required><?= hr_options(array_values(array_unique([...$benefitTypes, ...($editing ? [$editing['type']] : [])])), $editing['type'] ?? ($benefitTypes[0] ?? '')) ?></select>
+            <?php if (!$benefitTypes): ?><small>No active types are configured.</small><?php endif; ?></label></div>
         <label class="hr-field"><span>Coverage</span><textarea name="coverage" rows="2"><?= hr_e($editing['coverage'] ?? '') ?></textarea></label>
         <div class="hr-form-row"><label class="hr-field"><span>Employee share / month</span><input type="number" step="0.01" min="0" name="employee_share" value="<?= hr_e($editing['employee_share'] ?? '0') ?>"></label>
           <label class="hr-field"><span>Employer share / month</span><input type="number" step="0.01" min="0" name="employer_share" value="<?= hr_e($editing['employer_share'] ?? '0') ?>"></label></div>

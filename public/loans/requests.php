@@ -1,9 +1,9 @@
 <?php
 /**
  * HR4 Loans and cash advances (rules: app/Support/loans.php).
- *   HR head (loan.approve)          approves or rejects cash advance and salary loan requests; an approved loan
+ *   HR head (loan.approve)          approves or rejects company loan requests; an approved loan
  *                                   becomes a FIN payment voucher (Finance pays it out)
- *   Payroll officer (loan.manage)   enters SSS and Pag-IBIG loans from the agency's billing, sees every loan,
+ *   Payroll officer (loan.manage)   enters government loans from the agency's billing, sees every loan,
  *                                   stops deductions with a note
  * Nobody approves their own loan.
  */
@@ -13,6 +13,7 @@ require_once APP_ROOT . '/app/Support/fin.php';
 hr_require_any('loan.approve', 'loan.manage');
 
 $me = hr_me();
+$governmentLoanTypes = array_column(loan_types('Government'), 'name');
 
 if (hr_is_post()) {
     hr_csrf_check();
@@ -90,12 +91,12 @@ if (hr_is_post()) {
         $error = null;
         if (!$employee || !hr_can('loan.manage', hr_target($employee))) {
             $error = 'Choose an employee.';
-        } elseif (!in_array($type, LOAN_GOVERNMENT_TYPES, true)) {
-            $error = 'Choose an SSS or Pag-IBIG loan type.';
+        } elseif (!in_array($type, $governmentLoanTypes, true)) {
+            $error = 'Choose an active government loan type.';
         } elseif ($monthly <= 0 || $months < 1 || $months > 60) {
             $error = 'Enter the monthly amortization and the months still to pay (1 to 60) from the agency billing.';
         } elseif ($reference === '') {
-            $error = 'Enter the SSS or Pag-IBIG loan number so the remittance report can list it.';
+            $error = 'Enter the agency loan number so the remittance report can list it.';
         } elseif (!$start) {
             $error = 'Choose the date of the first payroll that deducts it.';
         } elseif (hr_val("SELECT 1 FROM employee_loans WHERE employee_id = ? AND reference_no = ? AND status IN ('Active', 'Pending', 'Approved')", [$employee['employee_id'], $reference])) {
@@ -154,8 +155,8 @@ foreach (hr_all("SELECT l.loan_type, l.principal, $paidSql AS paid FROM employee
 <div class="hr-grid hr-grid-4">
   <div class="hr-stat"><div class="hr-stat-label">Waiting for approval</div><div class="hr-stat-value"><?= count($queue) ?></div></div>
   <div class="hr-stat"><div class="hr-stat-label">Waiting for Finance</div><div class="hr-stat-value"><?= count($approved) ?></div><div class="hr-stat-note">Approved, not paid out yet</div></div>
-  <div class="hr-stat"><div class="hr-stat-label">Owed to the company</div><div class="hr-stat-value"><?= hr_money($outstanding['company']) ?></div><div class="hr-stat-note">Cash advances and salary loans</div></div>
-  <div class="hr-stat"><div class="hr-stat-label">SSS and Pag-IBIG loans</div><div class="hr-stat-value"><?= hr_money($outstanding['government']) ?></div><div class="hr-stat-note">Still to deduct and remit</div></div>
+  <div class="hr-stat"><div class="hr-stat-label">Owed to the company</div><div class="hr-stat-value"><?= hr_money($outstanding['company']) ?></div><div class="hr-stat-note">Active company loan types</div></div>
+  <div class="hr-stat"><div class="hr-stat-label">Government loans</div><div class="hr-stat-value"><?= hr_money($outstanding['government']) ?></div><div class="hr-stat-note">Still to deduct and remit</div></div>
 </div>
 
 <div class="hr-split hr-split-form">
@@ -230,16 +231,18 @@ foreach (hr_all("SELECT l.loan_type, l.principal, $paidSql AS paid FROM employee
 
   <?php if (hr_can('loan.manage')): ?>
   <aside class="hr-card">
-    <div class="hr-card-title">Add an SSS or Pag-IBIG loan</div>
+      <div class="hr-card-title">Add a government loan</div>
     <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="add_government">
       <label class="hr-field"><span>Employee</span><select name="employee_id" required><?= hr_employee_options('loan.manage') ?></select></label>
-      <label class="hr-field"><span>Loan type</span><select name="loan_type" required><?= hr_options(LOAN_GOVERNMENT_TYPES) ?></select></label>
-      <label class="hr-field"><span>Loan number</span><input name="reference_no" maxlength="40" required placeholder="From the SSS or Pag-IBIG billing"></label>
+      <?php if (!$governmentLoanTypes): ?><p class="hr-muted">No active government loan types are configured. <?php if (hr_can('loan.manage') && hr_scope('loan.manage') === 'all'): ?><a class="hr-link" href="<?= hr_e(app_url('/loans/types.php')) ?>">Manage types</a><?php else: ?>Ask a company-wide payroll manager to add one.<?php endif; ?></p><?php else: ?>
+      <label class="hr-field"><span>Loan type<?php if (hr_can('loan.manage') && hr_scope('loan.manage') === 'all'): ?> · <a class="hr-link" href="<?= hr_e(app_url('/loans/types.php')) ?>">Manage types</a><?php endif; ?></span><select name="loan_type" required><?= hr_options($governmentLoanTypes) ?></select></label>
+      <label class="hr-field"><span>Loan number</span><input name="reference_no" maxlength="40" required placeholder="From the agency billing"></label>
       <label class="hr-field"><span>Monthly amortization</span><input type="number" name="monthly_amortization" min="1" step="0.01" required></label>
       <label class="hr-field"><span>Months still to pay</span><input type="number" name="months" min="1" max="60" value="24" required></label>
       <label class="hr-field"><span>First payroll ending on or after</span><input type="date" name="start_date" required value="<?= date('Y-m-d') ?>"></label>
-      <p class="hr-muted" style="margin:0">Half of the monthly amortization is deducted from each semi-monthly payroll and listed on the SSS or Pag-IBIG loan remittance.</p>
+      <p class="hr-muted" style="margin:0">Half of the monthly amortization is deducted from each semi-monthly payroll. SSS and Pag-IBIG types appear on their agency remittance reports; other agencies appear in Other loan remittances.</p>
       <button class="ui-button ui-button-primary" type="submit">Add to payroll</button>
+      <?php endif; ?>
     </form>
   </aside>
   <?php endif; ?>

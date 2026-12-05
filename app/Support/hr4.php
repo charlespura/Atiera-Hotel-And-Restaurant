@@ -560,7 +560,7 @@ function hr4_final_pay(array $separation, array $employee): array
     $thirteenth = round(max(0, ($basicThisYear + $finalSalary) / 12 - $thirteenthPaid), 2);
     $other = (float) $separation['other_deductions'];
     $beforeLoans = round(max(0, $finalSalary + $leavePay + $thirteenth - $other), 2);
-    // Cash advances and salary loans still owed come off the final pay (as far as it goes).
+    // Active company loan types still owed come off the final pay (as far as it goes).
     $loanBalance = round(array_sum(array_column(loan_open_company_balances($employee['employee_id']), 'balance')), 2);
     $loanDeduction = round(min($loanBalance, $beforeLoans), 2);
     $total = round($beforeLoans - $loanDeduction, 2);

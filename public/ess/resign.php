@@ -5,6 +5,7 @@ hr_require('separation.request');
 
 $me = hr_me();
 $open = hr_one("SELECT * FROM separations WHERE employee_id = ? AND status IN ('Pending','Clearance') ORDER BY created_at DESC LIMIT 1", [$me['employee_id'] ?? '']);
+$resignationType = (string) hr_val("SELECT name FROM hr_separation_types WHERE system_key = 'resignation' AND is_active = 1");
 
 if (hr_is_post()) {
     hr_csrf_check();
@@ -14,14 +15,16 @@ if (hr_is_post()) {
         hr_flash('info', 'Resignation withdrawn.');
     } elseif ($open) {
         hr_flash('warning', 'You already have a separation in progress.');
+    } elseif ($resignationType === '') {
+        hr_flash('danger', 'The resignation type is not configured. Please contact HR.');
     } elseif (!$lastDay || $lastDay < date('Y-m-d')) {
         hr_flash('danger', 'Choose your intended last working day.');
     } elseif (strlen(hr_in('reason')) < 10) {
         hr_flash('danger', 'Please explain your reason briefly (10+ characters).');
     } else {
         $id = hr_uuid();
-        hr_exec("INSERT INTO separations (separation_id, employee_id, type, reason, last_day, filed_by) VALUES (?, ?, 'Resignation', ?, ?, ?)",
-            [$id, $me['employee_id'], hr_in('reason'), $lastDay, $me['user_id']]);
+        hr_exec('INSERT INTO separations (separation_id, employee_id, type, reason, last_day, filed_by) VALUES (?, ?, ?, ?, ?, ?)',
+            [$id, $me['employee_id'], $resignationType, hr_in('reason'), $lastDay, $me['user_id']]);
         // HR approves the resignation; the department head (who signs the department clearance) is told too.
         $text = $me['name'] . ' filed a resignation. Last day ' . hr_date($lastDay) . '.';
         hr_notify_permission('separation.approve', $me['department_id'], 'separations', $id, 'Resignation filed', $text);

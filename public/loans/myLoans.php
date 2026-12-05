@@ -1,7 +1,7 @@
 <?php
 /**
- * Self-Service → My loans: ask for a cash advance or salary loan, follow it, and see every loan
- * (company and SSS / Pag-IBIG) with what is left and the payrolls still to come.
+ * Self-Service → My loans: ask for an active company loan type, follow it, and see every company or agency loan
+ * with what is left and the payrolls still to come.
  * Rules: app/Support/loans.php. HR approves on loans/requests.php; Finance pays out in FIN → Payments.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
@@ -55,6 +55,7 @@ foreach ($loans as &$loan) {
 }
 unset($loan);
 $limits = $employee ? loan_limits($employee) : ['max_amount' => 0, 'max_installments' => 12];
+$companyLoanTypes = array_column(loan_types('Company'), 'name');
 $hasOpenCompany = (bool) array_filter($loans, static fn ($l) => loan_is_company($l['loan_type']) && in_array($l['status'], ['Pending', 'Approved', 'Active'], true));
 ?>
 <!DOCTYPE html>
@@ -72,7 +73,7 @@ $hasOpenCompany = (bool) array_filter($loans, static fn ($l) => loan_is_company(
 
 <div class="hr-split hr-split-form">
   <section class="hr-card">
-    <div class="hr-card-title">My loans <small>SSS and Pag-IBIG loans are added by payroll from the agency's billing</small></div>
+    <div class="hr-card-title">My loans <small>Government loans are added by Payroll from the agency billing</small></div>
     <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Loan</th><th class="hr-num">Amount</th><th class="hr-num">Per payroll</th><th class="hr-num">Balance</th><th>Status</th><th></th></tr></thead><tbody>
     <?php foreach ($loans as $l): ?>
       <tr>
@@ -104,12 +105,14 @@ $hasOpenCompany = (bool) array_filter($loans, static fn ($l) => loan_is_company(
   <aside class="hr-card">
     <div class="hr-card-title">Ask for a cash advance or loan</div>
     <?php if (!$employee): ?>
-      <p class="hr-muted">Your account is not linked to an employee record. Please contact HR.</p>
+    <p class="hr-muted">Your account is not linked to an employee record. Please contact HR.</p>
     <?php elseif ($hasOpenCompany): ?>
-      <p class="hr-muted">You already have a cash advance or salary loan that is waiting or not yet paid. You can ask again once it is paid.</p>
+      <p class="hr-muted">You already have a company loan that is waiting or not yet paid. You can ask again once it is paid.</p>
+    <?php elseif (!$companyLoanTypes): ?>
+      <p class="hr-muted">There are no active company loan types available. Please contact HR.</p>
     <?php else: ?>
     <form method="post" class="hr-form" id="loan-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="request">
-      <label class="hr-field"><span>Type</span><select name="loan_type" required><?= hr_options(LOAN_COMPANY_TYPES, 'Cash advance') ?></select></label>
+      <label class="hr-field"><span>Type</span><select name="loan_type" required><?= hr_options($companyLoanTypes, $companyLoanTypes[0]) ?></select></label>
       <label class="hr-field"><span>Amount</span><input type="number" name="amount" min="500" max="<?= hr_e($limits['max_amount']) ?>" step="0.01" required></label>
       <label class="hr-field"><span>Pay back over (payrolls)</span><input type="number" name="installments" min="1" max="<?= (int) $limits['max_installments'] ?>" value="2" required>
         <small class="hr-muted">Payroll is twice a month: 2 payrolls = 1 month.</small></label>

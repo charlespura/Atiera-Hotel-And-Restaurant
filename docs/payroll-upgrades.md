@@ -19,13 +19,13 @@ The payslip shows them under "Paid by ATIERA for you". When FIN releases the pay
 
 ## Loans and cash advances
 
-Migration: `database/migrations/20261210_loans_cash_advances.sql` · Rules: [app/Support/loans.php](../app/Support/loans.php)
+Migrations: `database/migrations/20261210_loans_cash_advances.sql` and `database/migrations/20261226_configurable_hr_types.sql` · Rules: [app/Support/loans.php](../app/Support/loans.php)
 
 | Who | Page | What they do |
 | --- | --- | --- |
-| Every employee (`loan.request`) | Self-Service → **My loans** ([loans/myLoans.php](../public/loans/myLoans.php)) | Asks for a cash advance or salary loan, sees balances and the payrolls still to come, cancels a pending request |
+| Every employee (`loan.request`) | Self-Service → **My loans** ([loans/myLoans.php](../public/loans/myLoans.php)) | Asks for an active company loan type, sees balances and the payrolls still to come, cancels a pending request |
 | HR head (`loan.approve`, Admin) | HR4 → **Loans & Advances** ([loans/requests.php](../public/loans/requests.php)) | Approves or rejects (a note is required to reject), cancels an approved loan before it is paid out. Nobody approves their own loan. |
-| Payroll officer (`loan.manage`) | same page | Enters SSS and Pag-IBIG loans from the agency's billing, sees every loan, stops deductions with a note |
+| Payroll officer (`loan.manage`) | same page | Enters government loans from the agency's billing, sees every loan, stops deductions with a note; configures types under Loans → Configure → Loan types |
 | Finance (`disbursement.release`) | FIN → Payments | Pays out the approved loan like any voucher (payee type *Employee loan*) |
 
 ### Company loans
@@ -34,25 +34,26 @@ The rules:
 
 - **No interest.**
 - At most **one month's salary** (`loan_max_salary_months`), repaid over at most **12 payrolls** (`loan_max_installments`).
-- Only one cash advance or salary loan open at a time.
+- Only one company loan open at a time.
+- Each company loan type has a configured non-cash Asset receivable account. HR locks its name, workflow and account mapping once a loan uses it.
 
 The process:
 
 1. The employee asks in Self-Service. Approvers get a bell notification.
 2. HR approves. That creates a FIN payment voucher, and the cashiers are notified.
-3. Finance releases the voucher. This posts Dr **1120 Advances to employees** / Cr cash. The loan becomes *Active*, and the employee is told what each payroll will deduct.
+3. Finance releases the voucher. This posts to the loan type's configured receivable account / Cr cash. The loan becomes *Active*, and the employee is told what each payroll will deduct.
 4. Every payroll ending from that day on deducts one installment (the last one is smaller), until the loan is *Paid*.
 
 ### Government loans
 
-The payroll officer enters:
+The payroll officer configures the type's agency and Liability account, then enters:
 
-- the SSS or Pag-IBIG loan number,
+- the agency loan number,
 - the **monthly amortization**,
 - the months still to pay, and
 - the first payroll date.
 
-Each semi-monthly payroll deducts half of the amortization. FIN credits it to **2115 SSS loans payable** or **2135 Pag-IBIG loans payable** until it is remitted.
+Each semi-monthly payroll deducts half of the amortization. FIN credits the configured Liability account. SSS and Pag-IBIG deductions appear on their agency reports; other agency deductions appear in **Other loans**, with the configured agency name shown.
 
 ### How payroll deducts
 
@@ -62,7 +63,7 @@ Each semi-monthly payroll deducts half of the amortization. FIN credits it to **
 - Two payroll periods that are open at the same time never take the same installment.
 - A deduction counts as paid only when its payroll is released in FIN. That is also when a fully paid loan closes and the employee is notified.
 
-The payslip lists each loan with its number. The FIN payroll entry credits 1120, 2115 and 2135 instead of "other deductions".
+The payslip lists each loan with its number. The FIN payroll entry credits the account configured for each loan type instead of "other deductions".
 
 ### Final pay
 
@@ -72,7 +73,11 @@ When someone leaves, the company loans still owed come off the final pay (as far
 - government loans are stopped (their balance is settled with the agency);
 - requests not yet paid out are cancelled.
 
-FIN posts the final pay as Dr 5100 (pay earned) / Cr 1120 (loans settled) / Cr cash.
+FIN posts final pay as Dr 5100 (pay earned) / Cr the configured company-loan receivable accounts / Cr cash.
+
+### Configuring HR types
+
+Loan, benefit and separation types each have a Configure page in their own module. Types used by records can be deactivated but keep their label and history. Loan setup also chooses whether a type is a company or government workflow, the agency name and its accounting account. Existing Leave types and Claims expense types already have Configure pages.
 
 ## Service charge (RA 11360)
 
@@ -109,6 +114,7 @@ Every report is built from **released** payslips only, and a payroll belongs to 
 | PhilHealth RF-1 | Remittance report | PIN, last / first name, M.I., monthly basic salary, personal and employer share |
 | Pag-IBIG MCRF | Membership contribution remittance | MID number, name, monthly compensation (up to ₱10,000), employee and employer share |
 | Pag-IBIG loans | STLRF | MID number, name, loan type, loan number, amount |
+| Other agency loans | Payroll review list | Employee code, name, loan type, agency, loan number, amount |
 | BIR 1601-C | Monthly return | Lines 14 to 27 (total compensation, non-taxable 13th month and contributions, taxable compensation, tax withheld, year-end adjustment, tax to remit), with a per-employee schedule |
 | Alphalist (year) | 1604-C schedule | TIN, name, employment dates, gross, non-taxable 13th month, contributions, taxable, tax due, withheld, year-end adjustment, difference |
 
