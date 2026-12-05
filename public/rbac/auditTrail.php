@@ -13,6 +13,17 @@ if (!hr_can('audit.view')) {
 }
 
 $ready = (bool) hr_one("SHOW COLUMNS FROM user_audit_logs LIKE 'action_group'");
+$mobileChannelUsed = false;
+try {
+    $mobileChannelUsed = (bool) hr_val("SELECT 1 FROM user_audit_logs WHERE actor_type = 'mobile' LIMIT 1");
+} catch (Throwable $error) {
+    $mobileChannelUsed = false;
+}
+$channels = ['user' => 'Web'];
+if ($mobileChannelUsed) {
+    $channels['mobile'] = 'Mobile app';
+}
+$channels += ['external' => 'Outside system', 'system' => 'System', 'guest' => 'Not signed in', 'applicant' => 'Applicant'];
 
 /* ---------------- Filters ---------------- */
 $validDate = static fn (string $value): bool => (bool) preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) && strtotime($value) !== false;
@@ -33,13 +44,11 @@ $filters = [
     'module' => hr_get('module'),
     'group' => hr_get('group'),
     'status' => in_array(hr_get('status'), ['success', 'failed'], true) ? hr_get('status') : '',
-    'channel' => in_array(hr_get('channel'), ['user', 'mobile', 'external', 'system', 'guest', 'applicant'], true) ? hr_get('channel') : '',
+    'channel' => array_key_exists(hr_get('channel'), $channels) ? hr_get('channel') : '',
     'from' => $from,
     'to' => $to,
 ];
 $groups = app_audit_groups();
-$channels = ['user' => 'Web', 'mobile' => 'Mobile app', 'external' => 'Outside system', 'system' => 'System', 'guest' => 'Not signed in', 'applicant' => 'Applicant'];
-
 $where = ['l.created_at >= ?', 'l.created_at < (? + INTERVAL 1 DAY)'];
 $params = [$from . ' 00:00:00', $to];
 if ($filters['q'] !== '') {

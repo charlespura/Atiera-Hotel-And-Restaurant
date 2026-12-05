@@ -105,7 +105,7 @@ $loIcon = static fn (string $paths): string => '<svg viewBox="0 0 24 24" fill="n
   .lo.is-zoomed .lo-sign-tag { font-size: 11px; padding: 5px 7px; border-radius: 6px 0 0 6px; }
   .lo.is-zoomed .lo-sign-name { font-size: 11.5px; padding: 4px 8px; border-radius: 0 6px 6px 0; }
   .lo.is-zoomed .lo-sign.is-plain .lo-sign-name { border-radius: 6px; }
-  /* Narrow stage (phone): only the colour tags until the user zooms in, so the names do not collide. */
+  /* Narrow stage (phone): only the color tags until the user zooms in, so the names do not collide. */
   .lo.is-compact:not(.is-zoomed) .lo-sign:not(.is-plain) .lo-sign-name, .lo.is-compact:not(.is-zoomed) .lo-sign.is-plain { display: none; }
 
   /* People's name tags and speech bubbles */

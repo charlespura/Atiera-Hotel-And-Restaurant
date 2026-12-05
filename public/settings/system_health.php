@@ -217,7 +217,7 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
       <div class="hr-card">
         <!-- Dashboard Header -->
         <div class="mb-10">
-          <h1 class="text-3xl font-bold text-gray-800">HRMS-HR3 Monitoring Dashboard</h1>
+          <h1 class="text-3xl font-bold text-gray-800">ATIERA System Monitoring</h1>
           <p class="text-gray-600 mt-2">Real-time system health and performance metrics</p>
           
           <!-- Auto-refresh Indicator -->

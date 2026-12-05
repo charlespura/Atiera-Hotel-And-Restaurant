@@ -115,7 +115,7 @@ require_once __DIR__ . '/../../../app/Support/navigation.php';
         <p>Your people, your workplace, and your day.<br>All connected in one secure space.</p>
         <button type="button" class="ui-button ui-button-hero demo-launch" data-demo-open aria-haspopup="dialog" aria-controls="system-demo">
           <span class="demo-launch-icon" aria-hidden="true">&#9654;</span>
-          <span>Watch the HR3 demo</span><span class="demo-launch-note">With narration</span>
+          <span>Watch the HR3 walkthrough</span><span class="demo-launch-note">With narration</span>
         </button>
         <div class="auth-brand-rule" aria-hidden="true"></div>
         <div class="auth-brand-note">
@@ -145,7 +145,7 @@ require_once __DIR__ . '/../../../app/Support/navigation.php';
           <p class="auth-subtitle">Enter your assigned account credentials to continue.</p>
           <button type="button" class="ui-button ui-button-secondary demo-launch demo-launch-mobile" data-demo-open aria-haspopup="dialog" aria-controls="system-demo">
             <span class="demo-launch-icon" aria-hidden="true">&#9654;</span>
-            <span>Watch the HR3 demo</span><span class="demo-launch-note">With narration</span>
+            <span>Watch the HR3 walkthrough</span><span class="demo-launch-note">With narration</span>
           </button>
 
       <!-- Inline attempt + info banners -->
