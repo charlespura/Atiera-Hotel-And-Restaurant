@@ -124,7 +124,67 @@ function security_alerts_on_audit(string $action, array $details, array $actor, 
                 }
             }
         }
+        if ($lower === 'attendance.correction.file' && ($db = app_audit_db())) {
+            security_alerts_attendance_corrections($db, $actorId, $details, $targetId);
+        }
     } catch (Throwable $error) {
         error_log('Security alert rule check failed: ' . $error->getMessage());
+    }
+}
+
+/**
+ * The cut-off (1–15 or 16–end of month) a work date falls in, as [start, end], or null. Pure: tests/hr3-workforce-flow.test.cjs.
+ */
+function security_alert_cutoff(string $date): ?array
+{
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || strtotime($date) === false) {
+        return null;
+    }
+    $month = substr($date, 0, 8);
+    return (int) substr($date, 8, 2) <= 15 ? [$month . '01', $month . '15'] : [$month . '16', date('Y-m-t', strtotime($date))];
+}
+
+/**
+ * Many attendance corrections (app/Support/hr3/exceptions.php, hr3_correction_file()): one employee filing more than
+ * SECURITY_ALERT_CORRECTION_LIMIT in one cut-off, or one approver entering more than that for other people in 7 days.
+ */
+const SECURITY_ALERT_CORRECTION_LIMIT = 5;
+
+function security_alerts_attendance_corrections(mysqli $db, ?string $actorId, array $details, ?string $targetId): void
+{
+    $count = static function (string $sql, string $types, array $params) use ($db): int {
+        $stmt = $db->prepare($sql);
+        if (!$stmt) {
+            return 0;
+        }
+        $stmt->bind_param($types, ...$params);
+        $stmt->execute();
+        $n = (int) ($stmt->get_result()->fetch_assoc()['n'] ?? 0);
+        $stmt->close();
+        return $n;
+    };
+    $limit = SECURITY_ALERT_CORRECTION_LIMIT;
+    if (($details['source'] ?? '') === 'HR entry') {
+        if (!$actorId) {
+            return;
+        }
+        $n = $count("SELECT COUNT(*) AS n FROM attendance_corrections WHERE source = 'HR entry' AND requested_by = ? AND created_at > NOW() - INTERVAL 7 DAY", 's', [$actorId]);
+        if ($n > $limit) {
+            security_alert_emit('many_hr_attendance_entries', 'Medium', $actorId, ['summary' => 'Many attendance corrections entered for others',
+                'message' => "One person entered $n attendance corrections for other employees in 7 days (more than $limit).", 'count' => $n,
+                'dedupe' => $actorId . ':' . date('Y-m-d')], null, 86400);
+        }
+        return;
+    }
+    $employeeId = (string) ($details['employee_id'] ?? '');
+    $cutoff = security_alert_cutoff((string) ($details['work_date'] ?? ''));
+    if ($employeeId === '' || !$cutoff) {
+        return;
+    }
+    $n = $count("SELECT COUNT(*) AS n FROM attendance_corrections WHERE employee_id = ? AND source = 'Employee' AND work_date BETWEEN ? AND ?", 'sss', [$employeeId, ...$cutoff]);
+    if ($n > $limit) {
+        security_alert_emit('many_attendance_corrections', 'Medium', $actorId, ['summary' => 'Many attendance corrections by one employee',
+            'message' => "One employee filed $n attendance corrections in the cut-off from {$cutoff[0]} to {$cutoff[1]} (more than $limit).", 'count' => $n,
+            'employee_id' => $employeeId, 'dedupe' => $employeeId . ':' . $cutoff[0] . ':' . date('Y-m-d')], $targetId, 86400);
     }
 }

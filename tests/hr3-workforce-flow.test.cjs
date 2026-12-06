@@ -177,3 +177,72 @@ test('the migration is safe to import twice', () => {
     assert.match(sql, /UNIQUE KEY one_per_day \(employee_id, work_date, type\)/, 'one exception per person, day and type');
     assert.match(read('README.md'), /20261218_hr3_workforce_flow\.sql/, 'the install list names it');
 });
+
+test('attendance corrections: typed times land on the right days, night shifts included', t => {
+    const out = runPhp(t, `
+        require getenv('HR_TEST_ROOT') . '/app/Support/hr3/exceptions.php';
+        require_once getenv('HR_TEST_ROOT') . '/app/Support/security_alerts.php';
+        $day = ['work_date' => '2027-01-04', 'start_time' => '08:00:00', 'end_time' => '17:00:00', 'is_overnight' => 0];
+        $night = ['work_date' => '2027-01-04', 'start_time' => '23:00:00', 'end_time' => '07:00:00', 'is_overnight' => 1];
+        echo json_encode([
+            'day' => hr3_correction_times($day, '08:02', '17:05'),
+            'day out only' => hr3_correction_times($day, '', '17:30', '2027-01-04 08:00:00'),
+            'left after midnight' => hr3_correction_times($day, '', '01:00', '2027-01-04 08:00:00'),
+            'night' => hr3_correction_times($night, '22:55', '07:05'),
+            'night late in' => hr3_correction_times($night, '00:10', ''),
+            'night out only' => hr3_correction_times($night, '', '06:58', '2027-01-04 22:59:00'),
+            'full date-time' => hr3_correction_times($day, '', '2027-01-04T17:10'),
+            'bad' => hr3_correction_times($day, '25:00', ''),
+            'empty' => hr3_correction_times($day, '', ''),
+            'reasons' => array_keys(HR3_CORRECTION_REASONS),
+            'fix types' => HR3_CORRECTION_FIX_TYPES,
+            'cutoffs' => [security_alert_cutoff('2027-01-04'), security_alert_cutoff('2027-02-20'), security_alert_cutoff('nope')],
+        ]);
+    `);
+    if (!out) return;
+    assert.deepEqual(out.day, ['2027-01-04 08:02:00', '2027-01-04 17:05:00', null]);
+    assert.deepEqual(out['day out only'], [null, '2027-01-04 17:30:00', null], 'only the clock-out changes');
+    assert.deepEqual(out['left after midnight'], [null, '2027-01-05 01:00:00', null], 'a clock-out after midnight is the next day');
+    assert.deepEqual(out.night, ['2027-01-04 22:55:00', '2027-01-05 07:05:00', null], 'night shift: the clock-out is the next morning');
+    assert.deepEqual(out['night late in'], ['2027-01-05 00:10:00', null, null], 'a clock-in just after midnight belongs to the night shift');
+    assert.deepEqual(out['night out only'], [null, '2027-01-05 06:58:00', null]);
+    assert.deepEqual(out['full date-time'], [null, '2027-01-04 17:10:00', null]);
+    assert.equal(out.bad[2], 'Enter valid times (for example 8:00 AM).');
+    assert.deepEqual(out.empty, [null, null, null]);
+    assert.deepEqual(out.reasons, ['forgot', 'kiosk_down', 'field_work', 'wrong_time', 'other']);
+    assert.deepEqual(out['fix types'], ['missing_clock_out', 'early_out', 'absent']);
+    assert.deepEqual(out.cutoffs, [['2027-01-01', '2027-01-15'], ['2027-02-16', '2027-02-28'], null]);
+});
+
+test('attendance corrections: one table, one set of rules, every page uses them', () => {
+    const sql = read('database/migrations/20270101_attendance_corrections_one_table.sql');
+    assert.match(sql, /ADD COLUMN IF NOT EXISTS source enum\('Employee','HR entry'\)/);
+    assert.match(sql, /ADD COLUMN IF NOT EXISTS reason_type/);
+    assert.match(sql, /ADD INDEX IF NOT EXISTS source_filed/, 'safe to import twice');
+    assert.match(read('README.md'), /20270101_attendance_corrections_one_table\.sql/, 'the install list names it');
+
+    const rules = read('app/Support/hr3/exceptions.php');
+    assert.match(rules, /if \(\$forOther\) \{\s*\$approved = hr3_correction_approve\(\$id\);/, 'an HR entry is approved at once');
+    assert.match(rules, /You can't approve your own correction/);
+    assert.match(rules, /hr_scope\('attendance\.correction\.approve'\) !== 'all'/, 'only HR enters corrections for others');
+    assert.match(rules, /rejected_note = \?/, 'the reject note is kept in rejected_note');
+    assert.match(sql, /ADD COLUMN IF NOT EXISTS filed_by/);
+    assert.match(rules, /closed after this correction was filed/, 'approving re-checks the cut-off');
+    assert.match(rules, /\$set = hr3_attendance_set\(/, 'approving changes attendance through hr3_attendance_set()');
+    assert.doesNotMatch(rules, /'corrected' => 'Enter the clock-out'/, 'exceptions no longer write clock times themselves: Fix');
+
+    const page = read('public/timeAndattendance/corrections.php');
+    for (const call of ['hr3_correction_file(', 'hr3_correction_approve(', 'hr3_correction_reject(', 'hr3_correction_days(']) {
+        assert.ok(page.includes(call), `Corrections calls ${call}`);
+    }
+    assert.match(page, /e\.employee_id <> \? AND \$where/, 'File for an employee never offers yourself');
+    assert.match(page, /correctionDays\.php/, 'the day picker loads the employee\'s days');
+    assert.match(read('public/timeAndattendance/correctionDays.php'), /hr3_can_decide\('attendance\.correction\.approve', \$person\)/);
+
+    const time = read('public/timeAndattendance/time.php');
+    assert.doesNotMatch(time, /manual_submit|hr3_attendance_set\(/, 'the Attendance log no longer has its own manual form');
+    assert.match(time, /corrections\.php\?for=1/, 'it points to File for an employee');
+    assert.match(read('public/timeAndattendance/exceptions.php'), /'for' => 1, 'employee' => \$r\['employee_id'\]/, 'Exceptions has a Fix button');
+    assert.match(read('public/timeAndattendance/absenceManagement.php'), /'for' => 1, 'employee' => \$row\['employee_id'\]/, 'Absences has a Fix button');
+    assert.match(read('app/Support/security_alerts.php'), /\$lower === 'attendance\.correction\.file'/, 'many corrections raise a security alert');
+});

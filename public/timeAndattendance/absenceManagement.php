@@ -5,6 +5,7 @@
  *   attendance.correction.approve (all): decide an absence (hr3_absence_decide(): unexcused, excused or covered by
  *     leave; deducted or final ones are kept) and record one by hand (only a scheduled shift with no clock-in).
  *   attendance.correction.approve (department or all): run the detection for a date range (at most 92 days).
+ *   Fix: they worked after all; opens Corrections → File for an employee with the day filled in.
  * ?decide=ID opens the decision form, ?new=1 the manual absence form.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
@@ -191,7 +192,10 @@ $showAside = $deciding || $creating || $canDetect || $canManageAbsences;
         <td data-label="Source"><?= $row['auto_detected'] ? 'Auto' : 'Manual' ?></td>
         <td data-label="Penalty"><?= $row['penalty_applied'] ? '<strong>Yes</strong>' : '<span class="hr-muted">No</span>' ?></td>
         <td data-label="Deduction" class="hr-num">₱<?= number_format((float) $row['deducted_amount'], 2) ?></td>
-        <?php if ($canManageAbsences): ?><td data-label=""><a class="ui-action ui-action-edit" href="<?= hr_e(hr_self($filters + ['decide' => $row['absence_id']])) ?>">Decide</a></td><?php endif; ?>
+        <?php if ($canManageAbsences): ?><td data-label=""><div class="hr-actions"><a class="ui-action ui-action-edit" href="<?= hr_e(hr_self($filters + ['decide' => $row['absence_id']])) ?>">Decide</a>
+          <?php if (!$row['payroll_period_id'] && (string) $row['employee_id'] !== (string) ($_SESSION['employee_id'] ?? '')): ?>
+            <a class="ui-action" title="They worked: enter the clock times (the absence goes away)" href="<?= hr_e(app_url('/timeAndattendance/corrections.php?' . http_build_query(['for' => 1, 'employee' => $row['employee_id'], 'date' => $row['absence_date']]))) ?>#correctionForm">Fix</a>
+          <?php endif; ?></div></td><?php endif; ?>
       </tr>
     <?php endforeach; ?>
     <?php if (!$absences) echo hr_empty($canManageAbsences ? 9 : 8, 'No absence records found.'); ?>

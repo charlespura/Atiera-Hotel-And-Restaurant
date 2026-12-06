@@ -3,8 +3,7 @@
  * HR3 Attendance log (attendance.view).
  *   Department or all scope: attendance insights and predictions (cached 10 minutes), live presence by department,
  *     today's figures and the attendance records of a date range (server-side table, default the last 31 days).
- *     attendance.correction.approve (department or all) also enters or corrects clock times by hand
- *     (hr3_attendance_set(): the timesheet is recalculated, an absence not yet deducted goes away).
+ *     Clock times are fixed in Corrections (corrections.php, hr3_correction_file()), not here.
  *   Own scope: my insights, today's status, my attendance and the break in / break out buttons.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
@@ -22,68 +21,12 @@ date_default_timezone_set('Asia/Manila');
 
 $accessScope = hr_view_scope('attendance.view'); // 'all', 'department' or 'own'
 $employeeId = (string) ($_SESSION['employee_id'] ?? '');
-$canEnter = empty($_SESSION['rbac_loaded']) || in_array(hr_scope('attendance.correction.approve'), ['department', 'all'], true);
+$canEnter = hr_scope('attendance.correction.approve') === 'all'; // HR fixes times in Corrections → File for an employee
 $listFrom = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['from'] ?? '')) ? $_GET['from'] : date('Y-m-d', strtotime('-31 days'));
 $listTo = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['to'] ?? '')) ? $_GET['to'] : date('Y-m-d');
 
 if (hr_is_post()) {
     hr_csrf_check();
-
-    // Manual clock times change someone's attendance: only who approves attendance corrections for that employee
-    // (RBAC attendance.correction.approve: department or all).
-    if (isset($_POST['manual_submit'])) {
-        $employee_id = hr_in('employee_id');
-        $target = hr_one('SELECT employee_id, department_id, user_id FROM employees WHERE employee_id = ? LIMIT 1', [$employee_id]);
-        $allowed = $target && hr_scope('attendance.correction.approve') !== null && hr_scope('attendance.correction.approve') !== 'own'
-            && hr_can('attendance.correction.approve', ['employee_id' => $target['employee_id'], 'department_id' => $target['department_id']]);
-        if (!$allowed) {
-            hr_forbidden();
-        }
-        $work_date = (string) hr_date_in('work_date');
-        $clock_in = hr_in('clock_in') ?: null;
-        $clock_out = hr_in('clock_out') ?: null;
-        $remarks = hr_in('remarks') ?: 'Manual Entry';
-
-        $sched = get_schedule($employee_id, $work_date);
-        if (!$sched) {
-            hr_flash('danger', "No schedule found for employee on {$work_date}");
-        } elseif (empty($target['user_id'])) {
-            hr_flash('danger', 'This employee has no linked account (no user_id). Manual clock-in is not allowed.');
-        } else {
-            $schedule_id = $sched['schedule_id'];
-            $user_id = $target['user_id'];
-            $clockInDT = $clock_in ? "$work_date $clock_in:00" : null;
-            $clockOutDT = $clock_out ? "$work_date $clock_out:00" : null;
-            // Overnight shift: a morning clock-in belongs to the next day, and a clock-out before the clock-in too.
-            if ($clockInDT && !empty($sched['is_overnight']) && $clock_in < '12:00') {
-                $clockInDT = date('Y-m-d H:i:s', strtotime("$clockInDT +1 day"));
-            }
-            if ($clock_in && $clock_out) {
-                $inDT = new DateTime($clockInDT);
-                $outDT = new DateTime($clockOutDT);
-                while ($outDT < $inDT) {
-                    $outDT->modify('+1 day');
-                }
-                $clockOutDT = $outDT->format('Y-m-d H:i:s'); // saved with the right date, not the work date
-            } elseif ($clockOutDT && ($recorded = get_attendance((string) $schedule_id, (string) $user_id)) && !empty($recorded['clock_in'])
-                      && strtotime($clockOutDT) <= strtotime($recorded['clock_in'])) {
-                $clockOutDT = date('Y-m-d H:i:s', strtotime("$clockOutDT +1 day")); // only a clock-out, after midnight
-            }
-            // One rule for every way attendance is changed (app/Support/hr3/time.php hr3_attendance_set()): the
-            // timesheet is recalculated, an absence not yet deducted goes away and the day's exceptions are checked.
-            $set = hr3_attendance_set($employee_id, $work_date, $clockInDT, $clockOutDT, (string) $remarks);
-            if (!$set['ok']) {
-                hr_flash('danger', $set['error']);
-            } else {
-                $added = empty($set['before']['clock_in']);
-                app_audit($added ? 'attendance.manual.add' : 'attendance.manual.update', ['description' => ($added ? 'Added' : 'Corrected') . " attendance for {$work_date}",
-                    'details' => ['employee_id' => $employee_id, 'work_date' => $work_date, 'clock_in' => $set['after']['clock_in'], 'clock_out' => $set['after']['clock_out'], 'remarks' => $remarks],
-                    'before' => $set['before']]);
-                hr_flash('success', ($added ? 'Attendance added' : 'Attendance updated') . " for {$work_date}");
-            }
-        }
-        hr_redirect(hr_self(array_intersect_key($_GET, ['from' => 1, 'to' => 1])));
-    }
 
     // Break in / break out on my open attendance, inside the shift hours, when the shift allows a break.
     if ($accessScope === 'own' && in_array(hr_in('action'), ['break_in', 'break_out'], true)) {
@@ -295,16 +238,6 @@ if ($accessScope !== 'own') {
                          WHERE es.work_date = ? $deptFilter", array_merge([$today], $deptParams)) ?? 0;
     $totalHours = round((float) (hr_val("SELECT SUM(a.hours_worked) FROM attendance a JOIN employee_schedules es ON a.schedule_id = es.schedule_id JOIN employees e ON e.employee_id = es.employee_id
                                           WHERE es.work_date = ? $deptFilter", array_merge([$today], $deptParams)) ?? 0), 2);
-    $employeeMap = [];
-    if ($canEnter) {
-        $empSql = "SELECT employee_id, CONCAT(first_name,' ',last_name) AS name FROM employees WHERE 1=1";
-        $empParams = [];
-        if ($accessScope === 'department' && $userDeptId) {
-            $empSql .= ' AND department_id = ?';
-            $empParams[] = (string) $userDeptId;
-        }
-        $employeeMap = array_column(hr_all($empSql . ' ORDER BY name', $empParams), 'name', 'employee_id');
-    }
 } else {
     if ($employeeId === '') {
         header('Location: ../index.php');
@@ -346,7 +279,10 @@ if ($accessScope !== 'own') {
   <?= erp_stat('Hours worked today', (string) $totalHours, 'Recorded so far') ?>
 </div>
 
-<div class="<?= $canEnter ? 'hr-split hr-split-form' : '' ?>">
+<div>
+  <?php if ($canEnter): ?>
+    <p class="hr-alert hr-alert-info">To fix someone's clock times, use <a class="hr-link" href="<?= hr_e(app_url('/timeAndattendance/corrections.php?for=1')) ?>#correctionForm">Corrections → File for an employee</a>: it is saved with the times before and after, and the employee is told.</p>
+  <?php endif; ?>
   <div>
     <section class="hr-card">
       <div class="hr-card-title">Attendance insights <small>Updated every 10 minutes</small></div>
@@ -395,22 +331,6 @@ if ($accessScope !== 'own') {
     <?php endif; ?>
   </div>
 
-  <?php if ($canEnter): ?>
-  <aside class="hr-card">
-    <div class="hr-card-title">Manual clock in / out <small>For a scheduled day</small></div>
-    <form method="post" class="hr-form"><?= hr_csrf_field() ?>
-      <label class="hr-field"><span>Employee</span><select name="employee_id" required><?= hr_options_map($employeeMap, null, true, 'Select employee…') ?></select></label>
-      <label class="hr-field"><span>Work date</span><input type="date" name="work_date" required></label>
-      <div class="hr-form-row">
-        <label class="hr-field"><span>Clock in</span><input type="time" name="clock_in"></label>
-        <label class="hr-field"><span>Clock out</span><input type="time" name="clock_out"></label>
-      </div>
-      <label class="hr-field"><span>Remarks</span><textarea name="remarks" rows="2" placeholder="Manual Entry"></textarea></label>
-      <p class="hr-muted" style="margin:0">Fill one or both times. The timesheet is recalculated and an absence not yet deducted goes away.</p>
-      <button class="ui-button ui-button-primary" type="submit" name="manual_submit" value="1">Save attendance</button>
-    </form>
-  </aside>
-  <?php endif; ?>
 </div>
 
 <section class="hr-card">

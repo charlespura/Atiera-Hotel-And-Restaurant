@@ -12,24 +12,6 @@ function ta_is_late(array $record): bool
     return isset($record['late_seconds']) && (int) $record['late_seconds'] > hr3_rules()['grace'] * 60;
 }
 
-// Get schedule
-function get_schedule(string $employee_id, string $work_date): ?array {
-    $sql = "
-        SELECT es.schedule_id, es.work_date, s.shift_id, s.name AS shift_name,
-               s.start_time, s.end_time, s.is_overnight
-        FROM employee_schedules es
-        INNER JOIN shifts s ON es.shift_id = s.shift_id
-        WHERE es.employee_id = ? AND es.work_date = ?
-        LIMIT 1
-    ";
-    return hr_one($sql, [$employee_id, $work_date]);
-}
-
-// Fetch attendance
-function get_attendance(string $schedule_id, string $user_id): ?array {
-    return hr_one("SELECT * FROM attendance WHERE schedule_id = ? AND user_id = ? LIMIT 1", [$schedule_id, $user_id]);
-}
-
 // Format hours worked
 function formatHoursWorked($decimalHours) {
     if ($decimalHours === null || $decimalHours === '') return '';
