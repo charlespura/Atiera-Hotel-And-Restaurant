@@ -78,6 +78,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_user'])) {
         SET first_name=?, last_name=?, phone=?, address=?, timezone=?, locale=?
         WHERE user_id=?
     ", [$first_name, $last_name, $phone, $address, $timezone, $locale, $user_id]);
+    // One phone number: the linked employee record follows the account (app/Support/profile.php).
+    require_once APP_ROOT . '/app/Support/profile.php';
+    profile_sync_phone_from_account((string) $user_id, $phone);
 
     // Redirect back to the same page
     header("Location: " . $_SERVER['PHP_SELF']);
