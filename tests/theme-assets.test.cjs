@@ -19,7 +19,7 @@ function renderAssets(documentRoot) {
 test('a direct document root loads local compiled utilities before theme adapters exactly once', () => {
     const html = renderAssets(path.join(root, 'public'));
     const urls = [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map(match => match[1]);
-    assert.equal(urls.length, 21);
+    assert.equal(urls.length, 22);
     // Installable-app tags come first: manifest, home-screen icon, then the service worker loader.
     assert.match(urls[0], /^\/manifest\.webmanifest\?v=\d+$/);
     assert.match(urls[1], /^\/assets\/pwa\/apple-touch-icon\.png\?v=\d+$/);
@@ -42,6 +42,7 @@ test('a direct document root loads local compiled utilities before theme adapter
     assert.match(urls[18], /^\/assets\/js\/table-export\.js\?v=\d+$/);
     assert.match(urls[19], /^\/assets\/js\/navigation\.js\?v=\d+$/);
     assert.match(urls[20], /^\/assets\/js\/step-up\.js\?v=\d+$/);
+    assert.match(urls[21], /^\/assets\/js\/manager-override\.js\?v=\d+$/);
     // jQuery and DataTables run before the page (older pages call $() inline), the shared scripts after it.
     assert.match(html, /jquery-3\.7\.1\.min\.js\?v=\d+"><\/script>/);
     assert.match(html, /dataTables-2\.3\.8\.min\.js\?v=\d+"><\/script>/);

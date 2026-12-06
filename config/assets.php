@@ -20,4 +20,5 @@ return [
     'assets/js/table-export.js',
     'assets/js/navigation.js',
     'assets/js/step-up.js',
+    'assets/js/manager-override.js',
 ];

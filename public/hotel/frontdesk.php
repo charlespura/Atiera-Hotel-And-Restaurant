@@ -10,10 +10,23 @@
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
 require_once APP_ROOT . '/app/Support/core1.php';
+require_once APP_ROOT . '/app/Support/manager_approval.php';
 hr_require('frontdesk.manage');
 
 $me = hr_me();
 $today = date('Y-m-d');
+
+function hotel_manager_action_report(string $day): array
+{
+    return hr_all("SELECT f.created_at AS event_at, f.kind AS action, r.res_no AS reference, f.description AS reason,
+                          ABS(f.amount) AS amount, COALESCE(CONCAT(rp.first_name, ' ', rp.last_name), ru.username) AS requested_by,
+                          COALESCE(CONCAT(ap.first_name, ' ', ap.last_name), au.username) AS approved_by
+                     FROM hotel_folio_items f JOIN hotel_reservations r ON r.reservation_id = f.reservation_id
+                     LEFT JOIN users ru ON ru.user_id = f.requested_by LEFT JOIN users au ON au.user_id = f.approved_by
+                     LEFT JOIN employees rp ON rp.user_id = ru.user_id LEFT JOIN employees ap ON ap.user_id = au.user_id
+                    WHERE f.kind IN ('Discount','Refund') AND f.requested_by IS NOT NULL AND DATE(f.created_at) = ?
+                    ORDER BY f.created_at DESC", [$day]);
+}
 
 if (hr_is_post()) {
     hr_csrf_check();
@@ -99,8 +112,14 @@ if (hr_is_post()) {
                         if ($amount > hotel_folio_balance($res['reservation_id'])) {
                             throw new RuntimeException('The discount is more than the balance.');
                         }
-                        hotel_folio_post($res, 'Discount', 'Discount: ' . $description, -$amount);
-                        hr_audit('core1.folio.discount', ['res_no' => $res['res_no'], 'amount' => $amount, 'reason' => $description]);
+                        $balance = hotel_folio_balance($res['reservation_id']);
+                        $managerAmount = erp_amount_setting('hotel_discount_manager_amount', 1000);
+                        $managerPercent = erp_amount_setting('hotel_discount_manager_percent', 10);
+                        $manager = ($amount > $managerAmount || ($balance > 0 && $amount > $balance * $managerPercent / 100))
+                            ? hr_manager_override_require('frontdesk.supervise') : null;
+                        hotel_folio_post($res, 'Discount', 'Discount: ' . $description, -$amount,
+                            ['requested_by' => $me['user_id'], 'approved_by' => $manager['user_id'] ?? null]);
+                        hr_audit('core1.folio.discount', ['res_no' => $res['res_no'], 'amount' => $amount, 'reason' => $description, 'approved_by' => $manager['username'] ?? null]);
                     } else {
                         $kind = isset(HOTEL_CHARGE_KINDS[hr_in('kind')]) ? hr_in('kind') : 'Other';
                         hotel_folio_post($res, $kind, $description, $amount);
@@ -179,7 +198,10 @@ if (hr_is_post()) {
                     if ($balance >= 0) {
                         throw new RuntimeException('There is nothing to refund.');
                     }
-                    hotel_folio_post($res, 'Refund', 'Refund of overpayment', -$balance, ['cash_account' => hr_in('cash_account') ?: '1000']);
+                    $manager = hr_manager_override_require('frontdesk.supervise');
+                    hotel_folio_post($res, 'Refund', 'Refund of overpayment', -$balance,
+                        ['cash_account' => hr_in('cash_account') ?: '1000', 'requested_by' => $me['user_id'], 'approved_by' => $manager['user_id']]);
+                    hr_audit('core1.folio.refund', ['res_no' => $res['res_no'], 'amount' => -$balance, 'approved_by' => $manager['username']]);
                     hr_flash('success', hr_money(-$balance) . ' refunded to the guest.');
                     break;
             }
@@ -196,6 +218,7 @@ $tabs = [
     'inhouse' => ['In house', (int) hr_val("SELECT COUNT(*) FROM hotel_reservations WHERE status = 'Checked in'")],
     'departures' => ['Departures', (int) hr_val("SELECT COUNT(*) FROM hotel_reservations WHERE status = 'Checked in' AND departure <= CURDATE()")],
     'audit' => ['Night audit', null],
+    'reports' => ['Voids, discounts and refunds', null],
 ];
 $tab = erp_current_tab($tabs);
 $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WHERE is_active = 1 ORDER BY name'), 'name', 'customer_id');
@@ -207,7 +230,9 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
 <div class="flex h-full">
 <?php hr_shell_open('Front Desk | ' . $tabs[$tab][0], 'core1_frontdesk'); ?>
 
-<?php if ($view): $items = hr_all('SELECT * FROM hotel_folio_items WHERE reservation_id = ? ORDER BY posted_date, created_at', [$view['reservation_id']]);
+<?php if ($view): $items = hr_all('SELECT f.*, ru.username AS requester_name, au.username AS approver_name FROM hotel_folio_items f
+                                    LEFT JOIN users ru ON ru.user_id = f.requested_by LEFT JOIN users au ON au.user_id = f.approved_by
+                                    WHERE f.reservation_id = ? ORDER BY f.posted_date, f.created_at', [$view['reservation_id']]);
     $balance = hotel_folio_balance($view['reservation_id']);
     $rooms = hr_all("SELECT room_id, room_no, housekeeping_status FROM hotel_rooms WHERE type_id = ? AND is_active = 1 AND housekeeping_status IN ('Clean', 'Inspected') ORDER BY room_no", [$view['type_id']]);
     $rooms = array_values(array_filter($rooms, static fn ($r) => hotel_room_free($r['room_id'], $today, $view['departure'], $view['reservation_id'])
@@ -220,7 +245,7 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
       <?php if ($view['special_requests']): ?><div class="hr-alert hr-alert-info">Requests: <?= hr_e($view['special_requests']) ?></div><?php endif; ?>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Date</th><th>Item</th><th>Method</th><th class="hr-num">Charges</th><th class="hr-num">Payments</th></tr></thead><tbody>
       <?php foreach ($items as $i): ?>
-        <tr><td data-label="Date"><?= hr_date($i['posted_date'], 'M j') ?></td><td data-label="Item"><?= hr_e($i['description']) ?><br><small class="hr-muted"><?= hr_e($i['kind']) ?></small></td>
+        <tr><td data-label="Date"><?= hr_date($i['posted_date'], 'M j') ?></td><td data-label="Item"><?= hr_e($i['description']) ?><br><small class="hr-muted"><?= hr_e($i['kind']) ?><?= $i['requested_by'] ? ' · requested by ' . hr_e($i['requester_name'] ?? '—') . ($i['approved_by'] ? ' · approved by ' . hr_e($i['approver_name'] ?? '—') : ' · within limit') : '' ?></small></td>
           <td data-label="Method"><?= hr_e(trim(($i['method'] ?? '') . ' ' . ($i['reference_no'] ?? ''))) ?></td>
           <td data-label="Charges" class="hr-num"><?= (float) $i['amount'] > 0 ? hr_money($i['amount']) : '' ?></td><td data-label="Payments" class="hr-num"><?= (float) $i['amount'] < 0 ? hr_money(-$i['amount']) : '' ?></td></tr>
       <?php endforeach; ?>
@@ -253,7 +278,7 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
             <label class="hr-field"><span>Amount (VAT incl.)</span><input type="number" name="amount" min="0.01" step="0.01"></label>
           </div>
           <label class="hr-field"><span>Description / discount reason</span><input name="description" maxlength="200" placeholder="Late check-out, laundry, minibar…"></label>
-          <div class="hr-actions"><button class="ui-button ui-button-secondary" name="action" value="charge">Post charge</button><button class="ui-button ui-button-secondary" name="action" value="discount">Give discount</button></div></form>
+          <div class="hr-actions"><button class="ui-button ui-button-secondary" name="action" value="charge">Post charge</button><button class="ui-button ui-button-secondary" name="action" value="discount" data-manager-override="frontdesk.supervise" data-manager-override-threshold="hotel-discount" data-manager-override-limit="<?= hr_e((string) erp_amount_setting('hotel_discount_manager_amount', 1000)) ?>" data-manager-override-percent="<?= hr_e((string) erp_amount_setting('hotel_discount_manager_percent', 10)) ?>" data-manager-override-balance="<?= hr_e((string) $balance) ?>">Give discount</button></div></form>
       <?php endif; ?>
       <?php if (in_array($view['status'], ['Checked in', 'Checked out'], true) && $balance > 0): ?>
         <div class="hr-card-title" style="margin-top:16px">Payment</div>
@@ -274,7 +299,7 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
       <?php elseif ($balance < 0): ?>
         <form method="post" class="hr-form" style="margin-top:16px"><?= hr_csrf_field() ?><input type="hidden" name="action" value="refund_balance"><input type="hidden" name="reservation_id" value="<?= hr_e($view['reservation_id']) ?>">
           <label class="hr-field"><span>Refund <?= hr_money(-$balance) ?> from</span><select name="cash_account"><?= fin_cash_account_options('1000') ?></select></label>
-          <button class="ui-button ui-button-secondary" type="submit">Refund overpayment</button></form>
+          <button class="ui-button ui-button-secondary" type="submit" data-manager-override="frontdesk.supervise">Refund overpayment</button></form>
       <?php endif; ?>
       <?php if ($view['status'] === 'Checked in'): ?>
         <form method="post" style="margin-top:16px"><?= hr_csrf_field() ?><input type="hidden" name="action" value="checkout"><input type="hidden" name="reservation_id" value="<?= hr_e($view['reservation_id']) ?>">
@@ -287,7 +312,26 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
 <?php else: ?>
   <section class="hr-card">
     <div class="hr-card-title">Front desk <small><?= hr_date($today, 'l, M j, Y') ?> · check-in <?= hr_e(erp_setting('hotel_checkin_time', '14:00')) ?> · check-out <?= hr_e(erp_setting('hotel_checkout_time', '12:00')) ?></small></div>
-    <?php if ($tab === 'audit'):
+    <?php if ($tab === 'reports'):
+        $reportDay = hr_date_in('day') ?: $today;
+        $actions = hotel_manager_action_report($reportDay);
+        $byClerk = [];
+        foreach ($actions as $event) {
+            $clerk = (string) ($event['requested_by'] ?? 'Unknown');
+            $byClerk[$clerk] ??= ['count' => 0, 'amount' => 0.0];
+            $byClerk[$clerk]['count']++;
+            $byClerk[$clerk]['amount'] += (float) $event['amount'];
+        }
+        ksort($byClerk); ?>
+      <div class="hr-card-title"><span>Voids, discounts and refunds</span><form method="get" class="hr-inline-form"><input type="hidden" name="tab" value="reports"><input class="hr-input" type="date" name="day" value="<?= hr_e($reportDay) ?>" onchange="this.form.submit()" aria-label="Day"></form></div>
+      <div class="hr-grid hr-grid-3" style="margin-bottom:16px">
+      <?php foreach ($byClerk as $clerk => $totals): ?><?= erp_stat($clerk, (string) $totals['count'] . ' actions', hr_money($totals['amount']) . ' total') ?><?php endforeach; ?>
+      <?php if (!$byClerk): ?><p class="hr-muted">No discounts or refunds for this date.</p><?php endif; ?>
+      </div>
+      <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Time</th><th>Action</th><th>Reservation</th><th>Reason</th><th>Requested by</th><th>Approved by</th><th class="hr-num">Amount</th></tr></thead><tbody>
+      <?php foreach ($actions as $event): ?><tr><td data-label="Time"><?= hr_datetime($event['event_at']) ?></td><td data-label="Action"><?= hr_e($event['action']) ?></td><td data-label="Reservation"><?= hr_e($event['reference']) ?></td><td data-label="Reason"><?= hr_e($event['reason']) ?></td><td data-label="Requested by"><?= hr_e($event['requested_by'] ?? '—') ?></td><td data-label="Approved by"><?= hr_e($event['approved_by'] ?? 'Within limit') ?></td><td data-label="Amount" class="hr-num"><?= hr_money($event['amount']) ?></td></tr><?php endforeach; ?>
+      <?php if (!$actions) echo hr_empty(7, 'No discounts or refunds for this date.'); ?></tbody></table></div>
+    <?php elseif ($tab === 'audit'):
         $inhouse = hr_all("SELECT r.*, rm.room_no, (SELECT COUNT(*) FROM hotel_folio_items f WHERE f.reservation_id = r.reservation_id AND f.source = 'Room night' AND f.source_id = CURDATE()) AS charged
                              FROM hotel_reservations r LEFT JOIN hotel_rooms rm ON rm.room_id = r.room_id WHERE r.status = 'Checked in' ORDER BY rm.room_no");
         $noShows = hr_all("SELECT r.reservation_id, r.res_no, CONCAT(g.first_name, ' ', g.last_name) AS guest_name, r.arrival FROM hotel_reservations r JOIN hotel_guests g ON g.guest_id = r.guest_id

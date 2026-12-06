@@ -166,10 +166,10 @@ function hotel_folio_post(array $res, string $kind, string $description, float $
     return erp_tx(static function () use ($res, $kind, $description, $amount, $opts, $source, $sourceId, $date, $lines) {
         $itemId = hr_uuid();
         $entry = fin_post('Folio', $itemId, $date, $res['res_no'] . ': ' . $description, $lines, 'Posted', $_SESSION['user_id'] ?? null);
-        hr_exec('INSERT INTO hotel_folio_items (item_id, reservation_id, posted_date, kind, description, amount, method, reference_no, source, source_id, entry_id, created_by)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        hr_exec('INSERT INTO hotel_folio_items (item_id, reservation_id, posted_date, kind, description, amount, method, reference_no, source, source_id, entry_id, created_by, requested_by, approved_by)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [$itemId, $res['reservation_id'], $date, $kind, mb_substr($description, 0, 255), $amount, $opts['method'] ?? null, mb_substr((string) ($opts['reference'] ?? ''), 0, 64) ?: null,
-             $source, $sourceId, $entry, $_SESSION['user_id'] ?? null]);
+             $source, $sourceId, $entry, $_SESSION['user_id'] ?? null, $opts['requested_by'] ?? null, $opts['approved_by'] ?? null]);
         return $itemId;
     });
 }

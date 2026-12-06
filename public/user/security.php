@@ -15,6 +15,7 @@ require_once __DIR__ . '/../../bootstrap/app.php';
 require_once APP_ROOT . '/app/Support/hr.php';
 require_once APP_ROOT . '/app/Support/login_security.php';
 require_once APP_ROOT . '/app/Support/passkeys.php';
+require_once APP_ROOT . '/app/Support/manager_approval.php';
 
 require_once APP_ROOT . '/app/Support/db.php';
 $db = hr_db(); // the shared connection (the sign-in helpers take a mysqli)
@@ -128,6 +129,14 @@ if (hr_is_post() && $ready) {
                     hr_flash('success', $device['label'] . ' is no longer trusted. It needs an email code next time and was signed out.');
                 }
                 break;
+            case 'manager_pin_set':
+                hr_step_up_require('set a manager override PIN');
+                if (!hr_can('pos.supervise') && !hr_can('frontdesk.supervise')) {
+                    throw new RuntimeException('Only a restaurant or hotel manager can set a manager override PIN.');
+                }
+                hr_manager_pin_set($me, hr_in('manager_pin'));
+                hr_flash('success', 'Your manager override PIN is saved.');
+                break;
         }
     } catch (Throwable $error) {
         error_log('Sign-in & security action failed: ' . $error->getMessage());
@@ -137,6 +146,7 @@ if (hr_is_post() && $ready) {
 }
 
 $user = app_auth_one($db, 'SELECT username, email, two_factor_enabled, two_factor_secret FROM users WHERE user_id = ?', [$me]) ?? [];
+$managerPinSet = (bool) app_auth_one($db, 'SELECT manager_pin_hash IS NOT NULL AS has_pin FROM users WHERE user_id = ?', [$me])['has_pin'];
 if (!empty($user['two_factor_secret'])) {
     $user['two_factor_secret'] = app_auth_secret_read($user['two_factor_secret']); // shown during setup only
 }
@@ -160,6 +170,17 @@ $forced = !empty($_SESSION['must_setup_2fa']);
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
 <?php hr_shell_open('Sign-in & security'); ?>
+
+<?php if (hr_can('pos.supervise') || hr_can('frontdesk.supervise')): ?>
+<section class="hr-card" id="manager-pin">
+  <div class="hr-card-title">Manager override PIN <small><?= $managerPinSet ? 'Set' : 'Not set' ?></small></div>
+  <p class="hr-muted">Cashiers and front-desk staff can ask you to approve a void, discount or refund without signing in as you. Your PIN is saved as a one-way hash.</p>
+  <form method="post" class="hr-inline-form" data-step-up="set a manager PIN"><?= hr_csrf_field() ?><input type="hidden" name="action" value="manager_pin_set">
+    <label class="hr-field"><span>New six-digit PIN</span><input type="password" name="manager_pin" inputmode="numeric" autocomplete="new-password" maxlength="6" pattern="[0-9]{6}" required></label>
+    <button class="ui-button ui-button-primary" type="submit">Save PIN</button>
+  </form>
+</section>
+<?php endif; ?>
 
 <?php if (!$ready): ?>
   <div class="hr-alert hr-alert-warning">Sign-in security is not installed yet. An administrator must import <code>database/migrations/20261207_login_security.sql</code>.</div>

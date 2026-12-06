@@ -1275,6 +1275,7 @@ function hr_module_tabs_config(): array
             ['/settings/discord_management_notification.php', 'Discord', 'message-square', [], false, ['if' => static fn (): bool => hr_admin_menu_scope() === 'all']],
             ['/settings/module_name.php', 'System status', 'layout-grid', [], false, ['if' => static fn (): bool => hr_admin_menu_scope() === 'all']],
             ['/settings/sessionTimeout.php', 'Session timeout', 'timer', [], false, ['if' => static fn (): bool => hr_can('system.settings.manage')]],
+            ['/settings/approvalRules.php', 'Approval limits', 'shield-check', ['system.settings.manage']],
             ['/settings/chatbotReview.php', 'ATIERAbot review', 'bot', [], false, ['if' => static fn (): bool => hr_can('chatbot.review')]],
         ]],
     ];

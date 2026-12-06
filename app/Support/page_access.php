@@ -113,6 +113,7 @@ function hr_page_access_rules(): array
         'settings/discord_management_notification.php' => $admins,
         'settings/module_name.php' => $admins,
         'settings/sessionTimeout.php' => ['system.settings.manage', 'all'],
+        'settings/approvalRules.php' => ['system.settings.manage', 'all'],
         'settings/chatbotReview.php' => ['chatbot.review', 'all'],
 
         // User management (same audience as the User Management tab bar)
