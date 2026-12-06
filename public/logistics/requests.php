@@ -314,7 +314,7 @@ $itemOptions = static fn ($selected = null) => log_item_options($selected, true,
           <label class="hr-field"><span><?= $check['ok'] ? 'Note (needed to return)' : 'Reason (needed to approve over budget or return)' ?></span><textarea name="note" rows="2" maxlength="500"></textarea></label>
           <div class="hr-actions">
             <?php if ($check['ok']): ?><button class="ui-button ui-button-primary" name="action" value="budget_approve">Approve</button>
-            <?php elseif (hr_can('budget.override')): ?><button class="ui-button ui-button-primary" name="action" value="budget_override" data-ui-confirm="Approve over budget?" data-ui-confirm-message="The reason and your name are saved in the audit trail." data-ui-confirm-accept="Approve over budget" data-ui-confirm-tone="success">Approve over budget</button>
+            <?php elseif (hr_can('budget.override')): ?><button class="ui-button ui-button-primary" name="action" value="budget_override" data-step-up="override this budget" data-ui-confirm="Approve over budget?" data-ui-confirm-message="The reason and your name are saved in the audit trail." data-ui-confirm-accept="Approve over budget" data-ui-confirm-tone="success">Approve over budget</button>
             <?php else: ?><span class="hr-muted">Over budget. Only a Finance Manager can approve it.</span><?php endif; ?>
             <button class="ui-button ui-button-secondary" name="action" value="budget_reject">Return</button>
           </div>

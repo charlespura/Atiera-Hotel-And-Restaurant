@@ -186,20 +186,41 @@ if (hr_is_post()) {
             $note = mb_substr(hr_in('note'), 0, 500);
             if ($action === 'approve') {
                 hr_require('disbursement.approve');
-                if ($voucher['status'] !== 'Pending approval') {
+                hr_step_up_require('approve this payment');
+                if (!in_array($voucher['status'], ['Pending approval', 'Pending 2nd approval'], true)) {
                     throw new RuntimeException('This voucher is not waiting for approval.');
                 }
-                if ($voucher['prepared_by'] === $me['user_id']) {
+                if ($voucher['prepared_by'] === $me['user_id'] || $voucher['approved_by'] === $me['user_id']) {
                     throw new RuntimeException('You prepared this voucher, so someone else must approve it.');
                 }
-                hr_exec("UPDATE fin_vouchers SET status = 'Approved', approved_by = ?, approved_at = NOW() WHERE voucher_id = ? AND status = 'Pending approval'", [$me['user_id'], $voucher['voucher_id']]);
-                hr_audit('fin.voucher.approve', ['voucher_no' => $voucher['voucher_no'], 'payee' => $voucher['payee_name'], 'amount' => $voucher['net_amount']]);
-                hr_notify_permission('disbursement.release', null, 'fin_vouchers', $voucher['voucher_id'], 'Payment ready to release', $voucher['voucher_no'] . ' to ' . $voucher['payee_name'] . ': ' . hr_money($voucher['net_amount']) . '.');
-                hr_flash('success', $voucher['voucher_no'] . ' approved. The cashier can release it.');
+                if ($voucher['status'] === 'Pending 2nd approval') {
+                    if ($voucher['approved_by'] === $me['user_id']) {
+                        throw new RuntimeException('The first approver cannot give the second approval.');
+                    }
+                    hr_exec("UPDATE fin_vouchers SET status = 'Approved', approved2_by = ?, approved2_at = NOW() WHERE voucher_id = ? AND status = 'Pending 2nd approval'", [$me['user_id'], $voucher['voucher_id']]);
+                    hr_audit('fin.voucher.approve_second', ['voucher_no' => $voucher['voucher_no'], 'payee' => $voucher['payee_name'], 'amount' => $voucher['net_amount']]);
+                    hr_notify_permission('disbursement.release', null, 'fin_vouchers', $voucher['voucher_id'], 'Payment ready to release', $voucher['voucher_no'] . ' to ' . $voucher['payee_name'] . ': ' . hr_money($voucher['net_amount']) . '.');
+                    hr_flash('success', $voucher['voucher_no'] . ' received its second approval. The cashier can release it.');
+                } else {
+                    $threshold = erp_amount_setting('fin_dual_approval_amount', 100000.0);
+                    $large = (float) $voucher['net_amount'] >= $threshold;
+                    $nextStatus = $large ? 'Pending 2nd approval' : 'Approved';
+                    hr_exec('UPDATE fin_vouchers SET status = ?, approved_by = ?, approved_at = NOW() WHERE voucher_id = ? AND status = \'Pending approval\'',
+                        [$nextStatus, $me['user_id'], $voucher['voucher_id']]);
+                    hr_audit('fin.voucher.approve', ['voucher_no' => $voucher['voucher_no'], 'payee' => $voucher['payee_name'], 'amount' => $voucher['net_amount'], 'awaiting_second_approval' => $large]);
+                    if ($large) {
+                        hr_notify_permission('disbursement.approve', null, 'fin_vouchers', $voucher['voucher_id'], 'Second payment approval needed', $voucher['voucher_no'] . ' to ' . $voucher['payee_name'] . ': ' . hr_money($voucher['net_amount']) . '.');
+                        hr_flash('success', $voucher['voucher_no'] . ' is waiting for a second approver because it is at least ' . hr_money($threshold) . '.');
+                    } else {
+                        hr_notify_permission('disbursement.release', null, 'fin_vouchers', $voucher['voucher_id'], 'Payment ready to release', $voucher['voucher_no'] . ' to ' . $voucher['payee_name'] . ': ' . hr_money($voucher['net_amount']) . '.');
+                        hr_flash('success', $voucher['voucher_no'] . ' approved. The cashier can release it.');
+                    }
+                }
             }
             if ($action === 'reject') {
                 hr_require('disbursement.approve');
-                if (!in_array($voucher['status'], ['Pending approval', 'Approved'], true) || $note === '') {
+                hr_step_up_require('reject this payment');
+                if (!in_array($voucher['status'], ['Pending approval', 'Pending 2nd approval', 'Approved'], true) || $note === '') {
                     throw new RuntimeException('Write why the payment is rejected.');
                 }
                 hr_exec("UPDATE fin_vouchers SET status = 'Rejected', note = ? WHERE voucher_id = ?", [$note, $voucher['voucher_id']]);
@@ -216,6 +237,7 @@ if (hr_is_post()) {
             }
             if ($action === 'release') {
                 hr_require('disbursement.release');
+                hr_step_up_require('release this payment');
                 $method = in_array(hr_in('method'), FIN_PAY_METHODS, true) ? hr_in('method') : 'Bank transfer';
                 if ($method !== 'Cash' && hr_in('reference_no') === '') {
                     throw new RuntimeException('Enter the check number or bank transfer reference.');
@@ -241,17 +263,19 @@ if (hr_can('payables.manage')) {
     $tabs['bills'] = ['Supplier bills', (int) hr_val("SELECT COUNT(DISTINCT po_id) FROM receiving_reports WHERE bill_id IS NULL")];
 }
 $tab = erp_current_tab($tabs);
-$voucherView = hr_get('voucher') !== '' ? hr_one('SELECT v.*, d.name AS department_name, p.username AS preparer, a.username AS approver, r.username AS releaser FROM fin_vouchers v
+$voucherView = hr_get('voucher') !== '' ? hr_one('SELECT v.*, d.name AS department_name, p.username AS preparer, a.username AS approver, a2.username AS second_approver, r.username AS releaser FROM fin_vouchers v
                                                      LEFT JOIN departments d ON d.department_id = v.department_id LEFT JOIN users p ON p.user_id = v.prepared_by
-                                                     LEFT JOIN users a ON a.user_id = v.approved_by LEFT JOIN users r ON r.user_id = v.released_by
+                                                     LEFT JOIN users a ON a.user_id = v.approved_by LEFT JOIN users a2 ON a2.user_id = v.approved2_by LEFT JOIN users r ON r.user_id = v.released_by
                                                     WHERE v.voucher_id = ? OR (v.source_type = "fin_bills" AND v.source_id = ?)', [hr_get('voucher'), hr_get('voucher')]) : null;
 $billView = $tab === 'bills' && hr_get('id') !== '' ? bill_load(hr_get('id')) : null;
 $releaseForm = static function (array $v): string {
-    return '<form method="post" class="hr-inline-form" style="flex-wrap:wrap">' . hr_csrf_field() . '<input type="hidden" name="voucher_id" value="' . hr_e($v['voucher_id']) . '">'
+    $blocked = fin_voucher_release_block_reason($v, (string) ($_SESSION['user_id'] ?? ''));
+    return '<form method="post" class="hr-inline-form" style="flex-wrap:wrap" data-step-up="release payment">' . hr_csrf_field() . '<input type="hidden" name="voucher_id" value="' . hr_e($v['voucher_id']) . '">'
         . '<select class="hr-input" name="method" aria-label="Payment method">' . hr_options(FIN_PAY_METHODS, 'Bank transfer') . '</select>'
         . '<select class="hr-input" name="cash_account" aria-label="Paid from">' . fin_cash_account_options('1010') . '</select>'
         . '<input class="hr-input" name="reference_no" maxlength="64" placeholder="Check / transfer ref." aria-label="Reference" style="width:150px">'
-        . '<button class="ui-action ui-action-approve" name="action" value="release" data-ui-confirm="Release ' . hr_e(hr_money($v['net_amount'])) . ' to ' . hr_e($v['payee_name']) . '?" data-ui-confirm-accept="Release payment" data-ui-confirm-tone="primary">Release</button></form>';
+        . '<button class="ui-action ui-action-approve" name="action" value="release"' . ($blocked ? ' disabled title="' . hr_e($blocked) . '"' : '') . ' data-ui-confirm="Release ' . hr_e(hr_money($v['net_amount'])) . ' to ' . hr_e($v['payee_name']) . '?" data-ui-confirm-accept="Release payment" data-ui-confirm-tone="primary">Release</button>'
+        . ($blocked ? '<small class="hr-muted">' . hr_e($blocked) . '</small>' : '') . '</form>';
 };
 ?>
 <!DOCTYPE html>
@@ -273,6 +297,7 @@ $releaseForm = static function (array $v): string {
         <dt>Amount</dt><dd><?= hr_money($v['gross_amount']) ?><?= (float) $v['ewt_amount'] > 0 ? ' − EWT ' . hr_money($v['ewt_amount']) : '' ?> = <strong><?= hr_money($v['net_amount']) ?></strong></dd>
         <dt>Prepared</dt><dd><?= $v['prepared_by'] ? hr_e($v['preparer'] ?? '') : 'Created from HR after approval there' ?> · <?= hr_datetime($v['created_at']) ?></dd>
         <?php if ($v['approved_at']): ?><dt>Approved</dt><dd><?= hr_e($v['approver'] ?? '') ?> · <?= hr_datetime($v['approved_at']) ?></dd><?php endif; ?>
+        <?php if ($v['approved2_at']): ?><dt>Second approval</dt><dd><?= hr_e($v['second_approver'] ?? '') ?> · <?= hr_datetime($v['approved2_at']) ?></dd><?php endif; ?>
         <?php if ($v['released_at']): ?><dt>Released</dt><dd><?= hr_e($v['releaser'] ?? '') ?> · <?= hr_datetime($v['released_at']) ?> · <?= hr_e(trim($v['method'] . ' ' . ($v['reference_no'] ?? ''))) ?> · from <?= hr_e($v['cash_account'] . ' ' . fin_account_name((string) $v['cash_account'])) ?></dd><?php endif; ?>
         <?php if ($v['note']): ?><dt>Note</dt><dd><?= hr_e($v['note']) ?></dd><?php endif; ?>
       </dl>
@@ -280,9 +305,9 @@ $releaseForm = static function (array $v): string {
         <?php foreach ($entries as $e): ?><div class="hr-tile"><a class="hr-link" href="<?= hr_e(erp_doc_url('fin_journal', $e['entry_id'])) ?>"><?= hr_e($e['entry_no']) ?></a><span><?= hr_e($e['description']) ?></span></div><?php endforeach; ?><?php endif; ?>
     </section>
     <aside class="hr-card">
-      <?php if ($v['status'] === 'Pending approval' && hr_can('disbursement.approve') && $v['prepared_by'] !== $me['user_id']): ?>
-        <div class="hr-card-title">Approve payment</div>
-        <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="voucher_id" value="<?= hr_e($v['voucher_id']) ?>">
+      <?php if (in_array($v['status'], ['Pending approval', 'Pending 2nd approval'], true) && hr_can('disbursement.approve') && $v['prepared_by'] !== $me['user_id'] && $v['approved_by'] !== $me['user_id']): ?>
+        <div class="hr-card-title"><?= $v['status'] === 'Pending 2nd approval' ? 'Give second approval' : 'Approve payment' ?></div>
+        <form method="post" class="hr-form" data-step-up="approve this payment"><?= hr_csrf_field() ?><input type="hidden" name="voucher_id" value="<?= hr_e($v['voucher_id']) ?>">
           <label class="hr-field"><span>Note (needed to reject)</span><input name="note" maxlength="500"></label>
           <div class="hr-actions"><button class="ui-button ui-button-primary" name="action" value="approve">Approve</button><button class="ui-button ui-button-secondary" name="action" value="reject">Reject</button></div></form>
       <?php elseif ($v['status'] === 'Approved' && hr_can('disbursement.release')): ?>
@@ -373,13 +398,13 @@ $releaseForm = static function (array $v): string {
         </div>
         <?php if (hr_can('budget.override')): ?><label class="hr-field"><span>Reason if over budget (Finance Manager)</span><input name="override_reason" maxlength="500"></label><?php endif; ?>
         <p class="hr-muted" style="margin:0">Checked against the department's budget for that account. Withholding tax follows the supplier's EWT rate.</p>
-        <button class="ui-button ui-button-primary" type="submit">Record bill</button>
+        <button class="ui-button ui-button-primary" type="submit"<?= hr_can('budget.override') ? ' data-step-up="override this budget if needed"' : '' ?>>Record bill</button>
       </form>
     </aside>
   </div>
 
 <?php else:
-    $pending = hr_all("SELECT * FROM fin_vouchers WHERE status = 'Pending approval' ORDER BY created_at");
+    $pending = hr_all("SELECT * FROM fin_vouchers WHERE status IN ('Pending approval', 'Pending 2nd approval') ORDER BY status = 'Pending 2nd approval' DESC, created_at");
     $approved = hr_all("SELECT * FROM fin_vouchers WHERE status = 'Approved' ORDER BY FIELD(payee_type, 'Payroll', 'Final pay', 'Employee claim', 'Supplier'), created_at");
     $recent = hr_all("SELECT * FROM fin_vouchers WHERE status IN ('Released', 'Rejected') ORDER BY COALESCE(released_at, created_at) DESC LIMIT 40");
     $row = static function (array $v, string $actions = '') {
@@ -390,11 +415,12 @@ $releaseForm = static function (array $v): string {
     }; ?>
   <section class="hr-card">
     <div class="hr-card-title">Payables and disbursement <small>Payroll, claims and final pay come from HR already approved</small></div>
-    <div class="hr-section-title">Waiting for approval <small class="hr-muted">Supplier payments · Finance Manager</small></div>
+    <div class="hr-section-title">Waiting for approval <small class="hr-muted">Supplier payments and large HR payments · Finance Manager</small></div>
     <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Voucher</th><th>Pay to</th><th class="hr-num">Amount</th><th>Status</th><th></th></tr></thead><tbody>
     <?php foreach ($pending as $v) {
-        $can = hr_can('disbursement.approve') && $v['prepared_by'] !== $me['user_id'];
-        echo $row($v, $can ? '<form method="post" class="hr-inline-form">' . hr_csrf_field() . '<input type="hidden" name="voucher_id" value="' . hr_e($v['voucher_id']) . '"><button class="ui-action ui-action-approve" name="action" value="approve">Approve</button></form>' : '<span class="hr-muted">Needs the Finance Manager</span>');
+        $can = hr_can('disbursement.approve') && $v['prepared_by'] !== $me['user_id'] && $v['approved_by'] !== $me['user_id'];
+        $label = $v['status'] === 'Pending 2nd approval' ? 'Second approval' : 'Approve';
+        echo $row($v, $can ? '<form method="post" class="hr-inline-form" data-step-up="approve this payment">' . hr_csrf_field() . '<input type="hidden" name="voucher_id" value="' . hr_e($v['voucher_id']) . '"><button class="ui-action ui-action-approve" name="action" value="approve">' . $label . '</button></form>' : '<span class="hr-muted">Needs another approver</span>');
     } ?>
     <?php if (!$pending) echo hr_empty(5, 'Nothing waiting for approval.'); ?>
     </tbody></table></div>
