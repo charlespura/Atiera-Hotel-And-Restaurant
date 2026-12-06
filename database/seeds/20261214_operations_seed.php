@@ -465,6 +465,11 @@ for ($periodStart = $start; $periodStart <= $today; ) {
         seed_as('demo.admin');
         hr_exec("UPDATE payroll_periods SET status = 'Approved', approved_by = ?, approved_at = ? WHERE period_id = ?", [$_SESSION['user_id'], "$payDate 09:00:00", $periodId]);
         fin_sync_hr_vouchers();
+        // Payroll is above fin_dual_approval_amount, so a second Finance approver signs off before the cashier
+        // releases it; the releaser is neither the person who computed nor anyone who approved it.
+        seed_as('demo.finmanager');
+        hr_exec("UPDATE fin_vouchers SET status = 'Approved', approved2_by = ?, approved2_at = ? WHERE source_type = 'payroll_periods' AND source_id = ? AND status = 'Pending 2nd approval'",
+            [$_SESSION['user_id'], "$payDate 11:00:00", $periodId]);
         seed_as('demo.finance');
         fin_release_voucher(hr_one("SELECT * FROM fin_vouchers WHERE source_type = 'payroll_periods' AND source_id = ?", [$periodId]), 'Bank transfer', 'BANK-PAYROLL', '1010');
         hr_exec('UPDATE payroll_periods SET released_at = ? WHERE period_id = ?', ["$payDate 14:00:00", $periodId]);
