@@ -225,6 +225,9 @@ function hr3_can_decide(string $permission, ?array $employee): bool
     if ($me !== '' && (string) ($employee['employee_id'] ?? '') === $me) {
         return false;
     }
+    if (!empty($_SESSION['user_id']) && !empty($employee['user_id']) && (string) $employee['user_id'] === (string) $_SESSION['user_id']) {
+        return false;
+    }
     return $scope === 'all' || ((string) ($employee['department_id'] ?? '') !== '' && (string) $employee['department_id'] === (string) ($_SESSION['department_id'] ?? ''));
 }
 

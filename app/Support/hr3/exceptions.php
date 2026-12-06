@@ -26,8 +26,9 @@
  * decided is never reopened. Dates in a closed cut-off or an approved payroll are final and not checked again.
  *
  * Attendance corrections: the employee files the right clock-in / clock-out (up to attendance_correction_days after
- * the day); the manager (attendance.correction.approve for the department, never their own) approves; the
- * attendance is changed, the timesheet goes back to Pending and the day is checked again.
+ * the day); the manager (attendance.correction.approve for the department, never their own) approves. An approver can
+ * also enter one for someone else (HR entry, approved at once). Approving changes the attendance, sends the timesheet
+ * back to Pending and checks the day again. See "Attendance corrections" below.
  */
 require_once __DIR__ . '/time.php';
 require_once __DIR__ . '/notifications.php';
@@ -63,7 +64,7 @@ function hr3_exception_resolutions(string $type): array
 {
     $choices = match ($type) {
         'absent' => ['unexcused' => 'Unexcused (deduct)', 'excused' => 'Excused', 'covered_by_leave' => 'Cover with leave'],
-        'missing_clock_out' => ['corrected' => 'Enter the clock-out', 'confirmed' => 'Keep with no clock-out'],
+        'missing_clock_out' => ['confirmed' => 'Keep with no clock-out'], // the right time: Fix (a correction)
         'early_out' => ['confirmed' => 'Confirm (it is deducted)'],
         'unapproved_overtime' => ['overtime_approved' => 'Approve the overtime', 'not_paid' => 'Not paid'],
         'worked_on_leave' => ['confirmed' => 'Checked'],
@@ -417,8 +418,8 @@ function hr3_exception_can_decide(array $exception): bool
 }
 
 /**
- * Decide an open exception. $resolution: a key of hr3_exception_resolutions(type). $input: note; clock_out
- * ('Y-m-d H:i' or 'Y-m-d\TH:i', for "corrected"); leave_type_id (for "covered_by_leave").
+ * Decide an open exception. $resolution: a key of hr3_exception_resolutions(type). $input: note; leave_type_id (for
+ * "covered_by_leave"). Wrong or missing times are fixed with a correction (hr3_correction_file(): the Fix button).
  * Returns ['ok' => bool, 'message' => string].
  */
 function hr3_exception_resolve(string $exceptionId, string $resolution, array $input = []): array
@@ -461,15 +462,6 @@ function hr3_exception_resolve(string $exceptionId, string $resolution, array $i
             if (empty($decided['final'])) {
                 return $decided; // the leave waits for approval; the exception closes itself once it covers the absence
             }
-        }
-    } elseif ($resolution === 'corrected') {
-        $out = hr3_datetime_in((string) ($input['clock_out'] ?? ''));
-        if ($out === null) {
-            return ['ok' => false, 'message' => 'Enter the date and time of the clock-out.'];
-        }
-        $set = hr3_attendance_set($x['employee_id'], $x['work_date'], null, $out, 'Clock-out entered by the approver' . ($note !== '' ? ": $note" : ''));
-        if (!$set['ok']) {
-            return ['ok' => false, 'message' => $set['error']];
         }
     } elseif ($resolution === 'overtime_approved') {
         $made = hr3_exception_overtime($x, $note);
@@ -608,7 +600,34 @@ function hr3_absence_decide(string $absenceId, string $decision, string $reason 
 
 /* ======================================================================
  * Attendance corrections
+ *
+ * One table (attendance_corrections) holds every change to a recorded clock time, with the old and the new times:
+ *   source Employee  the employee files their own; it waits (Pending) for the approver (attendance.correction.approve
+ *                    for the department, or everyone; never their own) in Corrections and My Approvals.
+ *   source HR entry  an approver enters it for someone else (never themselves); it is approved at once, with them
+ *                    as the approver, and the employee is told.
+ * hr3_correction_file(), hr3_correction_approve() and hr3_correction_reject() hold the rules; every page calls them.
  * ==================================================================== */
+
+/** Why the times need fixing: key => label (attendance_corrections.reason_type). */
+const HR3_CORRECTION_REASONS = [
+    'forgot' => 'Forgot to clock in or out',
+    'kiosk_down' => 'Kiosk or face scanner was down',
+    'field_work' => 'Field work, outside the office',
+    'wrong_time' => 'Wrong time recorded',
+    'other' => 'Other',
+];
+
+/** How far back an approver can enter a correction for someone else (a closed cut-off still stops it). */
+const HR3_CORRECTION_HR_DAYS = 62;
+
+/** Exceptions a correction can fix (the Fix button on Exceptions; Absences has its own). */
+const HR3_CORRECTION_FIX_TYPES = ['missing_clock_out', 'early_out', 'absent'];
+
+function hr3_correction_reason_label(?string $type): string
+{
+    return HR3_CORRECTION_REASONS[(string) $type] ?? 'Other';
+}
 
 /** 'Y-m-d H:i:s' from a datetime-local value ('2026-12-01T17:05') or 'Y-m-d H:i', or null. */
 function hr3_datetime_in(string $value): ?string
@@ -621,51 +640,176 @@ function hr3_datetime_in(string $value): ?string
 }
 
 /**
- * File a correction of the signed-in employee's own attendance. $in: work_date, clock_in, clock_out (datetime-local
- * values; empty = keep the recorded time), reason, exception_id. Returns ['ok', 'message', 'id'].
+ * The typed times as full date-times for the shift (the night-shift handling of the old manual form).
+ * Each value is a time of day ('17:05') or a full date-time; empty keeps the recorded time. A time of day goes on the
+ * calendar day nearest the shift: the clock-in nearest the shift start, the clock-out nearest the shift end, and a
+ * clock-out still at or before the clock-in moves to the next day. So 23:00–07:00 with "22:55" and "07:05" is
+ * Dec 4 10:55 PM to Dec 5 7:05 AM. $recordedIn: the recorded clock-in, used when only the clock-out is typed.
+ * Pure: tests/hr3-workforce-flow.test.cjs. Returns [clock_in or null, clock_out or null, error or null].
+ */
+function hr3_correction_times(array $schedule, string $clockIn, string $clockOut, ?string $recordedIn = null): array
+{
+    [$from, $to] = hr3_window((string) $schedule['work_date'], (string) $schedule['start_time'], (string) $schedule['end_time'], !empty($schedule['is_overnight']));
+    $place = static function (string $value, int $anchor) {
+        $value = trim($value);
+        if ($value === '') {
+            return null;
+        }
+        if (preg_match('/^([01]?\d|2[0-3]):([0-5]\d)$/', $value, $m)) {
+            $base = strtotime(date('Y-m-d', $anchor) . sprintf(' %02d:%02d:00', $m[1], $m[2]));
+            $best = $base;
+            foreach ([-86400, 86400] as $offset) {
+                if (abs($base + $offset - $anchor) < abs($best - $anchor)) {
+                    $best = $base + $offset;
+                }
+            }
+            return $best;
+        }
+        $full = hr3_datetime_in($value);
+        return $full === null ? false : strtotime($full);
+    };
+    $in = $place($clockIn, $from);
+    $out = $place($clockOut, $to);
+    if ($in === false || $out === false) {
+        return [null, null, 'Enter valid times (for example 8:00 AM).'];
+    }
+    $start = $in ?? ($recordedIn ? strtotime($recordedIn) : null);
+    if ($out !== null && $start !== null && $out <= $start && !str_contains(trim($clockOut), '-')) {
+        $out += 86400; // a night shift: the clock-out is the next morning
+    }
+    $format = static fn (?int $time): ?string => $time === null ? null : date('Y-m-d H:i:s', $time);
+    return [$format($in), $format($out), null];
+}
+
+/** Days shown in the form: from this date to today (employees: attendance_correction_days; approvers for others: 62). */
+function hr3_correction_window(bool $forOther): array
+{
+    $days = $forOther ? HR3_CORRECTION_HR_DAYS : max(0, (int) hr_setting('attendance_correction_days', 7));
+    return [date('Y-m-d', strtotime("-$days days")), date('Y-m-d')];
+}
+
+/**
+ * The employee's scheduled work days that can still be corrected (in the window, cut-off open), newest first, with
+ * the shift and the recorded times: [date, label, shift, clock_in, clock_out, in (H:i to show), out, recorded (text), pending].
+ * The day picker of the form (correctionDays.php) and the page use it.
+ */
+function hr3_correction_days(string $employeeId, bool $forOther): array
+{
+    [$from, $to] = hr3_correction_window($forOther);
+    $rows = array_filter(hr3_schedule_rows($employeeId, $from, $to), static fn (array $row): bool => hr3_day_kind($row) === 'work');
+    if (!$rows) {
+        return [];
+    }
+    $ids = array_column($rows, 'schedule_id');
+    $marks = implode(',', array_fill(0, count($ids), '?'));
+    $recorded = [];
+    foreach (hr_all("SELECT schedule_id, clock_in, clock_out FROM attendance WHERE schedule_id IN ($marks)", $ids) as $row) {
+        $recorded[$row['schedule_id']] = $row;
+    }
+    $pending = array_flip(array_column(hr_all("SELECT work_date FROM attendance_corrections WHERE employee_id = ? AND status = 'Pending' AND work_date BETWEEN ? AND ?",
+        [$employeeId, $from, $to]), 'work_date'));
+    krsort($rows);
+    $days = [];
+    foreach ($rows as $date => $row) {
+        if (hr3_locked($date)) {
+            continue;
+        }
+        [$start, $end] = hr3_window($date, (string) $row['start_time'], (string) $row['end_time'], !empty($row['is_overnight']));
+        $att = $recorded[$row['schedule_id']] ?? [];
+        $days[] = [
+            'date' => $date,
+            'label' => hr3n_day($date),
+            'shift' => trim(($row['shift_name'] ?? 'Shift') . ' ' . date('g:i A', $start) . '–' . date('g:i A', $end)),
+            'clock_in' => $att['clock_in'] ?? null,
+            'clock_out' => $att['clock_out'] ?? null,
+            'in' => date('H:i', !empty($att['clock_in']) ? strtotime($att['clock_in']) : $start),
+            'out' => date('H:i', !empty($att['clock_out']) ? strtotime($att['clock_out']) : $end),
+            'recorded' => (!empty($att['clock_in']) ? 'In ' . date('g:i A', strtotime($att['clock_in'])) : 'No clock-in') . ' · '
+                . (!empty($att['clock_out']) ? 'Out ' . date('M j g:i A', strtotime($att['clock_out'])) : 'no clock-out'),
+            'pending' => isset($pending[$date]),
+        ];
+    }
+    return $days;
+}
+
+/**
+ * File a correction. $in: employee_id (empty = yourself), work_date, clock_in, clock_out (a time of day or a full
+ * date-time; empty = keep the recorded one), reason_type (a key of HR3_CORRECTION_REASONS), reason (the note; needed
+ * for "other"), exception_id (the exception it fixes, if any).
+ * Your own: attendance.correction.request; it waits for your approver. For someone else: you must approve their
+ * attendance; it is approved at once (HR entry). Returns ['ok', 'message', 'id'].
  */
 function hr3_correction_file(array $in): array
 {
-    $me = hr3_person((string) ($_SESSION['employee_id'] ?? ''));
-    if (!$me) {
-        return ['ok' => false, 'message' => 'Your account is not linked to an employee record. Please contact HR.'];
+    $meEmployee = (string) ($_SESSION['employee_id'] ?? '');
+    $target = trim((string) ($in['employee_id'] ?? '')) ?: $meEmployee;
+    $forOther = $target !== $meEmployee;
+    $person = $target !== '' ? hr3_person($target) : null;
+    $actorUser = (string) ($_SESSION['user_id'] ?? '');
+    if (!$person) {
+        return ['ok' => false, 'message' => $forOther ? 'Choose the employee.' : 'Your account is not linked to an employee record. Please contact HR.'];
     }
+    if (empty($person['user_id'])) {
+        return ['ok' => false, 'message' => 'This employee has no linked account, so attendance cannot be corrected.'];
+    }
+    if ($forOther && (!$actorUser || (string) $person['user_id'] === $actorUser
+        || hr_scope('attendance.correction.approve') !== 'all' || !hr3_can_decide('attendance.correction.approve', $person))) {
+        return ['ok' => false, 'message' => 'Only HR can file a correction for another employee, and HR cannot file one for themselves.'];
+    }
+    if (!$forOther && !hr_can('attendance.correction.request')) {
+        return ['ok' => false, 'message' => 'You cannot file attendance corrections.'];
+    }
+    $who = $forOther ? $person['name'] : 'You';
     $date = (string) ($in['work_date'] ?? '');
-    $reason = mb_substr(trim((string) ($in['reason'] ?? '')), 0, 500);
-    $days = (int) hr_setting('attendance_correction_days', 7);
-    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || strtotime($date) === false) {
+    $validDate = DateTime::createFromFormat('!Y-m-d', $date);
+    if (!$validDate || $validDate->format('Y-m-d') !== $date) {
         return ['ok' => false, 'message' => 'Choose the work day.'];
     }
     if ($date > date('Y-m-d')) {
-        return ['ok' => false, 'message' => 'A correction is for a day that has started.'];
+        return ['ok' => false, 'message' => 'A correction cannot be for a future date.'];
     }
-    if ($date < date('Y-m-d', strtotime("-$days days"))) {
-        return ['ok' => false, 'message' => "Corrections can be filed up to $days days after the work day. Talk to your manager."];
+    [$windowFrom] = hr3_correction_window($forOther);
+    if ($date < $windowFrom) {
+        $days = (strtotime(date('Y-m-d')) - strtotime($windowFrom)) / 86400;
+        return ['ok' => false, 'message' => $forOther ? "Corrections can be entered up to $days days back."
+            : "Corrections can be filed up to $days days after the work day. Talk to your manager."];
     }
-    $schedule = hr3_schedule_rows($me['employee_id'], $date, $date)[$date] ?? null;
+    $schedule = hr3_schedule_rows($person['employee_id'], $date, $date)[$date] ?? null;
     if (hr3_day_kind($schedule) !== 'work') {
-        return ['ok' => false, 'message' => 'You had no scheduled shift on ' . hr_date($date) . '.'];
+        return ['ok' => false, 'message' => "$who had no scheduled shift on " . hr_date($date) . '.'];
     }
     if (hr3_locked($date)) {
-        return ['ok' => false, 'message' => 'The cut-off for ' . hr_date($date) . ' is closed. Talk to HR.'];
+        return ['ok' => false, 'message' => 'The cut-off for ' . hr_date($date) . ' is closed: its attendance is final.'];
     }
-    if (hr_val("SELECT 1 FROM attendance_corrections WHERE employee_id = ? AND work_date = ? AND status = 'Pending' LIMIT 1", [$me['employee_id'], $date])) {
-        return ['ok' => false, 'message' => 'You already have a pending correction for ' . hr_date($date) . '.'];
+    if (hr_val("SELECT 1 FROM attendance_corrections WHERE employee_id = ? AND work_date = ? AND status = 'Pending' LIMIT 1", [$person['employee_id'], $date])) {
+        return ['ok' => false, 'message' => $forOther ? $person['name'] . ' already has a pending correction for ' . hr_date($date) . ': decide it in the Waiting list.'
+            : 'You already have a pending correction for ' . hr_date($date) . '.'];
     }
-    if ($reason === '') {
-        return ['ok' => false, 'message' => 'Tell your approver what happened (for example: the kiosk was down at 3 PM).'];
+    $reasonType = (string) ($in['reason_type'] ?? '');
+    if (!isset(HR3_CORRECTION_REASONS[$reasonType])) {
+        return ['ok' => false, 'message' => 'Choose the reason.'];
     }
-    $current = hr_one('SELECT clock_in, clock_out FROM attendance WHERE schedule_id = ? LIMIT 1', [$schedule['schedule_id']]);
-    $clockIn = trim((string) ($in['clock_in'] ?? '')) !== '' ? hr3_datetime_in((string) $in['clock_in']) : null;
-    $clockOut = trim((string) ($in['clock_out'] ?? '')) !== '' ? hr3_datetime_in((string) $in['clock_out']) : null;
-    if ((trim((string) ($in['clock_in'] ?? '')) !== '' && !$clockIn) || (trim((string) ($in['clock_out'] ?? '')) !== '' && !$clockOut)) {
-        return ['ok' => false, 'message' => 'Enter valid dates and times.'];
+    $note = mb_substr(trim((string) ($in['reason'] ?? '')), 0, 500);
+    if ($reasonType === 'other' && $note === '') {
+        return ['ok' => false, 'message' => 'Write what happened.'];
+    }
+    $current = hr_one('SELECT clock_in, clock_out FROM attendance WHERE schedule_id = ? LIMIT 1', [$schedule['schedule_id']]) ?? [];
+    [$clockIn, $clockOut, $error] = hr3_correction_times($schedule, (string) ($in['clock_in'] ?? ''), (string) ($in['clock_out'] ?? ''), $current['clock_in'] ?? null);
+    if ($error) {
+        return ['ok' => false, 'message' => $error];
+    }
+    // The form shows the recorded times: a time left as it was (same minute) keeps the recorded one.
+    $sameMinute = static fn (?string $a, ?string $b): bool => $a && $b && substr($a, 0, 16) === substr($b, 0, 16);
+    $clockIn = $sameMinute($clockIn, $current['clock_in'] ?? null) ? null : $clockIn;
+    $clockOut = $sameMinute($clockOut, $current['clock_out'] ?? null) ? null : $clockOut;
+    if (!$clockIn && !$clockOut && (!empty($current['clock_in']) || !empty($current['clock_out']))) {
+        return ['ok' => false, 'message' => 'These are already the recorded times.'];
     }
     if (!$clockIn && !$clockOut) {
         return ['ok' => false, 'message' => 'Enter the clock-in, the clock-out, or both.'];
     }
     if (!$clockIn && empty($current['clock_in'])) {
-        return ['ok' => false, 'message' => 'There is no clock-in that day: enter the time you started too.'];
+        return ['ok' => false, 'message' => 'There is no clock-in that day: enter the start time too.'];
     }
     $check = hr3_attendance_check($schedule, $clockIn ?? $current['clock_in'], $clockOut ?? ($current['clock_out'] ?? null));
     if ($check) {
@@ -675,26 +819,41 @@ function hr3_correction_file(array $in): array
         return ['ok' => false, 'message' => 'These are already the recorded times.'];
     }
     $exceptionId = (string) ($in['exception_id'] ?? '');
-    if ($exceptionId !== '' && !hr_val('SELECT 1 FROM attendance_exceptions WHERE exception_id = ? AND employee_id = ?', [$exceptionId, $me['employee_id']])) {
+    if ($exceptionId !== '' && !hr_val('SELECT 1 FROM attendance_exceptions WHERE exception_id = ? AND employee_id = ?', [$exceptionId, $person['employee_id']])) {
         $exceptionId = '';
     }
+    $reason = $note !== '' ? $note : hr3_correction_reason_label($reasonType);
+    $source = $forOther ? 'HR entry' : 'Employee';
     $id = hr_uuid();
-    hr_exec('INSERT INTO attendance_corrections (correction_id, employee_id, schedule_id, work_date, clock_in, clock_out, old_clock_in, old_clock_out, reason, exception_id, requested_by)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [$id, $me['employee_id'], $schedule['schedule_id'], $date, $clockIn, $clockOut, $current['clock_in'] ?? null, $current['clock_out'] ?? null, $reason,
-         $exceptionId ?: null, $_SESSION['user_id'] ?? '']);
+    hr_exec('INSERT INTO attendance_corrections (correction_id, employee_id, schedule_id, work_date, clock_in, clock_out, old_clock_in, old_clock_out, reason, reason_type,
+                                                 source, exception_id, requested_by, filed_by)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [$id, $person['employee_id'], $schedule['schedule_id'], $date, $clockIn, $clockOut, $current['clock_in'] ?? null, $current['clock_out'] ?? null, $reason,
+         $reasonType, $source, $exceptionId ?: null, $actorUser, $actorUser]);
+    // The security alert rules (app/Support/security_alerts.php) count these.
+    hr_audit('attendance.correction.file', ['correction_id' => $id, 'employee_id' => $person['employee_id'], 'work_date' => $date, 'source' => $source,
+        'reason_type' => $reasonType, 'clock_in' => $clockIn, 'clock_out' => $clockOut], $person['user_id'] ?? null,
+        ['description' => ($forOther ? 'Entered an attendance correction for ' . $person['name'] : 'Filed an attendance correction') . " for $date"]);
+
+    if ($forOther) {
+        $approved = hr3_correction_approve($id);
+        if (!$approved['ok']) {
+            hr_exec("DELETE FROM attendance_corrections WHERE correction_id = ? AND status = 'Pending'", [$id]);
+            return $approved + ['id' => null];
+        }
+        return ['ok' => true, 'message' => $person['name'] . "'s attendance on " . hr_date($date) . ' was corrected. They were told.', 'id' => $id];
+    }
     if ($exceptionId !== '') {
         hr_exec("UPDATE attendance_exceptions SET status = 'Explained', employee_note = ?, explained_at = NOW() WHERE exception_id = ? AND status = 'Open'",
             ['Correction filed: ' . $reason, $exceptionId]);
     }
-    hr_audit('attendance.correction.file', ['correction_id' => $id, 'clock_in' => $clockIn, 'clock_out' => $clockOut], null, ['description' => 'Filed an attendance correction for ' . $date]);
-    hr3_notify_approvers('attendance.correction.approve', $me['department_id'], 'attendance_corrections', $id, 'Attendance correction to approve',
-        $me['name'] . ' asks to correct their attendance on ' . hr3n_day($date) . ': ' . hr3_correction_text($clockIn, $clockOut) . '.' . hr3n_note('Reason', $reason),
+    hr3_notify_approvers('attendance.correction.approve', $person['department_id'], 'attendance_corrections', $id, 'Attendance correction to approve',
+        $person['name'] . ' asked to fix ' . hr3n_day($date) . ': ' . hr3_correction_text($clockIn, $clockOut) . '.' . hr3n_note('Reason', $reason),
         ['actor' => hr3_actor()]);
     return ['ok' => true, 'message' => 'Correction sent to your approver. Your timesheet changes once it is approved.', 'id' => $id];
 }
 
-/** "clock-in 7:02 AM, clock-out 3:10 PM" */
+/** "clock-in Dec 4 7:02 AM, clock-out Dec 4 3:10 PM" */
 function hr3_correction_text(?string $clockIn, ?string $clockOut): string
 {
     $parts = [];
@@ -707,6 +866,23 @@ function hr3_correction_text(?string $clockIn, ?string $clockOut): string
     return implode(', ', $parts);
 }
 
+/** "Your Thu, Dec 4 clock-out was corrected to 5:00 PM." (the date is added when a time is on another day) */
+function hr3_correction_done_text(array $c): string
+{
+    $time = static function (string $value) use ($c): string {
+        $at = strtotime($value);
+        return date('g:i A', $at) . (date('Y-m-d', $at) !== $c['work_date'] ? date(', M j', $at) : '');
+    };
+    if ($c['clock_in'] && $c['clock_out']) {
+        $text = 'clock-in was corrected to ' . $time($c['clock_in']) . ' and clock-out to ' . $time($c['clock_out']);
+    } elseif ($c['clock_in']) {
+        $text = 'clock-in was corrected to ' . $time($c['clock_in']);
+    } else {
+        $text = 'clock-out was corrected to ' . $time((string) $c['clock_out']);
+    }
+    return 'Your ' . hr3n_day($c['work_date']) . ' ' . $text . '.';
+}
+
 /** Why these clock times cannot be right for the shift, or null. */
 function hr3_attendance_check(array $schedule, string $clockIn, ?string $clockOut): ?string
 {
@@ -714,6 +890,9 @@ function hr3_attendance_check(array $schedule, string $clockIn, ?string $clockOu
     $in = strtotime($clockIn);
     if (abs($in - $from) > 12 * 3600) {
         return 'The clock-in is more than 12 hours from the shift start (' . date('M j g:i A', $from) . '). Check the date.';
+    }
+    if ($in > time() + 300) {
+        return 'The clock-in cannot be in the future.';
     }
     if ($clockOut !== null) {
         $out = strtotime($clockOut);
@@ -730,52 +909,105 @@ function hr3_attendance_check(array $schedule, string $clockIn, ?string $clockOu
     return null;
 }
 
-/** Approve or reject a pending correction. Returns ['ok', 'message']. */
-function hr3_correction_decide(string $correctionId, string $action, string $note = ''): array
+/** The correction with the employee's department, user and name, or null. */
+function hr3_correction_get(string $correctionId): ?array
 {
-    $c = hr_one("SELECT c.*, e.department_id, e.user_id, CONCAT(e.first_name, ' ', e.last_name) AS name
-                   FROM attendance_corrections c JOIN employees e ON e.employee_id = c.employee_id WHERE c.correction_id = ?", [$correctionId]);
-    $note = mb_substr(trim($note), 0, 500);
+    return hr_one("SELECT c.*, e.department_id, e.user_id, CONCAT(e.first_name, ' ', e.last_name) AS name
+                     FROM attendance_corrections c JOIN employees e ON e.employee_id = c.employee_id WHERE c.correction_id = ?", [$correctionId]);
+}
+
+/** Why the signed-in person cannot decide this pending correction, or null when they can. */
+function hr3_correction_refusal(?array $c): ?string
+{
     if (!$c || $c['status'] !== 'Pending') {
-        return ['ok' => false, 'message' => 'This correction is no longer pending.'];
+        return 'This correction is no longer pending.';
     }
-    if ((string) ($c['requested_by'] ?? '') === (string) ($_SESSION['user_id'] ?? '')) {
-        return ['ok' => false, 'message' => 'You submitted this correction; another approver must decide it.'];
+    if ((string) $c['employee_id'] === (string) ($_SESSION['employee_id'] ?? '')
+        || ((string) ($c['user_id'] ?? '') !== '' && (string) $c['user_id'] === (string) ($_SESSION['user_id'] ?? ''))) {
+        return "You can't approve your own correction: it goes to your approver.";
     }
-    if (!hr3_can_decide('attendance.correction.approve', $c)) {
-        return ['ok' => false, 'message' => (string) $c['employee_id'] === (string) ($_SESSION['employee_id'] ?? '')
-            ? 'Your own correction goes to your approver.' : 'Only the attendance approver of this employee\'s department can decide this.'];
+    if (!hr3_can_decide('attendance.correction.approve', $c) || !hr_can('attendance.correction.approve', $c)) {
+        return 'Only the attendance approver of this employee\'s department can decide this.';
     }
-    if ($action === 'Rejected' && $note === '') {
+    if (($c['source'] ?? 'Employee') !== 'HR entry' && (string) ($c['requested_by'] ?? '') === (string) ($_SESSION['user_id'] ?? '')) {
+        return 'You filed this correction; another approver must decide it.';
+    }
+    return null;
+}
+
+/**
+ * Approve a pending correction: the attendance changes through hr3_attendance_set() (the timesheet is recalculated,
+ * an absence not yet deducted goes away, the day's exceptions are checked again), the employee is told and it is
+ * written to the audit trail. Refused for your own, without the approve permission for the department, or when the
+ * cut-off closed after it was filed. Returns ['ok', 'message'].
+ */
+function hr3_correction_approve(string $correctionId): array
+{
+    $c = hr3_correction_get($correctionId);
+    if ($refusal = hr3_correction_refusal($c)) {
+        return ['ok' => false, 'message' => $refusal];
+    }
+    if (hr3_locked($c['work_date'])) {
+        return ['ok' => false, 'message' => 'The cut-off for ' . hr_date($c['work_date']) . ' closed after this correction was filed: its attendance is final. Reject it, or ask HR to reopen the cut-off.'];
+    }
+    $hrEntry = ($c['source'] ?? 'Employee') === 'HR entry';
+    $current = hr_one('SELECT clock_in, clock_out FROM attendance WHERE schedule_id = ? LIMIT 1', [$c['schedule_id']]);
+    if (($current['clock_in'] ?? null) !== ($c['old_clock_in'] ?? null) || ($current['clock_out'] ?? null) !== ($c['old_clock_out'] ?? null)) {
+        return ['ok' => false, 'message' => 'Attendance changed after this correction was filed. Reject it and ask for a new correction.'];
+    }
+    $set = hr3_attendance_set($c['employee_id'], $c['work_date'], $c['clock_in'], $c['clock_out'], ($hrEntry ? 'Entered by HR: ' : 'Correction approved: ') . $c['reason']);
+    if (!$set['ok']) {
+        return ['ok' => false, 'message' => $set['error']];
+    }
+    $me = $_SESSION['user_id'] ?? null;
+    // What the correction fixed is closed as "corrected", by the approver.
+    hr_exec("UPDATE attendance_exceptions SET resolution = 'corrected', resolution_note = 'Attendance correction approved', resolved_by = ?
+              WHERE employee_id = ? AND work_date = ? AND status = 'Resolved' AND resolution = 'fixed' AND resolved_at >= NOW() - INTERVAL 5 MINUTE",
+        [$me, $c['employee_id'], $c['work_date']]);
+    hr_exec("UPDATE attendance_corrections SET status = 'Approved', reviewed_by = ?, reviewed_at = NOW() WHERE correction_id = ? AND status = 'Pending'", [$me, $correctionId]);
+    hr_audit('attendance.correction.approve', ['correction_id' => $correctionId, 'employee_id' => $c['employee_id'], 'work_date' => $c['work_date'], 'source' => $c['source'] ?? 'Employee'],
+        $c['user_id'], ['description' => ($hrEntry ? 'Entered' : 'Approved') . ' attendance correction of ' . $c['name'] . ' for ' . $c['work_date'],
+            'before' => $set['before'], 'after' => $set['after']]);
+    hr3_notify_employee($c['employee_id'], 'attendance_corrections', $correctionId, 'Attendance corrected',
+        hr3_correction_done_text($c) . ($hrEntry ? ' HR entered it.' . hr3n_note('Reason', $c['reason']) : '') . ' Your timesheet was recalculated.',
+        ['actor' => hr3_actor()]);
+    return ['ok' => true, 'message' => $c['name'] . "'s correction approved."];
+}
+
+/** Reject a pending correction with a note: the attendance does not change and the employee is told why. */
+function hr3_correction_reject(string $correctionId, string $note): array
+{
+    $c = hr3_correction_get($correctionId);
+    if ($refusal = hr3_correction_refusal($c)) {
+        return ['ok' => false, 'message' => $refusal];
+    }
+    $note = mb_substr(trim($note), 0, 500);
+    if ($note === '') {
         return ['ok' => false, 'message' => 'Add a short note so the employee knows why.'];
     }
-    if (!in_array($action, ['Approved', 'Rejected'], true)) {
-        return ['ok' => false, 'message' => 'Choose approve or reject.'];
-    }
-    if ($action === 'Approved') {
-        $current = hr_one('SELECT clock_in, clock_out FROM attendance WHERE schedule_id = ? LIMIT 1', [$c['schedule_id']]);
-        if (($current['clock_in'] ?? null) !== ($c['old_clock_in'] ?? null) || ($current['clock_out'] ?? null) !== ($c['old_clock_out'] ?? null)) {
-            return ['ok' => false, 'message' => 'Attendance changed after this correction was filed. Reject it and ask for a new correction.'];
-        }
-        $set = hr3_attendance_set($c['employee_id'], $c['work_date'], $c['clock_in'], $c['clock_out'], 'Correction approved: ' . $c['reason']);
-        if (!$set['ok']) {
-            return ['ok' => false, 'message' => $set['error']];
-        }
-        // What the correction fixed is closed as "corrected", by the approver.
-        hr_exec("UPDATE attendance_exceptions SET resolution = 'corrected', resolution_note = 'Attendance correction approved', resolved_by = ?
-                  WHERE employee_id = ? AND work_date = ? AND status = 'Resolved' AND resolution = 'fixed' AND resolved_at >= NOW() - INTERVAL 5 MINUTE",
-            [$_SESSION['user_id'] ?? null, $c['employee_id'], $c['work_date']]);
-    } elseif ($c['exception_id']) {
+    hr_exec("UPDATE attendance_corrections SET status = 'Rejected', reviewed_by = ?, reviewed_at = NOW(), review_note = ?, rejected_note = ? WHERE correction_id = ? AND status = 'Pending'",
+        [$_SESSION['user_id'] ?? null, $note, $note, $correctionId]);
+    if ($c['exception_id']) {
         hr_exec("UPDATE attendance_exceptions SET status = 'Open' WHERE exception_id = ? AND status = 'Explained'", [$c['exception_id']]);
     }
-    hr_exec("UPDATE attendance_corrections SET status = ?, reviewed_by = ?, reviewed_at = NOW(), review_note = ? WHERE correction_id = ? AND status = 'Pending'",
-        [$action, $_SESSION['user_id'] ?? null, $note ?: null, $correctionId]);
-    hr_audit('attendance.correction.' . ($action === 'Approved' ? 'approve' : 'reject'), ['correction_id' => $correctionId, 'clock_in' => $c['clock_in'], 'clock_out' => $c['clock_out'], 'note' => $note],
-        $c['user_id'], ['description' => $action . ' attendance correction of ' . $c['name'] . ' for ' . $c['work_date']]);
-    hr3_notify_employee($c['employee_id'], 'attendance_corrections', $correctionId, 'Attendance correction ' . strtolower($action),
-        'Your correction for ' . hr3n_day($c['work_date']) . ' (' . hr3_correction_text($c['clock_in'], $c['clock_out']) . ') was ' . strtolower($action)
-            . ($action === 'Approved' ? '. Your timesheet was recalculated.' : '.') . hr3n_note('Note', $note), ['actor' => hr3_actor()]);
-    return ['ok' => true, 'message' => $c['name'] . "'s correction " . strtolower($action) . '.'];
+    hr_audit('attendance.correction.reject', ['correction_id' => $correctionId, 'employee_id' => $c['employee_id'], 'work_date' => $c['work_date'], 'note' => $note],
+        $c['user_id'], ['description' => 'Rejected attendance correction of ' . $c['name'] . ' for ' . $c['work_date']]);
+    hr3_notify_employee($c['employee_id'], 'attendance_corrections', $correctionId, 'Attendance correction rejected',
+        'Your correction for ' . hr3n_day($c['work_date']) . ' (' . hr3_correction_text($c['clock_in'], $c['clock_out']) . ') was rejected.' . hr3n_note('Note', $note),
+        ['actor' => hr3_actor()]);
+    return ['ok' => true, 'message' => $c['name'] . "'s correction rejected."];
+}
+
+/** Approve or reject ('Approved' / 'Rejected'): kept for ATIERAbot and older callers. */
+function hr3_correction_decide(string $correctionId, string $action, string $note = ''): array
+{
+    if ($action === 'Approved') {
+        return hr3_correction_approve($correctionId);
+    }
+    if ($action === 'Rejected') {
+        return hr3_correction_reject($correctionId, $note);
+    }
+    return ['ok' => false, 'message' => 'Choose approve or reject.'];
 }
 
 /** Cancel your own pending correction. */

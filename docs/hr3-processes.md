@@ -186,7 +186,7 @@ anomaly check, which flagged a "missing break" on almost every kiosk day (the ki
   need company-wide scope. The decisions are in **My approvals** (manager items, and HR items for company-wide approvers).
 - When the check runs: at every clock-out (that day), every night (`tools/cron/attendance_exceptions.php`: absences,
   timesheets and exceptions of the last 3 days and the current cut-off's patterns), after an attendance correction or
-  manual entry, when the Exceptions page opens (at most every 10 minutes), and with **Check again** for chosen dates.
+  HR entry, when the Exceptions page opens (at most every 10 minutes), and with **Check again** for chosen dates.
   An open exception whose cause is gone closes itself as *fixed*; one a person decided is never reopened.
 - Messages: only fresh news (days from the last 3 days, patterns of the current cut-off). The employee gets one message
   per check; managers and HR get one per department for their items. The employee's dashboard shows what needs a look.
@@ -195,12 +195,36 @@ anomaly check, which flagged a "missing break" on almost every kiosk day (the ki
 
 ## Attendance corrections
 
-Time & Attendance → **Corrections**: the employee files the right clock-in and/or clock-out of a scheduled work day (a
-missed clock-out, the kiosk was down, a wrong time), up to `attendance_correction_days` after the day, with a reason; one
-pending correction per day. The manager (`attendance.correction.approve`, never their own) approves or rejects with a
-note. Approving changes the attendance (`hr3_attendance_set()`), sends the timesheet back to Pending to be recalculated,
-removes an absence that was not deducted yet, and closes the day's exceptions as *corrected*. HR's manual entry in the
-Attendance log and an approver's "Enter the clock-out" use the same function. The kiosk points a missed clock-out here.
+Every change to a recorded clock time is a row in `attendance_corrections`, with the times before and after, who filed
+it (`filed_by`; `requested_by` is kept for older code), why (`reason_type`: forgot, kiosk down, field work, wrong time, other, plus a note), who decided and when. The rules
+are three functions in `app/Support/hr3/exceptions.php`; every page calls them:
+
+- `hr3_correction_file()`: the day must be one of the employee's scheduled work days, not in the future, in an open
+  cut-off and, for the employee, at most `attendance_correction_days` back (62 days for HR entering it for someone
+  else). Times are typed as times of day and placed on the shift (`hr3_correction_times()`: a night shift's
+  morning clock-out is the next day). A reason is required (a note too for "Other"); one pending correction per day.
+  - **Employee** (`attendance.correction.request`): saved as Pending, the approvers are told and it shows in
+    My Approvals.
+  - **HR entry** (`attendance.correction.approve` for all departments, never themselves): approved at once with them
+    as the approver. Department managers approve what employees file; they do not enter times themselves.
+- `hr3_correction_approve()`: never your own, needs `attendance.correction.approve` for the department, and refuses
+  when the cut-off closed after filing or the attendance changed since. It changes the attendance through
+  `hr3_attendance_set()` (the timesheet goes back to Pending, an absence not yet deducted goes away, the day's
+  exceptions are checked again and closed as *corrected*), tells the employee ("Your Thu, Dec 4 clock-out was
+  corrected to 5:00 PM.") and writes the audit trail.
+- `hr3_correction_reject()`: the same checks, a note is required (saved in `rejected_note`), attendance does not
+  change, the employee is told why.
+
+Pages: Time & Attendance → **Corrections** has the Waiting list (approve, or reject with a note), **File a
+correction** (your own days only), **File for an employee** (HR; the day picker `correctionDays.php` loads the
+chosen employee's days and recorded times) and **History** (filter by employee, dates, status, source). **Fix** on
+Exceptions (missing clock-out, left early, absent) and on Absences opens the same form filled in. The Attendance log no
+longer has its own manual form, and an exception's Decide form no longer enters a clock-out. ATIERAbot files
+corrections into the same table (they wait for another approver).
+
+Security alerts (`app/Support/security_alerts.php`): one employee filing more than 5 corrections in one cut-off, or one
+person entering more than 5 for others in 7 days.
+
 
 ## Cut-off and hand-off to payroll
 

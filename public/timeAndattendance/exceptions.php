@@ -13,6 +13,7 @@ hr_require('attendance.view');
 $me = hr_me();
 $viewScope = hr_scope('attendance.view');
 $canDecide = in_array(hr_scope('attendance.correction.approve'), ['department', 'all'], true);
+$canEnterForOthers = hr_scope('attendance.correction.approve') === 'all'; // Fix: HR enters the right times
 $types = hr3_exception_types();
 $filters = [
     'status' => in_array(hr_get('status'), ['open', 'closed', 'all'], true) ? hr_get('status') : 'open',
@@ -46,7 +47,7 @@ if (hr_is_post()) {
         hr_flash($done['ok'] ? 'success' : 'danger', $done['message']);
     } elseif ($action === 'resolve') {
         $done = hr3_exception_resolve(hr_in('exception_id'), hr_in('resolution'),
-            ['note' => hr_in('note'), 'clock_out' => hr_in('clock_out'), 'leave_type_id' => (int) hr_in('leave_type_id')]);
+            ['note' => hr_in('note'), 'leave_type_id' => (int) hr_in('leave_type_id')]);
         hr_flash($done['ok'] ? 'success' : 'danger', $done['message']);
     }
     hr_redirect(hr_self(array_filter($filters + ['status' => 'open'])));
@@ -161,8 +162,8 @@ $ownerText = static fn (string $owner): string => ['employee' => 'the employee',
       <td data-label="What to do">
       <?php if ($isOpen && $isMine && $r['status'] === 'Open'): ?>
         <div class="hr-actions" style="margin-bottom:6px">
-          <?php if (in_array($r['type'], ['missing_clock_out', 'early_out'], true)): ?>
-            <a class="ui-action" href="<?= hr_e(app_url('/timeAndattendance/corrections.php?' . http_build_query(['date' => $r['work_date'], 'exception' => $r['exception_id']]))) ?>">File a correction</a>
+          <?php if (in_array($r['type'], HR3_CORRECTION_FIX_TYPES, true)): ?>
+            <a class="ui-action ui-action-edit" href="<?= hr_e(app_url('/timeAndattendance/corrections.php?' . http_build_query(['date' => $r['work_date'], 'exception' => $r['exception_id']]))) ?>#correctionForm">Fix</a>
           <?php endif; ?>
           <?php if ($r['type'] === 'unapproved_overtime'): ?>
             <a class="ui-action" href="<?= hr_e(app_url('/overtime/requests.php?' . http_build_query(['work_date' => $r['work_date']]))) ?>">File overtime</a>
@@ -175,11 +176,13 @@ $ownerText = static fn (string $owner): string => ['employee' => 'the employee',
           <input class="hr-input" name="note" maxlength="500" required placeholder="What happened?" aria-label="Explain the <?= hr_e(strtolower(hr3_exception_label($r['type']))) ?>">
           <button class="ui-action" type="submit">Explain</button></form>
       <?php elseif ($isOpen && hr3_exception_can_decide($r)): ?>
+        <?php if ($canEnterForOthers && in_array($r['type'], HR3_CORRECTION_FIX_TYPES, true)): ?>
+          <div class="hr-actions" style="margin-bottom:6px"><a class="ui-action ui-action-edit" href="<?= hr_e(app_url('/timeAndattendance/corrections.php?' . http_build_query(['for' => 1, 'employee' => $r['employee_id'], 'date' => $r['work_date'], 'exception' => $r['exception_id']]))) ?>#correctionForm">Fix</a>
+            <small class="hr-muted">Enter the right times</small></div>
+        <?php endif; ?>
         <details><summary class="hr-link" style="cursor:pointer">Decide</summary>
           <form method="post" class="hr-form" style="margin-top:8px;gap:8px"><?= hr_csrf_field() ?><input type="hidden" name="action" value="resolve"><input type="hidden" name="exception_id" value="<?= hr_e($r['exception_id']) ?>">
-            <?php if ($r['type'] === 'missing_clock_out'): ?>
-              <label class="hr-field"><span>Clock-out (for "Enter the clock-out")</span><input type="datetime-local" name="clock_out" value="<?= hr_e(date('Y-m-d\TH:i', strtotime($r['work_date'] . ' 17:00'))) ?>"></label>
-            <?php elseif ($r['type'] === 'absent'): ?>
+            <?php if ($r['type'] === 'absent'): ?>
               <label class="hr-field"><span>Leave type (for "Cover with leave")</span><select name="leave_type_id"><option value="">Choose…</option>
                 <?php foreach ($leaveTypes as $t): ?><option value="<?= (int) $t['leave_type_id'] ?>"><?= hr_e($t['leave_name']) ?></option><?php endforeach; ?></select></label>
             <?php endif; ?>
@@ -206,7 +209,7 @@ $ownerText = static fn (string $owner): string => ['employee' => 'the employee',
   <div class="hr-card-title">What each exception means</div>
   <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Exception</th><th>When</th><th>Who acts first</th></tr></thead><tbody>
     <tr><td>Absent</td><td>A scheduled shift ended with no clock-in and no approved leave or official business.</td><td>HR: unexcused (deducted), excused, or covered with leave</td></tr>
-    <tr><td>Missing clock-out</td><td>Clocked in, but no clock-out <?= (int) hr3_rules()['clock_out_hours'] ?> hours after the shift ended.</td><td>The employee files a correction; the manager approves</td></tr>
+    <tr><td>Missing clock-out</td><td>Clocked in, but no clock-out <?= (int) hr3_rules()['clock_out_hours'] ?> hours after the shift ended.</td><td>The employee files a correction (Fix) and the manager approves, or the manager fixes it</td></tr>
     <tr><td>Left early</td><td>Clocked out before the shift ended, with no official business or half-day leave. Under 30 minutes is for information only.</td><td>The manager</td></tr>
     <tr><td>Overtime not approved</td><td>Stayed <?= (int) hr3_rules()['ot_min'] ?> minutes or more after the shift, more than the overtime filed. Payroll pays only approved overtime.</td><td>The manager approves it here, or it is not paid</td></tr>
     <tr><td>Worked on leave</td><td>Clocked in on a day of approved whole-day leave (the leave may need cancelling to return the day).</td><td>The manager</td></tr>
