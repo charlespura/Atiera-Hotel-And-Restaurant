@@ -11,6 +11,9 @@ if (hr_is_post()) {
     hr_require('rbac.manage');
     $action = hr_in('action');
     try {
+        if (in_array($action, ['create', 'delete'], true)) {
+            hr_step_up_require($action === 'create' ? 'create a role' : 'delete a role');
+        }
         if ($action === 'create') {
             $name = trim(preg_replace('/\s+/', ' ', hr_in('name')));
             if ($name === '' || strlen($name) > 64) {
@@ -75,7 +78,7 @@ $roles = hr_all("SELECT r.*, (SELECT COUNT(*) FROM user_roles ur WHERE ur.role_i
             <input class="hr-input" name="description" value="<?= hr_e($r['description']) ?>" style="width:280px"><button class="ui-action">Save</button></form><?php else: ?><?= hr_e($r['description']) ?><?php endif; ?></td>
         <td data-label="Users"><a class="hr-link" href="<?= hr_e(app_url('/rbac/assignments.php?role=' . rawurlencode($r['role_id']))) ?>"><?= (int) $r['users'] ?></a></td>
         <td data-label="Permissions"><a class="hr-link" href="<?= hr_e(app_url('/rbac/matrix.php')) ?>"><?= (int) $r['perms'] ?></a></td>
-        <td data-label=""><?php if ($canManage && !in_array($r['name'], RBAC_BUILT_IN, true)): ?><form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="role_id" value="<?= hr_e($r['role_id']) ?>"><button data-ui-confirm="Delete this role?" data-ui-confirm-message="The role and its permissions are removed. Roles that still have users cannot be deleted." data-ui-confirm-accept="Delete" class="ui-action ui-action-delete ui-action-icon" data-ui-action="delete" aria-label="Delete" title="Delete" name="action" value="delete">Delete</button></form><?php endif; ?></td>
+        <td data-label=""><?php if ($canManage && !in_array($r['name'], RBAC_BUILT_IN, true)): ?><form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="role_id" value="<?= hr_e($r['role_id']) ?>"><button data-step-up="delete a role" data-ui-confirm="Delete this role?" data-ui-confirm-message="The role and its permissions are removed. Roles that still have users cannot be deleted." data-ui-confirm-accept="Delete" class="ui-action ui-action-delete ui-action-icon" data-ui-action="delete" aria-label="Delete" title="Delete" name="action" value="delete">Delete</button></form><?php endif; ?></td>
       </tr>
     <?php endforeach; ?>
     </tbody></table></div>
@@ -83,7 +86,7 @@ $roles = hr_all("SELECT r.*, (SELECT COUNT(*) FROM user_roles ur WHERE ur.role_i
   <?php if ($canManage): ?>
   <aside class="hr-card">
     <div class="hr-card-title">New role</div>
-    <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="create">
+    <form method="post" class="hr-form" data-step-up="create a role"><?= hr_csrf_field() ?><input type="hidden" name="action" value="create">
       <label class="hr-field"><span>Name</span><input name="name" required maxlength="64" placeholder="Front Office Supervisor"></label>
       <label class="hr-field"><span>Description</span><input name="description" maxlength="255"></label>
       <button class="ui-button ui-button-primary" type="submit">Create role</button>

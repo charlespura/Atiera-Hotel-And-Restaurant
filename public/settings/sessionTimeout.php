@@ -21,6 +21,12 @@ try {
 
 if (hr_is_post()) {
     hr_csrf_check();
+    try {
+        hr_step_up_require('change the session timeout');
+    } catch (RuntimeException $error) {
+        hr_flash('danger', $error->getMessage());
+        hr_redirect(hr_self());
+    }
     $minutes = (int) hr_in('minutes');
     if ($minutes < APP_IDLE_MIN_MINUTES || $minutes > APP_IDLE_MAX_MINUTES) {
         hr_flash('danger', 'Choose between ' . APP_IDLE_MIN_MINUTES . ' and ' . APP_IDLE_MAX_MINUTES . ' minutes.');
@@ -82,7 +88,7 @@ if (!in_array($current, $choices, true)) {
               <option value="<?= $choice ?>"<?= $choice === $current ? ' selected' : '' ?>><?= $choice ?> minutes<?= $choice === APP_IDLE_DEFAULT_MINUTES ? ' (default)' : '' ?></option>
             <?php endforeach; ?>
           </select>
-          <button class="ui-button ui-button-primary" type="submit"<?= $ready ? '' : ' disabled' ?>>Save timeout</button>
+          <button class="ui-button ui-button-primary" type="submit" data-step-up<?= $ready ? '' : ' disabled' ?>>Save timeout</button>
         </div>
       </form>
 

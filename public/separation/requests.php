@@ -116,6 +116,7 @@ if (hr_is_post()) {
                 break;
             case 'complete':
                 hr_require('separation.approve');
+                hr_step_up_require('complete a separation and deactivate the employee account');
                 if ($separation['status'] !== 'Clearance') {
                     throw new RuntimeException('Approve the separation and finish clearance first.');
                 }
@@ -261,7 +262,7 @@ $list = hr_all(
       <div class="hr-card-title">Complete separation</div>
       <p class="hr-muted">Sets the employee to Terminated, deactivates their login (blocks HR3 sign-in and clock-in), removes shifts after the last day and records the final pay.</p>
       <form method="post"><?= hr_csrf_field() ?><input type="hidden" name="id" value="<?= hr_e($separation['separation_id']) ?>">
-        <button data-ui-confirm="Complete this separation? This deactivates the account." data-ui-confirm-message="The employee is set to Terminated, their login and HR3 clock-in are disabled and future shifts are removed." data-ui-confirm-accept="Complete separation" class="ui-button ui-button-danger" name="action" value="complete" <?= count(array_filter($items, static fn ($i) => $i['status'] !== 'Cleared')) ? 'disabled' : '' ?>>Complete separation</button></form>
+        <button data-step-up data-ui-confirm="Complete this separation? This deactivates the account." data-ui-confirm-message="The employee is set to Terminated, their login and HR3 clock-in are disabled and future shifts are removed." data-ui-confirm-accept="Complete separation" class="ui-button ui-button-danger" name="action" value="complete" <?= count(array_filter($items, static fn ($i) => $i['status'] !== 'Cleared')) ? 'disabled' : '' ?>>Complete separation</button></form>
     </section>
     <?php endif; ?>
   </aside>

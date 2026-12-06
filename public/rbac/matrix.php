@@ -11,6 +11,12 @@ if (hr_is_post()) {
     hr_csrf_check();
     hr_require('rbac.manage');
     $roleId = hr_in('role_id');
+    try {
+        hr_step_up_require('change role permissions');
+    } catch (RuntimeException $error) {
+        hr_flash('danger', $error->getMessage());
+        hr_redirect(hr_self(['role' => $roleId]));
+    }
     $role = null;
     foreach ($roles as $r) {
         if ($r['role_id'] === $roleId) {
@@ -63,7 +69,7 @@ $short = ['own' => 'O', 'department' => 'D', 'all' => 'A'];
 <?php endif; ?>
 
 <?php if ($canManage && $editRole !== ''): $roleName = array_column($roles, 'name', 'role_id')[$editRole] ?? ''; ?>
-<form method="post" class="hr-card"><?= hr_csrf_field() ?><input type="hidden" name="role_id" value="<?= hr_e($editRole) ?>">
+<form method="post" class="hr-card" data-step-up="change role permissions"><?= hr_csrf_field() ?><input type="hidden" name="role_id" value="<?= hr_e($editRole) ?>">
   <div class="hr-card-title">Permissions of <?= hr_e($roleName) ?> <button class="ui-button ui-button-primary" type="submit">Save</button></div>
   <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Module</th><th>Permission</th><th>Scope</th></tr></thead><tbody>
   <?php foreach ($permissions as $perm): ?>

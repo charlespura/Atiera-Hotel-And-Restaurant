@@ -66,6 +66,7 @@ if (hr_is_post()) {
         }
         if ($action === 'approve') {
             hr_require('payroll.approve');
+            hr_step_up_require('approve payroll');
             if ($period['status'] !== 'Computed') {
                 throw new RuntimeException('Only a Computed payroll can be approved.');
             }
@@ -89,6 +90,7 @@ if (hr_is_post()) {
         }
         if ($action === 'reopen') {
             hr_require('payroll.approve');
+            hr_step_up_require('send payroll back');
             if ($period['status'] !== 'Approved') {
                 throw new RuntimeException('Only an Approved payroll can be sent back.');
             }
@@ -163,8 +165,8 @@ $suggestEnd = $day <= 15 ? date('Y-m-15') : date('Y-m-t');
       <?php if ($period['status'] === 'Computed' && hr_can('payroll.approve') && ($hr3Missing = hr4_unscheduled($period['period_id']))): ?>
         <label class="hr-check"><input type="checkbox" name="confirm_unscheduled" value="1"> I checked the <?= count($hr3Missing) ?> employee(s) without HR3 records</label>
       <?php endif; ?>
-      <?php if ($period['status'] === 'Computed' && hr_can('payroll.approve')): ?><button class="ui-button ui-button-primary" name="action" value="approve" <?= $period['computed_by'] === $me['user_id'] ? 'disabled title="You computed it"' : (!$hr3CutoffClosed ? 'disabled title="HR3 must close the cut-off first"' : '') ?>>Approve</button><?php endif; ?>
-      <?php if ($period['status'] === 'Approved' && hr_can('payroll.approve')): ?><button class="ui-button ui-button-secondary" name="action" value="reopen">Send back</button><?php endif; ?>
+      <?php if ($period['status'] === 'Computed' && hr_can('payroll.approve')): ?><button class="ui-button ui-button-primary" name="action" value="approve" data-step-up="approve payroll" <?= $period['computed_by'] === $me['user_id'] ? 'disabled title="You computed it"' : (!$hr3CutoffClosed ? 'disabled title="HR3 must close the cut-off first"' : '') ?>>Approve</button><?php endif; ?>
+      <?php if ($period['status'] === 'Approved' && hr_can('payroll.approve')): ?><button class="ui-button ui-button-secondary" name="action" value="reopen" data-step-up="send payroll back">Send back</button><?php endif; ?>
       <?php if ($period['status'] === 'Approved'): $voucher = hr_one("SELECT voucher_id, voucher_no FROM fin_vouchers WHERE source_type = 'payroll_periods' AND source_id = ?", [$period['period_id']]); ?>
         <?php if (hr_can('disbursement.release')): ?><a class="ui-button ui-button-primary" href="<?= hr_e(app_url('/financials/payables.php' . ($voucher ? '?voucher=' . rawurlencode($voucher['voucher_id']) : ''))) ?>">Release in FIN → Payments</a>
         <?php else: ?><span class="hr-muted">Waiting for Finance to release it in FIN<?= $voucher ? ' (' . hr_e($voucher['voucher_no']) . ')' : '' ?>.</span><?php endif; ?>

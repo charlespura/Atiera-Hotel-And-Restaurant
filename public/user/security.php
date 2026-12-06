@@ -76,6 +76,7 @@ if (hr_is_post() && $ready) {
                 hr_flash('success', 'New recovery codes are below. The old ones no longer work.');
                 break;
             case '2fa_disable':
+                hr_step_up_require('turn off two-factor authentication');
                 if ($requiredRoles) {
                     hr_flash('danger', 'Your role (' . implode(', ', $requiredRoles) . ') must use two-factor authentication, so it cannot be turned off.');
                     break;
@@ -98,6 +99,7 @@ if (hr_is_post() && $ready) {
                 }
                 break;
             case 'passkey_delete':
+                hr_step_up_require('remove a passkey');
                 $passkey = app_auth_one($db, 'SELECT name FROM user_passkeys WHERE passkey_id = ? AND user_id = ?', [hr_in('passkey_id'), $me]);
                 if ($passkey && app_auth_exec($db, 'DELETE FROM user_passkeys WHERE passkey_id = ? AND user_id = ?', [hr_in('passkey_id'), $me])) {
                     app_audit('auth.passkey.removed', ['module' => 'auth', 'target_user_id' => $me, 'description' => 'Removed the passkey "' . $passkey['name'] . '"']);
@@ -113,11 +115,13 @@ if (hr_is_post() && $ready) {
                 }
                 break;
             case 'sessions_end_others':
+                hr_step_up_require('sign out other sessions');
                 $count = app_auth_end_sessions($db, $me, 'signed_out_remotely', $thisSession);
                 app_audit('auth.session.ended', ['module' => 'auth', 'target_user_id' => $me, 'description' => "Signed out all other sessions ($count)"]);
                 hr_flash('success', $count ? "Signed out $count other session" . ($count === 1 ? '' : 's') . '.' : 'There were no other sessions.');
                 break;
             case 'device_remove':
+                hr_step_up_require('remove a trusted browser');
                 $device = app_auth_one($db, 'SELECT label FROM user_devices WHERE device_id = ? AND user_id = ?', [hr_in('device'), $me]);
                 if ($device && app_auth_remove_device($db, $me, hr_in('device'))) {
                     app_audit('auth.device.removed', ['module' => 'auth', 'target_user_id' => $me, 'description' => 'Removed trusted browser: ' . $device['label']]);
@@ -192,7 +196,7 @@ $forced = !empty($_SESSION['must_setup_2fa']);
         <button class="ui-button ui-button-secondary" type="submit">Make new recovery codes</button>
       </form>
       <?php if (!$requiredRoles): ?>
-      <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="2fa_disable">
+      <form method="post" class="hr-form" data-step-up="turn off two-factor authentication"><?= hr_csrf_field() ?><input type="hidden" name="action" value="2fa_disable">
         <label class="hr-field"><span>Current code or a recovery code</span><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code"></label>
         <label class="hr-field"><span>…or a recovery code</span><input name="recovery_code" autocomplete="off" placeholder="ab12cd34-ef56"></label>
         <button class="ui-button ui-button-danger" type="submit" data-ui-confirm="Turn off two-factor authentication?" data-ui-confirm-message="Your account will be protected by your password only, and your recovery codes are deleted." data-ui-confirm-accept="Turn off">Turn off 2FA</button>
@@ -238,7 +242,7 @@ $forced = !empty($_SESSION['must_setup_2fa']);
         <input class="hr-input" name="name" value="<?= hr_e($passkey['name']) ?>" maxlength="80" aria-label="Passkey name"><button class="ui-action" type="submit">Rename</button></form></td>
       <td data-label="Added"><?= hr_e(hr_datetime($passkey['created_at'])) ?></td>
       <td data-label="Last used"><?= $passkey['last_used_at'] ? hr_e(hr_datetime($passkey['last_used_at'])) : 'Never' ?></td>
-      <td data-label=""><form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="passkey_delete"><input type="hidden" name="passkey_id" value="<?= hr_e($passkey['passkey_id']) ?>">
+      <td data-label=""><form method="post" class="hr-inline-form" data-step-up="remove a passkey"><?= hr_csrf_field() ?><input type="hidden" name="action" value="passkey_delete"><input type="hidden" name="passkey_id" value="<?= hr_e($passkey['passkey_id']) ?>">
         <button class="ui-action ui-action-delete" type="submit" data-ui-confirm="Remove this passkey?" data-ui-confirm-message="It will no longer sign in to your account." data-ui-confirm-accept="Remove">Remove</button></form></td>
     </tr>
   <?php endforeach; ?>
@@ -271,7 +275,7 @@ $forced = !empty($_SESSION['must_setup_2fa']);
   <?php if (!$sessions): ?><?= hr_empty(5, 'No active sessions.') ?><?php endif; ?>
   </tbody></table></div>
   <?php if (count($sessions) > 1): ?>
-  <form method="post" style="margin-top:12px"><?= hr_csrf_field() ?><input type="hidden" name="action" value="sessions_end_others">
+  <form method="post" style="margin-top:12px" data-step-up="sign out other sessions"><?= hr_csrf_field() ?><input type="hidden" name="action" value="sessions_end_others">
     <button class="ui-button ui-button-secondary" type="submit" data-ui-confirm="Sign out all other sessions?" data-ui-confirm-message="Every other browser goes back to the sign-in page. This one stays signed in." data-ui-confirm-accept="Sign them out"><i data-lucide="log-out"></i>Sign out all other sessions</button></form>
   <?php endif; ?>
 </section>
@@ -285,7 +289,7 @@ $forced = !empty($_SESSION['must_setup_2fa']);
       <td data-label="IP address"><?= hr_e($device['ip_address']) ?></td>
       <td data-label="Last used"><?= hr_e(hr_datetime($device['last_used_at'] ?: $device['created_at'])) ?></td>
       <td data-label="Trusted until"><?= hr_e(hr_date($device['trusted_until'])) ?></td>
-      <td data-label=""><form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="device_remove"><input type="hidden" name="device" value="<?= hr_e($device['device_id']) ?>">
+      <td data-label=""><form method="post" class="hr-inline-form" data-step-up="remove a trusted browser"><?= hr_csrf_field() ?><input type="hidden" name="action" value="device_remove"><input type="hidden" name="device" value="<?= hr_e($device['device_id']) ?>">
         <button class="ui-action ui-action-delete" type="submit" data-ui-confirm="Remove this browser?" data-ui-confirm-message="It is signed out, forgets &quot;Remember me&quot; and needs an email code next time." data-ui-confirm-accept="Remove">Remove</button></form></td>
     </tr>
   <?php endforeach; ?>

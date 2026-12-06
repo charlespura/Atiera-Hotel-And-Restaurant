@@ -19,4 +19,5 @@ return [
     'assets/js/datatables.js',
     'assets/js/table-export.js',
     'assets/js/navigation.js',
+    'assets/js/step-up.js',
 ];

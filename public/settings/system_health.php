@@ -16,7 +16,9 @@ date_default_timezone_set('Asia/Manila');
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && in_array($_POST['backup_action'] ?? '', ['backup', 'test', 'download'], true)) {
     @set_time_limit(300);
     $who = (string) ($_SESSION['user_name'] ?? $_SESSION['username'] ?? 'administrator');
-    if ($_POST['backup_action'] === 'download') {
+    if ($_POST['backup_action'] === 'download' && !hr_step_up_confirmed()) {
+        $_SESSION['backup_flash'] = [false, 'Confirm your identity before you download a backup.'];
+    } elseif ($_POST['backup_action'] === 'download') {
         $newest = backup_list()[0] ?? null;
         if ($newest) {
             app_audit('system.backup.download', ['module' => 'settings', 'description' => 'Downloaded the encrypted backup ' . $newest['name'],
@@ -331,7 +333,7 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
               <?php echo app_form_token_field(); ?>
               <button type="submit" name="backup_action" value="backup" class="ui-button ui-button-primary">Back up now</button>
               <button type="submit" name="backup_action" value="test" class="ui-button ui-button-secondary"<?php echo $newestBackup ? '' : ' disabled'; ?>>Test restore</button>
-              <button type="submit" name="backup_action" value="download" class="ui-button ui-button-secondary"<?php echo $newestBackup ? '' : ' disabled'; ?>>Download newest</button>
+              <button type="submit" name="backup_action" value="download" class="ui-button ui-button-secondary" data-step-up="download a backup"<?php echo $newestBackup ? '' : ' disabled'; ?>>Download newest</button>
             </form>
             <p class="text-xs text-gray-500 mt-3">Daily job: <code>tools/cron/backup_database.php</code>. Copies are encrypted with <?php echo htmlspecialchars(backup_key_source() ?? 'BACKUP_KEY'); ?>; keep that key and a downloaded copy somewhere off this server.</p>
           </div>

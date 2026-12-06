@@ -8,48 +8,38 @@
  * The old "tap your NFC tag" option was removed on 2026-12-05: the tag only held a link (include/nfc.php), and
  * opening that link unlocked the claims pages without any password, so anyone at a signed-in computer could do it.
  *
- * Wrong passwords are limited (HR3C_PASSWORD_TRIES per HR3C_PASSWORD_WINDOW seconds) so someone at an unlocked
- * computer cannot keep guessing. The count lives in the session: guessing needs the victim's signed-in session.
+ * Wrong passwords share the database-backed five-attempt, 15-minute limit in app/Support/step_up.php, so signing
+ * out or starting another session does not reset the counter.
  *
  * hr3c_lock() runs the check, hr3c_lock_render() draws the verification card in the page shell,
  * hr3c_amounts_post() handles Show / Hide amounts, hr3c_amount() prints an amount or its mask.
  */
 
 const HR3C_LOCK_SECONDS = 300;
-const HR3C_PASSWORD_TRIES = 5;
-const HR3C_PASSWORD_WINDOW = 900;
 
 /** Seconds until another password may be tried (0 = may try now). */
 function hr3c_password_wait(): int
 {
-    $now = time();
-    $fails = array_values(array_filter((array) ($_SESSION['hr3c_password_fails'] ?? []), static fn ($t) => (int) $t > $now - HR3C_PASSWORD_WINDOW));
-    $_SESSION['hr3c_password_fails'] = $fails;
-    return count($fails) >= HR3C_PASSWORD_TRIES ? max(1, (int) $fails[0] + HR3C_PASSWORD_WINDOW - $now) : 0;
+    require_once dirname(__DIR__) . '/step_up.php';
+    $userId = (string) ($_SESSION['user_id'] ?? '');
+    return $userId !== '' && hr_step_up_user_blocked($userId) ? 900 : 0;
 }
 
 /**
  * Checks the signed-in person's password, with the wrong-password limit. Returns null when it is right, else the
  * message to show.
  */
-function hr3c_check_password(string $password): ?string
+function hr3c_check_password(string $password, string $purpose = 'open claims'): ?string
 {
+    require_once dirname(__DIR__) . '/step_up.php';
     if ($wait = hr3c_password_wait()) {
         return 'Too many wrong passwords. Try again in ' . (int) ceil($wait / 60) . ' minute(s).';
     }
     if ($password === '') {
         return 'Please enter your password.';
     }
-    $user = hr_one('SELECT password_hash FROM users WHERE user_id = ?', [(string) ($_SESSION['user_id'] ?? '')]);
-    if ($user && password_verify($password, (string) $user['password_hash'])) {
-        $_SESSION['hr3c_password_fails'] = [];
-        return null;
-    }
-    $_SESSION['hr3c_password_fails'][] = time();
-    if (function_exists('app_audit')) {
-        app_audit('claims.password.failed', ['description' => 'Wrong password on the claims check', 'status' => 'failed']);
-    }
-    return 'Incorrect password. Please try again.';
+    $result = hr_step_up_verify_password($password, $purpose);
+    return !empty($result['ok']) ? null : (string) ($result['message'] ?? 'Incorrect password. Please try again.');
 }
 
 /**
@@ -62,7 +52,10 @@ function hr3c_lock(): array
     // Sessions from before the NFC option was removed.
     unset($_SESSION['nfc_token'], $_SESSION['nfc_verified_at'], $_SESSION['nfc_verified_page']);
 
-    if (isset($_SESSION['password_verified_at'])) {
+    require_once dirname(__DIR__) . '/step_up.php';
+    if (hr_step_up_confirmed()) {
+        $state['open'] = true;
+    } elseif (isset($_SESSION['password_verified_at'])) {
         if (time() - (int) $_SESSION['password_verified_at'] <= HR3C_LOCK_SECONDS) {
             $state['open'] = true;
         } else {
@@ -71,7 +64,7 @@ function hr3c_lock(): array
     }
 
     if (!$state['open'] && isset($_POST['verify_password'])) {
-        $error = hr3c_check_password((string) ($_POST['user_password'] ?? ''));
+        $error = hr3c_check_password((string) ($_POST['user_password'] ?? ''), 'open the claims page');
         if ($error === null) {
             $_SESSION['password_verified_at'] = time();
             $_SESSION['verification_method'] = 'password';
@@ -128,7 +121,7 @@ function hr3c_amounts_post(): bool
         hr_flash('info', 'Amounts are hidden.');
         return true;
     }
-    $error = hr3c_check_password((string) ($_POST['money_password'] ?? ''));
+    $error = hr3c_check_password((string) ($_POST['money_password'] ?? ''), 'show claim amounts');
     if ($error === null) {
         $_SESSION['amounts_revealed'] = true;
         app_audit('claims.amounts.reveal', ['description' => 'Showed claim amounts']);
