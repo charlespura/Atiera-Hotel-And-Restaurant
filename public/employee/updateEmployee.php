@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../../bootstrap/app.php';
 require_once __DIR__ . '/../../app/Support/db.php';
 require_once __DIR__ . '/../../app/Support/hr.php';
+require_once __DIR__ . '/../../app/Support/profile.php';
 
 // Handle form submission (POST)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -30,6 +31,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $dob = empty($dob) ? null : $dob;
     $end_date = empty($end_date) ? null : $end_date;
     $hire_date = empty($hire_date) ? null : $hire_date;
+
+    if ($dateProblems = profile_employee_date_problems($dob, $hire_date, $end_date)) {
+        http_response_code(400);
+        exit(implode(' ', $dateProblems));
+    }
 
     // Audit trail: the record as it was before this change.
     $auditBefore = hr_one("SELECT * FROM employees WHERE employee_id = ?", [(string) $employee_id]) ?: [];
@@ -98,6 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $salary_amount === null ? null : (float) $salary_amount,
             $employee_id,
         ]);
+        profile_sync_phone((string) $employee_id); // the account shows the same phone
         $auditAfter = compact('employee_code', 'first_name', 'middle_name', 'last_name', 'preferred_name', 'dob', 'gender', 'personal_email',
             'phone', 'hire_date', 'end_date', 'department_id', 'position_id', 'contract_type_id', 'status', 'salary_currency', 'salary_amount');
         app_audit('employee.employee.update', [

@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
 require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/profile.php';
 
 error_reporting(E_ALL);
 
@@ -91,6 +92,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (!$contractTypeAllowed) {
         $message = 'Choose an active employment type.';
         $messageType = 'error';
+    } elseif ($dateProblems = profile_employee_date_problems($dob, $hire_date, $end_date)) {
+        $message = implode(' ', $dateProblems);
+        $messageType = 'error';
     } else try {
         hr_exec($sql, [
             $employee_code,
@@ -112,6 +116,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $salary_amount === null ? null : (float) $salary_amount,
             $employee_id,
         ]);
+        profile_sync_phone((string) $employee_id); // the account shows the same phone
         $message = "Employee updated successfully!";
         $messageType = "success";
         $auditAfter = compact('employee_code', 'first_name', 'middle_name', 'last_name', 'preferred_name', 'dob', 'gender', 'personal_email',
