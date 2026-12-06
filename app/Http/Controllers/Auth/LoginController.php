@@ -125,6 +125,8 @@ try {
                 app_auth_run($mainConn, "INSERT INTO user_logins (user_id, login_time, ip_address, user_agent, login_status) VALUES (?, NOW(), ?, ?, 'NOT_VERIFIED')",
                     [$userId, $ip, app_auth_user_agent()]);
                 $errors[] = 'Your email is not verified yet. We sent a new verification link to your email.';
+            } elseif (app_auth_one_time_password_expired($mainConn, (string) $userId)) {
+                $errors[] = 'Your one-time password has expired. Ask HR for a new one.';
             } elseif ((int) $user['role_count'] === 0) {
                 $errors[] = 'Your account has no role yet. Please ask an administrator.';
             } elseif (empty($user['consent_accepted_at']) && !isset($_POST['terms'])) {

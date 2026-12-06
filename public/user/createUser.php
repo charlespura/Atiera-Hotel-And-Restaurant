@@ -1,876 +1,508 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
 require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/user_accounts.php'; // who may create which account, invites, one-time passwords
 
-error_reporting(E_ALL);
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+/*
+ * Give an employee access to ATIERA (every department).
+ *   1 Who      an employee without an account (managers: their department only)
+ *   2 Access   roles suggested from the department and position; several may be ticked
+ *   3 Sign-in  username + email; an emailed invite link, or a one-time password when there is no email
+ *   4 Review   then create; the result (invite link or one-time password) is shown once
+ * "Several people" gives the same roles to many employees at once.
+ * The face photo for clock-in is no longer taken here: HR3 face enrollment or the kiosk does it.
+ */
+
+$scope = ua_creator_scope();
+if ($scope === null) {
+    hr_forbidden('You do not have permission to create accounts.');
 }
+$mode = hr_in('mode') === 'bulk' ? 'bulk' : 'single';
+$formError = '';
+$form = ['employee_id' => '', 'username' => '', 'email' => '', 'role_ids' => [], 'method' => 'invite'];
 
-// Enable MySQLi exceptions instead of fatal errors
-mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-
-// Include the email verification function
-require_once __DIR__ . '/../../app/Services/Mail/account-verification.php';
-
-// Face reference photos are stored privately and checked by the local Python face service (no outside service).
-require_once __DIR__ . '/../../app/Support/env.php';
-require_once __DIR__ . '/../../app/Support/hr3/files.php';
-require_once __DIR__ . '/../../app/Support/face_service.php';
-
-// Display message from session if exists
-$message = '';
-$messageType = '';
-if (isset($_SESSION['message'])) {
-    $message = $_SESSION['message'];
-    $messageType = $_SESSION['messageType'];
-    unset($_SESSION['message'], $_SESSION['messageType']);
-}
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if (hr_is_post()) {
+    hr_csrf_check();
+    $action = hr_in('action');
     try {
         hr_step_up_require('create a user account');
-    } catch (RuntimeException $error) {
-        hr_flash('danger', $error->getMessage());
-        hr_redirect(hr_self());
-    }
-
-    $employee_id = $_POST['employee_id'] ?? '';
-    $username    = $_POST['username'] ?? '';
-    $password    = $_POST['password'] ?? '';
-    $role_id     = $_POST['role_id'] ?? '';
-
-    $user_id = uniqid();
-    $password_hash = password_hash($password, PASSWORD_BCRYPT);
-
-    // Fetch employee email
-    $email = (string) (hr_val("SELECT personal_email FROM employees WHERE employee_id = ?", [(string) $employee_id]) ?? '');
-
-    // Initialize
-    $reference_image = null;
-    $faceToken = null; // users.face_token is no longer used (it held a token of the old outside face service)
-    $faceError = null;
-
-    // Default message
-    $message = "User account created successfully. ";
-    $messageType = 'success';
-
-    // Face reference photo: stored privately (storage/private/hr/faces). The Python face service reads it on the
-    // next clock-in sync; if the service is running now, it is asked straight away whether it finds a face.
-    if (!empty($_FILES['reference_image']['name']) && $_FILES['reference_image']['error'] !== UPLOAD_ERR_NO_FILE) {
-        try {
-            $reference_image = hr3_store_face($_FILES['reference_image']);
-        } catch (Throwable $error) {
-            $faceError = $error->getMessage();
-            $messageType = 'warning';
-            $message .= " ⚠️ " . $faceError;
-        }
-    }
-
-    // Generate email verification token
-    $verification_token = bin2hex(random_bytes(32)); // 64-character token
-    $verification_expires = date('Y-m-d H:i:s', strtotime('+24 hours')); // Token expires in 24 hours
-
-    // Insert into DB
-// Insert into DB
-try {
-    hr_exec("
-        INSERT INTO users (user_id, username, email, password_hash, reference_image, face_token, is_active, is_verified, verification_token, verification_expires)
-        VALUES (?, ?, ?, ?, ?, ?, 1, 0, ?, ?)
-    ", [$user_id, (string) $username, $email, $password_hash, $reference_image, $faceToken, hash('sha256', $verification_token), $verification_expires]); // only the hash is kept
-    if ($reference_image && ($faceProblem = hr3_face_photo_problem(hr_db(), $user_id)) !== null) {
-        $messageType = 'warning';
-        $message .= ' ⚠️ The face service cannot use the photo (' . $faceProblem . '). Upload a clearer, front-facing photo in User Profile.';
-    }
-        hr_exec("
-            INSERT INTO user_profiles (user_id, first_name, last_name)
-            SELECT ?, first_name, last_name FROM employees WHERE employee_id = ?
-        ", [$user_id, (string) $employee_id]);
-
-        $assigned_by = null;
-        hr_exec("
-            INSERT INTO user_roles (user_id, role_id, assigned_by)
-            VALUES (?, ?, ?)
-        ", [$user_id, (string) $role_id, $assigned_by]);
-        $assignedRole = hr_val('SELECT name FROM roles WHERE role_id = ?', [(string) $role_id]);
-        app_audit('user.create', ['description' => 'Created user account ' . $username, 'target_user_id' => $user_id]);
-        app_audit('rbac.role.add', ['role' => (string) $assignedRole, 'username' => (string) $username, 'target_user_id' => $user_id]);
-
-        hr_exec("
-            UPDATE employees SET user_id = ? WHERE employee_id = ?
-        ", [$user_id, (string) $employee_id]);
-
-        // Send email verification
-        if ($email) {
-            // The site address comes from BASE_URL in .env, never from the request's Host header (see app_app_origin()).
-            $verification_link = app_app_origin() . app_url('/user/verify-email.php?token=' . urlencode($verification_token));
-
-            // Send verification email
-            $emailSent = sendVerificationEmail($email, $username, $verification_link);
-
-            if ($emailSent) {
-                $message .= " A verification email has been sent to " . htmlspecialchars($email) . ".";
-            } else {
-                $message .= " Warning: Could not send verification email. The user will need to request a new verification email.";
-                $messageType = 'warning';
+        $results = [];
+        $failures = [];
+        if ($action === 'create') {
+            $form = [
+                'employee_id' => hr_in('employee_id'),
+                'username' => hr_in('username'),
+                'email' => hr_in('email'),
+                'role_ids' => array_map('strval', (array) ($_POST['role_ids'] ?? [])),
+                'method' => hr_in('method') === 'otp' ? 'otp' : 'invite',
+            ];
+            $results[] = ua_create_account($form);
+        } elseif ($action === 'bulk') {
+            $mode = 'bulk';
+            $employeeIds = array_values(array_unique(array_map('strval', (array) ($_POST['employee_ids'] ?? []))));
+            $roleIds = array_map('strval', (array) ($_POST['role_ids'] ?? []));
+            $method = hr_in('method') === 'otp' ? 'otp' : 'invite';
+            if (!$employeeIds) {
+                throw new RuntimeException('Tick at least one employee.');
+            }
+            if (count($employeeIds) > 50) {
+                throw new RuntimeException('Create at most 50 accounts at a time.');
+            }
+            foreach ($employeeIds as $employeeId) {
+                $employee = hr_one('SELECT first_name, last_name, personal_email FROM employees WHERE employee_id = ?', [$employeeId]);
+                if (!$employee) {
+                    continue;
+                }
+                try {
+                    $results[] = ua_create_account([
+                        'employee_id' => $employeeId,
+                        'username' => ua_suggest_username($employee['first_name'], $employee['last_name']),
+                        'email' => (string) $employee['personal_email'],
+                        'role_ids' => $roleIds,
+                        'method' => $method,
+                    ]);
+                } catch (RuntimeException $error) {
+                    $failures[] = trim($employee['first_name'] . ' ' . $employee['last_name']) . ': ' . $error->getMessage();
+                }
             }
         }
-
-    } catch (mysqli_sql_exception $e) {
-        $message = "Error: " . $e->getMessage();
-        $messageType = 'error';
+        if ($results || $failures) {
+            // Shown once on the next page load, then forgotten (one-time passwords are never stored in plain text).
+            $_SESSION['ua_results'] = ['results' => $results, 'failures' => $failures];
+            hr_redirect(hr_self($mode === 'bulk' ? ['mode' => 'bulk'] : []));
+        }
+    } catch (RuntimeException $error) {
+        $formError = $error->getMessage();
     }
-
-    // ✅ Store message in session and redirect to avoid refresh issues
-    $_SESSION['message'] = $message;
-    $_SESSION['messageType'] = $messageType;
-    header("Location: " . $_SERVER['PHP_SELF']);
-    exit;
 }
+
+$shown = $_SESSION['ua_results'] ?? null;
+unset($_SESSION['ua_results']);
+
+$roles = ua_roles();
+$roleIdByName = array_column($roles, 'role_id', 'name');
+$employees = ua_employees_without_account();
+$employeeData = [];
+$departmentsShown = [];
+foreach ($employees as $employee) {
+    $suggestedIds = [];
+    foreach (ua_suggested_roles($employee['department_code'], $employee['position_title']) as $roleName) {
+        if (isset($roleIdByName[$roleName]) && !$roles[$roleIdByName[$roleName]]['blocked']) {
+            $suggestedIds[] = $roleIdByName[$roleName];
+        }
+    }
+    $employeeData[$employee['employee_id']] = [
+        'id' => $employee['employee_id'],
+        'name' => trim($employee['first_name'] . ' ' . $employee['last_name']),
+        'code' => (string) $employee['employee_code'],
+        'dept' => trim((string) $employee['department_code']),
+        'deptName' => trim((string) $employee['department_name']),
+        'position' => (string) $employee['position_title'],
+        'email' => (string) $employee['personal_email'],
+        'username' => ua_suggest_username($employee['first_name'], $employee['last_name']),
+        'suggested' => $suggestedIds,
+    ];
+    if ($employee['department_code'] !== '') {
+        $departmentsShown[trim($employee['department_code'])] = trim($employee['department_code']) . ' · ' . trim($employee['department_name']);
+    }
+}
+ksort($departmentsShown);
+$employeeRoleId = $roleIdByName['Employee'] ?? '';
+$roleData = array_map(static fn (array $role): array => [
+    'id' => $role['role_id'], 'name' => $role['name'], 'description' => (string) $role['description'],
+    'needs2fa' => $role['needs_2fa'], 'blocked' => $role['blocked'],
+], $roles);
+$h = static fn ($value): string => hr_e((string) $value);
 ?>
-
-<?php
-
-require_once __DIR__ . '/../../app/Support/rbac.php';
-$accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 'department' approver, 'own'
-?>
-
-
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<?php hr_head('User Management | Create User'); ?>
-  <?php
-  if ($accessScope !== 'own') {
-      echo '<title>User Management | Create User</title>';
-  } elseif ($accessScope === 'own') {
-      echo '<title>User Management | Profile</title>';
-  } else {
-      echo '<title>User Management</title>';
-  }
-  ?>
-
-  <script>
-    document.addEventListener("DOMContentLoaded", function () {
-      lucide.createIcons();
-    });
-  </script>
+<?php hr_head('Create account'); ?>
+<style>
+  .cu { display: grid; gap: 20px; min-width: 0; }
+  .cu-layout { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+  @media (min-width: 1180px) { .cu-layout { grid-template-columns: minmax(0, 1fr) 340px; } .cu-review { position: sticky; top: 0; } }
+  .cu-steps { display: grid; gap: 20px; min-width: 0; }
+  .cu .hr-card { padding: 20px; margin: 0; }
+  .cu-step-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .cu-num { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 13px; }
+  .cu-step-head h2 { margin: 0; font-size: 16px; font-weight: 650; color: var(--text); }
+  .cu-step-head p { margin: 1px 0 0; font-size: 13px; color: var(--muted); }
+  .cu-filter { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr) 220px; margin-bottom: 10px; }
+  @media (max-width: 640px) { .cu-filter { grid-template-columns: 1fr; } }
+  .cu-people { display: grid; gap: 6px; max-height: 330px; overflow-y: auto; padding-right: 2px; }
+  .cu-person { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; cursor: pointer; background: var(--surface); }
+  .cu-person:hover { background: var(--surface-muted); }
+  .cu-person:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  .cu-person input { width: 16px; height: 16px; accent-color: var(--accent-strong); }
+  .cu-person strong { display: block; color: var(--text); font-size: 14px; }
+  .cu-person small { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+  .cu-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; background: var(--surface-muted); border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
+  .cu-chip-warn { background: var(--warning-bg); color: var(--warning-text); border-color: var(--warning-border); }
+  .cu-chip-info { background: var(--info-bg); color: var(--info-text); border-color: var(--info-border); }
+  .cu small { font-weight: 400; }
+  .cu-empty { padding: 24px; text-align: center; color: var(--muted); font-size: 13px; border: 1px dashed var(--border); border-radius: 12px; }
+  .cu-roles { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .cu-role { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; cursor: pointer; background: var(--surface); }
+  .cu-role:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  .cu-role.is-blocked { opacity: .55; cursor: not-allowed; }
+  .cu-role input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--accent-strong); }
+  .cu-role strong { color: var(--text); font-size: 14px; }
+  .cu-role small { display: block; color: var(--muted); font-size: 12px; line-height: 1.4; }
+  .cu-role .cu-chip { margin-left: 6px; vertical-align: 1px; }
+  .cu-sub { margin: 14px 0 8px; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .cu-more summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 13px; margin-top: 14px; }
+  .cu-fields { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .cu-methods { display: grid; gap: 8px; margin-top: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .cu-method { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; cursor: pointer; }
+  .cu-method:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  .cu-method:has(input:disabled) { opacity: .55; cursor: not-allowed; }
+  .cu-method input { margin-top: 3px; accent-color: var(--accent-strong); }
+  .cu-method strong { display: block; font-size: 14px; color: var(--text); }
+  .cu-method small { display: block; font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .cu-review dl { display: grid; gap: 10px; margin: 0 0 16px; font-size: 13px; }
+  .cu-review dt { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; }
+  .cu-review dd { margin: 2px 0 0; color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+  .cu-review dd.is-missing { color: var(--muted); font-weight: 400; font-style: italic; }
+  .cu-review .ui-button { width: 100%; justify-content: center; }
+  .cu-note { margin: 12px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .cu-result { display: grid; gap: 10px; }
+  .cu-result-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 16px; align-items: center; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+  .cu-result-row strong { color: var(--text); }
+  .cu-result-row small { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+  .cu-secret { display: inline-flex; align-items: center; gap: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px; font-weight: 700; padding: 6px 10px; border-radius: 8px; background: var(--surface-muted); border: 1px solid var(--border); color: var(--text); }
+  .cu-copy { border: 0; background: none; color: var(--accent); font-weight: 600; font-size: 12px; cursor: pointer; padding: 2px 4px; font-family: inherit; }
+  .cu-bulk-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .cu-bulk-table th { text-align: left; padding: 8px 10px; font-size: 12px; color: var(--muted); background: var(--surface-muted); border-bottom: 1px solid var(--border); }
+  .cu-bulk-table td { padding: 9px 10px; border-top: 1px solid var(--border); color: var(--text); }
+  .cu-bulk-table tr:first-child td { border-top: 0; }
+  .cu-bulk-table input { width: 16px; height: 16px; accent-color: var(--accent-strong); }
+  .cu-table-wrap { border: 1px solid var(--border); border-radius: 12px; overflow: auto; max-height: 420px; }
+</style>
 </head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
-<?php hr_shell_open('User Management', 'users'); ?>
+<?php hr_shell_open('Create account', 'users'); ?>
 
-      <!-- ADMIN AREA -->
-      <?php if ($accessScope !== 'own'): ?>
-
-      <div class="hr-card">
-        <!-- Display Message -->
-        <?php if (!empty($message)): ?>
-        <?php
-            // Determine Tailwind class based on message type
-            $bgClass = match($messageType) {
-                'success' => 'bg-green-500',
-                'warning' => 'bg-yellow-500',
-                default   => 'bg-red-500',
-            };
-        ?>
-        <div class="mb-4 px-4 py-3 rounded-lg text-white <?= $bgClass ?>">
-            <?= htmlspecialchars($message) ?>
-        </div>
-        <?php endif; ?>
-
-        <div class="bg-gradient-to-br from-gray-50 to-blue-50 px-4 py-6 sm:py-8">
-          <div class="max-w-4xl mx-auto">
-
-            <!-- Header -->
-            <div class="mb-8 text-center">
-              <h2 class="text-3xl font-bold text-gray-900 mb-2">Create Employee Account</h2>
-              <p class="text-gray-600">Add new team members to your organization</p>
+<div class="cu">
+  <?php if ($shown): ?>
+    <section class="hr-card" aria-labelledby="cuResultTitle">
+      <div class="hr-card-title" id="cuResultTitle"><?= count($shown['results']) === 1 ? 'Account created' : count($shown['results']) . ' accounts created' ?>
+        <small>One-time passwords are shown only now. Copy them before you leave this page.</small></div>
+      <div class="cu-result">
+        <?php foreach ($shown['results'] as $result): ?>
+          <div class="cu-result-row">
+            <div>
+              <strong><?= $h($result['name']) ?></strong> <span class="cu-chip"><?= $h($result['username']) ?></span>
+              <small><?= $h(implode(', ', $result['roles'])) ?></small>
+              <?php if ($result['method'] === 'invite'): ?>
+                <small><?= $result['emailed'] ? 'Invite emailed to ' . $h($result['email']) . '. The link works for ' . UA_INVITE_HOURS . ' hours.'
+                    : 'The invite email could not be sent from this computer. Give them this link (valid ' . UA_INVITE_HOURS . ' hours):' ?></small>
+                <?php if (!$result['emailed']): ?><small><a class="hr-link" href="<?= $h($result['invite_url']) ?>" target="_blank" rel="noopener"><?= $h($result['invite_url']) ?></a></small><?php endif; ?>
+              <?php else: ?>
+                <small>Give this one-time password in person. It works for <?= UA_OTP_HOURS ?> hours and must be changed at first sign-in.</small>
+              <?php endif; ?>
             </div>
-
-            <!-- Main Form Card -->
-            <div class="hr-card">
-              <form action="" method="POST" enctype="multipart/form-data" data-step-up="create a user account">
-
-                <!-- Employee Selection Row -->
-                <div class="ui-form-grid grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-
-                  <!-- Employee Search -->
-                  <div class="space-y-2 relative w-full max-w-md">
-                    <label for="employeeInput" class="hr-label">
-                      Employee
-                      <span class="text-red-500 ml-1">*</span>
-                    </label>
-                    <div class="ui-field ui-field-has-icon relative">
-                <div class="ui-field-icon" aria-hidden="true">
-                  <i data-lucide="search" class="h-5 w-5" aria-hidden="true"></i>
-                      </div>
-                      <input type="text" id="employeeInput"
-                        class="hr-input ui-input"
-                        placeholder="Search employee name..." autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions" required>
-                      <input type="hidden" id="employee_id" name="employee_id">
-                    </div>
-
-                    <!-- Suggestions Dropdown -->
-                    <div id="suggestions" role="listbox" aria-label="Employees"
-                         class="absolute left-0 right-0 mt-1 w-full border border-gray-200 rounded-xl bg-white shadow-lg max-h-60 overflow-auto hidden z-50">
-                    </div>
-                  </div>
-
-                  <!-- Username -->
-                  <div class="space-y-2">
-                    <label for="username" class="hr-label">
-                      Username
-                      <span class="text-red-500 ml-1">*</span>
-                    </label>
-                    <div class="ui-field ui-field-has-icon relative">
-                <div class="ui-field-icon" aria-hidden="true">
-                  <i data-lucide="user-round" class="h-5 w-5" aria-hidden="true"></i>
-                      </div>
-                      <input type="text" id="username" name="username" autocomplete="username" required
-                        class="hr-input ui-input"
-                        placeholder="Enter username">
-                    </div>
-                  </div>
-
-                  <!-- Email -->
-                  <div class="space-y-2">
-                    <label for="email" class="hr-label">
-                      Email Address
-                      <span class="text-red-500 ml-1">*</span>
-                    </label>
-                    <div class="ui-field ui-field-has-icon relative">
-                <div class="ui-field-icon" aria-hidden="true">
-                  <i data-lucide="mail" class="h-5 w-5" aria-hidden="true"></i>
-                      </div>
-                      <input type="email" id="email" name="email" autocomplete="email" required readonly
-                        class="hr-input ui-input"
-                        placeholder="Email will auto-fill">
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Password Section -->
-                <div class="mb-8">
-                  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-                    <label for="password" class="hr-label">
-                      Password
-                      <span class="text-red-500 ml-1">*</span>
-                    </label>
-                <button type="button" id="generatePassword"
-                      class="ui-button ui-button-secondary">
-                      <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                        <path fill-rule="evenodd" d="M12.586 4.586a2 2 0 112.828 2.828l-3 3a2 2 0 01-2.828 0 1 1 0 00-1.414 1.414 4 4 0 005.656 0l3-3a4 4 0 00-5.656-5.656l-1.5 1.5a1 1 0 101.414 1.414l1.5-1.5zm-5 5a2 2 0 012.828 0 1 1 0 101.414-1.414 4 4 0 00-5.656 0l-3 3a4 4 0 105.656 5.656l1.5-1.5a1 1 0 10-1.414-1.414l-1.5 1.5a2 2 0 11-2.828-2.828l3-3z" clip-rule="evenodd" />
-                      </svg>
-                      Generate Strong Password
-                    </button>
-                  </div>
-
-                  <div class="relative mb-4">
-                    <div class="ui-field ui-field-has-icon ui-field-has-action relative">
-                <div class="ui-field-icon" aria-hidden="true">
-                  <i data-lucide="lock-keyhole" class="h-5 w-5" aria-hidden="true"></i>
-                      </div>
-                      <input type="password" id="password" name="password" autocomplete="new-password" aria-describedby="strengthText password-tips" required
-                        class="hr-input ui-input"
-                        placeholder="Enter secure password">
-                      <button type="button" id="togglePassword" aria-label="Show password" aria-pressed="false" aria-controls="password"
-                        class="ui-field-action text-gray-500 hover:text-blue-600 transition-colors duration-200">
-                        <i id="passwordVisibilityIcon" data-lucide="eye" class="h-5 w-5" aria-hidden="true"></i>
-                      </button>
-                    </div>
-
-                    <!-- Strength Meter -->
-                    <div id="strengthWrapper" class="mt-4 space-y-2">
-                      <div class="flex justify-between text-sm text-gray-600">
-                        <span>Password Strength</span>
-                        <span id="strengthText" class="font-medium">Very Weak</span>
-                      </div>
-                      <div class="w-full bg-gray-200 rounded-full h-2 overflow-hidden">
-                        <div id="strengthBar" class="h-full rounded-full bg-red-500 transition-all duration-500 ease-out w-0"></div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Password Tips Card -->
-                  <div id="password-tips" class="ui-form-tip rounded-xl border p-5">
-                    <p class="font-semibold text-gray-800 mb-3 flex items-center gap-2">
-                      <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-blue-600" viewBox="0 0 20 20" fill="currentColor">
-                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
-                      </svg>
-                      Tips for a secure password
-                    </p>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <div class="flex items-center gap-2">
-                        <div class="w-2 h-2 rounded-full bg-blue-500"></div>
-                        <span class="text-sm text-gray-700">Uppercase & lowercase letters</span>
-                      </div>
-                      <div class="flex items-center gap-2">
-                        <div class="w-2 h-2 rounded-full bg-blue-500"></div>
-                        <span class="text-sm text-gray-700">At least one symbol (# $ ! % &)</span>
-                      </div>
-                      <div class="flex items-center gap-2">
-                        <div class="w-2 h-2 rounded-full bg-blue-500"></div>
-                        <span class="text-sm text-gray-700">No dictionary words</span>
-                      </div>
-                      <div class="flex items-center gap-2">
-                        <div class="w-2 h-2 rounded-full bg-blue-500"></div>
-                        <span class="text-sm text-gray-700">Minimum 12 characters</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Role Selection -->
-                <div class="mb-8">
-                  <label for="role_id" class="hr-label">
-                    Assign Role
-                    <span class="text-red-500 ml-1">*</span>
-                  </label>
-                  <div class="ui-field ui-field-has-icon relative">
-                <div class="ui-field-icon" aria-hidden="true">
-                  <i data-lucide="shield-check" class="h-5 w-5" aria-hidden="true"></i>
-                    </div>
-                    <select id="role_id" name="role_id" required
-                      class="hr-input ui-input">
-                      <?php
-                      foreach (hr_all("SELECT role_id, name FROM roles") as $role) {
-                          echo "<option value='{$role['role_id']}'>{$role['name']}</option>";
-                      }
-                      ?>
-                    </select>
-                    <div class="absolute right-3 top-3 pointer-events-none">
-                      <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
-                        <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
-                      </svg>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Profile Image Section -->
-                <div class="mb-8">
-                  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-                    <label class="hr-label">
-                      Profile Image
-                      <button type="button" id="profileInfoBtn"
-                              class="ui-icon-button ml-2"
-                              aria-label="Information">
-                        <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                          <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
-                        </svg>
-                      </button>
-                    </label>
-                  </div>
-
-                  <!-- Tooltip -->
-                  <div id="profileInfoNote"
-                       class="hidden mb-4 bg-blue-50 border border-blue-200 text-blue-700 p-4 rounded-xl text-sm">
-                    This profile image will also be used for clock-in and clock-out facial recognition purposes.
-                  </div>
-
-                  <!-- Image Upload Area -->
-                  <div class="flex flex-col sm:flex-row items-start gap-6">
-                    <!-- Preview -->
-                    <div class="flex-shrink-0">
-                      <div class="relative group">
-                        <img id="profile_preview" src="<?= app_url() ?>/picture/placeholder.jpg"
-                             class="w-32 h-32 rounded-2xl object-cover border-2 border-gray-200 shadow-lg group-hover:border-blue-300 transition-all duration-300"
-                             alt="Profile Preview">
-                        <div class="absolute inset-0 bg-black/0 group-hover:bg-black/20 rounded-2xl transition-all duration-300 flex items-center justify-center opacity-0 group-hover:opacity-100">
-                          <span class="text-white text-sm font-medium">Preview</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <!-- Upload Controls -->
-                    <div class="flex-1 space-y-4">
-                      <!-- File Input -->
-                      <div class="relative">
-                        <input type="file" id="reference_image" name="reference_image" accept="image/*"
-                               class="hr-input border-dashed file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 cursor-pointer">
-                      </div>
-
-                      <!-- Camera Button -->
-                    <button type="button" id="openCamera"
-                              class="ui-button ui-button-secondary w-full sm:w-auto">
-                        <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                          <path fill-rule="evenodd" d="M4 5a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V7a2 2 0 00-2-2h-1.586a1 1 0 01-.707-.293l-1.121-1.121A2 2 0 0011.172 3H8.828a2 2 0 00-1.414.586L6.293 4.707A1 1 0 015.586 5H4zm6 9a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd" />
-                        </svg>
-                        Capture from Camera
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Submit Button -->
-                <div class="pt-6 border-t border-gray-100">
-               <button type="submit" id="createButton"
-                          class="ui-button ui-button-primary w-full sm:w-auto">
-                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                      <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
-                    </svg>
-                    Create Employee Account
-                  </button>
-                </div>
-
-                <script>
-                  const form = document.querySelector('form');
-                  const button = document.getElementById('createButton');
-
-                  form.addEventListener('submit', function(e) {
-                    if (!form.checkValidity()) {
-                      return;
-                    }
-                    button.disabled = true;
-                    button.innerText = 'Creating...';
-                  });
-                </script>
-
-                <p class="text-sm text-gray-600 mb-4">
-                  All fields marked with <span class="text-red-500">*</span> are required.
-                </p>
-
-              </form>
+            <div>
+              <?php if ($result['method'] === 'otp'): ?>
+                <span class="cu-secret"><span data-secret><?= $h($result['password']) ?></span><button type="button" class="cu-copy" data-copy>Copy</button></span>
+              <?php elseif (!$result['emailed']): ?>
+                <button type="button" class="ui-button ui-button-secondary" data-copy-text="<?= $h($result['invite_url']) ?>">Copy link</button>
+              <?php else: ?>
+                <span class="hr-badge hr-badge-success">Invite sent</span>
+              <?php endif; ?>
             </div>
           </div>
-        </div>
-
-        <!-- Camera Modal -->
-
-        <script>
-        // Add smooth animations
-        document.addEventListener('DOMContentLoaded', function() {
-          const style = document.createElement('style');
-          style.textContent = `
-            @keyframes scaleIn {
-              from {
-                opacity: 0;
-                transform: scale(0.95);
-              }
-              to {
-                opacity: 1;
-                transform: scale(1);
-              }
-            }
-            .animate-scale-in {
-              animation: scaleIn 0.2s ease-out;
-            }
-          `;
-          document.head.appendChild(style);
-        });
-        </script>
-        <script>
-          const infoBtn = document.getElementById('profileInfoBtn');
-          const infoNote = document.getElementById('profileInfoNote');
-
-          infoBtn.addEventListener('click', () => {
-            infoNote.classList.toggle('hidden');
-          });
-
-          document.addEventListener('click', (e) => {
-            if (!infoBtn.contains(e.target) && !infoNote.contains(e.target)) {
-              infoNote.classList.add('hidden');
-            }
-          });
-        </script>
-        <script>
-        const employees = [
-          <?php
-          $empData = [];
-          foreach (hr_all("SELECT employee_id, first_name, last_name, employee_code, personal_email
-                           FROM employees WHERE user_id IS NULL") as $row) {
-              $empData[] = [
-                  'id' => $row['employee_id'],
-                  'name' => $row['first_name'] . ' ' . $row['last_name'],
-                  'code' => $row['employee_code'],
-                  'email' => $row['personal_email'] ?? ''
-              ];
-          }
-          echo json_encode($empData, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-          ?>
-        ][0];
-        </script>
-
-        <script>
-        document.addEventListener("DOMContentLoaded", () => {
-          const input = document.getElementById("employeeInput");
-          const suggestions = document.getElementById("suggestions");
-          const hiddenId = document.getElementById("employee_id");
-          const emailField = document.getElementById("email");
-          let activeSuggestion = -1;
-          const closeSuggestions = () => {
-            suggestions.classList.add('hidden');
-            input.setAttribute('aria-expanded', 'false');
-            input.removeAttribute('aria-activedescendant');
-            activeSuggestion = -1;
-          };
-          const activateSuggestion = (index) => {
-            const options = [...suggestions.querySelectorAll('[role="option"]')];
-            if (!options.length) return;
-            activeSuggestion = (index + options.length) % options.length;
-            options.forEach((option, i) => option.setAttribute('aria-selected', String(i === activeSuggestion)));
-            input.setAttribute('aria-activedescendant', options[activeSuggestion].id);
-            options[activeSuggestion].scrollIntoView({ block: 'nearest' });
-          };
-
-          input.addEventListener("input", function() {
-            const query = this.value.toLowerCase();
-            suggestions.innerHTML = "";
-            activeSuggestion = -1;
-            input.removeAttribute('aria-activedescendant');
-            if (!query) {
-              closeSuggestions();
-              return;
-            }
-
-            const matches = employees.filter(e => e.name.toLowerCase().includes(query));
-            if (matches.length === 0) {
-              closeSuggestions();
-              return;
-            }
-
-            matches.forEach((emp, index) => {
-              const div = document.createElement("button");
-              div.type = 'button';
-              div.tabIndex = -1;
-              div.id = 'employee-suggestion-' + index;
-              div.setAttribute('role', 'option');
-              div.setAttribute('aria-selected', 'false');
-              div.textContent = `${emp.code} - ${emp.name}`;
-              div.className = 'ui-combobox-option w-full text-left p-3';
-              div.addEventListener("click", () => {
-                input.value = `${emp.code} - ${emp.name}`;
-                hiddenId.value = emp.id;
-                emailField.value = emp.email;
-                closeSuggestions();
-              });
-              suggestions.appendChild(div);
-            });
-
-            suggestions.classList.remove("hidden");
-            input.setAttribute('aria-expanded', 'true');
-          });
-
-          input.addEventListener('keydown', (event) => {
-            if (suggestions.classList.contains('hidden')) return;
-            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-              event.preventDefault();
-              activateSuggestion(event.key === 'ArrowDown' ? activeSuggestion + 1 : (activeSuggestion < 0 ? 0 : activeSuggestion) - 1);
-            } else if (event.key === 'Enter' && activeSuggestion >= 0) {
-              event.preventDefault();
-              suggestions.querySelectorAll('[role="option"]')[activeSuggestion].click();
-            } else if (event.key === 'Escape' || event.key === 'Tab') {
-              closeSuggestions();
-            }
-          });
-
-          document.addEventListener("click", (e) => {
-            if (!suggestions.contains(e.target) && e.target !== input) {
-              closeSuggestions();
-            }
-          });
-        });
-        </script>
-        <script>
-          // Password input and buttons
-          const passwordInput = document.getElementById("password");
-          const togglePasswordBtn = document.getElementById("togglePassword");
-          const generatePasswordBtn = document.getElementById("generatePassword");
-
-          const strengthBar = document.getElementById("strengthBar");
-          const strengthText = document.getElementById("strengthText");
-
-          function syncPasswordVisibility() {
-            const visible = passwordInput.type === 'text';
-            togglePasswordBtn.setAttribute('aria-pressed', String(visible));
-            togglePasswordBtn.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
-            document.getElementById('passwordVisibilityIcon').setAttribute('data-lucide', visible ? 'eye-off' : 'eye');
-            if (window.lucide) lucide.createIcons();
-          }
-
-          togglePasswordBtn.addEventListener("click", () => {
-            passwordInput.type = passwordInput.type === 'password' ? 'text' : 'password';
-            syncPasswordVisibility();
-          });
-
-          // Generate strong password
-          generatePasswordBtn.addEventListener("click", () => {
-            const upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-            const lower = "abcdefghijklmnopqrstuvwxyz";
-            const numbers = "0123456789";
-            const symbols = "!@#$%^&*()_+";
-            const all = upper + lower + numbers + symbols;
-
-            let newPassword = "";
-            // Ensure at least one of each type
-            newPassword += upper.charAt(Math.floor(Math.random() * upper.length));
-            newPassword += lower.charAt(Math.floor(Math.random() * lower.length));
-            newPassword += numbers.charAt(Math.floor(Math.random() * numbers.length));
-            newPassword += symbols.charAt(Math.floor(Math.random() * symbols.length));
-
-            // Fill the rest of the password randomly
-            for (let i = 4; i < 14; i++) {
-              newPassword += all.charAt(Math.floor(Math.random() * all.length));
-            }
-
-            // Shuffle password so first 4 chars aren't predictable
-            newPassword = newPassword.split('').sort(() => 0.5 - Math.random()).join('');
-
-            passwordInput.value = newPassword;
-            passwordInput.type = "text"; // show generated password
-            syncPasswordVisibility();
-            checkStrength(newPassword);
-          });
-
-          // Check password strength on input
-          passwordInput.addEventListener("input", (e) => {
-            checkStrength(e.target.value);
-          });
-
-          function checkStrength(password) {
-            let strength = 0;
-
-            if (password.length >= 8) strength++;
-            if (password.length >= 12) strength++;
-            if (/[A-Z]/.test(password)) strength++;
-            if (/[a-z]/.test(password)) strength++;
-            if (/[0-9]/.test(password)) strength++;
-            if (/[^A-Za-z0-9]/.test(password)) strength++;
-
-            const strengthPercent = (strength / 6) * 100;
-            strengthBar.style.width = strengthPercent + "%";
-
-            strengthBar.className = "h-2 rounded-full transition-all duration-500 ease-out";
-
-            if (strength <= 2) {
-              strengthBar.classList.add("bg-red-500");
-              strengthText.textContent = "Weak";
-              strengthText.className = "mt-1 text-sm font-medium text-red-600";
-            } else if (strength <= 4) {
-              strengthBar.classList.add("bg-yellow-500");
-              strengthText.textContent = "Medium";
-              strengthText.className = "mt-1 text-sm font-medium text-yellow-600";
-            } else {
-              strengthBar.classList.add("bg-green-600");
-              strengthText.textContent = "Strong";
-              strengthText.className = "mt-1 text-sm font-medium text-green-600";
-            }
-          }
-        </script>
-
-        <!-- Cropper.js -->
-        <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" rel="stylesheet">
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
-
-        <script>
-        const openCamera = document.getElementById('openCamera');
-        const cameraModal = document.getElementById('cameraModal');
-        const video = document.getElementById('cameraVideo');
-        const liveIndicator = document.getElementById('cameraLiveIndicator');
-        const canvas = document.getElementById('cameraCanvas');
-        const snapBtn = document.getElementById('snapBtn');
-        const closeCamera = document.getElementById('closeCamera');
-        const cropContainer = document.getElementById('cropContainer');
-        const cropImage = document.getElementById('cropImage');
-        const cropBtn = document.getElementById('cropBtn');
-        const profilePreview = document.getElementById('profile_preview');
-        const fileInput = document.getElementById('reference_image');
-        let stream;
-        let cropper;
-
-        // Update preview when user selects a file
-        fileInput.addEventListener('change', () => {
-          if (fileInput.files && fileInput.files[0]) {
-            const reader = new FileReader();
-            reader.onload = e => profilePreview.src = e.target.result;
-            reader.readAsDataURL(fileInput.files[0]);
-          }
-        });
-
-        // Open camera modal
-        openCamera.addEventListener('click', async () => {
-          cameraModal.classList.remove('hidden');
-          liveIndicator.classList.add('hidden');
-          cropContainer.classList.add('hidden');
-          video.classList.remove('hidden');
-          if (stream) stream.getTracks().forEach(track => track.stop());
-          const cameraStatus = document.getElementById('cameraStatus');
-          cameraStatus.textContent = 'Starting camera…';
-          snapBtn.disabled = true;
-          try {
-            stream = await navigator.mediaDevices.getUserMedia({ video: true });
-            if (cameraModal.classList.contains('hidden')) {
-              stream.getTracks().forEach(track => track.stop());
-              return;
-            }
-            video.srcObject = stream;
-            liveIndicator.classList.remove('hidden');
-            cameraStatus.textContent = '';
-            snapBtn.disabled = false;
-          } catch (error) {
-            cameraStatus.textContent = 'Camera unavailable. Allow camera access or close this dialog and upload an image.';
-          }
-        });
-
-        // Close camera modal
-        closeCamera.addEventListener('click', () => {
-          cameraModal.classList.add('hidden');
-          liveIndicator.classList.add('hidden');
-          if (stream) stream.getTracks().forEach(track => track.stop());
-        });
-
-        // Take photo
-        snapBtn.addEventListener('click', () => {
-          canvas.width = video.videoWidth;
-          canvas.height = video.videoHeight;
-          canvas.getContext('2d').drawImage(video, 0, 0);
-          cropImage.src = canvas.toDataURL('image/png');
-
-          cropContainer.classList.remove('hidden');
-          video.classList.add('hidden');
-          liveIndicator.classList.add('hidden');
-
-          if (cropper) cropper.destroy();
-          cropper = new Cropper(cropImage, {
-            aspectRatio: 1,
-            viewMode: 1,
-            autoCropArea: 1,
-          });
-        });
-
-        // Crop and use
-        cropBtn.addEventListener('click', () => {
-          const croppedCanvas = cropper.getCroppedCanvas({ width: 300, height: 300 });
-          const croppedDataURL = croppedCanvas.toDataURL('image/png');
-
-          profilePreview.src = croppedDataURL;
-
-          // Replace file input content with cropped image
-          fetch(croppedDataURL)
-            .then(res => res.blob())
-            .then(blob => {
-              const file = new File([blob], "profile.png", { type: "image/png" });
-              const dt = new DataTransfer();
-              dt.items.add(file);
-              fileInput.files = dt.files;
-            });
-
-          // Close modal
-          cameraModal.classList.add('hidden');
-          liveIndicator.classList.add('hidden');
-          cropContainer.classList.add('hidden');
-          video.classList.remove('hidden');
-          if (stream) stream.getTracks().forEach(track => track.stop());
-        });
-        </script>
-
+        <?php endforeach; ?>
+        <?php foreach ($shown['failures'] as $failure): ?>
+          <div class="hr-alert hr-alert-danger"><?= $h($failure) ?></div>
+        <?php endforeach; ?>
       </div>
+    </section>
+  <?php endif; ?>
 
-      <?php else: ?>
-        <!-- EMPLOYEE AREA -->
-        <?php
-        // Assume session stores the logged-in user's ID and role
-        $user_id = $_SESSION['user_id'];
+  <nav class="hr-pills" aria-label="Create accounts for">
+    <a class="hr-pill<?= $mode === 'single' ? ' is-active' : '' ?>" href="<?= $h(hr_self()) ?>"<?= $mode === 'single' ? ' aria-current="page"' : '' ?>>One person</a>
+    <a class="hr-pill<?= $mode === 'bulk' ? ' is-active' : '' ?>" href="<?= $h(hr_self(['mode' => 'bulk'])) ?>"<?= $mode === 'bulk' ? ' aria-current="page"' : '' ?>>Several people</a>
+    <?php if ($scope === 'department'): ?><span class="hr-muted" style="align-self:center">Only employees of your department are listed.</span><?php endif; ?>
+  </nav>
 
-        // Only allow employees to view this page
-        if ($accessScope !== 'own') {
-          exit;
-        }
+  <?php if ($formError !== ''): ?><div class="hr-alert hr-alert-danger" role="alert"><?= $h($formError) ?></div><?php endif; ?>
 
-        // Fetch employee profile using their user_id
-        $employee = hr_one("
-            SELECT u.username, u.email, up.first_name, up.last_name
-            FROM users u
-            JOIN user_profiles up ON u.user_id = up.user_id
-            WHERE u.user_id = ?
-        ", [(string) $user_id]);
-        ?>
-
-        <div class="hr-card">
-            <h2 class="hr-card-title text-center">My Account</h2>
-
-            <?php if ($employee): ?>
-            <div class="space-y-4">
-                <div>
-                    <label class="hr-label">Username</label>
-                    <p class="p-2 border rounded bg-gray-50"><?php echo htmlspecialchars($employee['username']); ?></p>
-                </div>
-                <div>
-                    <label class="hr-label">Email</label>
-                    <p class="p-2 border rounded bg-gray-50"><?php echo htmlspecialchars($employee['email']); ?></p>
-                </div>
-                <div>
-                    <label class="hr-label">First Name</label>
-                    <p class="p-2 border rounded bg-gray-50"><?php echo htmlspecialchars($employee['first_name']); ?></p>
-                </div>
-                <div>
-                    <label class="hr-label">Last Name</label>
-                    <p class="p-2 border rounded bg-gray-50"><?php echo htmlspecialchars($employee['last_name']); ?></p>
-                </div>
-            </div>
-            <?php else: ?>
-                <p class="text-center text-red-500">Your account information could not be found.</p>
-            <?php endif; ?>
+  <?php if (!$employees): ?>
+    <section class="hr-card"><div class="cu-empty">Everyone<?= $scope === 'department' ? ' in your department' : '' ?> already has an account. Add the employee first in <a class="hr-link" href="<?= $h(app_url('/employee/addemployee.php')) ?>">Add employee</a>.</div></section>
+  <?php elseif ($mode === 'single'): ?>
+  <form method="post" class="cu-layout" id="cuForm" data-step-up="create a user account">
+    <?= hr_csrf_field() ?><input type="hidden" name="action" value="create">
+    <div class="cu-steps">
+      <section class="hr-card" aria-labelledby="cuStep1">
+        <div class="cu-step-head"><span class="cu-num">1</span><div><h2 id="cuStep1">Who</h2><p>Employees without an account yet.</p></div></div>
+        <div class="cu-filter">
+          <label class="hr-field"><span class="sr-only">Search</span><input type="search" id="cuSearch" placeholder="Search name or employee code…" autocomplete="off"></label>
+          <label class="hr-field"><span class="sr-only">Department</span><select id="cuDept"><option value="">All departments</option><?= hr_options_map($departmentsShown) ?></select></label>
         </div>
-      <?php endif; ?>
+        <div class="cu-people" id="cuPeople" role="radiogroup" aria-label="Employee">
+          <?php foreach ($employeeData as $person): ?>
+            <label class="cu-person" data-dept="<?= $h($person['dept']) ?>" data-search="<?= $h(strtolower($person['name'] . ' ' . $person['code'] . ' ' . $person['position'])) ?>">
+              <input type="radio" name="employee_id" value="<?= $h($person['id']) ?>" required <?= $form['employee_id'] === $person['id'] ? 'checked' : '' ?>>
+              <span><strong><?= $h($person['name']) ?></strong><small><?= $h(implode(' · ', array_filter([$person['code'] ? '#' . $person['code'] : '', $person['position'], $person['deptName']]))) ?></small></span>
+              <span><?php if ($person['dept'] !== ''): ?><span class="cu-chip"><?= $h($person['dept']) ?></span><?php endif; ?>
+                <?php if ($person['email'] === ''): ?> <span class="cu-chip cu-chip-warn">No email</span><?php endif; ?></span>
+            </label>
+          <?php endforeach; ?>
+          <div class="cu-empty" id="cuNoMatch" hidden>No employee matches.</div>
+        </div>
+      </section>
 
-    <?php hr_shell_close(); ?>
-        <div id="cameraModal" data-ui-modal role="dialog" aria-modal="true" aria-labelledby="cameraModalTitle" tabindex="-1"
-             class="ui-modal fixed inset-0 flex items-center justify-center bg-black/70 hidden z-50 px-4 backdrop-blur-sm">
-          <div class="ui-modal-panel bg-white rounded-2xl p-6 w-full max-w-lg relative shadow-2xl">
-            <!-- Modal Header -->
-            <div class="ui-modal-header flex items-center justify-between gap-3 mb-4">
-              <h3 id="cameraModalTitle" class="text-xl font-bold text-gray-900">Capture Profile Image</h3>
-              <button type="button" id="closeCamera" data-ui-modal-close aria-label="Close camera"
-                      class="ui-icon-button ui-modal-close">
-                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-
-            <!-- Camera Feed -->
-            <div class="relative mb-4">
-              <video id="cameraVideo" autoplay
-                     class="w-full h-64 sm:h-80 rounded-xl object-cover bg-gray-100 shadow-inner"></video>
-              <div id="cameraLiveIndicator" class="hidden absolute bottom-4 left-1/2 transform -translate-x-1/2 flex items-center gap-2 text-white bg-black/50 px-3 py-1 rounded-full">
-                <div class="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
-                <span class="text-sm">Live</span>
-              </div>
-            </div>
-
-            <canvas id="cameraCanvas" class="hidden"></canvas>
-
-            <p id="cameraStatus" class="text-sm mb-4" role="status" aria-live="polite"></p>
-            <!-- Buttons -->
-            <div class="ui-modal-footer flex flex-col sm:flex-row gap-3">
-           <button type="button" id="snapBtn"
-                      class="ui-button ui-button-primary flex-1">
-                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                  <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
-                </svg>
-                Capture Photo
-              </button>
-              <button type="button" id="retakeBtn"
-                      class="ui-button ui-button-secondary flex-1 hidden">
-                Retake
-              </button>
-            </div>
-
-            <!-- Cropper Container -->
-            <div class="mt-6 hidden" id="cropContainer">
-              <p class="text-gray-600 mb-3 text-sm">Adjust the crop area for your profile image:</p>
-              <img id="cropImage" class="w-full rounded-xl shadow-inner max-h-64 object-contain">
-              <div class="flex justify-end gap-3 mt-4">
-                <button type="button" id="cropBtn"
-                        class="ui-button ui-button-primary">
-                  Use This Image
-                </button>
-              </div>
-            </div>
+      <section class="hr-card" aria-labelledby="cuStep2">
+        <div class="cu-step-head"><span class="cu-num">2</span><div><h2 id="cuStep2">Access</h2><p>Suggested from their department and position. Tick every role they need.</p></div></div>
+        <p class="cu-sub" id="cuSuggestedLabel">Suggested</p>
+        <div class="cu-roles" id="cuSuggested"><div class="cu-empty" style="grid-column:1/-1">Choose an employee first.</div></div>
+        <details class="cu-more" id="cuMore">
+          <summary>Show all roles</summary>
+          <div class="cu-roles" id="cuAllRoles" style="margin-top:10px">
+            <?php foreach ($roles as $role): ?>
+              <label class="cu-role<?= $role['blocked'] ? ' is-blocked' : '' ?>" data-role="<?= $h($role['role_id']) ?>"<?= $role['blocked'] ? ' title="' . $h($role['blocked']) . '"' : '' ?>>
+                <input type="checkbox" name="role_ids[]" value="<?= $h($role['role_id']) ?>" <?= in_array($role['role_id'], $form['role_ids'], true) ? 'checked' : '' ?> <?= $role['blocked'] ? 'disabled' : '' ?>>
+                <span><strong><?= $h($role['name']) ?></strong><?php if ($role['needs_2fa']): ?><span class="cu-chip cu-chip-info">Needs 2FA</span><?php endif; ?>
+                  <small><?= $h($role['blocked'] ?: ($role['description'] ?: '')) ?></small></span>
+              </label>
+            <?php endforeach; ?>
           </div>
+        </details>
+      </section>
+
+      <section class="hr-card" aria-labelledby="cuStep3">
+        <div class="cu-step-head"><span class="cu-num">3</span><div><h2 id="cuStep3">Sign-in</h2><p>Nobody types a password for them.</p></div></div>
+        <div class="cu-fields">
+          <label class="hr-field"><span>Username</span><input name="username" id="cuUsername" required maxlength="32" pattern="[a-z0-9][a-z0-9._\-]{2,31}" autocomplete="off" value="<?= $h($form['username']) ?>"><small class="hr-muted">Lowercase letters, numbers, dots or dashes.</small></label>
+          <label class="hr-field"><span>Email</span><input type="email" name="email" id="cuEmail" maxlength="254" autocomplete="off" value="<?= $h($form['email']) ?>" placeholder="No email: a one-time password is given"><small class="hr-muted">From the employee record. Used to sign in and for the invite.</small></label>
         </div>
-  </div>
+        <div class="cu-methods">
+          <label class="cu-method"><input type="radio" name="method" value="invite" id="cuMethodInvite" <?= $form['method'] !== 'otp' ? 'checked' : '' ?>>
+            <span><strong>Email an invite (recommended)</strong><small>They get a link to set their own password. It works once, for <?= UA_INVITE_HOURS ?> hours.</small></span></label>
+          <label class="cu-method"><input type="radio" name="method" value="otp" id="cuMethodOtp" <?= $form['method'] === 'otp' ? 'checked' : '' ?>>
+            <span><strong>Give a one-time password</strong><small>Shown to you once, handed over in person. Works for <?= UA_OTP_HOURS ?> hours; they must change it at first sign-in.</small></span></label>
+        </div>
+      </section>
+    </div>
+
+    <aside class="hr-card cu-review" aria-labelledby="cuStep4">
+      <div class="cu-step-head"><span class="cu-num">4</span><div><h2 id="cuStep4">Review</h2></div></div>
+      <dl>
+        <div><dt>Person</dt><dd id="cuRvPerson" class="is-missing">Not chosen</dd></div>
+        <div><dt>Department</dt><dd id="cuRvDept" class="is-missing">—</dd></div>
+        <div><dt>Roles</dt><dd id="cuRvRoles" class="is-missing">None ticked</dd></div>
+        <div><dt>Sign-in</dt><dd id="cuRvSignin" class="is-missing">—</dd></div>
+      </dl>
+      <p class="hr-alert hr-alert-info" id="cuRv2fa" hidden style="font-size:13px;margin:0 0 12px">A role you ticked needs an authenticator app. They will be asked to set it up at first sign-in.</p>
+      <button class="ui-button ui-button-primary" type="submit" id="cuSubmit"><i data-lucide="user-plus" aria-hidden="true"></i><span>Create account</span></button>
+      <p class="cu-note">You will confirm it’s you first. Their department head is notified, and it is recorded in the audit trail.</p>
+    </aside>
+  </form>
+
+  <?php else: ?>
+  <form method="post" class="cu-layout" id="cuBulk" data-step-up="create a user account">
+    <?= hr_csrf_field() ?><input type="hidden" name="action" value="bulk">
+    <div class="cu-steps">
+      <section class="hr-card" aria-labelledby="cuBulk1">
+        <div class="cu-step-head"><span class="cu-num">1</span><div><h2 id="cuBulk1">Who</h2><p>Tick the employees. Usernames are made from their names.</p></div></div>
+        <div class="cu-filter">
+          <label class="hr-field"><span class="sr-only">Search</span><input type="search" id="cuBulkSearch" placeholder="Search name or employee code…" autocomplete="off"></label>
+          <label class="hr-field"><span class="sr-only">Department</span><select id="cuBulkDept"><option value="">All departments</option><?= hr_options_map($departmentsShown) ?></select></label>
+        </div>
+        <div class="cu-table-wrap">
+          <table class="cu-bulk-table">
+            <thead><tr><th><input type="checkbox" id="cuBulkAll" aria-label="Tick every employee shown"></th><th>Employee</th><th>Department · position</th><th>Sign-in</th></tr></thead>
+            <tbody>
+              <?php foreach ($employeeData as $person): ?>
+                <tr data-dept="<?= $h($person['dept']) ?>" data-search="<?= $h(strtolower($person['name'] . ' ' . $person['code'] . ' ' . $person['position'])) ?>">
+                  <td><input type="checkbox" name="employee_ids[]" value="<?= $h($person['id']) ?>" data-email="<?= $person['email'] !== '' ? '1' : '0' ?>" aria-label="<?= $h($person['name']) ?>"></td>
+                  <td><strong><?= $h($person['name']) ?></strong><br><small class="hr-muted"><?= $h($person['username']) ?></small></td>
+                  <td><?= $h(implode(' · ', array_filter([$person['dept'], $person['position']]))) ?></td>
+                  <td><?= $person['email'] !== '' ? $h($person['email']) : '<span class="cu-chip cu-chip-warn">No email: one-time password</span>' ?></td>
+                </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="hr-card" aria-labelledby="cuBulk2">
+        <div class="cu-step-head"><span class="cu-num">2</span><div><h2 id="cuBulk2">Access for all of them</h2><p>The same roles go to everyone ticked. Add more later per person in Roles.</p></div></div>
+        <div class="cu-roles">
+          <?php foreach ($roles as $role): ?>
+            <label class="cu-role<?= $role['blocked'] ? ' is-blocked' : '' ?>"<?= $role['blocked'] ? ' title="' . $h($role['blocked']) . '"' : '' ?>>
+              <input type="checkbox" name="role_ids[]" value="<?= $h($role['role_id']) ?>" <?= $role['role_id'] === $employeeRoleId ? 'checked' : '' ?> <?= $role['blocked'] ? 'disabled' : '' ?>>
+              <span><strong><?= $h($role['name']) ?></strong><?php if ($role['needs_2fa']): ?><span class="cu-chip cu-chip-info">Needs 2FA</span><?php endif; ?>
+                <small><?= $h($role['blocked'] ?: ($role['description'] ?: '')) ?></small></span>
+            </label>
+          <?php endforeach; ?>
+        </div>
+      </section>
+
+      <section class="hr-card" aria-labelledby="cuBulk3">
+        <div class="cu-step-head"><span class="cu-num">3</span><div><h2 id="cuBulk3">Sign-in</h2></div></div>
+        <div class="cu-methods" style="margin-top:0">
+          <label class="cu-method"><input type="radio" name="method" value="invite" checked>
+            <span><strong>Email invites (recommended)</strong><small>Each person gets their own link. Anyone without an email gets a one-time password instead.</small></span></label>
+          <label class="cu-method"><input type="radio" name="method" value="otp">
+            <span><strong>One-time passwords for everyone</strong><small>Shown to you once on the next page, to hand out in person.</small></span></label>
+        </div>
+      </section>
+    </div>
+    <aside class="hr-card cu-review" aria-labelledby="cuBulk4">
+      <div class="cu-step-head"><span class="cu-num">4</span><div><h2 id="cuBulk4">Review</h2></div></div>
+      <dl>
+        <div><dt>People</dt><dd id="cuBulkCount" class="is-missing">None ticked</dd></div>
+        <div><dt>Without email</dt><dd id="cuBulkNoEmail">0</dd></div>
+      </dl>
+      <button class="ui-button ui-button-primary" type="submit" id="cuBulkSubmit" disabled><i data-lucide="users" aria-hidden="true"></i><span>Create accounts</span></button>
+      <p class="cu-note">At most 50 at a time. You will confirm it’s you first.</p>
+    </aside>
+  </form>
+  <?php endif; ?>
+</div>
+
+<?php hr_shell_close(); ?>
+</div>
+
+<script>
+(function () {
+  const people = <?= json_encode($employeeData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+  const roles = <?= json_encode($roleData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+  const keepRoles = <?= json_encode($form['role_ids']) ?>;
+
+  // Copy buttons for one-time passwords and invite links.
+  document.querySelectorAll('[data-copy], [data-copy-text]').forEach(button => {
+    button.addEventListener('click', async () => {
+      const text = button.dataset.copyText || button.parentElement.querySelector('[data-secret]').textContent;
+      try { await navigator.clipboard.writeText(text); button.textContent = 'Copied'; } catch (error) { window.prompt('Copy this:', text); }
+    });
+  });
+
+  function filterList(search, dept, items, empty) {
+    const query = search.value.trim().toLowerCase();
+    let shown = 0;
+    items.forEach(item => {
+      const visible = (!dept.value || item.dataset.dept === dept.value) && (!query || item.dataset.search.includes(query));
+      item.hidden = !visible;
+      if (visible) shown++;
+    });
+    if (empty) empty.hidden = shown > 0;
+  }
+
+  /* ---------- One person ---------- */
+  const form = document.getElementById('cuForm');
+  if (form) {
+    const search = document.getElementById('cuSearch');
+    const dept = document.getElementById('cuDept');
+    const cards = Array.from(form.querySelectorAll('.cu-person'));
+    const suggested = document.getElementById('cuSuggested');
+    const allRoles = document.getElementById('cuAllRoles');
+    const username = document.getElementById('cuUsername');
+    const email = document.getElementById('cuEmail');
+    const invite = document.getElementById('cuMethodInvite');
+    const otp = document.getElementById('cuMethodOtp');
+    let current = null;
+
+    const roleBox = id => allRoles.querySelector(`input[value="${CSS.escape(id)}"]`);
+
+    // Suggested roles are shown as cards above; they tick the same boxes as "Show all roles".
+    function renderSuggested() {
+      suggested.innerHTML = '';
+      if (!current) {
+        suggested.innerHTML = '<div class="cu-empty" style="grid-column:1/-1">Choose an employee first.</div>';
+        return;
+      }
+      current.suggested.forEach(id => {
+        const role = roles[id];
+        const box = roleBox(id);
+        if (!role || !box) return;
+        const label = document.createElement('label');
+        label.className = 'cu-role';
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.checked = box.checked;
+        input.setAttribute('aria-label', role.name);
+        input.addEventListener('change', () => { box.checked = input.checked; update(); });
+        box.addEventListener('change', () => { input.checked = box.checked; });
+        const text = document.createElement('span');
+        const name = document.createElement('strong');
+        name.textContent = role.name;
+        text.appendChild(name);
+        if (role.needs2fa) { const chip = document.createElement('span'); chip.className = 'cu-chip cu-chip-info'; chip.textContent = 'Needs 2FA'; text.appendChild(chip); }
+        const description = document.createElement('small');
+        description.textContent = role.description;
+        text.appendChild(description);
+        label.append(input, text);
+        suggested.appendChild(label);
+      });
+    }
+
+    function choose(id, fresh) {
+      current = people[id] || null;
+      if (!current) return;
+      if (fresh) {
+        allRoles.querySelectorAll('input[type="checkbox"]').forEach(box => { box.checked = false; });
+        // The best match and "Employee" start ticked; the others are offered.
+        const first = current.suggested[0];
+        [first, <?= json_encode($employeeRoleId) ?>].forEach(roleId => { const box = roleId && roleBox(roleId); if (box && !box.disabled) box.checked = true; });
+        username.value = current.username;
+        email.value = current.email;
+      }
+      renderSuggested();
+      update();
+    }
+
+    function update() {
+      const hasEmail = email.value.trim() !== '';
+      invite.disabled = !hasEmail;
+      if (!hasEmail) otp.checked = true;
+      const ticked = Array.from(allRoles.querySelectorAll('input:checked')).map(box => roles[box.value]).filter(Boolean);
+      const set = (id, text, missing) => { const el = document.getElementById(id); el.textContent = text; el.classList.toggle('is-missing', missing); };
+      set('cuRvPerson', current ? `${current.name}${current.code ? ' · #' + current.code : ''}` : 'Not chosen', !current);
+      set('cuRvDept', current ? [current.deptName || current.dept, current.position].filter(Boolean).join(' · ') || '—' : '—', !current);
+      set('cuRvRoles', ticked.length ? ticked.map(role => role.name).join(', ') : 'None ticked', !ticked.length);
+      set('cuRvSignin', current ? `${username.value || '(no username)'} · ${otp.checked ? 'one-time password' : 'invite to ' + email.value}` : '—', !current);
+      document.getElementById('cuRv2fa').hidden = !ticked.some(role => role.needs2fa);
+      document.getElementById('cuSubmit').disabled = !current || !ticked.length;
+    }
+
+    cards.forEach(card => card.querySelector('input').addEventListener('change', event => choose(event.target.value, true)));
+    [search, dept].forEach(input => input.addEventListener('input', () => filterList(search, dept, cards, document.getElementById('cuNoMatch'))));
+    form.addEventListener('change', event => { if (event.target.closest('#cuAllRoles') || event.target.name === 'method') update(); });
+    [username, email].forEach(input => input.addEventListener('input', update));
+
+    const checked = form.querySelector('input[name="employee_id"]:checked');
+    if (checked) choose(checked.value, keepRoles.length === 0);
+    else update();
+  }
+
+  /* ---------- Several people ---------- */
+  const bulk = document.getElementById('cuBulk');
+  if (bulk) {
+    const rows = Array.from(bulk.querySelectorAll('tbody tr'));
+    const search = document.getElementById('cuBulkSearch');
+    const dept = document.getElementById('cuBulkDept');
+    const all = document.getElementById('cuBulkAll');
+    function count() {
+      const ticked = rows.map(row => row.querySelector('input')).filter(box => box.checked);
+      const countEl = document.getElementById('cuBulkCount');
+      countEl.textContent = ticked.length ? `${ticked.length} ${ticked.length === 1 ? 'person' : 'people'}` : 'None ticked';
+      countEl.classList.toggle('is-missing', !ticked.length);
+      document.getElementById('cuBulkNoEmail').textContent = String(ticked.filter(box => box.dataset.email === '0').length);
+      const roleTicked = bulk.querySelector('input[name="role_ids[]"]:checked');
+      document.getElementById('cuBulkSubmit').disabled = !ticked.length || !roleTicked || ticked.length > 50;
+      document.querySelector('#cuBulkSubmit span').textContent = ticked.length ? `Create ${ticked.length} account${ticked.length === 1 ? '' : 's'}` : 'Create accounts';
+    }
+    all.addEventListener('change', () => { rows.forEach(row => { if (!row.hidden) row.querySelector('input').checked = all.checked; }); count(); });
+    [search, dept].forEach(input => input.addEventListener('input', () => { filterList(search, dept, rows, null); all.checked = false; }));
+    bulk.addEventListener('change', count);
+    count();
+  }
+  if (window.lucide && lucide.createIcons) lucide.createIcons();
+})();
+</script>
 </body>
 </html>

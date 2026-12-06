@@ -105,6 +105,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $employee_id,
         ]);
         profile_sync_phone((string) $employee_id); // the account shows the same phone
+        require_once APP_ROOT . '/app/Support/user_accounts.php';
+        ua_follow_employee_status((string) $employee_id, $status); // Terminated: the account is turned off
         $auditAfter = compact('employee_code', 'first_name', 'middle_name', 'last_name', 'preferred_name', 'dob', 'gender', 'personal_email',
             'phone', 'hire_date', 'end_date', 'department_id', 'position_id', 'contract_type_id', 'status', 'salary_currency', 'salary_amount');
         app_audit('employee.employee.update', [

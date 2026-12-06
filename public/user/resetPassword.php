@@ -16,8 +16,8 @@ $done = false;
 $user_id = null;
 
 if ($token !== '') {
-    $row = hr_one("SELECT user_id, expires_at FROM password_resets WHERE token=?", [hash('sha256', (string) $token)]); // the database keeps only the hash
-    if ($row && strtotime($row['expires_at']) >= time()) {
+    $row = hr_one("SELECT r.user_id, r.expires_at, u.username, u.is_active FROM password_resets r JOIN users u ON u.user_id = r.user_id WHERE r.token=?", [hash('sha256', (string) $token)]); // the database keeps only the hash
+    if ($row && strtotime($row['expires_at']) >= time() && (int) $row['is_active']) {
         $linkValid = true;
         $user_id = $row['user_id'];
     }
@@ -40,6 +40,13 @@ if ($linkValid && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $hash = password_hash($newPassword, PASSWORD_BCRYPT);
 
         hr_exec("UPDATE users SET password_hash=? WHERE user_id=?", [$hash, (string) $user_id]);
+        // The link was emailed, so the address is proven; a one-time password from HR is replaced too
+        // (account invites: app/Support/user_accounts.php).
+        try {
+            hr_exec("UPDATE users SET is_verified = 1, must_change_password = 0, temp_password_expires = NULL WHERE user_id = ?", [(string) $user_id]);
+        } catch (Throwable $columnError) {
+            hr_exec("UPDATE users SET is_verified = 1 WHERE user_id = ?", [(string) $user_id]); // before migration 20270103
+        }
 
         // Whoever knew the old password is signed out everywhere, and "Remember me" stops (app/Support/login_security.php).
         require_once __DIR__ . '/../../app/Support/login_security.php';
@@ -118,10 +125,13 @@ $inputClass = 'ui-input w-full px-4 py-3 border border-gray-300 dark:border-gray
 <div class="card p-6 sm:p-8">
 
   <div class="flex items-center justify-between mb-2">
-    <h1 class="text-xl font-bold text-slate-700 dark:text-slate-200 mb-0">Set your password</h1>
+    <h1 class="text-xl font-bold text-slate-700 dark:text-slate-200 mb-0"><?= isset($_GET['invite']) ? 'Welcome to ATIERA' : 'Set your password' ?></h1>
     <button type="button" data-theme-toggle class="ui-button ui-button-secondary" aria-pressed="false" title="Toggle dark mode"><span data-theme-label>Dark mode</span></button>
   </div>
 
+  <?php if ($linkValid && !$done && isset($_GET['invite'])): ?>
+    <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">Your username is <strong><?= htmlspecialchars((string) $row['username']) ?></strong>. Choose a password to finish setting up your account.</p>
+  <?php endif; ?>
   <?php if (!$linkValid && !$done): ?>
     <div class="bg-red-100 dark:bg-red-900/30 border-red-300 dark:border-red-700 text-red-700 dark:text-red-300 p-3 rounded-xl mb-4 border" role="alert">
       This link has expired, was already used, or is not valid.

@@ -49,6 +49,17 @@ if (isset($conn) && $conn instanceof mysqli) {
     }
     $hr3Script = realpath($_SERVER['SCRIPT_FILENAME'] ?? '') ?: '';
     $hr3Page = str_replace('\\', '/', substr($hr3Script, strlen((string) realpath(APP_PUBLIC_ROOT)) + 1));
+    if ($hr3SessionState === 'password' && !in_array($hr3Page, ['user/changePassword.php', 'user/keepalive.php'], true)) {
+        // Signed in with a one-time password: only "Change password" works until they set their own.
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+            header('Location: ' . app_url('/user/changePassword.php?first=1'), true, 302);
+        } else {
+            http_response_code(403);
+            header('Content-Type: application/json');
+            echo json_encode(['success' => false, 'message' => 'Set your own password first (Change password).']);
+        }
+        exit;
+    }
     if ($hr3SessionState === '2fa' && !in_array($hr3Page, ['user/security.php', 'user/keepalive.php'], true)) {
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
             header('Location: ' . app_url('/user/security.php?setup=2fa'), true, 302);

@@ -19,6 +19,42 @@ if (!$canManageUsers && (($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST[
     exit('You do not have permission to change user accounts.');
 }
 
+// ================== Account access: invite, one-time password, turn off/on ==================
+// app/Support/user_accounts.php. A new one-time password and turning an account off ask the admin to confirm it's them.
+require_once APP_ROOT . '/app/Support/user_accounts.php';
+$canInvite = ua_creator_scope() !== null;
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ua_action'])) {
+    $targetId = (string) ($_POST['user_id'] ?? '');
+    $uaAction = (string) $_POST['ua_action'];
+    try {
+        if (!$canManageUsers) {
+            throw new RuntimeException('You do not have permission to change user accounts.');
+        }
+        if ($targetId === (string) ($_SESSION['user_id'] ?? '') && $uaAction !== 'invite') {
+            throw new RuntimeException('Use Change password or Sign-in & security for your own account.');
+        }
+        $targetName = (string) hr_val('SELECT username FROM users WHERE user_id = ?', [$targetId]);
+        if ($targetName === '') {
+            throw new RuntimeException('That account no longer exists.');
+        }
+        if ($uaAction === 'invite') {
+            [$inviteUrl, $emailed] = ua_send_invite($targetId);
+            hr_flash($emailed ? 'success' : 'warning', $emailed ? "A new invite was emailed to $targetName." : "The email could not be sent from this computer. Give $targetName this link (valid " . UA_INVITE_HOURS . ' hours):', $emailed ? null : $inviteUrl);
+        } elseif ($uaAction === 'otp') {
+            hr_step_up_require('give a one-time password');
+            $password = ua_issue_one_time_password($targetId);
+            hr_flash('info', "One-time password for $targetName: $password  (shown only now; works " . UA_OTP_HOURS . ' hours; they must change it at first sign-in)');
+        } elseif ($uaAction === 'disable' || $uaAction === 'enable') {
+            hr_step_up_require(($uaAction === 'disable' ? 'turn off' : 'turn on') . ' an account');
+            ua_set_active($targetId, $uaAction === 'enable');
+            hr_flash('success', ($uaAction === 'enable' ? 'Turned on ' : 'Turned off ') . $targetName . '.' . ($uaAction === 'disable' ? ' They were signed out everywhere.' : ''));
+        }
+    } catch (RuntimeException $error) {
+        hr_flash('danger', $error->getMessage());
+    }
+    hr_redirect(hr_self());
+}
+
 // ================== Handle Delete ==================
 // A POST with the form token (app/Support/csrf_guard.php): a link can no longer delete.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
@@ -89,7 +125,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_user'])) {
 
 // ================== Fetch Records ==================
 $users = hr_all("
-    SELECT u.user_id, u.reference_image, u.username, u.email, u.is_verified,
+    SELECT u.user_id, u.reference_image, u.username, u.email, u.is_verified, " . ua_status_columns() . ",
            p.first_name, p.last_name, p.phone, p.address, p.timezone, p.locale
     FROM users u
     LEFT JOIN user_profiles p ON u.user_id = p.user_id
@@ -240,6 +276,8 @@ $users = hr_all("
 
       <?php if ($canManageUsers): ?>
       <a href="createUser.php" class="ui-button ui-button-primary mb-6">Create Account</a>
+      <?php elseif ($canInvite): ?>
+      <a href="createUser.php" class="ui-button ui-button-primary mb-6">Create account for my department</a>
       <?php endif; ?>
 
       <h2 class="hr-card-title">User Profiles</h2>
@@ -252,7 +290,7 @@ $users = hr_all("
                       <th>User ID</th>
                       <th>Username</th>
                       <th>Email</th>
-                      <th>Email Status</th>
+                      <th>Status</th>
                       <th>First Name</th>
                       <th>Last Name</th>
                       <th>Profile Image</th>
@@ -270,15 +308,8 @@ $users = hr_all("
                       <td class="whitespace-nowrap"><?= htmlspecialchars($row['username']) ?></td>
                       <td class="whitespace-nowrap"><?= htmlspecialchars($row['email']) ?></td>
                       <td class="whitespace-nowrap">
-                          <?php if ($row['is_verified'] == 1): ?>
-                              <span class="hr-badge hr-badge-success">
-                                  <i data-lucide="mail-check" class="inline w-4 h-4"></i> Verified
-                              </span>
-                          <?php else: ?>
-                              <span class="hr-badge hr-badge-warning">
-                                  <i data-lucide="mail-warning" class="inline w-4 h-4"></i> Pending
-                              </span>
-                          <?php endif; ?>
+                          <?php [$uaLabel, $uaTone, $uaDetail] = isset($row['is_active']) ? ua_status($row) : [((int) $row['is_verified'] ? 'Active' : 'Not verified'), ((int) $row['is_verified'] ? 'success' : 'warning'), '']; ?>
+                          <span class="hr-badge hr-badge-<?= htmlspecialchars($uaTone) ?>" title="<?= htmlspecialchars($uaDetail) ?>"><?= htmlspecialchars($uaLabel) ?></span>
                       </td>
                       <td class="whitespace-nowrap"><?= htmlspecialchars((string) ($row['first_name'] ?? '')) ?></td>
                       <td class="whitespace-nowrap"><?= htmlspecialchars((string) ($row['last_name'] ?? '')) ?></td>
@@ -305,6 +336,22 @@ $users = hr_all("
                            data-ui-action="edit" aria-label="Edit user" title="Edit user" type="button">
                             <i data-lucide="pencil" aria-hidden="true"></i>
                           </button>
+
+                          <?php if ((string) $row['user_id'] !== (string) ($_SESSION['user_id'] ?? '')): ?>
+                          <form method="post" class="hr-inline-form"><input type="hidden" name="user_id" value="<?= htmlspecialchars($row['user_id']) ?>">
+                            <?php if ((int) ($row['is_active'] ?? 1)): ?>
+                              <?php if (!empty($row['email']) && empty($row['last_login'])): ?>
+                              <button class="ui-action ui-action-icon" name="ua_action" value="invite" type="submit" aria-label="Resend invite to <?= htmlspecialchars($row['username']) ?>" title="Resend invite"><i data-lucide="mail" aria-hidden="true"></i></button>
+                              <?php endif; ?>
+                              <button class="ui-action ui-action-icon" name="ua_action" value="otp" type="submit" data-step-up="give a one-time password" aria-label="Give <?= htmlspecialchars($row['username']) ?> a one-time password" title="Give a one-time password"
+                                data-ui-confirm="Give <?= htmlspecialchars($row['username']) ?> a one-time password?" data-ui-confirm-message="Their current password stops working and they are signed out everywhere." data-ui-confirm-accept="Give password"><i data-lucide="key-round" aria-hidden="true"></i></button>
+                              <button class="ui-action ui-action-icon" name="ua_action" value="disable" type="submit" data-step-up="turn off an account" aria-label="Turn off <?= htmlspecialchars($row['username']) ?>" title="Turn off account"
+                                data-ui-confirm="Turn off <?= htmlspecialchars($row['username']) ?>?" data-ui-confirm-message="They are signed out and cannot sign in or clock in until it is turned on again." data-ui-confirm-accept="Turn off"><i data-lucide="user-x" aria-hidden="true"></i></button>
+                            <?php else: ?>
+                              <button class="ui-action ui-action-icon" name="ua_action" value="enable" type="submit" data-step-up="turn on an account" aria-label="Turn on <?= htmlspecialchars($row['username']) ?>" title="Turn on account"><i data-lucide="user-check" aria-hidden="true"></i></button>
+                            <?php endif; ?>
+                          </form>
+                          <?php endif; ?>
 
                           <!-- Delete button -->
                           <button

@@ -1,0 +1,55 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+
+const root = path.resolve(__dirname, '..');
+const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+
+function suggest(code, title) {
+    const script = `require ${JSON.stringify(path.join(root, 'bootstrap/paths.php'))}; require APP_ROOT . '/app/Support/user_accounts.php';`
+        + `echo json_encode(ua_suggested_roles($argv[1], $argv[2]));`;
+    return JSON.parse(execFileSync('php', ['-r', script, code, title], { encoding: 'utf8' }));
+}
+
+test('roles are suggested from the department and position, every department, Employee always', () => {
+    assert.deepEqual(suggest('CORE', 'Server').slice(0, 1), ['Restaurant Server']);
+    assert.deepEqual(suggest('KIT', 'Commis Cook').slice(0, 1), ['Kitchen Staff']);
+    assert.deepEqual(suggest('FINA', 'Finance Assistant').slice(0, 1), ['Finance']);
+    assert.deepEqual(suggest('FIN', 'Payroll Accountant').slice(0, 1), ['Accountant'], 'payroll words do not pull a role from another area');
+    assert.deepEqual(suggest('LOGI1', 'Driver').slice(0, 1), ['Driver']);
+    assert.deepEqual(suggest('FRO', 'Front Desk Agent').slice(0, 1), ['Front Desk Officer']);
+    assert.ok(suggest('HR3', 'HR3 Manager').includes('Manager'), 'managers are offered the Manager role');
+    for (const [code, title] of [['CORE', 'Server'], ['HR1', 'HR1 Staff'], ['XYZ', 'Anything']]) {
+        assert.equal(suggest(code, title).at(-1), 'Employee');
+    }
+});
+
+test('accounts start with an invite or a one-time password; nobody types a password for someone else', () => {
+    const page = read('public/user/createUser.php');
+    assert.doesNotMatch(page, /name="password"/, 'no password field on the create page');
+    assert.match(page, /hr_step_up_require\('create a user account'\)/);
+    const accounts = read('app/Support/user_accounts.php');
+    assert.match(accounts, /const UA_INVITE_HOURS = 48;/);
+    assert.match(accounts, /must_change_password = 1, is_verified = 1/);
+    assert.match(accounts, /Only a Super Admin can give this role\./);
+    assert.match(accounts, /You can only create accounts for your own department\./);
+    assert.match(read('app/Support/page_access.php'), /'user\/createUser\.php' => \['user\.invite', 'department'\]/);
+});
+
+test('a one-time password must be replaced before anything else opens', () => {
+    const security = read('app/Support/login_security.php');
+    assert.match(security, /if \(!empty\(\$_SESSION\['must_change_password'\]\)\) \{\s*return 'password';/);
+    assert.match(read('bootstrap/app.php'), /\$hr3SessionState === 'password' && !in_array\(\$hr3Page, \['user\/changePassword\.php', 'user\/keepalive\.php'\], true\)/);
+    assert.match(read('app/Http/Controllers/Auth/LoginController.php'), /Your one-time password has expired\. Ask HR for a new one\./);
+    assert.match(read('public/user/changePassword.php'), /UPDATE users SET must_change_password = 0, temp_password_expires = NULL/);
+    assert.match(read('public/user/resetPassword.php'), /UPDATE users SET is_verified = 1, must_change_password = 0/);
+});
+
+test('terminated employees lose their account', () => {
+    for (const file of ['public/employee/viewPersonalDetails.php', 'public/employee/updateEmployee.php']) {
+        assert.match(read(file), /ua_follow_employee_status\(\(string\) \$employee_id, \$status\)/, file);
+    }
+    assert.match(read('app/Support/hr4.php'), /UPDATE users SET is_active = 0 WHERE user_id = \?/, 'separation still turns it off');
+});

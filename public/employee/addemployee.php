@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../bootstrap/app.php';
 require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/Support/user_accounts.php'; // optional sign-in account for the new employee
 
 error_reporting(E_ALL);
 
@@ -266,6 +267,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ]);
             $message = "Employee added successfully!";
             $messageType = "success";
+            // Optional sign-in account (app/Support/user_accounts.php): the Employee role only; more roles in Create account.
+            if (!empty($_POST['create_account']) && ua_creator_scope() !== null && ($employeeRoleId = hr_val("SELECT role_id FROM roles WHERE name = 'Employee'"))) {
+                try {
+                    $account = ua_create_account([
+                        'employee_id' => $id,
+                        'username' => ua_suggest_username($formData['first_name'], $formData['last_name']),
+                        'email' => (string) $formData['personal_email'],
+                        'role_ids' => [$employeeRoleId],
+                        'method' => 'invite',
+                    ]);
+                    if ($account['method'] === 'otp') {
+                        $message .= " Account {$account['username']} was created. One-time password (shown only now): {$account['password']}";
+                    } elseif ($account['emailed']) {
+                        $message .= " Account {$account['username']} was created and an invite was emailed to {$account['email']}.";
+                    } else {
+                        $message .= " Account {$account['username']} was created. The invite email could not be sent; give them this link: {$account['invite_url']}";
+                    }
+                } catch (RuntimeException $accountError) {
+                    $message .= ' The sign-in account was not created: ' . $accountError->getMessage();
+                }
+            }
             app_audit('employee.employee.create', [
                 'description' => 'Added employee ' . trim($formData['first_name'] . ' ' . $formData['last_name']) . ' (' . $formData['employee_code'] . ')',
                 'details' => ['employee_id' => $id, 'employee_code' => $formData['employee_code'], 'department_id' => $formData['department_id'],
@@ -877,6 +899,13 @@ $statuses = hr_all("SELECT status_id, name FROM employee_statuses ORDER BY statu
             </div>
         </div>
     </div>
+
+    <?php if (ua_creator_scope() !== null): ?>
+    <label class="hr-check" style="align-items:flex-start;gap:10px">
+        <input type="checkbox" name="create_account" value="1" <?= !isset($_POST['first_name']) || !empty($_POST['create_account']) ? 'checked' : '' ?>>
+        <span><strong>Create a sign-in account</strong><br><small class="hr-muted">With the Employee role. An invite is emailed to the personal email; without one, a one-time password is shown here. Add more roles later in Create account or Roles.</small></span>
+    </label>
+    <?php endif; ?>
 
     <div class="flex flex-wrap items-center gap-3 pt-4">
         <button type="submit" class="ui-button ui-button-primary">
