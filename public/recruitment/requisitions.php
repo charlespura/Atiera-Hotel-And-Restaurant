@@ -60,6 +60,8 @@ if (hr_is_post()) {
             } elseif (!$budget['ok'] && !(hr_can('budget.override') && mb_strlen($budgetReason) >= 10)) {
                 hr_flash('danger', 'Over the FIN salaries budget: ' . fin_budget_summary($budget) . ' (about ' . $budget['months'] . ' month(s) of pay with 13th month). '
                     . (hr_can('budget.override') ? 'Write the reason to approve it over budget.' : 'Ask Finance to raise the budget in FIN → Budgets, then approve again.'));
+            } elseif (!$budget['ok'] && !hr_step_up_confirmed()) {
+                hr_flash('danger', 'Confirm your identity before you approve this request over budget.');
             } else {
                 if (!$budget['ok']) {
                     fin_budget_override('job_requisitions', $req['requisition_id'], $req['department_id'], $budget, $budgetReason);
@@ -149,7 +151,7 @@ $myDepartment = $me['department_id'] ? hr_val('SELECT name FROM departments WHER
               <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="id" value="<?= hr_e($r['requisition_id']) ?>">
                 <input class="hr-input" name="note" placeholder="Note (optional)" maxlength="500">
                 <?php if (!$budget['ok'] && hr_can('budget.override')): ?><input class="hr-input" name="budget_reason" placeholder="Reason to approve over budget" maxlength="500"><?php endif; ?>
-                <button class="ui-action ui-action-approve" name="action" value="approve">Approve</button>
+                <button class="ui-action ui-action-approve" name="action" value="approve"<?= !$budget['ok'] && hr_can('budget.override') ? ' data-step-up="override this budget"' : '' ?>>Approve</button>
                 <button class="ui-action ui-action-reject" name="action" value="reject">Reject</button>
               </form>
             <?php elseif ($r['status'] === 'Pending' && $r['requested_by'] === $me['user_id']): ?>

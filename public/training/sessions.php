@@ -85,6 +85,10 @@ if (hr_is_post()) {
             hr_flash('danger', 'Over the FIN training budget: ' . fin_budget_summary($check) . '. ' . (hr_can('budget.override') ? 'Write the reason to approve it over budget.' : 'Ask Finance to raise the budget, or lower the cost.'));
             hr_redirect(hr_self());
         }
+        if (!$check['ok'] && !hr_step_up_confirmed()) {
+            hr_flash('danger', 'Confirm your identity before you create a session over budget.');
+            hr_redirect(hr_self());
+        }
         $id = hr_uuid();
         $approved = hr_can('facility.manage');
         $reservationId = erp_tx(static function () use ($id, $facility, $startsAt, $endsAt, $capacity, $cost, $department, $check, $reason, $approved, $me) {
@@ -278,7 +282,7 @@ $sessions = hr_all(
     </div>
     <?php if (hr_can('budget.override')): ?><label class="hr-field"><span>Reason if over budget</span><input name="budget_reason" maxlength="500"></label><?php endif; ?>
     <p class="hr-muted" style="margin:0">The cost is checked against the department's 5800 Training and development budget. Finance links the trainer's bill to this session in FIN Payables.</p>
-    <button class="ui-button ui-button-primary" type="submit">Create session</button>
+    <button class="ui-button ui-button-primary" type="submit"<?= hr_can('budget.override') ? ' data-step-up="override a training budget if needed"' : '' ?>>Create session</button>
   </form>
 </aside>
 <?php endif; ?>

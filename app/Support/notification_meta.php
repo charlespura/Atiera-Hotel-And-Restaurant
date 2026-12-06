@@ -63,6 +63,7 @@ function hr_notification_meta_map(): array
         'ob_requests' => ['HR3 · Official business', 'briefcase', 'warning'],
         // HR4 Compensation and HCM
         'employee_job_history' => ['HR4 · Employees', 'history', 'accent'],
+        'employee_bank_changes' => ['HR4 · Employees', 'landmark', 'warning'],
         'payroll_periods' => ['HR4 · Payroll', 'wallet', 'success'],
         'payslips' => ['HR4 · Payroll', 'banknote', 'success'],
         'employee_loans' => ['HR4 · Loans', 'hand-coins', 'warning'],

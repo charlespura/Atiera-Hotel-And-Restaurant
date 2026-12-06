@@ -134,6 +134,11 @@ function approval_sources(): array
             "SELECT v.voucher_id AS id, NULL AS employee_id, NULL AS department_id, v.prepared_by AS requester, v.payee_name AS who, CONCAT(v.voucher_no, ' · ', LEFT(v.description, 80)) AS what,
                     v.net_amount AS amount, v.created_at AS since
                FROM fin_vouchers v WHERE v.status = 'Pending approval'"],
+        'vouchers_second' => ['Payments to approve (second approval)', 'disbursement.approve', 'fin_vouchers',
+            "SELECT v.voucher_id AS id, NULL AS employee_id, NULL AS department_id, v.prepared_by AS requester, v.approved_by AS prior_approver,
+                    v.payee_name AS who, CONCAT(v.voucher_no, ' · ', LEFT(v.description, 80)) AS what,
+                    v.net_amount AS amount, COALESCE(v.approved_at, v.created_at) AS since
+               FROM fin_vouchers v WHERE v.status = 'Pending 2nd approval'", ['second_approver' => true]],
         'releases' => ['Payments to release', 'disbursement.release', 'fin_vouchers',
             "SELECT v.voucher_id AS id, NULL AS employee_id, NULL AS department_id, v.approved_by AS requester, v.payee_name AS who, CONCAT(v.voucher_no, ' · ', LEFT(v.description, 80)) AS what,
                     v.net_amount AS amount, COALESCE(v.approved_at, v.created_at) AS since
@@ -189,6 +194,10 @@ function approvals_for_me(int $limit = 50): array
         [$where, $params] = hr_scope_filter($permission, 'q');
         $base = "FROM ($sql) q WHERE $where AND (q.employee_id IS NULL OR q.employee_id <> ?) AND (q.requester IS NULL OR q.requester <> ?)";
         $args = [...$params, (string) ($me['employee_id'] ?? ''), (string) ($me['user_id'] ?? '')];
+        if (!empty($options['second_approver'])) {
+            $base .= ' AND (q.prior_approver IS NULL OR q.prior_approver <> ?)';
+            $args[] = (string) ($me['user_id'] ?? '');
+        }
         if (($options['min_scope'] ?? null) === 'all' && strpos($sql, 'AS endorser') !== false) {
             $base .= ' AND (q.endorser IS NULL OR q.endorser <> ?)'; // whoever endorsed a claim does not give the final approval
             $args[] = (string) ($me['employee_id'] ?? '');
