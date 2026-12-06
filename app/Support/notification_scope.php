@@ -100,6 +100,7 @@ function hr_notification_targets(string $source, bool $own): array
         'suppliers' => ['/logistics/suppliers.php'],
         'applicant_documents' => ['/onboarding/requirements.php'],
         'account_security' => ['/user/security.php'],
+        'security_alerts' => ['/settings/security_alerts.php'],
         'approval_escalations' => ['/approvals/inbox.php'],
         'approval_delegations' => ['/approvals/inbox.php'],
         // HR1 / HR2 / HR4
@@ -147,6 +148,7 @@ function hr_notification_page_allowed(string $path): bool
         '/logistics/assets.php' => ['asset.view', 'asset.manage', 'maintenance.request', 'maintenance.manage'],
         '/financials/payables.php' => ['payables.manage', 'disbursement.approve', 'disbursement.release'],
         '/financials/ledger.php' => ['ledger.view', 'ledger.post'],
+        '/settings/security_alerts.php' => ['security.alerts.receive'],
         '/hotel/reservations.php' => ['reservation.manage'],
         '/hotel/housekeeping.php' => ['housekeeping.view', 'housekeeping.manage'],
         '/hotel/guests.php' => ['guest.manage'],

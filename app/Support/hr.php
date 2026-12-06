@@ -1107,6 +1107,7 @@ function hr_module_tabs_config(): array
             ['/settings/notificationManagement.php', 'Notifications', 'bell', [], false, ['if' => static fn (): bool => hr_admin_menu_scope() === 'all']],
             ['/settings/emailNotification.php', 'Email settings', 'mail', [], false, ['if' => static fn (): bool => hr_admin_menu_scope() === 'all']],
             ['/settings/system_health.php', 'Monitoring & maintenance', 'activity', [], false, ['if' => static fn (): bool => hr_admin_menu_scope() === 'all']],
+            ['/settings/security_alerts.php', 'Security alerts', 'shield-alert', ['security.alerts.receive']],
             ['/settings/discord_management_notification.php', 'Discord', 'message-square', [], false, ['if' => static fn (): bool => hr_admin_menu_scope() === 'all']],
             ['/settings/module_name.php', 'System status', 'layout-grid', [], false, ['if' => static fn (): bool => hr_admin_menu_scope() === 'all']],
             ['/settings/sessionTimeout.php', 'Session timeout', 'timer', [], false, ['if' => static fn (): bool => hr_can('system.settings.manage')]],
