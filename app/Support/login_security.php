@@ -313,6 +313,30 @@ function app_auth_find_user(mysqli $db, string $login): ?array
                                 FROM users u WHERE u.username = ? OR u.email = ? LIMIT 1', [$login, $login]);
 }
 
+/**
+ * Was this account given a one-time password it has not replaced yet? Returns false before the
+ * 20270103_user_invites.sql migration (the column is missing), so sign-in keeps working.
+ */
+function app_auth_must_change_password(mysqli $db, string $userId): bool
+{
+    try {
+        return (bool) (app_auth_one($db, 'SELECT must_change_password FROM users WHERE user_id = ?', [$userId])['must_change_password'] ?? false);
+    } catch (Throwable $error) {
+        return false;
+    }
+}
+
+/** A one-time password past its expiry (users.temp_password_expires): it no longer signs in. */
+function app_auth_one_time_password_expired(mysqli $db, string $userId): bool
+{
+    try {
+        $row = app_auth_one($db, 'SELECT must_change_password, temp_password_expires FROM users WHERE user_id = ?', [$userId]);
+    } catch (Throwable $error) {
+        return false;
+    }
+    return $row && (int) $row['must_change_password'] && $row['temp_password_expires'] !== null && strtotime($row['temp_password_expires']) < time();
+}
+
 /** Everything the session needs about a person: names, main role, employee record and department. */
 function app_auth_load_user(mysqli $db, string $userId): ?array
 {
@@ -694,6 +718,9 @@ function app_auth_check_session(mysqli $db, string $userId): string
         app_auth_exec($db, 'UPDATE user_sessions SET last_seen_at = NOW(), ip_address = ? WHERE session_hash = ?', [app_auth_ip(), app_auth_session_hash()]);
         $_SESSION['auth_seen_at'] = time();
     }
+    if (!empty($_SESSION['must_change_password'])) {
+        return 'password';
+    }
     return !empty($_SESSION['must_setup_2fa']) ? '2fa' : 'ok';
 }
 
@@ -807,6 +834,11 @@ function app_auth_complete_login(mysqli $db, string $userId, string $method, arr
     if ($requiredRoles) {
         $_SESSION['must_setup_2fa'] = $requiredRoles;
     }
+    // Signed in with a one-time password from HR (app/Support/user_accounts.php): set their own password first.
+    $mustChangePassword = app_auth_must_change_password($db, $userId);
+    if ($mustChangePassword) {
+        $_SESSION['must_change_password'] = true;
+    }
 
     app_audit('auth.login', [
         'module' => 'auth',
@@ -819,7 +851,8 @@ function app_auth_complete_login(mysqli $db, string $userId, string $method, arr
         app_auth_cleanup($db);
     }
 
-    $target = $requiredRoles ? app_url('/user/security.php?setup=2fa') : app_url('/timesheet/dashboard.php');
+    $target = $mustChangePassword ? app_url('/user/changePassword.php?first=1')
+        : ($requiredRoles ? app_url('/user/security.php?setup=2fa') : app_url('/timesheet/dashboard.php'));
     if (!empty($options['json'])) {
         header('Content-Type: application/json');
         echo json_encode(['success' => true, 'redirect' => $target]);

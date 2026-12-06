@@ -10,7 +10,7 @@ if (session_status() === PHP_SESSION_NONE) {
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<?php hr_head('Setting | Notifications'); ?>
+<?php hr_head('Settings | Notifications'); ?>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
       lucide.createIcons();
@@ -22,35 +22,33 @@ if (session_status() === PHP_SESSION_NONE) {
 <?php hr_shell_open('Settings | Notifications', 'settings'); ?>
 
 
-        <div class="max-w-3xl mx-auto w-full">
-          <div class="flex items-center justify-between mb-4">
-            <div class="flex items-center space-x-2">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
-              </svg>
-              <h1 class="text-xl font-semibold text-gray-800">Notifications</h1>
-              <span id="notifPageCount" class="hr-badge hr-badge-neutral" title="Unread">0</span>
+        <div class="notif-page">
+          <header class="notif-head">
+            <div>
+              <h2 class="notif-head-title">Notifications</h2>
+              <p class="notif-head-sub"><span id="notifPageCount">0</span> unread</p>
             </div>
-            <button id="markAllPageReadBtn" type="button" class="ui-button ui-button-secondary">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-              </svg>
-              <span>Mark all as read</span>
-            </button>
-          </div>
+            <div class="notif-head-actions">
+              <button id="notifUnreadToggle" type="button" class="notif-toggle" aria-pressed="false">
+                <span class="notif-toggle-track" aria-hidden="true"></span>Unread only
+              </button>
+              <button id="markAllPageReadBtn" type="button" class="ui-button ui-button-secondary">
+                <i data-lucide="check-check" aria-hidden="true"></i><span>Mark all as read</span>
+              </button>
+              <a class="ui-button ui-button-secondary notif-settings-link" href="<?= app_url() ?>/settings/notificationPreferences.php" aria-label="Notification preferences" title="Notification preferences">
+                <i data-lucide="sliders-horizontal" aria-hidden="true"></i>
+              </a>
+            </div>
+          </header>
 
-          <!-- Filters: one chip per department that has notifications, plus unread only. -->
-          <div id="notifFilters" class="notif-filters" role="toolbar" aria-label="Filter notifications"></div>
+          <!-- Filters: one pill per department that has notifications. -->
+          <div id="notifFilters" class="notif-filters" role="toolbar" aria-label="Filter by department"></div>
 
-          <div class="bg-white shadow-sm rounded-lg border border-gray-200">
-            <div id="notifPageList" class="divide-y divide-gray-100">
-              <div class="px-4 py-6 text-center" id="emptyPageState">
-                <div class="mx-auto w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mb-3">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
-                  </svg>
-                </div>
-                <p id="emptyPageText" class="text-gray-500 text-sm">No notifications yet</p>
+          <div class="notif-list-card">
+            <div id="notifPageList">
+              <div class="notif-empty" id="emptyPageState">
+                <div class="notif-empty-icon"><i data-lucide="bell-off" aria-hidden="true"></i></div>
+                <p id="emptyPageText">No notifications yet</p>
               </div>
             </div>
           </div>
@@ -62,22 +60,54 @@ if (session_status() === PHP_SESSION_NONE) {
   </div>
 
   <style>
-    .notif-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-    .notif-filter { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 600; }
+    .notif-page { width: 100%; max-width: 1080px; margin-inline: auto; display: grid; gap: 14px; min-width: 0; }
+    .notif-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
+    .notif-head-title { margin: 0; font-size: 22px; font-weight: 700; color: var(--text); line-height: 1.2; }
+    .notif-head-sub { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+    .notif-head-sub span { font-weight: 700; color: var(--text); }
+    .notif-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .notif-head-actions .ui-button svg { width: 16px; height: 16px; }
+    .notif-head-actions .ui-button:disabled { opacity: .5; cursor: default; }
+    .notif-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; }
+    .notif-toggle-track { position: relative; width: 30px; height: 18px; border-radius: 18px; background: var(--border); transition: background .2s; }
+    .notif-toggle-track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--surface); transition: transform .2s; }
+    .notif-toggle[aria-pressed="true"] .notif-toggle-track { background: var(--accent-strong); }
+    .notif-toggle[aria-pressed="true"] .notif-toggle-track::after { transform: translateX(12px); }
+    .notif-toggle:focus-visible, .notif-filter:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .notif-filters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+    .notif-filter { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .notif-filter:hover { color: var(--text); }
     .notif-filter[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-    .notif-filter:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .notif-page-item { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; cursor: pointer; border-left: 4px solid transparent; }
+    .notif-filter-count { min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--danger-bg); color: var(--danger-text); font-size: 11px; line-height: 18px; text-align: center; }
+    .notif-list-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-sm, none); }
+    .notif-page-item { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 14px 18px; cursor: pointer; border-top: 1px solid var(--border); transition: background .15s; }
+    .notif-page-day + .notif-page-item { border-top: 0; }
     .notif-page-item:hover { background: var(--surface-muted); }
-    .notif-page-item.is-unread { background: var(--info-bg); border-left-color: var(--info-text); }
-    .notif-page-item .notification-icon { width: 36px; height: 36px; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .notif-page-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .notif-page-item.is-unread { background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface)); }
+    .notif-page-item.is-unread:hover { background: var(--accent-soft); }
+    .notif-page-item .notification-icon { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
     .notif-page-item .notification-icon :is(i, svg) { width: 18px; height: 18px; }
+    .notif-page-item .notification-module { margin: 0 0 2px; }
     .notif-page-title { font-size: 14px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
-    .notif-page-message { margin-top: 2px; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
-    .notif-page-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; font-size: 12px; color: var(--muted); }
-    .notif-page-new { padding: 1px 8px; border-radius: 6px; background: var(--info-bg); color: var(--info-text); font-weight: 600; }
-    .notif-page-day { padding: 8px 16px; background: var(--surface-muted); color: var(--muted); font-size: 12px; font-weight: 650; letter-spacing: .02em; }
-    .notif-more { display: flex; justify-content: center; margin-top: 12px; }
+    .notif-page-item:not(.is-unread) .notif-page-title { font-weight: 500; }
+    .notif-page-message { margin: 2px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .notif-page-side { display: grid; justify-items: end; gap: 8px; padding-top: 2px; }
+    .notif-page-time { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .notif-page-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent-strong); }
+    .notif-page-day { padding: 8px 18px; background: var(--surface-muted); border-top: 1px solid var(--border); color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+    #notifPageList > .notif-page-day:first-child { border-top: 0; }
+    .notif-empty { display: grid; justify-items: center; gap: 10px; padding: 48px 16px; color: var(--muted); font-size: 14px; text-align: center; }
+    .notif-empty p { margin: 0; }
+    .notif-empty-icon { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-muted); }
+    .notif-empty-icon svg { width: 22px; height: 22px; }
+    .notif-more { display: flex; justify-content: center; }
     .notif-more-button:disabled { opacity: .6; cursor: progress; }
+    @media (max-width: 560px) {
+      .notif-page-item { grid-template-columns: 34px minmax(0, 1fr); padding: 12px 14px; gap: 10px; }
+      .notif-page-item .notification-icon { width: 34px; height: 34px; }
+      .notif-page-side { grid-column: 2; grid-row: 2; display: flex; justify-content: space-between; align-items: center; }
+    }
   </style>
 
   <script>
@@ -88,6 +118,7 @@ if (session_status() === PHP_SESSION_NONE) {
       const notifPageCount = document.getElementById('notifPageCount');
       const notifFilters = document.getElementById('notifFilters');
       const markAllPageReadBtn = document.getElementById('markAllPageReadBtn');
+      const unreadToggle = document.getElementById('notifUnreadToggle');
       const loadMoreButton = document.getElementById('notifLoadMore');
       const tones = ['info', 'success', 'warning', 'danger', 'purple', 'accent', 'neutral'];
       const PAGE_SIZE = 50;
@@ -136,10 +167,15 @@ if (session_status() === PHP_SESSION_NONE) {
         return date.toLocaleDateString([], options);
       }
 
-      function chip(label, pressed, onClick) {
+      function chip(label, count, pressed, onClick) {
         const button = node('button', 'notif-filter', label);
         button.type = 'button';
         button.setAttribute('aria-pressed', String(pressed));
+        if (count) {
+          const badge = node('span', 'notif-filter-count', count > 99 ? '99+' : count);
+          badge.setAttribute('aria-label', `${count} unread`);
+          button.appendChild(badge);
+        }
         button.addEventListener('click', onClick);
         return button;
       }
@@ -148,12 +184,13 @@ if (session_status() === PHP_SESSION_NONE) {
         notifFilters.innerHTML = '';
         const codes = Object.keys(departments);
         if (department !== 'all' && !codes.includes(department)) department = 'all';
-        notifFilters.appendChild(chip('All', department === 'all', () => { department = 'all'; loadPage(true); }));
+        notifFilters.appendChild(chip('All', 0, department === 'all', () => { department = 'all'; loadPage(true); }));
         codes.forEach(code => {
           const unread = Number(departments[code].unread) || 0;
-          notifFilters.appendChild(chip(unread ? `${code} (${unread})` : code, department === code, () => { department = code; loadPage(true); }));
+          notifFilters.appendChild(chip(code, unread, department === code, () => { department = code; loadPage(true); }));
         });
-        notifFilters.appendChild(chip('Unread only', unreadOnly, () => { unreadOnly = !unreadOnly; loadPage(true); }));
+        unreadToggle.setAttribute('aria-pressed', String(unreadOnly));
+        markAllPageReadBtn.disabled = unreadTotal === 0;
       }
 
       function item(notif) {
@@ -165,17 +202,25 @@ if (session_status() === PHP_SESSION_NONE) {
         glyph.setAttribute('data-lucide', /^[a-z0-9-]+$/.test(String(notif.icon || '')) ? notif.icon : 'bell');
         icon.appendChild(glyph);
 
-        const body = node('div', 'flex-1 min-w-0');
+        const body = node('div', 'min-w-0');
         if (notif.module) body.appendChild(node('p', 'notification-module', notif.module));
         body.appendChild(node('div', 'notif-page-title', notif.title));
-        body.appendChild(node('p', 'notif-page-message', notif.message));
-        const meta = node('div', 'notif-page-meta');
-        meta.appendChild(node('span', '', timeAgo(notif.created_at)));
-        if (unread) meta.appendChild(node('span', 'notif-page-new', 'New'));
-        body.appendChild(meta);
+        if (notif.message) body.appendChild(node('p', 'notif-page-message', notif.message));
+        const side = node('div', 'notif-page-side');
+        side.appendChild(node('span', 'notif-page-time', timeAgo(notif.created_at)));
+        if (unread) {
+          const dot = node('span', 'notif-page-dot');
+          dot.setAttribute('aria-label', 'Unread');
+          dot.setAttribute('role', 'img');
+          side.appendChild(dot);
+        }
 
+        row.tabIndex = 0;
+        row.setAttribute('role', 'link');
         row.appendChild(icon);
         row.appendChild(body);
+        row.appendChild(side);
+        row.addEventListener('keydown', event => { if (event.key === 'Enter') row.click(); });
         row.addEventListener('click', () => {
           markAsRead(notif);
           // The server picks the page for this viewer (getNotifications.php: hr_notification_link()),
@@ -294,6 +339,7 @@ if (session_status() === PHP_SESSION_NONE) {
         });
       }
       loadMoreButton.addEventListener('click', () => loadPage(false));
+      unreadToggle.addEventListener('click', () => { unreadOnly = !unreadOnly; loadPage(true); });
 
       loadPage(true);
     });

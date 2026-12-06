@@ -119,7 +119,7 @@ function hr_page_access_rules(): array
         // User management (same audience as the User Management tab bar)
         'user/userProfile.php' => $adminsAndManagers,
         'user/userLog.php' => $adminsAndManagers,
-        'user/createUser.php' => ['user.manage', 'all'],
+        'user/createUser.php' => ['user.invite', 'department'], // managers: own department only (app/Support/user_accounts.php)
         'user/roleType.php' => ['role.assign', 'all'],
     ];
 }

@@ -62,6 +62,9 @@ if (app_idle_expired()) {
 }
 // Forced 2FA (security.2fa.required): until it is set up, only the setup page works (bootstrap/app.php). The chatbot
 // reads HR data and confirms changes, so it waits too.
+if (!empty($_SESSION['must_change_password'])) {
+    app_chatbot_json(['success' => false, 'error' => 'Set your own password first (Change password), then use the chatbot.'], 403);
+}
 if (!empty($_SESSION['must_setup_2fa'])) {
     app_chatbot_json(['success' => false, 'error' => 'Set up two-factor authentication first (Sign-in & security), then use the chatbot.'], 403);
 }

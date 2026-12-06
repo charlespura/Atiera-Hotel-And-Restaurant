@@ -41,11 +41,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!$row || !password_verify($currentPassword, $row['password_hash'])) {
             $message = " Current password is incorrect";
             $messageType = "error";
+        } elseif (hash_equals($currentPassword, $newPassword)) {
+            $message = " Choose a new password that is different from the current one";
+            $messageType = "error";
         } else {
             // Update password in MySQL
             $newHash = password_hash($newPassword, PASSWORD_BCRYPT);
             try {
                 hr_exec("UPDATE users SET password_hash = ? WHERE user_id = ?", [$newHash, (string) $user_id]);
+                // A one-time password from HR (app/Support/user_accounts.php) is now replaced by their own.
+                if (!empty($_SESSION['must_change_password'])) {
+                    hr_exec("UPDATE users SET must_change_password = 0, temp_password_expires = NULL WHERE user_id = ?", [(string) $user_id]);
+                    unset($_SESSION['must_change_password']);
+                }
                 // Every other browser is signed out and "Remember me" stops everywhere (app/Support/login_security.php).
                 require_once APP_ROOT . '/app/Support/login_security.php';
                 app_auth_after_password_change(hr_db(), $user_id, true);
@@ -86,6 +94,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 
         <div class="hr-card page-panel">
+          <?php if (!empty($_SESSION['must_change_password'])): ?>
+            <div class="hr-alert hr-alert-info" role="status" style="margin-bottom:16px">
+              <strong>Welcome!</strong> You signed in with a one-time password from HR. Set your own password to continue.
+              Type the one-time password as your current password.
+            </div>
+          <?php endif; ?>
           <?php if ($message): ?>
             <div class="hr-alert <?= $messageType === 'success' ? 'hr-alert-success' : 'hr-alert-danger' ?>">
               <?= htmlspecialchars($message) ?>

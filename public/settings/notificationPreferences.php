@@ -74,145 +74,184 @@ if (hr_is_post() && isset($_POST['update_preferences'])) {
 }
 
 $e = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+$signInEmail = (string) hr_val('SELECT email FROM users WHERE user_id = ?', [$userId]);
+$channelInfo = [
+    'bell' => ['icon' => 'bell', 'text' => 'The bell at the top of every page'],
+    'email' => ['icon' => 'mail', 'text' => $signInEmail !== '' ? 'Sent to ' . $signInEmail : 'Sent to your sign-in email'],
+    'discord' => ['icon' => 'message-circle', 'text' => $discordConnected ? 'DMs from the ATIERA bot to ' . $discordUsername : 'Not connected yet'],
+];
+// "HR1 · Talent Acquisition" shows as a code chip plus the name; one-word groups show the name only.
+$departmentParts = static function (string $code, string $label): array {
+    $prefix = $code . ' · ';
+    return str_starts_with($label, $prefix) ? [$code, substr($label, strlen($prefix))] : ['', $label];
+};
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <?php hr_head('Settings | Notification Preferences'); ?>
     <style>
-        .notification-settings { width: 100%; max-width: 46rem; min-width: 0; margin-inline: auto; display: grid; gap: 20px; }
-        .pref-card { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 14px; overflow: hidden; }
-        .pref-card-header { padding: 18px 22px; background: var(--surface-muted); border-bottom: 1px solid var(--border); }
-        .pref-card-header h3 { margin: 0; color: var(--text); font-size: 16px; font-weight: 650; }
-        .pref-card-header p { margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
-        .pref-card-body { padding: 18px 22px; }
-        .pref-flashes { display: grid; gap: 8px; }
-        .pref-discord { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-        .pref-discord strong { display: block; color: var(--text); font-weight: 600; }
-        .pref-discord span, .pref-muted { color: var(--muted); font-size: 13px; }
-        .pref-badge { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
-        .pref-badge.is-on { background: var(--success-bg); color: var(--success-text); }
-        .pref-badge.is-off { background: var(--warning-bg); color: var(--warning-text); }
-        .pref-switches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-        .pref-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
-        .pref-switch strong { color: var(--text); font-size: 14px; }
-        .toggle-switch { position: relative; display: inline-block; flex: 0 0 48px; width: 48px; height: 26px; }
-        .toggle-switch input { opacity: 0; width: 0; height: 0; }
-        .toggle-slider { position: absolute; inset: 0; cursor: pointer; background: var(--border); transition: .2s; border-radius: 26px; }
-        .toggle-slider::before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background: var(--surface); transition: .2s; border-radius: 50%; }
+        .np { display: grid; gap: 20px; min-width: 0; }
+        .np-grid { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+        @media (min-width: 1100px) { .np-grid { grid-template-columns: 340px minmax(0, 1fr); } .np-side { position: sticky; top: 0; } }
+        .np-side { display: grid; gap: 16px; }
+        .np .hr-card { padding: 20px; }
+        .np .hr-card-title { margin-bottom: 4px; }
+        .np-sub { margin: 0 0 16px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+        .np-channel { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--border); cursor: pointer; }
+        .np-channel:first-of-type { border-top: 0; padding-top: 0; }
+        .np-channel.is-disabled { cursor: default; }
+        .np-icon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+        .np-icon svg { width: 18px; height: 18px; }
+        .np-channel strong { display: block; color: var(--text); font-size: 14px; font-weight: 600; }
+        .np-channel small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; font-weight: 400; overflow-wrap: anywhere; }
+        .np-channel small a { color: var(--accent); font-weight: 600; }
+        .np-status { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; vertical-align: 1px; }
+        .np-status.is-on { background: var(--success-bg); color: var(--success-text); }
+        .np-status.is-off { background: var(--warning-bg); color: var(--warning-text); }
+        .toggle-switch { position: relative; display: inline-block; flex: 0 0 44px; width: 44px; height: 24px; }
+        .toggle-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+        .toggle-slider { position: absolute; inset: 0; cursor: pointer; background: var(--border); transition: .2s; border-radius: 24px; }
+        .toggle-slider::before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background: var(--surface); transition: .2s; border-radius: 50%; box-shadow: 0 1px 2px rgb(0 0 0 / .2); }
         input:checked + .toggle-slider { background: var(--accent-strong); }
-        input:checked + .toggle-slider::before { transform: translateX(22px); }
+        input:checked + .toggle-slider::before { transform: translateX(20px); }
         .toggle-switch input:focus-visible + .toggle-slider { outline: 2px solid var(--accent); outline-offset: 3px; }
         input:disabled + .toggle-slider { opacity: .45; cursor: not-allowed; }
-        .pref-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-        .pref-table th { text-align: center; color: var(--muted); font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; padding: 0 6px 10px; }
-        .pref-table th:first-child, .pref-table td:first-child { text-align: left; }
-        .pref-table td { padding: 10px 6px; border-top: 1px solid var(--border); text-align: center; color: var(--text); }
-        .pref-table td:first-child { overflow-wrap: anywhere; }
-        .pref-table input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent-strong); cursor: pointer; }
-        .pref-table input[type="checkbox"]:disabled { cursor: not-allowed; }
-        .pref-table .is-muted { opacity: .45; }
-        .pref-note { margin: 14px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--info-bg); color: var(--info-text); font-size: 13px; line-height: 1.55; }
-        .pref-actions { display: flex; justify-content: flex-end; }
-        @media (max-width: 640px) {
-            .pref-switches { grid-template-columns: 1fr; }
-            .pref-card-header, .pref-card-body { padding: 16px; }
-        }
+        .np-note { display: flex; gap: 10px; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--info-bg); color: var(--info-text); font-size: 13px; line-height: 1.5; }
+        .np-note svg { flex: none; width: 16px; height: 16px; margin-top: 2px; }
+        .np-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+        .np-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        .np-table th { padding: 10px 12px; background: var(--surface-muted); color: var(--muted); font-size: 12px; font-weight: 650; text-align: center; vertical-align: bottom; border-bottom: 1px solid var(--border); }
+        .np-table th:first-child { text-align: left; }
+        .np-col-head { display: grid; justify-items: center; gap: 4px; }
+        .np-col-name { display: inline-flex; align-items: center; gap: 5px; color: var(--text); text-transform: none; letter-spacing: 0; font-size: 13px; }
+        .np-col-name svg { width: 14px; height: 14px; color: var(--muted); }
+        .np-col-actions { display: inline-flex; gap: 2px; font-weight: 500; }
+        .np-col-actions button { border: 0; background: none; padding: 1px 4px; border-radius: 4px; color: var(--accent); font-size: 11px; cursor: pointer; }
+        .np-col-actions button:hover { background: var(--accent-soft); }
+        .np-col-actions button:disabled { color: var(--muted); cursor: not-allowed; background: none; }
+        .np-table td { padding: 10px 12px; border-top: 1px solid var(--border); text-align: center; color: var(--text); }
+        .np-table tbody tr:first-child td { border-top: 0; }
+        .np-table tbody tr:hover td { background: var(--surface-muted); }
+        .np-table td:first-child { text-align: left; }
+        .np-dept { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .np-code { flex: none; min-width: 54px; padding: 2px 8px; border-radius: 6px; background: var(--surface-muted); border: 1px solid var(--border); color: var(--muted); font-size: 11px; font-weight: 700; text-align: center; }
+        .np-table input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent-strong); cursor: pointer; vertical-align: middle; }
+        .np-table input[type="checkbox"]:disabled { cursor: not-allowed; }
+        .np-table .is-muted input { opacity: .35; }
+        .np-savebar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 12px 16px;
+            background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 -4px 16px rgb(15 23 42 / .06); }
+        .np-dirty { margin-right: auto; color: var(--warning-text); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+        .np-dirty::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+        @media (max-width: 640px) { .np .hr-card { padding: 16px; } .np-code { display: none; } }
     </style>
 </head>
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
 <?php hr_shell_open('Settings | Notification Preferences', 'settings'); ?>
 
+<form method="POST" class="np" id="notificationPreferences">
+    <?= hr_csrf_field() ?>
+    <?php if (!empty($_SESSION['hr_flash'])): ?><div class="grid gap-2"><?php hr_render_flashes(); ?></div><?php endif; ?>
 
-                <form method="POST" class="notification-settings" id="notificationPreferences">
-                    <?= hr_csrf_field() ?>
-                    <?php if (!empty($_SESSION['hr_flash'])): ?><div class="pref-flashes"><?php hr_render_flashes(); ?></div><?php endif; ?>
+    <div class="np-grid">
+        <aside class="np-side">
+            <section class="hr-card" aria-labelledby="npChannelsTitle">
+                <div class="hr-card-title" id="npChannelsTitle">Channels</div>
+                <p class="np-sub">Turn a channel off to stop it for every department.</p>
+                <?php foreach ($channels as $channel => $label): $disabled = $channel === 'discord' && !$discordConnected; ?>
+                    <label class="np-channel<?= $disabled ? ' is-disabled' : '' ?>">
+                        <span class="np-icon" aria-hidden="true"><i data-lucide="<?= $e($channelInfo[$channel]['icon']) ?>"></i></span>
+                        <span>
+                            <strong><?= $e($label) ?><?php if ($channel === 'discord'): ?><span class="np-status <?= $discordConnected ? 'is-on' : 'is-off' ?>"><?= $discordConnected ? 'Connected' : 'Not connected' ?></span><?php endif; ?></strong>
+                            <small><?= $e($channelInfo[$channel]['text']) ?><?php if ($disabled): ?> · <a href="<?= app_url() ?>/user/setting.php">Connect Discord</a><?php endif; ?></small>
+                        </span>
+                        <span class="toggle-switch">
+                            <input type="checkbox" name="all[<?= $e($channel) ?>]" value="1" data-channel="<?= $e($channel) ?>"
+                                   aria-label="<?= $e($label) ?> for everything" <?= $prefs[$channel] ? 'checked' : '' ?> <?= $disabled ? 'disabled' : '' ?>>
+                            <span class="toggle-slider"></span>
+                        </span>
+                    </label>
+                <?php endforeach; ?>
+            </section>
+            <p class="np-note"><i data-lucide="info" aria-hidden="true"></i><span>Work waiting for you, such as requests to approve and tasks assigned to you, always shows in the bell, even when the bell is off here. Email and Discord follow these switches.</span></p>
+        </aside>
 
-                    <section class="pref-card">
-                        <div class="pref-card-body pref-discord">
-                            <div>
-                                <strong>Discord</strong>
-                                <?php if ($discordConnected): ?>
-                                    <span>Connected as <?= $e($discordUsername) ?>. Notifications arrive as DMs from the ATIERA bot.</span>
-                                <?php else: ?>
-                                    <span><a href="<?= app_url() ?>/user/setting.php" class="text-blue-600 hover:underline">Connect your Discord account</a> to get notifications as DMs.</span>
-                                <?php endif; ?>
-                            </div>
-                            <span class="pref-badge <?= $discordConnected ? 'is-on' : 'is-off' ?>"><?= $discordConnected ? 'Connected' : 'Not connected' ?></span>
-                        </div>
-                    </section>
-
-                    <section class="pref-card">
-                        <div class="pref-card-header">
-                            <h3>Everything</h3>
-                            <p>Turn a channel off here to stop it for every department.</p>
-                        </div>
-                        <div class="pref-card-body pref-switches">
+        <section class="hr-card" aria-labelledby="npDeptTitle">
+            <div class="hr-card-title" id="npDeptTitle">By department</div>
+            <p class="np-sub">Choose where each department's notifications reach you. A dimmed column is off under Channels.</p>
+            <div class="np-table-wrap">
+                <table class="np-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Department</th>
                             <?php foreach ($channels as $channel => $label): $disabled = $channel === 'discord' && !$discordConnected; ?>
-                                <label class="pref-switch">
-                                    <strong><?= $e($label) ?></strong>
-                                    <span class="toggle-switch">
-                                        <input type="checkbox" name="all[<?= $e($channel) ?>]" value="1" data-channel="<?= $e($channel) ?>"
-                                               aria-label="<?= $e($label) ?> for everything" <?= $prefs[$channel] ? 'checked' : '' ?> <?= $disabled ? 'disabled' : '' ?>>
-                                        <span class="toggle-slider"></span>
+                                <th scope="col">
+                                    <span class="np-col-head">
+                                        <span class="np-col-name"><i data-lucide="<?= $e($channelInfo[$channel]['icon']) ?>" aria-hidden="true"></i><?= $e($label) ?></span>
+                                        <span class="np-col-actions">
+                                            <button type="button" data-col-set="<?= $e($channel) ?>" data-value="1" <?= $disabled ? 'disabled' : '' ?> aria-label="Turn <?= $e($label) ?> on for every department">All</button>
+                                            <button type="button" data-col-set="<?= $e($channel) ?>" data-value="0" <?= $disabled ? 'disabled' : '' ?> aria-label="Turn <?= $e($label) ?> off for every department">None</button>
+                                        </span>
                                     </span>
-                                </label>
+                                </th>
                             <?php endforeach; ?>
-                        </div>
-                    </section>
-
-                    <section class="pref-card">
-                        <div class="pref-card-header">
-                            <h3>By department</h3>
-                            <p>Choose where each department's notifications reach you.</p>
-                        </div>
-                        <div class="pref-card-body">
-                            <table class="ui-table pref-table">
-                                <thead>
-                                    <tr><th scope="col">Department</th><?php foreach ($channels as $label): ?><th scope="col"><?= $e($label) ?></th><?php endforeach; ?></tr>
-                                </thead>
-                                <tbody>
-                                    <?php foreach ($departments as $code => $label): ?>
-                                        <tr>
-                                            <td><?= $e($label) ?></td>
-                                            <?php foreach ($channels as $channel => $channelLabel): $disabled = $channel === 'discord' && !$discordConnected; ?>
-                                                <td data-channel="<?= $e($channel) ?>">
-                                                    <input type="checkbox" name="dept[<?= $e($code) ?>][<?= $e($channel) ?>]" value="1"
-                                                           aria-label="<?= $e("$channelLabel: $label") ?>"
-                                                           <?= $prefs['departments'][$code][$channel] ? 'checked' : '' ?> <?= $disabled ? 'disabled' : '' ?>>
-                                                </td>
-                                            <?php endforeach; ?>
-                                        </tr>
-                                    <?php endforeach; ?>
-                                </tbody>
-                            </table>
-                            <p class="pref-note">Work waiting for you, such as requests to approve and tasks assigned to you, always shows in the bell, even when the bell is off here. Email and Discord follow these switches.</p>
-                        </div>
-                    </section>
-
-                    <div class="pref-actions">
-                        <button type="submit" name="update_preferences" value="1" class="ui-button ui-button-primary">Save preferences</button>
-                    </div>
-                </form>
-            <?php hr_shell_close(); ?>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($departments as $code => $label): [$chip, $name] = $departmentParts((string) $code, (string) $label); ?>
+                            <tr>
+                                <td><span class="np-dept"><?php if ($chip !== ''): ?><span class="np-code"><?= $e($chip) ?></span><?php endif; ?><span><?= $e($name) ?></span></span></td>
+                                <?php foreach ($channels as $channel => $channelLabel): $disabled = $channel === 'discord' && !$discordConnected; ?>
+                                    <td data-channel="<?= $e($channel) ?>">
+                                        <input type="checkbox" name="dept[<?= $e($code) ?>][<?= $e($channel) ?>]" value="1"
+                                               aria-label="<?= $e("$channelLabel: $label") ?>"
+                                               <?= $prefs['departments'][$code][$channel] ? 'checked' : '' ?> <?= $disabled ? 'disabled' : '' ?>>
+                                    </td>
+                                <?php endforeach; ?>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </section>
     </div>
 
-    <script>
-        // A channel turned off for everything dims its department column (the department switches are kept).
-        (function () {
-            const form = document.getElementById('notificationPreferences');
-            if (!form) return;
-            function sync() {
-                form.querySelectorAll('input[name^="all["]').forEach(master => {
-                    form.querySelectorAll(`td[data-channel="${master.dataset.channel}"]`).forEach(cell => {
-                        cell.classList.toggle('is-muted', !master.checked);
-                    });
+    <div class="np-savebar">
+        <span class="np-dirty" id="npDirty" hidden>Unsaved changes</span>
+        <button type="submit" name="update_preferences" value="1" class="ui-button ui-button-primary">Save preferences</button>
+    </div>
+</form>
+<?php hr_shell_close(); ?>
+</div>
+
+<script>
+    // A channel turned off under Channels dims its department column (the department switches are kept).
+    // All / None set a whole column; any change shows "Unsaved changes" until the form is saved.
+    (function () {
+        const form = document.getElementById('notificationPreferences');
+        if (!form) return;
+        const dirty = document.getElementById('npDirty');
+        function sync() {
+            form.querySelectorAll('input[name^="all["]').forEach(master => {
+                form.querySelectorAll(`td[data-channel="${master.dataset.channel}"]`).forEach(cell => {
+                    cell.classList.toggle('is-muted', !master.checked);
+                    cell.title = master.checked ? '' : 'Off for every department under Channels';
                 });
-            }
-            form.addEventListener('change', sync);
-            sync();
-        })();
-    </script>
+            });
+        }
+        form.addEventListener('change', () => { sync(); dirty.hidden = false; });
+        form.querySelectorAll('[data-col-set]').forEach(button => {
+            button.addEventListener('click', () => {
+                const on = button.dataset.value === '1';
+                form.querySelectorAll(`td[data-channel="${button.dataset.colSet}"] input:not(:disabled)`).forEach(box => { box.checked = on; });
+                dirty.hidden = false;
+            });
+        });
+        form.addEventListener('submit', () => { dirty.hidden = true; });
+        sync();
+        if (window.lucide && lucide.createIcons) lucide.createIcons();
+    })();
+</script>
 </body>
 </html>
