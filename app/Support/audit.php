@@ -392,7 +392,7 @@ function app_audit(string $action, array $options = []): bool
             $description = app_audit_describe($action, $details);
         }
         $details['request_id'] = app_audit_request_id();
-        return app_audit_insert([
+        $saved = app_audit_insert([
             'audit_id' => app_audit_uuid(),
             'actor_user_id' => $actor['user_id'] ?? null,
             'target_user_id' => $options['target_user_id'] ?? null,
@@ -410,6 +410,15 @@ function app_audit(string $action, array $options = []): bool
             'user_agent' => isset($_SERVER['HTTP_USER_AGENT']) ? mb_substr((string) $_SERVER['HTTP_USER_AGENT'], 0, 255) : null,
             'details' => $details,
         ]);
+        if ($saved) {
+            try {
+                require_once APP_ROOT . '/app/Support/security_alerts.php';
+                security_alerts_on_audit($action, $details, $actor, isset($options['target_user_id']) ? (string) $options['target_user_id'] : null);
+            } catch (Throwable $alertError) {
+                error_log('Security alert hook failed: ' . $alertError->getMessage());
+            }
+        }
+        return $saved;
     } catch (Throwable $error) {
         error_log('Audit log failed: ' . $error->getMessage());
         return false;

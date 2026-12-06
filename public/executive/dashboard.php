@@ -32,6 +32,7 @@ $money = exec_money();
 $logistics = exec_logistics();
 $waiting = exec_waiting();
 $waitingTotal = array_sum(array_map(static fn ($list) => array_sum(array_column($list, 1)), $waiting));
+$highSecurityAlerts = hr_can('security.alerts.receive') ? (int) hr_val("SELECT COUNT(*) FROM security_alerts WHERE severity = 'High' AND checked_at IS NULL") : 0;
 // Tonight's room nights are posted by the night audit, so a running month's charts end yesterday (not at a false 0%).
 $trend = exec_trend($to >= date('Y-m-d') ? date('Y-m-d', strtotime('-1 day')) : $to);
 $periodLabel = date('F Y', strtotime($from)) . ($to < date('Y-m-t', strtotime($from)) ? ' (to ' . hr_date($to, 'M j') . ')' : '');
@@ -55,6 +56,11 @@ $pct = static fn (?float $v): string => $v === null ? '—' : rtrim(rtrim(number
 <body class="h-screen overflow-hidden">
 <div class="flex h-full">
 <?php hr_shell_open('GM dashboard'); ?>
+
+<?php if ($highSecurityAlerts > 0): ?>
+  <div class="hr-alert hr-alert-danger"><strong><?= $highSecurityAlerts ?> unchecked High security alert<?= $highSecurityAlerts === 1 ? '' : 's' ?>.</strong>
+    <a class="hr-link" href="<?= hr_e(app_url('/settings/security_alerts.php')) ?>">Review security alerts</a></div>
+<?php endif; ?>
 
 <form method="get" class="hr-inline-form" style="margin-bottom:4px" aria-label="Period">
   <label class="hr-muted" for="gm-month">Period</label>
