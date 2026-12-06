@@ -19,15 +19,21 @@ const REST_ORDER_TYPES = ['Dine-in', 'Take-out', 'Room service'];
 function rest_order(string $id): ?array
 {
     return hr_one("SELECT o.*, ou.name AS outlet, ou.storeroom_id, ou.department_id, t.name AS table_name, rm.room_no,
-                          CONCAT(e.first_name, ' ', e.last_name) AS server_name
+                          CONCAT(e.first_name, ' ', e.last_name) AS server_name, vu.username AS void_requester, va.username AS void_approver,
+                          du.username AS discount_requester, da.username AS discount_approver
                      FROM rest_orders o JOIN rest_outlets ou ON ou.outlet_id = o.outlet_id LEFT JOIN rest_tables t ON t.table_id = o.table_id
                      LEFT JOIN hotel_reservations r ON r.reservation_id = o.reservation_id LEFT JOIN hotel_rooms rm ON rm.room_id = r.room_id
-                     LEFT JOIN employees e ON e.employee_id = o.server_id WHERE o.order_id = ?", [$id]);
+                     LEFT JOIN employees e ON e.employee_id = o.server_id
+                     LEFT JOIN users vu ON vu.user_id = o.void_requested_by LEFT JOIN users va ON va.user_id = o.void_approved_by
+                     LEFT JOIN users du ON du.user_id = o.discount_requested_by LEFT JOIN users da ON da.user_id = o.discount_approved_by
+                    WHERE o.order_id = ?", [$id]);
 }
 
 function rest_lines(string $orderId): array
 {
-    return hr_all('SELECT * FROM rest_order_lines WHERE order_id = ? ORDER BY created_at', [$orderId]);
+    return hr_all('SELECT l.*, vu.username AS void_requester, va.username AS void_approver FROM rest_order_lines l
+                   LEFT JOIN users vu ON vu.user_id = l.void_requested_by LEFT JOIN users va ON va.user_id = l.void_approved_by
+                   WHERE l.order_id = ? ORDER BY l.created_at', [$orderId]);
 }
 
 /**
