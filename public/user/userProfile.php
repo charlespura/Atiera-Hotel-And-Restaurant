@@ -23,6 +23,12 @@ if (!$canManageUsers && (($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST[
 // A POST with the form token (app/Support/csrf_guard.php): a link can no longer delete.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
     $deleteId = $_POST['delete'];
+    try {
+        hr_step_up_require('delete a user account');
+    } catch (RuntimeException $error) {
+        hr_flash('danger', $error->getMessage());
+        hr_redirect(hr_self());
+    }
 
     // 1. Unlink employee
     hr_exec("UPDATE employees SET user_id = NULL WHERE user_id = ?", [(string) $deleteId]);
@@ -445,7 +451,7 @@ $(document).ready(function() {
       <p class="mb-6 text-gray-600">The selected record will be permanently deleted.</p>
       <div class="ui-modal-footer flex justify-end space-x-3">
         <button onclick="closeDeleteModal()" class="ui-button ui-button-secondary" data-ui-modal-close type="button">Cancel</button>
-        <a id="confirmDeleteBtn" href="#" data-hr-post class="ui-button ui-button-danger">Delete</a>
+            <a id="confirmDeleteBtn" href="#" data-hr-post data-step-up="delete a user account" class="ui-button ui-button-danger">Delete</a>
       </div>
     </div>
   </div>

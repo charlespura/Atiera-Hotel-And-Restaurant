@@ -13,6 +13,7 @@ require_once APP_ROOT . '/app/Support/crypto.php';
 require_once APP_ROOT . '/app/Support/env.php';
 require_once APP_ROOT . '/app/Support/db.php';
 require_once APP_ROOT . '/app/Support/notification_writer.php';
+require_once APP_ROOT . '/app/Support/step_up.php';
 
 date_default_timezone_set('Asia/Manila');
 
@@ -1271,6 +1272,8 @@ function hr_head(string $title): void
     echo '<title>' . hr_e($title) . ' | ATIERA</title>' . "\n";
     echo '<link rel="icon" type="image/png" href="' . hr_e(app_url('/picture/logo2.png')) . '">' . "\n";
     echo '<script src="https://unpkg.com/lucide@latest"></script>' . "\n";
+    echo '<meta name="step-up-until" content="' . (function_exists('hr_step_up_until') ? hr_step_up_until() : '0') . '">' . "\n";
+    echo '<meta name="app-base-path" content="' . hr_e(app_navigation_base_path($_SERVER, APP_ROOT)) . '">' . "\n";
     include APP_ROOT . '/resources/views/partials/assets.php';
     $css = APP_PUBLIC_ROOT . '/assets/css/hr-modules.css';
     echo '<link rel="stylesheet" href="' . hr_e(app_url('/assets/css/hr-modules.css')) . '?v=' . (is_file($css) ? filemtime($css) : 1) . '">' . "\n";

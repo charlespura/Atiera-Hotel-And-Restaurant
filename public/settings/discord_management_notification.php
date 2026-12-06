@@ -185,6 +185,14 @@ $actionMessage = '';
 $actionType = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (isset($_POST['send_selected']) || isset($_POST['send_all_pending']) || isset($_POST['send_test'])) {
+        try {
+            hr_step_up_require('send Discord messages');
+        } catch (RuntimeException $error) {
+            hr_flash('danger', $error->getMessage());
+            hr_redirect(hr_self());
+        }
+    }
     if (isset($_POST['send_selected'])) {
         $selectedNotifications = $_POST['selected_notifications'] ?? [];
         $successCount = 0;
@@ -580,7 +588,7 @@ function formatNotificationMessage($notification) {
                             <?php endif; ?>
                         </div>
                         <form method="POST" class="ml-4">
-                            <button type="submit" name="send_all_pending" class="ui-button ui-button-primary" <?= (!$bot_token || $pendingCount === 0) ? 'disabled' : '' ?>>
+                            <button type="submit" name="send_all_pending" class="ui-button ui-button-primary" data-step-up <?= (!$bot_token || $pendingCount === 0) ? 'disabled' : '' ?>>
                                 Send All Notifications
                             </button>
                         </form>
@@ -614,7 +622,7 @@ function formatNotificationMessage($notification) {
                             <label class="hr-label">Test Message</label>
                             <textarea name="test_message" rows="3" required class="hr-input">This is a test notification from the management console.</textarea>
                         </div>
-                        <button type="submit" name="send_test" class="ui-button ui-button-primary">
+                        <button type="submit" name="send_test" class="ui-button ui-button-primary" data-step-up>
                             Send Test Message
                         </button>
                     </form>
@@ -678,7 +686,7 @@ function formatNotificationMessage($notification) {
                     <div class="px-6 py-4 bg-gradient-to-r from-yellow-50 to-orange-50 border-b flex justify-between items-center">
                         <h3 class="hr-card-title">Pending Notifications (<?= $pendingCount ?>)</h3>
                         <form method="POST" class="inline">
-                            <button type="submit" name="send_all_pending" class="ui-button ui-button-primary" <?= $pendingCount === 0 ? 'disabled' : '' ?>>
+                            <button type="submit" name="send_all_pending" class="ui-button ui-button-primary" data-step-up <?= $pendingCount === 0 ? 'disabled' : '' ?>>
                                 Send All Notifications
                             </button>
                         </form>
@@ -689,7 +697,7 @@ function formatNotificationMessage($notification) {
                          document, so the script below copies every ticked row into the form when it is sent. -->
                     <form method="POST" id="notificationForm" class="p-4 bg-gray-50 border-b flex items-center gap-3">
                         <div id="selectedNotificationInputs"></div>
-                        <button type="submit" name="send_selected" class="ui-button ui-button-primary">
+                        <button type="submit" name="send_selected" class="ui-button ui-button-primary" data-step-up>
                             Send Selected
                         </button>
                         <span id="selectedNotificationCount" class="text-sm text-gray-500"></span>

@@ -19,6 +19,7 @@ if (hr_is_post()) {
         if (!$user || !$roleName || !in_array($action, ['add', 'remove'], true)) {
             throw new RuntimeException('Choose a user and a role.');
         }
+        hr_step_up_require($action === 'add' ? 'add this role' : 'remove this role');
         if (in_array($roleName, RBAC_PROTECTED, true) && !hr_can('rbac.manage')) {
             throw new RuntimeException("Only a Super Admin can grant or remove $roleName.");
         }
@@ -87,12 +88,12 @@ $canSeeAudit = hr_can('audit.view');
       <td data-label="Employee"><?= hr_e($u['name'] ?: '—') ?><br><small class="hr-muted"><?= hr_e($u['department_name']) ?></small></td>
       <td data-label="Roles"><div class="hr-actions">
         <?php foreach ($userRoles as $roleId): $name = $roleNames[$roleId] ?? '?'; ?>
-          <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="user_id" value="<?= hr_e($u['user_id']) ?>"><input type="hidden" name="role_id" value="<?= hr_e($roleId) ?>">
+          <form method="post" class="hr-inline-form" data-step-up="change user roles"><?= hr_csrf_field() ?><input type="hidden" name="user_id" value="<?= hr_e($u['user_id']) ?>"><input type="hidden" name="role_id" value="<?= hr_e($roleId) ?>">
             <span class="hr-badge hr-badge-info"><?= hr_e($name) ?>
               <?php if (!in_array($name, RBAC_PROTECTED, true) || hr_can('rbac.manage')): ?><button name="action" value="remove" title="Remove <?= hr_e($name) ?>" aria-label="Remove <?= hr_e($name) ?>" style="border:0;background:none;color:inherit;cursor:pointer;padding:0 0 0 4px">×</button><?php endif; ?></span></form>
         <?php endforeach; ?>
         <?php if (!$userRoles): ?><span class="hr-muted">No role (cannot use HR modules)</span><?php endif; ?></div></td>
-      <td data-label="Add role"><form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="user_id" value="<?= hr_e($u['user_id']) ?>"><input type="hidden" name="action" value="add">
+      <td data-label="Add role"><form method="post" class="hr-inline-form" data-step-up="change user roles"><?= hr_csrf_field() ?><input type="hidden" name="user_id" value="<?= hr_e($u['user_id']) ?>"><input type="hidden" name="action" value="add">
         <select class="hr-input" name="role_id" required><option value="">Role…</option>
           <?php foreach ($roles as $r): if (in_array($r['role_id'], $userRoles, true) || (in_array($r['name'], RBAC_PROTECTED, true) && !hr_can('rbac.manage'))) continue; ?>
             <option value="<?= hr_e($r['role_id']) ?>"><?= hr_e($r['name']) ?></option><?php endforeach; ?></select>

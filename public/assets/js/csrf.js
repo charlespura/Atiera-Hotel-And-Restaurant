@@ -120,6 +120,7 @@
     doc.addEventListener('click', function (event) {
         if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         var link = event.target && event.target.closest && event.target.closest('a[data-hr-post]');
+        if (link && link.hasAttribute('data-step-up') && link.dataset.stepUpConfirmed !== '1') return; // step-up first; it replays this click after confirmation
         var href = link && link.getAttribute('href');
         if (!href || href.charAt(0) === '#') return; // a confirm button before its record was chosen
         var url = new URL(link.href, global.location.href);

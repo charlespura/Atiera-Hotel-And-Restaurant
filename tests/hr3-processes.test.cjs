@@ -201,7 +201,22 @@ test('the claims lock opens only with the password, and wrong passwords are limi
     assert.equal(fs.existsSync(path.join(root, 'public/include/check_nfc_status.php')), false, 'check_nfc_status.php is gone');
     const out = runPhp(t, `
         session_id('claimslocktest'); $_SESSION = [];
-        function hr_one($sql, $params = []) { return ['password_hash' => password_hash('right-pass', PASSWORD_BCRYPT)]; }
+        // Wrong tries are counted in the database (app/Support/step_up.php): a small in-memory stand-in.
+        $GLOBALS['tries'] = []; $GLOBALS['lockedUntil'] = 0;
+        function hr_one($sql, $params = []) { return ['password_hash' => password_hash('right-pass', PASSWORD_BCRYPT), 'is_active' => 1]; }
+        function hr_val($sql, $params = []) {
+            if (str_contains($sql, 'stepup_locked_until')) return $GLOBALS['lockedUntil'] > time();
+            if (str_contains($sql, 'COUNT(*) FROM security_stepup_attempts')) return count($GLOBALS['tries']);
+            return null;
+        }
+        function hr_exec($sql, $params = []) {
+            if (str_starts_with($sql, 'INSERT INTO security_stepup_attempts')) $GLOBALS['tries'][] = time();
+            elseif ($sql === 'DELETE FROM security_stepup_attempts WHERE user_id = ?') $GLOBALS['tries'] = [];
+            elseif (str_contains($sql, 'stepup_locked_until = NOW() + INTERVAL 15 MINUTE')) $GLOBALS['lockedUntil'] = time() + 900;
+            elseif (str_contains($sql, 'stepup_locked_until = NULL')) $GLOBALS['lockedUntil'] = 0;
+            return 1;
+        }
+        function app_audit($action, $options = []) { return true; }
         require getenv('HR_TEST_ROOT') . '/app/Support/hr3/claims_lock.php';
         $_SESSION['user_id'] = 'u1';
         // An NFC session from before the change does not open the lock.
@@ -212,7 +227,7 @@ test('the claims lock opens only with the password, and wrong passwords are limi
         for ($i = 0; $i < 6; $i++) { $errors[] = hr3c_lock()['password_error']; }
         $_POST['user_password'] = 'right-pass';
         $blocked = hr3c_lock();
-        $_SESSION['hr3c_password_fails'] = [];
+        $GLOBALS['tries'] = []; $GLOBALS['lockedUntil'] = 0; // 15 minutes later
         $open = hr3c_lock()['open'];
         echo json_encode(['nfc' => $nfc, 'sixth' => $errors[5], 'blocked' => $blocked['open'], 'open' => $open]);
     `);

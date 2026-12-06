@@ -864,6 +864,12 @@ if (isset($_GET['diagnose'])) {
  */
 if (PHP_SAPI !== 'cli' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') === 'send_pending') {
     hr_csrf_check();
+    try {
+        hr_step_up_require('send pending notification emails');
+    } catch (RuntimeException $error) {
+        hr_flash('danger', $error->getMessage());
+        hr_redirect('emailNotification.php');
+    }
     $results = processEmailNotifications(100);
     $summary = sprintf('Checked %d notification%s: %d email%s sent, %d failed.', $results['processed'], $results['processed'] === 1 ? '' : 's',
         $results['sent'], $results['sent'] === 1 ? '' : 's', $results['failed']);
@@ -1012,6 +1018,7 @@ if (PHP_SAPI === 'cli') {
                   <?= hr_csrf_field() ?>
                   <input type="hidden" name="action" value="send_pending">
                   <button type="submit" class="ui-button <?= $delivery['waiting'] ? 'ui-button-primary' : 'ui-button-secondary' ?>"
+                          data-step-up
                           data-ui-confirm="Send <?= (int) $delivery['waiting'] ?> waiting email<?= $delivery['waiting'] === 1 ? '' : 's' ?> now?"
                           data-ui-confirm-message="Up to 100 waiting notifications are emailed to their recipients now. The result shows on this page."
                           data-ui-confirm-accept="Send now" data-ui-confirm-tone="primary"><?= $button ?></button>

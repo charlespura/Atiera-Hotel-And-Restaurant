@@ -251,34 +251,25 @@ function hr_export_random(int $length, bool $grouped = false): string
 }
 
 /**
- * "Confirm it's you": the person re-enters their login password (valid for 10 minutes).
+ * "Confirm it's you": the person re-enters their login password (valid for five minutes).
  * The form posts the original request again, so it works for links and for form exports.
  */
 function hr_export_require_identity(string $label): void
 {
-    $confirmedAt = (int) ($_SESSION['hr_export_confirmed_at'] ?? 0);
-    if ($confirmedAt > time() - 600) {
+    require_once __DIR__ . '/step_up.php';
+    if (hr_step_up_confirmed()) {
         unset($_POST['_export_password']);
         return;
     }
     $error = '';
     if (isset($_POST['_export_password'])) {
-        $attempts = array_filter((array) ($_SESSION['hr_export_confirm_failures'] ?? []), static fn ($t) => $t > time() - 900);
-        if (count($attempts) >= 5) {
-            $error = 'Too many wrong passwords. Wait 15 minutes and try again.';
-        } else {
-            $rows = hr_export_sql('SELECT password_hash FROM users WHERE user_id = ? AND is_active = 1', [$_SESSION['user_id']]);
-            if ($rows && password_verify((string) $_POST['_export_password'], (string) $rows[0]['password_hash'])) {
-                $_SESSION['hr_export_confirmed_at'] = time();
-                unset($_SESSION['hr_export_confirm_failures'], $_POST['_export_password']);
-                app_audit('export.identity.confirm', ['module' => 'export', 'description' => 'Confirmed identity to export ' . $label]);
-                return;
-            }
-            $attempts[] = time();
-            $_SESSION['hr_export_confirm_failures'] = array_values($attempts);
-            app_audit('export.identity.failed', ['module' => 'export', 'status' => 'failed', 'description' => 'Wrong password while confirming identity to export ' . $label]);
-            $error = 'That password is not correct.';
+        $result = hr_step_up_verify_password((string) $_POST['_export_password'], 'export ' . $label);
+        if (!empty($result['ok'])) {
+            unset($_POST['_export_password']);
+            app_audit('export.identity.confirm', ['module' => 'export', 'description' => 'Confirmed identity to export ' . $label]);
+            return;
         }
+        $error = (string) ($result['message'] ?? 'That password is not correct.');
     }
     $hidden = '';
     $fields = $_POST;
@@ -299,7 +290,7 @@ function hr_export_require_identity(string $label): void
     hr_export_page('Confirm it\'s you', '
       <h1>Confirm it\'s you</h1>
       <p><strong>' . htmlspecialchars($label) . '</strong> contains sensitive data. Enter your login password to continue.
-         You will not be asked again for 10 minutes.</p>
+         You will not be asked again for five minutes.</p>
       ' . ($error !== '' ? '<p class="export-error" role="alert">' . htmlspecialchars($error) . '</p>' : '') . '
       <form method="post" action="' . $action . '">' . $hidden . '
         <label class="hr-field"><span>Your login password</span>

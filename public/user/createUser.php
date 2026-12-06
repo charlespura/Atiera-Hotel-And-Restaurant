@@ -28,6 +28,12 @@ if (isset($_SESSION['message'])) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    try {
+        hr_step_up_require('create a user account');
+    } catch (RuntimeException $error) {
+        hr_flash('danger', $error->getMessage());
+        hr_redirect(hr_self());
+    }
 
     $employee_id = $_POST['employee_id'] ?? '';
     $username    = $_POST['username'] ?? '';
@@ -86,6 +92,9 @@ try {
             INSERT INTO user_roles (user_id, role_id, assigned_by)
             VALUES (?, ?, ?)
         ", [$user_id, (string) $role_id, $assigned_by]);
+        $assignedRole = hr_val('SELECT name FROM roles WHERE role_id = ?', [(string) $role_id]);
+        app_audit('user.create', ['description' => 'Created user account ' . $username, 'target_user_id' => $user_id]);
+        app_audit('rbac.role.add', ['role' => (string) $assignedRole, 'username' => (string) $username, 'target_user_id' => $user_id]);
 
         hr_exec("
             UPDATE employees SET user_id = ? WHERE employee_id = ?
@@ -182,7 +191,7 @@ $accessScope = hr_admin_menu_scope(); // from permissions: 'all' manages users, 
 
             <!-- Main Form Card -->
             <div class="hr-card">
-              <form action="" method="POST" enctype="multipart/form-data">
+              <form action="" method="POST" enctype="multipart/form-data" data-step-up="create a user account">
 
                 <!-- Employee Selection Row -->
                 <div class="ui-form-grid grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">

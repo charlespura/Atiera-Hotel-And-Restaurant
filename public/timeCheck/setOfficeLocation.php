@@ -12,6 +12,12 @@ require_once APP_ROOT . '/app/Support/kiosk.php';
 
 if (hr_is_post()) {
     hr_csrf_check();
+    try {
+        hr_step_up_require('change office locations, kiosks or clock-in network settings');
+    } catch (RuntimeException $error) {
+        hr_flash('danger', $error->getMessage());
+        hr_redirect(hr_self());
+    }
     $action = hr_in('action');
     $id = (int) hr_in('id');
     if ($action === 'save') {
@@ -102,7 +108,7 @@ $mapPoint = $editing ?: ($locations[0] ?? ['latitude' => 14.5995, 'longitude' =>
         <td data-label="Added"><?= hr_e(hr_datetime($l['created_at'])) ?></td>
         <td data-label="">
           <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int) $l['id'] ?>">
-            <button class="ui-action ui-action-delete" type="submit" data-ui-confirm="Delete <?= hr_e($l['office_name']) ?>?" data-ui-confirm-message="Clock-in checked by location is no longer accepted here." data-ui-confirm-accept="Delete">Delete</button></form>
+            <button class="ui-action ui-action-delete" type="submit" data-step-up data-ui-confirm="Delete <?= hr_e($l['office_name']) ?>?" data-ui-confirm-message="Clock-in checked by location is no longer accepted here." data-ui-confirm-accept="Delete">Delete</button></form>
         </td>
       </tr>
     <?php endforeach; ?>
@@ -122,7 +128,7 @@ $mapPoint = $editing ?: ($locations[0] ?? ['latitude' => 14.5995, 'longitude' =>
         <label class="hr-field"><span>Allowed radius (meters)</span><input type="number" min="1" name="allowed_radius" id="radius" required value="<?= hr_e((string) ($l['allowed_radius'] ?? 100)) ?>"></label>
         <div class="hr-actions">
           <button class="ui-button ui-button-secondary" type="button" id="locationBtn">Use my current location</button>
-          <button class="ui-button ui-button-primary" type="submit"><?= $editing ? 'Update location' : 'Save location' ?></button>
+          <button class="ui-button ui-button-primary" type="submit" data-step-up><?= $editing ? 'Update location' : 'Save location' ?></button>
         </div>
         <p class="hr-muted" id="locationStatus" role="status" aria-live="polite">Stand in the office and press "Use my current location", or type the coordinates. Click the map to move the point.</p>
       </form>
@@ -146,7 +152,7 @@ $mapPoint = $editing ?: ($locations[0] ?? ['latitude' => 14.5995, 'longitude' =>
     <form method="post" class="hr-filters" style="margin-bottom:14px"><?= hr_csrf_field() ?><input type="hidden" name="action" value="register_kiosk">
       <label class="hr-field"><span>Kiosk name</span><input name="kiosk_name" required maxlength="100" placeholder="e.g. Lobby kiosk"></label>
       <label class="hr-field"><span>Office</span><select name="kiosk_office_id"><?= hr_options_map(array_column($locations, 'office_name', 'id'), null, true, 'Any office') ?></select></label>
-      <button class="ui-button ui-button-primary" type="submit">Register this browser as a kiosk</button>
+      <button class="ui-button ui-button-primary" type="submit" data-step-up>Register this browser as a kiosk</button>
     </form>
     <div class="ui-table-scroll"><table class="ui-table" data-no-datatable><thead><tr><th>Kiosk</th><th>Office</th><th>Last used</th><th>Status</th><th></th></tr></thead><tbody>
     <?php foreach ($kioskDevices as $k): ?>
@@ -157,7 +163,7 @@ $mapPoint = $editing ?: ($locations[0] ?? ['latitude' => 14.5995, 'longitude' =>
         <td data-label="Status"><?= $k['revoked_at'] ? '<span class="hr-badge hr-badge-danger">Removed</span>' : hr_badge('Active') ?></td>
         <td data-label=""><?php if (!$k['revoked_at']): ?>
           <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="revoke_kiosk"><input type="hidden" name="device_id" value="<?= hr_e($k['device_id']) ?>">
-            <button class="ui-action ui-action-delete" type="submit" data-ui-confirm="Remove the kiosk <?= hr_e($k['name']) ?>?" data-ui-confirm-message="It can no longer clock anyone in." data-ui-confirm-accept="Remove">Remove</button></form>
+            <button class="ui-action ui-action-delete" type="submit" data-step-up data-ui-confirm="Remove the kiosk <?= hr_e($k['name']) ?>?" data-ui-confirm-message="It can no longer clock anyone in." data-ui-confirm-accept="Remove">Remove</button></form>
         <?php endif; ?></td>
       </tr>
     <?php endforeach; ?>
@@ -170,7 +176,7 @@ $mapPoint = $editing ?: ($locations[0] ?? ['latitude' => 14.5995, 'longitude' =>
     <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="save_office_ips">
       <label class="hr-field"><span>Allowed IP addresses or ranges</span><input name="office_ips" id="office_ips" value="<?= hr_e(kiosk_office_ips()) ?>" placeholder="e.g. 203.0.113.10, 192.168.1.0/24"></label>
       <p class="hr-muted">Your address now: <?= hr_e(kiosk_client_ip()) ?>. Leave empty to allow any network.</p>
-      <button class="ui-button ui-button-primary" type="submit">Save network</button>
+      <button class="ui-button ui-button-primary" type="submit" data-step-up>Save network</button>
     </form>
   </aside>
 </div>
