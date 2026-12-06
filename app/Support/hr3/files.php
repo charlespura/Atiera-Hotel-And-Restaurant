@@ -76,6 +76,18 @@ function hr3_store_photo(string $jpeg): string
     if ($jpeg === '' || (new finfo(FILEINFO_MIME_TYPE))->buffer($jpeg) !== 'image/jpeg') {
         throw new RuntimeException('The camera photo is not a JPEG image.');
     }
+    $temp = tempnam(sys_get_temp_dir(), 'atiera-attendance-');
+    if ($temp === false || file_put_contents($temp, $jpeg, LOCK_EX) === false) {
+        if (is_string($temp)) @unlink($temp);
+        throw new RuntimeException('The attendance photo could not be processed.');
+    }
+    try {
+        // Re-encoding keeps only the pixels, so a clock-in photo is not virus-scanned (that would slow every clock-in).
+        hr_normalize_uploaded_image($temp, 'jpg');
+        $jpeg = (string) file_get_contents($temp);
+    } finally {
+        @unlink($temp);
+    }
     $relative = 'attendance/' . date('Y') . '/' . bin2hex(random_bytes(16)) . '.jpg';
     $target = hr_private_path($relative);
     if (!is_dir(dirname($target)) && !mkdir(dirname($target), 0755, true) && !is_dir(dirname($target))) {
@@ -87,7 +99,7 @@ function hr3_store_photo(string $jpeg): string
     return 'private:' . $relative;
 }
 
-/** Store an uploaded face reference photo (JPG, PNG or WebP up to 5 MB) in the face service's folder. */
+/** Store a re-encoded, scanned face reference photo (JPG, PNG or WebP up to 5 MB) in the face service's folder. */
 function hr3_store_face(array $file): string
 {
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file((string) $file['tmp_name'])) {
@@ -101,6 +113,8 @@ function hr3_store_face(array $file): string
     if (!isset($types[$mime])) {
         throw new RuntimeException('The photo must be a JPG, PNG or WebP image.');
     }
+    hr_normalize_uploaded_image((string) $file['tmp_name'], $types[$mime]);
+    hr_scan_uploaded_file((string) $file['tmp_name']);
     $dir = hr3_face_dir();
     if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
         throw new RuntimeException('The face photo folder cannot be created (storage/private/hr/faces).');

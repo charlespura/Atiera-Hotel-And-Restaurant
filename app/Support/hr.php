@@ -668,7 +668,6 @@ function hr_send_mail_to(array $to, array $cc, string $subject, string $html, ar
 
 const HR_UPLOAD_TYPES = [
     'pdf'  => ['application/pdf'],
-    'doc'  => ['application/msword'],
     'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/zip'],
     'jpg'  => ['image/jpeg'],
     'jpeg' => ['image/jpeg'],
@@ -678,6 +677,158 @@ const HR_UPLOAD_TYPES = [
 function hr_private_path(string $relative = ''): string
 {
     return APP_ROOT . '/storage/private/hr' . ($relative === '' ? '' : '/' . ltrim($relative, '/'));
+}
+
+/** Re-encode uploaded photos so metadata and data appended after the image are discarded. */
+function hr_normalize_uploaded_image(string $path, string $extension): void
+{
+    $size = @getimagesize($path);
+    $webpType = defined('IMAGETYPE_WEBP') ? IMAGETYPE_WEBP : -1;
+    $supported = [IMAGETYPE_JPEG, IMAGETYPE_PNG];
+    if (strtolower($extension) === 'webp' && $webpType > 0) $supported[] = $webpType;
+    if (!$size || !in_array($size[2], $supported, true)
+        || $size[0] < 1 || $size[1] < 1 || $size[0] * $size[1] > 40000000) {
+        throw new RuntimeException('That image is invalid or too large to process. Please save it as a JPG or PNG and try again.');
+    }
+    if (!function_exists('imagecreatefromjpeg') || !function_exists('imagecreatefrompng')
+        || ($size[2] === $webpType && !function_exists('imagecreatefromwebp'))) {
+        throw new RuntimeException('Photo uploads need the PHP GD extension enabled so hidden photo data can be removed.');
+    }
+    $image = match ($size[2]) {
+        IMAGETYPE_PNG => @imagecreatefrompng($path),
+        $webpType => @imagecreatefromwebp($path),
+        default => @imagecreatefromjpeg($path),
+    };
+    if (!$image) {
+        throw new RuntimeException('That image could not be read. Please upload a JPG or PNG photo.');
+    }
+    if ($size[2] === IMAGETYPE_JPEG && function_exists('exif_read_data') && function_exists('imagerotate')) {
+        $exif = @exif_read_data($path);
+        $rotated = match ((int) ($exif['Orientation'] ?? 1)) {
+            3 => imagerotate($image, 180, 0),
+            6 => imagerotate($image, -90, 0),
+            8 => imagerotate($image, 90, 0),
+            default => null,
+        };
+        if ($rotated) { imagedestroy($image); $image = $rotated; }
+    }
+    if ($size[2] === IMAGETYPE_PNG) {
+        imagealphablending($image, false);
+        imagesavealpha($image, true);
+    }
+    $saved = match ($size[2]) {
+        IMAGETYPE_PNG => imagepng($image, $path, 6),
+        $webpType => imagewebp($image, $path, 90),
+        default => imagejpeg($image, $path, 90),
+    };
+    imagedestroy($image);
+    if (!$saved) {
+        throw new RuntimeException('Could not clean the photo before saving it. Please try again.');
+    }
+}
+
+/** Refuse active PDF features and attachments before keeping a PDF in private storage. */
+function hr_validate_uploaded_pdf(string $path): void
+{
+    $contents = @file_get_contents($path);
+    if (!is_string($contents) || !str_starts_with($contents, '%PDF-')) {
+        throw new RuntimeException('This is not a readable PDF file.');
+    }
+    $inspection = $contents;
+    if (function_exists('gzuncompress') && preg_match_all('~stream\r?\n(.*?)\r?\nendstream~s', $contents, $streams)) {
+        $expanded = 0;
+        foreach ($streams[1] as $stream) {
+            $remaining = 50 * 1048576 - $expanded;
+            if ($remaining <= 0) throw new RuntimeException('This PDF has streams that expand beyond 50 MB. Save a smaller, plain PDF and upload it again.');
+            $decoded = @gzuncompress($stream, $remaining);
+            if (!is_string($decoded) && function_exists('gzinflate')) $decoded = @gzinflate($stream, $remaining);
+            if (is_string($decoded)) {
+                $expanded += strlen($decoded);
+                $inspection .= "\n" . $decoded;
+            }
+        }
+    }
+    $inspection = preg_replace_callback('~#([0-9a-f]{2})~i', static fn ($m) => chr(hexdec($m[1])), $inspection) ?? $inspection;
+    // /OpenAction is not refused by itself: Word and LibreOffice use it just to open on page 1. An open action
+    // that runs a script or a program still needs /JS, /JavaScript or /Launch, which are refused here.
+    if (preg_match('~/(?:JavaScript|JS|Launch|EmbeddedFiles?)\b~i', $inspection)) {
+        throw new RuntimeException('This PDF contains scripts or hidden files. Save it again as a plain PDF (Print → Save as PDF) and upload that.');
+    }
+}
+
+/** Inspect the DOCX ZIP directory and reject macros and oversized expansion. */
+function hr_validate_uploaded_docx(string $path): void
+{
+    if (!class_exists(ZipArchive::class)) {
+        throw new RuntimeException('DOCX uploads need the PHP ZIP extension enabled.');
+    }
+    $zip = new ZipArchive();
+    if ($zip->open($path) !== true) {
+        throw new RuntimeException('This DOCX file is damaged. Save it again in Word and upload it.');
+    }
+    try {
+        if ($zip->numFiles > 500) {
+            throw new RuntimeException('This DOCX contains too many internal files. Save a clean copy in Word and upload it.');
+        }
+        $expanded = 0;
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $stat = $zip->statIndex($i);
+            $name = (string) ($stat['name'] ?? '');
+            if (preg_match('~(^|/)vbaProject\.bin$~i', $name)) {
+                throw new RuntimeException('Macro-enabled documents are not accepted. Save a macro-free .docx copy and upload it.');
+            }
+            $expanded += (int) ($stat['size'] ?? 0);
+            if ($expanded > 50 * 1048576) {
+                throw new RuntimeException('This DOCX expands beyond 50 MB. Save a smaller copy and upload it.');
+            }
+        }
+        if ($zip->locateName('[Content_Types].xml') === false || $zip->locateName('word/document.xml') === false) {
+            throw new RuntimeException('This file is not a valid DOCX document.');
+        }
+    } finally {
+        $zip->close();
+    }
+}
+
+/**
+ * Scan the validated upload when the ClamAV daemon client (clamdscan) is installed; without it, nothing is scanned.
+ * clamdscan asks the running clamd service and answers in milliseconds. clamscan is not used: it reloads the whole
+ * virus database on every run (10–30 seconds per upload). If clamd is not running the upload is allowed and the
+ * problem is logged, so a stopped service does not block every upload in the system.
+ */
+function hr_scan_uploaded_file(string $path): void
+{
+    static $scanner = null;
+    if ($scanner === null) {
+        $scanner = '';
+        // Apache's PATH often leaves out Homebrew, so the usual places are checked first.
+        foreach (['/opt/homebrew/bin/clamdscan', '/usr/local/bin/clamdscan', '/usr/bin/clamdscan'] as $candidate) {
+            if (is_executable($candidate)) { $scanner = $candidate; break; }
+        }
+        if ($scanner === '' && function_exists('shell_exec')) {
+            $scanner = trim((string) @shell_exec('command -v clamdscan 2>/dev/null'));
+        }
+    }
+    if ($scanner === '' || !function_exists('proc_open')) {
+        return;
+    }
+    $process = @proc_open([$scanner, '--fdpass', '--no-summary', '--infected', $path], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+    if (!is_resource($process)) {
+        error_log('ClamAV: clamdscan could not start; the upload was not scanned.');
+        return;
+    }
+    fclose($pipes[0]);
+    $stdout = stream_get_contents($pipes[1]);
+    $stderr = stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    $status = proc_close($process);
+    if ($status === 1) {
+        throw new RuntimeException('The uploaded file was flagged by the virus scanner. Choose a clean file.');
+    }
+    if ($status !== 0) {
+        error_log('ClamAV scan did not finish (is clamd running?); the upload was not scanned: ' . trim((string) $stderr . ' ' . (string) $stdout));
+    }
 }
 
 /** Validate and store one uploaded file. Returns its relative path. Throws RuntimeException with a user-facing message. */
@@ -693,6 +844,10 @@ function hr_store_upload($file, string $folder, array $allowedExtensions = ['pdf
         throw new RuntimeException('The file is larger than ' . round($maxBytes / 1048576) . ' MB.');
     }
     $extension = strtolower(pathinfo((string) $file['name'], PATHINFO_EXTENSION));
+    if ($extension === 'doc') {
+        throw new RuntimeException('Legacy .doc files are not accepted. Save the document as .docx and upload it again.');
+    }
+    $allowedExtensions = array_values(array_filter($allowedExtensions, static fn ($ext) => strtolower((string) $ext) !== 'doc'));
     if (!in_array($extension, $allowedExtensions, true) || !isset(HR_UPLOAD_TYPES[$extension])) {
         throw new RuntimeException('Allowed file types: ' . strtoupper(implode(', ', $allowedExtensions)) . '.');
     }
@@ -700,6 +855,14 @@ function hr_store_upload($file, string $folder, array $allowedExtensions = ['pdf
     if (!in_array($mime, HR_UPLOAD_TYPES[$extension], true)) {
         throw new RuntimeException('The file content does not match its type. Please upload a real ' . strtoupper($extension) . ' file.');
     }
+    if ($extension === 'pdf') {
+        hr_validate_uploaded_pdf($file['tmp_name']);
+    } elseif ($extension === 'docx') {
+        hr_validate_uploaded_docx($file['tmp_name']);
+    } elseif (in_array($extension, ['jpg', 'jpeg', 'png'], true)) {
+        hr_normalize_uploaded_image($file['tmp_name'], $extension);
+    }
+    hr_scan_uploaded_file($file['tmp_name']);
     $folder = preg_replace('/[^a-z]/', '', $folder);
     $relative = $folder . '/' . date('Y') . '/' . bin2hex(random_bytes(16)) . '.' . $extension;
     $target = hr_private_path($relative);

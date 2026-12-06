@@ -5,12 +5,15 @@
  * no sidebar, no RBAC roles.
  */
 require_once __DIR__ . '/hr.php';
+require_once __DIR__ . '/rate_limit.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_name('ATIERA_CAREERS');
     session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off']);
     session_start();
 }
+$_SESSION['careers_upload_pending_bytes'] = 0;
+$_SESSION['careers_upload_pending_count'] = 0;
 
 /** Applicants are signed out after this many seconds without activity. */
 const CAREERS_IDLE_SECONDS = 900;
@@ -76,11 +79,51 @@ function careers_require_login(): array
  * ------------------------------------------------------------------- */
 
 /** File types accepted for resumes and cover letters. */
-const CAREERS_DOC_TYPES = ['pdf', 'doc', 'docx'];
+const CAREERS_DOC_TYPES = ['pdf', 'docx'];
+
+/** Applicant storage and request limits for the public careers portal. */
+function careers_check_upload_budget(int $incomingBytes): void
+{
+    $applicantId = (string) ($_SESSION['applicant_id'] ?? '');
+    if ($applicantId === '') {
+        throw new RuntimeException('Sign in to the careers portal before uploading a file.');
+    }
+    if (app_rate_limited('careers_upload', 20, 3600)) {
+        throw new RuntimeException('You have uploaded the maximum number of files for this hour. Please try again later.');
+    }
+    $rows = hr_all(
+        "SELECT path FROM (
+             SELECT resume_path AS path FROM applicants WHERE applicant_id = ?
+             UNION ALL SELECT cover_letter_path FROM applicants WHERE applicant_id = ?
+             UNION ALL SELECT resume_path FROM applications WHERE applicant_id = ?
+             UNION ALL SELECT cover_letter_path FROM applications WHERE applicant_id = ?
+             UNION ALL SELECT d.file_path FROM applicant_documents d JOIN applications a ON a.application_id = d.application_id WHERE a.applicant_id = ?
+         ) files WHERE path IS NOT NULL AND path <> ''",
+        [$applicantId, $applicantId, $applicantId, $applicantId, $applicantId]
+    );
+    $paths = array_values(array_unique(array_column($rows, 'path')));
+    $storedBytes = 0;
+    foreach ($paths as $relative) {
+        if (careers_is_private_path((string) $relative) && is_file(hr_private_path((string) $relative))) {
+            $storedBytes += (int) filesize(hr_private_path((string) $relative));
+        }
+    }
+    $pending = (int) ($_SESSION['careers_upload_pending_bytes'] ?? 0);
+    $pendingCount = (int) ($_SESSION['careers_upload_pending_count'] ?? 0);
+    if (count($paths) + $pendingCount >= 20) {
+        throw new RuntimeException('You can keep up to 20 files in your careers account. Remove an old file before uploading another.');
+    }
+    if ($storedBytes + $pending + max(0, $incomingBytes) > 30 * 1048576) {
+        throw new RuntimeException('Your careers files can use up to 30 MB in total. Remove an old file or choose a smaller file.');
+    }
+    $_SESSION['careers_upload_pending_bytes'] = $pending + max(0, $incomingBytes);
+    $_SESSION['careers_upload_pending_count'] = $pendingCount + 1;
+}
 
 /** Store an uploaded resume or cover letter. Returns [private path, original file name]. */
 function careers_store_document($file, string $folder): array
 {
+    careers_check_upload_budget((int) ($file['size'] ?? 0));
     $path = hr_store_upload($file, $folder, CAREERS_DOC_TYPES);
     $name = preg_replace('/[^\pL\pN ._()-]/u', '_', basename((string) ($file['name'] ?? 'document')));
     return [$path, mb_substr($name, 0, 120)];
@@ -101,6 +144,7 @@ function careers_copy_document(string $relative, string $folder): string
     if (!careers_is_private_path($relative) || !is_file(hr_private_path($relative))) {
         throw new RuntimeException('Your saved file is missing. Please upload it again.');
     }
+    careers_check_upload_budget((int) filesize(hr_private_path($relative)));
     $folder = preg_replace('/[^a-z]/', '', $folder);
     $copy = $folder . '/' . date('Y') . '/' . bin2hex(random_bytes(16)) . '.' . pathinfo($relative, PATHINFO_EXTENSION);
     $target = hr_private_path($copy);
