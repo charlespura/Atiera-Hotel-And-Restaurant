@@ -1,7 +1,7 @@
 #!/bin/sh
 # The helper behind the ON/OFF switch on Settings → System Health → Face recognition.
 # macOS runs it in the background from the moment you sign in (install-autostart.sh sets that up once); you never
-# run it yourself. Every 5 seconds it asks tools/face_service_switch.php whether the switch is ON or OFF and starts
+# run it yourself. Every 5 seconds it asks tools/face-service-switch.php whether the switch is ON or OFF and starts
 # start.sh or stops the service to match. It runs as you, so the .venv and models work exactly as in Terminal.
 # What start.sh and the service print goes to storage/logs/face_service.log.
 cd "$(dirname "$0")"
@@ -41,7 +41,7 @@ fi
 say "helper started (port $port)"
 
 while true; do
-    wanted=$("$php" "$root/tools/face_service_switch.php" 2>>"$log")
+    wanted=$("$php" "$root/tools/face-service-switch.php" 2>>"$log")
     case "$wanted" in
         on)
             if [ -n "$child" ] && kill -0 "$child" 2>/dev/null; then

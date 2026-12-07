@@ -3,14 +3,14 @@
 /**
  * cron_email_notifications.php
  * Run this script via cron job to process email notifications
- * This is a wrapper that runs emailNotification.php silently
+ * This is a wrapper that runs email-notification.php silently
  */
 
 // Change to the correct directory
 chdir(__DIR__);
 
 // Include the main email notification script
-require_once __DIR__ . '/../../public/settings/emailNotification.php';
+require_once __DIR__ . '/../../public/shared/settings/email-notification.php';
 
 try {
     // Process up to 100 notifications

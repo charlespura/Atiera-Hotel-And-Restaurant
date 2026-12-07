@@ -23,7 +23,7 @@ vision-api-sa.json
 /python/face_service/data/
 __pycache__/
 /python/face_service/models/
-# MediaPipe browser files for timeCheck/clockinPython.php, downloaded by python/face_service/start.sh (about 14 MB).
+# MediaPipe browser files for hr3/time-check/clockin-python.php, downloaded by python/face_service/start.sh (about 14 MB).
 /public/assets/vendor/mediapipe/
 
 # Development tools installed on their own (composer tools:install).

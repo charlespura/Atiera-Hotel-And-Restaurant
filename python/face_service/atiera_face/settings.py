@@ -1,6 +1,6 @@
 """Settings for the face service, read from the project's .env (the same file PHP reads).
 
-Real environment variables win over the file, like app_env() in app/Support/env.php.
+Real environment variables win over the file, like app_env() in app/Support/system/env.php.
 """
 from __future__ import annotations
 

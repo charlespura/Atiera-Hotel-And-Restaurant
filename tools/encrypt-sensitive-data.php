@@ -16,7 +16,7 @@ if (PHP_SAPI !== 'cli') {
 $_SERVER['SERVER_NAME'] = $_SERVER['SERVER_NAME'] ?? 'localhost';
 $_SERVER['HTTP_HOST'] = $_SERVER['HTTP_HOST'] ?? 'localhost';
 require __DIR__ . '/../bootstrap/paths.php';
-require APP_ROOT . '/app/Support/crypto.php';
+require APP_ROOT . '/app/Support/system/crypto.php';
 
 $envFile = APP_ROOT . '/.env';
 $hasKey = is_file($envFile) && preg_match('/^\s*HR_DATA_KEY\s*=/m', (string) file_get_contents($envFile));
@@ -36,14 +36,14 @@ if (!$hasKey) {
 hr_crypto_key(); // fails early if the key is unusable
 
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-require_once APP_ROOT . '/app/Support/db.php';
+require_once APP_ROOT . '/app/Support/system/db.php';
 $db = hr_db();
 
 $targets = [
     ['employee_government_ids', 'employee_id', ['sss_no', 'philhealth_no', 'pagibig_no', 'tin']],
     ['employee_bank_accounts', 'employee_id', ['account_no']],
     ['applicant_documents', 'document_id', ['id_number']],
-    ['users', 'user_id', ['two_factor_secret']], // authenticator app secrets (app_auth_secret_store() in login_security.php)
+    ['users', 'user_id', ['two_factor_secret']], // authenticator app secrets (app_auth_secret_store() in login-security.php)
 ];
 $total = 0;
 foreach ($targets as [$table, $key, $columns]) {

@@ -19,7 +19,7 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - Logs login activity into `user_logins`.
 - Forces email verification before full access.
 - Can resend verification email.
-- Redirects successful login to `timesheet/dashboard.php`.
+- Redirects successful login to `hr3/timesheet/dashboard.php`.
 
 ### `logout.php`
 - Ends the session.
@@ -31,10 +31,10 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 
 ### `app-shell.php`
 - Preserves old shell bookmarks with an HTTP 302 redirect to the native module URL.
-- Resolves existing UI pages through an explicit allowlist in `app/Support/navigation.php`.
+- Resolves existing UI pages through an explicit allowlist in `app/Support/system/navigation.php`.
 - Blocks external URLs, traversal, header injection, non-PHP files, and API or mutation-only endpoints.
 - Preserves module filters and anchors while removing obsolete `embed` parameters.
-- Defaults invalid bookmarks to `timesheet/dashboard.php`.
+- Defaults invalid bookmarks to `hr3/timesheet/dashboard.php`.
 - Sends clock-in bookmarks directly to the standalone clock-in page.
 - Rejects legacy POST requests with HTTP 405 so submitted data is never silently discarded.
 - Does not render an iframe or an additional document.
@@ -55,7 +55,7 @@ This document summarizes the features implemented in the PHP code inside `Atiera
   - Leave Management
   - Claims and Reimbursement
 
-### `assets/js/navigation.js`, `page-runtime.js` and `app/Support/page_response.php`
+### `assets/js/navigation.js`, `page-runtime.js` and `app/Support/system/page-response.php`
 - Loads same-origin allowlisted UI GET destinations and filter forms without an iframe.
 - Replaces the content column, page dialogs and styles while preserving the shared navigation/search/chatbot region.
 - Updates the URL, document title, active navigation, heading focus and loading announcement.
@@ -72,7 +72,7 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 
 ## 3. Dashboard
 
-### `timesheet/dashboard.php`
+### `hr3/timesheet/dashboard.php`
 - Central HR dashboard.
 - Role-aware summary for Admin, Manager, and Employee views.
 - Displays employee counts, status counts, claim counts, leave counts, attendance counts, and anomaly counts.
@@ -80,19 +80,19 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - Shows claims trend data.
 - Filters data by manager department where applicable.
 
-### `timesheet/dashboard2.php`, `timesheet/employee_dashboard.php`
-- Older dashboard addresses kept for bookmarks: both send people to `timesheet/dashboard.php`.
+### `hr3/timesheet/dashboard2.php`, `hr3/timesheet/employee_dashboard.php`
+- Older dashboard addresses kept for bookmarks: both send people to `hr3/timesheet/dashboard.php`.
 
 ## 4. Employee Management
 
 ### Main files
-- `employee/employee.php`
-- `employee/addemployee.php`
-- `employee/updateEmployee.php`
-- `employee/deleteEmployee.php`
-- `employee/viewPersonalDetails.php`
-- `employee/departmentType.php`
-- `employee/positionType.php`
+- `shared/employee/employee.php`
+- `shared/employee/addemployee.php`
+- `shared/employee/update-employee.php`
+- `shared/employee/delete-employee.php`
+- `shared/employee/view-personal-details.php`
+- `shared/employee/department-type.php`
+- `shared/employee/position-type.php`
 
 ### Features
 - Employee master list with search and filtering.
@@ -108,18 +108,18 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 ## 5. Time And Attendance
 
 ### Main files
-- `timeAndattendance/time.php`
-- `timeAndattendance/exceptions.php` (attendance exceptions; `timeAnomaly.php` and `anomaly_checker.php` redirect to it)
-- `timeAndattendance/corrections.php` (attendance corrections filed by the employee, approved by the manager)
-- `timeAndattendance/absenceManagement.php`
-- `timeAndattendance/rules.php` (HR3 attendance rules)
-- `timeAndattendance/employeeAttendanceReport.php` (Attendance log → Export PDF)
-- `timeAndattendance/cronjobAbsence.php`, `tools/cron/attendance_exceptions.php` (nightly check)
-- `timeCheck/clockinPython.php` (the kiosk: local Python face service; `clockin.php` and `clock.php` redirect to it)
-- `timeCheck/verifyPython.php`
-- `timeCheck/geoLocation.php`
-- `timeCheck/setOfficeLocation.php` (office locations, registered kiosk devices, office network)
-- `include/hr3File.php` (private HR3 files after a permission check)
+- `hr3/time-attendance/time.php`
+- `hr3/time-attendance/exceptions.php` (attendance exceptions; `timeAnomaly.php` and `anomaly_checker.php` redirect to it)
+- `hr3/time-attendance/corrections.php` (attendance corrections filed by the employee, approved by the manager)
+- `hr3/time-attendance/absence-management.php`
+- `hr3/time-attendance/rules.php` (HR3 attendance rules)
+- `hr3/time-attendance/employee-attendance-report.php` (Attendance log → Export PDF)
+- `hr3/time-attendance/cronjob-absence.php`, `tools/cron/attendance-exceptions.php` (nightly check)
+- `hr3/time-check/clockin-python.php` (the kiosk: local Python face service; `clockin.php` and `clock.php` redirect to it)
+- `hr3/time-check/verify-python.php`
+- `hr3/time-check/geo-location.php`
+- `hr3/time-check/set-office-location.php` (office locations, registered kiosk devices, office network)
+- `include/hr3-file.php` (private HR3 files after a permission check)
 
 ### Features
 - Attendance log viewing.
@@ -142,20 +142,20 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 ## 6. Shift And Schedule Management
 
 ### Main files
-- `shift/assignShift.php`
-- `shift/viewShift.php`
-- `shift/noShift.php`
-- `shift/reqShift.php`
-- `shift/shiftAutoBalance.php`
-- `shift/addShift.php`
-- `shift/reqType.php`
-- `shift/statusType.php`
-- `shift/holiday.php`
-- `shift/download_calendar.php` (My schedule as a calendar file: published weeks only, as on the page)
-- `shift/calendar_feed.php` (the private calendar link for Google Calendar and phones, no sign-in: a random secret per employee, published weeks only, reset on My schedule; `app/Support/hr3/calendar.php`)
-- `shift/pdfreport.php` (shift report of one position's week, for schedule managers; print or PDF)
-- `shift/exportpdf.php` (that report as a PDF)
-- `shift/discord_callback.php` (Connect with Discord: links the signed-in employee, `app/Support/hr3/discord.php`)
+- `hr3/shift/assign-shift.php`
+- `hr3/shift/view-shift.php`
+- `hr3/shift/no-shift.php`
+- `hr3/shift/req-shift.php`
+- `hr3/shift/shift-auto-balance.php`
+- `hr3/shift/add-shift.php`
+- `hr3/shift/reqType.php`
+- `hr3/shift/status-type.php`
+- `hr3/shift/holiday.php`
+- `hr3/shift/download-calendar.php` (My schedule as a calendar file: published weeks only, as on the page)
+- `hr3/shift/calendar-feed.php` (the private calendar link for Google Calendar and phones, no sign-in: a random secret per employee, published weeks only, reset on My schedule; `app/Support/hr3/calendar.php`)
+- `hr3/shift/pdfreport.php` (shift report of one position's week, for schedule managers; print or PDF)
+- `hr3/shift/exportpdf.php` (that report as a PDF)
+- `hr3/shift/discord-callback.php` (Connect with Discord: links the signed-in employee, `app/Support/hr3/discord.php`)
 
 ### Features
 - Assign shifts by employee, department, role, and week.
@@ -180,10 +180,10 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 ## 7. Timesheet Management
 
 ### Main files
-- `timesheet/timesheet.php`
-- `timesheet/timesheetReport.php`
-- `timesheet/timesheet15day.php`
-- `timesheet/manageAllowedLocation.php`
+- `hr3/timesheet/timesheet.php`
+- `hr3/timesheet/timesheet-report.php`
+- `hr3/timesheet/timesheet15day.php`
+- `hr3/timesheet/manageAllowedLocation.php`
 
 ### Features
 - View all timesheets with filtering.
@@ -202,12 +202,12 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 ## 8. Leave Management
 
 ### Main files
-- `leave/assignLeave.php`
-- `leave/leave.php`
-- `leave/leaveBalance.php`
-- `leave/employeeLeaveBalance.php`
-- `leave/leaveType.php`
-- `leave/get_leave_balance.php`
+- `hr3/leave/assign-leave.php`
+- `hr3/leave/leave.php`
+- `hr3/leave/leave-balance.php`
+- `hr3/leave/employee-leave-balance.php`
+- `hr3/leave/leave-type.php`
+- `hr3/leave/get_leave_balance.php`
 
 ### Features
 - Assign leave on behalf of employees.
@@ -227,15 +227,15 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 ## 9. Claims And Reimbursement
 
 ### Main files
-- `claims/viewAssignClaim.php`
-- `claims/claims.php`
-- `claims/claimsView.php`
-- `claims/claimsSummary.php`
-- `claims/employee_claims_list.php`
-- `claims/employee_claims_detail.php`
-- `claims/eventType.php`
-- `claims/expensesType.php`
-- `app/Support/hr3/claims.php` (the claim rules) and `app/Support/hr3/claims_lock.php` (the password / NFC check and hidden amounts)
+- `hr3/claims/view-assign-claim.php`
+- `hr3/claims/claims.php`
+- `hr3/claims/claims-view.php`
+- `hr3/claims/claims-summary.php`
+- `hr3/claims/employee-claims-list.php`
+- `hr3/claims/employee-claims-detail.php`
+- `hr3/claims/eventType.php`
+- `hr3/claims/expenses-type.php`
+- `app/Support/hr3/claims.php` (the claim rules) and `app/Support/hr3/claims-lock.php` (the password / NFC check and hidden amounts)
 
 ### Features
 - Employee claims list and detail views.
@@ -249,7 +249,7 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - Event-type configuration.
 - Expense-type configuration.
 - Claims budget summary page.
-- Department budget summary read, create, update, and delete in `claimsSummary.php` (JSON), behind the same claims lock as the Budget summary page: password or NFC check in the last five minutes and *Show amounts*.
+- Department budget summary read, create, update, and delete in `claims-summary.php` (JSON), behind the same claims lock as the Budget summary page: password or NFC check in the last five minutes and *Show amounts*.
 - Claim filters (name, reference, department, event, status, dates, amount, age, currency) on Claims to review.
 - Extra security for viewing amounts:
   - password verification
@@ -259,23 +259,23 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 ## 10. User Management And Account Security
 
 ### Main files
-- `user/userProfile.php`
-- `user/userLog.php`
-- `user/createUser.php`
-- `user/roleType.php`
-- `user/changePassword.php`
-- `user/forgotPassword.php`
-- `user/resetPassword.php`
-- `user/verify-email.php`
-- `user/quick_signin.php`
-- `user/generate_quick_code.php`
-- `user/pdfReportPassword.php`
-- `user/setting.php`
-- `user/profile.php`
-- `user/privacyPolicy.php`
-- `user/terms.php`
-- `user/check_code_status.php`
-- `user/quick_login_redirect.php`
+- `shared/user/user-profile.php`
+- `shared/user/user-log.php`
+- `shared/user/create-user.php`
+- `shared/user/role-type.php`
+- `shared/user/change-password.php`
+- `shared/user/forgot-password.php`
+- `shared/user/reset-password.php`
+- `shared/user/verify-email.php`
+- `shared/user/quick-signin.php`
+- `shared/user/generate-quick-code.php`
+- `shared/user/pdf-report-password.php`
+- `shared/user/setting.php`
+- `shared/user/profile.php`
+- `shared/user/privacy-policy.php`
+- `shared/user/terms.php`
+- `shared/user/check-code-status.php`
+- `shared/user/quick-login-redirect.php`
 
 ### Features
 - User profile management.
@@ -294,7 +294,7 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - Terms and privacy pages.
 - Code status checking for quick login workflows.
 
-### `user/setting.php`
+### `shared/user/setting.php`
 - Google Authenticator 2FA enable/disable.
 - QR-code setup for 2FA.
 - Recovery code generation and storage.
@@ -304,19 +304,19 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 ## 11. Notification, Settings, And Monitoring
 
 ### Main files
-- `settings/notificationManagement.php`
-- `settings/notificationPreferences.php`
-- `settings/viewNotification.php`
-- `settings/emailNotification.php`
-- `settings/email_dashboard.php`
-- `settings/discord_management_notification.php`
-- `settings/send_discord_notification.php`
-- `tools/cron/email_notifications.php`
-- `tools/cron/discord_notifications.php`
-- `tools/cron/notification_reminders.php`
-- `settings/process_discord_notifications_cron.php` (admins only from the web)
-- `settings/system_health.php`
-- `settings/module_name.php`
+- `shared/settings/notification-management.php`
+- `shared/settings/notification-preferences.php`
+- `shared/settings/view-notification.php`
+- `shared/settings/email-notification.php`
+- `shared/settings/email-dashboard.php`
+- `shared/settings/discord-management-notification.php`
+- `shared/settings/send-discord-notification.php`
+- `tools/cron/email-notifications.php`
+- `tools/cron/discord-notifications.php`
+- `tools/cron/notification-reminders.php`
+- `shared/settings/process-discord-notifications-cron.php` (admins only from the web)
+- `shared/settings/system-health.php`
+- `shared/settings/module-name.php`
 
 ### Features
 - Admin notification management table, filtered by type, department, alerts, read state and date.
@@ -349,18 +349,18 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 ### Main files
 - `resources/views/partials/global-search.php`
 - `include/search.php`
-- `include/search_index.php`
-- `include/systemHelp.php`
+- `include/search-index.php`
+- `include/system-help.php`
 - `chatbot.php` (public adapter for `resources/views/components/chatbot.php`)
 - `api/chatbot.php` (chat widget endpoint; adapter for `app/Http/Controllers/Chat/AssistantController.php`)
-- `api/chatbotApi.php` (older chatbot route; forwards `action=chatbot` and `confirm_hr_action` to the same controller. Its mobile API actions were removed on 2026-11-29)
-- `get_chat_history.php` (adapter for `app/Http/Controllers/Chat/GetHistoryController.php`)
-- `save_chat_history.php` (adapter for `app/Http/Controllers/Chat/SaveHistoryController.php`)
-- `include/getNotifications.php`
-- `include/markAsRead.php`
-- `include/markAllAsRead.php`
+- `api/chatbot-api.php` (older chatbot route; forwards `action=chatbot` and `confirm_hr_action` to the same controller. Its mobile API actions were removed on 2026-11-29)
+- `get-chat-history.php` (adapter for `app/Http/Controllers/Chat/GetHistoryController.php`)
+- `save-chat-history.php` (adapter for `app/Http/Controllers/Chat/SaveHistoryController.php`)
+- `include/get-notifications.php`
+- `include/mark-as-read.php`
+- `include/mark-all-as-read.php`
 - `resources/views/partials/assets.php`
-- `include/updateFullscreenPref.php`
+- `include/update-fullscreen-pref.php`
 - `config/keyboard-shortcuts.php`
 - `resources/views/partials/keyboard-shortcuts.php`
 - `resources/views/partials/google-translate.php`
@@ -406,17 +406,17 @@ Removed on 2026-11-29: the mobile app is no longer built or used, and its endpoi
 
 ## 14. Public/Integration APIs (removed)
 
-On 2026-11-27 the integration APIs for other teams were removed, because every ATIERA department is now built in this one system and they connect through the shared database (see [LOG1 and FIN](log1-fin.md)): `employeesApi`, `timesheetApi`, `scheduleApi`, `scheduleManagerApi`, `leaveApi`, `leaveReqApi`, `leaveApihr2`, `hr4ApiLeave`, `claimsApi`, `claimsApprove`, `core1ApiShift`, `core2ApiShift`, `TimeandAttendance` and `timetable`. The attendance anomaly checker reads the database directly. Kept: the chatbot endpoints (`api/chatbot.php`, `api/chatbotApi.php`). The mobile app APIs (`mobileAppApi/`) were removed on 2026-11-29. On 2026-11-30 the unused outside connections of HR3 were removed too: the Face++ kiosk (`timeCheck/verify.php`), the timesheet cloud sync (`api/timesheetApiOnline.php`, `timesheet/timesheet_sync_api.php`, `timesheet/timesheetSync.php`, `timesheet/timesheetSyncOnline.php`, `syncOnlineToLocal/`, Settings → Sync To Cloud) and the Discord bot commands (`api/discord/`); Discord notifications stay ([HR3 processes](hr3-processes.md)).
+On 2026-11-27 the integration APIs for other teams were removed, because every ATIERA department is now built in this one system and they connect through the shared database (see [LOG1 and FIN](log1-fin.md)): `employeesApi`, `timesheetApi`, `scheduleApi`, `scheduleManagerApi`, `leaveApi`, `leaveReqApi`, `leaveApihr2`, `hr4ApiLeave`, `claimsApi`, `claimsApprove`, `core1ApiShift`, `core2ApiShift`, `TimeandAttendance` and `timetable`. The attendance anomaly checker reads the database directly. Kept: the chatbot endpoints (`api/chatbot.php`, `api/chatbot-api.php`). The mobile app APIs (`mobileAppApi/`) were removed on 2026-11-29. On 2026-11-30 the unused outside connections of HR3 were removed too: the Face++ kiosk (`hr3/time-check/verify.php`), the timesheet cloud sync (`api/timesheetApiOnline.php`, `hr3/timesheet/timesheet_sync_api.php`, `hr3/timesheet/timesheetSync.php`, `hr3/timesheet/timesheetSyncOnline.php`, `syncOnlineToLocal/`, Settings → Sync To Cloud) and the Discord bot commands (`api/discord/`); Discord notifications stay ([HR3 processes](hr3-processes.md)).
 
 ## 15. ADM Administrative Department
 
 The Super Admin department gateway (`HRSuperadmin/`) and the HR3 SSO receiver (`hr3/sso-login.php`) were removed on 2026-11-21: they were not used, and their open registration page and MD5 passwords were a security risk. Staff sign in through the normal login page.
 
 ### Main files
-- `administrative/facilities.php`
-- `administrative/records.php`
-- `administrative/legal.php`
-- `administrative/visitors.php`
+- `adm/administrative/facilities.php`
+- `adm/administrative/records.php`
+- `adm/administrative/legal.php`
+- `adm/administrative/visitors.php`
 
 ### Features
 - Facilities reservation: rooms, halls, equipment and vehicles; clash and capacity checks; approval by the Administrative office.

@@ -1,27 +1,27 @@
 <?php
 
 /**
- * Daily database backup (app/Support/backup.php): an encrypted copy of atiera_db in storage/backups/daily
+ * Daily database backup (app/Support/system/backup.php): an encrypted copy of atiera_db in storage/backups/daily
  * (the newest 14 are kept, plus one copy per week for 8 weeks), then a restore test that loads the new copy
  * into a scratch database, checks every table's row count and removes it again.
  * The result shows on Settings → System status and Monitoring & Maintenance.
  *
  * Run once a day from cron, at a quiet hour (the database settings come from .env, as for every page):
- *   php tools/cron/backup_database.php                    back up, then test the restore
- *   php tools/cron/backup_database.php --no-restore-test  back up only
+ *   php tools/cron/backup-database.php                    back up, then test the restore
+ *   php tools/cron/backup-database.php --no-restore-test  back up only
  *
- *   XAMPP (crontab -e):  0 2 * * * /Applications/XAMPP/bin/php /Applications/XAMPP/xamppfiles/htdocs/AtieraHotelAndRestaurant/tools/cron/backup_database.php
- *   cPanel (Cron Jobs):  0 2 * * * /usr/local/bin/php /home/<account>/<project>/tools/cron/backup_database.php
+ *   XAMPP (crontab -e):  0 2 * * * /Applications/XAMPP/bin/php /Applications/XAMPP/xamppfiles/htdocs/AtieraHotelAndRestaurant/tools/cron/backup-database.php
+ *   cPanel (Cron Jobs):  0 2 * * * /usr/local/bin/php /home/<account>/<project>/tools/cron/backup-database.php
  * The exit code is 1 when the backup or the restore test fails, so cron can email you.
  */
 if (PHP_SAPI !== 'cli' && !defined('APP_CRON_WEB_RUN')) {
     http_response_code(404);
     exit;
 }
-require_once dirname(__DIR__, 2) . '/app/Support/cron_status.php';
+require_once dirname(__DIR__, 2) . '/app/Support/system/cron-status.php';
 cron_status_begin('backup_database'); // last run and result for Settings → Monitoring & maintenance
 $args = array_slice($argv, 1);
-require_once dirname(__DIR__, 2) . '/app/Support/backup.php';
+require_once dirname(__DIR__, 2) . '/app/Support/system/backup.php';
 @set_time_limit(0);
 
 $backup = backup_run(cron_status_by());

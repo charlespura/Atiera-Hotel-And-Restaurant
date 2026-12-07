@@ -98,7 +98,7 @@ def build(voices, captures):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--voices', type=Path, required=True)
-    parser.add_argument('--captures', type=Path, help='Output directory from capture_demo.mjs')
+    parser.add_argument('--captures', type=Path, help='Output directory from capture-demo.mjs')
     parser.add_argument('--prepare', action='store_true', help='Write narration text files only')
     args = parser.parse_args()
     if args.prepare:

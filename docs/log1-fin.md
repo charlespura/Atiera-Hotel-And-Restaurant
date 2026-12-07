@@ -2,8 +2,8 @@
 
 Built on 2026-11-27. Both departments live in this system, like HR1–HR4 and ADM: their own sidebar sections, roles and permissions, and the same login, employee list, audit trail, notifications, global search, exports and dashboard. They connect to HR and ADM through the shared database and two helper files, not through APIs:
 
-- [app/Support/fin.php](../app/Support/fin.php): `fin_post()` writes every journal entry, `fin_budget_*()` checks and records budget use, `fin_sync_hr_vouchers()` turns approved HR payments into payment vouchers, and `fin_release_voucher()` pays them.
-- [app/Support/log1.php](../app/Support/log1.php): `log_stock_move()` is the only place stock changes (weighted average cost); `log_post_issue()` posts stock taken out; `log_po_commit()` keeps a PO's budget commitment right.
+- [app/Support/fin/fin.php](../app/Support/fin/fin.php): `fin_post()` writes every journal entry, `fin_budget_*()` checks and records budget use, `fin_sync_hr_vouchers()` turns approved HR payments into payment vouchers, and `fin_release_voucher()` pays them.
+- [app/Support/log1/log1.php](../app/Support/log1/log1.php): `log_stock_move()` is the only place stock changes (weighted average cost); `log_post_issue()` posts stock taken out; `log_po_commit()` keeps a PO's budget commitment right.
 
 Tables, roles, permissions, the chart of accounts and the settings are in [20261127_logistics1_financials.sql](../database/migrations/20261127_logistics1_financials.sql).
 
@@ -25,13 +25,13 @@ flowchart LR
 
 | Step | Page | Rule |
 | --- | --- | --- |
-| Request | [logistics/requests.php](../public/logistics/requests.php) | Stock items are charged to their category's account; services and equipment to the account chosen. Can be prefilled from the low-stock list. |
+| Request | [log1/logistics/requests.php](../public/log1/logistics/requests.php) | Stock items are charged to their category's account; services and equipment to the account chosen. Can be prefilled from the low-stock list. |
 | Department head | same | Department scope. Nobody approves their own request. |
 | Budget check | same | Per expense account: budget − committed − spent. Within budget: approved and the estimate is committed. Over budget: blocked; only `budget.override` (Finance Manager) approves, with a written reason (audit trail and FIN → Budgets). |
-| Quotations | [logistics/orders.php](../public/logistics/orders.php) | At least one; three when the estimate is ₱50,000 or more (`three_quotes_from`). Choosing a supplier that is not the cheapest needs a reason. |
+| Quotations | [log1/logistics/orders.php](../public/log1/logistics/orders.php) | At least one; three when the estimate is ₱50,000 or more (`three_quotes_from`). Choosing a supplier that is not the cheapest needs a reason. |
 | Purchase order | same | Accredited suppliers only. VAT is added for VAT-registered suppliers. The PO is re-checked against the budget left. From ₱50,000 before VAT (`po_approval_from`) it waits for the Finance Manager; below, it is issued at once. The PR's commitment is replaced by the PO's. |
 | Receiving | same | Partial deliveries allowed, never more than ordered. Stock items go into the chosen storeroom at the PO price. The delivery is rated (quality 1–5, on time) for the supplier's rating. |
-| Supplier bill | [financials/payables.php](../public/financials/payables.php) | 3-way match: the invoice (before VAT) must equal the value of the unbilled deliveries at PO prices, within ₱1 (`invoice_tolerance`). Otherwise it is refused with the difference. A small difference is posted to 5900. |
+| Supplier bill | [fin/financials/payables.php](../public/fin/financials/payables.php) | 3-way match: the invoice (before VAT) must equal the value of the unbilled deliveries at PO prices, within ₱1 (`invoice_tolerance`). Otherwise it is refused with the difference. A small difference is posted to 5900. |
 | Approve and release | same | The person who prepared a voucher cannot approve it. The cashier releases it by bank transfer, check (reference required) or cash; the supplier's EWT (1% goods, 2% services) is withheld. A fully received and paid PO closes and frees its budget. |
 
 Direct bills without a PO (electricity, water, services) are checked against the department's budget for the chosen account in the same way.
@@ -62,14 +62,14 @@ System entries are written once per event (`fin_journal.source` + `source_id` is
 
 | From → To | What happens | Where |
 | --- | --- | --- |
-| HR4 payroll → FIN | An approved payroll becomes a payment voucher. Releasing it in FIN posts the payroll entry, sets the period to Released and shows the payslips. *Release payroll* in HR4 now links to FIN. Sending the payroll back voids the voucher. | [payroll/periods.php](../public/payroll/periods.php), `fin_sync_hr_vouchers()` |
+| HR4 payroll → FIN | An approved payroll becomes a payment voucher. Releasing it in FIN posts the payroll entry, sets the period to Released and shows the payslips. *Release payroll* in HR4 now links to FIN. Sending the payroll back voids the voucher. | [hr4/payroll/periods.php](../public/hr4/payroll/periods.php), `fin_sync_hr_vouchers()` |
 | HR3 claims → FIN | Approved claims in pesos become vouchers. Paying one marks the claim Paid (paid by, paid at) and notifies the employee. Claims marked paid in the mobile app since FIN went live are recorded automatically. Claims in other currencies or with ₱0 are not paid through FIN. | `fin_sync_hr_vouchers()` |
-| HR4 final pay → FIN | Completing a separation creates the final-pay voucher; the separation page shows when FIN paid it. | [separation/requests.php](../public/separation/requests.php) |
+| HR4 final pay → FIN | Completing a separation creates the final-pay voucher; the separation page shows when FIN paid it. | [hr4/separation/requests.php](../public/hr4/separation/requests.php) |
 | LOG1 assets → HR4 clearance | New clearance area **Logistics**, signed by `asset.manage` (Inventory Officer). It is refused while any asset or uniform is still issued to the employee. | same |
-| HR2 training → FIN budget | A training session's estimated cost is committed against the paying department's 5800 budget (over budget needs `budget.override`). The trainer's bill recorded in Payables for the session replaces the commitment with the actual cost. | [training/sessions.php](../public/training/sessions.php), [financials/payables.php](../public/financials/payables.php) |
-| HR1 requisitions → FIN budget | Approving a manpower request checks the department's 5100 budget for the rest of the year (salary × slots × months left × 13/12). Over budget needs `budget.override` and a reason; otherwise Finance raises the budget first. | [recruitment/requisitions.php](../public/recruitment/requisitions.php) |
-| ADM Legal ↔ LOG1 suppliers | A contract or permit can be linked to a supplier; it shows on the supplier's page with its expiry. | [administrative/legal.php](../public/administrative/legal.php) |
-| LOG1 documents → ADM Records | An attachment can also be filed in Documents and records (Department access, kept 10 years). | [logistics/documents.php](../public/logistics/documents.php) |
+| HR2 training → FIN budget | A training session's estimated cost is committed against the paying department's 5800 budget (over budget needs `budget.override`). The trainer's bill recorded in Payables for the session replaces the commitment with the actual cost. | [hr2/training/sessions.php](../public/hr2/training/sessions.php), [fin/financials/payables.php](../public/fin/financials/payables.php) |
+| HR1 requisitions → FIN budget | Approving a manpower request checks the department's 5100 budget for the rest of the year (salary × slots × months left × 13/12). Over budget needs `budget.override` and a reason; otherwise Finance raises the budget first. | [hr1/recruitment/requisitions.php](../public/hr1/recruitment/requisitions.php) |
+| ADM Legal ↔ LOG1 suppliers | A contract or permit can be linked to a supplier; it shows on the supplier's page with its expiry. | [adm/administrative/legal.php](../public/adm/administrative/legal.php) |
+| LOG1 documents → ADM Records | An attachment can also be filed in Documents and records (Department access, kept 10 years). | [log1/logistics/documents.php](../public/log1/logistics/documents.php) |
 | Everyone → LOG1 | Every employee can report a broken item; department heads request purchases and storeroom items for their department. | |
 
 ## 4. Roles

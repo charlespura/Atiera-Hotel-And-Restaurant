@@ -1,6 +1,6 @@
 # Database backups
 
-Every night an encrypted copy of `atiera_db` is saved, and that copy is immediately restored into a test database to prove it works. Code: [app/Support/backup.php](../app/Support/backup.php).
+Every night an encrypted copy of `atiera_db` is saved, and that copy is immediately restored into a test database to prove it works. Code: [app/Support/system/backup.php](../app/Support/system/backup.php).
 
 ## What is saved
 
@@ -21,7 +21,7 @@ Tampering is detected. A changed byte, a missing or swapped part, a cut-off file
 1. Create a key and put it in `.env` (or skip this step to use `HR_DATA_KEY`):
 
    ```bash
-   php tools/backup_restore.php key
+   php tools/backup-restore.php key
    ```
 
    **Keep a copy of the key off the server** (a password manager). Without it no backup can be read.
@@ -30,9 +30,9 @@ Tampering is detected. A changed byte, a missing or swapped part, a cut-off file
 
    ```bash
    # XAMPP (crontab -e)
-   0 2 * * * /Applications/XAMPP/bin/php /Applications/XAMPP/xamppfiles/htdocs/AtieraHotelAndRestaurant/tools/cron/backup_database.php
+   0 2 * * * /Applications/XAMPP/bin/php /Applications/XAMPP/xamppfiles/htdocs/AtieraHotelAndRestaurant/tools/cron/backup-database.php
    # cPanel → Cron Jobs
-   0 2 * * * /usr/local/bin/php /home/<account>/<project>/tools/cron/backup_database.php
+   0 2 * * * /usr/local/bin/php /home/<account>/<project>/tools/cron/backup-database.php
    ```
 
    The job exits with code 1 when the backup or the restore test fails, so cron can email you.
@@ -55,10 +55,10 @@ Administrators can also click **Back up now** or **Test restore** on Monitoring 
 ## Restore for real
 
 ```bash
-php tools/backup_restore.php list                                   # every copy, newest first
-php tools/backup_restore.php restore daily/atiera_db-2026-11-29_020000.sql.gz.enc atiera_copy
-php tools/backup_restore.php restore weekly/atiera_db-2026-11-23_020000.sql.gz.enc atiera_db --overwrite
-php tools/backup_restore.php decrypt <file> plain.sql                # plain SQL for phpMyAdmin; delete it afterwards
+php tools/backup-restore.php list                                   # every copy, newest first
+php tools/backup-restore.php restore daily/atiera_db-2026-11-29_020000.sql.gz.enc atiera_copy
+php tools/backup-restore.php restore weekly/atiera_db-2026-11-23_020000.sql.gz.enc atiera_db --overwrite
+php tools/backup-restore.php decrypt <file> plain.sql                # plain SQL for phpMyAdmin; delete it afterwards
 ```
 
 - **Into a new database:** create it first (empty), then restore into it.

@@ -8,7 +8,7 @@ This document summarizes the security features and security concerns visible in 
 
 Staff sign-in is described in full in [login-security.md](login-security.md). In short:
 
-- Password, passkey, Remember me, Quick sign-in and QR sign-in all finish in `app_auth_complete_login()` (`app/Support/login_security.php`), which issues a new session ID.
+- Password, passkey, Remember me, Quick sign-in and QR sign-in all finish in `app_auth_complete_login()` (`app/Support/system/login-security.php`), which issues a new session ID.
 - Separate locks per account (5 wrong passwords or codes in 5 minutes) and per IP address (30 failures in 15 minutes); reCAPTCHA after 2 failures.
 - The password is checked before any account state is shown; unknown names take as long as wrong passwords.
 - 2FA (authenticator app, single-use codes, recovery codes) on every password sign-in when it is on; required for Super Admin, Admin, HR3 Admin, Finance, Finance Manager, Accountant and Payroll Officer.
@@ -32,7 +32,7 @@ The retired mobile app's endpoints (`mobileAppApi/`, including its separate pass
 - Protected native pages load the shared bootstrap before request handling.
 
 ### Form tokens (CSRF) on every page
-- `app/Support/csrf_guard.php` refuses any POST from a signed-in session without the session's form token (`_token` field or `X-CSRF-Token` header). It runs from `bootstrap/app.php` and `app/Support/audit_request.php`, so the old HR3 pages are covered too.
+- `app/Support/system/csrf-guard.php` refuses any POST from a signed-in session without the session's form token (`_token` field or `X-CSRF-Token` header). It runs from `bootstrap/app.php` and `app/Support/system/audit-request.php`, so the old HR3 pages are covered too.
 - `public/assets/js/csrf.js` adds the token to same-site forms, `fetch()` and `XMLHttpRequest`. Links marked `data-hr-post` (delete buttons, Sign out) are sent as a POST.
 - Nothing changes data from a plain link. Refused requests are written to the audit trail as `security.csrf_blocked`.
 
@@ -48,7 +48,7 @@ The retired mobile app's endpoints (`mobileAppApi/`, including its separate pass
 
 ## 3. MFA, Device Trust, And Extra Verification
 
-### `user/setting.php`
+### `shared/user/setting.php`
 - Users can enable or disable 2FA.
 - Generates Google Authenticator secret and QR code.
 - Generates recovery codes and hashes them before storage.
@@ -62,7 +62,7 @@ The retired mobile app's endpoints (`mobileAppApi/`, including its separate pass
 ### NFC / secondary verification
 - `include/nfc.php` generates one-time NFC token records.
 - `include/check_nfc_status.php` validates active NFC session state.
-- The claims pages (`claims/claims.php`, `viewAssignClaim.php`, `employee_claims_detail.php`, `claimsView.php`) ask for the password or an NFC tap before showing claim data (`app/Support/hr3/claims_lock.php`), and amounts stay hidden until the password is entered again.
+- The claims pages (`hr3/claims/claims.php`, `view-assign-claim.php`, `employee-claims-detail.php`, `claims-view.php`) ask for the password or an NFC tap before showing claim data (`app/Support/hr3/claims-lock.php`), and amounts stay hidden until the password is entered again.
 - Verification sessions expire after 5 minutes.
 
 ## 4. Password Handling
@@ -74,18 +74,18 @@ The retired mobile app's endpoints (`mobileAppApi/`, including its separate pass
 - Recovery codes are hashed before storage.
 
 ### Related files
-- `user/changePassword.php`
-- `user/forgotPassword.php`
-- `user/resetPassword.php`
-- `user/createUser.php`
+- `shared/user/change-password.php`
+- `shared/user/forgot-password.php`
+- `shared/user/reset-password.php`
+- `shared/user/create-user.php`
 
 ## 5. Email Verification And Recovery
 
-### `user/verify-email.php`
+### `shared/user/verify-email.php`
 - Verifies email via token with expiry.
 - Clears token after successful verification.
 
-### `user/forgotPassword.php`
+### `shared/user/forgot-password.php`
 - Generates password reset token.
 - Stores token with expiration.
 - Sends recovery email.
@@ -115,7 +115,7 @@ The retired mobile app's endpoints (`mobileAppApi/`, including its separate pass
 - Discord notifications can be logged.
 
 ### Monitoring
-- `settings/system_health.php` reports:
+- `shared/settings/system-health.php` reports:
   - disk usage
   - memory usage
   - main DB status
@@ -151,9 +151,9 @@ These are not protections. These are risks visible from the PHP files that shoul
 
 ### Hardcoded secrets and credentials
 - `index.php` contains a hardcoded Google reCAPTCHA secret.
-- `user/createUser.php` contains hardcoded Face++ API credentials.
-- `user/setting.php` contains hardcoded Discord client ID and callback details.
-- `settings/system_health.php` contains live-looking database credentials directly in code.
+- `shared/user/create-user.php` contains hardcoded Face++ API credentials.
+- `shared/user/setting.php` contains hardcoded Discord client ID and callback details.
+- `shared/settings/system-health.php` contains live-looking database credentials directly in code.
 - JSON key files such as `firebase-admin-key.json` and `vision-api-sa.json` remain in the private project root, outside `public/`.
 
 ### Debug mode in production-facing code

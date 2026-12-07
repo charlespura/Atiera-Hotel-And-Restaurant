@@ -8,79 +8,79 @@
   {
     "id": "dashboard",
     "chapter": "Your HR dashboard",
-    "route": "timesheet/dashboard.php",
+    "route": "hr3/timesheet/dashboard.php",
     "narration": "The HR dashboard brings the day into view. See employee totals, attendance, claims, leave requests, and anomalies. Scroll down to review department distribution and activity charts. The sidebar keeps every main module within reach."
   },
   {
     "id": "employee",
     "chapter": "Employee records",
-    "route": "employee/employee.php",
+    "route": "shared/employee/employee.php",
     "narration": "Open Employee to find the employee master list. Search by name, department, or position, then review the matching records. The Add Employee page collects personal details and employment information. Complete the required fields before saving a new employee."
   },
   {
     "id": "attendance",
     "chapter": "Attendance and exceptions",
-    "route": "timeAndattendance/time.php",
+    "route": "hr3/time-attendance/time.php",
     "narration": "Time and Attendance combines workforce analytics with attendance records. Review clock ins, clock outs, breaks, and hours worked. The attendance anomaly page highlights records that need follow up, including missing clock outs and incomplete shifts. Face recognition is available from this module's navigation."
   },
   {
     "id": "schedule",
     "chapter": "Plan a weekly schedule",
-    "route": "shift/assignShift.php",
+    "route": "hr3/shift/assign-shift.php",
     "narration": "In Shift and Schedule, choose a department, a position, and the week you want to plan. The schedule displays the employees for that selection. Review the available shift choices for each day. Managers can also review shift requests, while the integration supports notifications to connected employees."
   },
   {
     "id": "timesheet",
     "chapter": "Review and approve timesheets",
-    "route": "timesheet/timesheet.php",
+    "route": "hr3/timesheet/timesheet.php",
     "narration": "Next, review the timesheets. Use the employee, department, status, and date filters to find the records you need. Check total hours, overtime, and undertime. Select records for a bulk decision or use their individual actions. Approved and rejected statuses make the review outcome visible."
   },
   {
     "id": "leave",
     "chapter": "Request and review leave",
-    "route": "leave/assignLeave.php",
+    "route": "hr3/leave/assign-leave.php",
     "narration": "For leave, start with the employee and leave type, then enter the start date, end date, and reason. Add a supporting attachment when needed. Below the form, review requests and their current status. Pending requests provide approval and rejection actions, and completed decisions remain visible in the list."
   },
   {
     "id": "balances",
     "chapter": "Check leave balances",
-    "route": "leave/employeeLeaveBalance.php",
+    "route": "hr3/leave/employee-leave-balance.php",
     "narration": "The leave balance pages help you check the remaining allowance for each employee and leave type. Use these records alongside the requested dates when reviewing time off. This keeps the decision connected to the employee's available balance."
   },
   {
     "id": "claims",
     "chapter": "Create an expense claim",
-    "route": "claims/claims.php",
+    "route": "hr3/claims/claims.php",
     "narration": "Claims and Reimbursement adds an extra verification step before protected information is shown. To begin a claim, select the employee, event, and currency, then enter the remarks. The claim workflow also supports expense lines and supporting attachments before submission for review."
   },
   {
     "id": "claimreview",
     "chapter": "Track claims through payment",
-    "route": "claims/viewAssignClaim.php",
+    "route": "hr3/claims/view-assign-claim.php",
     "narration": "Return to Employee Claims to monitor the whole reimbursement process. The summary separates initiated, submitted, approved, paid, rejected, and cancelled claims. Open View Claims for an employee to inspect their records. Approved claims are ready for payment, while Paid records show the final reimbursement status."
   },
   {
     "id": "assistant",
     "chapter": "Help inside the workspace",
-    "route": "timesheet/dashboard.php",
+    "route": "hr3/timesheet/dashboard.php",
     "narration": "Atiera bot stays beside the workspace. Open the assistant to find quick questions about schedules, attendance, leave, and claims. You can type a question or use the available shortcuts. It helps you find information and the relevant module while you work."
   },
   {
     "id": "security",
     "chapter": "Accounts and security",
-    "route": "user/userProfile.php",
+    "route": "shared/user/user-profile.php",
     "narration": "User Management brings account profiles and login activity together. Review employee accounts and their verification status here. In Settings, the two factor authentication controls provide an additional sign in check, and the Discord section manages the connected notification account."
   },
   {
     "id": "reports",
     "chapter": "Review and report",
-    "route": "timesheet/timesheet.php",
+    "route": "hr3/timesheet/timesheet.php",
     "narration": "Finish the review by preparing the right report. The timesheet page provides export options and a dedicated Report page for the records you need. Choose the relevant period and filters before exporting. The result supports your HR review and record keeping."
   },
   {
     "id": "finish",
     "chapter": "Finish your session",
-    "route": "timesheet/dashboard.php",
+    "route": "hr3/timesheet/dashboard.php",
     "narration": "When your work is complete, use Sign out beside your account in the sidebar. Atiera returns to secure sign in, ready for the next session. Your people. Your workplace. Your day."
   }
 ]

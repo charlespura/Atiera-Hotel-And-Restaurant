@@ -99,11 +99,11 @@ Each finding is labelled **Confirmed** (tested locally) or **From code** (read f
 | [config/database/main.php:28-29](../config/database/main.php#L28-L29) | Live database user and password |
 | [config/database/employee.php:28-29](../config/database/employee.php#L28-L29) | Same live database user and password |
 | [app/Http/Controllers/Auth/LoginController.php:43](../app/Http/Controllers/Auth/LoginController.php#L43) | Google reCAPTCHA secret key |
-| [public/timeCheck/verify.php:17-18](../public/timeCheck/verify.php#L17-L18) | Face++ API key and secret |
+| [public/hr3/time-check/verify.php:17-18](../public/hr3/time-check/verify.php#L17-L18) | Face++ API key and secret |
 | [public/mobileAppApi/verifyMobile.php:17-18](../public/mobileAppApi/verifyMobile.php#L17-L18) | Same Face++ key and secret |
-| [public/user/createUser.php:26-27](../public/user/createUser.php#L26-L27) | A second Face++ key and secret |
-| [public/timeAndattendance/cctvMonitoring.php:9-10](../public/timeAndattendance/cctvMonitoring.php#L9-L10) | CCTV camera username and password (the page also shows the username) |
-| Git history: commits `0d6e266` and `fe22755` (22 Sep 2025) | Google API keys in the old `config/firebase.php`, `index.php`, `user/changePassword.php`, `user/forgotPassword.php` and `try.php` |
+| [/shared/user/create-user.php:26-27](../public/shared/user/create-user.php#L26-L27) | A second Face++ key and secret |
+| [public/hr3/time-attendance/cctvMonitoring.php:9-10](../public/hr3/time-attendance/cctvMonitoring.php#L9-L10) | CCTV camera username and password (the page also shows the username) |
+| Git history: commits `0d6e266` and `fe22755` (22 Sep 2025) | Google API keys in the old `config/firebase.php`, `index.php`, `shared/user/change-password.php`, `shared/user/forgot-password.php` and `try.php` |
 
 The database password first entered git in commit `620e6e2`.
 
@@ -185,7 +185,7 @@ function app_is_local_env(): bool
 ```
 
 - Laptop `.env`: `APP_ENV=local`. Server `.env`: `APP_ENV=production`.
-- Replace `$isLocal`, `hr_is_local()` ([app/Support/hr.php:230](../app/Support/hr.php#L230)) and the checks in the database config files with this function.
+- Replace `$isLocal`, `hr_is_local()` ([app/Support/system/hr.php:230](../app/Support/system/hr.php#L230)) and the checks in the database config files with this function.
 - **Remove the "any 2FA code" shortcut completely**, even for local use. For testing, use an authenticator app or a known test secret.
 
 ---
@@ -194,22 +194,22 @@ function app_is_local_env(): bool
 
 **Where.** 141 of the 239 PHP files in `public/` do not load `bootstrap/app.php`. Many have their own check, but the files below have **none**, or they believe whatever `user_id` / `employee_id` the request sends.
 
-There is also a gap in the page gate. [app/Support/page_access.php:100-102](../app/Support/page_access.php#L100-L102) **returns without blocking** when no one is signed in ("the page's own login check applies"). So `hr_enforce_page_access()` gives no protection to a page that has no login check of its own, such as `employee/updateEmployee.php`.
+There is also a gap in the page gate. [app/Support/system/page-access.php:100-102](../app/Support/system/page-access.php#L100-L102) **returns without blocking** when no one is signed in ("the page's own login check applies"). So `hr_enforce_page_access()` gives no protection to a page that has no login check of its own, such as `shared/employee/update-employee.php`.
 
 | What anyone can do without logging in | Files |
 | --- | --- |
 | Read users, tokens and reset tokens | `api/fullApi.php` (C2) |
-| Change any employee record, including salary and status | `employee/updateEmployee.php` |
+| Change any employee record, including salary and status | `shared/employee/update-employee.php` |
 | Add, change or delete attendance (this feeds payroll) | `api/TimeandAttendance.php` |
-| Write timesheets | `api/timesheetApi.php`, `timesheet/timesheet_sync_api.php`, `timesheet/timesheetSyncOnline.php`, `syncOnlineToLocal/timesheetOnlineToLocal.php` |
-| Write schedules | `api/scheduleApi.php` (`shift/save_note.php` was removed 2026-12-03: not used) |
-| Create claims; insert or delete department budget summaries | `api/claimsApi.php`, `claims/claimsSummary.php` |
-| ~~Add an allowed clock-in office location~~ **Fixed:** `timeCheck/addGeolocation.php` was deleted; locations are saved in `timeCheck/setOfficeLocation.php` (administrators only) | ~~`timeCheck/addGeolocation.php`~~ |
-| ~~Act as any user in the legacy chatbot API (approve leave, pay claims, and more)~~ **Fixed 2026-11-29:** the mobile actions were removed; only the chatbot route remains ([login-security.md](login-security.md)) | `api/chatbotApi.php` |
+| Write timesheets | `api/timesheetApi.php`, `hr3/timesheet/timesheet_sync_api.php`, `hr3/timesheet/timesheetSyncOnline.php`, `syncOnlineToLocal/timesheetOnlineToLocal.php` |
+| Write schedules | `api/scheduleApi.php` (`hr3/shift/save_note.php` was removed 2026-12-03: not used) |
+| Create claims; insert or delete department budget summaries | `api/claimsApi.php`, `hr3/claims/claims-summary.php` |
+| ~~Add an allowed clock-in office location~~ **Fixed:** `hr3/time-check/addGeolocation.php` was deleted; locations are saved in `hr3/time-check/set-office-location.php` (administrators only) | ~~`hr3/time-check/addGeolocation.php`~~ |
+| ~~Act as any user in the legacy chatbot API (approve leave, pay claims, and more)~~ **Fixed 2026-11-29:** the mobile actions were removed; only the chatbot route remains ([login-security.md](login-security.md)) | `api/chatbot-api.php` |
 | ~~Use every mobile API as any user~~ **Fixed 2026-11-29:** `mobileAppApi/` was deleted with the retired mobile app | `mobileAppApi/` |
-| Read employee names, departments, leave, schedules and attendance | `api/employeesApi.php`, `api/leaveApi.php`, `api/leaveApihr2.php`, `api/hr4ApiLeave.php`, `api/scheduleManagerApi.php` (`claims/search_employee.php` was removed 2026-12-03: not used) |
-| ~~Read schedules and attendance from the HR3 reports; link any employee's profile to your Discord account~~ **Fixed 2026-12-03:** the shift report and its PDF (`shift/pdfreport.php`, `shift/exportpdf.php`, schedule managers only), `shift/shiftSchedulereport.php`, `timeAndattendance/employeeAttendanceReport.php` and `timeAndattendance/attendance_report_pdf.php` require sign-in and show only what the person's scope covers; `shift/get_shifts.php` and `shift/get_request_types.php` require sign-in; `shift/discord_callback.php` links the signed-in employee only, with a one-time token (`app/Support/hr3/discord.php`) | ~~`shift/pdfreport.php`, `shift/exportpdf.php`, `shift/shiftSchedulereport.php`, `timeAndattendance/attendance_report_pdf.php`, `shift/discord_callback.php`~~ |
-| Run jobs and send Discord messages | `timeAndattendance/cronjobAbsence.php?run_cron`, `settings/cron_send_discord_notifications.php`, `settings/process_discord_notifications_cron.php`, `settings/send_discord_notification.php` |
+| Read employee names, departments, leave, schedules and attendance | `api/employeesApi.php`, `api/leaveApi.php`, `api/leaveApihr2.php`, `api/hr4ApiLeave.php`, `api/scheduleManagerApi.php` (`hr3/claims/search_employee.php` was removed 2026-12-03: not used) |
+| ~~Read schedules and attendance from the HR3 reports; link any employee's profile to your Discord account~~ **Fixed 2026-12-03:** the shift report and its PDF (`hr3/shift/pdfreport.php`, `hr3/shift/exportpdf.php`, schedule managers only), `hr3/shift/shift-schedulereport.php`, `hr3/time-attendance/employee-attendance-report.php` and `hr3/time-attendance/attendance_report_pdf.php` require sign-in and show only what the person's scope covers; `hr3/shift/get_shifts.php` and `hr3/shift/get_request_types.php` require sign-in; `hr3/shift/discord-callback.php` links the signed-in employee only, with a one-time token (`app/Support/hr3/discord.php`) | ~~`hr3/shift/pdfreport.php`, `hr3/shift/exportpdf.php`, `hr3/shift/shift-schedulereport.php`, `hr3/time-attendance/attendance_report_pdf.php`, `hr3/shift/discord-callback.php`~~ |
+| Run jobs and send Discord messages | `hr3/time-attendance/cronjob-absence.php?run_cron`, `shared/settings/cron_send_discord_notifications.php`, `shared/settings/process-discord-notifications-cron.php`, `shared/settings/send-discord-notification.php` |
 | Demo code with SQL injection | everything in `sampleSync/` |
 
 Employee IDs and user IDs are easy to get from `api/employeesApi.php` or `api/fullApi.php`, so "you need to know the ID" is not protection.
@@ -224,7 +224,7 @@ These HR3 APIs were left unchanged on purpose during the HR1–HR4 build. They a
    ```php
    // bootstrap/api.php: for JSON endpoints called by signed-in staff
    require_once __DIR__ . '/paths.php';
-   require_once APP_ROOT . '/app/Support/rbac.php';
+   require_once APP_ROOT . '/app/Support/system/rbac.php';
    if (session_status() === PHP_SESSION_NONE) session_start();
    if (empty($_SESSION['user_id'])) {
        http_response_code(401);
@@ -268,7 +268,7 @@ $filename = uniqid() . '_' . basename($_FILES['attachment']['name']);  // keeps 
 The same weak pattern appears in two more places:
 
 - [public/api/leaveReqApi.php:111-114](../public/api/leaveReqApi.php#L111-L114): no login, keeps any extension.
-- [public/user/userProfile.php:72-73](../public/user/userProfile.php#L72-L73): keeps any extension.
+- [/shared/user/user-profile.php:72-73](../public/shared/user/user-profile.php#L72-L73): keeps any extension.
 
 These save into `public/uploads/`, where `.php` is blocked, but an `.html` or `.svg` file would still be served from your domain (stored XSS).
 
@@ -277,7 +277,7 @@ Existing leave attachments, claim receipts and **face reference photos** in `pub
 **Fix:**
 
 1. Delete `api/leavereqSample.php`.
-2. Use the existing safe helper, `hr_store_upload()` in [app/Support/hr.php:557](../app/Support/hr.php#L557), for **every** upload. It checks the extension against an allow-list, checks the real file type, uses a random name, and saves outside `public/`. Serve files with `hr_send_private_file()` after a permission check.
+2. Use the existing safe helper, `hr_store_upload()` in [app/Support/system/hr.php:557](../app/Support/system/hr.php#L557), for **every** upload. It checks the extension against an allow-list, checks the real file type, uses a random name, and saves outside `public/`. Serve files with `hr_send_private_file()` after a permission check.
 3. Move the existing files in `public/uploads/` (leave attachments, claim receipts, face images) into `storage/private/` and update the paths in the database.
 4. On the server, turn PHP off for every writable folder. In the Apache vhost, use `php_admin_flag engine off` inside a `<Directory>` block for those folders.
 5. Before going live, check the server for files that should not be there: `find public -path '*uploads*' -name '*.php*'`.
@@ -290,9 +290,9 @@ Existing leave attachments, claim receipts and **face reference photos** in `pub
 
 **Where:**
 
-- ~~`public/shift/get_calendar_events.php` and `public/shift/download_calendar.php`: `$_GET['employee_id']` goes straight into SQL.~~ **Fixed:** parameters only; `get_calendar_events.php` was removed 2026-12-03 (not used).
-- [public/shift/exportpdf.php:16-17](../public/shift/exportpdf.php#L16-L17), used at lines 63 and 72 (POST `department` / `role`).
-- [public/shift/pdfreport.php:49-50](../public/shift/pdfreport.php#L49-L50), used at lines 56 and 65 (GET `department` / `role`).
+- ~~`public/hr3/shift/get_calendar_events.php` and `public/hr3/shift/download-calendar.php`: `$_GET['employee_id']` goes straight into SQL.~~ **Fixed:** parameters only; `get_calendar_events.php` was removed 2026-12-03 (not used).
+- [public/hr3/shift/exportpdf.php:16-17](../public/hr3/shift/exportpdf.php#L16-L17), used at lines 63 and 72 (POST `department` / `role`).
+- [/hr3/shift/pdfreport.php:49-50](../public/hr3/shift/pdfreport.php#L49-L50), used at lines 56 and 65 (GET `department` / `role`).
 - `public/sampleSync/todos_sync_api.php` (`due_date` is not escaped) and `public/sampleSync/todoCrud.php`.
 
 **Why it matters.** Any signed-in employee can read or change any table in the database. The calendar files also let any employee see anyone's schedule by changing `employee_id` (no ownership check).
@@ -330,7 +330,7 @@ Also validate `month` and `year` as integers. The `sampleSync/` folder should be
 
 - [LoginController.php:588-593](../app/Http/Controllers/Auth/LoginController.php#L588-L593): the remember-me token is stored as **plain text** in `users.remember_token`.
 - [LoginController.php:741-759](../app/Http/Controllers/Auth/LoginController.php#L741-L759): auto-login passes the user's own `device_token` from the database into `isDeviceTrusted()`, so the check always passes and 2FA is never asked. The cookie lasts 30 days.
-- [public/user/quick_login_redirect.php:28-36](../public/user/quick_login_redirect.php#L28-L36): the comment says "ignore used check", and there is no expiry check either, so a quick-login link keeps working forever.
+- [public/shared/user/quick-login-redirect.php:28-36](../public/shared/user/quick-login-redirect.php#L28-L36): the comment says "ignore used check", and there is no expiry check either, so a quick-login link keeps working forever.
 
 **Fix:**
 
@@ -348,7 +348,7 @@ Also validate `month` and `year` as integers. The `sampleSync/` folder should be
 - The session ID is **not changed** after login (`finalizeLogin()` has no `session_regenerate_id(true)`). This allows session fixation.
 - The session cookie has no `HttpOnly`, `Secure` or `SameSite` settings, so PHP's defaults apply. An XSS bug (see M3) can then read the session cookie.
 
-The careers portal already does this correctly: [app/Support/careers.php:11](../app/Support/careers.php#L11) and `careers/account.php`.
+The careers portal already does this correctly: [app/Support/hr1/careers.php:11](../app/Support/hr1/careers.php#L11) and `careers/account.php`.
 
 **Fix.** Add one helper and use it everywhere instead of a bare `session_start()`:
 
@@ -376,9 +376,9 @@ In `finalizeLogin()`, call `session_regenerate_id(true);` before writing `$_SESS
 
 **Where:**
 
-- [public/user/forgotPassword.php:131-136](../public/user/forgotPassword.php#L131-L136): the reset link uses `$_SERVER['HTTP_HOST']`.
-- The same pattern is in [public/user/createUser.php:164](../public/user/createUser.php#L164), `mobileAppApi/mobile_leaveApi.php:732`, `mobileAppApi/mobile_claimsApi.php:586`, `mobileAppApi/mobile_profileApi.php:20`, and `hr_absolute_url()` in [app/Support/hr.php:237](../app/Support/hr.php#L237). The last one is used for careers emails and the HR1 "set password" link.
-- [public/user/forgotPassword.php:362](../public/user/forgotPassword.php#L362) says "No active user found with that email", which tells a stranger which emails have accounts.
+- [public/shared/user/forgot-password.php:131-136](../public/shared/user/forgot-password.php#L131-L136): the reset link uses `$_SERVER['HTTP_HOST']`.
+- The same pattern is in [/shared/user/create-user.php:164](../public/shared/user/create-user.php#L164), `mobileAppApi/mobile_leaveApi.php:732`, `mobileAppApi/mobile_claimsApi.php:586`, `mobileAppApi/mobile_profileApi.php:20`, and `hr_absolute_url()` in [app/Support/system/hr.php:237](../app/Support/system/hr.php#L237). The last one is used for careers emails and the HR1 "set password" link.
+- [public/shared/user/forgot-password.php:362](../public/shared/user/forgot-password.php#L362) says "No active user found with that email", which tells a stranger which emails have accounts.
 
 **Why it matters.** An attacker requests a reset for a real employee with a fake `Host` header. The employee receives a genuine email whose link points to the attacker's site, and one click hands over the reset token.
 
@@ -392,7 +392,7 @@ In `finalizeLogin()`, call `session_regenerate_id(true);` before writing `$_SESS
 
 - 115 files contain `ini_set('display_errors', 1)`, including `config/database/main.php` and `employee.php`, which run on almost every page. PHP warnings then show file paths, SQL and data.
 - [config/database/main.php:45-46](../config/database/main.php#L45-L46): `die("Database connection failed: " . $conn->connect_error)` shows the database host and user.
-- 10 places send `$e->getMessage()` to the browser. [public/user/approve_qr_login.php](../public/user/approve_qr_login.php) also returns a `debug` block.
+- 10 places send `$e->getMessage()` to the browser. [public/shared/user/approve_qr_login.php](../public/shared/user/approve_qr_login.php) also returns a `debug` block.
 - [LoginController.php:306-308](../app/Http/Controllers/Auth/LoginController.php#L306-L308), together with lines 324, 334, 348, 364 and 463, writes **device verification codes in plain text** to the PHP error log in production. Anyone who can read the log can finish someone else's login.
 
 **Fix:**
@@ -433,15 +433,15 @@ Then test every Excel and PDF export once.
 
 ### M1. No CSRF protection on older HR3 forms
 
-About 45 older pages accept POST without a CSRF token. Examples: `employee/addemployee.php`, `updateEmployee.php`, `deleteEmployee.php`, `departmentType.php`, `positionType.php`, `leave/leaveType.php`, `leave/assignLeave.php`, `shift/addShift.php`, `shift/holiday.php`, `claims/eventType.php`, `claims/expensesType.php`, `timesheet/timesheet15day.php`, `user/roleType.php`, `user/setting.php` (2FA on/off), `user/changePassword.php`, `settings/notificationManagement.php`, `timeCheck/setOfficeLocation.php` and `timesheet/manageAllowedLocation.php`.
+About 45 older pages accept POST without a CSRF token. Examples: `shared/employee/addemployee.php`, `update-employee.php`, `delete-employee.php`, `department-type.php`, `position-type.php`, `hr3/leave/leave-type.php`, `hr3/leave/assign-leave.php`, `hr3/shift/add-shift.php`, `hr3/shift/holiday.php`, `hr3/claims/eventType.php`, `hr3/claims/expenses-type.php`, `hr3/timesheet/timesheet15day.php`, `shared/user/role-type.php`, `shared/user/setting.php` (2FA on/off), `shared/user/change-password.php`, `shared/settings/notification-management.php`, `hr3/time-check/set-office-location.php` and `hr3/timesheet/manageAllowedLocation.php`.
 
 A malicious web page can make a signed-in admin's browser submit these forms without the admin noticing.
 
-**Fix:** the new modules already use `hr_csrf_field()` in forms and `hr_csrf_check()` on POST ([app/Support/hr.php:173-195](../app/Support/hr.php#L173-L195)). Add the same two calls to each older form. For AJAX, send the token in an `X-CSRF-Token` header and check it with `hash_equals`.
+**Fix:** the new modules already use `hr_csrf_field()` in forms and `hr_csrf_check()` on POST ([app/Support/system/hr.php:173-195](../app/Support/system/hr.php#L173-L195)). Add the same two calls to each older form. For AJAX, send the token in an `X-CSRF-Token` header and check it with `hash_equals`.
 
-**Done (29 Nov 2026).** One shared check covers every page instead of edits to each form ([app/Support/csrf_guard.php](../app/Support/csrf_guard.php)):
+**Done (29 Nov 2026).** One shared check covers every page instead of edits to each form ([app/Support/system/csrf-guard.php](../app/Support/system/csrf-guard.php)):
 
-- `app_csrf_guard()` runs from `bootstrap/app.php` and from `app/Support/audit_request.php`, so it reaches all 142 pages that accept a POST (81 checked a token before, 61 did not). It refuses a POST, PUT, PATCH or DELETE from a signed-in session unless the `_token` field or the `X-CSRF-Token` header equals the session token (`$_SESSION['hr_csrf']`, the same value as `hr_csrf_token()`). Signed-out flows (sign-in, password reset, the clock-in kiosk) check their own codes. Booking, careers and the chatbot keep their own tokens and are listed in `app_csrf_exempt_pages()`.
+- `app_csrf_guard()` runs from `bootstrap/app.php` and from `app/Support/system/audit-request.php`, so it reaches all 142 pages that accept a POST (81 checked a token before, 61 did not). It refuses a POST, PUT, PATCH or DELETE from a signed-in session unless the `_token` field or the `X-CSRF-Token` header equals the session token (`$_SESSION['hr_csrf']`, the same value as `hr_csrf_token()`). Signed-out flows (sign-in, password reset, the clock-in kiosk) check their own codes. Booking, careers and the chatbot keep their own tokens and are listed in `app_csrf_exempt_pages()`.
 - [public/assets/js/csrf.js](../public/assets/js/csrf.js) loads first on every page and adds the token to every same-site form (also `form.submit()`), `fetch()` and `XMLHttpRequest`, never to another website. The old pages needed no change.
 - Twelve actions that changed data from a plain link now need a POST: delete employee (one or many), user, role, position, department, leave type, leave balance, expense type, event type, office location, allowed location, and Discord disconnect. Their confirm buttons carry `data-hr-post`. The expense and event type deletes also stopped putting the ID straight into the SQL.
 - A refused request answers "This page expired" (JSON for scripts) and is written to the audit trail as `security.csrf_blocked`. An upload over `post_max_size` gets a "too large" message instead, because PHP drops the whole form, token included.
@@ -455,15 +455,15 @@ A malicious web page can make a signed-in admin's browser submit these forms wit
 
 ### M3. Reflected XSS
 
-[public/timeAndattendance/absenceManagement.php:357](../public/timeAndattendance/absenceManagement.php#L357) and [line 360](../public/timeAndattendance/absenceManagement.php#L360) print `$_GET['date_from']` and `$_GET['date_to']` into the page without escaping. A crafted link runs JavaScript in the victim's session.
+[/hr3/time-attendance/absence-management.php:357](../public/hr3/time-attendance/absence-management.php#L357) and [line 360](../public/hr3/time-attendance/absence-management.php#L360) print `$_GET['date_from']` and `$_GET['date_to']` into the page without escaping. A crafted link runs JavaScript in the victim's session.
 
 **Fix:** use `hr_e($_GET['date_from'] ?? '')`. A Content-Security-Policy (M9) limits the damage of any XSS that is missed.
 
 ### M4. Attendance can be faked
 
-- [public/timeCheck/geoLocation.php:13-14](../public/timeCheck/geoLocation.php#L13-L14) trusts the latitude and longitude the browser sends. Anyone can send the office coordinates from home.
+- [public/hr3/time-check/geo-location.php:13-14](../public/hr3/time-check/geo-location.php#L13-L14) trusts the latitude and longitude the browser sends. Anyone can send the office coordinates from home.
 - The face match has no liveness check, so a photo of the employee may pass.
-- ~~`timeCheck/addGeolocation.php` lets anyone add a new allowed location (C4).~~ Fixed: the endpoint is deleted.
+- ~~`hr3/time-check/addGeolocation.php` lets anyone add a new allowed location (C4).~~ Fixed: the endpoint is deleted.
 
 **Fix:** treat GPS as a hint, not proof. Also record the IP address and device for every clock-in. Consider allowing clock-in only from the office network or a kiosk device, add a liveness step, and flag unusual clock-ins in the existing anomaly module.
 
@@ -476,13 +476,13 @@ A malicious web page can make a signed-in admin's browser submit these forms wit
 
 ### M6. Claim amounts can be revealed without the password
 
-`public/claims/reveal_all_amounts.php` set `$_SESSION['amounts_revealed'] = true` for any signed-in user without checking the password. That defeated `verify_money_password.php`.
+`public/hr3/claims/reveal_all_amounts.php` set `$_SESSION['amounts_revealed'] = true` for any signed-in user without checking the password. That defeated `verify_money_password.php`.
 
-**Fixed:** "Show amounts" is a form on each claims page; `hr3c_amounts_post()` in [app/Support/hr3/claims_lock.php](../app/Support/hr3/claims_lock.php) sets the flag only after `password_verify()` succeeds. `reveal_all_amounts.php`, `hide_all_amounts.php` and `verify_money_password.php` are deleted.
+**Fixed:** "Show amounts" is a form on each claims page; `hr3c_amounts_post()` in [app/Support/hr3/claims-lock.php](../app/Support/hr3/claims-lock.php) sets the flag only after `password_verify()` succeeds. `reveal_all_amounts.php`, `hide_all_amounts.php` and `verify_money_password.php` are deleted.
 
 ### M7. TLS certificate checks turned off
 
-`CURLOPT_SSL_VERIFYPEER, false` in [public/employee/employeeNewhired.php:27](../public/employee/employeeNewhired.php#L27) and [public/syncOnlineToLocal/timesheetOnlineToLocal.php:41](../public/syncOnlineToLocal/timesheetOnlineToLocal.php#L41). Someone on the network could feed fake employee or timesheet data.
+`CURLOPT_SSL_VERIFYPEER, false` in [public/shared/employee/employeeNewhired.php:27](../public/shared/employee/employeeNewhired.php#L27) and [public/syncOnlineToLocal/timesheetOnlineToLocal.php:41](../public/syncOnlineToLocal/timesheetOnlineToLocal.php#L41). Someone on the network could feed fake employee or timesheet data.
 
 **Fix:** delete those lines; certificate checking is on by default.
 
@@ -518,11 +518,11 @@ Blocking `app/`, `config/`, `storage/` and the key files, plus the "do not run u
 
 ### M11. Old role checks compare exact role names
 
-52 places compare `$roles` to an exact string. For example, [public/employee/deleteEmployee.php:19](../public/employee/deleteEmployee.php#L19) allows only `'Admin'`, so a Super Admin is refused while some other pages let them in. This is not a hole by itself, but access drifts away from what the RBAC matrix says.
+52 places compare `$roles` to an exact string. For example, [public/shared/employee/delete-employee.php:19](../public/shared/employee/delete-employee.php#L19) allows only `'Admin'`, so a Super Admin is refused while some other pages let them in. This is not a hole by itself, but access drifts away from what the RBAC matrix says.
 
-**Fix:** as each older page is touched, replace the string checks with `hr_require('permission.name')` or `hr_can(...)` from [app/Support/rbac.php](../app/Support/rbac.php).
+**Fix:** as each older page is touched, replace the string checks with `hr_require('permission.name')` or `hr_can(...)` from [app/Support/system/rbac.php](../app/Support/system/rbac.php).
 
-**Status (2026-11-24): fixed.** The role word the old pages compare is now derived per module from permissions (`hr3_module_role()` in [app/Support/rbac.php](../app/Support/rbac.php)), for web pages (bootstrap), their AJAX endpoints and the mobile app API. `deleteEmployee.php` checks `employee.edit` with all scope. The pages' own `$roles === 'Admin'` comparisons remain, but they now mean "has this module's permission at all scope".
+**Status (2026-11-24): fixed.** The role word the old pages compare is now derived per module from permissions (`hr3_module_role()` in [app/Support/system/rbac.php](../app/Support/system/rbac.php)), for web pages (bootstrap), their AJAX endpoints and the mobile app API. `delete-employee.php` checks `employee.edit` with all scope. The pages' own `$roles === 'Admin'` comparisons remain, but they now mean "has this module's permission at all scope".
 
 **Update (2026-11-30): removed.** The role word is gone: pages ask `hr_view_scope('permission')`, the role-name checks became permissions (`security.2fa.required`, `system.settings.manage`, `report.password.manage`, `separation.clearance.*`), and a session whose permissions cannot be loaded gets nothing instead of falling back to role names (pages, page gate, chatbot).
 
@@ -549,7 +549,7 @@ These parts are solid and are a good model for fixing the rest:
 - **The newer modules are built safely.** Every HR1, HR2, HR4, Administrative and RBAC page checks a permission with own / department / all scope, and every POST checks a CSRF token. The scan found no exception.
 - **Database helpers use prepared statements** (`hr_q`, `hr_all`, `hr_one`, `hr_exec`).
 - **Safe file uploads in the new modules.** `hr_store_upload()` checks the extension and the real file type, uses a random name and stores outside `public/`. `hr_send_private_file()` serves files only after a permission check, with `nosniff` and `no-store`.
-- **Encryption at rest.** Government ID and bank numbers use AES-256-GCM with the key in `.env` ([app/Support/crypto.php](../app/Support/crypto.php)), and only the last 4 digits are shown.
+- **Encryption at rest.** Government ID and bank numbers use AES-256-GCM with the key in `.env` ([app/Support/system/crypto.php](../app/Support/system/crypto.php)), and only the last 4 digits are shown.
 - **Passwords** are hashed with `password_hash()`. Device codes and recovery codes are hashed too, and tokens come from `random_bytes()`.
 - **Sessions** time out after 15 minutes of inactivity, and deactivated users are signed out on their next request ([app/Middleware/ensure-active-user.php](../app/Middleware/ensure-active-user.php)).
 - **Login protection exists:** lockout, reCAPTCHA, Google Authenticator 2FA, recovery codes, device verification and login logs. Once the C3 bypass is removed, these work as intended.
@@ -568,8 +568,8 @@ Work through the phases in order. Tick each box when it is done and checked.
 - [x] Delete `public/api/fullApi.php`, `public/api/leavereqSample.php`, `public/sampleSync/` and any test or `try*.php` file. *(Done 21 Nov 2026. No `try*.php` files were left.)*
 - [x] Move all secrets into `.env`. *(Done 21 Nov 2026: database, reCAPTCHA, Face++ and CCTV values. [.env.example](../.env.example) lists every setting the server needs.)*
 - [ ] **Rotate** every secret listed in C1: new database password, Face++ keys, camera password, reCAPTCHA keys, and restricted or new Google API keys. Put the new values in `.env` on the laptop and on the server. Moving the old values into `.env` does not make them secret again, because they are still in git history.
-- [x] Replace the `Host`-based `$isLocal` check with `APP_ENV` (C3), and remove the "any 2FA code" shortcut. *(Done 21 Nov 2026 in [app/Support/env.php](../app/Support/env.php), the login controller, `hr_is_local()` and both database config files. A missing `APP_ENV` means production.)*
-- [x] `timeAndattendance/cctvMonitoring.php` now loads the bootstrap, so it needs an Admin login. Before, anyone could open it and see the camera username and address. *(Done 21 Nov 2026.)*
+- [x] Replace the `Host`-based `$isLocal` check with `APP_ENV` (C3), and remove the "any 2FA code" shortcut. *(Done 21 Nov 2026 in [app/Support/system/env.php](../app/Support/system/env.php), the login controller, `hr_is_local()` and both database config files. A missing `APP_ENV` means production.)*
+- [x] `hr3/time-attendance/cctvMonitoring.php` now loads the bootstrap, so it needs an Admin login. Before, anyone could open it and see the camera username and address. *(Done 21 Nov 2026.)*
 - [ ] Deploy these changes, and add the new settings to the server's `.env` first (see the [.env.example](../.env.example) sections for `APP_ENV`, reCAPTCHA, Face++ and CCTV). Without `RECAPTCHA_SECRET_KEY` on the server, every login fails.
 - [ ] **If `fullApi.php` or `leavereqSample.php` was ever on the live server, assume a breach:**
   - [ ] Look for unknown files: `find public -path '*uploads*' -name '*.php*'`, and any PHP files you did not write.
@@ -587,7 +587,7 @@ Work through the phases in order. Tick each box when it is done and checked.
 - [ ] Use `hr_store_upload()` for every upload, and move old uploads to private storage (C5).
 - [ ] Harden the session: secure cookie flags and a new session ID at login (H4).
 - [ ] Hash remember-me tokens, require 2FA after remember-me, and fix quick-login expiry (H3).
-- [x] Build emailed links from `BASE_URL`, and use the same message for known and unknown emails (H5). Done 2026-11-28: `app_app_origin()` in `app/Support/env.php`, tested in `tests/email-links.test.cjs`. The mobile APIs still read the Host header, but only for links in their own reply, never in an email.
+- [x] Build emailed links from `BASE_URL`, and use the same message for known and unknown emails (H5). Done 2026-11-28: `app_app_origin()` in `app/Support/system/env.php`, tested in `tests/email-links.test.cjs`. The mobile APIs still read the Host header, but only for links in their own reply, never in an email.
 - [ ] Turn off error display; delete the debug log lines (H6).
 - [ ] Upgrade PhpSpreadsheet and fpdi until `composer audit` is clean (H7).
 
@@ -636,10 +636,10 @@ Work through the phases in order. Tick each box when it is done and checked.
 
 An HR system handles **sensitive personal information** under the Data Privacy Act of 2012 (Republic Act 10173): government ID numbers, health and HMO data, payroll, and face photos (biometric data). Besides the technical fixes:
 
-- **Privacy notice and consent.** These exist (`user/privacyPolicy.php` and consent at first login). Update them to name the outside services from L2: Groq, Face++, Google/Firebase and Discord.
+- **Privacy notice and consent.** These exist (`shared/user/privacy-policy.php` and consent at first login). Update them to name the outside services from L2: Groq, Face++, Google/Firebase and Discord.
 - **Data Protection Officer.** Name a DPO for the company and check whether the company must register with the National Privacy Commission (NPC).
 - **Breach plan.** NPC rules expect notification of a serious breach within **72 hours** of finding it. Write down who decides, who notifies the NPC, and how affected employees are told. If Phase 0 finds that `fullApi.php` was reachable on the live server, this plan applies.
-- **Retention.** `tools/cron/hr1_retention.php` already cleans old applicant data. Set similar rules for attendance photos, chatbot history and login logs.
+- **Retention.** `tools/cron/hr1-retention.php` already cleans old applicant data. Set similar rules for attendance photos, chatbot history and login logs.
 - **Least data.** Send outside services only what they need. For example, do not send government IDs or salaries to the chatbot provider.
 
 ---
@@ -655,7 +655,7 @@ curl -s -o /dev/null -w '%{http_code}\n' https://hr.example.com/api/leavereqSamp
 
 # APIs must refuse requests without a token or key (expect 401)
 curl -s -o /dev/null -w '%{http_code}\n' https://hr.example.com/api/employeesApi.php
-curl -s -o /dev/null -w '%{http_code}\n' -X POST https://hr.example.com/employee/updateEmployee.php
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://hr.example.com/shared/employee/update-employee.php
 curl -s -o /dev/null -w '%{http_code}\n' "https://hr.example.com/mobileAppApi/mobile_profileApi.php?user_id=x"
 
 # Private files must not be served (expect 403 or 404)

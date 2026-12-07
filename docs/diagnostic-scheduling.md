@@ -4,12 +4,12 @@ Built on 2026-11-29. Employees book their annual physical exam (APE) or executiv
 
 | Part | File |
 | --- | --- |
-| Rules (Ref #, package, signatory, referral slip PDF, clinic email) | [app/Support/diagnostics.php](../app/Support/diagnostics.php) |
-| Schedule requests list and the request page with every step's action | [public/diagnostics/requests.php](../public/diagnostics/requests.php) |
-| New scheduling form (also edits and resubmits a returned request) | [public/diagnostics/new.php](../public/diagnostics/new.php) |
-| Clinic setup: branches, packages, signatories and email copies | [public/diagnostics/setup.php](../public/diagnostics/setup.php) |
-| Reports & billing analytics, CSV / Excel export, print | [public/diagnostics/reports.php](../public/diagnostics/reports.php) |
-| Referral slip, routing slip and signature downloads (checked) | [public/diagnostics/file.php](../public/diagnostics/file.php) |
+| Rules (Ref #, package, signatory, referral slip PDF, clinic email) | [app/Support/hr4/diagnostics.php](../app/Support/hr4/diagnostics.php) |
+| Schedule requests list and the request page with every step's action | [/hr4/diagnostics/requests.php](../public/hr4/diagnostics/requests.php) |
+| New scheduling form (also edits and resubmits a returned request) | [/hr4/diagnostics/new.php](../public/hr4/diagnostics/new.php) |
+| Clinic setup: branches, packages, signatories and email copies | [/hr4/diagnostics/setup.php](../public/hr4/diagnostics/setup.php) |
+| Reports & billing analytics, CSV / Excel export, print | [/hr4/diagnostics/reports.php](../public/hr4/diagnostics/reports.php) |
+| Referral slip, routing slip and signature downloads (checked) | [public/hr4/diagnostics/file.php](../public/hr4/diagnostics/file.php) |
 | Tables, permissions, sample clinics and packages | [20261208_diagnostic_scheduling.sql](../database/migrations/20261208_diagnostic_scheduling.sql) |
 | Demo requests and demo birth dates / their removal | [20261208_diagnostic_seed.sql](../database/seeds/20261208_diagnostic_seed.sql), [20261208_diagnostic_seed_remove.sql](../database/seeds/20261208_diagnostic_seed_remove.sql) |
 | Tests | [tests/diagnostics.test.cjs](../tests/diagnostics.test.cjs) |

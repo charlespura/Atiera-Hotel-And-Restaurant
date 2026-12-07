@@ -1,17 +1,17 @@
 <?php
 
 /**
- * Database backups from the command line (app/Support/backup.php).
+ * Database backups from the command line (app/Support/system/backup.php).
  *
- *   php tools/backup_restore.php list                             every backup, newest first
- *   php tools/backup_restore.php backup                           make a backup now
- *   php tools/backup_restore.php test [file]                      restore test (newest backup by default)
- *   php tools/backup_restore.php restore <file> <database> [--overwrite]
+ *   php tools/backup-restore.php list                             every backup, newest first
+ *   php tools/backup-restore.php backup                           make a backup now
+ *   php tools/backup-restore.php test [file]                      restore test (newest backup by default)
+ *   php tools/backup-restore.php restore <file> <database> [--overwrite]
  *                                                                 load a backup into a database. Into the live
  *                                                                 database it needs --overwrite and makes a
  *                                                                 fresh backup of the current data first.
- *   php tools/backup_restore.php decrypt <file> <output.sql>      plain SQL, e.g. to import with phpMyAdmin
- *   php tools/backup_restore.php key                              print a new random key for BACKUP_KEY
+ *   php tools/backup-restore.php decrypt <file> <output.sql>      plain SQL, e.g. to import with phpMyAdmin
+ *   php tools/backup-restore.php key                              print a new random key for BACKUP_KEY
  *
  * <file> is a name from "list" (daily/atiera_db-2026-11-29_020000.sql.gz.enc), or a path to a copy you
  * downloaded. The key in .env (BACKUP_KEY, else HR_DATA_KEY) must be the one used when it was made.
@@ -20,7 +20,7 @@ if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
 }
-require_once dirname(__DIR__) . '/app/Support/backup.php';
+require_once dirname(__DIR__) . '/app/Support/system/backup.php';
 @set_time_limit(0);
 
 $args = array_values(array_filter(array_slice($argv, 1), static fn ($a) => strncmp($a, '--', 2) !== 0));
@@ -37,7 +37,7 @@ try {
         case 'list':
             $files = backup_list();
             if (!$files) {
-                echo "No backups yet. Run: php tools/cron/backup_database.php\n";
+                echo "No backups yet. Run: php tools/cron/backup-database.php\n";
                 break;
             }
             foreach ($files as $file) {
@@ -60,7 +60,7 @@ try {
 
         case 'restore':
             if (count($args) < 3) {
-                $fail('Usage: php tools/backup_restore.php restore <file> <database> [--overwrite]');
+                $fail('Usage: php tools/backup-restore.php restore <file> <database> [--overwrite]');
             }
             $path = backup_resolve($args[1], true);
             $database = $args[2];
@@ -86,7 +86,7 @@ try {
 
         case 'decrypt':
             if (count($args) < 3) {
-                $fail('Usage: php tools/backup_restore.php decrypt <file> <output.sql>');
+                $fail('Usage: php tools/backup-restore.php decrypt <file> <output.sql>');
             }
             if (file_exists($args[2])) {
                 $fail($args[2] . ' already exists.');

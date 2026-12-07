@@ -1,6 +1,6 @@
 # My approvals, backup approvers and escalation
 
-Migration: `database/migrations/20261213_approvals_inbox.sql` · Code: [app/Support/approvals.php](../app/Support/approvals.php) · Page: **Workspace → My Approvals** ([approvals/inbox.php](../public/approvals/inbox.php)) · Job: [tools/cron/approval_escalations.php](../tools/cron/approval_escalations.php)
+Migration: `database/migrations/20261213_approvals_inbox.sql` · Code: [app/Support/shared/approvals.php](../app/Support/shared/approvals.php) · Page: **Workspace → My Approvals** ([shared/approvals/inbox.php](../public/shared/approvals/inbox.php)) · Job: [tools/cron/approval-escalations.php](../tools/cron/approval-escalations.php)
 
 ## The inbox
 
@@ -28,7 +28,7 @@ Every approver can name **one backup** on the My approvals page. HR3 Admin (`app
 - automatically while the approver is on **approved leave**, or
 - between two dates the approver gives (a trip or training that is not leave).
 
-**What the backup gets.** While covering, the backup holds the approver's approval permissions with the same scope (`hr_merge_delegated_approvals()` in [app/Support/rbac.php](../app/Support/rbac.php)). So the approver's items appear in the backup's inbox and dashboard card under "You are covering for …". The backup can decide them on every module page, including the older HR3 leave, claims and timesheet pages. When the leave ends, the permissions go away on the next click.
+**What the backup gets.** While covering, the backup holds the approver's approval permissions with the same scope (`hr_merge_delegated_approvals()` in [app/Support/system/rbac.php](../app/Support/system/rbac.php)). So the approver's items appear in the backup's inbox and dashboard card under "You are covering for …". The backup can decide them on every module page, including the older HR3 leave, claims and timesheet pages. When the leave ends, the permissions go away on the next click.
 
 **Who can be a backup:** staff in the approver's department, or someone who already approves the same kind of request company-wide (for example, HR3 Admin for a manager's leave). Department approvals mean "my department", so a backup from another department would get nothing usable.
 
@@ -36,8 +36,8 @@ Setting a backup notifies the backup, and the approver when HR made the change. 
 
 ## Escalation
 
-`tools/cron/approval_escalations.php` runs every morning. Any request waiting longer than `approval_escalation_days` (erp setting, default **3**) is sent to the people who approve that kind of request company-wide: a bell notification, plus email and Discord if they are on. Each item is escalated **once**. `--dry-run` lists what would be sent.
+`tools/cron/approval-escalations.php` runs every morning. Any request waiting longer than `approval_escalation_days` (erp setting, default **3**) is sent to the people who approve that kind of request company-wide: a bell notification, plus email and Discord if they are on. Each item is escalated **once**. `--dry-run` lists what would be sent.
 
 ```bash
-0 8 * * * /usr/local/bin/php /home/<account>/<project>/tools/cron/approval_escalations.php
+0 8 * * * /usr/local/bin/php /home/<account>/<project>/tools/cron/approval-escalations.php
 ```

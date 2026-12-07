@@ -1,23 +1,23 @@
 <?php
 
 /**
- * Escalation of approvals that wait too long (app/Support/approvals.php).
+ * Escalation of approvals that wait too long (app/Support/shared/approvals.php).
  * Every request waiting more than approval_escalation_days (default 3) is sent to the people who approve
  * that kind of request company-wide (scope "all"), so it does not stall when the department approver is away
  * or has no backup. Each item is escalated once; it shows in their bell and in My approvals.
  *
  * Run once a day, in the morning (database settings from .env, as for every page):
- *   php tools/cron/approval_escalations.php
- *   php tools/cron/approval_escalations.php --dry-run    only list what would be escalated
+ *   php tools/cron/approval-escalations.php
+ *   php tools/cron/approval-escalations.php --dry-run    only list what would be escalated
  */
 if (PHP_SAPI !== 'cli' && !defined('APP_CRON_WEB_RUN')) {
     http_response_code(404);
     exit;
 }
-require_once dirname(__DIR__, 2) . '/app/Support/cron_status.php';
+require_once dirname(__DIR__, 2) . '/app/Support/system/cron-status.php';
 cron_status_begin('approval_escalations'); // last run and result for Settings → Monitoring & maintenance
 $dryRun = in_array('--dry-run', array_slice($argv, 1), true);
-require_once dirname(__DIR__, 2) . '/app/Support/approvals.php';
+require_once dirname(__DIR__, 2) . '/app/Support/shared/approvals.php';
 
 $days = approvals_escalation_days();
 $sent = 0;

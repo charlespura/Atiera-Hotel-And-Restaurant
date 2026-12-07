@@ -6,8 +6,8 @@
  * Each file is copied, checked, written to the database as 'private:...', then the public copy is deleted.
  * Database rows whose file no longer exists are reported and left as they are (the pages show "no file").
  *
- *   php tools/hr3_private_files.php           show what would move (nothing changes)
- *   php tools/hr3_private_files.php --apply   move them
+ *   php tools/hr3-private-files.php           show what would move (nothing changes)
+ *   php tools/hr3-private-files.php --apply   move them
  */
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);

@@ -142,7 +142,7 @@ Screenshots use demo data only (the `database/seeds/20261120_full_hr_seed.sql` s
 #### HR3.1 Time and Attendance
 **Local face recognition with Time Anomaly Detection**  
 
-- **Face Recognition** (the main clock-in kiosk, `timeCheck/clockinPython.php`): backed by a small Python service (FastAPI) that runs **entirely on this computer**, with no Face++ or other cloud service, so no staff face leaves the machine. The browser follows the face with Google MediaPipe, which gives a real eye-closed score, so blinks are not missed with narrow eyes or glasses. It waits for a blink and a small head turn, then sends three frames. The service checks them again (MediaPipe) and recognises the employee by comparing face fingerprints (OpenCV YuNet + SFace) with every reference photo in one step, in well under a second. The kiosk shows a mirrored camera with a face oval, the three steps, a large Clock In / Clock Out button (or Enter), and a result card with the captured photo, the time and the shift or hours worked. It follows the app's light and dark mode, has a full-screen button, and keeps the screen awake. The old Face++ kiosk was retired: `timeCheck/clockin.php` and `timeCheck/clock.php` now open this page. Reference photos and clock-in photos are private files (`storage/private/hr`), shown only through `include/hr3File.php`. See [Python face service](#python-face-service).
+- **Face Recognition** (the main clock-in kiosk, `hr3/time-check/clockin-python.php`): backed by a small Python service (FastAPI) that runs **entirely on this computer**, with no Face++ or other cloud service, so no staff face leaves the machine. The browser follows the face with Google MediaPipe, which gives a real eye-closed score, so blinks are not missed with narrow eyes or glasses. It waits for a blink and a small head turn, then sends three frames. The service checks them again (MediaPipe) and recognises the employee by comparing face fingerprints (OpenCV YuNet + SFace) with every reference photo in one step, in well under a second. The kiosk shows a mirrored camera with a face oval, the three steps, a large Clock In / Clock Out button (or Enter), and a result card with the captured photo, the time and the shift or hours worked. It follows the app's light and dark mode, has a full-screen button, and keeps the screen awake. The old Face++ kiosk was retired: `hr3/time-check/clockin.php` and `hr3/time-check/clock.php` now open this page. Reference photos and clock-in photos are private files (`storage/private/hr`), shown only through `include/hr3-file.php`. See [Python face service](#python-face-service).
 - Attendance logs: Clock In/Out, Breaks, Hours Worked, Photos, Remarks  
 - Anomaly Detection: missing breaks, short/incomplete shifts, missing clock-ins/outs  
 - PDF export for attendance logs and anomalies  
@@ -297,7 +297,7 @@ Sidebar section **LOG1 · Logistics**. The process and the accounting behind eac
 
 ### FIN Financials (6 modules)
 
-Sidebar section **FIN · Financials**. Every amount is posted by one shared function (`fin_post()` in [app/Support/fin.php](app/Support/fin.php)), so the books always match the modules.
+Sidebar section **FIN · Financials**. Every amount is posted by one shared function (`fin_post()` in [app/Support/fin/fin.php](app/Support/fin/fin.php)), so the books always match the modules.
 
 | # | Module | What it does | Main users |
 | --- | --- | --- | --- |
@@ -334,7 +334,7 @@ Access is controlled by roles. Each role holds permissions with a scope: **own**
 | Fleet Dispatcher, Driver | LOG2: vehicles, dispatch, fuel and costs; own trips |
 | Admin / Super Admin | Everything; only Super Admin edits the permission matrix |
 
-**Access comes from permissions only.** No page, endpoint or chatbot tool checks a role name or an "Admin / Manager / Employee" word. Pages that show a list three ways (everyone / my department / only me) ask `hr_view_scope('permission')` in [app/Support/rbac.php](app/Support/rbac.php), which answers `all`, `department` or `own`:
+**Access comes from permissions only.** No page, endpoint or chatbot tool checks a role name or an "Admin / Manager / Employee" word. Pages that show a list three ways (everyone / my department / only me) ask `hr_view_scope('permission')` in [app/Support/system/rbac.php](app/Support/system/rbac.php), which answers `all`, `department` or `own`:
 
 | Pages | Permission that decides the scope |
 | --- | --- |
@@ -372,7 +372,7 @@ Every change a user makes is recorded: adding, editing and deleting records, app
 - **Filters and export:** user, module, action type (create, update, delete, approve, reject, login, logout), result, channel (web, mobile app, outside system) and date range, with PDF, Excel and CSV export.
 - **Nothing secret is stored:** passwords, codes and tokens are saved as `[hidden]`; SSS, TIN, PhilHealth, Pag-IBIG and bank numbers keep only their last 4 characters.
 - **Read-only:** entries cannot be edited or deleted from the system (a database trigger blocks changes). Old entries are removed after `AUDIT_RETENTION_DAYS` (default 365).
-- **Complete by design:** every PHP page or endpoint either loads the shared bootstrap or `app/Support/audit_request.php`, and a test fails if a new file forgets it.
+- **Complete by design:** every PHP page or endpoint either loads the shared bootstrap or `app/Support/system/audit-request.php`, and a test fails if a new file forgets it.
 
 Details: [docs/audit-trail.md](docs/audit-trail.md).
 
@@ -396,7 +396,7 @@ Details, rules and the live-server checklist: [docs/login-security.md](docs/logi
 
 On top of the sign-in, the system protects the actions that could do the most harm (migration `20261231_top5_security.sql`):
 
-- **Confirm it's you.** Changing roles and permissions, creating or deleting users, approving or sending back payroll, posting or reversing journal entries, downloading a backup, changing security settings and your own 2FA, passkeys and devices first ask for your password or passkey. One confirmation lasts 5 minutes and the server checks it on every page. Five wrong tries block it for 15 minutes, even after signing out. The Claims lock and protected exports use the same check (`app/Support/step_up.php`).
+- **Confirm it's you.** Changing roles and permissions, creating or deleting users, approving or sending back payroll, posting or reversing journal entries, downloading a backup, changing security settings and your own 2FA, passkeys and devices first ask for your password or passkey. One confirmation lasts 5 minutes and the server checks it on every page. Five wrong tries block it for 15 minutes, even after signing out. The Claims lock and protected exports use the same check (`app/Support/system/step-up.php`).
 - **Two people for money.** Whoever prepared or approved a payment, or computed or approved a payroll, cannot release it. Payments of ₱100,000 or more wait for a second, different Finance approver. A changed payroll bank account waits for another HR person to confirm it, the employee is told, and the old account is used until then. The person who filed a purchase or manpower request cannot override its budget.
 - **Manager PIN at the till.** Voiding a dish already sent to the kitchen or a whole order, restaurant discounts above 10%, hotel discounts above ₱1,000 or 10% of the balance, and every hotel refund need a different manager to type their username and six-digit PIN on the cashier's screen. Managers set the PIN in *Sign-in & security* (easy PINs are refused); 5 wrong tries lock it for 15 minutes. Receipts, folios and the *Voids, discounts and refunds* reports show who asked and who approved.
 - **Approval limits.** *Settings → Approval limits* changes the two-approver amount and the discount limits above.
@@ -422,7 +422,7 @@ Each exported file gets its own export ID and a *Confidential* watermark with th
 - Sharing a file's password opens only that file, never anyone's account. Send the file and the password separately.
 - PDFs are locked directly. Excel and CSV files come inside a ZIP locked with AES-256; open it with 7-Zip or WinRAR (Windows), or The Unarchiver or Keka (Mac). The built-in Windows and Mac ZIP tools cannot open AES-locked files.
 - If a password is lost, an admin can look it up in *Recent exports* on the same page; the lookup is recorded in the audit trail. Locked files can be downloaded by their creator for 24 hours.
-- To give another page's tables export buttons, add the page to `hr_export_reports()` in `app/Support/export.php`.
+- To give another page's tables export buttons, add the page to `hr_export_reports()` in `app/Support/system/export.php`.
 
 Details: [docs/report-exports.md](docs/report-exports.md).
 
@@ -430,7 +430,7 @@ Details: [docs/report-exports.md](docs/report-exports.md).
 
 ## Help guides for staff
 
-**Help** in the user menu opens *System Help* with 20 short step-by-step guides for the daily work: booking, check-in, the guest folio, check-out, night audit, housekeeping, the POS, the kitchen display, the manager PIN, clock-in, attendance corrections, leave, the timesheet cut-off, payroll, payslips and new accounts. Each guide follows the buttons and rules of its page, and people see only the guides for pages they can open (`public/include/systemHelp.php`).
+**Help** in the user menu opens *System Help* with 20 short step-by-step guides for the daily work: booking, check-in, the guest folio, check-out, night audit, housekeeping, the POS, the kitchen display, the manager PIN, clock-in, attendance corrections, leave, the timesheet cut-off, payroll, payslips and new accounts. Each guide follows the buttons and rules of its page, and people see only the guides for pages they can open (`public/include/system-help.php`).
 
 ---
 
@@ -468,20 +468,20 @@ Every department's tables are in **one database, `atiera_db`** ([docs/database.m
 28. `database/migrations/20261214_general_manager.sql`: the General Manager role and the Owner / GM dashboard ([docs/gm-dashboard.md](docs/gm-dashboard.md)).
 29. `database/migrations/20261215_live_office_presence.sql`: the page each signed-in person has open right now, for the Live Office (one row per person, replaced on every new page, deleted at sign-out; no history).
 30. `database/migrations/20261216_hr3_process_fixes.sql`: the HR3 rules ([docs/hr3-processes.md](docs/hr3-processes.md)): clock-in and overtime settings, the shift times and the office shift D, rest-day work, yearly leave balances, the claim endorsement step, holiday pay rules and the payslip lines.
-31. `database/migrations/20261217_hr3_security_cleanup.sql`: registered kiosk devices, the office network setting and `employee_id` on attendance and timesheets. Then run `php tools/hr3_private_files.php --apply` once (moves old leave, claim and clock-in files to `storage/private/hr`) and restart the Python face service.
-32. `database/migrations/20261218_hr3_workforce_flow.sql`: the HR3 flow ([docs/hr3-processes.md](docs/hr3-processes.md), "The HR3 flow"): attendance exceptions and corrections, the face match of each clock-in, the timesheet cut-off, roster publishing, leave blackout dates and the new HR3 settings. Then run `php tools/cron/attendance_exceptions.php` once a night.
+31. `database/migrations/20261217_hr3_security_cleanup.sql`: registered kiosk devices, the office network setting and `employee_id` on attendance and timesheets. Then run `php tools/hr3-private-files.php --apply` once (moves old leave, claim and clock-in files to `storage/private/hr`) and restart the Python face service.
+32. `database/migrations/20261218_hr3_workforce_flow.sql`: the HR3 flow ([docs/hr3-processes.md](docs/hr3-processes.md), "The HR3 flow"): attendance exceptions and corrections, the face match of each clock-in, the timesheet cut-off, roster publishing, leave blackout dates and the new HR3 settings. Then run `php tools/cron/attendance-exceptions.php` once a night.
 33. `database/migrations/20261219_session_timeout.sql`: the `system_settings` table and the idle sign-out time the Super Admin sets in *Settings → Session timeout* (5–60 minutes, starts at 15; roles that must use 2FA never get more than 15).
 34. `database/migrations/20261220_permissions_only.sql`: the permissions that replaced the old role-name checks (`security.2fa.required`, `system.settings.manage`, `report.password.manage` and the separation clearance lines), granted to the same roles, so nobody gains or loses access.
 35. `database/migrations/20261221_qr_ordering.sql`: digital room service and QR table ordering ([docs/qr-ordering.md](docs/qr-ordering.md)): a QR key for every table and room, the guests' QR orders and the two QR settings. Open *Restaurant → QR orders → QR codes* once to make the codes, then print them.
 36. `database/migrations/20261222_kiosk.sql`: self-service kiosks with the AI helper ([docs/kiosk.md](docs/kiosk.md)): the `guest_kiosks` table, kiosk food orders in the QR queue (take-out and the kiosk), the `Kiosk` source on POS bills and reservations, and the two kiosk settings. Add a kiosk in *Restaurant → QR orders → Kiosks* and open its link on the kiosk screen.
-37. `database/migrations/20261223_chatbot_review.sql`: ATIERAbot answers people marked Incorrect and chose to share, the `chatbot.review` permission (Super Admin and Admin) and *Settings → ATIERAbot review* ([docs/chatbot.md](docs/chatbot.md), "Reviewing wrong answers"). Shared answers are deleted after 90 days by the daily `notification_reminders.php` job.
+37. `database/migrations/20261223_chatbot_review.sql`: ATIERAbot answers people marked Incorrect and chose to share, the `chatbot.review` permission (Super Admin and Admin) and *Settings → ATIERAbot review* ([docs/chatbot.md](docs/chatbot.md), "Reviewing wrong answers"). Shared answers are deleted after 90 days by the daily `notification-reminders.php` job.
 38. `database/migrations/20261224_calendar_feed.sql`: the private calendar link on *Shift → My schedule* ("Add to Google Calendar" and "Sync to device"). Google and phones cannot sign in, so each employee's link carries a random secret; it shows published weeks only and *Reset link* makes a new one. The link uses `BASE_URL` from `.env`, so it works only when that address can be reached from the internet.
 39. `database/migrations/20261225_menu_item_photos.sql`: dish photos for *Menu and recipes*, shown on the QR menu, the kiosk, the POS, the kitchen display and incoming QR orders, with sample photos for the demo dishes.
 40. `database/migrations/20261226_configurable_hr_types.sql`: configurable loan, benefit and separation types. Import after the loans, benefits, FIN accounts and separation tables exist. It seeds the current types and keeps historical labels intact.
 41. `database/migrations/20261227_configurable_employment_types.sql`: configurable employment types in employee and recruitment forms. It preserves the built-in Probationary and Regular workflow roles while allowing other types to be added, deactivated and (when unused) deleted.
 42. `database/migrations/20261228_configurable_dropdown_types.sql`: configurable appraisal, recognition, legal, restaurant, fleet, records, facilities, visitor, supplier, asset, banquet, competency, customer, announcement and housekeeping dropdown values. Import after all module tables have been created; it preserves built-in values used by system workflows.
 43. `database/migrations/20261229_hr3_configurable_dropdowns.sql`: moves shift request and claim event types into Configurable dropdowns while keeping their existing IDs and HR3 rules. Import after `20261228_configurable_dropdown_types.sql`.
-44. `database/migrations/20261230_rate_limits.sql`: attempt counts per IP address for the public forms (guest and applicant sign-in, forgot password, bookings, QR orders, kiosk, document checks, face clock-in; `app/Support/rate_limit.php`). Until it is imported those forms keep only their per-session limits.
+44. `database/migrations/20261230_rate_limits.sql`: attempt counts per IP address for the public forms (guest and applicant sign-in, forgot password, bookings, QR orders, kiosk, document checks, face clock-in; `app/Support/system/rate-limit.php`). Until it is imported those forms keep only their per-session limits.
 45. `database/migrations/20261231_top5_security.sql`: Confirm it's you, security alerts, the two-person rules for payments and bank changes, the manager PIN and the approval limits ([Risky actions, two-person rules and alerts](#risky-actions-two-person-rules-and-alerts)).
 46. `database/migrations/20270101_attendance_corrections_one_table.sql`: attendance corrections in one table ([docs/hr3-processes.md](docs/hr3-processes.md), "Attendance corrections"): `source` (Employee, or HR entry: entered by an approver for someone else and approved at once) and `reason_type` (the reason chosen in the form). The Attendance log's manual clock-in form is gone: HR uses *Time & Attendance → Corrections → File for an employee*.
 47. `database/migrations/20270102_profile_editing.sql`: the emergency contact on the employee record, profile change requests for it, and one phone number (the account copies the employee record's).
@@ -490,7 +490,7 @@ Every department's tables are in **one database, `atiera_db`** ([docs/database.m
 
 Then run `php tools/encrypt-sensitive-data.php --init` once. It creates the encryption key `HR_DATA_KEY` in `.env` and encrypts the government ID and bank numbers already stored. **Back up that key with your database backups and copy it to the production server's `.env`**: without it the encrypted numbers cannot be read.
 
-Then sign in with your Admin account and assign roles under *System → Roles & Permissions*. Run `php tools/cron/hr1_retention.php` daily to delete applications rejected more than a year ago, as the applicant consent text promises. Run `php tools/cron/notification_reminders.php` every morning (onboarding reminders, and old notifications deleted: read after 180 days, unread after a year) and `php tools/cron/discord_notifications.php` every minute (Discord DMs). Run `php tools/cron/approval_escalations.php` every morning (approvals waiting more than 3 days go to the company-wide approvers). Run `php tools/cron/attendance_exceptions.php` every night after midnight (absences, timesheets and attendance exceptions of the last 3 days, compared with the schedule). Run `php tools/cron/backup_database.php` every night: it saves an encrypted copy of `atiera_db` (14 daily and 8 weekly copies are kept) and restores it into a test database to prove it works ([docs/backups.md](docs/backups.md)). *Settings → Monitoring & maintenance → Scheduled jobs* shows when each job last ran and how it went (saved in `storage/logs/cron_status.json`), and marks a job **Late** when it has not run on time, which usually means cron is not set up or has stopped. The Super Admin (`system.settings.manage`) can press **Run now** on any job except the every-minute Discord job.
+Then sign in with your Admin account and assign roles under *System → Roles & Permissions*. Run `php tools/cron/hr1-retention.php` daily to delete applications rejected more than a year ago, as the applicant consent text promises. Run `php tools/cron/notification-reminders.php` every morning (onboarding reminders, and old notifications deleted: read after 180 days, unread after a year) and `php tools/cron/discord-notifications.php` every minute (Discord DMs). Run `php tools/cron/approval-escalations.php` every morning (approvals waiting more than 3 days go to the company-wide approvers). Run `php tools/cron/attendance-exceptions.php` every night after midnight (absences, timesheets and attendance exceptions of the last 3 days, compared with the schedule). Run `php tools/cron/backup-database.php` every night: it saves an encrypted copy of `atiera_db` (14 daily and 8 weekly copies are kept) and restores it into a test database to prove it works ([docs/backups.md](docs/backups.md)). *Settings → Monitoring & maintenance → Scheduled jobs* shows when each job last ran and how it went (saved in `storage/logs/cron_status.json`), and marks a job **Late** when it has not run on time, which usually means cron is not set up or has stopped. The Super Admin (`system.settings.manage`) can press **Run now** on any job except the every-minute Discord job.
 
 Every push to `main` is checked by GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)). It runs a PHP syntax check of every file, `npm test` and the offline PHP checks. It also installs a brand-new `atiera_db` from the schema, every migration (twice) and every demo seed, then backs it up and restores it.
 
@@ -668,7 +668,7 @@ AtieraHotelAndRestaurant/
 └── node_modules/       # Local frontend build dependencies
 ```
 
-Set Apache's **DocumentRoot to `AtieraHotelAndRestaurant/public`** and enable its `.htaccess` rules. A ready-to-adapt XAMPP virtual-host example is in [docs/apache-vhost.conf](docs/apache-vhost.conf); see [public-folder deployment](docs/public-root.md) for setup and verification. The repository `.htaccess` also preserves existing `http://localhost/AtieraHotelAndRestaurant/` URLs when XAMPP still serves the parent `htdocs` directory. Pages keep their existing URLs such as `/user/profile.php` and `/api/chatbotApi.php`; do not add `public` to application links.
+Set Apache's **DocumentRoot to `AtieraHotelAndRestaurant/public`** and enable its `.htaccess` rules. A ready-to-adapt XAMPP virtual-host example is in [docs/apache-vhost.conf](docs/apache-vhost.conf); see [public-folder deployment](docs/public-root.md) for setup and verification. The repository `.htaccess` also preserves existing `http://localhost/AtieraHotelAndRestaurant/` URLs when XAMPP still serves the parent `htdocs` directory. Pages keep their existing URLs such as `/shared/user/profile.php` and `/api/chatbot-api.php`; do not add `public` to application links.
 
 ```sh
 composer install
@@ -687,9 +687,9 @@ Tailwind source lives in `resources/css/tailwind.css`; the build writes `public/
 
 The PHP process needs write access to `storage/cache/mpdf/`, `storage/reports/`, `storage/private/exports/` (protected exports, kept 24 hours) and existing upload directories under `public/`. Existing uploads and pictures retain their relative URL and database paths. Public placement does not require login for media downloads; page and API access remains controlled by each handler's session and role checks. See [security notes](docs/security.md) for existing upload-access limitations.
 
-Workspace navigation uses `app/Support/page_response.php`, `public/assets/js/navigation.js` and `page-runtime.js`. Keep shared assets in manifest order, add new UI destinations to the existing navigation allowlist, and use `data-native-navigation` for full-document flows. See [UI architecture](docs/ui-architecture.md) for lifecycle and fallback rules.
+Workspace navigation uses `app/Support/system/page-response.php`, `public/assets/js/navigation.js` and `page-runtime.js`. Keep shared assets in manifest order, add new UI destinations to the existing navigation allowlist, and use `data-native-navigation` for full-document flows. See [UI architecture](docs/ui-architecture.md) for lifecycle and fallback rules.
 
-Scheduled email processing now runs as `php tools/cron/email_notifications.php`; update any external cron entry that used `settings/cron_email_notifications.php`. Diagnostics in `tools/` may contact external services or send mail and should only be run deliberately in development.
+Scheduled email processing now runs as `php tools/cron/email-notifications.php`; update any external cron entry that used `shared/settings/cron_email_notifications.php`. Diagnostics in `tools/` may contact external services or send mail and should only be run deliberately in development.
 
 ### Code style
 
@@ -705,9 +705,9 @@ The fixer only changes layout (spaces, indentation, braces, blank lines), never 
 
 ### Python face service
 
-The **Face Recognition** tab, the sign-in page's "Face recognition" link and the clock-in shortcuts open `timeCheck/clockinPython.php`, which needs the service in `python/face_service/` to be running.
+The **Face Recognition** tab, the sign-in page's "Face recognition" link and the clock-in shortcuts open `hr3/time-check/clockin-python.php`, which needs the service in `python/face_service/` to be running.
 
-**Turning it on and off.** The Super Admin uses the **Face recognition** card on Settings → System Health (Turn on / Turn off, with a 🟢/🔴 status). The page only saves the switch (`face_service_enabled` in `system_settings`); it never starts a program itself, because Apache runs as another user (`daemon`) that cannot use the service's `.venv`. A small helper, `python/face_service/watch.sh`, does the starting and stopping. macOS runs it in the background whenever you are signed in. It checks the switch every 5 seconds through `tools/face_service_switch.php` and starts `start.sh` or stops the service to match. Install the helper once:
+**Turning it on and off.** The Super Admin uses the **Face recognition** card on Settings → System Health (Turn on / Turn off, with a 🟢/🔴 status). The page only saves the switch (`face_service_enabled` in `system_settings`); it never starts a program itself, because Apache runs as another user (`daemon`) that cannot use the service's `.venv`. A small helper, `python/face_service/watch.sh`, does the starting and stopping. macOS runs it in the background whenever you are signed in. It checks the switch every 5 seconds through `tools/face-service-switch.php` and starts `start.sh` or stops the service to match. Install the helper once:
 
 ```sh
 python/face_service/install-autostart.sh     # once; uninstall-autostart.sh removes it
@@ -727,10 +727,10 @@ It listens on `127.0.0.1:5001` only and reads `.env`: `FACE_SERVICE_TOKEN` (a ra
 
 How a clock-in works:
 1. The browser keeps three frames: eyes open, the blink, and the turned head.
-2. `verifyPython.php` sends them to the service with the list of reference photos.
+2. `verify-python.php` sends them to the service with the list of reference photos.
 3. The service finds the one face in each frame and measures the eyes and the head angle. It checks that the eyes are open, then closed, that the head turned, and that all three frames show the same person.
 4. It compares the main frame's fingerprint with every employee's. The best match must reach the threshold and clearly beat the next person.
-5. PHP then applies the clock-in rules from `app/Support/face_attendance.php` ([docs/hr3-processes.md](docs/hr3-processes.md)): clock-in from 30 minutes before the shift until it ends (late minutes are recorded), clock-out also after the end of a shift and the next morning of an overnight shift.
+5. PHP then applies the clock-in rules from `app/Support/hr3/face-attendance.php` ([docs/hr3-processes.md](docs/hr3-processes.md)): clock-in from 30 minutes before the shift until it ends (late minutes are recorded), clock-out also after the end of a shift and the next morning of an overnight shift.
 
 Reference photos are turned into fingerprints once and saved in `python/face_service/data/` (not in git); a changed photo is read again. The live check stops printed photos and photo swaps. A video replayed on a phone screen could still pass, and a dedicated anti-spoofing model would be the next step for that.
 

@@ -5,18 +5,18 @@ channel (kiosk, approvals inbox, ATIERAbot, planner) calls the same rules, and t
 
 | Rules | File | Used by |
 |---|---|---|
-| Clock, timesheets, absences, schedules | `app/Support/hr3/time.php` | `timeCheck/verifyPython.php` (via `face_attendance.php`), `timesheet/*`, `timeAndattendance/*`, `shift/assignShift.php`, `shift/shiftAutoBalance.php`, `staffing/planner.php` |
-| Leave | `app/Support/hr3/leave.php` | `leave/assignLeave.php`, `leave/leaveBalance.php`, `timeAndattendance/absenceManagement.php` |
-| Shift requests | `app/Support/hr3/shift_requests.php` | `shift/reqShift.php` |
-| Claims | `app/Support/hr3/claims.php` | `claims/claims.php`, `claims/viewAssignClaim.php` |
-| Attendance exceptions and corrections | `app/Support/hr3/exceptions.php` | `timeAndattendance/exceptions.php`, `corrections.php`, `absenceManagement.php`, `time.php`, the kiosk, `tools/cron/attendance_exceptions.php` |
-| Roster publishing | `app/Support/hr3/roster.php` (`hr3/roster_sql.php`) | `shift/publish.php`, `shift/assignShift.php`, the dashboards, Self-Service, ATIERAbot |
-| Cut-off | `app/Support/hr3/cutoff.php` | `timesheet/cutoff.php`, `payroll/periods.php` |
+| Clock, timesheets, absences, schedules | `app/Support/hr3/time.php` | `hr3/time-check/verify-python.php` (via `face-attendance.php`), `timesheet/*`, `timeAndattendance/*`, `hr3/shift/assign-shift.php`, `hr3/shift/shift-auto-balance.php`, `hr3/staffing/planner.php` |
+| Leave | `app/Support/hr3/leave.php` | `hr3/leave/assign-leave.php`, `hr3/leave/leave-balance.php`, `hr3/time-attendance/absence-management.php` |
+| Shift requests | `app/Support/hr3/shift-requests.php` | `hr3/shift/req-shift.php` |
+| Claims | `app/Support/hr3/claims.php` | `hr3/claims/claims.php`, `hr3/claims/view-assign-claim.php` |
+| Attendance exceptions and corrections | `app/Support/hr3/exceptions.php` | `hr3/time-attendance/exceptions.php`, `corrections.php`, `absence-management.php`, `time.php`, the kiosk, `tools/cron/attendance-exceptions.php` |
+| Roster publishing | `app/Support/hr3/roster.php` (`hr3/roster-sql.php`) | `hr3/shift/publish.php`, `hr3/shift/assign-shift.php`, the dashboards, Self-Service, ATIERAbot |
+| Cut-off | `app/Support/hr3/cutoff.php` | `hr3/timesheet/cutoff.php`, `hr4/payroll/periods.php` |
 
 Install: import `database/migrations/20261113_chatbot_workflows.sql` for onboarding, then import
 `20261216_hr3_process_fixes.sql`, `20261217_hr3_security_cleanup.sql`, `20261218_hr3_workforce_flow.sql` and
-`20261219_chatbot_corrections_to_hr3.sql` (each safe to import twice). Then run `php tools/hr3_private_files.php --apply` once,
-restart the Python face service, and run `php tools/cron/attendance_exceptions.php` every night. Tests: `npm test`
+`20261219_chatbot_corrections_to_hr3.sql` (each safe to import twice). Then run `php tools/hr3-private-files.php --apply` once,
+restart the Python face service, and run `php tools/cron/attendance-exceptions.php` every night. Tests: `npm test`
 (`tests/hr3-processes.test.cjs`, `tests/hr3-workforce-flow.test.cjs`) and, on a copy of the database,
 `LOCAL_DB_NAME=<copy> HR3_OPERATIONS_DB_TEST=1 php tests/hr3-processes-database.php` and `… tests/hr3-workforce-flow-database.php`.
 
@@ -37,7 +37,7 @@ HR3 is one pipeline. Each step feeds the next, and it ends when HR hands clean, 
 
 The sidebar follows it: Shift & Schedule, Time & Attendance, Leave Management, Overtime & OB, Timesheet & Cut-off,
 Claims & Reimbursement. The old HR3 pages and the new ones show the same permission-based tabs
-(`hr_module_tabs_config()` in `app/Support/hr.php`, shown by `hr_shell_open()` like every other department). Settings pages sit under
+(`hr_module_tabs_config()` in `app/Support/system/hr.php`, shown by `hr_shell_open()` like every other department). Settings pages sit under
 each module's **Configure** menu, and the HR3 settings have their own page (Time & Attendance → Configure →
 Attendance rules).
 
@@ -90,7 +90,7 @@ every schedule change first (all or nothing). Pending requests are cancelled, ne
 
 ## Clock-in
 
-The kiosk is `timeCheck/clockinPython.php` (local Python face service, no outside company). Its rule is `fa_decide()`:
+The kiosk is `hr3/time-check/clockin-python.php` (local Python face service, no outside company). Its rule is `fa_decide()`:
 clock-in from 30 minutes before the shift until it ends (late minutes are recorded), clock-out also after the shift
 and the next morning of an overnight shift. Clock-out makes the day's timesheet at once.
 
@@ -108,7 +108,7 @@ One per person and work date, from attendance (paid time inside the shift):
 
 ## Absences
 
-`timeAndattendance/cronjobAbsence.php` (cron from the command line, or the button for attendance approvers):
+`hr3/time-attendance/cronjob-absence.php` (cron from the command line, or the button for attendance approvers):
 a scheduled shift that has **ended** with no clock-in. Whole-day leave or official business covers it; a holiday is
 recorded but excused; half-day leave leaves half a day. Leave approved later (sick leave on return) excuses it, and so
 does official business approved later (filed on return, or approved after the shift ended): whole-day OB excuses the
@@ -147,7 +147,7 @@ goes straight to Finance. Employees see and change only their own claims.
 Each holiday type has a **pay rule**: regular (+100% when worked), special (+30%) or none. Maundy Thursday, Good
 Friday, Eid'l Fitr and Eid'l Adha are regular holidays. "Copy recurring to next year" copies fixed-date holidays;
 holidays that move every year (Holy Week, the Eids, Chinese New Year, National Heroes Day) are entered from that
-year's proclamation. Payroll (`app/Support/hr4.php`) uses the pay rules, the rest-day premium, unexcused absences,
+year's proclamation. Payroll (`app/Support/hr4/hr4.php`) uses the pay rules, the rest-day premium, unexcused absences,
 unpaid leave by its work days and the SIL conversion.
 
 ## Plan and publish the roster
@@ -184,7 +184,7 @@ anomaly check, which flagged a "missing break" on almost every kiosk day (the ki
   an absence cannot be dismissed, or payroll would still deduct it). The resolution, who and when are saved and audited.
 - Who decides: `attendance.correction.approve` for the employee's department or everyone, never their own; HR items
   need company-wide scope. The decisions are in **My approvals** (manager items, and HR items for company-wide approvers).
-- When the check runs: at every clock-out (that day), every night (`tools/cron/attendance_exceptions.php`: absences,
+- When the check runs: at every clock-out (that day), every night (`tools/cron/attendance-exceptions.php`: absences,
   timesheets and exceptions of the last 3 days and the current cut-off's patterns), after an attendance correction or
   HR entry, when the Exceptions page opens (at most every 10 minutes), and with **Check again** for chosen dates.
   An open exception whose cause is gone closes itself as *fixed*; one a person decided is never reopened.
@@ -216,13 +216,13 @@ are three functions in `app/Support/hr3/exceptions.php`; every page calls them:
   change, the employee is told why.
 
 Pages: Time & Attendance → **Corrections** has the Waiting list (approve, or reject with a note), **File a
-correction** (your own days only), **File for an employee** (HR; the day picker `correctionDays.php` loads the
+correction** (your own days only), **File for an employee** (HR; the day picker `correction-days.php` loads the
 chosen employee's days and recorded times) and **History** (filter by employee, dates, status, source). **Fix** on
 Exceptions (missing clock-out, left early, absent) and on Absences opens the same form filled in. The Attendance log no
 longer has its own manual form, and an exception's Decide form no longer enters a clock-out. ATIERAbot files
 corrections into the same table (they wait for another approver).
 
-Security alerts (`app/Support/security_alerts.php`): one employee filing more than 5 corrections in one cut-off, or one
+Security alerts (`app/Support/system/security-alerts.php`): one employee filing more than 5 corrections in one cut-off, or one
 person entering more than 5 for others in 7 days.
 
 
@@ -254,13 +254,13 @@ overtime, official business and shift requests, and timesheets not approved. Sta
 
 | # | Finding | Fixed in |
 |---|---|---|
-| 1, 27–29 | Clock-out refused after the shift; overnight morning; no early clock-in; 8-hour grace | `face_attendance.php` `fa_decide()` (the Face++ `verify.php` was later removed) |
+| 1, 27–29 | Clock-out refused after the shift; overnight morning; no early clock-in; 8-hour grace | `face-attendance.php` `fa_decide()` (the Face++ `verify.php` was later removed) |
 | 2, 3, 30 | Overtime inflated by the break; late never saved; approved timesheets recalculated | `hr3_day_result()`, `hr3_timesheet_sync()` |
 | 4, 31 | Timesheet approval without role or scope; 15-day periods | `hr3_timesheet_decide()`, `timesheet.php`, `timesheet15day.php` |
-| 5, 32–35 | Absences not deducted; marked before the shift; holidays; open cron; separate sick path | `hr3_detect_absences()`, `absenceManagement.php`, `hr4.php` |
+| 5, 32–35 | Absences not deducted; marked before the shift; holidays; open cron; separate sick path | `hr3_detect_absences()`, `absence-management.php`, `hr4.php` |
 | 6–16 | Leave days, checks, balance, overlap, cancel, self-approval, years, leave types, late sick leave, timesheet overwrite | `hr3/leave.php`, leave pages, `hr3_leave_timesheet_sync()` |
-| 17–21 | Half day, swap, day off, approval checks, open delete | `hr3/shift_requests.php`, `reqShift.php` |
-| 22–26 | Schedule checks, random auto-balance, old `autoBalance.php`, no rest days, shift setup | `hr3_schedule_save()`, `shiftAutoBalance.php`, migration |
+| 17–21 | Half day, swap, day off, approval checks, open delete | `hr3/shift-requests.php`, `req-shift.php` |
+| 22–26 | Schedule checks, random auto-balance, old `autoBalance.php`, no rest days, shift setup | `hr3_schedule_save()`, `shift-auto-balance.php`, migration |
 | 36–41 | Claims flow, lock, submit checks, approver saved, manager step, owner checks | `hr3/claims.php`, claim pages, approvals inbox |
 | 42–43 | Holiday premiums by name; recurring flag did nothing | `holiday_types.pay_rule`, `holiday.php`, `hr4.php` |
 
@@ -269,11 +269,11 @@ overtime, official business and shift requests, and timesheets not approved. Sta
 | # | Finding | Fixed in |
 |---|---|---|
 | 1, 2, 13 | Timesheet sync API open to anyone, SQL injection, overwrote approved timesheets | Removed (not used): `timesheet_sync_api.php`, `timesheetSync.php`, `timesheetSyncOnline.php`, `api/timesheetApiOnline.php`, `syncOnlineToLocal/`, Settings → Sync To Cloud |
-| 3, 17 | SQL built from the address, form or session | Prepared queries in `claims.php`, the calendar endpoints, the shift PDF exports, `assignShift.php`, `assignLeave.php`, `time.php` |
-| 4 | Medical certificates, receipts, clock-in and face photos in public folders | `app/Support/hr3/files.php` (storage/private/hr), `include/hr3File.php` (permission check), `public/.htaccess` (old folders answer 404), `tools/hr3_private_files.php` (moves old files) |
+| 3, 17 | SQL built from the address, form or session | Prepared queries in `claims.php`, the calendar endpoints, the shift PDF exports, `assign-shift.php`, `assign-leave.php`, `time.php` |
+| 4 | Medical certificates, receipts, clock-in and face photos in public folders | `app/Support/hr3/files.php` (storage/private/hr), `include/hr3-file.php` (permission check), `public/.htaccess` (old folders answer 404), `tools/hr3-private-files.php` (moves old files) |
 | 5, 6 | Face++ kiosk without a live check, one call per employee | Removed: `verify.php`, Face++ keys; `clockin.php` and `clock.php` redirect to the Python kiosk; new photos are checked by the local service (`hr3_face_photo_problem()`) |
-| 7 | Location could be faked and lasted the whole session | `app/Support/kiosk.php`: registered kiosk devices (Set Office Location → Kiosk devices), optional office network, location valid 15 minutes with a believable accuracy |
-| 8 | Employee leave form script declared `leaveSelect` twice | `assignLeave.php` |
+| 7 | Location could be faked and lasted the whole session | `app/Support/hr3/kiosk.php`: registered kiosk devices (Set Office Location → Kiosk devices), optional office network, location valid 15 minutes with a believable accuracy |
+| 8 | Employee leave form script declared `leaveSelect` twice | `assign-leave.php` |
 | 9 | Leave only for "Regular" contracts | Every active employee (`status IN (1, 2)`) |
 | 10 | Attendance and timesheets keyed by account only | `employee_id` on both (backfilled), written by every clock-in path, read by payroll |
 | 11 | No schedule = full pay without a warning | Payroll flags them (`HR4_NO_HR3_RECORD`); approval needs a confirmation |

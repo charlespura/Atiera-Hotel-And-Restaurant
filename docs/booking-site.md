@@ -6,7 +6,7 @@ ATIERA's public website, for guests rather than staff. It shows the rooms with p
 - No staff login. It has its own session, no sidebar and no RBAC.
 - Files:
   - Pages: [booking/index.php](../public/booking/index.php) (landing page, room request, confirmation and guest lookup), [booking/account.php](../public/booking/account.php) (optional customer account and booking dashboard), and [booking/feedback.php](../public/booking/feedback.php) (rating after check-out).
-  - Helpers: [app/Support/site.php](../app/Support/site.php) (photos and hotel details) and [app/Support/booking.php](../app/Support/booking.php) (layout and rate limit).
+  - Helpers: [app/Support/core1/site.php](../app/Support/core1/site.php) (photos and hotel details) and [app/Support/core1/booking.php](../app/Support/core1/booking.php) (layout and rate limit).
   - Look and behaviour: [site.css](../public/assets/css/site.css) and [site.js](../public/assets/js/site.js).
 
 ## 1. The look: "Hearth"
@@ -76,7 +76,7 @@ Accounts use a separate guest session, verified email, password hashes and one-h
 
 | Where | Permission | What |
 | --- | --- | --- |
-| CORE1 → **Website** ([hotel/website.php](../public/hotel/website.php)) | `room.manage` | Headline (the part after the comma shows in gold italics), introduction, highlights, events text, address, phone, email, largest party for an online table request, landing-page and events photos. Also shows how many room and table requests are waiting. |
+| CORE1 → **Website** ([core1/hotel/website.php](../public/core1/hotel/website.php)) | `room.manage` | Headline (the part after the comma shows in gold italics), introduction, highlights, events text, address, phone, email, largest party for an online table request, landing-page and events photos. Also shows how many room and table requests are waiting. |
 | CORE1 → Rooms and rates → Room types → Edit | `room.manage` | The room type's photos (the first one is the main photo) |
 | CORE2 → Menu → Outlets → Edit | `menu.manage` | Description, opening and closing time, shown on the website, online table requests, photos |
 | CORE2 → Tables → Online requests | `table.manage` | Confirm or decline table requests |

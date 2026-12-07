@@ -3,7 +3,7 @@
 Every export gets an ID (`EXP-YYMMDD-XXXX`) printed on the file together with "Confidential" and
 the name of the person who exported it, a row in `report_exports`, and an audit trail entry.
 
-## Protection levels (Settings › Export Protection, `public/user/pdfReportPassword.php`)
+## Protection levels (Settings › Export Protection, `/shared/user/pdf-report-password.php`)
 
 | Level | What happens |
 |---|---|
@@ -24,10 +24,10 @@ the name of the person who exported it, a row in `report_exports`, and an audit 
 
 ## PDF / Excel buttons above tables
 
-Pages listed in `hr_export_reports()` (`app/Support/export.php`) show **Export: PDF | Excel** above
+Pages listed in `hr_export_reports()` (`app/Support/system/export.php`) show **Export: PDF | Excel** above
 each report table (`public/assets/js/table-export.js`). The button sends the rows the person can see
 with the current search and filters; for DataTables that is every matching row, not just the visible
-page (for server-side DataTables the rows are fetched again from the table's `?dt=1` answer, up to 10,000). `public/include/exportTable.php` checks the form token and that the page is listed, then
+page (for server-side DataTables the rows are fetched again from the table's `?dt=1` answer, up to 10,000). `public/include/export-table.php` checks the form token and that the page is listed, then
 builds the file.
 
 - Add a page: add its path to a report's list in `hr_export_reports()`.
@@ -40,7 +40,7 @@ builds the file.
 The Timesheet, Attendance, Shift and Audit trail reports keep their own layouts:
 
 ```php
-require_once APP_ROOT . '/app/Support/export.php';
+require_once APP_ROOT . '/app/Support/system/export.php';
 $hrExport = hr_export_begin('timesheet_report', 'pdf', 'Timesheet report'); // may ask to confirm identity
 hr_export_protect_mpdf($mpdf, $hrExport);   // before WriteHTML(): watermark + password
 $mpdf->WriteHTML($html);

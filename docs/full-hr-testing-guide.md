@@ -28,7 +28,7 @@ On this Mac, all of this is **already done**. Repeat it on another computer or s
 5. **Server only:**
    - Requires MariaDB 10.4 or newer.
    - Set `MAIL_HOST`, `MAIL_USERNAME` and `MAIL_PASSWORD` in `.env` so emails are sent. On `localhost`, links are shown on screen instead, marked **Local dev mode**.
-   - Add a daily cron job: `php tools/cron/hr1_retention.php`. It deletes applications rejected more than a year ago, as promised in the applicant consent text.
+   - Add a daily cron job: `php tools/cron/hr1-retention.php`. It deletes applications rejected more than a year ago, as promised in the applicant consent text.
 
 To remove the demo data later: [database/seeds/20261120_full_hr_seed_remove.sql](../database/seeds/20261120_full_hr_seed_remove.sql). To reset, run the remove file, then the demo file again.
 
@@ -264,17 +264,17 @@ Rates are editable in *Payroll → Rates and tax table* (demo.admin). They're 20
 
 | Try | Expected |
 | --- | --- |
-| **demo.employee** opens `/applicants/pipeline.php` | 403 |
-| **demo.manager** opens `/recruitment/postings.php` | 403 |
+| **demo.employee** opens `/hr1/applicants/pipeline.php` | 403 |
+| **demo.manager** opens `/hr1/recruitment/postings.php` | 403 |
 | **demo.admin** → *Roles & Permissions → User roles* → give **demo.employee** the **Interviewer** role | Ella's sidebar gains **Applicants** on her next click |
 | **demo.admin** tries to grant **Admin** | Refused: only a Super Admin can |
 | **demo.admin** tries to edit the matrix | Refused (needs Super Admin). Your own admin account can. |
 | Global search for "payroll" | Shows payroll pages to demo.payroll and nothing to demo.employee |
-| **demo.employee** opens `/employee/employee.php`, `/leave/employeeLeaveBalance.php`, `/timeAndattendance/absenceManagement.php` or `/user/userLog.php` | 403 (old HR3 pages are now behind the page access gate) |
-| **demo.payroll** opens `/employee/addemployee.php` | 403 (adding or editing employees needs `employee.edit` with all scope: HR admins only) |
-| **demo.manager** opens `/employee/addemployee.php` | 403. Managers still see their department's master list, shifts, leave and timesheets |
+| **demo.employee** opens `/shared/employee/employee.php`, `/hr3/leave/employee-leave-balance.php`, `/hr3/time-attendance/absence-management.php` or `/shared/user/user-log.php` | 403 (old HR3 pages are now behind the page access gate) |
+| **demo.payroll** opens `/shared/employee/addemployee.php` | 403 (adding or editing employees needs `employee.edit` with all scope: HR admins only) |
+| **demo.manager** opens `/shared/employee/addemployee.php` | 403. Managers still see their department's master list, shifts, leave and timesheets |
 | **demo.recruiter** or **demo.trainer** looks at the sidebar | No **Employee** link: their roles don't include the employee directory |
-| **demo.employee** opens another employee's claims (`/claims/employee_claims_detail.php?employee_id=…`) | 403 |
+| **demo.employee** opens another employee's claims (`/hr3/claims/employee-claims-detail.php?employee_id=…`) | 403 |
 | **demo.employee** opens the header bell | Only Ella's own notifications. A new requisition notifies only people who can approve requisitions |
 | Any account clicks a notification (for example **Leave Balance Assigned** as demo.interviewer) | Opens a page that role can use, such as *My Leave Balance*, never a 403. The server chooses the link per viewer (`hr_notification_link()`) |
 
@@ -320,25 +320,25 @@ It runs about ten seconds. It adds two months (from the 1st of last month to yes
 
 | From → To | What flows | Where |
 | --- | --- | --- |
-| HR1 → HR3 | Hire creates the employee record, login, leave balances, onboarding tasks | [app/Support/hr1.php](../app/Support/hr1.php) `hr1_hire()` |
+| HR1 → HR3 | Hire creates the employee record, login, leave balances, onboarding tasks | [app/Support/hr1/hr1.php](../app/Support/hr1/hr1.php) `hr1_hire()` |
 | HR1 → HR2 | New hires are enrolled in mandatory courses | `hr1_hire()` |
 | HR3 → HR1 | Attendance, lateness, anomalies, absences and leave go into probation reviews | `hr1_attendance_summary()` |
-| HR2 → HR1 | Finishing required courses completes the onboarding task | [learning/course.php](../public/learning/course.php) |
-| HR3 → HR2 | Training sessions are checked against HR3 shifts; people on approved leave are not added | [training/sessions.php](../public/training/sessions.php) |
+| HR2 → HR1 | Finishing required courses completes the onboarding task | [hr2/learning/course.php](../public/hr2/learning/course.php) |
+| HR3 → HR2 | Training sessions are checked against HR3 shifts; people on approved leave are not added | [hr2/training/sessions.php](../public/hr2/training/sessions.php) |
 | HR2 → ADM, FIN | A session books its room in ADM Facilities and commits its cost to the FIN training budget | same |
-| HR3 → LOG2, CORE1, LOG1 | Drivers, room attendants and technicians on approved leave cannot be assigned | [app/Support/workforce.php](../app/Support/workforce.php) |
-| CORE1, CORE2 → HR3 | The staffing planner turns occupancy and banquets into shifts to fill | [staffing/planner.php](../public/staffing/planner.php) |
-| HR3 → HR4 | Approved timesheets, attendance (night diff, holidays) and unpaid leave go into payroll | [app/Support/hr4.php](../app/Support/hr4.php) `hr4_compute_period()` |
+| HR3 → LOG2, CORE1, LOG1 | Drivers, room attendants and technicians on approved leave cannot be assigned | [app/Support/hr3/workforce.php](../app/Support/hr3/workforce.php) |
+| CORE1, CORE2 → HR3 | The staffing planner turns occupancy and banquets into shifts to fill | [hr3/staffing/planner.php](../public/hr3/staffing/planner.php) |
+| HR3 → HR4 | Approved timesheets, attendance (night diff, holidays) and unpaid leave go into payroll | [app/Support/hr4/hr4.php](../app/Support/hr4/hr4.php) `hr4_compute_period()` |
 | HR4 → HR4 | Approved salary adjustments and active HMO enrollments go into payroll | same |
-| HR4 → HR3 | Transfers change the department, so managers' HR3 scope follows. Separation deactivates the login and clock-in and removes future shifts. | [employee/jobHistory.php](../public/employee/jobHistory.php), `hr4_complete_separation()` |
+| HR4 → HR3 | Transfers change the department, so managers' HR3 scope follows. Separation deactivates the login and clock-in and removes future shifts. | [shared/employee/job-history.php](../public/shared/employee/job-history.php), `hr4_complete_separation()` |
 | HR3 → HR4 | HR3 clearance is blocked by pending leave, timesheets or claims | `hr4_hr3_clearance_issues()` |
-| All | Approvals write to `user_audit_logs`. The header bell notifies only the people whose permission covers the record (per user, by scope) | `hr_audit()`, `hr_notify_permission()`, [app/Support/notification_scope.php](../app/Support/notification_scope.php) |
+| All | Approvals write to `user_audit_logs`. The header bell notifies only the people whose permission covers the record (per user, by scope) | `hr_audit()`, `hr_notify_permission()`, [app/Support/shared/notification-scope.php](../app/Support/shared/notification-scope.php) |
 
 ---
 
 ## 5. Known limitations
 
-- **Old HR3 pages now have a page access gate.** [app/Support/page_access.php](../app/Support/page_access.php) maps each old page to the permission and minimum scope it needs, and returns 403 otherwise. Inside a page, the old code still filters by role name (Admin, Manager, Finance, Employee); converting those filters to permissions is a separate task.
+- **Old HR3 pages now have a page access gate.** [app/Support/system/page-access.php](../app/Support/system/page-access.php) maps each old page to the permission and minimum scope it needs, and returns 403 otherwise. Inside a page, the old code still filters by role name (Admin, Manager, Finance, Employee); converting those filters to permissions is a separate task.
 - **The existing HR3 APIs still have no authentication** (`employeesApi.php`, `claimsApi.php`, …). They were left unchanged so other teams' systems keep working.
 - **The Superadmin hub and HR3 SSO login were removed** (2026-11-21). Staff sign in through the normal login page only.
 - **Payroll is a teaching implementation.** Not included:

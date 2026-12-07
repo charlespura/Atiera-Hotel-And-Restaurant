@@ -14,7 +14,7 @@ Local mode (`APP_ENV=local`) skips reCAPTCHA, email codes, the authenticator ste
 | Quick sign-in | A 6-character code, approved from a device where you are signed in | "Quick sign in" on the sign-in page, then **Approve a sign-in** |
 | QR sign-in | A QR code scanned by your signed-in phone, then approved | "QR sign in", then **Approve a sign-in → Scan QR code** |
 
-All of them finish in one function, `app_auth_complete_login()` in `app/Support/login_security.php`. It does five things:
+All of them finish in one function, `app_auth_complete_login()` in `app/Support/system/login-security.php`. It does five things:
 
 - Gives the browser a new session ID and drops anything stored before sign-in. This stops session fixation.
 - Records the session, so it appears under **Where you're signed in**.
@@ -53,8 +53,8 @@ All of them finish in one function, `app_auth_complete_login()` in `app/Support/
   - **Remove** on a trusted browser
   - a password change or reset
   - "This wasn't me"
-- Session cookies are HttpOnly, SameSite=Lax and Secure on HTTPS, and run in strict mode. These are set in `app/Support/session_security.php`, which `bootstrap/paths.php` loads before any session starts, and in `docker/php/hr3.ini`.
-- 15 minutes without activity signs you out. One minute before, a **Still there?** box offers **Stay signed in**. While you are active, the browser calls `user/keepalive.php` every few minutes, so the server's own timer does not expire on a page you are reading. Activity in one tab keeps the other tabs open. Signing out (by hand or after the 15 minutes) is a POST with the form token, like every change ([security.md](security.md), "Form tokens").
+- Session cookies are HttpOnly, SameSite=Lax and Secure on HTTPS, and run in strict mode. These are set in `app/Support/system/session-security.php`, which `bootstrap/paths.php` loads before any session starts, and in `docker/php/hr3.ini`.
+- 15 minutes without activity signs you out. One minute before, a **Still there?** box offers **Stay signed in**. While you are active, the browser calls `shared/user/keepalive.php` every few minutes, so the server's own timer does not expire on a page you are reading. Activity in one tab keeps the other tabs open. Signing out (by hand or after the 15 minutes) is a POST with the form token, like every change ([security.md](security.md), "Form tokens").
 - Signed-in pages and the sign-in page send `X-Frame-Options: SAMEORIGIN` and `frame-ancestors 'self'`, so other websites cannot frame them. They also send `nosniff`, `strict-origin-when-cross-origin` and, on HTTPS, `Strict-Transport-Security`.
 
 ## Required 2FA
@@ -63,7 +63,7 @@ Roles with the `security.2fa.required` permission must use an authenticator app:
 
 **Shared demo accounts** (usernames starting with `demo.`, from `database/seeds/`) are exempt: they are never held on the setup page and cannot turn 2FA on. Everyone who tries the system signs in with them, and the first visitor's phone would otherwise lock out everybody else. Their other protections (locks, reCAPTCHA, email codes on new browsers in production) stay.
 
-## Sign-in & security page (`user/security.php`)
+## Sign-in & security page (`shared/user/security.php`)
 
 Open it from the profile menu, from Settings, or from the search box.
 
@@ -81,7 +81,7 @@ Open it from the profile menu, from Settings, or from the search box.
 A sign-in from a browser this account has not trusted yet creates two alerts:
 
 - **A bell notification** (type `account_security`), which links to Sign-in & security.
-- **An email** (not in local mode) with a **This wasn't me** link (`user/not_me.php`).
+- **An email** (not in local mode) with a **This wasn't me** link (`shared/user/not-me.php`).
 
 The email link works once, for 7 days. Opening it only shows a button, because email scanners open links on their own. Pressing the button ends every session, removes every trusted browser and Remember me cookie, and sends the person to reset their password.
 
@@ -89,14 +89,14 @@ Adding a passkey, turning 2FA on or off, and a blocked copied cookie also notify
 
 ## Quick sign-in and QR sign-in
 
-1. The new browser asks for a code (`generate_quick_code.php`) or a QR token (`generate_qr_login.php`). Each works for 2 minutes, with at most 5 open at once per IP address. Quick codes avoid the characters 0, O, 1 and I.
-2. On a signed-in device, **Approve a sign-in** (`user/quick_signin.php`) takes the code, or scans the QR with the camera. Chrome and Android use `BarcodeDetector`; iPhone Safari uses the bundled jsQR library.
+1. The new browser asks for a code (`generate-quick-code.php`) or a QR token (`generate-qr-login.php`). Each works for 2 minutes, with at most 5 open at once per IP address. Quick codes avoid the characters 0, O, 1 and I.
+2. On a signed-in device, **Approve a sign-in** (`shared/user/quick-signin.php`) takes the code, or scans the QR with the camera. Chrome and Android use `BarcodeDetector`; iPhone Safari uses the bundled jsQR library.
 3. **Is this you?** shows the other browser, its IP address and how long ago it asked, then **Approve** or **Deny**. Wrong codes are limited to 10 per 10 minutes per session.
 4. The new browser polls for the result. After approval it gets a sign-in link that works **once**, at most 60 seconds after approval, and never after a denial.
 
 ## Passkeys
 
-- The `lbuchs/webauthn` Composer library checks them (`app/Support/passkeys.php`); the browser side is `public/assets/js/passkeys.js`.
+- The `lbuchs/webauthn` Composer library checks them (`app/Support/system/passkeys.php`); the browser side is `public/assets/js/passkeys.js`.
 - They are resident keys with user verification required. Attestation is "none": no make-and-model prompt, and nothing to check.
 - The RP ID is the host from `BASE_URL` (or the request host in local mode). Browsers allow passkeys only on HTTPS and on `http://localhost`.
 - The signature counter is checked, to catch cloned security keys.
@@ -106,23 +106,23 @@ Adding a passkey, turning 2FA on or off, and a blocked copied cookie also notify
 
 | File | Role |
 |---|---|
-| `app/Support/login_security.php` | Locks, codes, trusted browsers, Remember me, sessions, alerts, `app_auth_complete_login()` |
-| `app/Support/passkeys.php` | Passkey registration and sign-in |
-| `app/Support/session_security.php` | Session cookie settings, loaded by `bootstrap/paths.php` |
+| `app/Support/system/login-security.php` | Locks, codes, trusted browsers, Remember me, sessions, alerts, `app_auth_complete_login()` |
+| `app/Support/system/passkeys.php` | Passkey registration and sign-in |
+| `app/Support/system/session-security.php` | Session cookie settings, loaded by `bootstrap/paths.php` |
 | `app/Http/Controllers/Auth/LoginController.php` | The sign-in page's steps |
 | `app/Http/Controllers/Auth/LogoutController.php` | Sign out (POST with the form token; a link only asks) |
-| `app/Support/csrf_guard.php`, `public/assets/js/csrf.js` | Form token on every POST, sent by the browser script |
+| `app/Support/system/csrf-guard.php`, `public/assets/js/csrf.js` | Form token on every POST, sent by the browser script |
 | `resources/views/auth/login.php` | Sign-in page |
-| `public/user/security.php` | Sign-in & security page |
-| `public/user/quick_signin.php` | Approve a sign-in (code and camera) |
-| `public/user/passkey_login.php`, `passkey_register.php` | Passkey JSON endpoints |
-| `public/user/generate_quick_code.php`, `check_code_status.php`, `quick_login_redirect.php` | Quick sign-in |
-| `public/user/generate_qr_login.php`, `check_qr_login_status.php`, `qr_login_redirect.php` | QR sign-in |
-| `public/user/not_me.php` | "This wasn't me" |
-| `public/user/keepalive.php` | "Stay signed in" |
+| `/shared/user/security.php` | Sign-in & security page |
+| `public/shared/user/quick-signin.php` | Approve a sign-in (code and camera) |
+| `public/shared/user/passkey-login.php`, `passkey-register.php` | Passkey JSON endpoints |
+| `public/shared/user/generate-quick-code.php`, `check-code-status.php`, `quick-login-redirect.php` | Quick sign-in |
+| `public/shared/user/generate-qr-login.php`, `check-qr-login-status.php`, `qr-login-redirect.php` | QR sign-in |
+| `public/shared/user/not-me.php` | "This wasn't me" |
+| `public/shared/user/keepalive.php` | "Stay signed in" |
 | `public/assets/vendor/qrcode/qrcode-generator.js` (MIT), `public/assets/vendor/jsqr/jsQR.js` (Apache-2.0) | Drawing and reading QR codes in the browser |
 
-Removed: `public/mobileAppApi/` (the retired mobile app's endpoints, including a second password login without these protections), the mobile actions in `public/api/chatbotApi.php` (they trusted a `user_id` from the request; only the chatbot route remains), `app/Support/auth_helpers.php` (a second `finalizeLogin()`), `public/include/verify_device.php` and `public/user/approve_qr_login.php`.
+Removed: `public/mobileAppApi/` (the retired mobile app's endpoints, including a second password login without these protections), the mobile actions in `public/api/chatbot-api.php` (they trusted a `user_id` from the request; only the chatbot route remains), `app/Support/auth_helpers.php` (a second `finalizeLogin()`), `public/include/verify_device.php` and `public/shared/user/approve_qr_login.php`.
 
 ## Live server checklist
 

@@ -38,24 +38,24 @@ flowchart LR
 
 | From → To | What happens | Where |
 | --- | --- | --- |
-| HR1 → HR3 | A hire creates the employee, the login, leave balances and onboarding tasks. | `hr1_hire()` in [app/Support/hr1.php](../app/Support/hr1.php) |
-| HR1 → FIN | Approving a manpower request checks the department's salary budget (5100). | [recruitment/requisitions.php](../public/recruitment/requisitions.php) |
+| HR1 → HR3 | A hire creates the employee, the login, leave balances and onboarding tasks. | `hr1_hire()` in [app/Support/hr1/hr1.php](../app/Support/hr1/hr1.php) |
+| HR1 → FIN | Approving a manpower request checks the department's salary budget (5100). | [hr1/recruitment/requisitions.php](../public/hr1/recruitment/requisitions.php) |
 | HR3 → HR4 | Approved timesheets, attendance and unpaid leave go into payroll. | `hr4_compute_period()` |
 | HR3, HR4 → FIN | Approved claims, payroll and final pay become payment vouchers; releasing them posts the journal entry. | `fin_sync_hr_vouchers()` |
-| **HR3 → LOG2, CORE1, LOG1, HR2** | A driver, room attendant, technician or training participant on approved whole-day leave cannot be assigned. Someone with no HR3 shift at that time can be, with an overtime warning. Pickers list people on shift first and show people on leave as unavailable. | [app/Support/workforce.php](../app/Support/workforce.php) `wf_check()`, `wf_options()` |
-| **HR2 → ADM** | A training session books its room or hall in ADM Facilities. Facility managers book at once; for others the booking waits for the Administrative office, who is notified. Clashes and room capacity are checked. Cancelling the session cancels the booking. | [training/sessions.php](../public/training/sessions.php) |
-| **HR2 → FIN** | The estimated cost is checked against the paying department's 5800 Training and development budget and committed. Going over budget needs `budget.override` and a reason. When Finance records the trainer's bill for the session, the actual cost replaces the commitment. | same, and [financials/payables.php](../public/financials/payables.php) |
-| **CORE1, CORE2 → HR3** | The staffing planner works out the staff needed each day for Housekeeping, Front Office and Food & Beverage from hotel occupancy, arrivals and banquet guests. It suggests free employees, and the manager assigns their shifts in one click. | [staffing/planner.php](../public/staffing/planner.php), `wf_staffing()` |
+| **HR3 → LOG2, CORE1, LOG1, HR2** | A driver, room attendant, technician or training participant on approved whole-day leave cannot be assigned. Someone with no HR3 shift at that time can be, with an overtime warning. Pickers list people on shift first and show people on leave as unavailable. | [app/Support/hr3/workforce.php](../app/Support/hr3/workforce.php) `wf_check()`, `wf_options()` |
+| **HR2 → ADM** | A training session books its room or hall in ADM Facilities. Facility managers book at once; for others the booking waits for the Administrative office, who is notified. Clashes and room capacity are checked. Cancelling the session cancels the booking. | [hr2/training/sessions.php](../public/hr2/training/sessions.php) |
+| **HR2 → FIN** | The estimated cost is checked against the paying department's 5800 Training and development budget and committed. Going over budget needs `budget.override` and a reason. When Finance records the trainer's bill for the session, the actual cost replaces the commitment. | same, and [fin/financials/payables.php](../public/fin/financials/payables.php) |
+| **CORE1, CORE2 → HR3** | The staffing planner works out the staff needed each day for Housekeeping, Front Office and Food & Beverage from hotel occupancy, arrivals and banquet guests. It suggests free employees, and the manager assigns their shifts in one click. | [hr3/staffing/planner.php](../public/hr3/staffing/planner.php), `wf_staffing()` |
 | CORE2 → CORE1 | Restaurant and room-service bills charged to a room appear on the folio. | `hotel_folio_post()` |
-| LOG2 → CORE1 | A finished guest transfer adds its fee to the folio. | [fleet/trips.php](../public/fleet/trips.php) |
-| CORE1 → LOG1 | Housekeeping sends room problems as work orders and requests amenities. | [hotel/housekeeping.php](../public/hotel/housekeeping.php) |
+| LOG2 → CORE1 | A finished guest transfer adds its fee to the folio. | [log2/fleet/trips.php](../public/log2/fleet/trips.php) |
+| CORE1 → LOG1 | Housekeeping sends room problems as work orders and requests amenities. | [core1/hotel/housekeeping.php](../public/core1/hotel/housekeeping.php) |
 | CORE2 → LOG1 | Each sale takes its recipe ingredients from the outlet's storeroom. | `rest_close_sale()` |
-| LOG2 ↔ LOG1 | Vehicles can be LOG1 assets, repairs are LOG1 work orders, supplier pickups link to purchase orders. | [logistics/assets.php](../public/logistics/assets.php) |
-| CORE2 ↔ ADM | Banquets and staff bookings share the ADM hall list, so a hall is never double-booked. | `app/Support/core2.php` |
-| LOG1 → FIN | Purchase requests go through the department budget check; supplier bills are matched to the PO and receiving (3-way match). | [logistics/requests.php](../public/logistics/requests.php), [financials/payables.php](../public/financials/payables.php) |
+| LOG2 ↔ LOG1 | Vehicles can be LOG1 assets, repairs are LOG1 work orders, supplier pickups link to purchase orders. | [log1/logistics/assets.php](../public/log1/logistics/assets.php) |
+| CORE2 ↔ ADM | Banquets and staff bookings share the ADM hall list, so a hall is never double-booked. | `app/Support/core2/core2.php` |
+| LOG1 → FIN | Purchase requests go through the department budget check; supplier bills are matched to the PO and receiving (3-way match). | [log1/logistics/requests.php](../public/log1/logistics/requests.php), [fin/financials/payables.php](../public/fin/financials/payables.php) |
 | CORE1, CORE2, LOG2 → FIN | Every charge, payment, sale, deposit and fuel purchase posts its journal entry; city-ledger and banquet invoices are collected in Receivables. | `fin_post()` |
-| LOG1 → HR4 | Clearance is refused while an asset or uniform is still issued to the employee. | [separation/requests.php](../public/separation/requests.php) |
-| ADM ↔ LOG1 | Contracts and permits can be linked to suppliers; logistics documents can be filed in Records. | [administrative/legal.php](../public/administrative/legal.php) |
+| LOG1 → HR4 | Clearance is refused while an asset or uniform is still issued to the employee. | [hr4/separation/requests.php](../public/hr4/separation/requests.php) |
+| ADM ↔ LOG1 | Contracts and permits can be linked to suppliers; logistics documents can be filed in Records. | [adm/administrative/legal.php](../public/adm/administrative/legal.php) |
 | **All → ATIERAbot** | The chatbot reads live records from every department within the user's permissions (section 6). | [app/Services/Chatbot/HrModuleDataTools.php](../app/Services/Chatbot/HrModuleDataTools.php) |
 
 ## 3. HR3 availability: who can be given work

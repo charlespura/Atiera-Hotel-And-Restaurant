@@ -2,7 +2,7 @@
 
 Every change a user makes is recorded: adding, editing and deleting records, approvals and
 rejections, uploads, sign-ins (including failed and blocked ones), sign-outs and session timeouts.
-Admins see it under **Administration › Audit Trail** (`public/rbac/auditTrail.php`).
+Admins see it under **Administration › Audit Trail** (`/shared/rbac/audit-trail.php`).
 
 ## Setup
 
@@ -13,14 +13,14 @@ actions are still recorded (the extra fields go into `details`) and the page sho
 
 Optional `.env` setting: `AUDIT_RETENTION_DAYS` (default `365`, minimum `30`, `0` keeps everything).
 
-## How entries are written (`app/Support/audit.php`)
+## How entries are written (`app/Support/system/audit.php`)
 
 1. **Named entries.** After a successful action, code calls
    `app_audit('leave.request.approve', ['description' => ..., 'details' => [...], 'before' => [...], 'after' => [...]])`.
-   `hr_audit()` in `app/Support/hr.php` forwards to it. Only fields that changed between `before`
+   `hr_audit()` in `app/Support/system/hr.php` forwards to it. Only fields that changed between `before`
    and `after` are kept. Named entries exist for sign-in/out, leave, claims, timesheet and shift
    request decisions, employee add/edit/delete, and the HR1/HR2/HR4 actions that already called `hr_audit()`.
-2. **Request safety net.** `bootstrap/app.php`, and `app/Support/audit_request.php` in endpoints
+2. **Request safety net.** `bootstrap/app.php`, and `app/Support/system/audit-request.php` in endpoints
    without the bootstrap (APIs, mobile API, AJAX, sign-in flows), record every request that
    changes something: any POST/PUT/PATCH/DELETE, and GET links such as `?action=Approved` or
    `?delete=…`. Reads, searches, polling, heartbeats and chat messages are skipped. The entry
@@ -29,10 +29,10 @@ Optional `.env` setting: `AUDIT_RETENTION_DAYS` (default `365`, minimum `30`, `0
 
 **New PHP endpoint without the bootstrap?** Add this as its first line, or
 `tests/audit-trail.test.cjs` fails. The same line also runs the form token check
-(`app/Support/csrf_guard.php`; refusals are logged as `security.csrf_blocked`):
+(`app/Support/system/csrf-guard.php`; refusals are logged as `security.csrf_blocked`):
 
 ```php
-require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
+require_once __DIR__ . '/../../app/Support/system/audit-request.php'; // audit trail
 ```
 
 ## What is never stored

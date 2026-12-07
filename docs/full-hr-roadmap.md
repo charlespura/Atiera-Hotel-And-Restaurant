@@ -19,7 +19,7 @@ Checked against this repository on 2026-11-20. Links are relative to this `docs/
 | Where does "job posting → application → hired" belong? | **HR1: Talent Acquisition & Workforce Entry** (Applicant Management, Recruitment Management, New Hire Onboarding). This was the module list in the Superadmin dashboard (removed on 2026-11-21). |
 | What is HR2? | **Talent Development**: competencies, learning, training, succession planning and employee self-service. It starts *after* hiring. |
 | What is HR3 (this repo)? | **Workforce Operations**: attendance, shifts, timesheets, leave and claims. It starts on the employee's first working day. |
-| Does HR3 do any hiring? | Only the last step. It **imports people who are already hired** from HR1's API ([syncEmployee.php:32](../public/employee/syncEmployee.php#L32), [employeeNewhired.php:17](../public/employee/employeeNewhired.php#L17)). The schema ([hr3.sql](../database/schema/hr3.sql)) has no job, applicant, interview or offer tables. |
+| Does HR3 do any hiring? | Only the last step. It **imports people who are already hired** from HR1's API ([syncEmployee.php:32](../public/shared/employee/syncEmployee.php#L32), [employeeNewhired.php:17](../public/shared/employee/employeeNewhired.php#L17)). The schema ([hr3.sql](../database/schema/hr3.sql)) has no job, applicant, interview or offer tables. |
 
 To show the process from posting a job to the end of employment, you need to add:
 
@@ -81,8 +81,8 @@ END  Resignation → Clearance → Final pay → Account deactivated → clock-i
 
 | Direction | Data | File | Problem to fix |
 | --- | --- | --- | --- |
-| HR1 → HR3 | Hired employees | [syncEmployee.php](../public/employee/syncEmployee.php) (calls `hr1…/api/hr4_api.php`) | Insert-only. Later department or status changes never reach HR3 (see B19 in the [improvement guide](improvement-guide.md)). |
-| HR1 → HR3 | Hired employees (second importer) | [employeeNewhired.php](../public/employee/employeeNewhired.php) (calls `api_onboarding.php`) | Duplicates the importer above. It also shows PHP errors to users, uses `die()` on failure and turns off SSL verification. Keep only one importer. |
+| HR1 → HR3 | Hired employees | [syncEmployee.php](../public/shared/employee/syncEmployee.php) (calls `hr1…/api/hr4_api.php`) | Insert-only. Later department or status changes never reach HR3 (see B19 in the [improvement guide](improvement-guide.md)). |
+| HR1 → HR3 | Hired employees (second importer) | [employeeNewhired.php](../public/shared/employee/employeeNewhired.php) (calls `api_onboarding.php`) | Duplicates the importer above. It also shows PHP errors to users, uses `die()` on failure and turns off SSL verification. Keep only one importer. |
 | Superadmin → HR3 | SSO login | Removed on 2026-11-21 (`HRSuperadmin/` and `hr3/sso-login.php`) | Not used; staff sign in through the normal login. |
 | HR3 → HR2 | Leave | [api/leaveApihr2.php](../public/api/leaveApihr2.php) | No login or API-key check |
 | HR3 → HR4 | Leave | [api/hr4ApiLeave.php](../public/api/hr4ApiLeave.php) | No login or API-key check |
@@ -133,9 +133,9 @@ public/
   benefits/       HR4  HMO plans and enrollment
   separation/     HR4  resignation, clearance, final pay
   analytics/      HR4  HR analytics
-  rbac/           SYS  roles and permissions admin (replaces user/roleType.php)
+  rbac/           SYS  roles and permissions admin (replaces shared/user/role-type.php)
 app/
-  Support/rbac.php                       hr_can(), hr_scope(), hr_require()
+  Support/system/rbac.php                       hr_can(), hr_scope(), hr_require()
   Services/Recruitment/HireService.php   converts an accepted offer into an employee
   Services/Payroll/PayrollCalculator.php
 database/migrations/
@@ -425,7 +425,7 @@ WHERE r.name = 'Super Admin' AND p.name LIKE '%.%';
 
 `p.name LIKE '%.%'` skips the five old permission rows (`view_employee`, …). Nothing reads those rows, so you can delete them later.
 
-### 6.8 PHP helper: `app/Support/rbac.php`
+### 6.8 PHP helper: `app/Support/system/rbac.php`
 
 ```php
 <?php
@@ -520,7 +520,7 @@ function hr_require(string $permission, ?array $target = null): void
 **Load it on every request.** In [bootstrap/app.php](../bootstrap/app.php), after the active-user check on line 26 (that check already opens the main DB as `$conn`), add:
 
 ```php
-require_once APP_ROOT . '/app/Support/rbac.php';
+require_once APP_ROOT . '/app/Support/system/rbac.php';
 hr_refresh_session_access($conn);
 ```
 
@@ -552,7 +552,7 @@ if ($leave['employee_id'] === $_SESSION['employee_id']) {
 2. Fix both login paths to load **all** roles, not one: [LoginController.php](../app/Http/Controllers/Auth/LoginController.php) and the SSO receiver (since removed). The primary role string stays for old code.
 3. Make all new modules (HR1, HR2, HR4) use only `hr_require()` / `hr_can()`.
 4. Convert the HR3 **write, approve and export** endpoints first. These are listed in B02 of the [improvement guide](improvement-guide.md).
-5. Replace [user/roleType.php](../public/user/roleType.php) with `public/rbac/`: assign several roles per user, view the matrix, and let Super Admin edit permissions.
+5. Replace [shared/user/role-type.php](../public/shared/user/role-type.php) with `public/shared/rbac/`: assign several roles per user, view the matrix, and let Super Admin edit permissions.
 6. Show sidebar links only when `hr_can()` passes.
 7. Make the chatbot tools ([HrDataTools.php](../app/Services/Chatbot/HrDataTools.php), [HrWorkflowTools.php](../app/Services/Chatbot/HrWorkflowTools.php)) read `hr_scope()`, so chat and pages follow the same rules.
 
@@ -832,7 +832,7 @@ function hr_hire_applicant(mysqli $conn, string $applicationId, string $actorUse
         throw $e;
     }
     // After commit: create a password_resets token and email the "set your password" link
-    // (reuse public/user/resetPassword.php). Mail failure must not undo the hire.
+    // (reuse public/shared/user/reset-password.php). Mail failure must not undo the hire.
 }
 ```
 
@@ -912,7 +912,7 @@ These are the hand-offs between subsystems. In the recommended single codebase, 
 - [x] ~~**API authentication** on employeesApi, claimsApi, timesheetApi, leaveApihr2, hr4ApiLeave and core1ApiShift.~~ Removed on 2026-11-27: all departments are built in this system and connect through the shared database. (B01 in the improvement guide)
 - [ ] **Server-side permission checks** on every approve, delete, export and role-assign endpoint. (B02)
 - [x] **SSO:** the Superadmin hub and `hr3/sso-login.php` were removed on 2026-11-21 (not used).
-- [ ] **One employee importer only.** Keep the validated [syncEmployee.php](../public/employee/syncEmployee.php) and retire [employeeNewhired.php](../public/employee/employeeNewhired.php), which shows errors, uses `die()` and turns off SSL verification. Make the import **upsert by `employee_code`** inside a transaction. (B19)
+- [ ] **One employee importer only.** Keep the validated [syncEmployee.php](../public/shared/employee/syncEmployee.php) and retire [employeeNewhired.php](../public/shared/employee/employeeNewhired.php), which shows errors, uses `die()` and turns off SSL verification. Make the import **upsert by `employee_code`** inside a transaction. (B19)
 - [ ] **Session roles as a list** (`$_SESSION['role_list']`), keeping the old string for old pages.
 - [ ] **Timesheet columns for payroll:** `night_diff_hours`, `regular_holiday_hours`, `special_holiday_hours`, `rest_day_hours`, `absent_days`.
 - [ ] **Private file storage.** Resumes and government IDs are more sensitive than the current uploads (see [security.md](security.md)).
@@ -923,9 +923,9 @@ These are the hand-offs between subsystems. In the recommended single codebase, 
 
 ### Phase 0: Foundations
 - [ ] Run the RBAC migration ([§6.7](#67-database-migration)) on a copy of the database first
-- [ ] Add `app/Support/rbac.php` and load it in `bootstrap/app.php`
+- [ ] Add `app/Support/system/rbac.php` and load it in `bootstrap/app.php`
 - [ ] Load all roles at login
-- [ ] Build `public/rbac/`: assign several roles per user, view the matrix
+- [ ] Build `public/shared/rbac/`: assign several roles per user, view the matrix
 - [ ] Group the sidebar by subsystem ([§13.3](#133-sidebar-code))
 - [ ] Create one test account per role
 - [ ] Complete the HR3 fixes in [§10](#10-fix-in-hr3-before-connecting-more-systems)
@@ -1016,7 +1016,7 @@ The sidebar gets **one link per module**, grouped under a heading for each subsy
 | | Benefits | `benefits/` | `plans.php` | Plans, Enrollments, My benefits | `benefits.enroll` or `.manage` |
 | | Separation | `separation/` | `requests.php` | Requests, Clearance, Exit interviews, Final pay | `separation.clearance.sign` or `.approve` |
 | | HR Analytics | `analytics/` | `overview.php` | Recruitment, Workforce, Attendance, Training, Payroll | `analytics.view` |
-| Administration | User Management | `user/` | `userProfile.php` | existing | Admin (existing rule) |
+| Administration | User Management | `user/` | `user-profile.php` | existing | Admin (existing rule) |
 | | Roles & Permissions | `rbac/` | `roles.php` | Roles, Permission matrix, User assignments | `role.assign` or `rbac.manage` |
 
 Notes:
@@ -1031,22 +1031,22 @@ Notes:
 | # | Where | What to add | What happens if you skip it |
 | --- | --- | --- | --- |
 | 1 | `$sidebarLinks` in [resources/views/layouts/navigation.php:37-53](../resources/views/layouts/navigation.php#L37-L53) | The module's sidebar link ([§13.3](#133-sidebar-code)) | Nobody can find the module |
-| 2 | `app_navigation_pages()` in [app/Support/navigation.php:60](../app/Support/navigation.php#L60) | Folder and page names ([§13.4](#134-in-place-navigation-list)) | The link still works, but loads the whole page again: the sidebar flashes and the chatbot resets |
-| 3 | `$modules` in `app_navigation_base_path()`, [app/Support/navigation.php:48](../app/Support/navigation.php#L48) | The folder name, e.g. `'recruitment'` | On some server setups, `app_url()` builds wrong links from pages in the new folder |
+| 2 | `app_navigation_pages()` in [app/Support/system/navigation.php:60](../app/Support/system/navigation.php#L60) | Folder and page names ([§13.4](#134-in-place-navigation-list)) | The link still works, but loads the whole page again: the sidebar flashes and the chatbot resets |
+| 3 | `$modules` in `app_navigation_base_path()`, [app/Support/system/navigation.php:48](../app/Support/system/navigation.php#L48) | The folder name, e.g. `'recruitment'` | On some server setups, `app_url()` builds wrong links from pages in the new folder |
 | 4 | `public/<folder>/<folder>Navbar.php` | The tab bar for the module's pages ([§13.5](#135-module-tab-bar-and-page-template)) | Users reach the landing page but not the module's other pages |
-| 5 | `$SEARCH_PAGES` in [public/include/search_index.php](../public/include/search_index.php) | One entry per page ([§13.6](#136-global-search)) | Global search doesn't find the page |
+| 5 | `$SEARCH_PAGES` in [public/include/search-index.php](../public/include/search-index.php) | One entry per page ([§13.6](#136-global-search)) | Global search doesn't find the page |
 
-Optional: call `updateModuleHeartbeat('Recruitment')` at the top of each page, the way [employee.php:9](../public/employee/employee.php#L9) does, so the module appears in System Health.
+Optional: call `updateModuleHeartbeat('Recruitment')` at the top of each page, the way [employee.php:9](../public/shared/employee/employee.php#L9) does, so the module appears in System Health.
 
 ### 13.3 Sidebar code
 
 In [navigation.php](../resources/views/layouts/navigation.php), replace everything from `$dashboardPath = …` down to the end of the `User Management` `if` block (lines 37–53) with:
 
 ```php
-$dashboardPath = '/timesheet/dashboard.php';
+$dashboardPath = '/hr3/timesheet/dashboard.php';
 
 // Show a module link when the user has ANY of the listed permissions.
-// Until app/Support/rbac.php exists, new module links are visible to Admin only.
+// Until app/Support/system/rbac.php exists, new module links are visible to Admin only.
 $canSee = static function (string ...$permissions) use ($roles): bool {
     if (!function_exists('hr_can')) {
         return $roles === 'Admin';
@@ -1068,42 +1068,42 @@ $canManage = static function (string $permission) use ($roles): bool {
 
 // [label, landing page, icon, active-path prefixes, visible?]
 $hr3Links = [
-    ['Time & Attendance', '/timeAndattendance/time.php', 'clock', '/timeAndattendance/|/timeCheck/', true],
-    ['Shift & Schedule', '/shift/assignShift.php', 'calendar', '/shift/', true],
-    ['Timesheet', '/timesheet/timesheet.php', 'file', '/timesheet/timesheet', true],
-    ['Leave Management', '/leave/assignLeave.php', 'leave', '/leave/', true],
-    ['Claims & Reimbursement', '/claims/viewAssignClaim.php', 'wallet', '/claims/', true],
+    ['Time & Attendance', '/hr3/time-attendance/time.php', 'clock', '/hr3/time-attendance/|/hr3/time-check/', true],
+    ['Shift & Schedule', '/hr3/shift/assign-shift.php', 'calendar', '/hr3/shift/', true],
+    ['Timesheet', '/hr3/timesheet/timesheet.php', 'file', '/hr3/timesheet/timesheet', true],
+    ['Leave Management', '/hr3/leave/assign-leave.php', 'leave', '/hr3/leave/', true],
+    ['Claims & Reimbursement', '/hr3/claims/view-assign-claim.php', 'wallet', '/hr3/claims/', true],
 ];
 $sidebarSections = [
     'Workspace' => [
-        ['Dashboard', $dashboardPath, 'home', '/timesheet/dashboard.php|/timesheet/employee_dashboard.php', true],
-        ['Employees', '/employee/employee.php', 'users', '/employee/', $roles !== 'Employee'],
+        ['Dashboard', $dashboardPath, 'home', '/hr3/timesheet/dashboard.php|/hr3/timesheet/employee_dashboard.php', true],
+        ['Employees', '/shared/employee/employee.php', 'users', '/shared/employee/', $roles !== 'Employee'],
     ],
     'HR1 · Recruitment' => [
-        ['Recruitment', '/recruitment/requisitions.php', 'briefcase', '/recruitment/', $canSee('recruitment.requisition.create', 'recruitment.job.manage')],
-        ['Applicants', '/applicants/pipeline.php', 'user-search', '/applicants/', $canSee('recruitment.application.view')],
-        ['Onboarding', '/onboarding/tasks.php', 'clipboard', '/onboarding/', $canManage('onboarding.task.view')],
-        ['Probation Reviews', '/performance/probation.php', 'award', '/performance/', $canSee('probation.review.submit', 'probation.review.approve')],
-        ['Recognition', '/recognition/wall.php', 'star', '/recognition/', $canSee('recognition.post')],
+        ['Recruitment', '/hr1/recruitment/requisitions.php', 'briefcase', '/hr1/recruitment/', $canSee('recruitment.requisition.create', 'recruitment.job.manage')],
+        ['Applicants', '/hr1/applicants/pipeline.php', 'user-search', '/hr1/applicants/', $canSee('recruitment.application.view')],
+        ['Onboarding', '/hr1/onboarding/tasks.php', 'clipboard', '/hr1/onboarding/', $canManage('onboarding.task.view')],
+        ['Probation Reviews', '/hr1/performance/probation.php', 'award', '/hr1/performance/', $canSee('probation.review.submit', 'probation.review.approve')],
+        ['Recognition', '/hr1/recognition/wall.php', 'star', '/hr1/recognition/', $canSee('recognition.post')],
     ],
     'HR2 · Development' => [
-        ['Competencies', '/competency/library.php', 'target', '/competency/', $canSee('competency.assess', 'competency.manage')],
-        ['Learning (LMS)', '/learning/courses.php', 'book', '/learning/', $canSee('learning.course.enroll', 'learning.course.manage')],
-        ['Training', '/training/sessions.php', 'graduation', '/training/', $canSee('training.session.manage', 'training.attendance.mark')],
-        ['Succession', '/succession/plans.php', 'trending', '/succession/', $canSee('succession.plan.view')],
-        ['Self-Service', '/ess/home.php', 'id-card', '/ess/', $canSee('ess.profile.update')],
+        ['Competencies', '/hr2/competency/library.php', 'target', '/hr2/competency/', $canSee('competency.assess', 'competency.manage')],
+        ['Learning (LMS)', '/hr2/learning/courses.php', 'book', '/hr2/learning/', $canSee('learning.course.enroll', 'learning.course.manage')],
+        ['Training', '/hr2/training/sessions.php', 'graduation', '/hr2/training/', $canSee('training.session.manage', 'training.attendance.mark')],
+        ['Succession', '/hr2/succession/plans.php', 'trending', '/hr2/succession/', $canSee('succession.plan.view')],
+        ['Self-Service', '/hr2/ess/home.php', 'id-card', '/hr2/ess/', $canSee('ess.profile.update')],
     ],
     'HR3 · Operations' => $hr3Links,
     'HR4 · Payroll & HCM' => [
-        ['Payroll', '/payroll/periods.php', 'banknote', '/payroll/', $canSee('payroll.run', 'payroll.approve', 'payroll.release')],
-        ['Compensation', '/compensation/grades.php', 'percent', '/compensation/', $canSee('compensation.manage', 'compensation.approve')],
-        ['Benefits', '/benefits/plans.php', 'heart', '/benefits/', $canSee('benefits.enroll', 'benefits.manage')],
-        ['Separation', '/separation/requests.php', 'door', '/separation/', $canSee('separation.clearance.sign', 'separation.approve')],
-        ['HR Analytics', '/analytics/overview.php', 'chart', '/analytics/', $canSee('analytics.view')],
+        ['Payroll', '/hr4/payroll/periods.php', 'banknote', '/hr4/payroll/', $canSee('payroll.run', 'payroll.approve', 'payroll.release')],
+        ['Compensation', '/hr4/compensation/grades.php', 'percent', '/hr4/compensation/', $canSee('compensation.manage', 'compensation.approve')],
+        ['Benefits', '/hr4/benefits/plans.php', 'heart', '/hr4/benefits/', $canSee('benefits.enroll', 'benefits.manage')],
+        ['Separation', '/hr4/separation/requests.php', 'door', '/hr4/separation/', $canSee('separation.clearance.sign', 'separation.approve')],
+        ['HR Analytics', '/hr4/analytics/overview.php', 'chart', '/hr4/analytics/', $canSee('analytics.view')],
     ],
     'Administration' => [
-        ['User Management', '/user/userProfile.php', 'user-plus', '/user/userProfile.php|/user/createUser.php|/user/userLog.php|/user/roleType.php', $roles === 'Admin'],
-        ['Roles & Permissions', '/rbac/roles.php', 'shield', '/rbac/', $canSee('role.assign', 'rbac.manage')],
+        ['User Management', '/shared/user/user-profile.php', 'user-plus', '/shared/user/user-profile.php|/shared/user/create-user.php|/shared/user/user-log.php|/shared/user/role-type.php', $roles === 'Admin'],
+        ['Roles & Permissions', '/shared/rbac/roles.php', 'shield', '/shared/rbac/', $canSee('role.assign', 'rbac.manage')],
     ],
 ];
 // Hide links whose landing page isn't built yet, then hide empty headings.
@@ -1166,7 +1166,7 @@ Add these icons to the `$paths` array inside `$sidebarIcon`. Unknown icon names 
 
 **Add a page here only after its file exists.** [tests/navigation-offline.php:70-79](../tests/navigation-offline.php#L70-L79) opens every listed page and fails if a file is missing or isn't a full HTML page. Run `php tests/navigation-offline.php` after each change.
 
-The final list in `app_navigation_pages()` ([app/Support/navigation.php:60](../app/Support/navigation.php#L60)) will look like this. Add each line as you build that module:
+The final list in `app_navigation_pages()` ([app/Support/system/navigation.php:60](../app/Support/system/navigation.php#L60)) will look like this. Add each line as you build that module:
 
 ```php
 // Existing entry, extended with the HR4 Core HCM tabs
@@ -1198,16 +1198,16 @@ Don't add:
 - **`careers/`**: it's public, uses its own session and has no sidebar.
 - **Action-only endpoints** such as save, approve, upload, export or AJAX handlers. The comment above the function says the same.
 
-Add the same folder names to the `$modules` list on [line 48](../app/Support/navigation.php#L48).
+Add the same folder names to the `$modules` list on [line 48](../app/Support/system/navigation.php#L48).
 
 ### 13.5 Module tab bar and page template
 
-> **As built:** all module tab bars are defined in one place, `hr_module_tabs_config()` in [app/Support/hr.php](../app/Support/hr.php).
+> **As built:** all module tab bars are defined in one place, `hr_module_tabs_config()` in [app/Support/system/hr.php](../app/Support/system/hr.php).
 > Pages call `hr_head()`, `hr_shell_open($heading, $module)` and `hr_shell_close()` (same structure as the template below).
-> The actual page list is in `app_navigation_pages()` in [app/Support/navigation.php](../app/Support/navigation.php).
+> The actual page list is in `app_navigation_pages()` in [app/Support/system/navigation.php](../app/Support/system/navigation.php).
 > The per-folder navbar file shown below is the alternative pattern.
 
-Example: `public/recruitment/recruitmentNavbar.php`. Every page in the folder includes it.
+Example: `public/hr1/recruitment/recruitmentNavbar.php`. Every page in the folder includes it.
 
 ```php
 <?php
@@ -1232,9 +1232,9 @@ $currentTab = basename($_SERVER['SCRIPT_NAME'] ?? '');
 </nav>
 ```
 
-For Core HCM, add the new tabs (201 File, Job History, Government IDs) to the existing `employee` entry in `hr_module_tabs_config()` ([app/Support/hr.php](../app/Support/hr.php)) instead of making a new tab bar.
+For Core HCM, add the new tabs (201 File, Job History, Government IDs) to the existing `employee` entry in `hr_module_tabs_config()` ([app/Support/system/hr.php](../app/Support/system/hr.php)) instead of making a new tab bar.
 
-**Page template.** This uses the same structure as [employee.php](../public/employee/employee.php). Keep that structure, because in-place navigation relies on the shell markers the sidebar include adds.
+**Page template.** This uses the same structure as [employee.php](../public/shared/employee/employee.php). Keep that structure, because in-place navigation relies on the shell markers the sidebar include adds.
 
 ```php
 <?php
@@ -1278,14 +1278,14 @@ If a page uses Tailwind classes that no existing page uses, run `npm run build:c
 
 ### 13.6 Global search
 
-Add one entry per page to `$SEARCH_PAGES` in [search_index.php](../public/include/search_index.php):
+Add one entry per page to `$SEARCH_PAGES` in [search-index.php](../public/include/search-index.php):
 
 ```php
 /* ================= HR1 RECRUITMENT ================= */
 [
     "title" => "Job Postings",
     "keywords" => ["job", "posting", "vacancy", "hiring", "recruitment"],
-    "url" => app_url('/recruitment/postings.php'),
+    "url" => app_url('/hr1/recruitment/postings.php'),
     "roles" => ["Admin"],
     "permission" => "recruitment.job.manage"
 ],
@@ -1294,7 +1294,7 @@ Add one entry per page to `$SEARCH_PAGES` in [search_index.php](../public/includ
 [search.php](../public/include/search.php) currently filters by the single `$_SESSION['roles']` string. Once RBAC exists, update it to check the permission when an entry has one:
 
 ```php
-require_once __DIR__ . '/../../app/Support/rbac.php';
+require_once __DIR__ . '/../../app/Support/system/rbac.php';
 // inside the loop, replacing the role check:
 $allowed = isset($page['permission']) ? hr_can($page['permission']) : in_array($role, $page['roles'], true);
 if (!$allowed) {

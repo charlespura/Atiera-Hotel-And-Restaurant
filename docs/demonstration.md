@@ -39,7 +39,7 @@ with the Samantha voice, and Chrome with a separate recording profile. Pillow
 is no longer required. Production only needs the generated media.
 
 Edit `tools/demo/storyboard.json` for the chapter sequence and narration.
-`tools/demo/capture_demo.mjs` contains the actual read-only UI steps. It creates
+`tools/demo/capture-demo.mjs` contains the actual read-only UI steps. It creates
 its own background tab in the already-authenticated recording browser; it does
 not use the user's ordinary Chrome profile or read credentials.
 
@@ -56,7 +56,7 @@ not use the user's ordinary Chrome profile or read credentials.
 3. Prepare and synthesize the narration locally:
 
    ```sh
-   python3 tools/demo/build_demo.py --prepare --voices /tmp/hr3-demo-voices
+   python3 tools/demo/build-demo.py --prepare --voices /tmp/hr3-demo-voices
    for chapter in login dashboard employee attendance schedule timesheet leave balances claims claimreview assistant security reports finish; do
      say -v Samantha -r 172 -f "/tmp/hr3-demo-voices/$chapter.txt" -o "/tmp/hr3-demo-voices/$chapter.aiff"
    done
@@ -65,8 +65,8 @@ not use the user's ordinary Chrome profile or read credentials.
 4. Capture and build:
 
    ```sh
-   node tools/demo/capture_demo.mjs --voices /tmp/hr3-demo-voices --output /tmp/hr3-demo-capture
-   python3 tools/demo/build_demo.py --voices /tmp/hr3-demo-voices --captures /tmp/hr3-demo-capture
+   node tools/demo/capture-demo.mjs --voices /tmp/hr3-demo-voices --output /tmp/hr3-demo-capture
+   python3 tools/demo/build-demo.py --voices /tmp/hr3-demo-voices --captures /tmp/hr3-demo-capture
    ```
 
 Override `--base` and `--cdp` when the local URL or debugging endpoint differs.

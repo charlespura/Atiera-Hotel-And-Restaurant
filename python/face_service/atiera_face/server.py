@@ -1,4 +1,4 @@
-"""The HTTP side: three endpoints for PHP (public/timeCheck/verifyPython.php), on 127.0.0.1 only.
+"""The HTTP side: three endpoints for PHP (public/hr3/time-check/verify-python.php), on 127.0.0.1 only.
 
   GET  /health      is the service up, and how many staff faces are ready
   POST /faces/sync  {"users": [{"user_id", "path"}]}  read new or changed reference photos

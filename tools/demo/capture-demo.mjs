@@ -125,14 +125,14 @@ const recordingSetup = `(() => {
     const input = document.querySelector('#employeeInput[name="employee_id"]');
     if (input && document.querySelector('#employee_id') && input.value && input.value !== 'Demo Employee 01') input.value = 'Demo Employee 01';
     document.querySelectorAll('a[href*="discord.com/users/"]').forEach(e => set(e, 'Demo account connected'));
-    if (location.pathname.endsWith('/employee_claims_detail.php')) {
+    if (location.pathname.endsWith('/employee-claims-detail.php')) {
       set(document.querySelector('main h3.text-2xl'), 'Demo Employee 01');
       document.querySelectorAll('main p').forEach(e => { if (e.textContent.trim().startsWith('Employee ID:')) set(e, 'Employee ID: DEMO-001'); });
     }
     if (location.pathname.endsWith('/setting.php')) {
       document.querySelectorAll('span.font-semibold').forEach(e => { if (/Connected/.test(e.textContent)) set(e, 'Demo account Connected'); });
     }
-    if (location.pathname.endsWith('/timesheetReport.php')) {
+    if (location.pathname.endsWith('/timesheet-report.php')) {
       const employee = document.querySelector('input[list="employees"]');
       if (employee?.value && employee.value !== 'DEMO-001') employee.value = 'DEMO-001';
     }
@@ -197,17 +197,17 @@ function stepsFor(id) {
   switch(id) {
     case 'login': return [[.15,()=>fill('#username','demo.administrator@example.com')],[.35,()=>fill('#password','DemonstrationOnly',false)],[.65,()=>point('#loginForm button[type="submit"]')]];
     case 'dashboard': return [[.35,()=>scrollTo('canvas:last-of-type')],[.76,()=>scrollTo('#main-content-title','start')]];
-    case 'employee': return [[.22,()=>point('input[name="search_name"]')],[.46,()=>navigate('employee/addemployee.php')],[.72,async()=>{await fill('#employee_code','DEMO-001');await fill('#first_name','Demo');await fill('#last_name','Employee');await scrollTo('#hire_date');}]];
-    case 'attendance': return [[.2,()=>scrollTo('#attendanceTable')],[.48,()=>navigate('timeAndattendance/timeAnomaly.php')],[.76,()=>scrollTo('#anomaliesTable')]];
+    case 'employee': return [[.22,()=>point('input[name="search_name"]')],[.46,()=>navigate('shared/employee/addemployee.php')],[.72,async()=>{await fill('#employee_code','DEMO-001');await fill('#first_name','Demo');await fill('#last_name','Employee');await scrollTo('#hire_date');}]];
+    case 'attendance': return [[.2,()=>scrollTo('#attendanceTable')],[.48,()=>navigate('hr3/time-attendance/timeAnomaly.php')],[.76,()=>scrollTo('#anomaliesTable')]];
     case 'schedule': return [[.12,()=>choose('#departmentSelect','HR3')],[.28,()=>choose('#positionSelect','HR3 Admin')],[.5,()=>scrollTo('#scheduleContainer')],[.75,()=>point('#scheduleContainer select')]];
-    case 'timesheet': return [[.13,()=>navigate('timesheet/timesheet.php?status=Pending')],[.3,()=>scrollTo('#timesheetTable')],[.46,()=>click('#timesheetTable tbody input[type="checkbox"]')],[.62,()=>scrollTo('#bulkForm','start')],[.78,()=>evaluate(`(() => {const e=document.querySelector('.timesheet-records');if(!e)return false;e.scrollTo({left:e.scrollWidth,behavior:'smooth'});return true;})()`)]];
+    case 'timesheet': return [[.13,()=>navigate('hr3/timesheet/timesheet.php?status=Pending')],[.3,()=>scrollTo('#timesheetTable')],[.46,()=>click('#timesheetTable tbody input[type="checkbox"]')],[.62,()=>scrollTo('#bulkForm','start')],[.78,()=>evaluate(`(() => {const e=document.querySelector('.timesheet-records');if(!e)return false;e.scrollTo({left:e.scrollWidth,behavior:'smooth'});return true;})()`)]];
     case 'leave': return [[.12,()=>scrollTo('#employeeInput')],[.23,async()=>{await fill('#employeeInput','a');await click('#suggestions > div');await choose('#leaveTypeSelect','Vacation');}],[.43,async()=>{await fill('input[name="start_date"]','2026-11-16',false);await fill('input[name="end_date"]','2026-11-17',false);await fill('textarea[name="reason"]','Sample family commitment');await scrollTo('textarea[name="reason"]');}],[.66,()=>scrollTo('#leaveTable')],[.85,()=>point('#leaveTable tbody tr td:last-child')]];
     case 'balances': return [[.25,()=>scrollTo('#balanceTable')],[.6,()=>point('#balanceTable thead')]];
     case 'claims': return [[.22,async()=>{await evaluate(`(() => {const e=document.getElementById('employeeSelect');e.add(new Option('Demo Employee 01','demo-recording-only',true,true));if(window.jQuery)jQuery(e).trigger('change');return true;})()`);await choose('select[name="event_type_id"]','Training');}],[.42,()=>choose('select[name="currency_code"]','Philippine')],[.6,()=>fill('textarea[name="remarks"]','Sample training expense with supporting receipts')],[.8,()=>point('button[name="create_claim"]')]];
-    case 'claimreview': return [[.2,()=>scrollTo('#claimsTable')],[.43,async()=>{const url=await evaluate(`(() => {const rows=Array.from(document.querySelectorAll('#claimsTable tbody tr'));const row=rows.find(r=>Number(r.cells[6]?.textContent.trim())>0)||rows[0];return row?.querySelector('a[href*="employee_claims_detail.php"]')?.href;})()`);if(url)await navigate(url);}],[.65,()=>scrollTo('#claimsTable')],[.8,()=>evaluate(`(() => {const table=document.querySelector('#claimsTable');if(!table)return false;if(window.jQuery?.fn?.DataTable?.isDataTable(table))jQuery(table).DataTable().search('Paid').draw();window.__demoMask?.();return true;})()`)],[.9,()=>point('#claimsTable tbody tr:first-child')]];
+    case 'claimreview': return [[.2,()=>scrollTo('#claimsTable')],[.43,async()=>{const url=await evaluate(`(() => {const rows=Array.from(document.querySelectorAll('#claimsTable tbody tr'));const row=rows.find(r=>Number(r.cells[6]?.textContent.trim())>0)||rows[0];return row?.querySelector('a[href*="employee-claims-detail.php"]')?.href;})()`);if(url)await navigate(url);}],[.65,()=>scrollTo('#claimsTable')],[.8,()=>evaluate(`(() => {const table=document.querySelector('#claimsTable');if(!table)return false;if(window.jQuery?.fn?.DataTable?.isDataTable(table))jQuery(table).DataTable().search('Paid').draw();window.__demoMask?.();return true;})()`)],[.9,()=>point('#claimsTable tbody tr:first-child')]];
     case 'assistant': return [[.1,()=>click('#chatbotToggle')],[.36,()=>fill('#userInput','Show my shift schedule')],[.65,()=>point('#chatMoreBtn')]];
-    case 'security': return [[.2,()=>scrollTo('#usersTable')],[.45,()=>navigate('user/setting.php')],[.76,()=>scrollTo('main h2:last-of-type')]];
-    case 'reports': return [[.15,()=>point('#filterForm')],[.3,()=>hover('.export-dropdown')],[.52,()=>navigate('timesheet/timesheetReport.php')],[.68,async()=>{const id=await evaluate(`Array.from(document.querySelectorAll('#employees option')).find(e=>e.value && e.value !== '0')?.value`);if(!id)return false;await navigate('timesheet/timesheetReport.php?'+new URLSearchParams({employee_id:id,start_date:'2026-01-01',end_date:'2026-12-31'}));}],[.88,()=>scrollTo('main table.ui-table')]];
+    case 'security': return [[.2,()=>scrollTo('#usersTable')],[.45,()=>navigate('shared/user/setting.php')],[.76,()=>scrollTo('main h2:last-of-type')]];
+    case 'reports': return [[.15,()=>point('#filterForm')],[.3,()=>hover('.export-dropdown')],[.52,()=>navigate('hr3/timesheet/timesheet-report.php')],[.68,async()=>{const id=await evaluate(`Array.from(document.querySelectorAll('#employees option')).find(e=>e.value && e.value !== '0')?.value`);if(!id)return false;await navigate('hr3/timesheet/timesheet-report.php?'+new URLSearchParams({employee_id:id,start_date:'2026-01-01',end_date:'2026-12-31'}));}],[.88,()=>scrollTo('main table.ui-table')]];
     case 'finish': return [[.15,()=>point('.sidebar-logout')],[.5,()=>navigate('index.php')],[.8,()=>point('#loginForm')]];
     default: return [];
   }

@@ -8,15 +8,15 @@
  *     ATIERAbot answers shared for review are deleted 90 days after they were shared (app/Services/Chatbot/ChatbotReview.php).
  *
  * Run every morning from cron, e.g. 7:00 AM:
- *   php tools/cron/notification_reminders.php            (live server database settings)
- *   php tools/cron/notification_reminders.php --local    (XAMPP localhost settings)
+ *   php tools/cron/notification-reminders.php            (live server database settings)
+ *   php tools/cron/notification-reminders.php --local    (XAMPP localhost settings)
  *   add --date=2026-12-01 to run it as if it were that day (for testing)
  */
 if (PHP_SAPI !== 'cli' && !defined('APP_CRON_WEB_RUN')) {
     http_response_code(404);
     exit;
 }
-require_once dirname(__DIR__, 2) . '/app/Support/cron_status.php';
+require_once dirname(__DIR__, 2) . '/app/Support/system/cron-status.php';
 cron_status_begin('notification_reminders'); // last run and result for Settings → Monitoring & maintenance
 $args = array_slice($argv, 1);
 if (in_array('--local', $args, true)) {
@@ -30,8 +30,8 @@ foreach ($args as $arg) {
     }
 }
 
-require_once dirname(__DIR__, 2) . '/app/Support/onboarding_notifications.php';
-require_once dirname(__DIR__, 2) . '/app/Support/notification_cleanup.php';
+require_once dirname(__DIR__, 2) . '/app/Support/hr1/onboarding-notifications.php';
+require_once dirname(__DIR__, 2) . '/app/Support/shared/notification-cleanup.php';
 
 $reminded = hr_send_onboarding_reminders($today);
 echo '[' . date('Y-m-d H:i:s') . "] Onboarding reminders sent to $reminded people.\n";
@@ -40,7 +40,7 @@ if ($today !== null) {
     // A test run "as if it were" another day must never delete real notifications.
     echo '[' . date('Y-m-d H:i:s') . "] Cleanup skipped (--date is for testing reminders).\n";
 } else {
-    require_once dirname(__DIR__, 2) . '/app/Support/db.php';
+    require_once dirname(__DIR__, 2) . '/app/Support/system/db.php';
     $cleaned = app_notification_cleanup(hr_db());
     echo '[' . date('Y-m-d H:i:s') . "] Cleanup: {$cleaned['read']} read and {$cleaned['unread']} unread old notifications deleted, {$cleaned['logs']} log rows.\n";
     require_once dirname(__DIR__, 2) . '/app/Services/Chatbot/ChatbotReview.php';

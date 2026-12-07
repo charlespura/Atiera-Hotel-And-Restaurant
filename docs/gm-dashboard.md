@@ -1,6 +1,6 @@
 # Owner / GM dashboard
 
-Migration: `database/migrations/20261214_general_manager.sql` · Figures: [app/Support/executive.php](../app/Support/executive.php) · Page: **Workspace → GM Dashboard** ([executive/dashboard.php](../public/executive/dashboard.php))
+Migration: `database/migrations/20261214_general_manager.sql` · Figures: [app/Support/shared/executive.php](../app/Support/shared/executive.php) · Page: **Workspace → GM Dashboard** ([shared/executive/dashboard.php](../public/shared/executive/dashboard.php))
 
 All ten departments on one screen, for the **General Manager** role and for Admin and Super Admin (`executive.dashboard.view`).
 

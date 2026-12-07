@@ -24,13 +24,13 @@ Your project already has the main pieces:
 
 | Existing feature | What it does in simple words | Evidence |
 | --- | --- | --- |
-| Attendance and face recognition | Records arrival, breaks, and departure; uses Face++ to compare faces | `timeCheck/clockin.php:128,264–335`; `timeCheck/verify.php:55–145,260–315` |
-| Shift schedules and requests | Tells employees when to work and lets them ask for changes | `shift/assignShift.php:79–168`; `shift/reqShift.php:197–253` |
-| Timesheets and approvals | Adds working hours and lets reviewers approve them | `timesheet/timesheet.php:276–284`; `timesheet/timesheet15day.php:257–312` |
-| Leave and balances | Handles time-off requests and remaining leave days | `leave/assignLeave.php:370–471` |
-| Claims and reimbursements | Records expenses and money to return to employees | `claims/claims.php` |
+| Attendance and face recognition | Records arrival, breaks, and departure; uses Face++ to compare faces | `hr3/time-check/clockin.php:128,264–335`; `hr3/time-check/verify.php:55–145,260–315` |
+| Shift schedules and requests | Tells employees when to work and lets them ask for changes | `hr3/shift/assign-shift.php:79–168`; `hr3/shift/req-shift.php:197–253` |
+| Timesheets and approvals | Adds working hours and lets reviewers approve them | `hr3/timesheet/timesheet.php:276–284`; `hr3/timesheet/timesheet15day.php:257–312` |
+| Leave and balances | Handles time-off requests and remaining leave days | `hr3/leave/assign-leave.php:370–471` |
+| Claims and reimbursements | Records expenses and money to return to employees | `hr3/claims/claims.php` |
 | Login and security controls | Checks passwords, supports extra login codes, and expires inactive sessions | `app/Http/Controllers/Auth/LoginController.php:124–258,647–734`; `bootstrap/app.php:11–26` |
-| Dashboards and reports | Shows summaries and downloadable records | `timesheet/dashboard.php`; `timesheet/timesheetReport.php` |
+| Dashboards and reports | Shows summaries and downloadable records | `hr3/timesheet/dashboard.php`; `hr3/timesheet/timesheet-report.php` |
 | Shared interface and tests | Provides themes, phone navigation, keyboard controls, and existing automated checks | `docs/ui-architecture.md:54–74`; `tests/components.test.cjs`; `tests/ui-navigation.test.cjs` |
 
 There are useful details to keep:
@@ -65,7 +65,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** A hidden button is not a lock. Employees should handle their own records, managers their allowed department, and administrators their assigned duties.
 - **What to do:** Add the same permission checks to every read, change, approval, batch action, and export. Check both the person's role and the owner/department of the target record. Refuse access when required department information is missing. Limit role assignment to the agreed authorized people.
 - **Done when:** Direct requests cannot bypass the rules. An employee cannot approve timesheets or assign roles. A manager cannot read or change another department's records. Approving a selected group changes only the reviewed, allowed records. Reports follow the same rules as their tables.
-- **Where in code:** Accounts: `user/createUser.php:36–41,127–156`, `user/roleType.php:29–89`. Employee/schedule changes: `employee/updateEmployee.php:1–48`, `shift/save_schedule.php:1–177`. Timesheets: `timesheet/timesheet_action.php:9–53`, `timesheet/timesheet.php:143–165`, `timesheet/timesheet15day.php:263–275`. Claims/leave: `claims/claims.php:211–238,337–375,471–506`, `leave/assignLeave.php:424–445`. Reports: `timeAndattendance/attendance_report_pdf.php:4–77`, `timeAndattendance/attendance_anomaly_report_csv.php:1–50`, `timesheet/timesheetReport.php:60–93`.
+- **Where in code:** Accounts: `shared/user/create-user.php:36–41,127–156`, `shared/user/role-type.php:29–89`. Employee/schedule changes: `shared/employee/update-employee.php:1–48`, `hr3/shift/save_schedule.php:1–177`. Timesheets: `hr3/timesheet/timesheet_action.php:9–53`, `hr3/timesheet/timesheet.php:143–165`, `hr3/timesheet/timesheet15day.php:263–275`. Claims/leave: `hr3/claims/claims.php:211–238,337–375,471–506`, `hr3/leave/assign-leave.php:424–445`. Reports: `hr3/time-attendance/attendance_report_pdf.php:4–77`, `hr3/time-attendance/attendance_anomaly_report_csv.php:1–50`, `hr3/timesheet/timesheet-report.php:60–93`.
 
 ### B03. Make changes require a proper submitted form
 
@@ -75,7 +75,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** Opening an old link or being sent to a link should not secretly change hotel records.
 - **What to do:** Use protected POST requests for changes. POST means an explicit submission, rather than an ordinary page visit. Check a session-bound CSRF token before changing anything. After a successful form, redirect to a normal results page. Still check permissions and the record's current status.
 - **Done when:** Visiting a URL alone never approves or deletes anything. A missing or wrong token is refused. Valid forms still work. Refresh or Back does not repeat the change.
-- **Where in code:** `leave/assignLeave.php:417–445`; `user/roleType.php:72–89`; `employee/deleteEmployee.php:36–65`.
+- **Where in code:** `hr3/leave/assign-leave.php:417–445`; `shared/user/role-type.php:72–89`; `shared/employee/delete-employee.php:36–65`.
 
 ### B04. Keep secret keys and login codes out of public code and logs
 
@@ -85,7 +85,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** Think of these as spare keys to the hotel. They need private storage. Error messages should help users without showing the contents of the office drawer.
 - **What to do:** Move secrets to private server configuration. Have the owner replace exposed keys. Stop logging login codes and tokens. Log safe error details privately; show users a short useful message.
 - **Done when:** Source and logs contain no real secret values or login codes. Missing settings show a safe message. Errors do not reveal database commands, keys, or private paths. Replacement keys are never copied into this document.
-- **Where in code:** `timeCheck/verify.php:17–18`; `user/createUser.php:24–25`; `app/Http/Controllers/Auth/LoginController.php:43,306–308,348,363–364,404`; `app/Middleware/ensure-active-user.php:3–4`.
+- **Where in code:** `hr3/time-check/verify.php:17–18`; `shared/user/create-user.php:24–25`; `app/Http/Controllers/Auth/LoginController.php:43,306–308,348,363–364,404`; `app/Middleware/ensure-active-user.php:3–4`.
 
 ### B05. Make extra login verification work honestly in the demo
 
@@ -105,7 +105,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** A file named like a picture may contain something else. Employee photos and documents belong in a locked drawer.
 - **What to do:** Check actual file type, allowed extension, and size; safely decode/re-save images; use safe filenames. Prevent uploaded files from running as programs. Store private files outside public folders where possible and check permission before downloads. Remove unnecessary face tokens from responses. Write simple consent, retention, and deletion rules.
 - **Done when:** Fake images, executable files, and oversized uploads are refused. Valid images/receipts work. Another employee's private files cannot be downloaded. Demo photos can be removed using the documented process without destroying business history.
-- **Where in code:** `user/createUser.php:64–74`; `.htaccess:12`; `docs/architecture.md:34`; `docs/security.md:138–153`.
+- **Where in code:** `shared/user/create-user.php:64–74`; `.htaccess:12`; `docs/architecture.md:34`; `docs/security.md:138–153`.
 
 ### B07. Make the database setup match what the app expects
 
@@ -115,7 +115,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** It is like a recipe missing ingredients. Your current copy may work while a teammate's fresh installation fails.
 - **What to do:** Prepare a complete setup and ordered update files using fake demo data. Include both databases, required lookup values, existing claim-total rules, and the QR setup. Add appropriate rules against duplicate attendance/balances after checking existing data. Protect attendance history when a schedule is cancelled or deleted.
 - **Done when:** A teammate builds a fresh test database from the provided files. Main workflows use valid tables/fields. Duplicate submissions do not create duplicate records. Cancelling a schedule with attendance cannot silently erase the attendance.
-- **Where in code:** Compare `database/schema/atiera_db.sql:95–103,385–409,594–613,890–908,1048–1071` with `timeAndattendance/anomaly_checker.php:112–117`, `api/claimsApi.php:224–226`, `leave/assignLeave.php:370–382`, `timesheet/timesheet_action.php:51`, and `user/createUser.php:129–135`. QR: `docs/qr_login_schema.sql:4–19`. History deletion: `database/schema/atiera_db.sql:70–74`.
+- **Where in code:** Compare `database/schema/atiera_db.sql:95–103,385–409,594–613,890–908,1048–1071` with `hr3/time-attendance/anomaly_checker.php:112–117`, `api/claimsApi.php:224–226`, `hr3/leave/assign-leave.php:370–382`, `hr3/timesheet/timesheet_action.php:51`, and `shared/user/create-user.php:129–135`. QR: `docs/qr_login_schema.sql:4–19`. History deletion: `database/schema/atiera_db.sql:70–74`.
 
 ### B08. Let employees clock out correctly, including night shifts
 
@@ -125,7 +125,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** Someone working 10 PM to 6 AM should leave on the next date. Their completed shift should not look unfinished or backwards.
 - **What to do:** Find an open attendance record first. Apply arrival rules to arrival and departure rules to departure. Use full dates and times, save the corrected next-day date, and prevent duplicate submissions.
 - **Done when:** A permitted clock-out after shift end succeeds. A 1 AM departure closes the correct earlier night shift. A 10 PM–6 AM correction saves next-day clock-out. Double-clicking does not create two records.
-- **Where in code:** `timeCheck/clockin.php:128`; `timeCheck/verify.php:94–121,239–260`; `timeAndattendance/time.php:812–820,832,847`.
+- **Where in code:** `hr3/time-check/clockin.php:128`; `hr3/time-check/verify.php:94–121,239–260`; `hr3/time-attendance/time.php:812–820,832,847`.
 
 ### B09. Make attendance, breaks, leave, and timesheets count time the same way
 
@@ -135,7 +135,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** If the agreed rule is nine hours present minus one unpaid break, everyone should see eight worked hours. The same day must not tell different stories on different pages.
 - **What to do:** Write down the rules for breaks, leave credit, overtime, lateness, undertime, and rounding. Use one shared calculator. Apply the agreed leave-day rule consistently. If leave counts working days, use the employee's actual roster rather than assuming weekends are days off. Show worked time separately from leave credit. Flag days containing both. Recalculate through a controlled action/job and require review when approved numbers change.
 - **Done when:** Normal, late, night, half-day, no-break, long-break, weekend-leave, and unpaid-leave examples agree everywhere. Open shifts are handled clearly. Merely viewing a page never silently changes an approved total. Corrections and leave cancellations update the right records once, with history.
-- **Where in code:** `timeCheck/verify.php:296–315`; `timeAndattendance/time.php:815–820,1737–1740`; `timesheet/timesheet.php:55–141,201–245`; `timesheet/timesheet15day.php:39–62`.
+- **Where in code:** `hr3/time-check/verify.php:296–315`; `hr3/time-attendance/time.php:815–820,1737–1740`; `hr3/timesheet/timesheet.php:55–141,201–245`; `hr3/timesheet/timesheet15day.php:39–62`.
 
 ### B10. Fix group approval and period reports
 
@@ -145,7 +145,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** Selecting three employees should update those three allowed records. A screen and its printed report should show the same period and totals. Two users' downloads should stay separate.
 - **What to do:** Send each selected ID correctly, fix the update query, and report the real changed-row count. Share one period rule: days 1–15 and days 16–month-end. Use matching field names and private unique temporary export files.
 - **Done when:** One or several selected records update correctly; an empty/bad list is refused. February, leap February, 30-day months, and day 31 match across screen, details, and PDF. Simultaneous exports stay separate.
-- **Where in code:** `timesheet/timesheet.php:2131–2134`; `timesheet/timesheet_action.php:28–33`; `timesheet/timesheet15day.php:111–119,182,294–312`; `timeAndattendance/attendance_anomaly_report_csv.php:71,94`.
+- **Where in code:** `hr3/timesheet/timesheet.php:2131–2134`; `hr3/timesheet/timesheet_action.php:28–33`; `hr3/timesheet/timesheet15day.php:111–119,182,294–312`; `hr3/time-attendance/attendance_anomaly_report_csv.php:71,94`.
 
 ### B11. Make a shift request wait for approval, then apply it once
 
@@ -155,7 +155,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** Asking for a day off is not the same as getting permission. Opening a notebook should not rewrite the roster.
 - **What to do:** Change the roster only during an authorized move from Pending to Approved. Save approval and roster changes together. Remove the page-load replay. Handle each request type properly and preserve attendance history.
 - **Done when:** Sending or rejecting a request leaves the roster unchanged. Approval changes the intended schedule once. Repeating approval or reopening the page does nothing extra. Later manual edits remain intact.
-- **Where in code:** `shift/reqShift.php:197–253,299–316`. The former mobile endpoint was removed with the retired app.
+- **Where in code:** `hr3/shift/req-shift.php:197–253,299–316`. The former mobile endpoint was removed with the retired app.
 
 ### B12. Check schedule conflicts through every way of saving
 
@@ -165,7 +165,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** One employee cannot be in two places at once or be expected at work during approved leave. A reviewed roster should not disappear unexpectedly.
 - **What to do:** Reuse the same leave, employee, overlap, and history checks for web, mobile, request approval, and auto-balance. Preserve existing assignments by default. Show proposed changes before saving; require an explicit choice to replace assignments.
 - **Done when:** Every save path refuses the same leave/overnight conflicts. Adjacent shifts that do not overlap work. The saved auto-balance matches its preview and clearly reports any unfilled staffing need.
-- **Where in code:** Existing checks: `shift/assignShift.php:129–149,1697`. Other paths: `shift/save_schedule.php:123–134`; `shift/shiftAutoBalance.php:118–152`.
+- **Where in code:** Existing checks: `hr3/shift/assign-shift.php:129–149,1697`. Other paths: `hr3/shift/save_schedule.php:123–134`; `hr3/shift/shift-auto-balance.php:118–152`.
 
 ### B13. Make leave days behave like a correct remaining balance
 
@@ -175,7 +175,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** If someone has five days and takes two, they should have three. Clicking approval again should still leave three. Cancelling approved leave should return the days once.
 - **What to do:** Check valid dates, overlapping Pending/Approved requests, and available days. Decide whether pending requests reserve days. Save status and balance together in a transaction. Deduct only on the first valid approval; return days only on a valid approved cancellation. Keep approved history.
 - **Done when:** Approving twice deducts once; cancelling twice refunds once. Cancelling pending leave changes no used days. Reversed dates and overlapping requests fail. Two four-day requests cannot both use a five-day balance. A failed update leaves both status and balance unchanged. Timesheets/absence records agree afterward.
-- **Where in code:** `leave/assignLeave.php:424–471,497–501,1252–1274`.
+- **Where in code:** `hr3/leave/assign-leave.php:424–471,497–501,1252–1274`.
 
 ### B14. Make claims follow the same money and approval rules
 
@@ -185,7 +185,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** A draft is not ready for approval. A reviewed amount should stay the same. PHP 100 plus USD 100 cannot become one meaningful total of 200.
 - **What to do:** Agree one path: draft/Initiated → Submitted → Approved or Rejected; Approved → Paid. Define allowed cancellations and corrections. Require valid positive money amounts and expense dates. Protect status changes from double processing and record the authenticated payer/time/reference. Verify the existing claim-total triggers. Show totals per currency, or use PHP-only demo settings.
 - **Done when:** Web/mobile refuse empty, zero, negative, or invalid claims. Submitted/approved/paid items cannot change silently. Repeated payment records one change. Sample expenses 0.10 + 0.20 give 0.30 in details, totals, and reports. Different currencies stay separate and each total explains which statuses it includes.
-- **Where in code:** `claims/claims.php:336–349,394–415,482–497`; `api/claimsApi.php:200–228`; `claims/employee_claims_detail.php:205–224`; `database/schema/atiera_db.sql:308–373`.
+- **Where in code:** `hr3/claims/claims.php:336–349,394–415,482–497`; `api/claimsApi.php:200–228`; `hr3/claims/employee-claims-detail.php:205–224`; `database/schema/atiera_db.sql:308–373`.
 
 ### B15. Wait until the right time before saying someone is absent or their shift is incomplete
 
@@ -195,7 +195,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** Someone whose shift starts tonight should not be called absent this morning. A corrected record should stop showing the old problem.
 - **What to do:** Use local records and the full scheduled start/end time. Check unfinished shifts only after the agreed cutoff. Respect shifts with no required break. Update or resolve old flags when clock-out, correction, or leave information changes. Keep review history and require review before penalties.
 - **Done when:** Future/active shifts are not prematurely flagged. Night shifts and no-break shifts classify correctly. Corrections remove or reclassify the adverse flag, preserving intended excused history. Running the check again creates no duplicates and never mixes local and production records.
-- **Where in code:** `timeAndattendance/anomaly_checker.php:11,35–41,62–69`; `timeAndattendance/cronjobAbsence.php:27–34,76–91,107–145,159–175`.
+- **Where in code:** `hr3/time-attendance/anomaly_checker.php:11,35–41,62–69`; `hr3/time-attendance/cronjob-absence.php:27–34,76–91,107–145,159–175`.
 
 ### B16. Make the dashboard explainable and match the records
 
@@ -205,7 +205,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** If a panel member asks where a number came from, you should be able to count the source records and get the same answer.
 - **What to do:** Write a simple definition for every number: who is counted, which dates/statuses/currency, and who may see it. Include zero days. Reuse report filters. Explain local anomaly analysis as rules with formulas and limits; remove unsupported confidence/impact claims. Explain Face++ recognition separately.
 - **Done when:** Seven days show seven matching chart labels, including zero days. Reports and cards agree. Health stays between 0% and 100% using matching groups. Managers see their permitted department. Every displayed score has an explainable calculation and sample count.
-- **Where in code:** `timesheet/dashboard.php:79–85,99–100,141–160,182–205,619,735–736,762,1001`; `timeAndattendance/time.php:278,526,555`.
+- **Where in code:** `hr3/timesheet/dashboard.php:79–85,99–100,141–160,182–205,619,735–736,762,1001`; `hr3/time-attendance/time.php:278,526,555`.
 
 ### B17. Make scheduled notifications send correctly and lead to the right page
 
@@ -215,7 +215,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** A message is useful only if it reaches the right person once and its link works.
 - **What to do:** Keep a reusable sender separate from the protected settings page. Give scheduled jobs their own controlled entry point. Track success/failure separately for each recipient, add safe retries/timeouts, and use one working delivery log. Build links from the configured website address and existing routes.
 - **Done when:** Fake-send tests cover failure, partial delivery, retry, rate limits, and success. Successful recipients receive no duplicate on a second/concurrent run; failed recipients can retry. Scheduled tasks run without browser cookies. All message links point to existing allowed pages. Automated tests send no real messages.
-- **Where in code:** `settings/cron_email_notifications.php:12–16`; `settings/emailNotification.php:2,64–71,92–97,503–513,573,592`; `settings/cron_send_discord_notifications.php:43–45,137–139`; `settings/process_discord_notifications_cron.php:116–118,136–155`; `settings/send_discord_notification.php:59–61`.
+- **Where in code:** `shared/settings/cron_email_notifications.php:12–16`; `shared/settings/email-notification.php:2,64–71,92–97,503–513,573,592`; `shared/settings/cron_send_discord_notifications.php:43–45,137–139`; `shared/settings/process-discord-notifications-cron.php:116–118,136–155`; `shared/settings/send-discord-notification.php:59–61`.
 
 ### B18. Handle outside-service failures without misleading the user
 
@@ -225,7 +225,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** A broken messenger should not stop you writing the roster. A broken face service should not tell an employee their face is wrong.
 - **What to do:** Save authorized schedule work separately from notification delivery and show delivery status. Put time limits on service calls. Distinguish an unmatched face from an unavailable service. Restrict matching to eligible active users and reduce candidates using a controlled employee/kiosk identity. Use safe retries without repeating business changes.
 - **Done when:** Fake outages finish within the time limit and show truthful messages. A schedule saves once when notifications are unavailable. Face/provider failure writes no attendance, and inactive users cannot clock. Firebase failure never bypasses login checks. Keep existing good employee-feed failure handling.
-- **Where in code:** `shift/save_schedule.php:54–95`; `shift/shiftAutoBalance.php:32–34`; `timeCheck/verify.php:55–87,162–194`.
+- **Where in code:** `hr3/shift/save_schedule.php:54–95`; `hr3/shift/shift-auto-balance.php:32–34`; `hr3/time-check/verify.php:55–87,162–194`.
 
 ### B19. Decide how employee imports should handle later changes
 
@@ -235,7 +235,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** Someone transferred to another department may keep appearing under the old manager. An interrupted import can leave only part of the needed data.
 - **What to do:** Agree which fields come from HR1 and which belong to HR3. Either safely update owned fields by stable employee ID, or clearly support initial import only with a controlled later-update procedure. Preserve local account/photo links. Use transactions and database rules against duplicates.
 - **Done when:** Reimport makes no duplicates. Changed upstream fields follow the agreed rule. Local links remain intact. Interrupted/concurrent imports do not leave partial or conflicting employee information.
-- **Where in code:** `employee/syncEmployee.php:43–48,51–172`; `assets/js/employee-sync.js:13`.
+- **Where in code:** `shared/employee/syncEmployee.php:43–48,51–172`; `assets/js/employee-sync.js:13`.
 
 ## 3. Improvements needed before the capstone defense
 
@@ -267,7 +267,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** A recipe should let another person make the same result. Your explanation should match the software the panel sees.
 - **What to do:** Document PHP/database requirements, both database installs, placeholder-only settings, base URL/timezone, HTTPS camera/location needs, libraries, writable folders, jobs, and restore steps. Draw the database and role/integration flows. Agree the HR counting/approval rules. Prepare fake accounts/data for each role and a short timed demonstration with success and safe failure cases.
 - **Done when:** A teammate installs the test copy using the guide alone. The demo covers schedule → clock/break/out → anomaly review → approved timesheet/report, leave cancellation/balance, claim approval/payment, and a refused unauthorized action. Explain implemented/unfinished/planned work honestly. A fake-data backup restores the demo.
-- **Evidence:** `README.md:119,139–158`; `app/Http/Controllers/Config/FirebaseController.php:23`; `settings/emailNotification.php:27–46`; `docs/security.md:40–44`; `bootstrap/app.php:1–29`.
+- **Evidence:** `README.md:119,139–158`; `app/Http/Controllers/Config/FirebaseController.php:23`; `shared/settings/email-notification.php:27–46`; `docs/security.md:40–44`; `bootstrap/app.php:1–29`.
 
 ### D04. Give the clock page clear errors and a way to retry
 
@@ -277,7 +277,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** Employees need to know what happened and what button to press next.
 - **What to do:** Show separate loading, permission, connection, verification, and success/failure messages. Offer retry and permission instructions. Announce useful changes to screen readers. Enable submission only when required checks pass; prevent overlapping attempts and clean up camera resources.
 - **Done when:** Simulated missing models, denied camera/location, and slow/failed requests all show a helpful recoverable state. Keyboard/screen-reader users can follow it. Retrying never submits duplicate attendance.
-- **Evidence:** `timeCheck/clockin.php:124,235–238,253–256,326,381–385`.
+- **Evidence:** `hr3/time-check/clockin.php:124,235–238,253–256,326,381–385`.
 
 ### V01. Try the real pages on phones, keyboards, and printed reports
 
@@ -287,7 +287,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** Every important button must remain reachable and every report must tell the same story as its page.
 - **What to do:** Walk the main tasks using fake records at 320/375px, tablet, desktop, both themes, and 200% zoom. Try Tab/Enter/Escape, Back/Forward, expired login, and revisiting pages. Compare PDF/CSV/Excel with matching screen filters and permissions.
 - **Done when:** No essential control is cut off. Wide tables scroll; dialogs keep/return keyboard focus; errors have clear labels. Revisits do not duplicate actions or leave cameras running. Reports match the allowed screen records/totals, including empty/month-end cases. Record any untested case as untested.
-- **Evidence:** `timeCheck/clockin.php:62,118`; `docs/ui-architecture.md:54–74,123`; `tests/partial-navigation-README.md`.
+- **Evidence:** `hr3/time-check/clockin.php:62,118`; `docs/ui-architecture.md:54–74,123`; `tests/partial-navigation-README.md`.
 
 ### V02. Test face/location checks and explain their limits
 
@@ -297,7 +297,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** Detecting a blink in the browser does not by itself prove that every submitted picture came from a live person in the hotel.
 - **What to do:** Start with fake service replies. Later, with separate authorization, use consenting demo users to measure actual results. Give capture/location approval a short expiry and a one-use server-issued check. Explain that browser location can be supplied or changed by the device. Keep an authorized, logged manual correction fallback.
 - **Done when:** Old/repeated submissions fail, failed checks write no attendance, and measured accuracy/limitations are recorded. The defense shows both success and safe failure and avoids claiming stronger protection than was tested.
-- **Evidence:** `timeCheck/clockin.php:264–335`; `timeCheck/verify.php:6–9,151–190`; `timeCheck/geoLocation.php:13–14,57`.
+- **Evidence:** `hr3/time-check/clockin.php:264–335`; `hr3/time-check/verify.php:6–9,151–190`; `hr3/time-check/geo-location.php:13–14,57`.
 
 ### V03. Check that the server's locks and recovery steps work
 
@@ -319,7 +319,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** If hours or leave days change, you can answer who changed them, what changed, and why.
 - **What to do:** Record the original value, new value, reason, actor, reviewer, and time. Keep permissions on the history. Exclude secrets and unnecessary face information.
 - **Done when:** Approved corrections show their history and trigger the right review/calculation once. Rejected requests change no attendance. Authorized people can inspect history without exposing private information.
-- **Evidence:** Manual changes: `timeAndattendance/time.php:804–847`. Existing audit table: `database/schema/atiera_db.sql:928–939`. Approvals: `timesheet/timesheet_action.php:51–53`; `leave/assignLeave.php:439–455`.
+- **Evidence:** Manual changes: `hr3/time-attendance/time.php:804–847`. Existing audit table: `database/schema/atiera_db.sql:928–939`. Approvals: `hr3/timesheet/timesheet_action.php:51–53`; `hr3/leave/assign-leave.php:439–455`.
 
 ### A02. Add a simple “ready for demo?” check to system health
 
@@ -329,7 +329,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** It is easier to fix a missing setting or unfinished shift before the panel arrives.
 - **What to do:** Check required setting names/schema, last job/import result, open shifts, attendance/leave collisions, unmatched timesheets, inconsistent balances, and claim-total mismatches. Link to existing review pages. Do not change records or contact providers automatically.
 - **Done when:** Fake inconsistent records are found; healthy examples pass. Results respect permissions and hide private details. “Service not checked” stays different from “service available.”
-- **Evidence:** `settings/system_health.php`; `docs/features.md:359–369`; B07, B09, B15 above.
+- **Evidence:** `shared/settings/system-health.php`; `docs/features.md:359–369`; B07, B09, B15 above.
 
 ## 5. Optional future enhancements
 

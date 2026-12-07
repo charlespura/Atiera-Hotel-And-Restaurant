@@ -10,8 +10,8 @@ if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
 }
-require_once dirname(__DIR__) . '/app/Support/db.php';
-require_once dirname(__DIR__) . '/app/Support/face_service.php';
+require_once dirname(__DIR__) . '/app/Support/system/db.php';
+require_once dirname(__DIR__) . '/app/Support/hr3/face-service.php';
 
 $db = hr_db_try();
 if (!$db) {

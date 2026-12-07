@@ -5,7 +5,7 @@ MODELS, into python/face_service/models, for this service:
   SFace      turns a face into 128 numbers to compare people (OpenCV Zoo, Apache 2.0, 37 MB)
   MediaPipe  Face Landmarker: eye-closed scores and face points for the live check (Google, Apache 2.0, 3.6 MB)
 
-BROWSER_FILES, into public/assets/vendor/mediapipe, for the clock-in page (clockinPython.php), so the browser
+BROWSER_FILES, into public/assets/vendor/mediapipe, for the clock-in page (clockin-python.php), so the browser
 loads MediaPipe from this computer instead of about 14 MB from the internet every time the cache is empty
 (MediaPipe Tasks Vision 0.10.14, Apache 2.0; the page uses the CDN copy while these are missing).
 """

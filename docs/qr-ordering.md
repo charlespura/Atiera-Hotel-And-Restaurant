@@ -5,8 +5,8 @@ Built on 2026-12-02. Guests order from their own phone by scanning a QR code on 
 | Part | Where |
 | --- | --- |
 | Guest ordering page (no login) | [public/booking/order.php](../public/booking/order.php) |
-| Staff page: incoming orders and QR codes | [public/restaurant/qr.php](../public/restaurant/qr.php) (Restaurant → QR orders) |
-| Helpers | [app/Support/qr_ordering.php](../app/Support/qr_ordering.php) |
+| Staff page: incoming orders and QR codes | [/core2/restaurant/qr.php](../public/core2/restaurant/qr.php) (Restaurant → QR orders) |
+| Helpers | [app/Support/core2/qr-ordering.php](../app/Support/core2/qr-ordering.php) |
 | Tables and settings | [database/migrations/20261221_qr_ordering.sql](../database/migrations/20261221_qr_ordering.sql) |
 | Tests | [tests/qr-ordering.test.cjs](../tests/qr-ordering.test.cjs) |
 

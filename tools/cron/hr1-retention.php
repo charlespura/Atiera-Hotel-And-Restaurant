@@ -7,15 +7,15 @@
  * Hired applicants are kept (their records live on in the employee 201 file).
  *
  * Run daily from cron:
- *   php tools/cron/hr1_retention.php            (live server database settings)
- *   php tools/cron/hr1_retention.php --local    (XAMPP localhost settings)
+ *   php tools/cron/hr1-retention.php            (live server database settings)
+ *   php tools/cron/hr1-retention.php --local    (XAMPP localhost settings)
  *   add --dry-run to only print what would be deleted
  */
 if (PHP_SAPI !== 'cli' && !defined('APP_CRON_WEB_RUN')) {
     http_response_code(404);
     exit;
 }
-require_once dirname(__DIR__, 2) . '/app/Support/cron_status.php';
+require_once dirname(__DIR__, 2) . '/app/Support/system/cron-status.php';
 cron_status_begin('hr1_retention'); // last run and result for Settings → Monitoring & maintenance
 $args = array_slice($argv, 1);
 if (in_array('--local', $args, true)) {
@@ -24,7 +24,7 @@ if (in_array('--local', $args, true)) {
 }
 $dryRun = in_array('--dry-run', $args, true);
 
-require_once dirname(__DIR__, 2) . '/app/Support/hr.php';
+require_once dirname(__DIR__, 2) . '/app/Support/system/hr.php';
 
 $old = hr_all(
     "SELECT a.application_id, a.reference_no, a.resume_path, a.cover_letter_path, a.applicant_id

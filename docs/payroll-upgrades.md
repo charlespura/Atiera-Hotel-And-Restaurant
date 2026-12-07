@@ -1,6 +1,6 @@
 # Payroll: employer shares, loans, service charge, remittances and year-end tax
 
-These features extend HR4 payroll ([app/Support/hr4.php](../app/Support/hr4.php)). Payroll still runs **compute → approve → release in FIN**. Each feature below adds to that flow; none adds a new place where money is paid.
+These features extend HR4 payroll ([app/Support/hr4/hr4.php](../app/Support/hr4/hr4.php)). Payroll still runs **compute → approve → release in FIN**. Each feature below adds to that flow; none adds a new place where money is paid.
 
 ## Employer shares
 
@@ -19,12 +19,12 @@ The payslip shows them under "Paid by ATIERA for you". When FIN releases the pay
 
 ## Loans and cash advances
 
-Migrations: `database/migrations/20261210_loans_cash_advances.sql` and `database/migrations/20261226_configurable_hr_types.sql` · Rules: [app/Support/loans.php](../app/Support/loans.php)
+Migrations: `database/migrations/20261210_loans_cash_advances.sql` and `database/migrations/20261226_configurable_hr_types.sql` · Rules: [app/Support/hr4/loans.php](../app/Support/hr4/loans.php)
 
 | Who | Page | What they do |
 | --- | --- | --- |
-| Every employee (`loan.request`) | Self-Service → **My loans** ([loans/myLoans.php](../public/loans/myLoans.php)) | Asks for an active company loan type, sees balances and the payrolls still to come, cancels a pending request |
-| HR head (`loan.approve`, Admin) | HR4 → **Loans & Advances** ([loans/requests.php](../public/loans/requests.php)) | Approves or rejects (a note is required to reject), cancels an approved loan before it is paid out. Nobody approves their own loan. |
+| Every employee (`loan.request`) | Self-Service → **My loans** ([hr4/loans/my-loans.php](../public/hr4/loans/my-loans.php)) | Asks for an active company loan type, sees balances and the payrolls still to come, cancels a pending request |
+| HR head (`loan.approve`, Admin) | HR4 → **Loans & Advances** ([hr4/loans/requests.php](../public/hr4/loans/requests.php)) | Approves or rejects (a note is required to reject), cancels an approved loan before it is paid out. Nobody approves their own loan. |
 | Payroll officer (`loan.manage`) | same page | Enters government loans from the agency's billing, sees every loan, stops deductions with a note; configures types under Loans → Configure → Loan types |
 | Finance (`disbursement.release`) | FIN → Payments | Pays out the approved loan like any voucher (payee type *Employee loan*) |
 
@@ -81,7 +81,7 @@ Loan, benefit and separation types each have a Configure page in their own modul
 
 ## Service charge (RA 11360)
 
-Migration: `database/migrations/20261211_service_charge.sql` · Rules: [app/Support/service_charge.php](../app/Support/service_charge.php) · Page: **Payroll → Service charge** ([payroll/serviceCharge.php](../public/payroll/serviceCharge.php))
+Migration: `database/migrations/20261211_service_charge.sql` · Rules: [app/Support/hr4/service-charge.php](../app/Support/hr4/service-charge.php) · Page: **Payroll → Service charge** ([hr4/payroll/service-charge.php](../public/hr4/payroll/service-charge.php))
 
 The Service Charge Law gives 100% of the service charge collected to the covered employees, shared equally, at least twice a month. The system handles it in three places.
 
@@ -103,7 +103,7 @@ The Service Charge Law gives 100% of the service charge collected to the covered
 
 ## Remittance reports
 
-Migration: `database/migrations/20261212_remittances_year_end.sql` · Rules: [app/Support/remittances.php](../app/Support/remittances.php) · Page: **Payroll → Remittances** ([payroll/remittances.php](../public/payroll/remittances.php)), also under FIN as *Government Remittances* for accountants.
+Migration: `database/migrations/20261212_remittances_year_end.sql` · Rules: [app/Support/hr4/remittances.php](../app/Support/hr4/remittances.php) · Page: **Payroll → Remittances** ([hr4/payroll/remittances.php](../public/hr4/payroll/remittances.php)), also under FIN as *Government Remittances* for accountants.
 
 Every report is built from **released** payslips only, and a payroll belongs to the month its period ends in. Payrolls of that month that are not released yet are named in a warning and left out.
 
