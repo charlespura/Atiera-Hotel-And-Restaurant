@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Audit trail: who did what, where and when, for every change a user makes.
  *
@@ -473,9 +474,25 @@ function app_audit_insert(array $row): bool
                      actor_name, actor_role, method, page, ip_address, user_agent, details, created_at)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())');
                 if ($stmt) {
-                    $stmt->bind_param('ssssssssssssssss', $row['audit_id'], $row['actor_user_id'], $row['target_user_id'], $row['action'],
-                        $row['action_group'], $row['module'], $row['description'], $row['status'], $row['actor_type'], $row['actor_name'],
-                        $row['actor_role'], $row['method'], $row['page'], $row['ip_address'], $row['user_agent'], $details);
+                    $stmt->bind_param(
+                        'ssssssssssssssss',
+                        $row['audit_id'],
+                        $row['actor_user_id'],
+                        $row['target_user_id'],
+                        $row['action'],
+                        $row['action_group'],
+                        $row['module'],
+                        $row['description'],
+                        $row['status'],
+                        $row['actor_type'],
+                        $row['actor_name'],
+                        $row['actor_role'],
+                        $row['method'],
+                        $row['page'],
+                        $row['ip_address'],
+                        $row['user_agent'],
+                        $details
+                    );
                 }
             } else {
                 // Before database/migrations/20261124_audit_trail.sql is imported: extra fields go into details.

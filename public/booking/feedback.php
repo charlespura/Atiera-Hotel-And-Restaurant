@@ -16,8 +16,10 @@ if (hr_is_post()) {
     hr_csrf_check();
     $rating = (int) hr_in('rating');
     if ($stay && !$stay['answered'] && $rating >= 1 && $rating <= 5 && !booking_rate_limited('feedback', 5, 600)) {
-        hr_exec("INSERT IGNORE INTO hotel_feedback (feedback_id, reservation_id, guest_id, rating, comments, source) VALUES (?, ?, ?, ?, ?, 'Guest')",
-            [hr_uuid(), $stay['reservation_id'], $stay['guest_id'], $rating, mb_substr(hr_in('comments'), 0, 2000) ?: null]);
+        hr_exec(
+            "INSERT IGNORE INTO hotel_feedback (feedback_id, reservation_id, guest_id, rating, comments, source) VALUES (?, ?, ?, ?, ?, 'Guest')",
+            [hr_uuid(), $stay['reservation_id'], $stay['guest_id'], $rating, mb_substr(hr_in('comments'), 0, 2000) ?: null]
+        );
         if ($rating <= 2) {
             hr_notify_permission('guest.manage', null, 'hotel_feedback', $stay['reservation_id'], 'Low guest rating (' . $rating . '/5)', $stay['res_no'] . ': ' . mb_substr(hr_in('comments'), 0, 200));
         }

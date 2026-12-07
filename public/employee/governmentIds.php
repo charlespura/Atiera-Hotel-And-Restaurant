@@ -40,15 +40,24 @@ if (hr_is_post()) {
                 if (!$locked) {
                     throw new RuntimeException('Another HR person already confirmed this change.');
                 }
-                hr_exec('UPDATE employee_bank_accounts SET bank_name = ?, account_name = ?, account_no = ? WHERE employee_id = ?',
-                    [$change['new_bank_name'], $change['new_account_name'], hr_encrypt($plainAccount), $employeeId]);
+                hr_exec(
+                    'UPDATE employee_bank_accounts SET bank_name = ?, account_name = ?, account_no = ? WHERE employee_id = ?',
+                    [$change['new_bank_name'], $change['new_account_name'], hr_encrypt($plainAccount), $employeeId]
+                );
                 hr_exec("UPDATE employee_bank_changes SET status = 'Confirmed', confirmed_by = ?, confirmed_at = NOW() WHERE change_id = ? AND status = 'Pending'", [$me['user_id'], $change['change_id']]);
             });
             $last4 = (string) $change['new_account_last4'];
             hr_audit('hr4.employee.bank.change.confirm', ['employee_id' => $employeeId, 'old_last4' => $change['old_account_last4'], 'new_last4' => $last4, 'institution' => $change['new_bank_name']], $employee['user_id']);
             if (!empty($employee['user_id'])) {
-                hr_notify('employee', (string) $employee['user_id'], null, 'employee_bank_changes', $change['change_id'], 'Payroll bank account changed',
-                    'Your payroll bank account was changed to ••••' . $last4 . ' on ' . date('M j') . '. If this was not you, tell HR now.');
+                hr_notify(
+                    'employee',
+                    (string) $employee['user_id'],
+                    null,
+                    'employee_bank_changes',
+                    $change['change_id'],
+                    'Payroll bank account changed',
+                    'Your payroll bank account was changed to ••••' . $last4 . ' on ' . date('M j') . '. If this was not you, tell HR now.'
+                );
             }
             hr_flash('success', 'The bank account change was confirmed. Payroll will use the new account.');
         } else {
@@ -65,18 +74,22 @@ if (hr_is_post()) {
             $tasksClosed = 0;
             $bankRequestId = null;
             hr_tx(function () use ($employeeId, $clean, $me, &$tasksClosed, &$bankRequestId, $bank, $hasBankInput) {
-                hr_exec('INSERT INTO employee_government_ids (employee_id, sss_no, philhealth_no, pagibig_no, tin) VALUES (?, ?, ?, ?, ?)
+                hr_exec(
+                    'INSERT INTO employee_government_ids (employee_id, sss_no, philhealth_no, pagibig_no, tin) VALUES (?, ?, ?, ?, ?)
                          ON DUPLICATE KEY UPDATE sss_no = VALUES(sss_no), philhealth_no = VALUES(philhealth_no), pagibig_no = VALUES(pagibig_no), tin = VALUES(tin)',
-                    [$employeeId, $clean('sss_no'), $clean('philhealth_no'), $clean('pagibig_no'), $clean('tin')]);
+                    [$employeeId, $clean('sss_no'), $clean('philhealth_no'), $clean('pagibig_no'), $clean('tin')]
+                );
                 if ($hasBankInput) {
                     $newAccount = preg_replace('/[^0-9A-Za-z-]/', '', hr_in('account_no'));
                     $newBank = mb_substr(trim(hr_in('bank_name')), 0, 64);
                     $newName = mb_substr(trim(hr_in('account_name')) ?: '', 0, 128);
                     $changed = !$bank || (string) $bank['account_no'] !== $newAccount || (string) $bank['bank_name'] !== $newBank || (string) $bank['account_name'] !== $newName;
                     if (!$bank) {
-                        hr_exec('INSERT INTO employee_bank_accounts (employee_id, bank_name, account_name, account_no) VALUES (?, ?, ?, ?)
+                        hr_exec(
+                            'INSERT INTO employee_bank_accounts (employee_id, bank_name, account_name, account_no) VALUES (?, ?, ?, ?)
                                  ON DUPLICATE KEY UPDATE bank_name = VALUES(bank_name), account_name = VALUES(account_name), account_no = VALUES(account_no)',
-                            [$employeeId, $newBank, $newName, hr_encrypt($newAccount)]);
+                            [$employeeId, $newBank, $newName, hr_encrypt($newAccount)]
+                        );
                     } elseif ($changed) {
                         if (hr_val("SELECT 1 FROM employee_bank_changes WHERE employee_id = ? AND status = 'Pending'", [$employeeId])) {
                             throw new RuntimeException('A bank account change is already waiting for another HR person to confirm.');
@@ -84,9 +97,11 @@ if (hr_is_post()) {
                         $digits = preg_replace('/[^0-9A-Za-z]/', '', (string) $newAccount);
                         $oldDigits = preg_replace('/[^0-9A-Za-z]/', '', (string) $bank['account_no']);
                         $bankRequestId = hr_uuid();
-                        hr_exec("INSERT INTO employee_bank_changes (change_id, employee_id, old_account_last4, new_bank_name, new_account_name, new_account_no, new_account_last4, requested_by, status)
+                        hr_exec(
+                            "INSERT INTO employee_bank_changes (change_id, employee_id, old_account_last4, new_bank_name, new_account_name, new_account_no, new_account_last4, requested_by, status)
                                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Pending')",
-                            [$bankRequestId, $employeeId, substr($oldDigits, -4), $newBank, $newName, hr_encrypt($newAccount), substr($digits, -4), $me['user_id']]);
+                            [$bankRequestId, $employeeId, substr($oldDigits, -4), $newBank, $newName, hr_encrypt($newAccount), substr($digits, -4), $me['user_id']]
+                        );
                     }
                 }
                 $ids = hr_one('SELECT * FROM employee_government_ids WHERE employee_id = ?', [$employeeId]);
@@ -101,8 +116,14 @@ if (hr_is_post()) {
             if ($bankRequestId) {
                 $request = hr_one('SELECT old_account_last4, new_account_last4, new_bank_name FROM employee_bank_changes WHERE change_id = ?', [$bankRequestId]);
                 hr_audit('hr4.employee.bank.change.request', ['employee_id' => $employeeId, 'old_last4' => $request['old_account_last4'], 'new_last4' => $request['new_account_last4'], 'institution' => $request['new_bank_name']], $employee['user_id']);
-                hr_notify_permission('employee.sensitive.view', null, 'employee_bank_changes', $bankRequestId, 'Payroll bank change needs confirmation',
-                    $employee['full_name'] . ' has a bank account change waiting for another HR person.');
+                hr_notify_permission(
+                    'employee.sensitive.view',
+                    null,
+                    'employee_bank_changes',
+                    $bankRequestId,
+                    'Payroll bank change needs confirmation',
+                    $employee['full_name'] . ' has a bank account change waiting for another HR person.'
+                );
                 hr_flash('success', 'Government IDs saved. The new account ••••' . $request['new_account_last4'] . ' will take effect after another HR person confirms it.');
             } else {
                 hr_flash('success', 'Saved. Payroll uses these details.');

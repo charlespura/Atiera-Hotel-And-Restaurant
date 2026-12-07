@@ -71,17 +71,21 @@ if (hr_is_post()) {
                     $customerId = (string) (hr_val('SELECT customer_id FROM fin_customers WHERE name = ?', [$cname]) ?: '');
                     if ($customerId === '') {
                         $customerId = hr_uuid();
-                        hr_exec('INSERT INTO fin_customers (customer_id, code, name, type, contact_person, email, phone, terms_days) VALUES (?, ?, ?, ?, ?, ?, ?, 0)',
+                        hr_exec(
+                            'INSERT INTO fin_customers (customer_id, code, name, type, contact_person, email, phone, terms_days) VALUES (?, ?, ?, ?, ?, ?, ?, 0)',
                             [$customerId, erp_next_no('CUS'), $cname, hr_configurable_type_behavior('banquet_event_type', $f['event_type']) === 'Corporate' ? 'Corporate' : 'Individual',
-                             mb_substr(hr_in('contact_name'), 0, 128) ?: null, filter_var(hr_in('contact_email'), FILTER_VALIDATE_EMAIL) ?: null, mb_substr(hr_in('contact_phone'), 0, 40) ?: null]);
+                             mb_substr(hr_in('contact_name'), 0, 128) ?: null, filter_var(hr_in('contact_email'), FILTER_VALIDATE_EMAIL) ?: null, mb_substr(hr_in('contact_phone'), 0, 40) ?: null]
+                        );
                     }
                 }
                 $no = erp_next_no('EVT');
-                hr_exec('INSERT INTO rest_events (event_id, event_no, customer_id, contact_name, contact_phone, event_name, event_type, event_date, start_time, end_time, facility_id, pax, package,
+                hr_exec(
+                    'INSERT INTO rest_events (event_id, event_no, customer_id, contact_name, contact_phone, event_name, event_type, event_date, start_time, end_time, facility_id, pax, package,
                                                   price_per_head, other_charges, service_charge, total, deposit_required, coordinator_id, notes, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                     [$id, $no, $customerId, mb_substr(hr_in('contact_name'), 0, 120) ?: null, mb_substr(hr_in('contact_phone'), 0, 40) ?: null, $f['event_name'], $f['event_type'], $f['event_date'],
                      $f['start_time'], $f['end_time'], $f['facility_id'], $f['pax'], $f['package'], $f['price_per_head'], $f['other_charges'], $f['service_charge'], $f['total'], $f['deposit_required'],
-                     $me['employee_id'], mb_substr(hr_in('notes'), 0, 5000) ?: null, $me['user_id']]);
+                     $me['employee_id'], mb_substr(hr_in('notes'), 0, 5000) ?: null, $me['user_id']]
+                );
                 return $no;
             });
             $clash = rest_hall_clash($f['facility_id'], $f['event_date'] . ' ' . $f['start_time'], $f['event_date'] . ' ' . $f['end_time']);
@@ -110,13 +114,17 @@ if (hr_is_post()) {
                         throw new RuntimeException($f['hall'] . ' is booked then: ' . $clash['purpose'] . '.');
                     }
                     erp_tx(static function () use ($evt, $f, $fStart, $fEnd) {
-                        hr_exec('UPDATE rest_events SET event_name = ?, event_type = ?, event_date = ?, start_time = ?, end_time = ?, facility_id = ?, pax = ?, package = ?, price_per_head = ?,
+                        hr_exec(
+                            'UPDATE rest_events SET event_name = ?, event_type = ?, event_date = ?, start_time = ?, end_time = ?, facility_id = ?, pax = ?, package = ?, price_per_head = ?,
                                         other_charges = ?, service_charge = ?, total = ?, deposit_required = ? WHERE event_id = ?',
                             [$f['event_name'], $f['event_type'], $f['event_date'], $f['start_time'], $f['end_time'], $f['facility_id'], $f['pax'], $f['package'], $f['price_per_head'],
-                             $f['other_charges'], $f['service_charge'], $f['total'], $f['deposit_required'], $evt['event_id']]);
+                             $f['other_charges'], $f['service_charge'], $f['total'], $f['deposit_required'], $evt['event_id']]
+                        );
                         if ($evt['facility_reservation_id']) {
-                            hr_exec('UPDATE facility_reservations SET facility_id = ?, start_at = ?, end_at = ?, attendees = ?, purpose = ? WHERE reservation_id = ?',
-                                [$f['facility_id'], $fStart, $fEnd, $f['pax'], mb_substr('Banquet ' . $evt['event_no'] . ': ' . $f['event_name'], 0, 255), $evt['facility_reservation_id']]);
+                            hr_exec(
+                                'UPDATE facility_reservations SET facility_id = ?, start_at = ?, end_at = ?, attendees = ?, purpose = ? WHERE reservation_id = ?',
+                                [$f['facility_id'], $fStart, $fEnd, $f['pax'], mb_substr('Banquet ' . $evt['event_no'] . ': ' . $f['event_name'], 0, 255), $evt['facility_reservation_id']]
+                            );
                         }
                     });
                     hr_flash('success', 'Event updated: ' . hr_money($f['total']) . '.');
@@ -133,13 +141,21 @@ if (hr_is_post()) {
                     }
                     erp_tx(static function () use ($evt, $start, $end, $me) {
                         $reservationId = hr_uuid();
-                        hr_exec("INSERT INTO facility_reservations (reservation_id, facility_id, employee_id, purpose, start_at, end_at, attendees, status, requested_by, reviewed_by, reviewed_at)
+                        hr_exec(
+                            "INSERT INTO facility_reservations (reservation_id, facility_id, employee_id, purpose, start_at, end_at, attendees, status, requested_by, reviewed_by, reviewed_at)
                                  VALUES (?, ?, ?, ?, ?, ?, ?, 'Approved', ?, ?, NOW())",
-                            [$reservationId, $evt['facility_id'], $me['employee_id'], mb_substr('Banquet ' . $evt['event_no'] . ': ' . $evt['event_name'], 0, 255), $start, $end, $evt['pax'], $me['user_id'], $me['user_id']]);
+                            [$reservationId, $evt['facility_id'], $me['employee_id'], mb_substr('Banquet ' . $evt['event_no'] . ': ' . $evt['event_name'], 0, 255), $start, $end, $evt['pax'], $me['user_id'], $me['user_id']]
+                        );
                         hr_exec("UPDATE rest_events SET status = 'Confirmed', facility_reservation_id = ? WHERE event_id = ?", [$reservationId, $evt['event_id']]);
                     });
-                    hr_notify_permission('facility.manage', null, 'facility_reservations', $evt['event_id'], $evt['hall'] . ' booked for a banquet',
-                        $evt['event_no'] . ' ' . $evt['event_name'] . ' on ' . hr_date($evt['event_date']) . ', ' . (int) $evt['pax'] . ' guests.');
+                    hr_notify_permission(
+                        'facility.manage',
+                        null,
+                        'facility_reservations',
+                        $evt['event_id'],
+                        $evt['hall'] . ' booked for a banquet',
+                        $evt['event_no'] . ' ' . $evt['event_name'] . ' on ' . hr_date($evt['event_date']) . ', ' . (int) $evt['pax'] . ' guests.'
+                    );
                     hr_audit('core2.event.confirm', ['event_no' => $evt['event_no'], 'hall' => $evt['hall']]);
                     hr_flash('success', $evt['event_no'] . ' confirmed and ' . $evt['hall'] . ' is booked in ADM Facilities.');
                     break;
@@ -159,10 +175,19 @@ if (hr_is_post()) {
                     $receipt = erp_tx(static function () use ($evt, $amount, $method, $cash, $me) {
                         $collectionId = hr_uuid();
                         $receipt = erp_next_no('OR');
-                        hr_exec('INSERT INTO fin_collections (collection_id, receipt_no, customer_id, received_date, amount, method, reference_no, deposit_account, notes, received_by) VALUES (?, ?, ?, CURDATE(), ?, ?, ?, ?, ?, ?)',
-                            [$collectionId, $receipt, $evt['customer_id'], $amount, $method, mb_substr(hr_in('reference'), 0, 64) ?: null, $cash, 'Deposit ' . $evt['event_no'], $me['user_id']]);
-                        fin_post('Collection', $collectionId, date('Y-m-d'), "$receipt deposit for " . $evt['event_no'] . ' ' . $evt['event_name'],
-                            [fin_dr($cash, $amount, null, $method), fin_cr('2300', $amount, null, $evt['customer'])], 'Posted', $me['user_id']);
+                        hr_exec(
+                            'INSERT INTO fin_collections (collection_id, receipt_no, customer_id, received_date, amount, method, reference_no, deposit_account, notes, received_by) VALUES (?, ?, ?, CURDATE(), ?, ?, ?, ?, ?, ?)',
+                            [$collectionId, $receipt, $evt['customer_id'], $amount, $method, mb_substr(hr_in('reference'), 0, 64) ?: null, $cash, 'Deposit ' . $evt['event_no'], $me['user_id']]
+                        );
+                        fin_post(
+                            'Collection',
+                            $collectionId,
+                            date('Y-m-d'),
+                            "$receipt deposit for " . $evt['event_no'] . ' ' . $evt['event_name'],
+                            [fin_dr($cash, $amount, null, $method), fin_cr('2300', $amount, null, $evt['customer'])],
+                            'Posted',
+                            $me['user_id']
+                        );
                         hr_exec('UPDATE rest_events SET deposit_paid = deposit_paid + ? WHERE event_id = ?', [$amount, $evt['event_id']]);
                         return $receipt;
                     });
@@ -186,30 +211,54 @@ if (hr_is_post()) {
                         [$net, $vat] = fin_vat_split($total - $serviceCharge);
                         $package = fin_round($pax * (float) $evt['price_per_head']);
                         [$packageNet] = fin_vat_split($package);
-                        hr_exec("INSERT INTO fin_invoices (invoice_id, invoice_no, customer_id, invoice_date, due_date, description, source, source_id, net_amount, vat_amount, total, created_by)
+                        hr_exec(
+                            "INSERT INTO fin_invoices (invoice_id, invoice_no, customer_id, invoice_date, due_date, description, source, source_id, net_amount, vat_amount, total, created_by)
                                  VALUES (?, ?, ?, CURDATE(), CURDATE(), ?, 'Banquet', ?, ?, ?, ?, ?)",
-                            [$invoiceId, $invoiceNo, $evt['customer_id'], $evt['event_no'] . ' ' . $evt['event_name'] . ' (' . hr_date($evt['event_date']) . ')', $evt['event_id'], fin_round($net + $scNet), fin_round($vat + $scVat), $total, $me['user_id']]);
-                        hr_exec('INSERT INTO fin_invoice_lines (line_id, invoice_id, description, account_code, department_id, amount) VALUES (?, ?, ?, ?, ?, ?)',
-                            [hr_uuid(), $invoiceId, "Banquet package: $pax guests × " . hr_money($evt['price_per_head']), '4200', $dept, $packageNet]);
+                            [$invoiceId, $invoiceNo, $evt['customer_id'], $evt['event_no'] . ' ' . $evt['event_name'] . ' (' . hr_date($evt['event_date']) . ')', $evt['event_id'], fin_round($net + $scNet), fin_round($vat + $scVat), $total, $me['user_id']]
+                        );
+                        hr_exec(
+                            'INSERT INTO fin_invoice_lines (line_id, invoice_id, description, account_code, department_id, amount) VALUES (?, ?, ?, ?, ?, ?)',
+                            [hr_uuid(), $invoiceId, "Banquet package: $pax guests × " . hr_money($evt['price_per_head']), '4200', $dept, $packageNet]
+                        );
                         if ($other > 0) {
-                            hr_exec('INSERT INTO fin_invoice_lines (line_id, invoice_id, description, account_code, department_id, amount) VALUES (?, ?, ?, ?, ?, ?)',
-                                [hr_uuid(), $invoiceId, 'Other charges (hall setup, extras)', '4200', $dept, fin_round($net - $packageNet)]);
+                            hr_exec(
+                                'INSERT INTO fin_invoice_lines (line_id, invoice_id, description, account_code, department_id, amount) VALUES (?, ?, ?, ?, ?, ?)',
+                                [hr_uuid(), $invoiceId, 'Other charges (hall setup, extras)', '4200', $dept, fin_round($net - $packageNet)]
+                            );
                         }
                         if ($scNet > 0) {
-                            hr_exec('INSERT INTO fin_invoice_lines (line_id, invoice_id, description, account_code, department_id, amount) VALUES (?, ?, ?, ?, ?, ?)',
-                                [hr_uuid(), $invoiceId, 'Service charge ' . rtrim(rtrim(number_format(sc_rate() * 100, 2), '0'), '.') . '% (for staff, RA 11360)', '2170', null, $scNet]);
+                            hr_exec(
+                                'INSERT INTO fin_invoice_lines (line_id, invoice_id, description, account_code, department_id, amount) VALUES (?, ?, ?, ?, ?, ?)',
+                                [hr_uuid(), $invoiceId, 'Service charge ' . rtrim(rtrim(number_format(sc_rate() * 100, 2), '0'), '.') . '% (for staff, RA 11360)', '2170', null, $scNet]
+                            );
                         }
-                        fin_post('Sales invoice', $invoiceId, date('Y-m-d'), "$invoiceNo banquet " . $evt['event_no'] . ' to ' . $evt['customer'],
+                        fin_post(
+                            'Sales invoice',
+                            $invoiceId,
+                            date('Y-m-d'),
+                            "$invoiceNo banquet " . $evt['event_no'] . ' to ' . $evt['customer'],
                             [fin_dr('1110', $total, null, $evt['customer']), fin_cr('4200', $net, $dept, $evt['event_name']), fin_cr('2170', $scNet, null, 'Service charge for staff (RA 11360)'),
-                             fin_cr('2200', $vat + $scVat, null, 'Output VAT')], 'Posted', $me['user_id']);
+                             fin_cr('2200', $vat + $scVat, null, 'Output VAT')],
+                            'Posted',
+                            $me['user_id']
+                        );
                         $applied = min((float) $evt['deposit_paid'], $total);
                         if ($applied > 0) {
-                            fin_post('Deposit applied', $evt['event_id'], date('Y-m-d'), $evt['event_no'] . ': deposit applied to ' . $invoiceNo,
-                                [fin_dr('2300', $applied), fin_cr('1110', $applied, null, $evt['customer'])], 'Posted', $me['user_id']);
+                            fin_post(
+                                'Deposit applied',
+                                $evt['event_id'],
+                                date('Y-m-d'),
+                                $evt['event_no'] . ': deposit applied to ' . $invoiceNo,
+                                [fin_dr('2300', $applied), fin_cr('1110', $applied, null, $evt['customer'])],
+                                'Posted',
+                                $me['user_id']
+                            );
                             hr_exec("UPDATE fin_invoices SET paid_amount = ?, status = IF(? + 0.004 >= total, 'Paid', 'Partially paid') WHERE invoice_id = ?", [$applied, $applied, $invoiceId]);
                         }
-                        hr_exec("UPDATE rest_events SET status = 'Completed', pax = ?, other_charges = ?, service_charge = ?, service_charge_net = ?, total = ?, invoice_id = ? WHERE event_id = ?",
-                            [$pax, $other, $serviceCharge, $scNet, $total, $invoiceId, $evt['event_id']]);
+                        hr_exec(
+                            "UPDATE rest_events SET status = 'Completed', pax = ?, other_charges = ?, service_charge = ?, service_charge_net = ?, total = ?, invoice_id = ? WHERE event_id = ?",
+                            [$pax, $other, $serviceCharge, $scNet, $total, $invoiceId, $evt['event_id']]
+                        );
                         return $invoiceNo;
                     });
                     hr_audit('core2.event.complete', ['event_no' => $evt['event_no'], 'invoice_no' => $invoiceNo, 'total' => $total]);
@@ -230,8 +279,15 @@ if (hr_is_post()) {
                         }
                         $held = (float) $evt['deposit_paid'];
                         if ($held > 0) {
-                            fin_post($keep ? 'Cancellation fee' : 'Refund', $evt['event_id'], date('Y-m-d'), $evt['event_no'] . ($keep ? ': deposit kept as cancellation fee' : ': deposit refunded'),
-                                [fin_dr('2300', $held), $keep ? fin_cr('4900', $held, rest_banquet_department(), 'Cancellation fee') : fin_cr(hr_in('cash_account') ?: '1010', $held, null, 'Refund')], 'Posted', $me['user_id']);
+                            fin_post(
+                                $keep ? 'Cancellation fee' : 'Refund',
+                                $evt['event_id'],
+                                date('Y-m-d'),
+                                $evt['event_no'] . ($keep ? ': deposit kept as cancellation fee' : ': deposit refunded'),
+                                [fin_dr('2300', $held), $keep ? fin_cr('4900', $held, rest_banquet_department(), 'Cancellation fee') : fin_cr(hr_in('cash_account') ?: '1010', $held, null, 'Refund')],
+                                'Posted',
+                                $me['user_id']
+                            );
                         }
                         hr_exec("UPDATE rest_events SET status = 'Cancelled', notes = CONCAT_WS('\n', notes, ?) WHERE event_id = ?", ['Cancelled: ' . $reason, $evt['event_id']]);
                     });
@@ -282,7 +338,9 @@ $form = static function (array $e = []) use ($halls) {
 <div class="flex h-full">
 <?php hr_shell_open('Banquets & Events | ' . $tabs[$tab][0], 'core2_banquets'); ?>
 
-<?php if ($view): $open = in_array($view['status'], ['Inquiry', 'Confirmed'], true); $perServer = max(1, (int) erp_amount_setting('staffing_guests_per_server', 15)); $staff = (int) ceil((int) $view['pax'] / $perServer); ?>
+<?php if ($view): $open = in_array($view['status'], ['Inquiry', 'Confirmed'], true);
+    $perServer = max(1, (int) erp_amount_setting('staffing_guests_per_server', 15));
+    $staff = (int) ceil((int) $view['pax'] / $perServer); ?>
   <p><a class="hr-link" href="<?= hr_e(hr_self()) ?>">← Banquets and events</a></p>
   <div class="hr-split hr-split-form">
     <section class="hr-card">
@@ -356,7 +414,9 @@ $form = static function (array $e = []) use ($halls) {
       <button class="ui-button ui-button-primary" type="submit">Save inquiry</button></form>
   </section>
 <?php else:
-    $where = match ($tab) { 'tobill' => "e.status = 'Confirmed' AND e.event_date <= CURDATE()", 'all' => '1 = 1', default => "e.status IN ('Inquiry', 'Confirmed') AND e.event_date >= CURDATE()" };
+    $where = match ($tab) {
+        'tobill' => "e.status = 'Confirmed' AND e.event_date <= CURDATE()", 'all' => '1 = 1', default => "e.status IN ('Inquiry', 'Confirmed') AND e.event_date >= CURDATE()"
+    };
     $events = hr_all("SELECT e.*, c.name AS customer, f.name AS hall FROM rest_events e JOIN fin_customers c ON c.customer_id = e.customer_id JOIN facilities f ON f.facility_id = e.facility_id
                        WHERE $where ORDER BY e.event_date" . ($tab === 'all' ? ' DESC' : '') . ''); ?>
   <section class="hr-card">
@@ -365,7 +425,9 @@ $form = static function (array $e = []) use ($halls) {
       <?php foreach ($events as $e): ?><tr><td data-label="Event"><a class="hr-link" href="<?= hr_e(hr_self(['id' => $e['event_id']])) ?>"><strong><?= hr_e($e['event_name']) ?></strong></a><br><small class="hr-muted"><?= hr_e($e['event_no'] . ' · ' . $e['customer']) ?></small></td>
         <td data-label="When"><?= hr_date($e['event_date'], 'D, M j') ?><br><small class="hr-muted"><?= date('g:i A', strtotime($e['start_time'])) ?>–<?= date('g:i A', strtotime($e['end_time'])) ?></small></td>
         <td data-label="Hall"><?= hr_e($e['hall']) ?></td><td data-label="Guests" class="hr-num"><?= (int) $e['pax'] ?></td><td data-label="Total" class="hr-num"><?= hr_money($e['total']) ?></td><td data-label="Status"><?= hr_badge($e['status']) ?></td></tr><?php endforeach; ?>
-      <?php if (!$events) echo hr_empty(6, 'No events here.'); ?>
+      <?php if (!$events) {
+          echo hr_empty(6, 'No events here.');
+      } ?>
       </tbody></table></div>
   </section>
 <?php endif; ?>

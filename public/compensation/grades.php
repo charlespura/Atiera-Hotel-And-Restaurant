@@ -39,13 +39,21 @@ if (hr_is_post()) {
             hr_flash('success', 'Position grade updated.');
         }
     } catch (mysqli_sql_exception $error) {
-        if ($action === 'save') $formError = 'That grade code already exists.';
-        else hr_flash('danger', 'That grade code already exists.');
+        if ($action === 'save') {
+            $formError = 'That grade code already exists.';
+        } else {
+            hr_flash('danger', 'That grade code already exists.');
+        }
     } catch (RuntimeException $error) {
-        if ($action === 'save') $formError = $error->getMessage();
-        else hr_flash('danger', $error->getMessage());
+        if ($action === 'save') {
+            $formError = $error->getMessage();
+        } else {
+            hr_flash('danger', $error->getMessage());
+        }
     }
-    if ($action !== 'save' || $formError === '') hr_redirect(hr_self());
+    if ($action !== 'save' || $formError === '') {
+        hr_redirect(hr_self());
+    }
 }
 
 $grades = hr_all(
@@ -83,7 +91,9 @@ $gradeValues = static fn (array $g): array => ['grade_id' => $g['grade_id'] ?? '
           <td data-label="Employees"><?= (int) $g['employees'] ?><?= $g['outside'] ? ' · ' . hr_badge('Hold') . ' ' . (int) $g['outside'] . ' outside range' : '' ?></td>
           <td data-label=""><?php if ($canEdit): ?><button class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" type="button" aria-label="Edit <?= hr_e($g['code']) ?>" title="Edit <?= hr_e($g['code']) ?>"<?= hr_edit_attrs('gradeModal', 'Edit grade: ' . $g['code'] . ' · ' . $g['name'], $gradeValues($g)) ?>></button><?php endif; ?></td></tr>
       <?php endforeach; ?>
-      <?php if (!$grades) echo hr_empty(5, 'No salary grades yet.'); ?>
+      <?php if (!$grades) {
+          echo hr_empty(5, 'No salary grades yet.');
+      } ?>
       </tbody></table></div>
     </section>
     <section class="hr-card">

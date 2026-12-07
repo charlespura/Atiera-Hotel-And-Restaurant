@@ -42,8 +42,13 @@ if ($state === 'ask' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && app_
             . $ended . ' session(s) signed out and all trusted browsers removed',
         'actor' => ['user_id' => $userId, 'type' => 'user', 'name' => 'Account owner (email link)', 'role' => null],
     ]);
-    app_auth_notify($conn, $userId, $alertId, 'Your account was signed out everywhere',
-        'You reported a sign-in on ' . $alert['label'] . ' that was not you. Every browser was signed out. Change your password now.');
+    app_auth_notify(
+        $conn,
+        $userId,
+        $alertId,
+        'Your account was signed out everywhere',
+        'You reported a sign-in on ' . $alert['label'] . ' that was not you. Every browser was signed out. Change your password now.'
+    );
     $_SESSION = [];
     app_auth_clear_cookie(APP_AUTH_REMEMBER_COOKIE);
     $state = 'done';

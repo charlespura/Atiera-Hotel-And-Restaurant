@@ -25,3 +25,6 @@ __pycache__/
 /python/face_service/models/
 # MediaPipe browser files for timeCheck/clockinPython.php, downloaded by python/face_service/start.sh (about 14 MB).
 /public/assets/vendor/mediapipe/
+
+# Development tools installed on their own (composer tools:install).
+/tools/*/vendor/

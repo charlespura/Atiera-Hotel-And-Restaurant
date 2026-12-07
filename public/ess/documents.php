@@ -67,10 +67,18 @@ if (hr_is_post()) {
             hr_flash('danger', $error);
         } else {
             $id = hr_uuid();
-            hr_exec('INSERT INTO document_requests (request_id, employee_id, doc_type, purpose, include_salary, tax_year, period_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
-                [$id, $me['employee_id'], $type, $purpose, $type === 'COE' && hr_in('include_salary') === '1' ? 1 : 0, $taxYear, $periodId]);
-            hr_notify_permission('document.manage', $me['department_id'], 'document_requests', $id, 'Document request',
-                $me['name'] . ' requested a ' . DOC_TYPES[$type] . ($taxYear ? " ($taxYear)" : '') . ' for: ' . $purpose . '.');
+            hr_exec(
+                'INSERT INTO document_requests (request_id, employee_id, doc_type, purpose, include_salary, tax_year, period_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                [$id, $me['employee_id'], $type, $purpose, $type === 'COE' && hr_in('include_salary') === '1' ? 1 : 0, $taxYear, $periodId]
+            );
+            hr_notify_permission(
+                'document.manage',
+                $me['department_id'],
+                'document_requests',
+                $id,
+                'Document request',
+                $me['name'] . ' requested a ' . DOC_TYPES[$type] . ($taxYear ? " ($taxYear)" : '') . ' for: ' . $purpose . '.'
+            );
             hr_flash('success', DOC_TYPES[$type] . ' requested. You will get a notification when it is ready.');
         }
     }
@@ -127,15 +135,24 @@ if (hr_is_post()) {
                 hr_flash('danger', 'That payslip is no longer available.');
                 hr_redirect(hr_self());
             }
-            hr_exec("UPDATE document_requests SET status = 'Ready', file_path = ?, issued_data = ?, verification_code = ?, processed_by = ?, processed_at = NOW(), note = ?
+            hr_exec(
+                "UPDATE document_requests SET status = 'Ready', file_path = ?, issued_data = ?, verification_code = ?, processed_by = ?, processed_at = NOW(), note = ?
                       WHERE request_id = ? AND status = 'Pending'",
-                [$file, $data, strtoupper(bin2hex(random_bytes(5))), $me['user_id'], $note ?: null, $request['request_id']]);
+                [$file, $data, strtoupper(bin2hex(random_bytes(5))), $me['user_id'], $note ?: null, $request['request_id']]
+            );
             $message = 'Your ' . DOC_TYPES[$request['doc_type']] . ' is ready. Open Self-Service → Documents to view or download it.';
         }
         hr_audit('hr2.document.' . $action, ['request_id' => $request['request_id'], 'doc_type' => $request['doc_type']], $request['user_id']);
         if ($request['user_id']) {
-            hr_notify('employee', $request['user_id'], null, 'document_requests', $request['request_id'],
-                DOC_TYPES[$request['doc_type']] . ($action === 'issue' ? ' ready' : ' rejected'), $message);
+            hr_notify(
+                'employee',
+                $request['user_id'],
+                null,
+                'document_requests',
+                $request['request_id'],
+                DOC_TYPES[$request['doc_type']] . ($action === 'issue' ? ' ready' : ' rejected'),
+                $message
+            );
         }
         hr_flash('success', DOC_TYPES[$request['doc_type']] . ($action === 'issue' ? ' issued to ' : ' rejected for ') . $request['name'] . '.');
     }
@@ -229,7 +246,9 @@ $detail = static fn (array $r) => DOC_TYPES[$r['doc_type']]
           </td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$queue) echo hr_empty(5, 'No document requests waiting.'); ?>
+      <?php if (!$queue) {
+          echo hr_empty(5, 'No document requests waiting.');
+      } ?>
       </tbody></table></div>
     </section>
     <?php endif; ?>
@@ -254,7 +273,9 @@ $detail = static fn (array $r) => DOC_TYPES[$r['doc_type']]
           </td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$mine) echo hr_empty(5, 'No requests yet.'); ?>
+      <?php if (!$mine) {
+          echo hr_empty(5, 'No requests yet.');
+      } ?>
       </tbody></table></div>
     </section>
     <?php endif; ?>

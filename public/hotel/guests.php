@@ -26,10 +26,12 @@ if (hr_is_post()) {
                 throw new RuntimeException('Enter a valid email address.');
             }
             $customer = hr_in('customer_id') !== '' ? hr_val('SELECT customer_id FROM fin_customers WHERE customer_id = ?', [hr_in('customer_id')]) : null;
-            hr_exec('UPDATE hotel_guests SET first_name = ?, last_name = ?, email = ?, phone = ?, address = ?, nationality = ?, vip = ?, blacklisted = ?, blacklist_reason = ?, notes = ?, customer_id = ? WHERE guest_id = ?',
+            hr_exec(
+                'UPDATE hotel_guests SET first_name = ?, last_name = ?, email = ?, phone = ?, address = ?, nationality = ?, vip = ?, blacklisted = ?, blacklist_reason = ?, notes = ?, customer_id = ? WHERE guest_id = ?',
                 [mb_substr(hr_in('first_name'), 0, 80) ?: $guest['first_name'], mb_substr(hr_in('last_name'), 0, 80) ?: $guest['last_name'], mb_strtolower(hr_in('email')) ?: null,
                  mb_substr(hr_in('phone'), 0, 40) ?: null, mb_substr(hr_in('address'), 0, 255) ?: null, mb_substr(hr_in('nationality'), 0, 60) ?: null, hr_in('vip') === '1' ? 1 : 0,
-                 $blacklisted ? 1 : 0, $blacklisted ? mb_substr(hr_in('blacklist_reason'), 0, 255) : null, mb_substr(hr_in('notes'), 0, 500) ?: null, $customer, $guest['guest_id']]);
+                 $blacklisted ? 1 : 0, $blacklisted ? mb_substr(hr_in('blacklist_reason'), 0, 255) : null, mb_substr(hr_in('notes'), 0, 500) ?: null, $customer, $guest['guest_id']]
+            );
             hr_audit('core1.guest.update', ['guest_id' => $guest['guest_id'], 'vip' => hr_in('vip') === '1', 'blacklisted' => $blacklisted]);
             hr_flash('success', 'Guest profile saved.');
         }
@@ -85,9 +87,12 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
           <td data-label="Feedback"><?= $s['rating'] ? str_repeat('★', (int) $s['rating']) . str_repeat('☆', 5 - (int) $s['rating']) . ($s['comments'] ? '<br><small class="hr-muted">' . hr_e(mb_strimwidth($s['comments'], 0, 120, '…')) . '</small>' : '') : '—' ?></td>
           <td data-label="Status"><?= hr_badge($s['status']) ?></td></tr>
       <?php endforeach; ?>
-      <?php if (!$stays) echo hr_empty(5, 'No stays yet.'); ?>
+      <?php if (!$stays) {
+          echo hr_empty(5, 'No stays yet.');
+      } ?>
       </tbody></table></div>
-      <?php $finished = array_filter($stays, static fn ($s) => $s['status'] === 'Checked out'); if ($finished): ?>
+      <?php $finished = array_filter($stays, static fn ($s) => $s['status'] === 'Checked out');
+    if ($finished): ?>
       <div class="hr-section-title" style="margin-top:16px">Record feedback the guest gave in person</div>
       <form method="post" class="hr-inline-form" style="flex-wrap:wrap"><?= hr_csrf_field() ?><input type="hidden" name="action" value="feedback"><input type="hidden" name="guest_id" value="<?= hr_e($view['guest_id']) ?>">
         <select class="hr-input" name="reservation_id" aria-label="Stay"><?= hr_options_map(array_column($finished, 'res_no', 'reservation_id')) ?></select>
@@ -134,7 +139,9 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
     <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Guest</th><th>Rating</th><th>Comments</th><th>When</th></tr></thead><tbody>
     <?php foreach ($feedback as $f): ?><tr><td data-label="Guest"><a class="hr-link" href="<?= hr_e(hr_self(['id' => $f['guest_id']])) ?>"><?= hr_e($f['guest_name']) ?></a><br><small class="hr-muted"><?= hr_e($f['res_no']) ?> · <?= hr_e($f['source']) ?></small></td>
       <td data-label="Rating"><?= str_repeat('★', (int) $f['rating']) . str_repeat('☆', 5 - (int) $f['rating']) ?></td><td data-label="Comments"><?= hr_e($f['comments'] ?? '') ?></td><td data-label="When"><?= hr_datetime($f['created_at']) ?></td></tr><?php endforeach; ?>
-    <?php if (!$feedback) echo hr_empty(4, 'No feedback yet. Guests get a feedback link at check-out.'); ?>
+    <?php if (!$feedback) {
+        echo hr_empty(4, 'No feedback yet. Guests get a feedback link at check-out.');
+    } ?>
     </tbody></table></div>
   </section>
 
@@ -151,7 +158,9 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
     <?php foreach ($guests as $g): ?><tr><td data-label="Guest"><a class="hr-link" href="<?= hr_e(hr_self(['id' => $g['guest_id']])) ?>"><strong><?= hr_e($g['first_name'] . ' ' . $g['last_name']) ?></strong></a>
         <?= $g['vip'] ? '<span class="hr-badge hr-badge-purple">VIP</span>' : '' ?> <?= $g['blacklisted'] ? hr_badge('Blacklisted') : '' ?></td>
       <td data-label="Contact"><?= hr_e(trim(($g['phone'] ?? '') . ' ' . ($g['email'] ?? ''))) ?></td><td data-label="Stays" class="hr-num"><?= (int) $g['stays'] ?></td><td data-label="Last arrival"><?= hr_date($g['last_arrival']) ?></td></tr><?php endforeach; ?>
-    <?php if (!$guests) echo hr_empty(4, 'No guests yet.'); ?>
+    <?php if (!$guests) {
+        echo hr_empty(4, 'No guests yet.');
+    } ?>
     </tbody></table></div>
   </section>
 <?php endif; ?>

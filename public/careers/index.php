@@ -15,12 +15,18 @@ $types = array_values(array_unique(array_filter(array_column($all, 'contract_nam
 sort($types);
 
 $jobs = array_values(array_filter($all, static function (array $job) use ($q, $dept, $type): bool {
-    if ($dept !== '' && (string) $job['department_id'] !== $dept) return false;
-    if ($type !== '' && $job['contract_name'] !== $type) return false;
+    if ($dept !== '' && (string) $job['department_id'] !== $dept) {
+        return false;
+    }
+    if ($type !== '' && $job['contract_name'] !== $type) {
+        return false;
+    }
     if ($q !== '') {
         $haystack = mb_strtolower($job['title'] . ' ' . $job['description'] . ' ' . $job['qualifications'] . ' ' . $job['department_name'] . ' ' . $job['location']);
         foreach (preg_split('/\s+/', mb_strtolower($q)) as $word) {
-            if ($word !== '' && !str_contains($haystack, $word)) return false;
+            if ($word !== '' && !str_contains($haystack, $word)) {
+                return false;
+            }
         }
     }
     return true;
@@ -32,7 +38,9 @@ usort($jobs, static fn ($a, $b) => $sort === 'closing'
 $selectedId = hr_get('id');
 $selected = null;
 foreach ($all as $job) {
-    if ($job['posting_id'] === $selectedId) $selected = $job;
+    if ($job['posting_id'] === $selectedId) {
+        $selected = $job;
+    }
 }
 if ($selectedId !== '' && !$selected) {
     hr_flash('warning', 'That job is no longer open. Here are the jobs that are.');
@@ -116,7 +124,7 @@ $snippet = static fn (string $text) => mb_strimwidth(preg_replace('/\s+/', ' ', 
   </section>
 
   <?php if ($selected): $hasApplied = in_array($selected['posting_id'], $applied, true);
-        $questions = json_decode((string) $selected['screening_questions'], true) ?: []; ?>
+      $questions = json_decode((string) $selected['screening_questions'], true) ?: []; ?>
   <article class="cj-detail" id="job" aria-labelledby="cj-detail-title">
     <a class="cj-back hr-link" href="<?= hr_e(app_url('/careers/index.php') . ($keep ? '?' . http_build_query($keep) : '')) ?>">← All jobs</a>
     <header class="cj-detail-head">
@@ -138,22 +146,22 @@ $snippet = static fn (string $text) => mb_strimwidth(preg_replace('/\s+/', ' ', 
       <?php if ($hasApplied): ?>
         <a class="ui-button ui-button-secondary" href="<?= hr_e(app_url('/careers/my-applications.php')) ?>"><i data-lucide="check-circle"></i>You applied · view status</a>
       <?php else:
-        $applyUrl = app_url('/careers/apply.php?posting=' . rawurlencode($selected['posting_id']));
-        $quick = $applicant && $applicant['email_verified_at'] ? careers_quick_apply_status($applicant, $questions) : null;
-        $quickId = 'cj-quick-' . substr(md5($selected['posting_id']), 0, 8); ?>
+          $applyUrl = app_url('/careers/apply.php?posting=' . rawurlencode($selected['posting_id']));
+          $quick = $applicant && $applicant['email_verified_at'] ? careers_quick_apply_status($applicant, $questions) : null;
+          $quickId = 'cj-quick-' . substr(md5($selected['posting_id']), 0, 8); ?>
         <?php if ($quick && $quick['ready']): ?>
           <button type="button" class="ui-button ui-button-primary" data-quick-toggle aria-expanded="false" aria-controls="<?= $quickId ?>"><i data-lucide="zap"></i>Quick apply</button>
           <a class="ui-button ui-button-secondary" href="<?= hr_e($applyUrl) ?>">Apply with full form</a>
         <?php else: ?>
           <a class="ui-button ui-button-primary" href="<?= hr_e($applyUrl) ?>"><i data-lucide="send"></i>Apply now</a>
           <span class="hr-muted"><?php
-            if (!$applicant) {
-                echo 'Free account · takes about 5 minutes';
-            } elseif ($quick && !in_array('a saved resume', $quick['missing'], true)) {
-                echo hr_e('Your resume is filled in · answer ' . implode(', ', $quick['missing']));
-            } else {
-                echo 'Takes about 5 minutes · <a class="hr-link" href="' . hr_e(app_url('/careers/profile.php#resume')) . '">save a resume</a> to use Quick apply';
-            } ?></span>
+              if (!$applicant) {
+                  echo 'Free account · takes about 5 minutes';
+              } elseif ($quick && !in_array('a saved resume', $quick['missing'], true)) {
+                  echo hr_e('Your resume is filled in · answer ' . implode(', ', $quick['missing']));
+              } else {
+                  echo 'Takes about 5 minutes · <a class="hr-link" href="' . hr_e(app_url('/careers/profile.php#resume')) . '">save a resume</a> to use Quick apply';
+              } ?></span>
         <?php endif; ?>
         <?php if ($quick && $quick['ready']): ?>
           <div class="cj-quick" id="<?= $quickId ?>" hidden>
@@ -164,11 +172,15 @@ $snippet = static fn (string $text) => mb_strimwidth(preg_replace('/\s+/', ' ', 
               <dd><?= hr_e($applicant['resume_name'] ?: 'Resume') ?> · <a class="hr-link" href="<?= hr_e(app_url('/careers/file.php?saved=resume')) ?>" target="_blank" rel="noopener" data-native-navigation>Open</a></dd>
               <dt>Cover letter</dt>
               <dd><?php
-                $cover = [];
-                if (careers_is_private_path($applicant['cover_letter_path'])) $cover[] = hr_e($applicant['cover_letter_name'] ?: 'File');
-                if (trim((string) $applicant['cover_letter_text']) !== '') $cover[] = 'typed letter (' . hr_e(mb_strimwidth(preg_replace('/\s+/', ' ', $applicant['cover_letter_text']), 0, 60, '…')) . ')';
-                echo $cover ? implode(' and ', $cover) : 'None';
-              ?></dd>
+                  $cover = [];
+            if (careers_is_private_path($applicant['cover_letter_path'])) {
+                $cover[] = hr_e($applicant['cover_letter_name'] ?: 'File');
+            }
+            if (trim((string) $applicant['cover_letter_text']) !== '') {
+                $cover[] = 'typed letter (' . hr_e(mb_strimwidth(preg_replace('/\s+/', ' ', $applicant['cover_letter_text']), 0, 60, '…')) . ')';
+            }
+            echo $cover ? implode(' and ', $cover) : 'None';
+            ?></dd>
               <dt>Contact</dt>
               <dd><?= hr_e($applicant['email']) ?><?= $applicant['phone'] ? ' · ' . hr_e($applicant['phone']) : '' ?></dd>
               <?php foreach ($quick['answers'] as $question => $answer): ?>

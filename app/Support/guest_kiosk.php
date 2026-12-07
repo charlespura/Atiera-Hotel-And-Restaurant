@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Self-service kiosk with an AI helper (docs/kiosk.md).
  *
@@ -173,19 +174,29 @@ function guest_kiosk_place_order(array $kiosk, string $orderType, string $guestN
     $id = hr_uuid();
     $totals = qr_totals($lines, $type);
     erp_tx(static function () use ($id, $kiosk, $outlet, $type, $lines, $guestName, $note, $totals) {
-        hr_exec('INSERT INTO rest_qr_orders (qr_order_id, ref_no, outlet_id, order_type, kiosk_id, guest_name, note, subtotal, guest_token)
+        hr_exec(
+            'INSERT INTO rest_qr_orders (qr_order_id, ref_no, outlet_id, order_type, kiosk_id, guest_name, note, subtotal, guest_token)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [$id, erp_next_no('KIO'), $outlet['outlet_id'], $type, $kiosk['kiosk_id'], $guestName, mb_substr(trim($note), 0, 255) ?: null,
-             $totals['subtotal'], qr_new_key()]);
+             $totals['subtotal'], qr_new_key()]
+        );
         foreach ($lines as $l) {
-            hr_exec('INSERT INTO rest_qr_order_lines (line_id, qr_order_id, menu_item_id, name, kind, qty, unit_price, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-                [hr_uuid(), $id, $l['menu_item_id'], $l['name'], $l['kind'], $l['qty'], $l['unit_price'], $l['notes']]);
+            hr_exec(
+                'INSERT INTO rest_qr_order_lines (line_id, qr_order_id, menu_item_id, name, kind, qty, unit_price, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                [hr_uuid(), $id, $l['menu_item_id'], $l['name'], $l['kind'], $l['qty'], $l['unit_price'], $l['notes']]
+            );
         }
     });
     $order = hr_one('SELECT * FROM rest_qr_orders WHERE qr_order_id = ?', [$id]);
-    hr_notify_permission('pos.use', null, 'rest_qr_orders', $id, 'New kiosk order · ' . $kiosk['name'],
+    hr_notify_permission(
+        'pos.use',
+        null,
+        'rest_qr_orders',
+        $id,
+        'New kiosk order · ' . $kiosk['name'],
         $order['ref_no'] . ' · ' . $type . ' · ' . $guestName . ' · ' . count($lines) . ' dish(es) · ' . hr_money($totals['total'])
-        . '. The guest pays at the counter. Accept it in Restaurant → QR orders.');
+        . '. The guest pays at the counter. Accept it in Restaurant → QR orders.'
+    );
     hr_audit('core2.kiosk_order.place', ['ref_no' => $order['ref_no'], 'kiosk' => $kiosk['name'], 'type' => $type, 'subtotal' => $totals['subtotal']]);
     $_SESSION['kiosk_cart'] = [];
     return $order + ['total' => $totals['total'], 'service_charge' => $totals['service_charge']];
@@ -290,20 +301,31 @@ function guest_kiosk_request_room(array $kiosk, array $in): array
     $no = erp_tx(static function () use ($id, $first, $last, $email, $phone, $type, $arrival, $departure, $guests, $quote, $requests, $kiosk) {
         $guestId = hotel_guest_upsert($first, $last, $email !== '' ? $email : null, $phone);
         $no = erp_next_no('RES');
-        hr_exec("INSERT INTO hotel_reservations (reservation_id, res_no, guest_id, type_id, arrival, departure, adults, rate, stay_total, source, status, special_requests)
+        hr_exec(
+            "INSERT INTO hotel_reservations (reservation_id, res_no, guest_id, type_id, arrival, departure, adults, rate, stay_total, source, status, special_requests)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Kiosk', 'Request', ?)",
             [$id, $no, $guestId, $type['type_id'], $arrival, $departure, $guests, $quote['rate'], $quote['total'],
-             mb_substr('Sent from ' . $kiosk['name'] . ($requests !== '' ? ': ' . $requests : '.'), 0, 500)]);
+             mb_substr('Sent from ' . $kiosk['name'] . ($requests !== '' ? ': ' . $requests : '.'), 0, 500)]
+        );
         return $no;
     });
-    hr_notify_permission('reservation.manage', null, 'hotel_reservations', $id, 'Kiosk room request ' . $no,
+    hr_notify_permission(
+        'reservation.manage',
+        null,
+        'hotel_reservations',
+        $id,
+        'Kiosk room request ' . $no,
         "$first $last asks for " . $type['name'] . ' from ' . hr_date($arrival, 'M j') . ' to ' . hr_date($departure, 'M j') . ' (' . hr_money($quote['total'])
-        . '), sent from ' . $kiosk['name'] . '. The guest is coming to the front desk.');
+        . '), sent from ' . $kiosk['name'] . '. The guest is coming to the front desk.'
+    );
     hr_audit('core1.kiosk_room.request', ['res_no' => $no, 'kiosk' => $kiosk['name'], 'type' => $type['name'], 'total' => $quote['total']]);
     if ($email !== '' && !hr_is_local()) {
-        hr_send_mail($email, "We received your room request $no",
+        hr_send_mail(
+            $email,
+            "We received your room request $no",
             '<p>Dear ' . hr_e($first) . ',</p><p>Thank you. We received your request for a ' . hr_e($type['name']) . ' from ' . hr_date($arrival) . ' to ' . hr_date($departure)
-            . ' (' . hr_money($quote['total']) . ', VAT included). Please see our front desk to confirm it and pay the deposit.</p><p>Reference: <strong>' . hr_e($no) . '</strong></p><p>ATIERA Hotel &amp; Restaurant</p>');
+            . ' (' . hr_money($quote['total']) . ', VAT included). Please see our front desk to confirm it and pay the deposit.</p><p>Reference: <strong>' . hr_e($no) . '</strong></p><p>ATIERA Hotel &amp; Restaurant</p>'
+        );
     }
     unset($_SESSION['kiosk_room_draft']);
     return ['res_no' => $no, 'room' => $type['name'], 'arrival' => $arrival, 'departure' => $departure, 'guests' => $guests,

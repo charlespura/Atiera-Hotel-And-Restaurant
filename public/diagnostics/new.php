@@ -19,8 +19,10 @@ if (hr_in('id') !== '') {
     }
 }
 $open = $profile && !$editing
-    ? hr_one('SELECT request_id, ref_no, status FROM diag_requests WHERE employee_id = ? AND status IN (?, ?, ?, ?) ORDER BY created_at DESC LIMIT 1',
-        [$profile['employee_id'], ...DIAG_OPEN_STATUSES])
+    ? hr_one(
+        'SELECT request_id, ref_no, status FROM diag_requests WHERE employee_id = ? AND status IN (?, ?, ?, ?) ORDER BY created_at DESC LIMIT 1',
+        [$profile['employee_id'], ...DIAG_OPEN_STATUSES]
+    )
     : null;
 $branches = hr_all('SELECT branch_id, code, name, region, email, address FROM diag_branches WHERE is_active = 1 ORDER BY name');
 $branchLabel = static fn (array $b) => $b['name'] . ' (' . $b['code'] . ')';
@@ -78,20 +80,29 @@ if (hr_is_post()) {
         } else {
             $id = hr_uuid();
             $ref = hr_tx(static function (mysqli $db) use ($id, $values, $profile, $me): string {
-                hr_exec('INSERT INTO diag_requests (request_id, department_id, branch_id, schedule_date, patient_name, age, gender, position_title, cost_center,
+                hr_exec(
+                    'INSERT INTO diag_requests (request_id, department_id, branch_id, schedule_date, patient_name, age, gender, position_title, cost_center,
                                                     mobile, email, employee_id, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                    [$id, ...$values, $profile['employee_id'], $me['user_id']]);
+                    [$id, ...$values, $profile['employee_id'], $me['user_id']]
+                );
                 $ref = diag_ref_no((int) $db->insert_id, $profile['department_code']);
                 hr_exec('UPDATE diag_requests SET ref_no = ? WHERE request_id = ?', [$ref, $id]);
                 return $ref;
             });
             diag_log($id, 'Submitted', null);
         }
-        hr_notify_permission('diagnostic.approve', $profile['department_id'], 'diag_requests', $id,
+        hr_notify_permission(
+            'diagnostic.approve',
+            $profile['department_id'],
+            'diag_requests',
+            $id,
             $editing ? 'Check-up request resubmitted' : 'New check-up request',
-            $profile['patient_name'] . ' (' . $profile['position_title'] . ') requested a check-up at ' . $branch['name'] . ' on ' . hr_date($date) . ' · ' . $ref . '.');
-        hr_audit($editing ? 'diagnostics.request.resubmit' : 'diagnostics.request.submit',
-            ['ref_no' => $ref, 'branch' => $branch['name'], 'schedule_date' => $date]);
+            $profile['patient_name'] . ' (' . $profile['position_title'] . ') requested a check-up at ' . $branch['name'] . ' on ' . hr_date($date) . ' · ' . $ref . '.'
+        );
+        hr_audit(
+            $editing ? 'diagnostics.request.resubmit' : 'diagnostics.request.submit',
+            ['ref_no' => $ref, 'branch' => $branch['name'], 'schedule_date' => $date]
+        );
         hr_flash('success', ($editing ? 'Request resubmitted' : 'Request submitted') . ': ' . $ref . '. HR will review it; you will be notified.');
         hr_redirect(app_url('/diagnostics/requests.php') . '?id=' . rawurlencode($id));
     } catch (RuntimeException $error) {

@@ -142,8 +142,13 @@ if ($ready && in_array($export, ['csv', 'pdf', 'xlsx'], true)) {
     foreach (array_filter($filters) as $name => $value) {
         $shown[$filterLabels[$name] ?? $name] = $name === 'actor' ? (app_audit_user_lookup($value)['name'] ?? $value) : ($name === 'module' ? app_audit_module_label($value) : $value);
     }
-    hr_export_table($hrExport, 'Audit trail', ['Date and time', 'User', 'Channel', 'Action type', 'Module', 'What happened', 'Result', 'IP address'], $table,
-        ['filters' => $shown, 'subtitle' => date('M j, Y', strtotime($from)) . ' to ' . date('M j, Y', strtotime($to))]);
+    hr_export_table(
+        $hrExport,
+        'Audit trail',
+        ['Date and time', 'User', 'Channel', 'Action type', 'Module', 'What happened', 'Result', 'IP address'],
+        $table,
+        ['filters' => $shown, 'subtitle' => date('M j, Y', strtotime($from)) . ' to ' . date('M j, Y', strtotime($to))]
+    );
 }
 
 /* ---------------- One entry ---------------- */
@@ -265,10 +270,15 @@ $show = static function ($value) use ($names): string {
 
   <?php
   $sections = ['fields' => 'Submitted data', 'query' => 'Link parameters', 'files' => 'Uploaded files'];
-  $rest = array_diff_key($d, $sections + ['changes' => 1, 'request_id' => 1, 'error' => 1, 'verb' => 1, 'http_status' => 1]);
-  if ($rest) { $sections = ['_rest' => 'Details'] + $sections; $d['_rest'] = $rest; }
-  foreach ($sections as $key => $title):
-      if (empty($d[$key]) || !is_array($d[$key])) continue; ?>
+$rest = array_diff_key($d, $sections + ['changes' => 1, 'request_id' => 1, 'error' => 1, 'verb' => 1, 'http_status' => 1]);
+if ($rest) {
+    $sections = ['_rest' => 'Details'] + $sections;
+    $d['_rest'] = $rest;
+}
+foreach ($sections as $key => $title):
+    if (empty($d[$key]) || !is_array($d[$key])) {
+        continue;
+    } ?>
   <section class="hr-card">
     <div class="hr-card-title"><?= hr_e($title) ?> <?= $key === 'fields' ? '<small>Passwords, codes and tokens are never stored; ID numbers show only the last 4 characters</small>' : '' ?></div>
     <dl class="hr-kv">

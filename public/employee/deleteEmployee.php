@@ -1,4 +1,5 @@
 <?php
+
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 session_start();
 require_once __DIR__ . '/../../app/Support/page_access.php'; // RBAC page gate (endpoint without the bootstrap)
@@ -26,7 +27,7 @@ if (!$canDelete) {
 require_once __DIR__ . '/../../app/Support/db.php';
 
 // Check if it's AJAX request
-$isAjax = !empty($_SERVER['HTTP_X_REQUESTED_WITH']) && 
+$isAjax = !empty($_SERVER['HTTP_X_REQUESTED_WITH']) &&
           strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest';
 
 // ==========================
@@ -34,17 +35,17 @@ $isAjax = !empty($_SERVER['HTTP_X_REQUESTED_WITH']) &&
 // ==========================
 // A POST with the form token (app/Support/csrf_guard.php): a link can no longer delete employees.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['confirm'] ?? '') === 'yes') {
-    
+
     if (isset($_POST['ids']) || isset($_POST['id'])) {
-        
+
         // One ID (id) or a comma-separated list (ids)
         $ids = (string) ($_POST['ids'] ?? $_POST['id']);
-        
+
         // Convert to array
         $idArray = explode(',', $ids);
         $idArray = array_map('trim', $idArray);
         $idArray = array_filter($idArray);
-        
+
         if (empty($idArray)) {
             $message = 'No employees selected for deletion';
             $messageType = 'error';
@@ -52,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['confirm'] ?? '') === 'yes'
             // Prepare placeholders
             $placeholders = implode(',', array_fill(0, count($idArray), '?'));
             $idArray = array_values(array_map('strval', $idArray));
-            
+
             // Audit trail: keep the names, because the rows are about to be removed.
             $auditDeleted = hr_all("SELECT employee_id, employee_code, CONCAT(first_name, ' ', last_name) AS name FROM employees WHERE employee_id IN ($placeholders)", $idArray);
 
@@ -75,7 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['confirm'] ?? '') === 'yes'
         $message = 'No employee ID provided';
         $messageType = 'error';
     }
-    
+
     // Handle response based on request type
     if ($isAjax) {
         // Return JSON for AJAX requests
@@ -102,4 +103,3 @@ if ($isAjax) {
     header('Location: employee.php');
 }
 exit;
-?>

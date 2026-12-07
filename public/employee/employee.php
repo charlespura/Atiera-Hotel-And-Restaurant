@@ -35,61 +35,61 @@ if (session_status() === PHP_SESSION_NONE) {
             exit;
         }
 
-        $accessScope = hr_view_scope('employee.view'); // from permissions: 'all', 'department' or 'own'
-        $employeeId = $_SESSION['employee_id'] ?? null;
+$accessScope = hr_view_scope('employee.view'); // from permissions: 'all', 'department' or 'own'
+$employeeId = $_SESSION['employee_id'] ?? null;
 
-        // ==========================
-        // GET MANAGER DEPARTMENT
-        // ==========================
-        $userDeptId = null;
+// ==========================
+// GET MANAGER DEPARTMENT
+// ==========================
+$userDeptId = null;
 
-        if ($accessScope === 'department' && !empty($employeeId)) {
-            $userDeptId = hr_val("SELECT department_id FROM employees WHERE employee_id = ? LIMIT 1", [(string) $employeeId]);
-        }
+if ($accessScope === 'department' && !empty($employeeId)) {
+    $userDeptId = hr_val("SELECT department_id FROM employees WHERE employee_id = ? LIMIT 1", [(string) $employeeId]);
+}
 
-        // ==========================
-        // BUILD CONDITIONS
-        // ==========================
-        $where  = [];
-        $params = [];
+// ==========================
+// BUILD CONDITIONS
+// ==========================
+$where  = [];
+$params = [];
 
-        // ---- ROLE-BASED ACCESS ----
-        if ($accessScope === 'department') {
-            if (empty($userDeptId)) {
-                // Manager without department sees NOTHING
-                $where[] = "1=0";
-            } else {
-                $where[] = "e.department_id = ?";
-                $params[] = (string) $userDeptId;
-            }
-        }
-        // Admin → no restriction
+// ---- ROLE-BASED ACCESS ----
+if ($accessScope === 'department') {
+    if (empty($userDeptId)) {
+        // Manager without department sees NOTHING
+        $where[] = "1=0";
+    } else {
+        $where[] = "e.department_id = ?";
+        $params[] = (string) $userDeptId;
+    }
+}
+// Admin → no restriction
 
-        // ---- SEARCH FILTERS ----
-        if (!empty($_GET['search_name'])) {
-            $where[] = "(e.first_name LIKE ? OR e.last_name LIKE ? OR e.preferred_name LIKE ?)";
-            $search = "%" . $_GET['search_name'] . "%";
-            $params[] = $search;
-            $params[] = $search;
-            $params[] = $search;
-        }
+// ---- SEARCH FILTERS ----
+if (!empty($_GET['search_name'])) {
+    $where[] = "(e.first_name LIKE ? OR e.last_name LIKE ? OR e.preferred_name LIKE ?)";
+    $search = "%" . $_GET['search_name'] . "%";
+    $params[] = $search;
+    $params[] = $search;
+    $params[] = $search;
+}
 
-        // ---- DEPARTMENT FILTER (ADMIN ONLY) ----
-        if ($accessScope === 'all' && !empty($_GET['department_id'])) {
-            $where[] = "e.department_id = ?";
-            $params[] = (string) $_GET['department_id'];
-        }
+// ---- DEPARTMENT FILTER (ADMIN ONLY) ----
+if ($accessScope === 'all' && !empty($_GET['department_id'])) {
+    $where[] = "e.department_id = ?";
+    $params[] = (string) $_GET['department_id'];
+}
 
-        // ---- POSITION FILTER ----
-        if (!empty($_GET['position_id'])) {
-            $where[] = "e.position_id = ?";
-            $params[] = (string) $_GET['position_id'];
-        }
+// ---- POSITION FILTER ----
+if (!empty($_GET['position_id'])) {
+    $where[] = "e.position_id = ?";
+    $params[] = (string) $_GET['position_id'];
+}
 
-        // ==========================
-        // MAIN QUERY
-        // ==========================
-        $sql = "
+// ==========================
+// MAIN QUERY
+// ==========================
+$sql = "
             SELECT
                 e.employee_id,
                 e.employee_code,
@@ -102,44 +102,44 @@ if (session_status() === PHP_SESSION_NONE) {
             LEFT JOIN positions p ON e.position_id = p.position_id
         ";
 
-        if ($where) {
-            $sql .= " WHERE " . implode(" AND ", $where);
-        }
+if ($where) {
+    $sql .= " WHERE " . implode(" AND ", $where);
+}
 
-        $sql .= " ORDER BY e.first_name, e.last_name";
+$sql .= " ORDER BY e.first_name, e.last_name";
 
-        // ==========================
-        // EXECUTE MAIN QUERY
-        // ==========================
-        $employees = hr_all($sql, $params);
+// ==========================
+// EXECUTE MAIN QUERY
+// ==========================
+$employees = hr_all($sql, $params);
 
-        // Get message from session or URL parameter
-        $message = '';
-        $messageType = '';
+// Get message from session or URL parameter
+$message = '';
+$messageType = '';
 
-        // Check for session messages (from delete operation)
-        if (isset($_SESSION['message'])) {
-            $message = $_SESSION['message'];
-            $messageType = $_SESSION['message_type'] ?? 'success';
-            // Clear session messages
-            unset($_SESSION['message']);
-            unset($_SESSION['message_type']);
-        }
+// Check for session messages (from delete operation)
+if (isset($_SESSION['message'])) {
+    $message = $_SESSION['message'];
+    $messageType = $_SESSION['message_type'] ?? 'success';
+    // Clear session messages
+    unset($_SESSION['message']);
+    unset($_SESSION['message_type']);
+}
 
-        // Check for URL parameters (from direct redirects)
-        if (isset($_GET['msg'])) {
-            if ($_GET['msg'] === 'deleted') {
-                $message = 'Employee(s) deleted successfully';
-                $messageType = 'success';
-            } elseif ($_GET['msg'] === 'error') {
-                $message = 'Error deleting employee(s)';
-                $messageType = 'error';
-            } elseif ($_GET['msg'] === 'invalid') {
-                $message = 'Invalid request - No employee selected';
-                $messageType = 'error';
-            }
-        }
-        ?>
+// Check for URL parameters (from direct redirects)
+if (isset($_GET['msg'])) {
+    if ($_GET['msg'] === 'deleted') {
+        $message = 'Employee(s) deleted successfully';
+        $messageType = 'success';
+    } elseif ($_GET['msg'] === 'error') {
+        $message = 'Error deleting employee(s)';
+        $messageType = 'error';
+    } elseif ($_GET['msg'] === 'invalid') {
+        $message = 'Invalid request - No employee selected';
+        $messageType = 'error';
+    }
+}
+?>
 
         <!-- Message Display -->
         <?php if ($message): ?>
@@ -167,9 +167,11 @@ if (session_status() === PHP_SESSION_NONE) {
                     <select name="department_id" class="hr-input border rounded">
                         <option value="">-- All Departments --</option>
                         <?php
-                        foreach (hr_all("SELECT department_id, name FROM departments ORDER BY name") as $d): ?>
+                foreach (hr_all("SELECT department_id, name FROM departments ORDER BY name") as $d): ?>
                             <option value="<?php echo $d['department_id']; ?>"
-                                <?php if(($_GET['department_id'] ?? '') == $d['department_id']) echo 'selected'; ?>>
+                                <?php if (($_GET['department_id'] ?? '') == $d['department_id']) {
+                                    echo 'selected';
+                                } ?>>
                                 <?php echo htmlspecialchars($d['name'] ?? ''); ?>
                             </option>
                         <?php endforeach; ?>
@@ -182,7 +184,9 @@ if (session_status() === PHP_SESSION_NONE) {
                         <?php
                         foreach (hr_all("SELECT position_id, title FROM positions ORDER BY title") as $p): ?>
                             <option value="<?php echo $p['position_id']; ?>"
-                                <?php if(($_GET['position_id'] ?? '') == $p['position_id']) echo 'selected'; ?>>
+                                <?php if (($_GET['position_id'] ?? '') == $p['position_id']) {
+                                    echo 'selected';
+                                } ?>>
                                 <?php echo htmlspecialchars($p['title'] ?? ''); ?>
                             </option>
                         <?php endforeach; ?>
@@ -228,7 +232,7 @@ if (session_status() === PHP_SESSION_NONE) {
                 </thead>
                 <tbody>
                     <?php if ($employees): ?>
-                        <?php foreach($employees as $row): ?>
+                        <?php foreach ($employees as $row): ?>
                             <tr class="hover:bg-gray-100">
                                 <td class="border text-center">
                                     <input type="checkbox" class="rowCheckbox" value="<?php echo htmlspecialchars($row['employee_id']); ?>">

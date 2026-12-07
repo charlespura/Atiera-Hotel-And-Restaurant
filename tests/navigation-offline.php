@@ -1,4 +1,5 @@
 <?php
+
 require __DIR__ . '/../app/Support/navigation.php';
 
 // Resolution checks only inspect filenames. No destination page or DB is loaded.
@@ -34,8 +35,10 @@ foreach (['', '/AtieraHotelAndRestaurant', '/hr/project'] as $base) {
     expect_navigation(app_resolve_legacy_page('/timeCheck/clockin?embed=1', $root, $base), $base . '/timeCheck/clockinPython.php');
     expect_navigation(app_resolve_legacy_page('/timeCheck/clock.php', $root, $base), $base . '/timeCheck/clockinPython.php');
     expect_navigation(app_resolve_legacy_page('/timeCheck/clockinPython.php', $root, $base), $base . '/timeCheck/clockinPython.php');
-    expect_navigation(app_resolve_legacy_page('/claims/viewAssignClaim.php?filters[department]=HR3&filters[status][]=pending&filters[status][]=paid&search=A%26B&status=one&status=two&embed=1&%65mbed=0&embed[]=1#claims', $root, $base),
-        $base . '/claims/viewAssignClaim.php?filters[department]=HR3&filters[status][]=pending&filters[status][]=paid&search=A%26B&status=one&status=two#claims');
+    expect_navigation(
+        app_resolve_legacy_page('/claims/viewAssignClaim.php?filters[department]=HR3&filters[status][]=pending&filters[status][]=paid&search=A%26B&status=one&status=two&embed=1&%65mbed=0&embed[]=1#claims', $root, $base),
+        $base . '/claims/viewAssignClaim.php?filters[department]=HR3&filters[status][]=pending&filters[status][]=paid&search=A%26B&status=one&status=two#claims'
+    );
     expect_navigation(app_resolve_legacy_page('/user/profile.php?tab=personal&embedder=yes#contact details', $root, $base), $base . '/user/profile.php?tab=personal&embedder=yes#contact%20details');
     expect_navigation(app_resolve_legacy_page('/user/quick_signin.php?code=123456&embed=1#approve', $root, $base), $base . '/user/quick_signin.php?code=123456#approve');
     expect_navigation(app_resolve_legacy_page('/employee/employee.php?filter=../test', $root, $base), $base . '/employee/employee.php?filter=../test');

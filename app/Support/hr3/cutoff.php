@@ -1,4 +1,5 @@
 <?php
+
 /**
  * HR3 timesheet cut-off (docs/hr3-processes.md, "Cut-off and hand-off to payroll"). The 15-day periods are
  * 1–15 and 16 to the end of the month, the same as payroll.
@@ -69,9 +70,11 @@ function hr3_cutoff_checklist(string $start, string $end, ?string $departmentId 
         'timesheets' => ['Timesheets not approved', $count("SELECT COUNT(*) FROM timesheet t JOIN employees e ON e.user_id = t.user_id
                           WHERE t.status = 'Pending' AND t.period_start BETWEEN ? AND ?", [$start, $end]), true, '/timesheet/timesheet15day.php',
             'Pending timesheets are not paid.'],
-        'no_schedule' => ['Active staff with no schedule in the period', $count("SELECT COUNT(*) FROM employees e WHERE e.status IN (1, 2)
+        'no_schedule' => ['Active staff with no schedule in the period', $count(
+            "SELECT COUNT(*) FROM employees e WHERE e.status IN (1, 2)
                           AND (e.hire_date IS NULL OR e.hire_date <= ?) AND NOT EXISTS (SELECT 1 FROM employee_schedules es WHERE es.employee_id = e.employee_id AND es.work_date BETWEEN ? AND ?)",
-            [$end, $start, $end]), false, '/shift/noShift.php', 'Payroll pays them the monthly salary and asks the approver to confirm.'],
+            [$end, $start, $end]
+        ), false, '/shift/noShift.php', 'Payroll pays them the monthly salary and asks the approver to confirm.'],
         'info' => ['Small items (left a few minutes early)', $count("SELECT COUNT(*) FROM attendance_exceptions x JOIN employees e ON e.employee_id = x.employee_id
                           WHERE x.work_date BETWEEN ? AND ? AND x.status IN ('Open', 'Explained') AND x.severity = 'info'", [$start, $end]), false,
             '/timeAndattendance/exceptions.php', 'For information: they do not stop the cut-off.'],
@@ -127,21 +130,36 @@ function hr3_cutoff_close(string $start, string $end, string $override = ''): ar
     $snapshot = json_encode(array_map(static fn (array $item): int => $item['count'], $checklist));
     $by = $_SESSION['user_id'] ?? null;
     if ($existing) {
-        hr_exec("UPDATE timesheet_cutoffs SET status = 'Closed', closed_by = ?, closed_at = NOW(), override_reason = ?, checklist = ? WHERE cutoff_id = ?",
-            [$by, $override ?: null, $snapshot, $existing['cutoff_id']]);
+        hr_exec(
+            "UPDATE timesheet_cutoffs SET status = 'Closed', closed_by = ?, closed_at = NOW(), override_reason = ?, checklist = ? WHERE cutoff_id = ?",
+            [$by, $override ?: null, $snapshot, $existing['cutoff_id']]
+        );
         $id = $existing['cutoff_id'];
     } else {
         $id = hr_uuid();
-        hr_exec("INSERT INTO timesheet_cutoffs (cutoff_id, period_start, period_end, status, closed_by, closed_at, override_reason, checklist) VALUES (?, ?, ?, 'Closed', ?, NOW(), ?, ?)",
-            [$id, $start, $end, $by, $override ?: null, $snapshot]);
+        hr_exec(
+            "INSERT INTO timesheet_cutoffs (cutoff_id, period_start, period_end, status, closed_by, closed_at, override_reason, checklist) VALUES (?, ?, ?, 'Closed', ?, NOW(), ?, ?)",
+            [$id, $start, $end, $by, $override ?: null, $snapshot]
+        );
     }
     $GLOBALS['hr3_lock_cache_reset'] = true;
     $label = hr3_period_label($start, $end);
-    hr_audit('timesheet.cutoff.close', ['period_start' => $start, 'period_end' => $end, 'open_items' => $blocking, 'override' => $override], null,
-        ['description' => "Closed the HR3 cut-off $label" . ($override !== '' ? " with $blocking open item(s)" : '')]);
-    hr_notify_permission('payroll.run', null, 'timesheet_cutoffs', $id, "HR3 cut-off $label closed",
+    hr_audit(
+        'timesheet.cutoff.close',
+        ['period_start' => $start, 'period_end' => $end, 'open_items' => $blocking, 'override' => $override],
+        null,
+        ['description' => "Closed the HR3 cut-off $label" . ($override !== '' ? " with $blocking open item(s)" : '')]
+    );
+    hr_notify_permission(
+        'payroll.run',
+        null,
+        'timesheet_cutoffs',
+        $id,
+        "HR3 cut-off $label closed",
         "HR closed the attendance cut-off for $label. Payroll can be computed from the approved timesheets."
-            . ($blocking > 0 ? " Closed with $blocking open item(s): " . $override : ''), ['action' => false]);
+            . ($blocking > 0 ? " Closed with $blocking open item(s): " . $override : ''),
+        ['action' => false]
+    );
     return ['ok' => true, 'message' => "Cut-off $label closed. Its HR3 records are now final and payroll was told."];
 }
 
@@ -162,13 +180,22 @@ function hr3_cutoff_reopen(string $start, string $end, string $reason): array
     if (hr_val("SELECT 1 FROM payroll_periods WHERE run_type = 'Regular' AND status IN ('Approved', 'Released') AND start_date <= ? AND end_date >= ? LIMIT 1", [$end, $start])) {
         return ['ok' => false, 'message' => 'The payroll for these dates is already approved. Correct it with an adjustment in the next payroll.'];
     }
-    hr_exec("UPDATE timesheet_cutoffs SET status = 'Reopened', reopened_by = ?, reopened_at = NOW(), reopen_reason = ? WHERE cutoff_id = ?",
-        [$_SESSION['user_id'] ?? null, $reason, $existing['cutoff_id']]);
+    hr_exec(
+        "UPDATE timesheet_cutoffs SET status = 'Reopened', reopened_by = ?, reopened_at = NOW(), reopen_reason = ? WHERE cutoff_id = ?",
+        [$_SESSION['user_id'] ?? null, $reason, $existing['cutoff_id']]
+    );
     $GLOBALS['hr3_lock_cache_reset'] = true;
     $label = hr3_period_label($start, $end);
     hr_audit('timesheet.cutoff.reopen', ['period_start' => $start, 'period_end' => $end, 'reason' => $reason], null, ['description' => "Reopened the HR3 cut-off $label"]);
-    hr_notify_permission('payroll.run', null, 'timesheet_cutoffs', $existing['cutoff_id'], "HR3 cut-off $label reopened",
-        "HR reopened the attendance cut-off for $label: $reason. Wait until it is closed again before computing payroll.", ['action' => false]);
+    hr_notify_permission(
+        'payroll.run',
+        null,
+        'timesheet_cutoffs',
+        $existing['cutoff_id'],
+        "HR3 cut-off $label reopened",
+        "HR reopened the attendance cut-off for $label: $reason. Wait until it is closed again before computing payroll.",
+        ['action' => false]
+    );
     return ['ok' => true, 'message' => "Cut-off $label reopened. HR3 records of those dates can change again."];
 }
 

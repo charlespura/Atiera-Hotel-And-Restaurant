@@ -1,4 +1,5 @@
 <?php
+
 /**
  * The database for every department (atiera_db). This file is the only place that reads the database settings from .env:
  *   APP_ENV=local  -> LOCAL_DB_HOST / _USER / _PASS / _NAME

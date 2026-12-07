@@ -38,7 +38,7 @@ test('filters run in SQL and names are looked up once per table, not once per ro
     assert.match(page, /\$where\[\] = 'source_table = \?'/);
     assert.match(page, /\$where\[\] = \$departmentSql;/, 'the department filter runs in SQL');
     assert.match(page, /data-dt-server=/, 'a long history loads one page at a time (server-side DataTables), not all at once');
-    assert.match(page, /hr_dt_query\('\*', 'notifications', \$where \? implode\(' AND ', \$where\) : '', \$params,/, 'the page filters apply to the server-side rows');
+    assert.match(page, /hr_dt_query\(\s*'\*',\s*'notifications',\s*\$where \? implode\(\s*' AND ',\s*\$where\) : '',\s*\$params,/, 'the page filters apply to the server-side rows');
     assert.match(page, /function notification_lookup\(mysqli \$db, string \$sql, array \$ids\): array/);
     const render = page.slice(page.indexOf('$render = static function (array $n)'), page.indexOf('hr_dt_send(hr_dt_query('));
     assert.ok(render.length > 100, 'found the row renderer');

@@ -1,4 +1,5 @@
 <?php
+
 /** Best-effort security alert rules and recipient delivery, fed by app_audit(). */
 require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
 require_once APP_ROOT . '/app/Support/notification_writer.php';
@@ -7,18 +8,24 @@ function security_alert_emit(string $rule, string $severity, ?string $actorId, a
 {
     try {
         $db = app_audit_db();
-        if (!$db) return null;
+        if (!$db) {
+            return null;
+        }
         $rule = substr(preg_replace('/[^a-z0-9_]/i', '_', $rule), 0, 64);
         $severity = $severity === 'High' ? 'High' : 'Medium';
         $dedupeKey = hash('sha256', $rule . '|' . ($details['dedupe'] ?? $targetId ?? $actorId ?? 'global'));
         $since = (new DateTimeImmutable('now', new DateTimeZone('Asia/Manila')))->modify('-' . max(0, min(86400, $dedupeSeconds)) . ' seconds')->format('Y-m-d H:i:s');
         $stmt = $db->prepare('SELECT alert_id FROM security_alerts WHERE rule_key = ? AND dedupe_key = ? AND created_at > ? LIMIT 1');
-        if (!$stmt) return null;
+        if (!$stmt) {
+            return null;
+        }
         $stmt->bind_param('sss', $rule, $dedupeKey, $since);
         $stmt->execute();
         $existing = $stmt->get_result()->fetch_assoc();
         $stmt->close();
-        if ($existing) return (string) $existing['alert_id'];
+        if ($existing) {
+            return (string) $existing['alert_id'];
+        }
 
         $alertId = app_audit_uuid();
         $summary = substr((string) ($details['summary'] ?? ucwords(str_replace('_', ' ', $rule))), 0, 255);
@@ -27,7 +34,9 @@ function security_alert_emit(string $rule, string $severity, ?string $actorId, a
         $json = json_encode($safeDetails, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
         $stmt = $db->prepare('INSERT INTO security_alerts (alert_id, rule_key, severity, actor_user_id, target_user_id, summary, details, dedupe_key, created_at)
                               VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())');
-        if (!$stmt) return null;
+        if (!$stmt) {
+            return null;
+        }
         $stmt->bind_param('ssssssss', $alertId, $rule, $severity, $actorId, $targetId, $summary, $json, $dedupeKey);
         if (!$stmt->execute()) {
             $stmt->close();
@@ -42,7 +51,9 @@ function security_alert_emit(string $rule, string $severity, ?string $actorId, a
                                   WHERE u.is_active = 1 AND p.name = 'security.alerts.receive' AND rp.scope <> 'own' LIMIT 200");
         if ($recipients) {
             while ($recipient = $recipients->fetch_assoc()) {
-                if ($actorId !== null && hash_equals($actorId, (string) $recipient['user_id'])) continue;
+                if ($actorId !== null && hash_equals($actorId, (string) $recipient['user_id'])) {
+                    continue;
+                }
                 app_notification_write($db, 'employee', (string) $recipient['user_id'], null, 'security_alerts', $alertId, $title, $message, true, false);
             }
             $recipients->free();
@@ -80,8 +91,14 @@ function security_alerts_on_audit(string $action, array $details, array $actor, 
                     $stmt->execute();
                     $count = (int) ($stmt->get_result()->fetch_assoc()['accounts'] ?? 0);
                     $stmt->close();
-                    if ($count >= 10) security_alert_emit('password_spraying', 'High', $actorId,
-                        ['summary' => 'Password spraying from one IP', 'message' => "$count accounts received failed sign-in attempts from one IP in 10 minutes.", 'ip' => $ip, 'accounts' => $count, 'dedupe' => $ip]);
+                    if ($count >= 10) {
+                        security_alert_emit(
+                            'password_spraying',
+                            'High',
+                            $actorId,
+                            ['summary' => 'Password spraying from one IP', 'message' => "$count accounts received failed sign-in attempts from one IP in 10 minutes.", 'ip' => $ip, 'accounts' => $count, 'dedupe' => $ip]
+                        );
+                    }
                 }
             }
         }
@@ -119,8 +136,16 @@ function security_alerts_on_audit(string $action, array $details, array $actor, 
                     $stmt->execute();
                     $count = (int) ($stmt->get_result()->fetch_assoc()['n'] ?? 0);
                     $stmt->close();
-                    if ($count >= 5) security_alert_emit('many_voids_refunds', 'Medium', $actorId,
-                        ['summary' => 'Many voids or refunds in one day', 'message' => "$count voids or refunds were recorded for one cashier or clerk in 24 hours.", 'count' => $count, 'dedupe' => $actorId . ':' . date('Y-m-d')], null, 86400);
+                    if ($count >= 5) {
+                        security_alert_emit(
+                            'many_voids_refunds',
+                            'Medium',
+                            $actorId,
+                            ['summary' => 'Many voids or refunds in one day', 'message' => "$count voids or refunds were recorded for one cashier or clerk in 24 hours.", 'count' => $count, 'dedupe' => $actorId . ':' . date('Y-m-d')],
+                            null,
+                            86400
+                        );
+                    }
                 }
             }
         }

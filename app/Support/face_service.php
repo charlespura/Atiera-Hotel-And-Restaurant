@@ -1,4 +1,5 @@
 <?php
+
 /**
  * PHP side of the Python face service (python/face_service, runs on this computer with no cloud service),
  * used by public/timeCheck/verifyPython.php.

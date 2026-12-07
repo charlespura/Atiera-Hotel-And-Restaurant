@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 require_once __DIR__ . '/../app/Services/Chatbot/GroqClient.php';
@@ -65,19 +66,19 @@ $client->complete($messages, $tools, 'none');
 groq_check($captured['tool_choice'] === 'none', 'A final-answer tool choice was not respected.');
 
 foreach (['', '  ', "invalid\nheader"] as $key) {
-    groq_expect_failure(static fn() => new GroqClient($key), 503, 'GROQ_API_CHATBOT');
+    groq_expect_failure(static fn () => new GroqClient($key), 503, 'GROQ_API_CHATBOT');
 }
-groq_expect_failure(static fn() => new GroqClient('offline-placeholder-key', ''), 503, 'model');
-groq_expect_failure(static fn() => $client->complete([]), 400);
-groq_expect_failure(static fn() => $client->complete($messages, $tools, 'unexpected'), 500);
+groq_expect_failure(static fn () => new GroqClient('offline-placeholder-key', ''), 503, 'model');
+groq_expect_failure(static fn () => $client->complete([]), 400);
+groq_expect_failure(static fn () => $client->complete($messages, $tools, 'unexpected'), 500);
 
 foreach ([401 => 503, 403 => 503, 429 => 429, 408 => 504, 504 => 504, 400 => 503, 404 => 503, 422 => 503, 302 => 502, 500 => 502, 0 => 502] as $status => $expected) {
-    $failedClient = new GroqClient('offline-placeholder-key', 'offline-model', static fn() => ['status' => $status, 'body' => 'private-provider-detail']);
+    $failedClient = new GroqClient('offline-placeholder-key', 'offline-model', static fn () => ['status' => $status, 'body' => 'private-provider-detail']);
     $action = $status === 401 || $status === 403 ? 'GROQ_API_CHATBOT' : ($status === 429 ? 'quota' : null);
-    groq_expect_failure(static fn() => $failedClient->complete($messages), $expected, $action);
+    groq_expect_failure(static fn () => $failedClient->complete($messages), $expected, $action);
 }
-$failedClient = new GroqClient('offline-placeholder-key', 'offline-model', static fn() => ['status' => 0, 'body' => '', 'timeout' => true]);
-groq_expect_failure(static fn() => $failedClient->complete($messages), 504);
+$failedClient = new GroqClient('offline-placeholder-key', 'offline-model', static fn () => ['status' => 0, 'body' => '', 'timeout' => true]);
+groq_expect_failure(static fn () => $failedClient->complete($messages), 504);
 $rateCalls = 0;
 $limited = new GroqClient('offline-placeholder-key', 'offline-model', static function () use (&$rateCalls): array {
     $rateCalls++;
@@ -95,7 +96,7 @@ groq_check($rateCalls === 1, 'Cooldown must prevent a repeated provider call.');
 $deferred = new GroqClient('offline-placeholder-key', 'offline-model', static function () {
     throw new LogicException('Session cooldown must never contact the provider.');
 }, time() + 30);
-groq_expect_failure(static fn() => $deferred->complete($messages), 429, 'countdown');
+groq_expect_failure(static fn () => $deferred->complete($messages), 429, 'countdown');
 $deferred = new GroqClient('offline-placeholder-key', 'offline-model', static function () {
     throw new LogicException('A local cooldown must never contact Groq.');
 }, time() + 30, null, 'budget');
@@ -107,15 +108,17 @@ try {
     groq_check(!str_contains($error->getMessage(), 'Groq') && !str_contains($error->getMessage(), 'quota'), 'A local cooldown must not imply provider quota exhaustion.');
 }
 foreach (['private-provider-detail', "20\r\nInjected: secret", '-1', '99999999'] as $unsafeRetry) {
-    $limited = new GroqClient('offline-placeholder-key', 'offline-model', static fn() => ['status' => 429, 'headers' => ['retry-after' => $unsafeRetry]]);
-    try { $limited->complete($messages); } catch (GroqRateLimitException $error) {
+    $limited = new GroqClient('offline-placeholder-key', 'offline-model', static fn () => ['status' => 429, 'headers' => ['retry-after' => $unsafeRetry]]);
+    try {
+        $limited->complete($messages);
+    } catch (GroqRateLimitException $error) {
         groq_check($error->retryAfter === 60, 'Malformed retry headers must use a safe default.');
     }
 }
 $failedClient = new GroqClient('offline-placeholder-key', 'offline-model', static function () {
     throw new RuntimeException('private-provider-detail offline-placeholder-key');
 });
-groq_expect_failure(static fn() => $failedClient->complete($messages), 502);
+groq_expect_failure(static fn () => $failedClient->complete($messages), 502);
 
 foreach ([
     null,
@@ -131,8 +134,8 @@ foreach ([
     groq_response(['role' => 'assistant', 'content' => null]),
     groq_response(['role' => 'assistant', 'content' => 'text', 'tool_calls' => 'unexpected']),
 ] as $response) {
-    $failedClient = new GroqClient('offline-placeholder-key', 'offline-model', static fn() => $response);
-    groq_expect_failure(static fn() => $failedClient->complete($messages), 502);
+    $failedClient = new GroqClient('offline-placeholder-key', 'offline-model', static fn () => $response);
+    groq_expect_failure(static fn () => $failedClient->complete($messages), 502);
 }
 
 foreach ([
@@ -144,13 +147,13 @@ foreach ([
     ['id' => 'call', 'type' => 'function', 'function' => ['name' => 'attendance', 'arguments' => '[]']],
     ['id' => 'call', 'type' => 'function', 'function' => ['name' => 'attendance', 'arguments' => 'null']],
 ] as $invalidTool) {
-    $failedClient = new GroqClient('offline-placeholder-key', 'offline-model', static fn() => groq_response(['role' => 'assistant', 'content' => null, 'tool_calls' => [$invalidTool]]));
-    groq_expect_failure(static fn() => $failedClient->complete($messages, $tools), 502);
+    $failedClient = new GroqClient('offline-placeholder-key', 'offline-model', static fn () => groq_response(['role' => 'assistant', 'content' => null, 'tool_calls' => [$invalidTool]]));
+    groq_expect_failure(static fn () => $failedClient->complete($messages, $tools), 502);
 }
-$failedClient = new GroqClient('offline-placeholder-key', 'offline-model', static fn() => groq_response(['role' => 'assistant', 'content' => null, 'tool_calls' => [$toolCall, $toolCall]]));
-groq_expect_failure(static fn() => $failedClient->complete($messages, $tools), 502);
-$failedClient = new GroqClient('offline-placeholder-key', 'offline-model', static fn() => groq_response(['role' => 'assistant', 'content' => null, 'tool_calls' => [$toolCall]]));
-groq_expect_failure(static fn() => $failedClient->complete($messages), 502);
+$failedClient = new GroqClient('offline-placeholder-key', 'offline-model', static fn () => groq_response(['role' => 'assistant', 'content' => null, 'tool_calls' => [$toolCall, $toolCall]]));
+groq_expect_failure(static fn () => $failedClient->complete($messages, $tools), 502);
+$failedClient = new GroqClient('offline-placeholder-key', 'offline-model', static fn () => groq_response(['role' => 'assistant', 'content' => null, 'tool_calls' => [$toolCall]]));
+groq_expect_failure(static fn () => $failedClient->complete($messages), 502);
 
 // Fallback model: a rate-limited or failing primary hands the same request to the second model.
 $models = [];
@@ -178,7 +181,7 @@ foreach ([['status' => 503, 'body' => ''], ['status' => 0, 'body' => '', 'timeou
 
 $models = [];
 $client = (new GroqClient('offline-placeholder-key', 'primary-model', $scripted(['primary-model' => ['status' => 401, 'body' => ''], 'fallback-model' => $answer])))->withFallback('fallback-model');
-groq_expect_failure(static fn() => $client->complete($messages), 503, 'GROQ_API_CHATBOT');
+groq_expect_failure(static fn () => $client->complete($messages), 503, 'GROQ_API_CHATBOT');
 groq_check($models === ['primary-model'], 'A rejected API key must not be retried on another model.');
 
 $client = (new GroqClient('offline-placeholder-key', 'primary-model', $scripted(['primary-model' => $limited, 'fallback-model' => ['status' => 429, 'body' => '{}', 'headers' => ['retry-after' => '90']]])))->withFallback('fallback-model');
@@ -198,6 +201,6 @@ try {
 }
 
 $client = (new GroqClient('offline-placeholder-key', 'primary-model', $scripted(['primary-model' => $limited])))->withFallback('primary-model');
-groq_expect_failure(static fn() => $client->complete($messages), 429);
+groq_expect_failure(static fn () => $client->complete($messages), 429);
 
 echo "Offline Groq client checks passed.\n";

@@ -26,18 +26,28 @@ if (hr_is_post()) {
             $id = hr_uuid();
             require_once APP_ROOT . '/app/Support/fin.php';
             $number = erp_next_no('LN');
-            hr_exec('INSERT INTO employee_loans (loan_id, loan_no, employee_id, loan_type, principal, installment, installments, reason, status, requested_by)
+            hr_exec(
+                'INSERT INTO employee_loans (loan_id, loan_no, employee_id, loan_type, principal, installment, installments, reason, status, requested_by)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                [$id, $number, $employee['employee_id'], $type, $amount, loan_installment($amount, $installments), $installments, $reason, 'Pending', $me['user_id']]);
+                [$id, $number, $employee['employee_id'], $type, $amount, loan_installment($amount, $installments), $installments, $reason, 'Pending', $me['user_id']]
+            );
             hr_audit('hr4.loan.request', ['loan_id' => $id, 'loan_no' => $number, 'type' => $type, 'amount' => $amount, 'installments' => $installments]);
-            hr_notify_permission('loan.approve', $employee['department_id'], 'employee_loans', $id, 'Loan request',
-                $employee['full_name'] . ' asks for a ' . strtolower($type) . ' of ' . hr_money($amount) . ' over ' . $installments . ' payroll(s).');
+            hr_notify_permission(
+                'loan.approve',
+                $employee['department_id'],
+                'employee_loans',
+                $id,
+                'Loan request',
+                $employee['full_name'] . ' asks for a ' . strtolower($type) . ' of ' . hr_money($amount) . ' over ' . $installments . ' payroll(s).'
+            );
             hr_flash('success', $type . ' request ' . $number . ' sent to HR. When it is approved, Finance pays it out and each payroll deducts ' . hr_money(loan_installment($amount, $installments)) . '.');
         }
     }
     if ($action === 'cancel') {
-        $updated = hr_exec("UPDATE employee_loans SET status = 'Cancelled', closed_at = NOW() WHERE loan_id = ? AND employee_id = ? AND status = 'Pending'",
-            [hr_in('loan_id'), $me['employee_id'] ?? '']);
+        $updated = hr_exec(
+            "UPDATE employee_loans SET status = 'Cancelled', closed_at = NOW() WHERE loan_id = ? AND employee_id = ? AND status = 'Pending'",
+            [hr_in('loan_id'), $me['employee_id'] ?? '']
+        );
         hr_flash($updated ? 'info' : 'warning', $updated ? 'Request cancelled.' : 'Only your own pending requests can be cancelled.');
     }
     hr_redirect(hr_self());
@@ -98,7 +108,9 @@ $hasOpenCompany = (bool) array_filter($loans, static fn ($l) => loan_is_company(
         </td>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$loans) echo hr_empty(6, 'No loans or cash advances.'); ?>
+    <?php if (!$loans) {
+        echo hr_empty(6, 'No loans or cash advances.');
+    } ?>
     </tbody></table></div>
   </section>
 

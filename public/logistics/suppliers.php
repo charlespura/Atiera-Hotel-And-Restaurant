@@ -153,7 +153,9 @@ $counts = array_column(hr_all('SELECT status, COUNT(*) n FROM suppliers GROUP BY
           <td data-label="Type"><?= hr_e($c['type']) ?></td><td data-label="Reference"><?= hr_e($c['reference_no'] ?? '—') ?></td>
           <td data-label="Ends"><?= hr_date($c['end_date']) ?> <?= $expired ? hr_badge('Expired') : '' ?></td><td data-label="Status"><?= hr_badge($c['status']) ?></td></tr>
       <?php endforeach; ?>
-      <?php if (!$contracts) echo hr_empty(5, 'No contract on file. The Administrative office records supplier contracts in ADM Legal.'); ?>
+      <?php if (!$contracts) {
+          echo hr_empty(5, 'No contract on file. The Administrative office records supplier contracts in ADM Legal.');
+      } ?>
       </tbody></table></div>
     </section>
 
@@ -165,14 +167,18 @@ $counts = array_column(hr_all('SELECT status, COUNT(*) n FROM suppliers GROUP BY
           <tr><td data-label="PO"><a class="hr-link" href="<?= hr_e(erp_doc_url('purchase_orders', $o['po_id'])) ?>"><?= hr_e($o['po_no']) ?></a></td><td data-label="Date"><?= hr_date($o['order_date']) ?></td>
             <td data-label="Total" class="hr-num"><?= hr_money($o['total']) ?></td><td data-label="Status"><?= hr_badge($o['status']) ?></td></tr>
         <?php endforeach; ?>
-        <?php if (!$orders) echo hr_empty(4, 'No purchase orders yet.'); ?>
+        <?php if (!$orders) {
+            echo hr_empty(4, 'No purchase orders yet.');
+        } ?>
         </tbody></table></div>
         <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Bill</th><th>Due</th><th class="hr-num">Amount</th><th>Status</th></tr></thead><tbody>
         <?php foreach ($bills as $b): ?>
           <tr><td data-label="Bill"><?= hr_can('payables.manage') ? '<a class="hr-link" href="' . hr_e(erp_doc_url('fin_bills', $b['bill_id'])) . '">' . hr_e($b['bill_no']) . '</a>' : hr_e($b['bill_no']) ?><br><small class="hr-muted">Invoice <?= hr_e($b['supplier_invoice_no']) ?></small></td>
             <td data-label="Due"><?= hr_date($b['due_date']) ?></td><td data-label="Amount" class="hr-num"><?= hr_money($b['gross_amount']) ?></td><td data-label="Status"><?= hr_badge($b['status'] === 'Open' ? 'Unpaid' : $b['status']) ?></td></tr>
         <?php endforeach; ?>
-        <?php if (!$bills) echo hr_empty(4, 'No bills yet.'); ?>
+        <?php if (!$bills) {
+            echo hr_empty(4, 'No bills yet.');
+        } ?>
         </tbody></table></div>
       </div>
     </section>
@@ -198,7 +204,9 @@ $counts = array_column(hr_all('SELECT status, COUNT(*) n FROM suppliers GROUP BY
           <td data-label="Status"><?= hr_badge($s['status']) ?></td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$suppliers) echo hr_empty(6, $q !== '' || $status !== '' ? 'No supplier matches.' : 'No suppliers yet.'); ?>
+      <?php if (!$suppliers) {
+          echo hr_empty(6, $q !== '' || $status !== '' ? 'No supplier matches.' : 'No suppliers yet.');
+      } ?>
       </tbody></table></div>
     </section>
   <?php endif; ?>

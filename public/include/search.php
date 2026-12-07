@@ -1,4 +1,5 @@
 <?php
+
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 session_start();
 require __DIR__ . '/search_index.php';
@@ -30,7 +31,7 @@ if ($q !== '') {
         // Match title OR keywords
         if (
             str_contains(strtolower($page['title']), $q) ||
-            array_filter($page['keywords'], fn($k) => str_contains($k, $q))
+            array_filter($page['keywords'], fn ($k) => str_contains($k, $q))
         ) {
             $results[] = [
                 "title" => $page['title'],

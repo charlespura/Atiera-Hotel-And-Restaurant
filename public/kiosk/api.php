@@ -1,4 +1,5 @@
 <?php
+
 /**
  * JSON endpoint of the self-service kiosk (docs/kiosk.md). No staff login: every request carries the kiosk's
  * device key (X-Kiosk-Key header), and every change carries the kiosk session's form token (X-CSRF-Token).
@@ -77,17 +78,20 @@ try {
             guest_kiosk_cart_set(hr_in('id'), (int) hr_in('qty'), isset($_POST['note']) ? hr_in('note') : null);
             guest_kiosk_json(['ok' => true] + $cartBody());
 
+            // no break
         case 'type':
             $type = guest_kiosk_order_type(hr_in('type'));
             $_SESSION['kiosk_type'] = $type;
             guest_kiosk_json(['ok' => true] + $cartBody());
 
+            // no break
         case 'rooms':
             if (!$kiosk['takes_rooms']) {
                 throw new RuntimeException('This kiosk does not take room requests.');
             }
             guest_kiosk_json(['ok' => true, 'rooms' => guest_kiosk_rooms(hr_in('arrival'), hr_in('departure'), (int) hr_in('guests'))]);
 
+            // no break
         case 'order':
             if (hr_in('website') !== '') {
                 throw new RuntimeException('Your order could not be sent.');
@@ -101,6 +105,7 @@ try {
                 'total' => $order['total'], 'outlet' => $kiosk['outlet']['name'],
                 'status_url' => hr_absolute_url('/kiosk/status.php?o=' . $order['guest_token'])]] + $cartBody());
 
+            // no break
         case 'room':
             if (hr_in('website') !== '') {
                 throw new RuntimeException('Your request could not be sent.');
@@ -112,10 +117,12 @@ try {
             guest_kiosk_reset();
             guest_kiosk_json(['ok' => true, 'request' => $done]);
 
+            // no break
         case 'reset':
             guest_kiosk_reset();
             guest_kiosk_json(['ok' => true] + $cartBody());
 
+            // no break
         case 'ai':
             guest_kiosk_ai_answer($kiosk, $type);
     }

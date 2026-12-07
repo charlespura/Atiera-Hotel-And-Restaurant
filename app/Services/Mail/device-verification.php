@@ -1,4 +1,5 @@
 <?php
+
 error_reporting(E_ALL);
 require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
 require app_path('vendor/autoload.php');
@@ -6,7 +7,8 @@ require app_path('vendor/autoload.php');
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 
-function sendDeviceVerificationCode($email, $verificationCode, $deviceName = "New Device", $expiryMinutes = 10) {
+function sendDeviceVerificationCode($email, $verificationCode, $deviceName = "New Device", $expiryMinutes = 10)
+{
     try {
         // Load .env file - try multiple locations
         $possiblePaths = [
@@ -14,7 +16,7 @@ function sendDeviceVerificationCode($email, $verificationCode, $deviceName = "Ne
             dirname(APP_ROOT),                      // shared-host parent directory
             '/Applications/XAMPP/xamppfiles/htdocs/AtieraHotelAndRestaurant', // Full path
         ];
-        
+
         $envPath = null;
         foreach ($possiblePaths as $path) {
             $envFile = $path . '/.env';
@@ -23,12 +25,12 @@ function sendDeviceVerificationCode($email, $verificationCode, $deviceName = "Ne
                 break;
             }
         }
-        
+
         if (!$envPath) {
             error_log('❌ .env file not found in any searched location');
             return false;
         }
-        
+
         // Load the environment file
         $dotenv = Dotenv\Dotenv::createImmutable($envPath);
         $dotenv->load();
@@ -39,7 +41,7 @@ function sendDeviceVerificationCode($email, $verificationCode, $deviceName = "Ne
         $mailPassword = $_ENV['MAIL_PASSWORD'] ?? getenv('MAIL_PASSWORD');
         $mailPort = $_ENV['MAIL_PORT'] ?? getenv('MAIL_PORT') ?: 587;
         $mailFromName = $_ENV['MAIL_FROM_NAME'] ?? getenv('MAIL_FROM_NAME') ?: 'System';
-        
+
         // Check if all required settings are present
         if (empty($mailHost) || empty($mailUsername) || empty($mailPassword)) {
             error_log("❌ Missing email configuration:");
@@ -48,9 +50,9 @@ function sendDeviceVerificationCode($email, $verificationCode, $deviceName = "Ne
             error_log("Password: " . ($mailPassword ? 'SET' : 'MISSING'));
             return false;
         }
-        
+
         $mail = new PHPMailer(true);
-        
+
         $mail->isSMTP();
         $mail->Host       = $mailHost;
         $mail->SMTPAuth   = true;
@@ -58,13 +60,13 @@ function sendDeviceVerificationCode($email, $verificationCode, $deviceName = "Ne
         $mail->Password   = $mailPassword;
         $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
         $mail->Port       = (int)$mailPort;
-        
+
         $mail->setFrom($mailUsername, $mailFromName);
         $mail->addAddress($email);
-        
+
         $mail->isHTML(true);
         $mail->Subject = 'Device Verification Code';
-        
+
         $htmlBody = "
         <html>
         <head>
@@ -119,11 +121,11 @@ function sendDeviceVerificationCode($email, $verificationCode, $deviceName = "Ne
         </body>
         </html>
         ";
-        
+
         $mail->Body = $htmlBody;
-        
+
         $mail->AltBody = "Device Verification Code: $verificationCode\n\nDevice: $deviceName\nTime: " . date('Y-m-d H:i:s') . "\nIP: " . ($_SERVER['REMOTE_ADDR'] ?? 'Unknown') . "\n\nEnter this code to verify your device. This device will be trusted for 10 days. Code expires in $expiryMinutes minutes.";
-        
+
         $mail->send();
         return true;
     } catch (Exception $e) {
@@ -133,37 +135,37 @@ function sendDeviceVerificationCode($email, $verificationCode, $deviceName = "Ne
 }
 
 // Test function to check email configuration
-function testEmailConfiguration() {
+function testEmailConfiguration()
+{
     $possiblePaths = [
         APP_ROOT,
         dirname(APP_ROOT),
         '/Applications/XAMPP/xamppfiles/htdocs/AtieraHotelAndRestaurant',
     ];
-    
+
     foreach ($possiblePaths as $path) {
         $envFile = $path . '/.env';
         if (file_exists($envFile)) {
             echo "✅ Found .env at: " . $envFile . "<br>";
-            
+
             // Load the .env file
             $dotenv = Dotenv\Dotenv::createImmutable($path);
             $dotenv->load();
-            
+
             // Check variables
             echo "MAIL_HOST: " . ($_ENV['MAIL_HOST'] ?? 'NOT SET') . "<br>";
             echo "MAIL_USERNAME: " . ($_ENV['MAIL_USERNAME'] ?? 'NOT SET') . "<br>";
             echo "MAIL_PASSWORD: " . (($_ENV['MAIL_PASSWORD'] ?? '') ? 'SET' : 'NOT SET') . "<br>";
             echo "MAIL_PORT: " . ($_ENV['MAIL_PORT'] ?? 'NOT SET') . "<br>";
             echo "MAIL_FROM_NAME: " . ($_ENV['MAIL_FROM_NAME'] ?? 'NOT SET') . "<br>";
-            
+
             return true;
         }
     }
-    
+
     echo "❌ .env file not found in any searched location<br>";
     return false;
 }
 
 // Uncomment to test configuration:
 // testEmailConfiguration();
-?>

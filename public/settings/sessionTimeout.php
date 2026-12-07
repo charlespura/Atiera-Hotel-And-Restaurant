@@ -37,8 +37,12 @@ if (hr_is_post()) {
         if ($before === $minutes) {
             hr_flash('info', 'Nothing changed.');
         } else {
-            hr_audit('settings.idle_timeout_changed', ['from' => $before, 'to' => $minutes], null,
-                ['description' => 'Changed the session timeout from ' . $before . ' to ' . $minutes . ' minutes']);
+            hr_audit(
+                'settings.idle_timeout_changed',
+                ['from' => $before, 'to' => $minutes],
+                null,
+                ['description' => 'Changed the session timeout from ' . $before . ' to ' . $minutes . ' minutes']
+            );
             hr_flash('success', 'Session timeout set to ' . $minutes . ' minutes. It applies from each person\'s next page.');
         }
     } catch (Throwable $error) {

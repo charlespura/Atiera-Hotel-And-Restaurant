@@ -1,4 +1,5 @@
 <?php
+
 /**
  * HR4 government remittance reports (public/payroll/remittances.php). Everything comes from RELEASED payslips,
  * so a report never shows money that was not paid. A payroll belongs to the month its period ends in.

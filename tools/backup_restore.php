@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Database backups from the command line (app/Support/backup.php).
  *

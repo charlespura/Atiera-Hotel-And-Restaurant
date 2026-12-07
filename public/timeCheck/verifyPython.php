@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Endpoint of the clock-in kiosk (clockinPython.php). JSON in, JSON out.
  *
@@ -177,8 +178,14 @@ if ($person['employee_id'] === '') {
     fp_reply(['ok' => false, 'type' => 'error', 'code' => 'no_employee', 'message' => "No employee record found for {$person['username']}."]);
 }
 
-$result = fa_record(hr_db(), $person, $jpeg, new DateTimeImmutable('now', new DateTimeZone('Asia/Manila')), FP_PHOTO_DIR,
-    isset($check['confidence']) && is_numeric($check['confidence']) ? (float) $check['confidence'] : null);
+$result = fa_record(
+    hr_db(),
+    $person,
+    $jpeg,
+    new DateTimeImmutable('now', new DateTimeZone('Asia/Manila')),
+    FP_PHOTO_DIR,
+    isset($check['confidence']) && is_numeric($check['confidence']) ? (float) $check['confidence'] : null
+);
 app_audit('timeCheck.face_python.' . ($result['ok'] ? $result['action'] : 'reject'), [
     'module' => 'timeCheck',
     'target_user_id' => $person['user_id'],

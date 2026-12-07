@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Where Discord sends people back after "Connect with Discord" (Roster, Settings). Links the Discord account to the
  * signed-in employee when the one-time token matches (app/Support/hr3/discord.php), then returns to the page the

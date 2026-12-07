@@ -1,4 +1,5 @@
 <?php
+
 /**
  * The old Attendance Anomaly page was replaced by Attendance → Exceptions (public/timeAndattendance/exceptions.php),
  * which compares attendance with the schedule and sends each item to the person who acts on it.

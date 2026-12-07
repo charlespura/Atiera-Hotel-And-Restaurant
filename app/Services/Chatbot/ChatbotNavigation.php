@@ -1,4 +1,5 @@
 <?php
+
 require_once dirname(__DIR__, 2) . '/Support/hr_pages.php';
 
 /** Fixed, existing UI destinations that may be offered by the chatbot. */

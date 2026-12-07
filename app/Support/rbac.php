@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Role-based access control: user → roles → permissions, each with a scope.
  *

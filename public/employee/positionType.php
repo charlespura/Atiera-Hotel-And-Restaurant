@@ -8,7 +8,7 @@ $departments = hr_all("SELECT department_id, name FROM departments ORDER BY name
 $departmentIds = array_column($departments, 'department_id');
 
 // --- Add Position ---
-if(isset($_POST['add_position'])){
+if (isset($_POST['add_position'])) {
     $code = $_POST['code'];
     $title = $_POST['title'];
     $grade = $_POST['grade'];
@@ -26,7 +26,7 @@ if(isset($_POST['add_position'])){
 }
 
 // --- Edit Position ---
-if(isset($_POST['edit_position'])){
+if (isset($_POST['edit_position'])) {
     $id = $_POST['id'];
     $code = $_POST['code'];
     $title = $_POST['title'];
@@ -43,7 +43,7 @@ if(isset($_POST['edit_position'])){
 
 // --- Delete Position ---
 // A POST with the form token (app/Support/csrf_guard.php): a link can no longer delete.
-if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])){
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
     $id = $_POST['delete'];
     hr_exec("DELETE FROM positions WHERE position_id=?", [(string) $id]);
 
@@ -52,7 +52,9 @@ if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])){
 }
 ?>
 
-<?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
+<?php if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+} ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -128,27 +130,27 @@ function closeDeleteModal(){
         <tbody>
             <?php
             $sql = "SELECT p.*, d.name AS department_name FROM positions p LEFT JOIN departments d ON d.department_id = p.department_id ORDER BY p.created_at DESC";
-            $rows = hr_all($sql);
+$rows = hr_all($sql);
 
-            if($rows){
-                foreach($rows as $row){
-                    $id = $row['position_id'];
-                    $code = htmlspecialchars($row['code'] ?? '', ENT_QUOTES);
-                    $title = htmlspecialchars($row['title'] ?? '', ENT_QUOTES);
-                    $departmentId = htmlspecialchars($row['department_id'] ?? '', ENT_QUOTES);
-                    $departmentName = htmlspecialchars($row['department_name'] ?? 'All departments', ENT_QUOTES);
-                    $grade = htmlspecialchars($row['grade'] ?? '', ENT_QUOTES);
-                    $hours = $row['default_hours_per_week'] ?? 40;
+if ($rows) {
+    foreach ($rows as $row) {
+        $id = $row['position_id'];
+        $code = htmlspecialchars($row['code'] ?? '', ENT_QUOTES);
+        $title = htmlspecialchars($row['title'] ?? '', ENT_QUOTES);
+        $departmentId = htmlspecialchars($row['department_id'] ?? '', ENT_QUOTES);
+        $departmentName = htmlspecialchars($row['department_name'] ?? 'All departments', ENT_QUOTES);
+        $grade = htmlspecialchars($row['grade'] ?? '', ENT_QUOTES);
+        $hours = $row['default_hours_per_week'] ?? 40;
 
-                    echo "<tr class='text-xs sm:text-sm'>";
-                    echo "<td class='px-4 py-3 whitespace-nowrap'>{$code}</td>";
-                    echo "<td class='px-4 py-3 whitespace-nowrap'>{$title}</td>";
-                    echo "<td class='px-4 py-3 whitespace-nowrap'>{$departmentName}</td>";
-                    echo "<td class='px-4 py-3 whitespace-nowrap'>{$grade}</td>";
-                    echo "<td class='px-4 py-3 whitespace-nowrap'>{$hours}</td>";
-                    echo "<td class='px-4 py-3 whitespace-nowrap'>{$row['created_at']}</td>";
+        echo "<tr class='text-xs sm:text-sm'>";
+        echo "<td class='px-4 py-3 whitespace-nowrap'>{$code}</td>";
+        echo "<td class='px-4 py-3 whitespace-nowrap'>{$title}</td>";
+        echo "<td class='px-4 py-3 whitespace-nowrap'>{$departmentName}</td>";
+        echo "<td class='px-4 py-3 whitespace-nowrap'>{$grade}</td>";
+        echo "<td class='px-4 py-3 whitespace-nowrap'>{$hours}</td>";
+        echo "<td class='px-4 py-3 whitespace-nowrap'>{$row['created_at']}</td>";
 
-                    echo "<td class='px-4 py-3 text-center whitespace-nowrap'>
+        echo "<td class='px-4 py-3 text-center whitespace-nowrap'>
                             <div class='ui-actions flex items-center justify-center space-x-2'>
 
                                 <!-- Edit Button -->
@@ -168,10 +170,10 @@ function closeDeleteModal(){
                             </div>
                           </td>";
 
-                    echo "</tr>";
-                }
-            }
-            ?>
+        echo "</tr>";
+    }
+}
+?>
         </tbody>
     </table>
 </div>

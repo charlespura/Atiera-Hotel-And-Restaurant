@@ -140,7 +140,9 @@ if (hr_can('leave.request') && !empty($me['employee_id'])) {
 if ($isApprover) {
     [$scopeWhere, $scopeParams] = hr_scope_filter('leave.approve', 'e');
     $count = static fn (string $where, array $params = []): int => (int) hr_val(
-        "SELECT COUNT(*) FROM leave_requests lr JOIN employees e ON e.employee_id = lr.employee_id WHERE $where AND $scopeWhere", [...$params, ...$scopeParams]);
+        "SELECT COUNT(*) FROM leave_requests lr JOIN employees e ON e.employee_id = lr.employee_id WHERE $where AND $scopeWhere",
+        [...$params, ...$scopeParams]
+    );
     $tabs['approve'] = ['To approve', $count("lr.status = 'Pending' AND lr.employee_id <> ?", [(string) ($me['employee_id'] ?? '')])];
     $tabs['all'] = ['All requests', null];
     $stats = [
@@ -162,8 +164,10 @@ $select = "SELECT lr.*, lt.leave_name, e.department_id, e.user_id, CONCAT(e.firs
              FROM leave_requests lr JOIN leave_types lt ON lt.leave_type_id = lr.leave_type_id JOIN employees e ON e.employee_id = lr.employee_id
              LEFT JOIN departments d ON d.department_id = e.department_id LEFT JOIN employees a ON a.employee_id = lr.approved_by";
 $requests = match ($tab) {
-    'approve' => hr_all("$select WHERE lr.status = 'Pending' AND lr.employee_id <> ? AND $scopeWhere ORDER BY lr.start_date, lr.created_at",
-        [(string) ($me['employee_id'] ?? ''), ...$scopeParams]),
+    'approve' => hr_all(
+        "$select WHERE lr.status = 'Pending' AND lr.employee_id <> ? AND $scopeWhere ORDER BY lr.start_date, lr.created_at",
+        [(string) ($me['employee_id'] ?? ''), ...$scopeParams]
+    ),
     'all' => hr_all("$select WHERE $scopeWhere ORDER BY lr.created_at DESC", $scopeParams),
     default => hr_all("$select WHERE lr.employee_id = ? ORDER BY lr.created_at DESC", [(string) ($me['employee_id'] ?? '')]),
 };
@@ -237,7 +241,8 @@ if ($showForm) {
             'Pending' => $mine ? 'Waiting for your approver.' : 'Waiting for the approver of ' . ($view['department_name'] ?? 'the department') . '.',
             'Approved' => 'Approved. The days are on the timesheet as leave.',
             'Rejected' => 'Rejected. No days were taken from the balance.',
-            default => 'Cancelled. Approved days went back to the balance.' }) ?></p>
+            default => 'Cancelled. Approved days went back to the balance.'
+        }) ?></p>
       <?php endif; ?>
       <?php if (leave_page_can_cancel($view)): ?>
         <form method="post" class="hr-form" style="margin-top:16px"><?= hr_csrf_field() ?><input type="hidden" name="leave_request_id" value="<?= (int) $view['leave_request_id'] ?>">
@@ -274,7 +279,7 @@ if ($showForm) {
             <br><small class="hr-muted">#<?= (int) $r['leave_request_id'] ?> · filed <?= hr_date($r['created_at']) ?><?= $r['attachment'] ? ' · attachment' : '' ?></small></td>
           <?php if ($tab !== 'mine'): ?><td data-label="Employee"><?= hr_e($r['employee_name']) ?><br><small class="hr-muted"><?= hr_e($r['department_name'] ?? '') ?></small></td><?php endif; ?>
           <td data-label="Dates"><?= hr_e(hr3n_dates_text($r['start_date'], $r['end_date'])) ?>
-            <?php // The approver sees blackout dates and short staffing before deciding (hr3_leave_coverage()). ?>
+            <?php // The approver sees blackout dates and short staffing before deciding (hr3_leave_coverage()).?>
             <?php if ($tab === 'approve'): foreach (hr3_leave_coverage($r) as $coverageWarning): ?>
               <br><small style="color:var(--warning-text)">⚠ <?= hr_e($coverageWarning) ?></small>
             <?php endforeach; endif; ?></td>
@@ -293,7 +298,9 @@ if ($showForm) {
           </td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$requests) echo hr_empty($tab !== 'mine' ? 7 : 6, $tab === 'approve' ? 'Nothing waiting for you.' : 'No leave requests yet.'); ?>
+      <?php if (!$requests) {
+          echo hr_empty($tab !== 'mine' ? 7 : 6, $tab === 'approve' ? 'Nothing waiting for you.' : 'No leave requests yet.');
+      } ?>
       </tbody></table></div>
     </section>
 

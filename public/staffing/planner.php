@@ -67,8 +67,10 @@ if (hr_is_post()) {
                     $refused[] = $free[$employeeId] . ': ' . ($saved['errors'][0] ?? 'not allowed');
                     continue;
                 }
-                hr_exec("UPDATE employee_schedules SET notes = COALESCE(NULLIF(notes, ''), ?) WHERE employee_id = ? AND work_date = ?",
-                    ['Staffing planner: ' . $area[0] . ' (' . $area[2] . ')', $employeeId, $date]);
+                hr_exec(
+                    "UPDATE employee_schedules SET notes = COALESCE(NULLIF(notes, ''), ?) WHERE employee_id = ? AND work_date = ?",
+                    ['Staffing planner: ' . $area[0] . ' (' . $area[2] . ')', $employeeId, $date]
+                );
                 hr3_schedule_changed($employeeId, $date); // the employee is told about their new shift
                 $assigned[] = $free[$employeeId] . ($saved['rest_day_work'] ? ' (rest-day work)' : '');
             }
@@ -122,7 +124,9 @@ $departments = array_column(hr_all('SELECT department_id, name FROM departments'
       <p class="hr-muted">Scheduled / needed. <?= hr_e(implode(' · ', array_map(static fn ($a) => $a[0] . ': ' . $a[2], $areas))) ?>.</p>
     </section>
 
-    <?php if ($pickDate && $pickArea): $area = $areas[$pickArea]; $department = erp_setting($area[1]); $day = $plan[$pickDate]['areas'][$pickArea] ?? null;
+    <?php if ($pickDate && $pickArea): $area = $areas[$pickArea];
+        $department = erp_setting($area[1]);
+        $day = $plan[$pickDate]['areas'][$pickArea] ?? null;
         $free = $mayPlan($department) ? wf_free_employees($department, $pickDate) : []; ?>
     <section class="hr-card">
       <div class="hr-card-title"><span><?= hr_e($area[0]) ?> on <?= hr_date($pickDate, 'l, M j') ?></span><small><?= $day ? (int) $day['scheduled'] . ' scheduled of ' . (int) $day['need'] . ' needed' : '' ?> · <?= hr_e($departments[$department] ?? '') ?></small></div>

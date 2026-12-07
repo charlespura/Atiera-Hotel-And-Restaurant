@@ -8,8 +8,10 @@ $me = hr_me();
 if (hr_is_post()) {
     hr_csrf_check();
     $rating = (int) hr_in('rating');
-    $updated = $rating >= 1 && $rating <= 5 ? hr_exec("UPDATE training_participants SET rating = ?, feedback = ? WHERE session_id = ? AND employee_id = ? AND attendance = 'Present'",
-        [$rating, mb_substr(hr_in('feedback'), 0, 1000) ?: null, hr_in('session_id'), $me['employee_id']]) : 0;
+    $updated = $rating >= 1 && $rating <= 5 ? hr_exec(
+        "UPDATE training_participants SET rating = ?, feedback = ? WHERE session_id = ? AND employee_id = ? AND attendance = 'Present'",
+        [$rating, mb_substr(hr_in('feedback'), 0, 1000) ?: null, hr_in('session_id'), $me['employee_id']]
+    ) : 0;
     hr_flash($updated ? 'success' : 'warning', $updated ? 'Thanks for your feedback.' : 'You can rate a session after you are marked present.');
     hr_redirect(hr_self());
 }
@@ -66,7 +68,9 @@ $sessions = hr_all(
           <td data-label="Certificate"><?= $x['certificate_no'] ? '<a class="hr-link" href="' . hr_e(hr_self(['cert' => $x['enrollment_id']])) . '">' . hr_e($x['certificate_no']) . '</a>' : '—' ?></td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$enrollments) echo hr_empty(4, 'You are not enrolled in any course. Browse Courses to start.'); ?>
+      <?php if (!$enrollments) {
+          echo hr_empty(4, 'You are not enrolled in any course. Browse Courses to start.');
+      } ?>
       </tbody></table></div>
     </section>
     <aside class="hr-card">

@@ -1,4 +1,5 @@
 <?php
+
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 // Persist fullscreen preference for current user
 if (session_status() === PHP_SESSION_NONE) {

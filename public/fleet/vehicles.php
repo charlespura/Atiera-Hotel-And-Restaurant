@@ -43,8 +43,10 @@ if (hr_is_post()) {
                 if ($values[5] < (int) $old['odometer']) {
                     throw new RuntimeException('The odometer cannot go down (last reading ' . number_format((int) $old['odometer']) . ' km).');
                 }
-                hr_exec('UPDATE fleet_vehicles SET plate_no = ?, name = ?, type = ?, seats = ?, fuel_type = ?, odometer = ?, or_cr_expiry = ?, insurance_expiry = ?, department_id = ?, asset_id = ?, notes = ?, status = ? WHERE vehicle_id = ?',
-                    [...$values, $old['status'] === 'On trip' ? 'On trip' : $status, $id]);
+                hr_exec(
+                    'UPDATE fleet_vehicles SET plate_no = ?, name = ?, type = ?, seats = ?, fuel_type = ?, odometer = ?, or_cr_expiry = ?, insurance_expiry = ?, department_id = ?, asset_id = ?, notes = ?, status = ? WHERE vehicle_id = ?',
+                    [...$values, $old['status'] === 'On trip' ? 'On trip' : $status, $id]
+                );
             } else {
                 $id = hr_uuid();
                 hr_exec('INSERT INTO fleet_vehicles (plate_no, name, type, seats, fuel_type, odometer, or_cr_expiry, insurance_expiry, department_id, asset_id, notes, vehicle_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [...$values, $id]);
@@ -68,9 +70,11 @@ if (hr_is_post()) {
             $woId = hr_uuid();
             $woNo = erp_tx(static function () use ($woId, $vehicle, $issue, $me) {
                 $no = erp_next_no('WO');
-                hr_exec("INSERT INTO maintenance_orders (wo_id, wo_no, asset_id, vehicle_id, location, department_id, employee_id, type, priority, issue) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                hr_exec(
+                    "INSERT INTO maintenance_orders (wo_id, wo_no, asset_id, vehicle_id, location, department_id, employee_id, type, priority, issue) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     [$woId, $no, $vehicle['asset_id'], $vehicle['vehicle_id'], 'Vehicle ' . $vehicle['plate_no'], $vehicle['department_id'], $me['employee_id'],
-                     hr_in('type') === 'Preventive' ? 'Preventive' : 'Repair', in_array(hr_in('priority'), ['Low', 'Medium', 'High', 'Urgent'], true) ? hr_in('priority') : 'Medium', $issue]);
+                     hr_in('type') === 'Preventive' ? 'Preventive' : 'Repair', in_array(hr_in('priority'), ['Low', 'Medium', 'High', 'Urgent'], true) ? hr_in('priority') : 'Medium', $issue]
+                );
                 hr_exec("UPDATE fleet_vehicles SET status = 'Under maintenance' WHERE vehicle_id = ?", [$vehicle['vehicle_id']]);
                 return $no;
             });
@@ -85,10 +89,12 @@ if (hr_is_post()) {
             if (!$employee || $license === '' || !$expiry) {
                 throw new RuntimeException('Choose the employee and enter the license number and expiry.');
             }
-            hr_exec('INSERT INTO fleet_drivers (employee_id, license_no, license_type, license_expiry, is_active, notes) VALUES (?, ?, ?, ?, ?, ?)
+            hr_exec(
+                'INSERT INTO fleet_drivers (employee_id, license_no, license_type, license_expiry, is_active, notes) VALUES (?, ?, ?, ?, ?, ?)
                      ON DUPLICATE KEY UPDATE license_no = VALUES(license_no), license_type = VALUES(license_type), license_expiry = VALUES(license_expiry), is_active = VALUES(is_active), notes = VALUES(notes)',
                 [$employee['employee_id'], $license, in_array(hr_in('license_type'), ['Professional', 'Non-professional'], true) ? hr_in('license_type') : 'Professional', $expiry,
-                 hr_in('is_active') === '0' ? 0 : 1, mb_substr(hr_in('notes'), 0, 255) ?: null]);
+                 hr_in('is_active') === '0' ? 0 : 1, mb_substr(hr_in('notes'), 0, 255) ?: null]
+            );
             hr_audit('log2.driver.save', ['employee_id' => $employee['employee_id']], $employee['user_id']);
             hr_flash('success', $employee['full_name'] . ' saved as a driver.' . (!hr_val("SELECT 1 FROM user_roles ur JOIN roles r ON r.role_id = ur.role_id WHERE ur.user_id = ? AND r.name = 'Driver'", [(string) $employee['user_id']])
                 ? ' Give their account the Driver role in Roles & Permissions so they can see their trips.' : ''));
@@ -128,7 +134,9 @@ $fuelTypes = hr_configurable_type_values('vehicle_fuel', $view['fuel_type'] ?? n
         <tr><td data-label="Driver"><strong><?= hr_e($d['name']) ?></strong> <?= $d['is_active'] ? '' : hr_badge('Inactive') ?></td><td data-label="License"><?= hr_e($d['license_no']) ?><br><small class="hr-muted"><?= hr_e($d['license_type']) ?></small></td>
           <td data-label="Expires"><?= hr_date($d['license_expiry']) ?> <?= $expired ? hr_badge('Expired') : '' ?></td><td data-label="Trips" class="hr-num"><?= (int) $d['trips'] ?></td><td data-label="km" class="hr-num"><?= number_format((int) $d['km']) ?></td></tr>
       <?php endforeach; ?>
-      <?php if (!$drivers) echo hr_empty(5, 'No drivers yet.'); ?>
+      <?php if (!$drivers) {
+          echo hr_empty(5, 'No drivers yet.');
+      } ?>
       </tbody></table></div>
     <?php elseif ($view): $orders = hr_all('SELECT wo_id, wo_no, issue, status, parts_cost, created_at FROM maintenance_orders WHERE vehicle_id = ? ORDER BY created_at DESC LIMIT 20', [$view['vehicle_id']]);
         $fuel = hr_one('SELECT COALESCE(SUM(liters), 0) liters, COALESCE(SUM(amount), 0) amount FROM fleet_fuel_logs WHERE vehicle_id = ? AND fuel_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)', [$view['vehicle_id']]); ?>
@@ -162,7 +170,9 @@ $fuelTypes = hr_configurable_type_values('vehicle_fuel', $view['fuel_type'] ?? n
           <td data-label="Registration"><?= hr_date($v['or_cr_expiry']) ?> <?= $v['or_cr_expiry'] && $v['or_cr_expiry'] < date('Y-m-d') ? hr_badge('Expired') : '' ?></td>
           <td data-label="Insurance"><?= hr_date($v['insurance_expiry']) ?> <?= $v['insurance_expiry'] && $v['insurance_expiry'] < date('Y-m-d') ? hr_badge('Expired') : '' ?></td></tr>
       <?php endforeach; ?>
-      <?php if (!$vehicles) echo hr_empty(5, 'No vehicles yet.'); ?>
+      <?php if (!$vehicles) {
+          echo hr_empty(5, 'No vehicles yet.');
+      } ?>
       </tbody></table></div>
     <?php endif; ?>
   </section>

@@ -67,8 +67,12 @@ $visible = static function (array $r) use ($me, $isApprover): bool {
 };
 $detail = static function (array $r): string {
     $parts = [];
-    if (!empty($r['other_date'])) $parts[] = 'Works instead on ' . hr_date($r['other_date']);
-    if (!empty($r['swap_employee_id'])) $parts[] = 'Swap with ' . ($r['swap_name'] ?: 'co-worker') . ' (' . strtolower((string) $r['peer_status']) . ')';
+    if (!empty($r['other_date'])) {
+        $parts[] = 'Works instead on ' . hr_date($r['other_date']);
+    }
+    if (!empty($r['swap_employee_id'])) {
+        $parts[] = 'Swap with ' . ($r['swap_name'] ?: 'co-worker') . ' (' . strtolower((string) $r['peer_status']) . ')';
+    }
     return implode(' · ', $parts);
 };
 $shiftText = static fn (array $r): string => $r['shift_id'] ? $r['shift_code'] . ' ' . $r['shift_name'] . ' (' . date('g:i A', strtotime($r['start_time'])) . ' – ' . date('g:i A', strtotime($r['end_time'])) . ')' : '—';
@@ -186,7 +190,9 @@ $actions = static function (array $r, string $back = '') use ($me, $isApprover, 
         <td data-label=""><div class="hr-actions"><?= $actions($r, $tab) ?></div></td>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$rows) echo hr_empty($tab !== 'mine' ? 9 : 8, $tab === 'approve' ? 'Nothing waiting for your decision.' : 'No shift requests yet.'); ?>
+    <?php if (!$rows) {
+        echo hr_empty($tab !== 'mine' ? 9 : 8, $tab === 'approve' ? 'Nothing waiting for your decision.' : 'No shift requests yet.');
+    } ?>
     </tbody></table></div>
   </section>
 

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * One line for endpoints that do not load bootstrap/app.php (APIs, AJAX, sign-in flows):
  *  - ends a session that passed the Super Admin's idle timeout (app/Support/session_timeout.php), first, so an

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Absence detection (the rule is hr3_detect_absences() in app/Support/hr3/time.php):
  *   - a scheduled shift that has ENDED with no clock-in is an absence (a night shift is not absent at noon);

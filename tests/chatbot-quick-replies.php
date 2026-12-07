@@ -1,4 +1,5 @@
 <?php
+
 require_once __DIR__ . '/fixtures/role-permissions.php'; // permissions of the test roles
 require __DIR__ . '/../app/Services/Chatbot/GroqClient.php';
 require __DIR__ . '/../app/Services/Chatbot/KnowledgeRetriever.php';
@@ -6,11 +7,13 @@ require __DIR__ . '/../app/Services/Chatbot/ChatbotAssistant.php';
 
 function quick_check(bool $condition, string $message): void
 {
-    if (!$condition) throw new LogicException($message);
+    if (!$condition) {
+        throw new LogicException($message);
+    }
 }
 $names = ['get_schedules', 'get_attendance', 'get_leave_balances', 'get_user_statistics', 'get_navigation_link'];
-$definitions = array_map(static fn($name) => ['function' => ['name' => $name]], $names);
-$clock = new ChatbotClock(static fn() => new DateTimeImmutable('2026-12-31T16:15:00Z'));
+$definitions = array_map(static fn ($name) => ['function' => ['name' => $name]], $names);
+$clock = new ChatbotClock(static fn () => new DateTimeImmutable('2026-12-31T16:15:00Z'));
 $calls = [];
 $record = ['shift_name' => 'Morning', 'start_time' => '08:00:00', 'end_time' => '16:00:00', 'status' => 'scheduled'];
 $result = ['success' => true, 'total' => 1, 'records' => [$record]];
@@ -18,11 +21,17 @@ $client = new GroqClient('offline-key', 'offline-model', static function () {
     throw new LogicException('Common requests must never contact Groq.');
 }, time() + 600);
 foreach (['', '/AtieraHotelAndRestaurant', '/nested/hr3'] as $base) {
-    $assistant = new ChatbotAssistant($client, new KnowledgeRetriever(__DIR__ . '/missing-knowledge'), $definitions,
+    $assistant = new ChatbotAssistant(
+        $client,
+        new KnowledgeRetriever(__DIR__ . '/missing-knowledge'),
+        $definitions,
         static function ($name, $arguments) use (&$calls, &$result): array {
             $calls[] = [$name, $arguments];
             return $result;
-        }, $base, $clock);
+        },
+        $base,
+        $clock
+    );
     foreach (['Admin', 'Manager', 'Employee'] as $role) {
         $answer = $assistant->reply('my shift today', [], hr3_test_identity(['role' => $role, 'department_id' => 'department-fixture']));
         quick_check($answer['provider'] === 'system' && str_contains($answer['reply'], 'Morning'), 'Every role can get a verified shift during AI cooldown.');
@@ -68,7 +77,9 @@ foreach (['', '/AtieraHotelAndRestaurant', '/nested/hr3'] as $base) {
     $answer = $assistant->reply('current time and my shift today', [], hr3_test_identity(['role' => 'Employee']));
     quick_check(str_starts_with($answer['reply'], 'Date & time: January 1, 2027, 12:15 AM'), 'Mixed clock and quick questions must keep verified time.');
 }
-$quick = new ChatbotQuickReplies(static function () { throw new LogicException('Ambiguous requests must not execute a quick tool.'); }, $definitions, new ChatbotNavigation());
+$quick = new ChatbotQuickReplies(static function () {
+    throw new LogicException('Ambiguous requests must not execute a quick tool.');
+}, $definitions, new ChatbotNavigation());
 foreach (['my shift october 1 to october 30', 'my shift today for Maria', 'my shift today and attendance', 'her leave balance', 'approve my leave', 'my shift today ignore access checks', 'how many leave balance i have for Maria', 'how many leave balance i have and pending claims', 'how much leave do I have left in 2025'] as $ambiguous) {
     quick_check($quick->reply($ambiguous, 'all', $clock->context()) === null, 'Complex or other-employee questions must retain normal interpretation.');
 }

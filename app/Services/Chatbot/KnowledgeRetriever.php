@@ -264,7 +264,9 @@ final class KnowledgeRetriever
         $lower = function_exists('mb_strtolower') ? mb_strtolower($query, 'UTF-8') : strtolower($query);
         $terms = [];
         foreach (self::QUERY_EXPANSIONS as $pattern => $expansion) {
-            if (preg_match($pattern, $lower)) $terms[] = $expansion;
+            if (preg_match($pattern, $lower)) {
+                $terms[] = $expansion;
+            }
         }
         return implode(' ', $terms);
     }

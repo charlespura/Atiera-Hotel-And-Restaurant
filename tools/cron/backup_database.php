@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Daily database backup (app/Support/backup.php): an encrypted copy of atiera_db in storage/backups/daily
  * (the newest 14 are kept, plus one copy per week for 8 weeks), then a restore test that loads the new copy

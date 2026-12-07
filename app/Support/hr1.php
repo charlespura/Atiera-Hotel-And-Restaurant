@@ -1,4 +1,5 @@
 <?php
+
 /** HR1 hiring pipeline: access scope, stage changes, documents, attendance summary and hire. */
 require_once __DIR__ . '/hr.php';
 require_once __DIR__ . '/careers.php';
@@ -57,8 +58,10 @@ function hr1_application_target(array $application): array
 
 function hr1_log_stage(string $applicationId, ?string $from, string $to, string $note = ''): void
 {
-    hr_exec('INSERT INTO application_stage_history (id, application_id, from_stage, to_stage, note, changed_by) VALUES (?, ?, ?, ?, ?, ?)',
-        [hr_uuid(), $applicationId, $from, $to, $note !== '' ? $note : null, $_SESSION['user_id'] ?? null]);
+    hr_exec(
+        'INSERT INTO application_stage_history (id, application_id, from_stage, to_stage, note, changed_by) VALUES (?, ?, ?, ?, ?, ?)',
+        [hr_uuid(), $applicationId, $from, $to, $note !== '' ? $note : null, $_SESSION['user_id'] ?? null]
+    );
 }
 
 function hr1_move_stage(array $application, string $to, string $note = ''): void
@@ -90,8 +93,10 @@ function hr1_review_document(string $documentId, string $decision, string $remar
     if ($status === 'Rejected' && $remarks === '') {
         throw new RuntimeException('Tell the applicant what to fix when rejecting a document.');
     }
-    hr_exec('UPDATE applicant_documents SET status = ?, remarks = ?, verified_by = ? WHERE document_id = ?',
-        [$status, $remarks !== '' ? mb_substr($remarks, 0, 255) : null, $_SESSION['user_id'] ?? null, $documentId]);
+    hr_exec(
+        'UPDATE applicant_documents SET status = ?, remarks = ?, verified_by = ? WHERE document_id = ?',
+        [$status, $remarks !== '' ? mb_substr($remarks, 0, 255) : null, $_SESSION['user_id'] ?? null, $documentId]
+    );
     return $status;
 }
 
@@ -176,56 +181,76 @@ function hr1_hire(string $applicationId): array
         }
 
         // Staff login account (password is set by the new hire through the reset link).
-        hr_exec("INSERT INTO users (user_id, username, email, password_hash, is_active, is_verified, created_at, created_by)
+        hr_exec(
+            "INSERT INTO users (user_id, username, email, password_hash, is_active, is_verified, created_at, created_by)
                  VALUES (?, ?, ?, ?, 1, 1, NOW(), ?)",
-            [$userId, $username, $app['email'], password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT), $_SESSION['user_id'] ?? null]);
-        hr_exec("INSERT INTO user_profiles (user_id, first_name, last_name, phone) VALUES (?, ?, ?, ?)",
-            [$userId, $app['first_name'], $app['last_name'], $app['phone']]);
-        hr_exec("INSERT INTO user_roles (user_id, role_id, assigned_by) SELECT ?, role_id, ? FROM roles WHERE name = 'Employee'",
-            [$userId, $_SESSION['user_id'] ?? null]);
+            [$userId, $username, $app['email'], password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT), $_SESSION['user_id'] ?? null]
+        );
+        hr_exec(
+            "INSERT INTO user_profiles (user_id, first_name, last_name, phone) VALUES (?, ?, ?, ?)",
+            [$userId, $app['first_name'], $app['last_name'], $app['phone']]
+        );
+        hr_exec(
+            "INSERT INTO user_roles (user_id, role_id, assigned_by) SELECT ?, role_id, ? FROM roles WHERE name = 'Employee'",
+            [$userId, $_SESSION['user_id'] ?? null]
+        );
 
         // Employee master record: this is what makes the new hire appear in HR3.
-        hr_exec('INSERT INTO employees (employee_id, employee_code, first_name, middle_name, last_name, dob, gender, personal_email, phone,
+        hr_exec(
+            'INSERT INTO employees (employee_id, employee_code, first_name, middle_name, last_name, dob, gender, personal_email, phone,
                                         hire_date, department_id, position_id, contract_type_id, status, salary_currency, salary_amount, user_id)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, \'PHP\', ?, ?)',
             [$employeeId, $code, $app['first_name'], $app['middle_name'], $app['last_name'], $app['dob'],
              in_array($app['gender'], ['Male', 'Female'], true) ? $app['gender'] : null, $app['email'], $app['phone'],
-             $offer['start_date'], $app['department_id'], $offer['position_id'], $offer['contract_type_id'], (float) $offer['salary_amount'], $userId]);
+             $offer['start_date'], $app['department_id'], $offer['position_id'], $offer['contract_type_id'], (float) $offer['salary_amount'], $userId]
+        );
 
         // Government ID numbers from the requirements.
         $ids = ['sss_no' => null, 'philhealth_no' => null, 'pagibig_no' => null, 'tin' => null];
         foreach (CAREERS_ID_DOCS as $type => $column) {
             $ids[$column] = hr_encrypt(hr_decrypt($docs[$type]['id_number'] ?? null)); // stays encrypted at rest
         }
-        hr_exec('INSERT INTO employee_government_ids (employee_id, sss_no, philhealth_no, pagibig_no, tin) VALUES (?, ?, ?, ?, ?)',
-            [$employeeId, $ids['sss_no'], $ids['philhealth_no'], $ids['pagibig_no'], $ids['tin']]);
+        hr_exec(
+            'INSERT INTO employee_government_ids (employee_id, sss_no, philhealth_no, pagibig_no, tin) VALUES (?, ?, ?, ?, ?)',
+            [$employeeId, $ids['sss_no'], $ids['philhealth_no'], $ids['pagibig_no'], $ids['tin']]
+        );
 
         // 201 file: resume and verified requirements (files stay in private storage).
-        hr_exec('INSERT INTO employee_documents (doc_id, employee_id, doc_type, doc_name, file_reference, uploaded_at) VALUES (?, ?, ?, ?, ?, NOW())',
-            [hr_uuid(), $employeeId, 'Resume', 'Resume (' . $app['reference_no'] . ')', 'private:' . $app['resume_path']]);
+        hr_exec(
+            'INSERT INTO employee_documents (doc_id, employee_id, doc_type, doc_name, file_reference, uploaded_at) VALUES (?, ?, ?, ?, ?, NOW())',
+            [hr_uuid(), $employeeId, 'Resume', 'Resume (' . $app['reference_no'] . ')', 'private:' . $app['resume_path']]
+        );
         foreach ($docs as $type => $doc) {
             if ($doc['status'] === 'Verified' && $doc['file_path']) {
-                hr_exec('INSERT INTO employee_documents (doc_id, employee_id, doc_type, doc_name, file_reference, uploaded_at) VALUES (?, ?, ?, ?, ?, NOW())',
-                    [hr_uuid(), $employeeId, $type, CAREERS_REQUIRED_DOCS[$type] ?? $type, 'private:' . $doc['file_path']]);
+                hr_exec(
+                    'INSERT INTO employee_documents (doc_id, employee_id, doc_type, doc_name, file_reference, uploaded_at) VALUES (?, ?, ?, ?, ?, NOW())',
+                    [hr_uuid(), $employeeId, $type, CAREERS_REQUIRED_DOCS[$type] ?? $type, 'private:' . $doc['file_path']]
+                );
             }
         }
 
         // HR3 leave balances for this year: the yearly credit of each yearly leave type that fits the employee's gender
         // and needs no months of service yet (SIL after 12 months, solo parent after 6: given at the next leave year).
         // Per-event types (maternity, paternity) and leave without pay need no balance (app/Support/hr3/leave.php).
-        hr_exec("INSERT IGNORE INTO employee_leave_balance (employee_id, leave_type_id, year, total_days, used_days, created_at, updated_at)
+        hr_exec(
+            "INSERT IGNORE INTO employee_leave_balance (employee_id, leave_type_id, year, total_days, used_days, created_at, updated_at)
                  SELECT ?, leave_type_id, YEAR(CURDATE()), COALESCE(max_days_per_year, 0), 0, NOW(), NOW() FROM leave_types
                   WHERE (gender = 'Both' OR gender = ?) AND balance_rule = 'yearly' AND min_service_months = 0",
-            [$employeeId, $app['gender'] ?? '']);
+            [$employeeId, $app['gender'] ?? '']
+        );
 
         // Onboarding checklist from templates (all departments + this department).
-        $templates = hr_all("SELECT * FROM onboarding_templates WHERE is_active = 1 AND (department_id = '' OR department_id = ?) ORDER BY sort_order",
-            [$app['department_id']]);
+        $templates = hr_all(
+            "SELECT * FROM onboarding_templates WHERE is_active = 1 AND (department_id = '' OR department_id = ?) ORDER BY sort_order",
+            [$app['department_id']]
+        );
         foreach ($templates as $template) {
-            hr_exec('INSERT INTO onboarding_tasks (task_id, employee_id, template_id, title, owner_area, action_url, due_date)
+            hr_exec(
+                'INSERT INTO onboarding_tasks (task_id, employee_id, template_id, title, owner_area, action_url, due_date)
                      VALUES (?, ?, ?, ?, ?, ?, DATE_ADD(?, INTERVAL ? DAY))',
                 [hr_uuid(), $employeeId, $template['template_id'], $template['title'], $template['owner_area'], $template['action_url'],
-                 $offer['start_date'], (int) $template['days_after_hire']]);
+                 $offer['start_date'], (int) $template['days_after_hire']]
+            );
         }
 
         // HR2: enroll in every mandatory published course.
@@ -236,15 +261,19 @@ function hr1_hire(string $applicationId): array
         $isProbationary = (bool) hr_val('SELECT is_probationary FROM contract_types WHERE contract_type_id = ?', [$offer['contract_type_id']]);
         if ($isProbationary) {
             foreach ([3, 5] as $month) {
-                hr_exec('INSERT INTO probation_reviews (review_id, employee_id, review_month, due_date) VALUES (?, ?, ?, DATE_ADD(?, INTERVAL ? MONTH))',
-                    [hr_uuid(), $employeeId, $month, $offer['start_date'], $month]);
+                hr_exec(
+                    'INSERT INTO probation_reviews (review_id, employee_id, review_month, due_date) VALUES (?, ?, ?, DATE_ADD(?, INTERVAL ? MONTH))',
+                    [hr_uuid(), $employeeId, $month, $offer['start_date'], $month]
+                );
             }
         }
 
-        hr_exec("INSERT INTO employee_job_history (history_id, employee_id, change_type, to_department_id, to_position_id, to_salary, effective_date, remarks, changed_by)
+        hr_exec(
+            "INSERT INTO employee_job_history (history_id, employee_id, change_type, to_department_id, to_position_id, to_salary, effective_date, remarks, changed_by)
                  VALUES (?, ?, 'Hire', ?, ?, ?, ?, ?, ?)",
             [hr_uuid(), $employeeId, $app['department_id'], $offer['position_id'], (float) $offer['salary_amount'], $offer['start_date'],
-             'Hired from ' . $app['reference_no'], $_SESSION['user_id'] ?? null]);
+             'Hired from ' . $app['reference_no'], $_SESSION['user_id'] ?? null]
+        );
 
         hr_exec("UPDATE applications SET stage = 'Hired', employee_id = ? WHERE application_id = ?", [$employeeId, $applicationId]);
         hr1_log_stage($applicationId, $app['stage'], 'Hired', "Employee $code created");
@@ -267,13 +296,24 @@ function hr1_hire(string $applicationId): array
 
     if (!$result['already']) {
         hr_audit('hr1.hire', ['application_id' => $applicationId, 'employee_id' => $result['employee_id'], 'employee_code' => $result['employee_code']], $result['user_id']);
-        hr_notify_permission('schedule.manage', $result['department_id'], 'employees', $result['employee_id'], 'New hire ready for HR3 setup',
-            $result['name'] . " ({$result['employee_code']}) was hired. Enroll their face for the time clock and assign a first shift.");
+        hr_notify_permission(
+            'schedule.manage',
+            $result['department_id'],
+            'employees',
+            $result['employee_id'],
+            'New hire ready for HR3 setup',
+            $result['name'] . " ({$result['employee_code']}) was hired. Enroll their face for the time clock and assign a first shift."
+        );
         // The other areas (HR1, HR2, HR4, IT, the department head) hear about their checklist tasks; HR3 was just told above.
         require_once __DIR__ . '/onboarding_notifications.php';
         hr_notify_onboarding_assigned($result['employee_id'], null, ['HR3']);
-        hr_send_link_email($result['email'], 'Welcome to ATIERA: set your password',
-            'Welcome to the team! Set your password to sign in to the ATIERA staff portal. The link expires in 3 days.', 'Set my password', $result['reset_url']);
+        hr_send_link_email(
+            $result['email'],
+            'Welcome to ATIERA: set your password',
+            'Welcome to the team! Set your password to sign in to the ATIERA staff portal. The link expires in 3 days.',
+            'Set my password',
+            $result['reset_url']
+        );
     }
     return $result;
 }

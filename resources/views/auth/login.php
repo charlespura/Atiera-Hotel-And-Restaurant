@@ -96,7 +96,7 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
 
 <?php
 require_once __DIR__ . '/../../../app/Support/navigation.php';
- include_once APP_ROOT . '/resources/views/partials/assets.php'; ?>
+include_once APP_ROOT . '/resources/views/partials/assets.php'; ?>
 <link rel="stylesheet" href="assets/css/auth.css?v=<?= filemtime(app_public_path('assets/css/auth.css')) ?>">
 </head>
 
@@ -332,7 +332,7 @@ document.querySelector("form").addEventListener("submit", function () {
                 <input type="hidden" name="action" value="verify_device">
                 
                 <div class="code-inputs">
-                    <?php for($i = 1; $i <= 6; $i++): ?>
+                    <?php for ($i = 1; $i <= 6; $i++): ?>
                         <input type="text" 
                                class="code-input" 
                                maxlength="1" 

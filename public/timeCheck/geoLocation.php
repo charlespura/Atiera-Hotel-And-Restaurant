@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Location step of the clock-in kiosk (app/Support/kiosk.php). The browser sends its position and its accuracy;
  * it is accepted inside an office radius when the accuracy is believable, and stays valid for KIOSK_GEO_MINUTES

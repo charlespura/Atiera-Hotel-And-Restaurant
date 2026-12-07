@@ -131,7 +131,9 @@ $leaveTypes = $canManageBalance ? hr_all('SELECT leave_type_id, leave_name, gend
           <td data-label="Remaining" class="hr-num"><span class="hr-badge <?= $left <= 0 ? 'hr-badge-danger' : 'hr-badge-success' ?>"><?= hr3_num($left) ?> day(s)</span></td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$balances) echo hr_empty(5, "No leave balances assigned for $year yet."); ?>
+      <?php if (!$balances) {
+          echo hr_empty(5, "No leave balances assigned for $year yet.");
+      } ?>
       </tbody></table></div>
       <p class="hr-muted" style="margin:12px 0 0">Days waiting for approval are reserved: you can file only what is left after them.</p>
     </section>

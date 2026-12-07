@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Where each signed-in person is in the system right now, for the Live Office (app/Support/live_office.php).
  *

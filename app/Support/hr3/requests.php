@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Shared helpers for HR3 time requests: overtime (public/overtime/requests.php) and
  * official business (public/overtime/officialBusiness.php).

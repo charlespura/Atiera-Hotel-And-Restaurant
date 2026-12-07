@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Database checks for the Live Office "viewing" (app/Support/presence.php, lo_viewing() in app/Support/live_office.php).
  * Everything runs in one transaction that is rolled back, so it leaves nothing behind. CI runs it after the demo data

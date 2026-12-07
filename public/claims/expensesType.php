@@ -38,8 +38,10 @@ if (hr_is_post()) {
             app_audit('claims.expense_type.update', ['description' => 'Changed the claim expense type ' . $row['expense_name'], 'details' => ['expense_type_id' => $id], 'before' => $before, 'after' => $row]);
             hr_flash('success', 'Expense type updated.');
         } else {
-            hr_exec('INSERT INTO claim_expense_types (expense_type_id, expense_name, description, is_active, max_amount, receipt_required, created_at) VALUES (?, ?, ?, ?, ?, ?, NOW())',
-                [uniqid(), ...array_values($row)]);
+            hr_exec(
+                'INSERT INTO claim_expense_types (expense_type_id, expense_name, description, is_active, max_amount, receipt_required, created_at) VALUES (?, ?, ?, ?, ?, ?, NOW())',
+                [uniqid(), ...array_values($row)]
+            );
             app_audit('claims.expense_type.create', ['description' => 'Added the claim expense type ' . $row['expense_name']]);
             hr_flash('success', 'Expense type ' . $row['expense_name'] . ' added.');
         }
@@ -91,7 +93,9 @@ $editing = $edit !== '' ? ($edit === 'new' ? [] : hr_one('SELECT * FROM claim_ex
         <?php endif; ?>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$expenses) echo hr_empty($canEditExpenseTypes ? 7 : 6, 'No expense types yet.'); ?>
+    <?php if (!$expenses) {
+        echo hr_empty($canEditExpenseTypes ? 7 : 6, 'No expense types yet.');
+    } ?>
     </tbody></table></div>
   </section>
 

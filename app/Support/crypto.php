@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Encryption at rest for sensitive HR fields: government ID numbers (SSS, PhilHealth, Pag-IBIG, TIN),
  * bank account numbers and applicant ID numbers.

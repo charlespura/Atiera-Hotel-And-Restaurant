@@ -113,7 +113,7 @@ $e = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES,
 
         <section class="hr-card">
           <?php [$backupText, $backupBadge] = ['ok' => ['Protected', 'success'], 'warning' => ['Needs attention', 'warning'], 'off' => ['Not set up', 'neutral']][$backupHealth['state']];
-                $lastTest = $backupStatus['restore_test'] ?? null; ?>
+$lastTest = $backupStatus['restore_test'] ?? null; ?>
           <h3 class="hr-card-title">Database backups <span class="hr-badge hr-badge-<?= $backupBadge ?>"><?= $backupText ?></span>
             <small>Encrypted daily copies of <?= $e(backup_config()['db']) ?>; each one is restored into a test database to prove it works.</small></h3>
           <?php foreach ($backupHealth['messages'] as $message): ?>

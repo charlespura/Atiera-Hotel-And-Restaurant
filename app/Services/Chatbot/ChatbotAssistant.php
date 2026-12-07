@@ -1,4 +1,5 @@
 <?php
+
 require_once __DIR__ . '/ChatbotClock.php';
 require_once __DIR__ . '/ChatbotReplyGuard.php';
 require_once __DIR__ . '/ChatbotQuickReplies.php';
@@ -60,7 +61,9 @@ final class ChatbotAssistant
 
     private function report(string $text): void
     {
-        if ($this->progress === null) return;
+        if ($this->progress === null) {
+            return;
+        }
         try {
             ($this->progress)($text);
         } catch (Throwable $error) {
@@ -70,7 +73,9 @@ final class ChatbotAssistant
 
     private static function progressLabel(string $tool): string
     {
-        if (str_starts_with($tool, 'prepare_')) return 'Preparing a change preview…';
+        if (str_starts_with($tool, 'prepare_')) {
+            return 'Preparing a change preview…';
+        }
         return self::PROGRESS_LABELS[$tool] ?? 'Checking HR records…';
     }
 
@@ -131,14 +136,20 @@ final class ChatbotAssistant
         $recent = [];
         $historyBytes = 4000;
         foreach (array_reverse(array_slice($history, -10)) as $turn) {
-            if ($historyBytes <= 0) break;
+            if ($historyBytes <= 0) {
+                break;
+            }
             if (is_array($turn) && in_array($turn['role'] ?? '', ['user', 'assistant'], true) && is_string($turn['content'] ?? null)) {
                 $content = $turn['content'];
-                if (!preg_match('//u', $content)) continue;
+                if (!preg_match('//u', $content)) {
+                    continue;
+                }
                 if (strlen($content) > $historyBytes) {
                     // Do not split a multibyte character in follow-up context.
                     $content = substr($content, 0, $historyBytes);
-                    while ($content !== '' && !preg_match('//u', $content)) $content = substr($content, 0, -1);
+                    while ($content !== '' && !preg_match('//u', $content)) {
+                        $content = substr($content, 0, -1);
+                    }
                 }
                 $historyBytes -= strlen($content);
                 $recent[] = ['role' => $turn['role'], 'content' => $content];
@@ -151,7 +162,9 @@ final class ChatbotAssistant
         // every schema needlessly consumes Groq's per-minute token allowance.
         foreach ($definitions as &$definition) {
             if (is_array($definition['function']['parameters']['properties'] ?? null)) {
-                foreach ($definition['function']['parameters']['properties'] as &$property) unset($property['description']);
+                foreach ($definition['function']['parameters']['properties'] as &$property) {
+                    unset($property['description']);
+                }
                 unset($property);
             }
         }
@@ -184,11 +197,15 @@ final class ChatbotAssistant
                     }
                 }
                 foreach ($cited as &$source) {
-                    if (!$this->navigation->allows($source['url'], $scope)) $source['url'] = '';
+                    if (!$this->navigation->allows($source['url'], $scope)) {
+                        $source['url'] = '';
+                    }
                 }
                 unset($source);
                 $filtered = $guard->filter($reply, $verifiedLinks, $clockRequested ? $current : null);
-                if ($filtered['reply'] === '') $filtered['reply'] = 'Please use the verified system link below.';
+                if ($filtered['reply'] === '') {
+                    $filtered['reply'] = 'Please use the verified system link below.';
+                }
                 return $filtered + ['sources' => $cited, 'clock' => $current, 'provider' => 'groq', 'checked_at' => $current['datetime'], 'intent' => 'ai'];
             }
             if ($round === 3 || $callCount + count($calls) > 8) {
@@ -269,7 +286,9 @@ final class ChatbotAssistant
                 $sources[$number] = ['id' => $passage['id'], 'number' => $number, 'title' => $passage['title'] . ($label !== '' ? ' (' . $label . ')' : ''), 'url' => $path];
             }
             $entry = ['citation' => '[' . $number . ']', 'title' => $passage['title'], 'content' => $passage['content']];
-            if ($label !== '') $entry['status'] = $label;
+            if ($label !== '') {
+                $entry['status'] = $label;
+            }
             $passages[] = $entry;
         }
         return $passages;

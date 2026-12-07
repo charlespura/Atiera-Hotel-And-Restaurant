@@ -1,4 +1,5 @@
 <?php
+
 /**
  * HR4 Loans and cash advances: the rules shared by the loan pages (public/loans/), payroll
  * (hr4_compute_period), FIN (payment of a company loan, payroll journal) and final pay.
@@ -146,8 +147,10 @@ function loan_payroll_deductions(string $employeeId, array $period, float $avail
     $deductions = [];
     foreach ($loans as $loan) {
         // Every other payroll's deduction counts, released or not, so two open periods never take the same installment.
-        $taken = (float) hr_val('SELECT COALESCE(SUM(amount), 0) FROM employee_loan_deductions WHERE loan_id = ? AND (period_id IS NULL OR period_id <> ?)',
-            [$loan['loan_id'], $period['period_id']]);
+        $taken = (float) hr_val(
+            'SELECT COALESCE(SUM(amount), 0) FROM employee_loan_deductions WHERE loan_id = ? AND (period_id IS NULL OR period_id <> ?)',
+            [$loan['loan_id'], $period['period_id']]
+        );
         $amount = round(min((float) $loan['installment'], (float) $loan['principal'] - $taken, $available), 2);
         if ($amount >= 0.01) {
             $deductions[$loan['loan_id']] = $amount;
@@ -196,8 +199,15 @@ function loan_close_paid_after_release(string $periodId): void
         if (loan_balance($loan) < 0.01) {
             hr_exec("UPDATE employee_loans SET status = 'Paid', closed_at = NOW() WHERE loan_id = ? AND status = 'Active'", [$loan['loan_id']]);
             if ($loan['user_id']) {
-                hr_notify('employee', $loan['user_id'], null, 'employee_loans', $loan['loan_id'], 'Loan fully paid',
-                    $loan['loan_type'] . ' ' . $loan['loan_no'] . ' (' . hr_money($loan['principal']) . ') is fully paid. Nothing more is deducted.');
+                hr_notify(
+                    'employee',
+                    $loan['user_id'],
+                    null,
+                    'employee_loans',
+                    $loan['loan_id'],
+                    'Loan fully paid',
+                    $loan['loan_type'] . ' ' . $loan['loan_no'] . ' (' . hr_money($loan['principal']) . ') is fully paid. Nothing more is deducted.'
+                );
             }
         }
     }
@@ -226,13 +236,17 @@ function loan_settle_final_pay(string $separationId, string $employeeId, float $
     foreach (loan_open_company_balances($employeeId) as $loan) {
         $take = round(min($loan['balance'], $amount), 2);
         if ($take >= 0.01) {
-            hr_exec('INSERT INTO employee_loan_deductions (deduction_id, loan_id, separation_id, amount) VALUES (?, ?, ?, ?)',
-                [hr_uuid(), $loan['loan_id'], $separationId, $take]);
+            hr_exec(
+                'INSERT INTO employee_loan_deductions (deduction_id, loan_id, separation_id, amount) VALUES (?, ?, ?, ?)',
+                [hr_uuid(), $loan['loan_id'], $separationId, $take]
+            );
             $amount -= $take;
         }
         $left = round($loan['balance'] - $take, 2);
-        hr_exec("UPDATE employee_loans SET status = ?, closed_at = NOW(), review_note = ? WHERE loan_id = ?",
-            [$left < 0.01 ? 'Paid' : 'Stopped', $left < 0.01 ? 'Settled from final pay.' : 'Final pay covered ' . hr_money($take) . '; ' . hr_money($left) . ' is still owed to the company.', $loan['loan_id']]);
+        hr_exec(
+            "UPDATE employee_loans SET status = ?, closed_at = NOW(), review_note = ? WHERE loan_id = ?",
+            [$left < 0.01 ? 'Paid' : 'Stopped', $left < 0.01 ? 'Settled from final pay.' : 'Final pay covered ' . hr_money($take) . '; ' . hr_money($left) . ' is still owed to the company.', $loan['loan_id']]
+        );
     }
     hr_exec("UPDATE employee_loans l " . LOAN_TYPE_JOIN . "
                 SET l.status = 'Stopped', l.closed_at = NOW(), l.review_note = 'Employee separated: settle the remaining balance with the agency.'

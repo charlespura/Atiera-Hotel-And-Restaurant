@@ -1,4 +1,5 @@
 <?php
+
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 // Bell notifications for the signed-in user. Which rows are visible is decided in one place,
 // app/Support/notification_scope.php (their own, minus departments they turned the bell off for, but never
@@ -7,7 +8,9 @@ require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 // GET limit=20 (1–100), before=<notification_id> (the next page, older than that one), department=HR3,
 //     unread=1, summary=1 (per-department totals for the notifications page filter)
 // → {"items": [...], "unread": 49, "has_more": true, "departments": {"HR3": {"label": "…", "total": 9, "unread": 2}}}
-if (session_status() === PHP_SESSION_NONE) session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 header('Content-Type: application/json');
 require_once __DIR__ . '/../../bootstrap/paths.php';
 require_once APP_ROOT . '/app/Support/notification_scope.php';
@@ -87,8 +90,12 @@ try {
     // "Load more": everything older than the last one shown (same order as the list: newest first, then by ID).
     $before = filter_var($_GET['before'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     if ($before) {
-        $cursor = notifications_rows($Main, "SELECT created_at FROM notifications WHERE notification_id = ? AND $scope",
-            'i' . $scopeTypes, array_merge([$before], $scopeParams))[0]['created_at'] ?? null;
+        $cursor = notifications_rows(
+            $Main,
+            "SELECT created_at FROM notifications WHERE notification_id = ? AND $scope",
+            'i' . $scopeTypes,
+            array_merge([$before], $scopeParams)
+        )[0]['created_at'] ?? null;
         if ($cursor !== null) {
             $listWhere .= ' AND (created_at < ? OR (created_at = ? AND notification_id < ?))';
             $listTypes .= 'ssi';

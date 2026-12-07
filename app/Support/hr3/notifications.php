@@ -1,4 +1,5 @@
 <?php
+
 /**
  * HR3 notifications, sent from PHP at the moment something happens. They used to come from database
  * triggers, which were not saved in this project, wrote one notification per database row, could not tell
@@ -52,8 +53,10 @@ function hr3_notify(?string $userId, string $source, string $sourceId, string $t
     }
     try {
         // 'once': this person already has this notification (same type and ID), e.g. today's "timesheets to approve".
-        if (!empty($options['once']) && hr_all('SELECT 1 FROM notifications WHERE recipient_id = ? AND source_table = ? AND source_id = ? LIMIT 1',
-                [$userId, substr($source, 0, 50), substr($sourceId, 0, 100)])) {
+        if (!empty($options['once']) && hr_all(
+            'SELECT 1 FROM notifications WHERE recipient_id = ? AND source_table = ? AND source_id = ? LIMIT 1',
+            [$userId, substr($source, 0, 50), substr($sourceId, 0, 100)]
+        )) {
             return false;
         }
         return app_notification_write(
@@ -197,10 +200,12 @@ function hr3_flush_schedule_changes(): void
 function hr3n_week_published(string $employeeId, string $monday): bool
 {
     try {
-        $row = hr_all("SELECT (? < COALESCE((SELECT value FROM erp_settings WHERE setting_key = 'roster_publish_from'), '9999-12-31'))
+        $row = hr_all(
+            "SELECT (? < COALESCE((SELECT value FROM erp_settings WHERE setting_key = 'roster_publish_from'), '9999-12-31'))
                     OR EXISTS (SELECT 1 FROM employees e JOIN schedule_publications p ON p.department_id = e.department_id WHERE e.employee_id = ? AND p.week_start = ?)
                     OR EXISTS (SELECT 1 FROM employees e WHERE e.employee_id = ? AND (e.department_id IS NULL OR e.department_id = '')) AS published",
-            [$monday, $employeeId, $monday, $employeeId])[0] ?? null;
+            [$monday, $employeeId, $monday, $employeeId]
+        )[0] ?? null;
         return !$row || (int) $row['published'] === 1;
     } catch (Throwable $error) {
         return true;
@@ -265,8 +270,10 @@ function hr3_notify_schedule_week(string $employeeId, string $monday, ?string $a
               AND NOT EXISTS (SELECT 1 FROM discord_notification_log dl WHERE dl.notification_id = n.notification_id)
             ORDER BY n.notification_id DESC LIMIT 1", [$info[0], $sourceId])[0] ?? null;
         if ($open) {
-            hr_exec('UPDATE notifications SET title = ?, message = ?, created_at = NOW() WHERE notification_id = ?',
-                [$title, $message, (int) $open['notification_id']]);
+            hr_exec(
+                'UPDATE notifications SET title = ?, message = ?, created_at = NOW() WHERE notification_id = ?',
+                [$title, $message, (int) $open['notification_id']]
+            );
             return true;
         }
         return hr3_notify($info[0], 'employee_schedules', $sourceId, $title, $message, ['actor' => $actor, 'department' => $info[1]]);
@@ -308,9 +315,15 @@ function hr3_notify_shift_request_submitted(?string $requestId, ?string $actor =
             return 0;
         }
         $note = hr3n_note('Note', $request['notes']);
-        return hr3_notify_approvers('schedule.manage', $info[1], 'employee_shift_requests', $request['request_id'],
-            'Shift request from ' . $info[2], $info[2] . ' asked for ' . hr3n_shift_request_text($request) . '.' . $note,
-            ['actor' => $actor ?? hr3_actor() ?? $info[0]]);
+        return hr3_notify_approvers(
+            'schedule.manage',
+            $info[1],
+            'employee_shift_requests',
+            $request['request_id'],
+            'Shift request from ' . $info[2],
+            $info[2] . ' asked for ' . hr3n_shift_request_text($request) . '.' . $note,
+            ['actor' => $actor ?? hr3_actor() ?? $info[0]]
+        );
     } catch (Throwable $error) {
         error_log('HR3 shift request notification failed: ' . $error->getMessage());
         return 0;
@@ -326,10 +339,14 @@ function hr3_notify_shift_request_decided(?string $requestId, bool $approved, ?s
             return false;
         }
         $text = hr3n_shift_request_text($request);
-        return hr3_notify_employee($request['employee_id'], 'employee_shift_requests', $request['request_id'],
+        return hr3_notify_employee(
+            $request['employee_id'],
+            'employee_shift_requests',
+            $request['request_id'],
             $approved ? 'Shift request approved' : 'Shift request not approved',
             $approved ? 'Your request for ' . $text . ' was approved. Your schedule is updated.' : 'Your request for ' . $text . ' was not approved.',
-            ['actor' => $actor ?? hr3_actor()]);
+            ['actor' => $actor ?? hr3_actor()]
+        );
     } catch (Throwable $error) {
         error_log('HR3 shift request notification failed: ' . $error->getMessage());
         return false;
@@ -420,9 +437,15 @@ function hr3_notify_leave_requested($leaveRequestId, ?string $actor = null): int
             return 0;
         }
         $reason = hr3n_note('Reason', $leave['reason']);
-        return hr3_notify_approvers('leave.approve', $info[1], 'leave_requests', (string) $leave['leave_request_id'],
-            'Leave request from ' . $info[2], $info[2] . ' requested ' . hr3n_leave_text($leave) . '.' . $reason,
-            ['actor' => $actor ?? hr3_actor() ?? $info[0]]);
+        return hr3_notify_approvers(
+            'leave.approve',
+            $info[1],
+            'leave_requests',
+            (string) $leave['leave_request_id'],
+            'Leave request from ' . $info[2],
+            $info[2] . ' requested ' . hr3n_leave_text($leave) . '.' . $reason,
+            ['actor' => $actor ?? hr3_actor() ?? $info[0]]
+        );
     } catch (Throwable $error) {
         error_log('HR3 leave notification failed: ' . $error->getMessage());
         return 0;
@@ -443,8 +466,14 @@ function hr3_notify_leave_decided($leaveRequestId, ?string $actor = null): bool
             'Rejected' => ['Leave not approved', "Your $text was not approved."],
             default => ['Leave cancelled', "Your $text was cancelled."],
         };
-        return hr3_notify_employee($leave['employee_id'], 'leave_requests', (string) $leave['leave_request_id'], $title, $message,
-            ['actor' => $actor ?? hr3_actor()]);
+        return hr3_notify_employee(
+            $leave['employee_id'],
+            'leave_requests',
+            (string) $leave['leave_request_id'],
+            $title,
+            $message,
+            ['actor' => $actor ?? hr3_actor()]
+        );
     } catch (Throwable $error) {
         error_log('HR3 leave notification failed: ' . $error->getMessage());
         return false;
@@ -465,8 +494,14 @@ function hr3_notify_leave_balance(?string $employeeId, $leaveTypeId, $oldTotal, 
         [$title, $message] = $oldTotal === null
             ? ['Leave balance added', 'You have ' . hr3n_days($newTotal) . " of $type."]
             : ['Leave balance changed', "Your $type balance was changed from " . hr3n_days($oldTotal) . ' to ' . hr3n_days($newTotal) . '.'];
-        return hr3_notify_employee($employeeId, 'employee_leave_balance', $employeeId . ':' . $leaveTypeId, $title, $message,
-            ['actor' => $actor ?? hr3_actor(), 'alerts' => false]);
+        return hr3_notify_employee(
+            $employeeId,
+            'employee_leave_balance',
+            $employeeId . ':' . $leaveTypeId,
+            $title,
+            $message,
+            ['actor' => $actor ?? hr3_actor(), 'alerts' => false]
+        );
     } catch (Throwable $error) {
         error_log('HR3 leave balance notification failed: ' . $error->getMessage());
         return false;
@@ -520,9 +555,15 @@ function hr3_notify_claim_submitted(?string $claimId, ?string $actor = null): in
             return 0;
         }
         $purpose = hr3n_note('Purpose', $claim['remarks']);
-        return hr3_notify_approvers('claims.approve', $info[1], 'claims', (string) $claim['claim_id'],
-            'Claim from ' . $info[2], $info[2] . ' submitted ' . hr3n_claim_text($claim) . '.' . $purpose,
-            ['actor' => $actor ?? hr3_actor() ?? $info[0]]);
+        return hr3_notify_approvers(
+            'claims.approve',
+            $info[1],
+            'claims',
+            (string) $claim['claim_id'],
+            'Claim from ' . $info[2],
+            $info[2] . ' submitted ' . hr3n_claim_text($claim) . '.' . $purpose,
+            ['actor' => $actor ?? hr3_actor() ?? $info[0]]
+        );
     } catch (Throwable $error) {
         error_log('HR3 claim notification failed: ' . $error->getMessage());
         return 0;
@@ -558,11 +599,25 @@ function hr3_notify_claim_decided(?string $claimId, ?string $actor = null, ?stri
             $about = ($info[2] ?? 'An employee') . "'s $text was approved.";
             if ($inFin) {
                 // Like approved payroll: the voucher appears in FIN → Payments, where disbursement.release pays it.
-                hr3_notify_approvers('disbursement.release', null, 'fin_vouchers', (string) $claim['claim_id'],
-                    'Claim approved: ready to pay', "$about Pay it in FIN → Payments.", ['actor' => $actor]);
+                hr3_notify_approvers(
+                    'disbursement.release',
+                    null,
+                    'fin_vouchers',
+                    (string) $claim['claim_id'],
+                    'Claim approved: ready to pay',
+                    "$about Pay it in FIN → Payments.",
+                    ['actor' => $actor]
+                );
             } else {
-                hr3_notify_approvers('claims.pay', $info[1] ?? null, 'claims', (string) $claim['claim_id'],
-                    'Claim approved: ready to pay', "$about Mark it paid in Claims after paying it.", ['actor' => $actor]);
+                hr3_notify_approvers(
+                    'claims.pay',
+                    $info[1] ?? null,
+                    'claims',
+                    (string) $claim['claim_id'],
+                    'Claim approved: ready to pay',
+                    "$about Mark it paid in Claims after paying it.",
+                    ['actor' => $actor]
+                );
             }
         }
         return $sent;
@@ -637,9 +692,15 @@ function hr3_notify_timesheets_waiting(?string $since, ?string $actor = null): i
         $sent = 0;
         foreach ($byDepartment as $departmentId => $people) {
             $department = hr3n_department_name($departmentId ?: null);
-            $sent += hr3_notify_approvers('timesheet.approve', $departmentId ?: null, 'timesheet', 'waiting:' . $departmentId . ':' . date('Y-m-d'),
-                'Timesheets to approve', 'New timesheets are waiting for approval' . ($department !== '' ? " in $department" : '') . ': ' . hr3n_list($people) . '.',
-                ['actor' => $actor ?? hr3_actor(), 'once' => true]);
+            $sent += hr3_notify_approvers(
+                'timesheet.approve',
+                $departmentId ?: null,
+                'timesheet',
+                'waiting:' . $departmentId . ':' . date('Y-m-d'),
+                'Timesheets to approve',
+                'New timesheets are waiting for approval' . ($department !== '' ? " in $department" : '') . ': ' . hr3n_list($people) . '.',
+                ['actor' => $actor ?? hr3_actor(), 'once' => true]
+            );
         }
         return $sent;
     } catch (Throwable $error) {
@@ -694,10 +755,14 @@ function hr3_notify_timesheets_decided(array $ids, ?string $actor = null, ?strin
             $what = ($count === 1 ? 'Your timesheet for ' : "Your $count timesheets for ") . ($start === $end ? hr3n_day($start) : hr3n_dates($start, $end))
                 . ' (' . hr3n_hours(array_sum(array_column($group, 'total_hours'))) . ($overtime > 0 ? ', ' . hr3n_hours($overtime) . ' overtime' : '') . ')';
             $approved = $group[0]['status'] === 'Approved';
-            $sent += hr3_notify((string) $group[0]['user_id'], 'timesheet', (string) $group[0]['timesheet_id'],
+            $sent += hr3_notify(
+                (string) $group[0]['user_id'],
+                'timesheet',
+                (string) $group[0]['timesheet_id'],
                 $approved ? 'Timesheet approved' : 'Timesheet not approved',
                 $what . ($count === 1 ? ' was ' : ' were ') . ($approved ? 'approved.' : 'not approved.' . hr3n_note('Reason', $reason)),
-                ['actor' => $actor ?? hr3_actor()]) ? 1 : 0;
+                ['actor' => $actor ?? hr3_actor()]
+            ) ? 1 : 0;
         }
         return $sent;
     } catch (Throwable $error) {
@@ -738,11 +803,15 @@ function hr3_notify_attendance_exceptions(array $ids, ?string $actor = null): in
             $count = count($issues);
             $mustAct = array_filter($issues, static fn (array $issue): bool => $issue['owner'] === 'employee');
             $serious = array_filter($issues, static fn (array $issue): bool => $issue['severity'] === 'serious');
-            $sent += hr3_notify_employee((string) $employeeId, 'attendance_exceptions', (string) $issues[0]['exception_id'],
+            $sent += hr3_notify_employee(
+                (string) $employeeId,
+                'attendance_exceptions',
+                (string) $issues[0]['exception_id'],
                 $mustAct ? 'Please fix your attendance' : ($count === 1 ? 'Attendance issue found' : "$count attendance issues found"),
                 'Your attendance shows: ' . hr3n_list(array_map('hr3n_attendance_issue', $issues), 3, '; ') . '. '
                     . ($mustAct ? 'File a correction in Time & Attendance → Corrections.' : 'You can explain it in Time & Attendance → Exceptions.'),
-                ['actor' => $actor, 'alerts' => $mustAct !== [] || $serious !== []]) ? 1 : 0;
+                ['actor' => $actor, 'alerts' => $mustAct !== [] || $serious !== []]
+            ) ? 1 : 0;
 
             $info = hr3_employee_info((string) $employeeId);
             foreach ($issues as $issue) {
@@ -757,11 +826,16 @@ function hr3_notify_attendance_exceptions(array $ids, ?string $actor = null): in
         foreach ($work as $group => $found) {
             [$owner, $departmentId] = explode('|', $group, 2);
             $department = hr3n_department_name($departmentId ?: null);
-            hr3_notify_approvers('attendance.correction.approve', $departmentId ?: null, 'attendance_exceptions', $found['first'],
+            hr3_notify_approvers(
+                'attendance.correction.approve',
+                $departmentId ?: null,
+                'attendance_exceptions',
+                $found['first'],
                 $owner === 'hr' ? 'Attendance exceptions for HR' : 'Attendance exceptions to review',
                 'The attendance check found exceptions to decide' . ($department !== '' ? " in $department" : '') . ': '
                     . hr3n_list(array_values($found['people']), 4) . '. Open Time & Attendance → Exceptions.',
-                ['actor' => $actor] + ($owner === 'hr' ? ['scope' => 'all'] : []));
+                ['actor' => $actor] + ($owner === 'hr' ? ['scope' => 'all'] : [])
+            );
         }
         return $sent;
     } catch (Throwable $error) {

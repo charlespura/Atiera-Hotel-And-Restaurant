@@ -42,13 +42,21 @@ $name = static fn (array $r): string => trim($r['last_name'] . ', ' . $r['first_
 $missing = static fn (string $value): string => $value !== '' ? hr_e($value) : '<span class="hr-muted">missing</span>';
 
 switch ($tab) {
-    case 'sss': $rows = rem_sss($from, $to); break;
-    case 'sss_loans': $rows = rem_loans('SSS', $from, $to); break;
-    case 'philhealth': $rows = rem_philhealth($from, $to); break;
-    case 'pagibig': $rows = rem_pagibig($from, $to); break;
-    case 'pagibig_loans': $rows = rem_loans('Pag-IBIG', $from, $to); break;
-    case 'other_loans': $rows = rem_loans('Other', $from, $to); break;
-    case 'bir': $bir = rem_bir_1601c($from, $to); $rows = $bir['schedule']; break;
+    case 'sss': $rows = rem_sss($from, $to);
+        break;
+    case 'sss_loans': $rows = rem_loans('SSS', $from, $to);
+        break;
+    case 'philhealth': $rows = rem_philhealth($from, $to);
+        break;
+    case 'pagibig': $rows = rem_pagibig($from, $to);
+        break;
+    case 'pagibig_loans': $rows = rem_loans('Pag-IBIG', $from, $to);
+        break;
+    case 'other_loans': $rows = rem_loans('Other', $from, $to);
+        break;
+    case 'bir': $bir = rem_bir_1601c($from, $to);
+        $rows = $bir['schedule'];
+        break;
     default: $rows = rem_alphalist($year);
 }
 $total = static fn (string $key): string => hr_money(array_sum(array_column($rows, $key)));

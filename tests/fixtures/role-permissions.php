@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Permissions of the test roles, copied from the seeded RBAC (role_permissions) on 2026-11-30.
  * The live chatbot endpoint always loads a user's permissions (AssistantController); role names never grant access,

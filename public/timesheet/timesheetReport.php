@@ -9,6 +9,7 @@ require_once APP_ROOT . '/app/Support/hr.php';
 require_once APP_ROOT . '/app/Support/fin.php'; // erp_stat()
 
 use Mpdf\Mpdf;
+
 require_once APP_ROOT . '/vendor/autoload.php';
 
 if (!isset($_SESSION['user_id'])) {
@@ -65,7 +66,8 @@ $rows = hr_all("SELECT t.*, CONCAT(e.first_name,' ',e.last_name) AS employee_nam
 $totalHours = array_sum(array_map(static fn ($r) => (float) $r['total_hours'], $rows));
 
 // Generate PDF HTML
-function generateReportHTML($rows, $employeeName, $startDate, $endDate, $totalHours) {
+function generateReportHTML($rows, $employeeName, $startDate, $endDate, $totalHours)
+{
     $html = '<!DOCTYPE html>
     <html>
     <head>
@@ -87,14 +89,14 @@ function generateReportHTML($rows, $employeeName, $startDate, $endDate, $totalHo
         </style>
     </head>
     <body>';
-    
+
     $html .= '<div class="header">
         <img src="../picture/logo2.png">
         <div class="hotel-name">ATIÉRA Hotel and Restaurant</div>
     </div>';
 
     $html .= '<div class="report-title">Timesheet Report</div>';
-    
+
     $html .= '<div class="info-section">
         <div class="info-grid">
             <div class="info-item"><strong>Employee:</strong> ' . htmlspecialchars($employeeName) . '</div>
@@ -115,8 +117,8 @@ function generateReportHTML($rows, $employeeName, $startDate, $endDate, $totalHo
         </thead>
         <tbody>';
 
-    if($rows){
-        foreach($rows as $row){
+    if ($rows) {
+        foreach ($rows as $row) {
             $hours = floor($row['total_hours']);
             $minutes = round(($row['total_hours'] - $hours) * 60);
             $html .= '<tr>
@@ -133,7 +135,7 @@ function generateReportHTML($rows, $employeeName, $startDate, $endDate, $totalHo
     }
 
     $html .= '</tbody></table>';
-    
+
     $totalHoursInt = floor($totalHours);
     $totalMinutes = round(($totalHours - $totalHoursInt) * 60);
     $html .= '<div class="total-section">Total Hours Worked: ' . $totalHoursInt . ' hrs ' . $totalMinutes . ' mins</div>';
@@ -142,10 +144,10 @@ function generateReportHTML($rows, $employeeName, $startDate, $endDate, $totalHo
     return $html;
 }
 
-if(isset($_GET['download_pdf']) && $selectedUserId){
+if (isset($_GET['download_pdf']) && $selectedUserId) {
     $employeeName = '';
-    foreach($employeeList as $emp){
-        if($emp['user_id'] == $selectedUserId){
+    foreach ($employeeList as $emp) {
+        if ($emp['user_id'] == $selectedUserId) {
             $employeeName = $emp['full_name'];
             break;
         }
@@ -176,7 +178,10 @@ if(isset($_GET['download_pdf']) && $selectedUserId){
 
 $selectedName = '';
 foreach ($employeeList as $emp) {
-    if ($emp['user_id'] === $selectedUserId) { $selectedName = $emp['full_name']; break; }
+    if ($emp['user_id'] === $selectedUserId) {
+        $selectedName = $emp['full_name'];
+        break;
+    }
 }
 if ($selectedName === '' && $rows) {
     $selectedName = (string) ($rows[0]['employee_name'] ?? '');
@@ -226,7 +231,8 @@ $rangeNote = $startDate || $endDate ? ($startDate ? hr_date($startDate) : 'Start
 
   <?php if ($selectedUserId !== ''): ?>
     <div class="ui-table-scroll"><table class="ui-table" data-order='[[0, "desc"]]'><thead><tr><th>Period</th><th class="hr-num">Total hours</th><th class="hr-num">Overtime</th><th class="hr-num">Undertime</th><th class="hr-num">Break</th><th>Status</th></tr></thead><tbody>
-    <?php foreach ($rows as $row): $ot = (float) ($row['overtime_hours'] ?? 0); $ut = (float) ($row['undertime_hours'] ?? 0); ?>
+    <?php foreach ($rows as $row): $ot = (float) ($row['overtime_hours'] ?? 0);
+        $ut = (float) ($row['undertime_hours'] ?? 0); ?>
       <tr>
         <td data-label="Period" data-order="<?= hr_e($row['period_start']) ?>" style="white-space:nowrap"><?= hr_e(hr_date($row['period_start'])) ?><?= $row['period_end'] && $row['period_end'] !== $row['period_start'] ? ' – ' . hr_e(hr_date($row['period_end'])) : '' ?></td>
         <td data-label="Total hours" class="hr-num" data-order="<?= (float) $row['total_hours'] ?>"><strong><?= $fmtHours($row['total_hours']) ?></strong></td>
@@ -236,7 +242,9 @@ $rangeNote = $startDate || $endDate ? ($startDate ? hr_date($startDate) : 'Start
         <td data-label="Status"><?= hr_badge((string) $row['status']) ?></td>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$rows) echo hr_empty(6, 'No timesheets found for this employee and dates.'); ?>
+    <?php if (!$rows) {
+        echo hr_empty(6, 'No timesheets found for this employee and dates.');
+    } ?>
     </tbody></table></div>
     <?php if ($rows): ?><p class="hr-muted" style="margin:12px 0 0">Total hours worked: <strong><?= $fmtHours($totalHours) ?></strong></p><?php endif; ?>
   <?php else: ?>

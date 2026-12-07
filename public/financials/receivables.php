@@ -65,8 +65,10 @@ if (hr_is_post()) {
                 hr_exec('UPDATE fin_customers SET name = ?, type = ?, contact_person = ?, email = ?, phone = ?, address = ?, tin = ?, credit_limit = ?, terms_days = ?, is_active = ? WHERE customer_id = ?', [...$values, $id]);
             } else {
                 $id = hr_uuid();
-                hr_exec('INSERT INTO fin_customers (name, type, contact_person, email, phone, address, tin, credit_limit, terms_days, is_active, customer_id, code) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                    [...$values, $id, erp_next_no('CUS')]);
+                hr_exec(
+                    'INSERT INTO fin_customers (name, type, contact_person, email, phone, address, tin, credit_limit, terms_days, is_active, customer_id, code) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                    [...$values, $id, erp_next_no('CUS')]
+                );
             }
             hr_audit('fin.customer.save', ['customer_id' => $id, 'name' => $name]);
             hr_flash('success', 'Customer saved.');
@@ -102,8 +104,10 @@ if (hr_is_post()) {
             $id = hr_uuid();
             $no = erp_tx(static function () use ($id, $customer, $date, $due, $description, $net, $vat, $total, $lines, $me) {
                 $no = erp_next_no('SI');
-                hr_exec('INSERT INTO fin_invoices (invoice_id, invoice_no, customer_id, invoice_date, due_date, description, net_amount, vat_amount, total, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                    [$id, $no, $customer['customer_id'], $date, $due, $description, $net, $vat, $total, $me['user_id']]);
+                hr_exec(
+                    'INSERT INTO fin_invoices (invoice_id, invoice_no, customer_id, invoice_date, due_date, description, net_amount, vat_amount, total, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                    [$id, $no, $customer['customer_id'], $date, $due, $description, $net, $vat, $total, $me['user_id']]
+                );
                 $journal = [fin_dr('1110', $total, null, $customer['name'])];
                 foreach ($lines as $l) {
                     hr_exec('INSERT INTO fin_invoice_lines (line_id, invoice_id, description, account_code, department_id, amount) VALUES (?, ?, ?, ?, ?, ?)', [hr_uuid(), $id, ...$l]);
@@ -173,11 +177,20 @@ if (hr_is_post()) {
             $id = hr_uuid();
             $no = erp_tx(static function () use ($id, $customer, $invoice, $amount, $date, $method, $deposit, $me) {
                 $no = erp_next_no('OR');
-                hr_exec('INSERT INTO fin_collections (collection_id, receipt_no, customer_id, invoice_id, received_date, amount, method, reference_no, deposit_account, notes, received_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                hr_exec(
+                    'INSERT INTO fin_collections (collection_id, receipt_no, customer_id, invoice_id, received_date, amount, method, reference_no, deposit_account, notes, received_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                     [$id, $no, $customer['customer_id'], $invoice['invoice_id'] ?? null, $date, $amount, $method, mb_substr(hr_in('reference_no'), 0, 64) ?: null, $deposit,
-                     mb_substr(hr_in('notes'), 0, 255) ?: null, $me['user_id']]);
-                fin_post('Collection', $id, $date, "$no from " . $customer['name'] . ($invoice ? ' for ' . $invoice['invoice_no'] : ' (advance payment)'),
-                    [fin_dr($deposit, $amount, null, $method), fin_cr($invoice ? '1110' : '2300', $amount, null, $customer['name'])], 'Posted', $me['user_id']);
+                     mb_substr(hr_in('notes'), 0, 255) ?: null, $me['user_id']]
+                );
+                fin_post(
+                    'Collection',
+                    $id,
+                    $date,
+                    "$no from " . $customer['name'] . ($invoice ? ' for ' . $invoice['invoice_no'] : ' (advance payment)'),
+                    [fin_dr($deposit, $amount, null, $method), fin_cr($invoice ? '1110' : '2300', $amount, null, $customer['name'])],
+                    'Posted',
+                    $me['user_id']
+                );
                 if ($invoice) {
                     hr_exec("UPDATE fin_invoices SET paid_amount = paid_amount + ?, status = IF(paid_amount + 0.004 >= total, 'Paid', 'Partially paid') WHERE invoice_id = ?", [$amount, $invoice['invoice_id']]);
                 }
@@ -188,10 +201,15 @@ if (hr_is_post()) {
             $back = $invoice ? ['id' => $invoice['invoice_id']] : ['tab' => 'collections'];
         }
     } catch (RuntimeException $error) {
-        if ($action === 'customer_save') $formError = $error->getMessage();
-        else hr_flash('danger', $error->getMessage());
+        if ($action === 'customer_save') {
+            $formError = $error->getMessage();
+        } else {
+            hr_flash('danger', $error->getMessage());
+        }
     }
-    if ($action !== 'customer_save' || $formError === '') hr_redirect(hr_self($back));
+    if ($action !== 'customer_save' || $formError === '') {
+        hr_redirect(hr_self($back));
+    }
 }
 
 $tabs = [
@@ -221,7 +239,8 @@ $customerValues = static fn (array $c): array => ['customer_id' => $c['customer_
 <?php hr_shell_open('Receivables | ' . $tabs[$tab][0], 'fin_receivables'); ?>
 
 <?php if ($view): $lines = hr_all('SELECT l.*, d.name AS department_name FROM fin_invoice_lines l LEFT JOIN departments d ON d.department_id = l.department_id WHERE l.invoice_id = ?', [$view['invoice_id']]);
-    $collections = hr_all('SELECT * FROM fin_collections WHERE invoice_id = ? ORDER BY received_date', [$view['invoice_id']]); $balance = (float) $view['total'] - (float) $view['paid_amount'];
+    $collections = hr_all('SELECT * FROM fin_collections WHERE invoice_id = ? ORDER BY received_date', [$view['invoice_id']]);
+    $balance = (float) $view['total'] - (float) $view['paid_amount'];
     $overdue = $balance > 0 && $view['status'] !== 'Void' && $view['due_date'] < date('Y-m-d'); ?>
   <p><a class="hr-link" href="<?= hr_e(hr_self()) ?>">← Invoices</a></p>
   <div class="hr-split hr-split-form">
@@ -279,7 +298,9 @@ $customerValues = static fn (array $c): array => ['customer_id' => $c['customer_
           <td data-label="Method"><?= hr_e($c['method']) ?><?= $c['reference_no'] ? '<br><small class="hr-muted">' . hr_e($c['reference_no']) . '</small>' : '' ?></td>
           <td data-label="Amount" class="hr-num"><?= hr_money($c['amount']) ?></td></tr>
       <?php endforeach; ?>
-      <?php if (!$collections) echo hr_empty(5, 'No collections yet.'); ?>
+      <?php if (!$collections) {
+          echo hr_empty(5, 'No collections yet.');
+      } ?>
       </tbody></table></div>
     </section>
     <aside class="hr-card">
@@ -310,7 +331,9 @@ $customerValues = static fn (array $c): array => ['customer_id' => $c['customer_
         <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Invoice</th><th>Due</th><th class="hr-num">Total</th><th class="hr-num">Balance</th><th>Status</th></tr></thead><tbody>
         <?php foreach ($open as $i): ?><tr><td data-label="Invoice"><a class="hr-link" href="<?= hr_e(hr_self(['id' => $i['invoice_id']])) ?>"><?= hr_e($i['invoice_no']) ?></a><br><small class="hr-muted"><?= hr_e($i['description']) ?></small></td>
           <td data-label="Due"><?= hr_date($i['due_date']) ?></td><td data-label="Total" class="hr-num"><?= hr_money($i['total']) ?></td><td data-label="Balance" class="hr-num"><?= hr_money((float) $i['total'] - (float) $i['paid_amount']) ?></td><td data-label="Status"><?= hr_badge($i['status']) ?></td></tr><?php endforeach; ?>
-        <?php if (!$open) echo hr_empty(5, 'No invoices yet.'); ?>
+        <?php if (!$open) {
+            echo hr_empty(5, 'No invoices yet.');
+        } ?>
         </tbody></table></div>
       <?php else: ?>
         <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Customer</th><th>Type</th><th>Terms</th><th class="hr-num">Credit limit</th><th class="hr-num">Balance</th><th></th></tr></thead><tbody>
@@ -318,7 +341,9 @@ $customerValues = static fn (array $c): array => ['customer_id' => $c['customer_
           <td data-label="Type"><?= hr_e($c['type']) ?></td><td data-label="Terms"><?= (int) $c['terms_days'] ?> days</td><td data-label="Credit limit" class="hr-num"><?= (float) $c['credit_limit'] > 0 ? hr_money($c['credit_limit']) : '—' ?></td>
           <td data-label="Balance" class="hr-num"><?= hr_money($c['balance']) ?> <?= (float) $c['credit_limit'] > 0 && (float) $c['balance'] > (float) $c['credit_limit'] ? '<span class="hr-badge hr-badge-danger">Over limit</span>' : '' ?></td>
           <td data-label=""><button class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" type="button" aria-label="Edit <?= hr_e($c['name']) ?>" title="Edit <?= hr_e($c['name']) ?>"<?= hr_edit_attrs('customerModal', 'Edit customer: ' . $c['name'], $customerValues($c)) ?>></button></td></tr><?php endforeach; ?>
-        <?php if (!$customers) echo hr_empty(6, 'No customers yet.'); ?>
+        <?php if (!$customers) {
+            echo hr_empty(6, 'No customers yet.');
+        } ?>
         </tbody></table></div>
       <?php endif; ?>
     </section>
@@ -335,12 +360,15 @@ $customerValues = static fn (array $c): array => ['customer_id' => $c['customer_
       <div class="hr-pills" style="margin-bottom:12px"><?php foreach (['' => 'Open and recent', 'Unpaid' => 'Unpaid', 'Partially paid' => 'Partially paid', 'Paid' => 'Paid', 'Void' => 'Void'] as $value => $label): ?>
         <a class="hr-pill<?= $status === $value ? ' is-active' : '' ?>" href="<?= hr_e(hr_self(['tab' => 'invoices', 'status' => $value])) ?>"><?= hr_e($label) ?></a><?php endforeach; ?></div>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Invoice</th><th>Customer</th><th>Due</th><th class="hr-num">Total</th><th class="hr-num">Balance</th><th>Status</th></tr></thead><tbody>
-      <?php foreach ($invoices as $i): $balance = (float) $i['total'] - (float) $i['paid_amount']; $overdue = $balance > 0 && $i['status'] !== 'Void' && $i['due_date'] < date('Y-m-d'); ?>
+      <?php foreach ($invoices as $i): $balance = (float) $i['total'] - (float) $i['paid_amount'];
+          $overdue = $balance > 0 && $i['status'] !== 'Void' && $i['due_date'] < date('Y-m-d'); ?>
         <tr><td data-label="Invoice"><a class="hr-link" href="<?= hr_e(hr_self(['id' => $i['invoice_id']])) ?>"><strong><?= hr_e($i['invoice_no']) ?></strong></a><br><small class="hr-muted"><?= hr_date($i['invoice_date']) ?> · <?= hr_e($i['description']) ?></small></td>
           <td data-label="Customer"><?= hr_e($i['customer']) ?></td><td data-label="Due"><?= hr_date($i['due_date']) ?> <?= $overdue ? hr_badge('Overdue') : '' ?></td>
           <td data-label="Total" class="hr-num"><?= hr_money($i['total']) ?></td><td data-label="Balance" class="hr-num"><?= hr_money($i['status'] === 'Void' ? 0 : $balance) ?></td><td data-label="Status"><?= hr_badge($i['status']) ?></td></tr>
       <?php endforeach; ?>
-      <?php if (!$invoices) echo hr_empty(6, 'No invoices here.'); ?>
+      <?php if (!$invoices) {
+          echo hr_empty(6, 'No invoices here.');
+      } ?>
       </tbody></table></div>
     </section>
     <aside class="hr-card">
@@ -352,7 +380,8 @@ $customerValues = static fn (array $c): array => ['customer_id' => $c['customer_
           <label class="hr-field"><span>Due (blank: terms)</span><input type="date" name="due_date"></label>
         </div>
         <label class="hr-field"><span>Description</span><input name="description" required maxlength="255" placeholder="For example: Corporate stay, Nov 20–22"></label>
-        <?php $revenueOptions = fin_account_options('4000', ['Revenue'], false); for ($i = 0; $i < 3; $i++): ?>
+        <?php $revenueOptions = fin_account_options('4000', ['Revenue'], false);
+    for ($i = 0; $i < 3; $i++): ?>
           <fieldset class="hr-tile" style="display:grid;gap:6px;border:1px solid var(--border)"><legend class="hr-muted">Line <?= $i + 1 ?></legend>
             <input class="hr-input" name="lines[<?= $i ?>][description]" maxlength="255" placeholder="What was sold" aria-label="Line <?= $i + 1 ?> description">
             <div class="hr-form-row">

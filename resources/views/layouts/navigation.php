@@ -298,14 +298,17 @@ foreach ($sidebarSections as $links) {
         <?php foreach ($sidebarSections as $heading => $links): ?>
             <?php
                 $headingParts = explode('·', $heading, 2);
-                $sectionCode = count($headingParts) === 2 ? trim($headingParts[0]) : '';
-                $sectionName = trim(count($headingParts) === 2 ? $headingParts[1] : $heading);
-                $sectionKey = strtolower(trim((string) preg_replace('/[^a-z0-9]+/i', '-', $heading), '-'));
-                $sectionLinksId = 'sidebar-section-links-' . $sectionKey;
-                $sectionActive = false;
-                foreach ($links as $sectionLink) {
-                    if ($isSidebarActive($sectionLink[3], $sectionLink[0])) { $sectionActive = true; break; }
+            $sectionCode = count($headingParts) === 2 ? trim($headingParts[0]) : '';
+            $sectionName = trim(count($headingParts) === 2 ? $headingParts[1] : $heading);
+            $sectionKey = strtolower(trim((string) preg_replace('/[^a-z0-9]+/i', '-', $heading), '-'));
+            $sectionLinksId = 'sidebar-section-links-' . $sectionKey;
+            $sectionActive = false;
+            foreach ($links as $sectionLink) {
+                if ($isSidebarActive($sectionLink[3], $sectionLink[0])) {
+                    $sectionActive = true;
+                    break;
                 }
+            }
             ?>
             <section class="sidebar-section<?= $sectionActive ? ' is-current' : '' ?>" aria-label="<?= $escapeSidebar($heading) ?>">
                 <h2 class="sidebar-section-heading">
@@ -342,7 +345,7 @@ foreach ($sidebarSections as $links) {
             'GM Dashboard' => 'GM', 'My Approvals' => 'Approvals', 'Loans & Advances' => 'Loans',
             'Government Remittances' => 'Remittances', 'HR Analytics' => 'HR data', 'Diagnostic Scheduling' => 'Check-ups',
         ];
-    ?>
+?>
     <?php foreach ($mobileNavLinks as $link): $active = $isSidebarActive($link[3], $link[0]); ?>
         <a href="<?= app_url() ?><?= $escapeSidebar($link[1]) ?>" class="bottom-nav-item<?= $active ? ' active' : '' ?>" data-route-prefix="<?= $escapeSidebar($link[3]) ?>"<?= $active ? ' aria-current="page"' : '' ?>><?= $sidebarIcon($link[2]) ?><span><?= $escapeSidebar($shortNames[$link[0]] ?? $link[0]) ?></span></a>
     <?php endforeach; ?>

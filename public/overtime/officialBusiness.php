@@ -54,8 +54,10 @@ if (hr_is_post()) {
             $error = 'Enter where you are going and why.';
         } elseif (hr3_request_locked($date)) {
             $error = 'Payroll for this date is already approved, so official business can no longer be filed for it.';
-        } elseif (hr_val("SELECT 1 FROM ob_requests WHERE employee_id = ? AND status IN ('Pending', 'Approved') AND start_at < ? AND end_at > ?",
-                [$me['employee_id'], date('Y-m-d H:i:s', $end), date('Y-m-d H:i:s', $start)])) {
+        } elseif (hr_val(
+            "SELECT 1 FROM ob_requests WHERE employee_id = ? AND status IN ('Pending', 'Approved') AND start_at < ? AND end_at > ?",
+            [$me['employee_id'], date('Y-m-d H:i:s', $end), date('Y-m-d H:i:s', $start)]
+        )) {
             $error = 'You already have official business filed for part of this time.';
         }
         if ($error) {
@@ -63,11 +65,19 @@ if (hr_is_post()) {
         } else {
             $id = hr_uuid();
             $late = $start < time();
-            hr_exec('INSERT INTO ob_requests (request_id, employee_id, work_date, whole_day, start_at, end_at, hours, destination, purpose, filed_late, requested_by)
+            hr_exec(
+                'INSERT INTO ob_requests (request_id, employee_id, work_date, whole_day, start_at, end_at, hours, destination, purpose, filed_late, requested_by)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                [$id, $me['employee_id'], $date, $wholeDay ? 1 : 0, date('Y-m-d H:i:s', $start), date('Y-m-d H:i:s', $end), $hours, $destination, $purpose, $late ? 1 : 0, $me['user_id']]);
-            hr_notify_permission('ob.approve', $me['department_id'], 'ob_requests', $id, 'Official business request',
-                $me['name'] . ' filed official business on ' . hr_date($date) . ' (' . ($wholeDay ? 'whole day' : hr3_hours($hours)) . ') at ' . $destination . '.');
+                [$id, $me['employee_id'], $date, $wholeDay ? 1 : 0, date('Y-m-d H:i:s', $start), date('Y-m-d H:i:s', $end), $hours, $destination, $purpose, $late ? 1 : 0, $me['user_id']]
+            );
+            hr_notify_permission(
+                'ob.approve',
+                $me['department_id'],
+                'ob_requests',
+                $id,
+                'Official business request',
+                $me['name'] . ' filed official business on ' . hr_date($date) . ' (' . ($wholeDay ? 'whole day' : hr3_hours($hours)) . ') at ' . $destination . '.'
+            );
             hr_flash('success', 'Official business sent for approval: ' . hr_date($date) . ', ' . ($wholeDay ? 'whole day' : hr3_hours($hours)) . '.');
         }
     }
@@ -98,8 +108,10 @@ if (hr_is_post()) {
                 hr_flash('danger', 'Add a short note so the employee knows why it was rejected.');
             } else {
                 $status = $action === 'approve' ? 'Approved' : 'Rejected';
-                hr_exec("UPDATE ob_requests SET status = ?, reviewed_by = ?, reviewed_at = NOW(), review_note = ? WHERE request_id = ? AND status = 'Pending'",
-                    [$status, $me['user_id'], $note ?: null, $request['request_id']]);
+                hr_exec(
+                    "UPDATE ob_requests SET status = ?, reviewed_by = ?, reviewed_at = NOW(), review_note = ? WHERE request_id = ? AND status = 'Pending'",
+                    [$status, $me['user_id'], $note ?: null, $request['request_id']]
+                );
                 if ($action === 'approve') {
                     require_once APP_ROOT . '/app/Support/hr3/time.php';
                     hr3_absences_cover_ob($request['request_id']); // an absence already recorded that day is excused
@@ -107,8 +119,15 @@ if (hr_is_post()) {
                 hr_audit('hr3.ob.' . $action, ['request_id' => $request['request_id'], 'employee_id' => $request['employee_id'],
                     'work_date' => $request['work_date'], 'hours' => (float) $request['hours']], $request['user_id']);
                 if ($request['user_id']) {
-                    hr_notify('employee', $request['user_id'], null, 'ob_requests', $request['request_id'], 'Official business ' . strtolower($status),
-                        'Your official business on ' . hr_date($request['work_date']) . ' was ' . strtolower($status) . ($note ? ": $note" : '.'));
+                    hr_notify(
+                        'employee',
+                        $request['user_id'],
+                        null,
+                        'ob_requests',
+                        $request['request_id'],
+                        'Official business ' . strtolower($status),
+                        'Your official business on ' . hr_date($request['work_date']) . ' was ' . strtolower($status) . ($note ? ": $note" : '.')
+                    );
                 }
                 hr_flash('success', $request['name'] . "'s official business " . strtolower($status) . '.');
             }
@@ -122,10 +141,12 @@ $queue = [];
 $decided = [];
 if (hr_can('ob.approve')) {
     [$where, $params] = hr_scope_filter('ob.approve');
-    $queue = hr_all("SELECT o.*, CONCAT(e.first_name, ' ', e.last_name) AS name, e.user_id, d.name AS department_name
+    $queue = hr_all(
+        "SELECT o.*, CONCAT(e.first_name, ' ', e.last_name) AS name, e.user_id, d.name AS department_name
                        FROM ob_requests o JOIN employees e ON e.employee_id = o.employee_id LEFT JOIN departments d ON d.department_id = e.department_id
                       WHERE o.status = 'Pending' AND o.employee_id <> ? AND $where ORDER BY o.work_date, o.start_at",
-        [$me['employee_id'] ?? '', ...$params]);
+        [$me['employee_id'] ?? '', ...$params]
+    );
     foreach ($queue as &$row) {
         $row['context'] = hr3_day_context($row['employee_id'], $row['user_id'], $row['work_date']);
     }
@@ -166,7 +187,9 @@ $when = static fn (array $r) => $r['whole_day'] ? 'Whole day' : hr3_request_span
           </td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$queue) echo hr_empty(5, 'Nothing waiting for you.'); ?>
+      <?php if (!$queue) {
+          echo hr_empty(5, 'Nothing waiting for you.');
+      } ?>
       </tbody></table></div>
     </section>
     <?php endif; ?>
@@ -187,7 +210,9 @@ $when = static fn (array $r) => $r['whole_day'] ? 'Whole day' : hr3_request_span
           <?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$mine) echo hr_empty(5, 'No official business filed yet.'); ?>
+      <?php if (!$mine) {
+          echo hr_empty(5, 'No official business filed yet.');
+      } ?>
       </tbody></table></div>
     </section>
     <?php endif; ?>

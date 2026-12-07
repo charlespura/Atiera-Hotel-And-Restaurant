@@ -60,10 +60,12 @@ if (hr_is_post()) {
                     throw new RuntimeException('This guest is on the blacklist. Check the guest profile before booking.');
                 }
                 $no = erp_next_no('RES');
-                hr_exec("INSERT INTO hotel_reservations (reservation_id, res_no, guest_id, type_id, arrival, departure, adults, children, rate, stay_total, source, customer_id, status,
+                hr_exec(
+                    "INSERT INTO hotel_reservations (reservation_id, res_no, guest_id, type_id, arrival, departure, adults, children, rate, stay_total, source, customer_id, status,
                                                          special_requests, deposit_required, created_by, confirmed_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Confirmed', ?, ?, ?, ?)",
                     [$id, $no, $guestId, $type['type_id'], $arrival, $departure, $adults, $children, fin_round($rate), fin_round($rate * $quote['nights']), $source, $customer['customer_id'] ?? null,
-                     mb_substr(hr_in('special_requests'), 0, 500) ?: null, fin_round($rate * max(0, (int) erp_setting('hotel_deposit_nights', '1'))), $me['user_id'], $me['user_id']]);
+                     mb_substr(hr_in('special_requests'), 0, 500) ?: null, fin_round($rate * max(0, (int) erp_setting('hotel_deposit_nights', '1'))), $me['user_id'], $me['user_id']]
+                );
                 return $no;
             });
             hr_audit('core1.reservation.create', ['res_no' => $no, 'arrival' => $arrival, 'nights' => $quote['nights']]);
@@ -87,13 +89,18 @@ if (hr_is_post()) {
                         if (hotel_available($now['type_id'], $now['arrival'], $now['departure']) < 1) {
                             throw new RuntimeException('The room type is now full for those dates. Offer another type, or decline the request.');
                         }
-                        hr_exec("UPDATE hotel_reservations SET status = 'Confirmed', confirmed_by = ?, deposit_required = ? WHERE reservation_id = ?",
-                            [$me['user_id'], fin_round((float) $now['rate'] * max(0, (int) erp_setting('hotel_deposit_nights', '1'))), $now['reservation_id']]);
+                        hr_exec(
+                            "UPDATE hotel_reservations SET status = 'Confirmed', confirmed_by = ?, deposit_required = ? WHERE reservation_id = ?",
+                            [$me['user_id'], fin_round((float) $now['rate'] * max(0, (int) erp_setting('hotel_deposit_nights', '1'))), $now['reservation_id']]
+                        );
                     });
                     if ($res['guest_email'] && !hr_is_local()) {
-                        hr_send_mail($res['guest_email'], 'Your ATIERA booking ' . $res['res_no'] . ' is confirmed',
+                        hr_send_mail(
+                            $res['guest_email'],
+                            'Your ATIERA booking ' . $res['res_no'] . ' is confirmed',
                             '<p>Dear ' . hr_e($res['guest_name']) . ',</p><p>Your ' . hr_e($res['type_name']) . ' from ' . hr_date($res['arrival']) . ' to ' . hr_date($res['departure'])
-                            . ' is confirmed (reference ' . hr_e($res['res_no']) . '). Check-in is from ' . hr_e(erp_setting('hotel_checkin_time', '14:00')) . '.</p><p>ATIERA Hotel &amp; Restaurant</p>');
+                            . ' is confirmed (reference ' . hr_e($res['res_no']) . '). Check-in is from ' . hr_e(erp_setting('hotel_checkin_time', '14:00')) . '.</p><p>ATIERA Hotel &amp; Restaurant</p>'
+                        );
                     }
                     hr_audit('core1.reservation.confirm', ['res_no' => $res['res_no']]);
                     hr_flash('success', $res['res_no'] . ' confirmed.' . ($res['guest_email'] ? (hr_is_local() ? ' (Local mode: no email sent to the guest.)' : ' The guest is emailed.') : ''));
@@ -104,8 +111,11 @@ if (hr_is_post()) {
                     }
                     hr_exec("UPDATE hotel_reservations SET status = 'Cancelled', cancel_reason = ? WHERE reservation_id = ?", [$note, $res['reservation_id']]);
                     if ($res['guest_email'] && !hr_is_local()) {
-                        hr_send_mail($res['guest_email'], 'About your ATIERA booking request ' . $res['res_no'],
-                            '<p>Dear ' . hr_e($res['guest_name']) . ',</p><p>We are sorry, we cannot confirm your request: ' . hr_e($note) . '.</p><p>ATIERA Hotel &amp; Restaurant</p>');
+                        hr_send_mail(
+                            $res['guest_email'],
+                            'About your ATIERA booking request ' . $res['res_no'],
+                            '<p>Dear ' . hr_e($res['guest_name']) . ',</p><p>We are sorry, we cannot confirm your request: ' . hr_e($note) . '.</p><p>ATIERA Hotel &amp; Restaurant</p>'
+                        );
                     }
                     hr_flash('info', $res['res_no'] . ' declined.');
                     break;
@@ -152,8 +162,10 @@ if (hr_is_post()) {
                             throw new RuntimeException('No ' . $res['type_name'] . ' is free for the new dates.');
                         }
                         $unassigned = $now['room_id'] && !hotel_room_free($now['room_id'], $arrival, $departure, $now['reservation_id']);
-                        hr_exec('UPDATE hotel_reservations SET arrival = ?, departure = ?, adults = ?, rate = ?, stay_total = ?, room_id = ' . ($unassigned ? 'NULL' : 'room_id') . ' WHERE reservation_id = ?',
-                            [$arrival, $departure, $adults, fin_round($rate), fin_round($rate * $quote['nights']), $now['reservation_id']]);
+                        hr_exec(
+                            'UPDATE hotel_reservations SET arrival = ?, departure = ?, adults = ?, rate = ?, stay_total = ?, room_id = ' . ($unassigned ? 'NULL' : 'room_id') . ' WHERE reservation_id = ?',
+                            [$arrival, $departure, $adults, fin_round($rate), fin_round($rate * $quote['nights']), $now['reservation_id']]
+                        );
                         return $unassigned;
                     });
                     if ($unassigned) {
@@ -190,13 +202,22 @@ if (hr_is_post()) {
                     $keep = hr_in('deposit') === 'keep' || $action === 'no_show';
                     erp_tx(static function () use ($res, $held, $keep, $action, $note) {
                         if ($held > 0 && $keep) {
-                            fin_post('Cancellation fee', $res['reservation_id'], date('Y-m-d'), $res['res_no'] . ': deposit kept (' . ($action === 'no_show' ? 'no-show' : 'cancellation') . ')',
-                                [fin_dr('2300', $held), fin_cr('4900', $held, hotel_department(), 'Cancellation / no-show fee')], 'Posted', $_SESSION['user_id'] ?? null);
+                            fin_post(
+                                'Cancellation fee',
+                                $res['reservation_id'],
+                                date('Y-m-d'),
+                                $res['res_no'] . ': deposit kept (' . ($action === 'no_show' ? 'no-show' : 'cancellation') . ')',
+                                [fin_dr('2300', $held), fin_cr('4900', $held, hotel_department(), 'Cancellation / no-show fee')],
+                                'Posted',
+                                $_SESSION['user_id'] ?? null
+                            );
                         } elseif ($held > 0) {
                             hotel_folio_post($res, 'Refund', 'Deposit refunded', $held, ['from_account' => '2300', 'cash_account' => hr_in('cash_account') ?: '1010', 'source' => 'Refund', 'source_id' => $res['reservation_id']]);
                         }
-                        hr_exec('UPDATE hotel_reservations SET status = ?, cancel_reason = ? WHERE reservation_id = ?',
-                            [$action === 'no_show' ? 'No-show' : 'Cancelled', $note ?: ($action === 'no_show' ? 'Guest did not arrive' : null), $res['reservation_id']]);
+                        hr_exec(
+                            'UPDATE hotel_reservations SET status = ?, cancel_reason = ? WHERE reservation_id = ?',
+                            [$action === 'no_show' ? 'No-show' : 'Cancelled', $note ?: ($action === 'no_show' ? 'Guest did not arrive' : null), $res['reservation_id']]
+                        );
                     });
                     hr_audit('core1.reservation.' . $action, ['res_no' => $res['res_no'], 'deposit' => $held, 'deposit_kept' => $keep]);
                     hr_flash('info', $res['res_no'] . ($action === 'no_show' ? ' marked no-show.' : ' cancelled.') . ($held > 0 ? ($keep ? ' The deposit of ' . hr_money($held) . ' was kept as a fee.' : ' The deposit of ' . hr_money($held) . ' was refunded.') : ''));
@@ -234,7 +255,8 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
 <p class="hr-muted" style="margin:0 0 12px"><a class="hr-link" href="<?= hr_e(app_url('/booking/index.php')) ?>" target="_blank" rel="noopener">Guest website ↗</a></p>
 
 <?php if ($view): $items = hr_all('SELECT * FROM hotel_folio_items WHERE reservation_id = ? ORDER BY posted_date, created_at', [$view['reservation_id']]);
-    $nights = hotel_nights($view['arrival'], $view['departure']); $held = res_deposits($view['reservation_id']);
+    $nights = hotel_nights($view['arrival'], $view['departure']);
+    $held = res_deposits($view['reservation_id']);
     $freeRooms = hr_all("SELECT room_id, room_no, housekeeping_status FROM hotel_rooms WHERE type_id = ? AND is_active = 1 AND housekeeping_status <> 'Out of order' ORDER BY room_no", [$view['type_id']]);
     $freeRooms = array_values(array_filter($freeRooms, static fn ($r) => hotel_room_free($r['room_id'], $view['arrival'], $view['departure'], $view['reservation_id'])));
     $trips = hr_all('SELECT trip_no, depart_at, status FROM fleet_trips WHERE reservation_id = ? ORDER BY depart_at', [$view['reservation_id']]);
@@ -263,7 +285,9 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
         <div class="hr-card-title">Folio <small>Balance <?= hr_money(hotel_folio_balance($view['reservation_id'])) ?></small></div>
         <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Date</th><th>Item</th><th class="hr-num">Amount</th></tr></thead><tbody>
         <?php foreach ($items as $i): ?><tr><td data-label="Date"><?= hr_date($i['posted_date']) ?></td><td data-label="Item"><?= hr_e($i['kind'] . ' · ' . $i['description']) ?></td><td data-label="Amount" class="hr-num"><?= hr_money($i['amount']) ?></td></tr><?php endforeach; ?>
-        <?php if (!$items) echo hr_empty(3, 'No charges or payments yet.'); ?>
+        <?php if (!$items) {
+            echo hr_empty(3, 'No charges or payments yet.');
+        } ?>
         </tbody></table></div>
         <?php if (in_array($view['status'], ['Confirmed', 'Checked in'], true) && hr_can('frontdesk.manage')): ?><p><a class="ui-button ui-button-secondary" href="<?= hr_e(app_url('/hotel/frontdesk.php?id=' . rawurlencode($view['reservation_id']))) ?>"><?= $view['status'] === 'Confirmed' ? 'Check in at the front desk' : 'Open at the front desk' ?></a></p><?php endif; ?>
       </section>
@@ -352,16 +376,20 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
           <button class="ui-button ui-button-primary" type="submit">Book and confirm</button>
         </form>
       <?php elseif ($tab === 'availability'):
-          $from = hr_date_in('from') ?: $today; $days = 14; ?>
+          $from = hr_date_in('from') ?: $today;
+          $days = 14; ?>
         <form method="get" class="hr-filters" style="margin-bottom:12px"><input type="hidden" name="tab" value="availability"><label class="hr-muted">From <input class="hr-input" type="date" name="from" value="<?= hr_e($from) ?>" onchange="this.form.submit()"></label></form>
         <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Room type</th><?php for ($i = 0; $i < $days; $i++): ?><th class="hr-num"><?= date('D j', strtotime("$from +$i day")) ?></th><?php endfor; ?></tr></thead><tbody>
         <?php foreach ($types as $t): ?>
           <tr><td data-label="Room type"><strong><?= hr_e($t['code']) ?></strong> <small class="hr-muted"><?= hr_e($t['name']) ?></small></td>
-          <?php for ($i = 0; $i < $days; $i++): $d = date('Y-m-d', strtotime("$from +$i day")); $free = hotel_available($t['type_id'], $d, date('Y-m-d', strtotime("$d +1 day"))); ?>
+          <?php for ($i = 0; $i < $days; $i++): $d = date('Y-m-d', strtotime("$from +$i day"));
+              $free = hotel_available($t['type_id'], $d, date('Y-m-d', strtotime("$d +1 day"))); ?>
             <td data-label="<?= hr_e($d) ?>" class="hr-num" style="<?= $free === 0 ? 'color:var(--danger, #b42318);font-weight:600' : '' ?>"><?= $free ?></td>
           <?php endfor; ?></tr>
         <?php endforeach; ?>
-        <?php if (!$types) echo hr_empty($days + 1, 'No room types yet.'); ?>
+        <?php if (!$types) {
+            echo hr_empty($days + 1, 'No room types yet.');
+        } ?>
         </tbody></table></div>
         <p class="hr-muted">Rooms still free each night, after confirmed and in-house reservations and rooms that are out of order.</p>
       <?php else:
@@ -371,7 +399,10 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
               'all' => ['1 = 1', []],
               default => ["r.status = 'Confirmed' AND r.arrival BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 14 DAY)", []],
           };
-          if ($q !== '') { $where .= " AND (r.res_no LIKE ? OR g.first_name LIKE ? OR g.last_name LIKE ? OR g.email LIKE ?)"; array_push($params, "%$q%", "%$q%", "%$q%", "%$q%"); }
+          if ($q !== '') {
+              $where .= " AND (r.res_no LIKE ? OR g.first_name LIKE ? OR g.last_name LIKE ? OR g.email LIKE ?)";
+              array_push($params, "%$q%", "%$q%", "%$q%", "%$q%");
+          }
           $list = hr_all("SELECT r.*, CONCAT(g.first_name, ' ', g.last_name) AS guest_name, g.vip, t.code, rm.room_no FROM hotel_reservations r JOIN hotel_guests g ON g.guest_id = r.guest_id
                             JOIN hotel_room_types t ON t.type_id = r.type_id LEFT JOIN hotel_rooms rm ON rm.room_id = r.room_id WHERE $where ORDER BY " . ($tab === 'all' ? 'r.created_at DESC' : 'r.arrival, r.created_at') . '', $params); ?>
         <form method="get" class="hr-filters" style="margin-bottom:12px"><input type="hidden" name="tab" value="<?= hr_e($tab) ?>"><input class="hr-input" type="search" name="q" value="<?= hr_e($q) ?>" placeholder="Reference, guest name or email" aria-label="Search reservations"></form>
@@ -383,7 +414,9 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
             <td data-label="Room"><?= hr_e($r['code']) ?><?= $r['room_no'] ? ' · ' . hr_e($r['room_no']) : '' ?></td>
             <td data-label="Total" class="hr-num"><?= hr_money($r['stay_total']) ?></td><td data-label="Status"><?= hr_badge($r['status']) ?></td></tr>
         <?php endforeach; ?>
-        <?php if (!$list) echo hr_empty(6, $tab === 'requests' ? 'No online requests waiting.' : 'No reservations here.'); ?>
+        <?php if (!$list) {
+            echo hr_empty(6, $tab === 'requests' ? 'No online requests waiting.' : 'No reservations here.');
+        } ?>
         </tbody></table></div>
       <?php endif; ?>
     </section>

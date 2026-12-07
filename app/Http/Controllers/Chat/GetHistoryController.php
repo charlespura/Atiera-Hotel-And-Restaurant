@@ -1,4 +1,5 @@
 <?php
+
 require_once dirname(__DIR__, 4) . '/bootstrap/paths.php';
 
 session_start();
@@ -37,4 +38,3 @@ while ($row = $result->fetch_assoc()) {
 $stmt->close();
 echo json_encode($history);
 exit;
-?>

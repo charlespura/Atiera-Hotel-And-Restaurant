@@ -29,9 +29,11 @@ if (hr_is_post()) {
                 throw new RuntimeException('Choose the department and an expense or asset account.');
             }
             $old = (float) hr_val('SELECT amount FROM fin_budgets WHERE fiscal_year = ? AND department_id = ? AND account_code = ?', [$year, $departmentId, $account]);
-            hr_exec('INSERT INTO fin_budgets (budget_id, fiscal_year, department_id, account_code, amount, notes, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?)
+            hr_exec(
+                'INSERT INTO fin_budgets (budget_id, fiscal_year, department_id, account_code, amount, notes, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?)
                      ON DUPLICATE KEY UPDATE amount = VALUES(amount), notes = VALUES(notes), updated_by = VALUES(updated_by)',
-                [hr_uuid(), $year, $departmentId, $account, $amount, mb_substr(hr_in('notes'), 0, 255) ?: null, $me['user_id']]);
+                [hr_uuid(), $year, $departmentId, $account, $amount, mb_substr(hr_in('notes'), 0, 255) ?: null, $me['user_id']]
+            );
             hr_audit('fin.budget.set', ['year' => $year, 'department_id' => $departmentId, 'account' => $account], null, ['before' => ['amount' => $old], 'after' => ['amount' => $amount]]);
             hr_flash('success', "Budget saved: $account " . fin_account_name($account) . ' ' . hr_money($amount) . " for $year.");
         }
@@ -65,9 +67,11 @@ foreach ($rows as $r) {
 }
 $detail = hr_get('department') !== '' && hr_get('account') !== '' && ($allDepartments || hr_get('department') === ($me['department_id'] ?? null))
     ? hr_all('SELECT * FROM fin_budget_usage WHERE fiscal_year = ? AND department_id = ? AND account_code = ? ORDER BY created_at DESC', [$year, hr_get('department'), hr_get('account')]) : null;
-$overrides = hr_all('SELECT o.*, d.name AS department_name, u.username FROM fin_budget_overrides o LEFT JOIN departments d ON d.department_id = o.department_id
+$overrides = hr_all(
+    'SELECT o.*, d.name AS department_name, u.username FROM fin_budget_overrides o LEFT JOIN departments d ON d.department_id = o.department_id
                        LEFT JOIN ' . "users u ON u.user_id = o.approved_by WHERE YEAR(o.created_at) = ?" . ($allDepartments ? '' : ' AND o.department_id = ?') . ' ORDER BY o.created_at DESC',
-    $allDepartments ? [$year] : [$year, $me['department_id'] ?? '']);
+    $allDepartments ? [$year] : [$year, $me['department_id'] ?? '']
+);
 
 /** Link to the record behind a budget usage row. */
 function usage_link(array $u): string
@@ -106,14 +110,17 @@ function usage_link(array $u): string
       <div class="hr-card-title"><span>Budgets <?= $year ?> <?= $allDepartments ? '' : '<small>· your department</small>' ?></span>
         <div class="hr-pills"><?php foreach ([$year - 1, (int) date('Y'), $year + 1] as $y): ?><a class="hr-pill<?= $y === $year ? ' is-active' : '' ?>" href="<?= hr_e(hr_self(['year' => $y])) ?>"><?= $y ?></a><?php endforeach; ?></div></div>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Department</th><th>Account</th><th class="hr-num">Budget</th><th class="hr-num">Committed</th><th class="hr-num">Spent</th><th class="hr-num">Left</th><th>Used</th></tr></thead><tbody>
-      <?php foreach ($rows as $r): $left = (float) $r['budget'] - (float) $r['committed'] - (float) $r['actual']; $pct = (float) $r['budget'] > 0 ? ((float) $r['committed'] + (float) $r['actual']) / (float) $r['budget'] * 100 : 100; ?>
+      <?php foreach ($rows as $r): $left = (float) $r['budget'] - (float) $r['committed'] - (float) $r['actual'];
+          $pct = (float) $r['budget'] > 0 ? ((float) $r['committed'] + (float) $r['actual']) / (float) $r['budget'] * 100 : 100; ?>
         <tr><td data-label="Department"><?= hr_e($r['department_name'] ?? 'Unknown') ?></td>
           <td data-label="Account"><a class="hr-link" href="<?= hr_e(hr_self(['year' => $year, 'department' => $r['department_id'], 'account' => $r['account_code']])) ?>"><?= hr_e($r['account_code'] . ' ' . $r['account_name']) ?></a></td>
           <td data-label="Budget" class="hr-num"><?= hr_money($r['budget']) ?></td><td data-label="Committed" class="hr-num"><?= hr_money($r['committed']) ?></td>
           <td data-label="Spent" class="hr-num"><?= hr_money($r['actual']) ?></td><td data-label="Left" class="hr-num"><?= hr_money($left) ?> <?= $left < 0 ? hr_badge('Over budget') : '' ?></td>
           <td data-label="Used"><div class="hr-progress" role="img" aria-label="<?= round($pct) ?>% used"><span style="width:<?= min(100, max(0, round($pct))) ?>%;<?= $pct > 100 ? 'background:var(--danger, #b42318)' : ($pct > 85 ? 'background:var(--warning, #b54708)' : '') ?>"></span></div><small class="hr-muted"><?= round($pct) ?>%</small></td></tr>
       <?php endforeach; ?>
-      <?php if (!$rows) echo hr_empty(7, "No budgets for $year yet." . ($canManage ? ' Add them on the right, or copy last year\'s.' : '')); ?>
+      <?php if (!$rows) {
+          echo hr_empty(7, "No budgets for $year yet." . ($canManage ? ' Add them on the right, or copy last year\'s.' : ''));
+      } ?>
       </tbody></table></div>
     </section>
 
@@ -122,7 +129,9 @@ function usage_link(array $u): string
       <div class="hr-card-title">What used this budget <small><?= hr_e(hr_get('account') . ' ' . fin_account_name(hr_get('account'))) ?></small></div>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Record</th><th>Kind</th><th class="hr-num">Amount</th><th>When</th></tr></thead><tbody>
       <?php foreach ($detail as $u): ?><tr><td data-label="Record"><?= usage_link($u) ?></td><td data-label="Kind"><?= hr_e($u['kind']) ?></td><td data-label="Amount" class="hr-num"><?= hr_money($u['amount']) ?></td><td data-label="When"><?= hr_datetime($u['created_at']) ?></td></tr><?php endforeach; ?>
-      <?php if (!$detail) echo hr_empty(4, 'Nothing has used this budget yet.'); ?>
+      <?php if (!$detail) {
+          echo hr_empty(4, 'Nothing has used this budget yet.');
+      } ?>
       </tbody></table></div>
     </section>
     <?php endif; ?>
@@ -133,7 +142,9 @@ function usage_link(array $u): string
       <?php foreach ($overrides as $o): ?><tr><td data-label="When"><?= hr_datetime($o['created_at']) ?><br><small class="hr-muted"><?= hr_e($o['username'] ?? '') ?></small></td>
         <td data-label="Department"><?= hr_e(($o['department_name'] ?? '') . ' · ' . $o['account_code']) ?><br><?= usage_link(['source' => $o['source'], 'source_id' => $o['source_id']]) ?></td>
         <td data-label="Needed" class="hr-num"><?= hr_money($o['amount']) ?></td><td data-label="Left then" class="hr-num"><?= hr_money($o['available']) ?></td><td data-label="Reason"><?= hr_e($o['reason']) ?></td></tr><?php endforeach; ?>
-      <?php if (!$overrides) echo hr_empty(5, 'No over-budget approvals.'); ?>
+      <?php if (!$overrides) {
+          echo hr_empty(5, 'No over-budget approvals.');
+      } ?>
       </tbody></table></div>
     </section>
   </div>

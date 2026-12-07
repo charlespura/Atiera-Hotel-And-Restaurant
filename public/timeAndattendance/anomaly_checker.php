@@ -1,4 +1,5 @@
 <?php
+
 /**
  * The old anomaly check was replaced by the attendance exception check (app/Support/hr3/exceptions.php), which
  * runs at clock-out, every night (tools/cron/attendance_exceptions.php) and from Attendance → Exceptions

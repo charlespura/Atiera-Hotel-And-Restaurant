@@ -6,7 +6,8 @@ require_once APP_ROOT . '/app/Support/profile.php';
 error_reporting(E_ALL);
 
 
-function safe($value) {
+function safe($value)
+{
     return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
 }
 
@@ -95,44 +96,63 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($dateProblems = profile_employee_date_problems($dob, $hire_date, $end_date)) {
         $message = implode(' ', $dateProblems);
         $messageType = 'error';
-    } else try {
-        hr_exec($sql, [
-            $employee_code,
-            $first_name,
-            $middle_name,
-            $last_name,
-            $preferred_name,
-            $dob,
-            $gender,
-            $personal_email,
-            $phone,
-            $hire_date,
-            $end_date,
-            $department_id,
-            $position_id,
-            $contractTypeId !== '' ? $contractTypeId : null,
-            $status === null ? null : (int) $status,
-            $salary_currency,
-            $salary_amount === null ? null : (float) $salary_amount,
-            $employee_id,
-        ]);
-        profile_sync_phone((string) $employee_id); // the account shows the same phone
-        require_once APP_ROOT . '/app/Support/user_accounts.php';
-        ua_follow_employee_status((string) $employee_id, $status); // Terminated: the account is turned off
-        $message = "Employee updated successfully!";
-        $messageType = "success";
-        $auditAfter = compact('employee_code', 'first_name', 'middle_name', 'last_name', 'preferred_name', 'dob', 'gender', 'personal_email',
-            'phone', 'hire_date', 'end_date', 'department_id', 'position_id', 'contract_type_id', 'status', 'salary_currency', 'salary_amount');
-        app_audit('employee.employee.update', [
-            'description' => 'Updated employee record of ' . trim($first_name . ' ' . $last_name) . ' (' . $employee_code . ')',
-            'details' => ['employee_id' => $employee_id],
-            'target_user_id' => $auditBefore['user_id'] ?? null,
-            'before' => array_intersect_key($auditBefore, $auditAfter),
-            'after' => $auditAfter,
-        ]);
-    } catch (mysqli_sql_exception $e) {
-        $message = "Error: " . $e->getMessage();
-        $messageType = "error";
+    } else {
+        try {
+            hr_exec($sql, [
+                $employee_code,
+                $first_name,
+                $middle_name,
+                $last_name,
+                $preferred_name,
+                $dob,
+                $gender,
+                $personal_email,
+                $phone,
+                $hire_date,
+                $end_date,
+                $department_id,
+                $position_id,
+                $contractTypeId !== '' ? $contractTypeId : null,
+                $status === null ? null : (int) $status,
+                $salary_currency,
+                $salary_amount === null ? null : (float) $salary_amount,
+                $employee_id,
+            ]);
+            profile_sync_phone((string) $employee_id); // the account shows the same phone
+            require_once APP_ROOT . '/app/Support/user_accounts.php';
+            ua_follow_employee_status((string) $employee_id, $status); // Terminated: the account is turned off
+            $message = "Employee updated successfully!";
+            $messageType = "success";
+            $auditAfter = compact(
+                'employee_code',
+                'first_name',
+                'middle_name',
+                'last_name',
+                'preferred_name',
+                'dob',
+                'gender',
+                'personal_email',
+                'phone',
+                'hire_date',
+                'end_date',
+                'department_id',
+                'position_id',
+                'contract_type_id',
+                'status',
+                'salary_currency',
+                'salary_amount'
+            );
+            app_audit('employee.employee.update', [
+                'description' => 'Updated employee record of ' . trim($first_name . ' ' . $last_name) . ' (' . $employee_code . ')',
+                'details' => ['employee_id' => $employee_id],
+                'target_user_id' => $auditBefore['user_id'] ?? null,
+                'before' => array_intersect_key($auditBefore, $auditAfter),
+                'after' => $auditAfter,
+            ]);
+        } catch (mysqli_sql_exception $e) {
+            $message = "Error: " . $e->getMessage();
+            $messageType = "error";
+        }
     }
 }
 
@@ -160,7 +180,9 @@ $contracts   = hr_all("SELECT contract_type_id, name FROM contract_types WHERE n
 $statuses    = hr_all("SELECT status_id, name FROM employee_statuses ORDER BY status_id");
 ?>
 
-<?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
+<?php if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+} ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -302,9 +324,15 @@ $statuses    = hr_all("SELECT status_id, name FROM employee_statuses ORDER BY st
                     <i data-lucide="users" class="ui-field-icon w-4 h-4" aria-hidden="true"></i>
                     <select id="employee_gender" name="gender" class="hr-input ui-input">
                       <option value="">Select Gender</option>
-                      <option <?php if($employee['gender'] === 'Male') echo 'selected'; ?>>Male</option>
-                      <option <?php if($employee['gender'] === 'Female') echo 'selected'; ?>>Female</option>
-                      <option <?php if($employee['gender'] === 'Other') echo 'selected'; ?>>Other</option>
+                      <option <?php if ($employee['gender'] === 'Male') {
+                          echo 'selected';
+                      } ?>>Male</option>
+                      <option <?php if ($employee['gender'] === 'Female') {
+                          echo 'selected';
+                      } ?>>Female</option>
+                      <option <?php if ($employee['gender'] === 'Other') {
+                          echo 'selected';
+                      } ?>>Other</option>
                     </select>
                   </div>
                 </div>
@@ -369,8 +397,10 @@ $statuses    = hr_all("SELECT status_id, name FROM employee_statuses ORDER BY st
                   <div class="ui-field ui-field-has-icon input-icon-wrapper">
                     <i data-lucide="building" class="ui-field-icon w-4 h-4" aria-hidden="true"></i>
                     <select id="employee_department_id" name="department_id" class="hr-input ui-input" required>
-                      <?php foreach($departments as $d): ?>
-                        <option value="<?php echo $d['department_id']; ?>" <?php if($employee['department_id'] == $d['department_id']) echo 'selected'; ?>>
+                      <?php foreach ($departments as $d): ?>
+                        <option value="<?php echo $d['department_id']; ?>" <?php if ($employee['department_id'] == $d['department_id']) {
+                            echo 'selected';
+                        } ?>>
                           <?php echo safe($d['name']); ?>
                         </option>
                       <?php endforeach; ?>
@@ -383,11 +413,13 @@ $statuses    = hr_all("SELECT status_id, name FROM employee_statuses ORDER BY st
                     <i data-lucide="badge" class="ui-field-icon w-4 h-4" aria-hidden="true"></i>
                     <select id="employee_position_id" name="position_id" class="hr-input ui-input" required>
                       <option value="">Select Position</option>
-                      <?php foreach($positions as $p): ?>
+                      <?php foreach ($positions as $p): ?>
                         <?php $positionScope = hr_employee_position_department_scope($p); ?>
                         <option value="<?php echo safe($p['position_id']); ?>"
                           data-department-id="<?php echo safe($positionScope ?? ''); ?>"
-                          <?php if($employee['position_id'] == $p['position_id']) echo 'selected'; ?>>
+                          <?php if ($employee['position_id'] == $p['position_id']) {
+                              echo 'selected';
+                          } ?>>
                           <?php echo safe($p['title'] . ($positionScope === null ? ' · All departments' : '')); ?>
                         </option>
                       <?php endforeach; ?>
@@ -400,8 +432,10 @@ $statuses    = hr_all("SELECT status_id, name FROM employee_statuses ORDER BY st
                     <i data-lucide="file-text" class="ui-field-icon w-4 h-4" aria-hidden="true"></i>
                     <select id="employee_contract_type_id" name="contract_type_id" class="hr-input ui-input">
                       <option value="">No employment type</option>
-                      <?php foreach($contracts as $c): ?>
-                        <option value="<?php echo $c['contract_type_id']; ?>" <?php if($employee['contract_type_id'] == $c['contract_type_id']) echo 'selected'; ?>>
+                      <?php foreach ($contracts as $c): ?>
+                        <option value="<?php echo $c['contract_type_id']; ?>" <?php if ($employee['contract_type_id'] == $c['contract_type_id']) {
+                            echo 'selected';
+                        } ?>>
                           <?php echo safe($c['name']); ?>
                         </option>
                       <?php endforeach; ?>
@@ -413,8 +447,10 @@ $statuses    = hr_all("SELECT status_id, name FROM employee_statuses ORDER BY st
                   <div class="ui-field ui-field-has-icon input-icon-wrapper">
                     <i data-lucide="activity" class="ui-field-icon w-4 h-4" aria-hidden="true"></i>
                     <select id="employee_status" name="status" class="hr-input ui-input" required>
-                      <?php foreach($statuses as $s): ?>
-                        <option value="<?php echo $s['status_id']; ?>" <?php if($employee['status'] == $s['status_id']) echo 'selected'; ?>>
+                      <?php foreach ($statuses as $s): ?>
+                        <option value="<?php echo $s['status_id']; ?>" <?php if ($employee['status'] == $s['status_id']) {
+                            echo 'selected';
+                        } ?>>
                           <?php echo safe($s['name']); ?>
                         </option>
                       <?php endforeach; ?>

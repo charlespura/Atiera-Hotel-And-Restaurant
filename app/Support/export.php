@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Report exports (PDF, Excel, CSV) with a one-time password per file.
  *

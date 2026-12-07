@@ -51,8 +51,10 @@ if (hr_is_post()) {
             } else {
                 $newId = hr_uuid();
                 $active = isset($_POST['is_active']) ? 1 : 0;
-                hr_exec('INSERT INTO hr_loan_types (loan_type_id, name, category, agency, account_code, is_active) VALUES (?, ?, ?, ?, ?, ?)',
-                    [$newId, $name, $category, $agency, $accountCode, $active]);
+                hr_exec(
+                    'INSERT INTO hr_loan_types (loan_type_id, name, category, agency, account_code, is_active) VALUES (?, ?, ?, ?, ?, ?)',
+                    [$newId, $name, $category, $agency, $accountCode, $active]
+                );
                 hr_audit('hr4.loan_type.create', ['description' => 'Added loan type ' . $name, 'details' => ['loan_type_id' => $newId, 'category' => $category, 'agency' => $agency, 'account_code' => $accountCode]]);
                 hr_flash('success', 'Loan type added.');
             }
@@ -122,7 +124,9 @@ $loanTypeValues = static function (array $t): array {
           <form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="loan_type_id" value="<?= hr_e($type['loan_type_id']) ?>">
           <button class="ui-action ui-action-delete ui-action-icon" data-ui-action="delete" aria-label="Delete <?= hr_e($type['name']) ?>" title="Delete" data-ui-confirm="Remove <?= hr_e($type['name']) ?>?" data-ui-confirm-message="A type used by loans is deactivated instead of deleted." data-ui-confirm-accept="Remove">Delete</button></form></div></td></tr>
     <?php endforeach; ?>
-    <?php if (!$types) echo hr_empty(7, 'No loan types yet.'); ?>
+    <?php if (!$types) {
+        echo hr_empty(7, 'No loan types yet.');
+    } ?>
     </tbody></table></div>
   </section>
   <aside class="hr-card">

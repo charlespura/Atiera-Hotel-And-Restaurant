@@ -21,8 +21,10 @@ if (hr_is_post()) {
         foreach ((array) ($_POST['level'] ?? []) as $competencyId => $level) {
             $level = (int) $level;
             if ($level >= 1 && $level <= 5 && hr_val('SELECT 1 FROM competencies WHERE competency_id = ?', [(string) $competencyId])) {
-                hr_exec('INSERT INTO competency_assessments (assessment_id, employee_id, competency_id, level, assessor_type, assessed_by, notes) VALUES (?, ?, ?, ?, ?, ?, ?)',
-                    [hr_uuid(), $employeeId, (string) $competencyId, $level, $assessorType, $me['employee_id'], mb_substr(hr_in('notes'), 0, 500) ?: null]);
+                hr_exec(
+                    'INSERT INTO competency_assessments (assessment_id, employee_id, competency_id, level, assessor_type, assessed_by, notes) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                    [hr_uuid(), $employeeId, (string) $competencyId, $level, $assessorType, $me['employee_id'], mb_substr(hr_in('notes'), 0, 500) ?: null]
+                );
                 $rated[(string) $competencyId] = $level;
                 $saved++;
             }
@@ -32,8 +34,15 @@ if (hr_is_post()) {
         $ratings = $saved === 1 ? '1 competency' : "$saved competencies";
         if ($isSelf) {
             // The department head adds the official rating.
-            hr_notify_permission('competency.assess', $employee['department_id'], 'competency_assessments', $employeeId, 'Self-assessment submitted',
-                $employee['full_name'] . " rated themselves on $ratings. Add your rating to complete the assessment.", ['scope' => 'department']);
+            hr_notify_permission(
+                'competency.assess',
+                $employee['department_id'],
+                'competency_assessments',
+                $employeeId,
+                'Self-assessment submitted',
+                $employee['full_name'] . " rated themselves on $ratings. Add your rating to complete the assessment.",
+                ['scope' => 'department']
+            );
         } elseif ($employee['user_id']) {
             // The employee hears the result, and which ratings are below what their position needs.
             $below = [];
@@ -47,9 +56,16 @@ if (hr_is_post()) {
                     }
                 }
             }
-            hr_notify('employee', $employee['user_id'], $employee['department_id'], 'competency_assessments', $employeeId, 'Your competencies were rated',
+            hr_notify(
+                'employee',
+                $employee['user_id'],
+                $employee['department_id'],
+                'competency_assessments',
+                $employeeId,
+                'Your competencies were rated',
                 ($assessorType === 'HR' ? 'HR' : 'Your manager') . " rated $ratings."
-                . ($below ? ' Below what your position needs: ' . implode(', ', array_slice($below, 0, 4)) . (count($below) > 4 ? ' and ' . (count($below) - 4) . ' more' : '') . '. Ask about training in HR2 Learning.' : ($required ? ' All meet what your position needs.' : '')));
+                . ($below ? ' Below what your position needs: ' . implode(', ', array_slice($below, 0, 4)) . (count($below) > 4 ? ' and ' . (count($below) - 4) . ' more' : '') . '. Ask about training in HR2 Learning.' : ($required ? ' All meet what your position needs.' : ''))
+            );
         }
     }
     hr_flash($saved ? 'success' : 'warning', $saved ? "$saved rating(s) saved as a $assessorType assessment." : 'Choose at least one rating.');
@@ -101,8 +117,10 @@ if (hr_scope_at_least('competency.assess', 'department')) {
       <?php endif; ?></div>
     <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="employee" value="<?= hr_e($employeeId) ?>">
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Competency</th><th>Required</th><th>Self</th><th>Manager / HR</th><th>Gap</th><th>Your rating (<?= $assessorType ?>)</th></tr></thead><tbody>
-      <?php foreach ($rows as $row): $self = $latest[$row['competency_id']]['self'] ?? null; $official = $latest[$row['competency_id']]['official'] ?? null;
-            $current = $official['level'] ?? $self['level'] ?? null; $gap = $row['required_level'] && $current !== null ? (int) $row['required_level'] - (int) $current : null; ?>
+      <?php foreach ($rows as $row): $self = $latest[$row['competency_id']]['self'] ?? null;
+          $official = $latest[$row['competency_id']]['official'] ?? null;
+          $current = $official['level'] ?? $self['level'] ?? null;
+          $gap = $row['required_level'] && $current !== null ? (int) $row['required_level'] - (int) $current : null; ?>
         <tr>
           <td data-label="Competency"><?= hr_e($row['name']) ?> <small class="hr-muted"><?= hr_e($row['category']) ?></small></td>
           <td data-label="Required"><?= $row['required_level'] ? (int) $row['required_level'] : '—' ?></td>

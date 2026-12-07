@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Shared helpers for the HR1 / HR2 / HR4 modules: database, forms, uploads,
  * audit log, notifications, email and the page shell.
@@ -599,9 +600,12 @@ function hr_send_link_email(string $to, string $subject, string $intro, string $
 {
     $sent = false;
     if (!hr_is_local()) {
-        $sent = hr_send_mail($to, $subject,
+        $sent = hr_send_mail(
+            $to,
+            $subject,
             '<p>' . hr_e($intro) . '</p><p><a href="' . hr_e($url) . '" style="display:inline-block;padding:10px 18px;background:#315b99;color:#fff;border-radius:8px;text-decoration:none">'
-            . hr_e($buttonLabel) . '</a></p><p style="color:#68758b;font-size:13px">' . hr_e($url) . '</p>');
+            . hr_e($buttonLabel) . '</a></p><p style="color:#68758b;font-size:13px">' . hr_e($url) . '</p>'
+        );
     }
     if (!$sent) {
         error_log("HR email not sent to $to ($subject): $url");
@@ -685,7 +689,9 @@ function hr_normalize_uploaded_image(string $path, string $extension): void
     $size = @getimagesize($path);
     $webpType = defined('IMAGETYPE_WEBP') ? IMAGETYPE_WEBP : -1;
     $supported = [IMAGETYPE_JPEG, IMAGETYPE_PNG];
-    if (strtolower($extension) === 'webp' && $webpType > 0) $supported[] = $webpType;
+    if (strtolower($extension) === 'webp' && $webpType > 0) {
+        $supported[] = $webpType;
+    }
     if (!$size || !in_array($size[2], $supported, true)
         || $size[0] < 1 || $size[1] < 1 || $size[0] * $size[1] > 40000000) {
         throw new RuntimeException('That image is invalid or too large to process. Please save it as a JPG or PNG and try again.');
@@ -710,7 +716,10 @@ function hr_normalize_uploaded_image(string $path, string $extension): void
             8 => imagerotate($image, 90, 0),
             default => null,
         };
-        if ($rotated) { imagedestroy($image); $image = $rotated; }
+        if ($rotated) {
+            imagedestroy($image);
+            $image = $rotated;
+        }
     }
     if ($size[2] === IMAGETYPE_PNG) {
         imagealphablending($image, false);
@@ -739,9 +748,13 @@ function hr_validate_uploaded_pdf(string $path): void
         $expanded = 0;
         foreach ($streams[1] as $stream) {
             $remaining = 50 * 1048576 - $expanded;
-            if ($remaining <= 0) throw new RuntimeException('This PDF has streams that expand beyond 50 MB. Save a smaller, plain PDF and upload it again.');
+            if ($remaining <= 0) {
+                throw new RuntimeException('This PDF has streams that expand beyond 50 MB. Save a smaller, plain PDF and upload it again.');
+            }
             $decoded = @gzuncompress($stream, $remaining);
-            if (!is_string($decoded) && function_exists('gzinflate')) $decoded = @gzinflate($stream, $remaining);
+            if (!is_string($decoded) && function_exists('gzinflate')) {
+                $decoded = @gzinflate($stream, $remaining);
+            }
             if (is_string($decoded)) {
                 $expanded += strlen($decoded);
                 $inspection .= "\n" . $decoded;
@@ -803,7 +816,10 @@ function hr_scan_uploaded_file(string $path): void
         $scanner = '';
         // Apache's PATH often leaves out Homebrew, so the usual places are checked first.
         foreach (['/opt/homebrew/bin/clamdscan', '/usr/local/bin/clamdscan', '/usr/bin/clamdscan'] as $candidate) {
-            if (is_executable($candidate)) { $scanner = $candidate; break; }
+            if (is_executable($candidate)) {
+                $scanner = $candidate;
+                break;
+            }
         }
         if ($scanner === '' && function_exists('shell_exec')) {
             $scanner = trim((string) @shell_exec('command -v clamdscan 2>/dev/null'));

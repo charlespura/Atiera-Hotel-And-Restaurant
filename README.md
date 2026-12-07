@@ -691,6 +691,18 @@ Workspace navigation uses `app/Support/page_response.php`, `public/assets/js/nav
 
 Scheduled email processing now runs as `php tools/cron/email_notifications.php`; update any external cron entry that used `settings/cron_email_notifications.php`. Diagnostics in `tools/` may contact external services or send mail and should only be run deliberately in development.
 
+### Code style
+
+Every PHP file follows [PSR-12](https://www.php-fig.org/psr/psr-12/), the standard style of modern PHP, checked by [PHP CS Fixer](https://cs.symfony.com/) with the rules in [.php-cs-fixer.dist.php](.php-cs-fixer.dist.php). Editors that read [.editorconfig](.editorconfig) (VS Code with the EditorConfig extension, PhpStorm) use the same indentation and line endings automatically.
+
+```sh
+composer tools:install   # once: installs PHP CS Fixer in tools/php-cs-fixer, apart from the app's packages
+composer lint            # check the style; CI runs this on every push and pull request
+composer lint:fix        # fix the style in place
+```
+
+The fixer only changes layout (spaces, indentation, braces, blank lines), never what the code does. The one-time reformat of the whole codebase is listed in [.git-blame-ignore-revs](.git-blame-ignore-revs), so `git blame` still shows who last changed each line's code; run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once in your clone (GitHub does this automatically).
+
 ### Python face service
 
 The **Face Recognition** tab, the sign-in page's "Face recognition" link and the clock-in shortcuts open `timeCheck/clockinPython.php`, which needs the service in `python/face_service/` to be running.

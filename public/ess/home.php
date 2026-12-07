@@ -39,11 +39,13 @@ if (hr_can('document.request')) {
     $quick[] = ['/ess/documents.php', 'Request a COE / document', 'file-text'];
 }
 // Announcements and policies waiting for this person's "I have read this".
-$toAcknowledge = (int) hr_val("SELECT COUNT(*) FROM announcements a
+$toAcknowledge = (int) hr_val(
+    "SELECT COUNT(*) FROM announcements a
                                  LEFT JOIN announcement_acknowledgments k ON k.announcement_id = a.announcement_id AND k.employee_id = ?
                                 WHERE a.status = 'Published' AND a.requires_ack = 1 AND k.employee_id IS NULL
                                   AND (a.expires_on IS NULL OR a.expires_on >= CURDATE()) AND (a.department_id IS NULL OR a.department_id = ?)",
-    [$empId, (string) ($me['department_id'] ?? '')]);
+    [$empId, (string) ($me['department_id'] ?? '')]
+);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -55,7 +57,9 @@ $toAcknowledge = (int) hr_val("SELECT COUNT(*) FROM announcements a
 <section class="hr-card">
   <div class="hr-card-title">Hello, <?= hr_e($employee['first_name'] ?? $me['name']) ?> <small><?= hr_e($employee['position_title'] ?? '') ?> · <?= hr_e($employee['department_name'] ?? '') ?> · <?= hr_e($employee['contract_name'] ?? '') ?> since <?= hr_date($employee['hire_date'] ?? null) ?></small></div>
   <div class="hr-actions">
-    <?php foreach ($quick as [$path, $label, $icon]): if (!is_file(app_public_path($path))) continue; ?>
+    <?php foreach ($quick as [$path, $label, $icon]): if (!is_file(app_public_path($path))) {
+        continue;
+    } ?>
       <a class="ui-button ui-button-secondary" href="<?= hr_e(app_url($path)) ?>"><i data-lucide="<?= $icon ?>"></i><?= hr_e($label) ?></a>
     <?php endforeach; ?>
   </div>

@@ -79,15 +79,19 @@ function log_doc_chain(array $doc): array
     }
     if ($poIds) {
         $in = implode(', ', array_fill(0, count($poIds), '?'));
-        $chain = array_merge($chain,
+        $chain = array_merge(
+            $chain,
             hr_all("SELECT 'purchase_orders' t, po_id id, po_no no, created_at at, status, total amount FROM purchase_orders WHERE po_id IN ($in)", $poIds),
             hr_all("SELECT 'receiving_reports' t, rr_id id, rr_no no, created_at at, IF(bill_id IS NULL, 'Not invoiced', 'Invoiced') status, total_value amount FROM receiving_reports WHERE po_id IN ($in)", $poIds),
             hr_all("SELECT 'fin_bills' t, bill_id id, bill_no no, created_at at, IF(status = 'Open', 'Unpaid', status) status, gross_amount amount FROM fin_bills WHERE po_id IN ($in)", $poIds),
             hr_all("SELECT 'fin_vouchers' t, v.voucher_id id, v.voucher_no no, v.created_at at, v.status, v.net_amount amount FROM fin_vouchers v JOIN fin_bills b ON b.bill_id = v.source_id
-                     WHERE v.source_type = 'fin_bills' AND b.po_id IN ($in)", $poIds));
+                     WHERE v.source_type = 'fin_bills' AND b.po_id IN ($in)", $poIds)
+        );
     } elseif ($doc['doc_type'] === 'fin_bills') {
-        $chain = array_merge([['t' => 'fin_bills', 'id' => $doc['doc_id'], 'no' => $doc['doc_no'], 'at' => $doc['doc_date'], 'status' => $doc['status'], 'amount' => $doc['amount']]],
-            hr_all("SELECT 'fin_vouchers' t, voucher_id id, voucher_no no, created_at at, status, net_amount amount FROM fin_vouchers WHERE source_type = 'fin_bills' AND source_id = ?", [$doc['doc_id']]));
+        $chain = array_merge(
+            [['t' => 'fin_bills', 'id' => $doc['doc_id'], 'no' => $doc['doc_no'], 'at' => $doc['doc_date'], 'status' => $doc['status'], 'amount' => $doc['amount']]],
+            hr_all("SELECT 'fin_vouchers' t, voucher_id id, voucher_no no, created_at at, status, net_amount amount FROM fin_vouchers WHERE source_type = 'fin_bills' AND source_id = ?", [$doc['doc_id']])
+        );
     }
     usort($chain, static fn ($a, $b) => strcmp($a['at'], $b['at']));
     return $chain;
@@ -117,14 +121,20 @@ if (hr_is_post()) {
             $recordId = null;
             if (!empty($_POST['file_in_records'])) {
                 $recordId = hr_uuid();
-                hr_exec("INSERT INTO records_documents (document_id, title, category, description, department_id, access, retention_years, created_by)
+                hr_exec(
+                    "INSERT INTO records_documents (document_id, title, category, description, department_id, access, retention_years, created_by)
                          VALUES (?, ?, 'Form', ?, ?, 'Department', 10, ?)",
-                    [$recordId, mb_substr($doc['doc_no'] . ' · ' . $title, 0, 200), 'Filed from LOG1 ' . LOG_DOC_TYPES[$doc['doc_type']], $doc['department_id'], $me['user_id']]);
-                hr_exec('INSERT INTO records_versions (version_id, document_id, version_no, file_path, original_name, file_size, note, uploaded_by, uploaded_by_name) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?)',
-                    [hr_uuid(), $recordId, $path, $original, $size, 'From Logistics documents', $me['user_id'], $me['name']]);
+                    [$recordId, mb_substr($doc['doc_no'] . ' · ' . $title, 0, 200), 'Filed from LOG1 ' . LOG_DOC_TYPES[$doc['doc_type']], $doc['department_id'], $me['user_id']]
+                );
+                hr_exec(
+                    'INSERT INTO records_versions (version_id, document_id, version_no, file_path, original_name, file_size, note, uploaded_by, uploaded_by_name) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?)',
+                    [hr_uuid(), $recordId, $path, $original, $size, 'From Logistics documents', $me['user_id'], $me['name']]
+                );
             }
-            hr_exec('INSERT INTO log_attachments (attachment_id, ref_type, ref_id, title, file_path, original_name, file_size, record_document_id, uploaded_by, uploaded_by_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                [hr_uuid(), $doc['doc_type'], $doc['doc_id'], $title, $path, $original, $size, $recordId, $me['user_id'], $me['name']]);
+            hr_exec(
+                'INSERT INTO log_attachments (attachment_id, ref_type, ref_id, title, file_path, original_name, file_size, record_document_id, uploaded_by, uploaded_by_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                [hr_uuid(), $doc['doc_type'], $doc['doc_id'], $title, $path, $original, $size, $recordId, $me['user_id'], $me['name']]
+            );
             hr_audit('log1.document.attach', ['doc_no' => $doc['doc_no'], 'title' => $title, 'filed_in_records' => (bool) $recordId]);
             hr_flash('success', 'File attached to ' . $doc['doc_no'] . ($recordId ? ' and filed in ADM Documents and records (kept 10 years).' : '.'));
         }
@@ -164,7 +174,8 @@ $docs = $view ? [] : hr_all('SELECT d.*, dep.name AS department_name, (SELECT CO
 <div class="flex h-full">
 <?php hr_shell_open('Logistics Documents'); ?>
 
-<?php if ($view): $chain = log_doc_chain($view); $files = log_attachments($view['doc_type'], $view['doc_id']); ?>
+<?php if ($view): $chain = log_doc_chain($view);
+    $files = log_attachments($view['doc_type'], $view['doc_id']); ?>
   <p><a class="hr-link" href="<?= hr_e(hr_self()) ?>">← All documents</a></p>
   <div class="hr-split hr-split-form">
     <div>
@@ -175,7 +186,8 @@ $docs = $view ? [] : hr_all('SELECT d.*, dep.name AS department_name, (SELECT CO
         <?php if ($chain): ?>
           <div class="hr-section-title">From request to payment</div>
           <ol class="hr-timeline">
-          <?php foreach ($chain as $c): $label = $c['t'] === 'fin_vouchers' ? 'Payment voucher' : LOG_DOC_TYPES[$c['t']]; $mine = $c['id'] === $view['doc_id']; ?>
+          <?php foreach ($chain as $c): $label = $c['t'] === 'fin_vouchers' ? 'Payment voucher' : LOG_DOC_TYPES[$c['t']];
+              $mine = $c['id'] === $view['doc_id']; ?>
             <li><?= $mine ? '<strong>' : '' ?><?= hr_e($label) ?> <a class="hr-link" href="<?= hr_e($c['t'] === 'fin_vouchers' ? erp_doc_url('fin_vouchers', $c['id']) : hr_self(['type' => $c['t'], 'id' => $c['id']])) ?>"><?= hr_e($c['no']) ?></a><?= $mine ? '</strong>' : '' ?>
               <?= hr_badge($c['status']) ?> <?= $c['amount'] !== null ? hr_money($c['amount']) : '' ?><time><?= hr_datetime($c['at']) ?></time></li>
           <?php endforeach; ?>
@@ -190,7 +202,9 @@ $docs = $view ? [] : hr_all('SELECT d.*, dep.name AS department_name, (SELECT CO
             <td data-label="Uploaded"><?= hr_e($f['uploaded_by_name']) ?><br><small class="hr-muted"><?= hr_datetime($f['created_at']) ?></small></td>
             <td data-label="ADM records"><?= $f['record_document_id'] ? (hr_can('records.view') ? '<a class="hr-link" href="' . hr_e(app_url('/administrative/records.php?id=' . rawurlencode($f['record_document_id']))) . '">Filed</a>' : 'Filed') : '—' ?></td></tr>
         <?php endforeach; ?>
-        <?php if (!$files) echo hr_empty(3, 'No files attached.'); ?>
+        <?php if (!$files) {
+            echo hr_empty(3, 'No files attached.');
+        } ?>
         </tbody></table></div>
       </section>
     </div>
@@ -220,7 +234,9 @@ $docs = $view ? [] : hr_all('SELECT d.*, dep.name AS department_name, (SELECT CO
         <td data-label="Amount" class="hr-num"><?= $d['amount'] !== null ? hr_money($d['amount']) : '—' ?></td><td data-label="Status"><?= hr_badge($d['status']) ?></td>
         <td data-label="Files" class="hr-num"><?= (int) $d['files'] ?></td></tr>
     <?php endforeach; ?>
-    <?php if (!$docs) echo hr_empty(6, 'No documents match.'); ?>
+    <?php if (!$docs) {
+        echo hr_empty(6, 'No documents match.');
+    } ?>
     </tbody></table></div>
   </section>
 <?php endif; ?>

@@ -69,9 +69,11 @@ if (hr_is_post()) {
                 hr_redirect(hr_self(['outlet' => $outletId, 'order' => $open]));
             }
             $id = hr_uuid();
-            hr_exec('INSERT INTO rest_orders (order_id, order_no, outlet_id, order_type, table_id, reservation_id, guest_name, covers, server_id, opened_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            hr_exec(
+                'INSERT INTO rest_orders (order_id, order_no, outlet_id, order_type, table_id, reservation_id, guest_name, covers, server_id, opened_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                 [$id, erp_next_no('ORD'), $outletId, $type, $table['table_id'] ?? null, $res['reservation_id'] ?? null,
-                 mb_substr(hr_in('guest_name'), 0, 120) ?: ($res['guest_name'] ?? null), max(1, min(60, (int) hr_in('covers', '1'))), $me['employee_id'], $me['user_id']]);
+                 mb_substr(hr_in('guest_name'), 0, 120) ?: ($res['guest_name'] ?? null), max(1, min(60, (int) hr_in('covers', '1'))), $me['employee_id'], $me['user_id']]
+            );
             $back['order'] = $id;
         } else {
             $order = rest_order(hr_in('order_id'));
@@ -90,8 +92,10 @@ if (hr_is_post()) {
                     if (!$menu) {
                         throw new RuntimeException('That dish is not available.');
                     }
-                    hr_exec('INSERT INTO rest_order_lines (line_id, order_id, menu_item_id, name, kind, qty, unit_price, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-                        [hr_uuid(), $order['order_id'], $menu['menu_item_id'], $menu['name'], $menu['kind'], $qty, $menu['price'], mb_substr(hr_in('notes'), 0, 255) ?: null]);
+                    hr_exec(
+                        'INSERT INTO rest_order_lines (line_id, order_id, menu_item_id, name, kind, qty, unit_price, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                        [hr_uuid(), $order['order_id'], $menu['menu_item_id'], $menu['name'], $menu['kind'], $qty, $menu['price'], mb_substr(hr_in('notes'), 0, 255) ?: null]
+                    );
                     rest_recalc($order['order_id']);
                     break;
                 case 'remove':
@@ -114,8 +118,10 @@ if (hr_is_post()) {
                         throw new RuntimeException('Only a dish already sent to the kitchen can be voided.');
                     }
                     $manager = hr_manager_override_require('pos.supervise');
-                    hr_exec("UPDATE rest_order_lines SET kitchen_status = 'Void', void_reason = ?, void_requested_by = ?, void_approved_by = ?, void_requested_at = NOW() WHERE line_id = ? AND order_id = ? AND kitchen_status <> 'Void'",
-                        [$reason, $me['user_id'], $manager['user_id'], hr_in('line_id'), $order['order_id']]);
+                    hr_exec(
+                        "UPDATE rest_order_lines SET kitchen_status = 'Void', void_reason = ?, void_requested_by = ?, void_approved_by = ?, void_requested_at = NOW() WHERE line_id = ? AND order_id = ? AND kitchen_status <> 'Void'",
+                        [$reason, $me['user_id'], $manager['user_id'], hr_in('line_id'), $order['order_id']]
+                    );
                     rest_recalc($order['order_id']);
                     hr_audit('core2.order.void_line', ['order_no' => $order['order_no'], 'dish' => $line['name'], 'qty' => (int) $line['qty'], 'amount' => (float) $line['qty'] * (float) $line['unit_price'], 'reason' => $reason, 'approved_by' => $manager['username']]);
                     break;
@@ -127,8 +133,10 @@ if (hr_is_post()) {
                     }
                     $limitPercent = erp_amount_setting('pos_discount_manager_percent', 10);
                     $manager = $amount > $totals['subtotal'] * $limitPercent / 100 ? hr_manager_override_require('pos.supervise') : null;
-                    hr_exec('UPDATE rest_orders SET discount = ?, discount_reason = ?, discount_requested_by = ?, discount_approved_by = ?, discount_requested_at = NOW() WHERE order_id = ?',
-                        [$amount, $reason, $me['user_id'], $manager['user_id'] ?? null, $order['order_id']]);
+                    hr_exec(
+                        'UPDATE rest_orders SET discount = ?, discount_reason = ?, discount_requested_by = ?, discount_approved_by = ?, discount_requested_at = NOW() WHERE order_id = ?',
+                        [$amount, $reason, $me['user_id'], $manager['user_id'] ?? null, $order['order_id']]
+                    );
                     rest_recalc($order['order_id']);
                     hr_audit('core2.order.discount', ['order_no' => $order['order_no'], 'amount' => $amount, 'subtotal' => $totals['subtotal'], 'reason' => $reason, 'approved_by' => $manager['username'] ?? null]);
                     hr_flash('success', 'Discount of ' . hr_money($amount) . ' applied.');
@@ -151,8 +159,10 @@ if (hr_is_post()) {
                         throw new RuntimeException('Write why the order is voided.');
                     }
                     $manager = hr_manager_override_require('pos.supervise');
-                    hr_exec("UPDATE rest_orders SET status = 'Void', void_reason = ?, void_requested_by = ?, void_approved_by = ?, void_requested_at = NOW(), closed_by = ?, closed_at = NOW() WHERE order_id = ?",
-                        [$reason, $me['user_id'], $manager['user_id'], $me['user_id'], $order['order_id']]);
+                    hr_exec(
+                        "UPDATE rest_orders SET status = 'Void', void_reason = ?, void_requested_by = ?, void_approved_by = ?, void_requested_at = NOW(), closed_by = ?, closed_at = NOW() WHERE order_id = ?",
+                        [$reason, $me['user_id'], $manager['user_id'], $me['user_id'], $order['order_id']]
+                    );
                     hr_exec("UPDATE rest_order_lines SET kitchen_status = 'Void' WHERE order_id = ? AND kitchen_status <> 'Served'", [$order['order_id']]);
                     hr_audit('core2.order.void', ['order_no' => $order['order_no'], 'amount' => $order['total'], 'reason' => $reason, 'approved_by' => $manager['username']]);
                     hr_flash('info', $order['order_no'] . ' voided.');
@@ -247,12 +257,15 @@ $lines = $order ? rest_lines($order['order_id']) : [];
 <div class="flex h-full pos-app">
 <?php hr_shell_open('POS | ' . $tabs[$tab][0], 'core2_pos'); ?>
 
-<?php $qrWaiting = (int) hr_val("SELECT COUNT(*) FROM rest_qr_orders WHERE status = 'Pending'"); if ($qrWaiting): ?>
+<?php $qrWaiting = (int) hr_val("SELECT COUNT(*) FROM rest_qr_orders WHERE status = 'Pending'");
+if ($qrWaiting): ?>
   <div class="hr-alert hr-alert-warning"><?= $qrWaiting ?> QR order(s) from guests' phones waiting. <a class="hr-link" href="<?= hr_e(app_url('/restaurant/qr.php')) ?>">Accept or reject them</a></div>
 <?php endif; ?>
 <form method="get" class="hr-filters"><label class="hr-muted">Outlet <select class="hr-input" name="outlet" onchange="this.form.submit()"><?= rest_outlet_options($outletId) ?></select></label></form>
 
-<?php if ($order): $photos += site_menu_photo_urls(array_column($lines, 'menu_item_id')); $open = $order['status'] === 'Open'; $unsent = count(array_filter($lines, static fn ($l) => !$l['sent_at'] && $l['kitchen_status'] === 'New')); ?>
+<?php if ($order): $photos += site_menu_photo_urls(array_column($lines, 'menu_item_id'));
+    $open = $order['status'] === 'Open';
+    $unsent = count(array_filter($lines, static fn ($l) => !$l['sent_at'] && $l['kitchen_status'] === 'New')); ?>
   <p><a class="hr-link" href="<?= hr_e(hr_self(['outlet' => $outletId])) ?>">← Tables and orders</a></p>
   <div class="hr-split hr-split-form">
     <section class="hr-card" id="bill">
@@ -269,7 +282,9 @@ $lines = $order ? rest_lines($order['order_id']) : [];
             <?php else: ?><input class="hr-input" name="reason" maxlength="255" placeholder="Void reason" aria-label="Void reason" style="width:110px"><button class="ui-action ui-action-delete" name="action" value="void_line" data-manager-override="pos.supervise">Void</button><?php endif; ?>
           </form><?php endif; ?></td></tr>
       <?php endforeach; ?>
-      <?php if (!$lines) echo hr_empty(5, 'No dishes yet.'); ?>
+      <?php if (!$lines) {
+          echo hr_empty(5, 'No dishes yet.');
+      } ?>
       </tbody><tfoot>
         <tr><th colspan="2">Subtotal</th><th class="hr-num"><?= hr_money($order['subtotal']) ?></th><th colspan="2"></th></tr>
         <?php if ((float) $order['discount'] > 0): ?><tr><th colspan="2">Discount <small class="hr-muted"><?= hr_e($order['discount_reason'] ?? '') ?> · requested by <?= hr_e($order['discount_requester'] ?? '—') ?> · <?= $order['discount_approver'] ? 'approved by ' . hr_e($order['discount_approver']) : 'within limit' ?></small></th><th class="hr-num">−<?= hr_money($order['discount']) ?></th><th colspan="2"></th></tr><?php endif; ?>
@@ -329,7 +344,8 @@ $lines = $order ? rest_lines($order['order_id']) : [];
                     WHERE o.status IN ('Paid', 'Charged to room') AND DATE(o.closed_at) = ? AND l.kitchen_status <> 'Void' GROUP BY l.menu_item_id ORDER BY qty DESC LIMIT 10", [$day]);
     $voids = hr_one("SELECT COUNT(*) n, COALESCE(SUM(l.qty * l.unit_price), 0) amount FROM rest_order_lines l JOIN rest_orders o ON o.order_id = l.order_id WHERE l.kitchen_status = 'Void' AND DATE(o.opened_at) = ?", [$day]);
     $actionRows = rest_manager_action_report($day);
-    $sum = array_sum(array_column($rows, 'total')); $covers = array_sum(array_column($rows, 'covers')); ?>
+    $sum = array_sum(array_column($rows, 'total'));
+    $covers = array_sum(array_column($rows, 'covers')); ?>
   <div class="hr-grid hr-grid-4">
     <?= erp_stat('Sales', hr_money($sum), 'VAT included, without service charge') ?>
     <?= erp_stat('Covers', (string) $covers, $covers ? 'Average ' . hr_money($sum / $covers) . ' per guest' : '') ?>
@@ -341,20 +357,28 @@ $lines = $order ? rest_lines($order['order_id']) : [];
     <div class="hr-grid hr-grid-3">
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Outlet</th><th class="hr-num">Orders</th><th class="hr-num">Sales</th></tr></thead><tbody>
       <?php foreach ($rows as $r): ?><tr><td data-label="Outlet"><?= hr_e($r['name']) ?></td><td data-label="Orders" class="hr-num"><?= (int) $r['orders'] ?></td><td data-label="Sales" class="hr-num"><?= hr_money($r['total']) ?></td></tr><?php endforeach; ?>
-      <?php if (!$rows) echo hr_empty(3, 'No sales.'); ?></tbody></table></div>
+      <?php if (!$rows) {
+          echo hr_empty(3, 'No sales.');
+      } ?></tbody></table></div>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Paid by</th><th class="hr-num">Orders</th><th class="hr-num">Amount</th></tr></thead><tbody>
       <?php foreach ($methods as $m): ?><tr><td data-label="Paid by"><?= hr_e($m['payment_method']) ?></td><td data-label="Orders" class="hr-num"><?= (int) $m['n'] ?></td><td data-label="Amount" class="hr-num"><?= hr_money($m['total']) ?></td></tr><?php endforeach; ?>
-      <?php if (!$methods) echo hr_empty(3, '—'); ?></tbody></table></div>
+      <?php if (!$methods) {
+          echo hr_empty(3, '—');
+      } ?></tbody></table></div>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Best sellers</th><th class="hr-num">Qty</th><th class="hr-num">Sales</th></tr></thead><tbody>
       <?php foreach ($top as $t): ?><tr><td data-label="Dish"><?= hr_e($t['name']) ?></td><td data-label="Qty" class="hr-num"><?= (int) $t['qty'] ?></td><td data-label="Sales" class="hr-num"><?= hr_money($t['amount']) ?></td></tr><?php endforeach; ?>
-      <?php if (!$top) echo hr_empty(3, '—'); ?></tbody></table></div>
+      <?php if (!$top) {
+          echo hr_empty(3, '—');
+      } ?></tbody></table></div>
     </div>
   </section>
   <section class="hr-card">
     <div class="hr-card-title"><span>Voids and discounts</span></div>
     <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Time</th><th>Action</th><th>Order / item</th><th>Reason</th><th>Requested by</th><th>Approved by</th><th class="hr-num">Amount</th></tr></thead><tbody>
     <?php foreach ($actionRows as $r): ?><tr><td data-label="Time"><?= hr_datetime($r['event_at']) ?></td><td data-label="Action"><?= hr_e($r['action']) ?></td><td data-label="Order / item"><?= hr_e($r['reference']) ?> · <?= hr_e($r['item']) ?></td><td data-label="Reason"><?= hr_e($r['reason'] ?? '') ?></td><td data-label="Requested by"><?= hr_e($r['requested_by'] ?? '—') ?></td><td data-label="Approved by"><?= hr_e($r['approved_by'] ?? 'Within limit') ?></td><td data-label="Amount" class="hr-num"><?= hr_money($r['amount']) ?></td></tr><?php endforeach; ?>
-    <?php if (!$actionRows) echo hr_empty(7, 'No voids or discounts for this date.'); ?></tbody></table></div>
+    <?php if (!$actionRows) {
+        echo hr_empty(7, 'No voids or discounts for this date.');
+    } ?></tbody></table></div>
   </section>
 
 <?php else:

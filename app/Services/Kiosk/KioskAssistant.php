@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -44,8 +45,11 @@ final class KioskAssistant
         }
         $history = array_values(array_filter($history, static fn ($m) => is_array($m) && in_array($m['role'] ?? '', ['user', 'assistant'], true)
             && is_string($m['content'] ?? null)));
-        $messages = array_merge([['role' => 'system', 'content' => $this->systemPrompt($orderType)]], array_slice($history, -self::HISTORY),
-            [['role' => 'user', 'content' => $message]]);
+        $messages = array_merge(
+            [['role' => 'system', 'content' => $this->systemPrompt($orderType)]],
+            array_slice($history, -self::HISTORY),
+            [['role' => 'user', 'content' => $message]]
+        );
         $reply = '';
         for ($round = 0; $round < self::MAX_ROUNDS; $round++) {
             $last = $round === self::MAX_ROUNDS - 1;
@@ -153,8 +157,12 @@ final class KioskAssistant
             ], ['type']),
             $fn('show_cart', 'Show the cart on the screen so the guest can review it and tap Send order.'),
             $fn('find_rooms', 'Check which room types are free for the dates and their price for the whole stay.', $stay, ['arrival', 'departure', 'guests']),
-            $fn('choose_room', 'Fill in the room request form with a room type and dates. The guest then types their name and mobile and taps Send request.',
-                $stay + ['room_type' => ['type' => 'string', 'description' => 'Room type name exactly as listed']], ['room_type', 'arrival', 'departure', 'guests']),
+            $fn(
+                'choose_room',
+                'Fill in the room request form with a room type and dates. The guest then types their name and mobile and taps Send request.',
+                $stay + ['room_type' => ['type' => 'string', 'description' => 'Room type name exactly as listed']],
+                ['room_type', 'arrival', 'departure', 'guests']
+            ),
         ];
     }
 

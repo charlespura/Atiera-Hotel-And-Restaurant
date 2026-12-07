@@ -1,5 +1,9 @@
 <?php
-if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 Dotenv\Dotenv::createImmutable(dirname(__DIR__))->safeLoad();
 require_once dirname(__DIR__) . '/app/Services/Chatbot/ChatbotTelemetry.php';

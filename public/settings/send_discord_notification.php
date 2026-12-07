@@ -1,4 +1,5 @@
 <?php
+
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 error_reporting(E_ALL);
 
@@ -14,7 +15,8 @@ foreach (['DISCORD_BOT_TOKEN', 'DISCORD_CLIENT_ID', 'DISCORD_CLIENT_SECRET', 'DI
     }
 }
 
-function sendDiscordDM($bot_token, $discord_id, $message) {
+function sendDiscordDM($bot_token, $discord_id, $message)
+{
     // Create DM channel
     $url = "https://discord.com/api/v10/users/@me/channels";
     $data = ['recipient_id' => $discord_id];
@@ -58,5 +60,3 @@ function sendDiscordDM($bot_token, $discord_id, $message) {
     }
     return false;
 }
-
-?>

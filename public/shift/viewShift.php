@@ -17,13 +17,18 @@ if ($canView && $scheduleScope === 'department') {
     if ($deptId === '' && !empty($_SESSION['employee_id'])) {
         $deptId = (string) (hr_all('SELECT department_id FROM employees WHERE employee_id = ?', [(string) $_SESSION['employee_id']])[0]['department_id'] ?? '');
     }
-    if ($deptId === '') { $deptId = '__none__'; } // no department found: show nothing rather than everyone
+    if ($deptId === '') {
+        $deptId = '__none__';
+    } // no department found: show nothing rather than everyone
 }
 $scheduleFrom = 'employee_schedules es JOIN employees e ON es.employee_id = e.employee_id JOIN shifts s ON es.shift_id = s.shift_id
                  LEFT JOIN departments d ON d.department_id = e.department_id';
 $scheduleWhere = ['1 = 1'];
 $scheduleParams = [];
-if ($deptId !== '') { $scheduleWhere[] = 'e.department_id = ?'; $scheduleParams[] = $deptId; }
+if ($deptId !== '') {
+    $scheduleWhere[] = 'e.department_id = ?';
+    $scheduleParams[] = $deptId;
+}
 
 $statusBadge = static function (string $status): array {
     return match ($status) {
@@ -47,15 +52,32 @@ if (hr_dt_requested()) {
     $where = $scheduleWhere;
     $params = $scheduleParams;
     $date = hr_get('date');
-    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) { $where[] = 'es.work_date = ?'; $params[] = $date; }
+    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+        $where[] = 'es.work_date = ?';
+        $params[] = $date;
+    }
     $like = static fn (string $value): string => '%' . addcslashes(mb_substr($value, 0, 80), '%_\\') . '%';
-    if (hr_get('employee') !== '') { $where[] = "CONCAT(e.first_name, ' ', e.last_name) LIKE ?"; $params[] = $like(hr_get('employee')); }
-    if (hr_get('shift') !== '') { $where[] = '(s.shift_code LIKE ? OR s.name LIKE ?)'; array_push($params, $like(hr_get('shift')), $like(hr_get('shift'))); }
-    if (in_array(hr_get('status'), ['scheduled', 'rest_day', 'completed', 'absent'], true)) { $where[] = 'es.status = ?'; $params[] = hr_get('status'); }
-    if (hr_get('notes') !== '') { $where[] = 'es.notes LIKE ?'; $params[] = $like(hr_get('notes')); }
+    if (hr_get('employee') !== '') {
+        $where[] = "CONCAT(e.first_name, ' ', e.last_name) LIKE ?";
+        $params[] = $like(hr_get('employee'));
+    }
+    if (hr_get('shift') !== '') {
+        $where[] = '(s.shift_code LIKE ? OR s.name LIKE ?)';
+        array_push($params, $like(hr_get('shift')), $like(hr_get('shift')));
+    }
+    if (in_array(hr_get('status'), ['scheduled', 'rest_day', 'completed', 'absent'], true)) {
+        $where[] = 'es.status = ?';
+        $params[] = hr_get('status');
+    }
+    if (hr_get('notes') !== '') {
+        $where[] = 'es.notes LIKE ?';
+        $params[] = $like(hr_get('notes'));
+    }
     hr_dt_send(hr_dt_query(
         'es.work_date, es.status, es.notes, e.first_name, e.last_name, d.name AS department, s.shift_code, s.name AS shift_name, s.start_time, s.end_time',
-        $scheduleFrom, implode(' AND ', $where), $params,
+        $scheduleFrom,
+        implode(' AND ', $where),
+        $params,
         [
             ['order' => 'es.work_date', 'search' => null],
             ['order' => 'e.first_name, e.last_name', 'search' => "CONCAT(e.first_name, ' ', e.last_name)"],

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * CORE2 Restaurant helpers: order totals and closing a sale.
  * Closing a sale (paid or charged to a room) does three things at once:
@@ -95,11 +96,18 @@ function rest_close_sale(array $order, string $mode, array $opts): void
             if (!$res || $res['status'] !== 'Checked in') {
                 throw new RuntimeException('Choose a guest who is checked in.');
             }
-            hotel_folio_post($res, 'Restaurant', $order['outlet'] . ' · ' . $order['order_no'], $order['total'],
+            hotel_folio_post(
+                $res,
+                'Restaurant',
+                $order['outlet'] . ' · ' . $order['order_no'],
+                $order['total'],
                 ['source' => 'rest_orders', 'source_id' => $order['order_id'], 'revenue' => array_values(array_filter([['4100', $sales['Food'], $dept], ['4110', $sales['Beverage'], $dept],
-                    ['2170', (float) $order['service_charge'], null]], static fn (array $part): bool => $part[1] > 0))]);
-            hr_exec("UPDATE rest_orders SET status = 'Charged to room', reservation_id = ?, payment_method = 'Room charge', closed_by = ?, closed_at = NOW() WHERE order_id = ?",
-                [$res['reservation_id'], $userId, $order['order_id']]);
+                    ['2170', (float) $order['service_charge'], null]], static fn (array $part): bool => $part[1] > 0))]
+            );
+            hr_exec(
+                "UPDATE rest_orders SET status = 'Charged to room', reservation_id = ?, payment_method = 'Room charge', closed_by = ?, closed_at = NOW() WHERE order_id = ?",
+                [$res['reservation_id'], $userId, $order['order_id']]
+            );
         } else {
             $method = in_array($opts['method'] ?? '', REST_PAY_METHODS, true) ? $opts['method'] : 'Cash';
             $cash = $opts['cash_account'] ?? ($method === 'Cash' ? '1000' : '1010');
@@ -120,8 +128,10 @@ function rest_close_sale(array $order, string $mode, array $opts): void
                 fin_cr('4100', $foodNet, $dept, 'Food sales'), fin_cr('4110', $bevNet, $dept, 'Beverage sales'), fin_cr('2200', $foodVat + $bevVat + $scVat, null, 'Output VAT'),
                 fin_cr('2170', $scNet, null, 'Service charge for staff (RA 11360)'),
             ], 'Posted', $userId);
-            hr_exec("UPDATE rest_orders SET status = 'Paid', payment_method = ?, amount_tendered = ?, reference_no = ?, closed_by = ?, closed_at = NOW() WHERE order_id = ?",
-                [$method, fin_round($tendered), mb_substr((string) ($opts['reference'] ?? ''), 0, 64) ?: null, $userId, $order['order_id']]);
+            hr_exec(
+                "UPDATE rest_orders SET status = 'Paid', payment_method = ?, amount_tendered = ?, reference_no = ?, closed_by = ?, closed_at = NOW() WHERE order_id = ?",
+                [$method, fin_round($tendered), mb_substr((string) ($opts['reference'] ?? ''), 0, 64) ?: null, $userId, $order['order_id']]
+            );
         }
 
         // Recipe ingredients leave the outlet's storeroom; their cost is posted as cost of sales.
@@ -135,8 +145,13 @@ function rest_close_sale(array $order, string $mode, array $opts): void
                 $onHand = (float) (hr_val('SELECT qty FROM inventory_stock WHERE item_id = ? AND storeroom_id = ?', [$need['item_id'], $order['storeroom_id']]) ?? 0);
                 $take = round(min($onHand, (float) $need['need']), 3);
                 if ($take > 0) {
-                    $issued[] = [$need['category'], log_stock_move($need['item_id'], $order['storeroom_id'], -$take, null,
-                        ['type' => 'Issue', 'ref_type' => 'rest_orders', 'ref_id' => $order['order_id'], 'ref_no' => $order['order_no'], 'department_id' => $dept, 'note' => 'Recipe usage']), ];
+                    $issued[] = [$need['category'], log_stock_move(
+                        $need['item_id'],
+                        $order['storeroom_id'],
+                        -$take,
+                        null,
+                        ['type' => 'Issue', 'ref_type' => 'rest_orders', 'ref_id' => $order['order_id'], 'ref_no' => $order['order_no'], 'department_id' => $dept, 'note' => 'Recipe usage']
+                    ), ];
                 }
                 if ($take + 0.0005 < (float) $need['need']) {
                     $short[] = $need['name'] . ' ' . log_qty((float) $need['need'] - $take) . ' ' . $need['unit'];
@@ -175,6 +190,8 @@ function rest_banquet_department(): ?string
 /** An approved ADM booking of this hall that overlaps the time (shared with ADM Facilities, so nothing is double-booked). */
 function rest_hall_clash(string $facilityId, string $start, string $end, ?string $exceptReservation = null): ?array
 {
-    return hr_one("SELECT r.purpose, r.start_at, r.end_at FROM facility_reservations r WHERE r.facility_id = ? AND r.status = 'Approved' AND r.start_at < ? AND r.end_at > ? AND r.reservation_id <> ? LIMIT 1",
-        [$facilityId, $end, $start, (string) $exceptReservation]);
+    return hr_one(
+        "SELECT r.purpose, r.start_at, r.end_at FROM facility_reservations r WHERE r.facility_id = ? AND r.status = 'Approved' AND r.start_at < ? AND r.end_at > ? AND r.reservation_id <> ? LIMIT 1",
+        [$facilityId, $end, $start, (string) $exceptReservation]
+    );
 }

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * HR1 / HR2 / HR4 pages and the RBAC permission each one needs.
  * Shared by the global search (public/include/search_index.php) and the chatbot's

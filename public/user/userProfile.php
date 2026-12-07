@@ -145,7 +145,9 @@ $users = hr_all("
 ");
 ?>
 
-<?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
+<?php if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+} ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -166,32 +168,32 @@ $users = hr_all("
       // 1. Total Employees
       $totalEmployees = hr_val("SELECT COUNT(*) AS total FROM employees") ?? 0;
 
-      // 2. Total Users
-      $totalUsers = hr_val("SELECT COUNT(*) AS total FROM users") ?? 0;
+// 2. Total Users
+$totalUsers = hr_val("SELECT COUNT(*) AS total FROM users") ?? 0;
 
-      // 3. Recently Added Users (last 30 days)
-      $recentUsers = hr_val("
+// 3. Recently Added Users (last 30 days)
+$recentUsers = hr_val("
           SELECT COUNT(*) AS total
           FROM users
           WHERE created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
       ") ?? 0;
 
-      // 4. Total Active Users (last login in past 30 days)
-      $activeUsers = hr_val("
+// 4. Total Active Users (last login in past 30 days)
+$activeUsers = hr_val("
           SELECT COUNT(*) AS total
           FROM users
           WHERE last_login >= DATE_SUB(NOW(), INTERVAL 30 DAY)
       ") ?? 0;
 
-      // 5. Email Verified Users
-      $verifiedUsers = hr_val("
+// 5. Email Verified Users
+$verifiedUsers = hr_val("
           SELECT COUNT(*) AS total
           FROM users
           WHERE is_verified = 1
       ") ?? 0;
 
-      // 6. Pending Email Verification Users
-      $pendingVerification = hr_val("
+// 6. Pending Email Verification Users
+$pendingVerification = hr_val("
           SELECT COUNT(*) AS total
           FROM users
           WHERE is_verified = 0
@@ -199,9 +201,9 @@ $users = hr_all("
           AND verification_expires > NOW()
       ") ?? 0;
 
-      $inactiveUsers = $totalUsers - $activeUsers;
-      $unverifiedUsers = $totalUsers - $verifiedUsers;
-      ?>
+$inactiveUsers = $totalUsers - $activeUsers;
+$unverifiedUsers = $totalUsers - $verifiedUsers;
+?>
 
      <div class="hr-card page-panel">
 
@@ -231,7 +233,7 @@ $users = hr_all("
               <div>
                   <h3 class="text-gray-500 text-sm font-medium">Email Verified</h3>
                   <p class="text-2xl font-bold text-gray-800"><?= $verifiedUsers ?></p>
-                  <p class="text-sm text-gray-500"><?= round(($verifiedUsers/$totalUsers)*100, 1) ?>% verified</p>
+                  <p class="text-sm text-gray-500"><?= round(($verifiedUsers / $totalUsers) * 100, 1) ?>% verified</p>
               </div>
               <i data-lucide="mail-check" class="w-10 h-10 text-green-500"></i>
           </div>
@@ -342,10 +344,10 @@ $users = hr_all("
                       <td class="whitespace-nowrap"><?= htmlspecialchars((string) ($row['locale'] ?? '')) ?></td>
                       <td><div class="ui-actions justify-center">
                           <?php
-                          $rowRoles = array_filter(explode('|', (string) ($row['role_names'] ?? '')));
-                          $rowBlock = static fn (string $action): ?string => ua_account_block_reason($action, (string) $row['user_id'], $rowRoles, (string) ($_SESSION['user_id'] ?? ''), ua_is_super_admin());
-                          unset($row['role_names']);
-                          ?>
+                    $rowRoles = array_filter(explode('|', (string) ($row['role_names'] ?? '')));
+                      $rowBlock = static fn (string $action): ?string => ua_account_block_reason($action, (string) $row['user_id'], $rowRoles, (string) ($_SESSION['user_id'] ?? ''), ua_is_super_admin());
+                      unset($row['role_names']);
+                      ?>
                           <?php if ($canManageUsers && $rowBlock('edit') !== null): ?>
                           <span class="hr-muted" title="<?= htmlspecialchars($rowBlock('edit')) ?>">Super Admin only</span>
                           <?php elseif ($canManageUsers): ?>

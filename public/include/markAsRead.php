@@ -1,4 +1,5 @@
 <?php
+
 require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
 // Marks one notification as read, only if it is one the signed-in user can see.
 session_start();

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Escalation of approvals that wait too long (app/Support/approvals.php).
  * Every request waiting more than approval_escalation_days (default 3) is sent to the people who approve
@@ -33,9 +34,15 @@ foreach (approval_sources() as $key => [$label, $permission, $source, $sql]) {
         $line = sprintf('%s: %s · %s has waited %d days.', $label, $item['who'] ?? '—', $item['what'] ?? '', $age);
         echo ($dryRun ? '[dry-run] ' : '') . $line . "\n";
         if (!$dryRun) {
-            $sent += hr_notify_permission($permission, $item['department_id'], 'approval_escalations', mb_substr($key . ':' . $item['id'], 0, 100),
-                'Waiting ' . $age . ' days: ' . strtolower($label), $line . ' The usual approver has not decided it. Open My approvals.',
-                ['scope' => 'all', 'once' => true]);
+            $sent += hr_notify_permission(
+                $permission,
+                $item['department_id'],
+                'approval_escalations',
+                mb_substr($key . ':' . $item['id'], 0, 100),
+                'Waiting ' . $age . ' days: ' . strtolower($label),
+                $line . ' The usual approver has not decided it. Open My approvals.',
+                ['scope' => 'all', 'once' => true]
+            );
         }
     }
 }

@@ -83,7 +83,8 @@ $short = ['own' => 'O', 'department' => 'D', 'all' => 'A'];
 <section class="hr-card">
   <div class="hr-card-title">Permission matrix <small>Every staff user also has Employee, so self-service is granted once</small></div>
   <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Permission</th><?php foreach ($roles as $r): ?><th style="text-align:center"><?= hr_e($r['name']) ?></th><?php endforeach; ?></tr></thead><tbody>
-  <?php $module = null; foreach ($permissions as $perm): if ($perm['module'] !== $module): $module = $perm['module']; ?>
+  <?php $module = null;
+    foreach ($permissions as $perm): if ($perm['module'] !== $module): $module = $perm['module']; ?>
     <tr><td colspan="<?= count($roles) + 1 ?>" class="hr-section-title" style="margin:0;padding-top:16px"><?= hr_e($module) ?></td></tr>
   <?php endif; ?>
     <tr><td title="<?= hr_e($perm['description']) ?>"><code><?= hr_e($perm['name']) ?></code></td>

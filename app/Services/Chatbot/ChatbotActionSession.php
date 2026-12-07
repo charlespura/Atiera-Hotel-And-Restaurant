@@ -6,7 +6,7 @@ final class ChatbotActionSession
     public static function issue(array &$session, array $identity, array $proposal, ?int $now = null): array
     {
         $now = $now ?? time();
-        $items = array_filter($session['chatbot_actions'] ?? [], static fn($entry) => ($entry['expires'] ?? 0) > $now);
+        $items = array_filter($session['chatbot_actions'] ?? [], static fn ($entry) => ($entry['expires'] ?? 0) > $now);
         $token = bin2hex(random_bytes(16));
         $items[$token] = ['user_id' => (string) $identity['user_id'], 'employee_id' => (string) $identity['employee_id'],
             'proposal' => $proposal, 'expires' => $now + 600];

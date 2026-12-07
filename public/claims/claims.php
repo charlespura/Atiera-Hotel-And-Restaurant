@@ -66,8 +66,10 @@ if ($lock['open']) {
         $expenseRows = hr_all('SELECT ex.*, t.expense_name FROM claim_expenses ex LEFT JOIN claim_expense_types t ON ex.expense_type_id = t.expense_type_id
                                 WHERE ex.claim_id = ? ORDER BY ex.expense_date, ex.created_at', [$claimId]);
         $attachmentRows = hr_all('SELECT * FROM claim_attachments WHERE claim_id = ? ORDER BY date_added', [$claimId]);
-        $people = hr_all("SELECT employee_id, CONCAT(first_name, ' ', last_name) AS name FROM employees WHERE employee_id IN (?, ?, ?)",
-            [(string) $claim['endorsed_by'], (string) $claim['approved_by'], (string) $claim['cancelled_by']]);
+        $people = hr_all(
+            "SELECT employee_id, CONCAT(first_name, ' ', last_name) AS name FROM employees WHERE employee_id IN (?, ?, ?)",
+            [(string) $claim['endorsed_by'], (string) $claim['approved_by'], (string) $claim['cancelled_by']]
+        );
         $names = array_column($people, 'name', 'employee_id');
         $expenseTypes = hr_all('SELECT expense_type_id, expense_name, max_amount, receipt_required FROM claim_expense_types WHERE is_active = 1 ORDER BY expense_name');
     } else {
@@ -103,7 +105,9 @@ $filingDays = (int) hr_setting('claim_filing_days', 60);
         <td data-label="Created" data-order="<?= hr_e((string) $c['created_at']) ?>"><?= hr_e(hr_datetime($c['created_at'])) ?></td>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$myClaims) echo hr_empty(5, 'You have no claims yet. Create one on the right.'); ?>
+    <?php if (!$myClaims) {
+        echo hr_empty(5, 'You have no claims yet. Create one on the right.');
+    } ?>
     </tbody></table></div>
   </section>
 
@@ -202,7 +206,9 @@ $filingDays = (int) hr_setting('claim_filing_days', 60);
           <td data-label=""><?php if (!empty($r['file_path'])): ?><a class="ui-action ui-action-view" href="<?= hr_e($fileUrl) ?>" target="_blank" rel="noopener">View</a> <a class="ui-action ui-action-edit" href="<?= hr_e($fileUrl) ?>" download>Download</a><?php else: ?><span class="hr-muted">No file</span><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$attachmentRows) echo hr_empty(4, 'No attachments yet.'); ?>
+      <?php if (!$attachmentRows) {
+          echo hr_empty(4, 'No attachments yet.');
+      } ?>
       </tbody></table></div>
     </section>
   </div>

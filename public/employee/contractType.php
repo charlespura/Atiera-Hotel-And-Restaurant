@@ -45,15 +45,19 @@ if (hr_is_post()) {
             $isActive = $systemType ? 1 : (isset($_POST['is_active']) ? 1 : 0);
             $isProbationary = $systemType ? (int) $before['is_probationary'] : (int) $requestedProbationary;
             if ($before) {
-                hr_exec('UPDATE contract_types SET name = ?, description = ?, is_active = ?, is_probationary = ? WHERE contract_type_id = ?',
-                    [$name, $description !== '' ? $description : null, $isActive, $isProbationary, $id]);
+                hr_exec(
+                    'UPDATE contract_types SET name = ?, description = ?, is_active = ?, is_probationary = ? WHERE contract_type_id = ?',
+                    [$name, $description !== '' ? $description : null, $isActive, $isProbationary, $id]
+                );
                 hr_audit('hr1.contract_type.update', ['description' => 'Updated employment type ' . $name, 'details' => ['contract_type_id' => $id], 'before' => $before,
                     'after' => ['name' => $name, 'description' => $description, 'is_active' => $isActive, 'is_probationary' => $isProbationary]]);
                 hr_flash('success', 'Employment type updated.');
             } else {
                 $newId = hr_uuid();
-                hr_exec('INSERT INTO contract_types (contract_type_id, name, description, is_active, is_probationary) VALUES (?, ?, ?, ?, ?)',
-                    [$newId, $name, $description !== '' ? $description : null, $isActive, $isProbationary]);
+                hr_exec(
+                    'INSERT INTO contract_types (contract_type_id, name, description, is_active, is_probationary) VALUES (?, ?, ?, ?, ?)',
+                    [$newId, $name, $description !== '' ? $description : null, $isActive, $isProbationary]
+                );
                 hr_audit('hr1.contract_type.create', ['description' => 'Added employment type ' . $name, 'details' => ['contract_type_id' => $newId]]);
                 hr_flash('success', 'Employment type added.');
             }

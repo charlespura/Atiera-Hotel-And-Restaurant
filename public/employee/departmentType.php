@@ -5,7 +5,7 @@ require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_
 error_reporting(E_ALL);
 
 // --- Add Department ---
-if(isset($_POST['add_department'])){
+if (isset($_POST['add_department'])) {
     $id = uniqid(); // simple unique ID (not full UUID)
     // Or for full UUID v4: $id = bin2hex(random_bytes(16));
 
@@ -20,7 +20,7 @@ if(isset($_POST['add_department'])){
 }
 
 // --- Edit Department ---
-if(isset($_POST['edit_department'])){
+if (isset($_POST['edit_department'])) {
     $id = $_POST['id'];
     $code = $_POST['code'];
     $name = $_POST['name'];
@@ -34,7 +34,7 @@ if(isset($_POST['edit_department'])){
 
 // --- Delete Department ---
 // A POST with the form token (app/Support/csrf_guard.php): a link can no longer delete.
-if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])){
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
     $id = $_POST['delete'];
     hr_exec("DELETE FROM departments WHERE department_id=?", [(string) $id]);
 
@@ -43,7 +43,9 @@ if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])){
 }
 ?>
 
-<?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
+<?php if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+} ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -95,23 +97,23 @@ if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])){
     <tbody>
       <?php
       $sql = "SELECT * FROM `departments` ORDER BY `created_at` DESC";
-      $rows = hr_all($sql);
+$rows = hr_all($sql);
 
-      if($rows){
-          foreach($rows as $row){
-              $id = $row['department_id'];
-              $code = htmlspecialchars($row['code'] ?? '', ENT_QUOTES);
-              $name = htmlspecialchars($row['name'] ?? '', ENT_QUOTES);
-              $description = htmlspecialchars($row['description'] ?? '', ENT_QUOTES);
+if ($rows) {
+    foreach ($rows as $row) {
+        $id = $row['department_id'];
+        $code = htmlspecialchars($row['code'] ?? '', ENT_QUOTES);
+        $name = htmlspecialchars($row['name'] ?? '', ENT_QUOTES);
+        $description = htmlspecialchars($row['description'] ?? '', ENT_QUOTES);
 
-              echo "<tr class='text-xs sm:text-sm'>";
-              echo "<td class='px-4 py-3 whitespace-nowrap'>{$row['code']}</td>";
-              echo "<td class='px-4 py-3 whitespace-nowrap'>{$row['name']}</td>";
-              echo "<td class='px-4 py-3'>{$row['description']}</td>";
-              echo "<td class='px-4 py-3 whitespace-nowrap'>{$row['created_at']}</td>";
+        echo "<tr class='text-xs sm:text-sm'>";
+        echo "<td class='px-4 py-3 whitespace-nowrap'>{$row['code']}</td>";
+        echo "<td class='px-4 py-3 whitespace-nowrap'>{$row['name']}</td>";
+        echo "<td class='px-4 py-3'>{$row['description']}</td>";
+        echo "<td class='px-4 py-3 whitespace-nowrap'>{$row['created_at']}</td>";
 
-              // Actions column
-              echo "<td class='px-4 py-3 text-center whitespace-nowrap'>
+        // Actions column
+        echo "<td class='px-4 py-3 text-center whitespace-nowrap'>
                       <div class='ui-actions flex items-center justify-center space-x-2'>
                         <button
                           onclick=\"editDepartment('{$id}','{$code}','{$name}','{$description}')\"
@@ -126,10 +128,10 @@ if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])){
                         </button>
                       </div>
                     </td>";
-              echo "</tr>";
-          }
-      }
-      ?>
+        echo "</tr>";
+    }
+}
+?>
     </tbody>
   </table>
 </div>

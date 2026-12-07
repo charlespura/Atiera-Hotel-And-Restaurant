@@ -87,11 +87,13 @@ $historyFilters = ['q' => mb_substr(hr_get('q'), 0, 60), 'from' => hr_date_in('f
     'source' => in_array(hr_get('source'), ['Employee', 'HR entry'], true) ? hr_get('source') : ''];
 if ($canApprove) {
     [$where, $params] = hr_scope_filter('attendance.correction.approve');
-    $queue = hr_all("SELECT c.*, CONCAT(e.first_name, ' ', e.last_name) AS name, e.user_id, e.department_id, d.name AS department_name, s.name AS shift_name, s.start_time, s.end_time
+    $queue = hr_all(
+        "SELECT c.*, CONCAT(e.first_name, ' ', e.last_name) AS name, e.user_id, e.department_id, d.name AS department_name, s.name AS shift_name, s.start_time, s.end_time
                        FROM attendance_corrections c JOIN employees e ON e.employee_id = c.employee_id LEFT JOIN departments d ON d.department_id = e.department_id
                        JOIN employee_schedules es ON es.schedule_id = c.schedule_id LEFT JOIN shifts s ON s.shift_id = es.shift_id
                       WHERE c.status = 'Pending' AND c.employee_id <> ? AND c.requested_by <> ? AND $where ORDER BY c.work_date, c.created_at",
-        [$me['employee_id'] ?? '', $me['user_id'] ?? '', ...$params]);
+        [$me['employee_id'] ?? '', $me['user_id'] ?? '', ...$params]
+    );
 
     $hw = [$where, 'c.work_date BETWEEN ? AND ?'];
     $hp = [...$params, $historyFilters['from'], $historyFilters['to']];
@@ -160,7 +162,9 @@ $dayOptions = static function (array $list, ?array $chosen): string {
           </td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$queue) echo hr_empty(6, 'Nothing waiting for you.'); ?>
+      <?php if (!$queue) {
+          echo hr_empty(6, 'Nothing waiting for you.');
+      } ?>
       </tbody></table></div>
     </section>
     <?php endif; ?>
@@ -182,7 +186,9 @@ $dayOptions = static function (array $list, ?array $chosen): string {
           <?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$mine) echo hr_empty(6, 'No corrections filed.'); ?>
+      <?php if (!$mine) {
+          echo hr_empty(6, 'No corrections filed.');
+      } ?>
       </tbody></table></div>
     </section>
     <?php endif; ?>
@@ -211,7 +217,9 @@ $dayOptions = static function (array $list, ?array $chosen): string {
           <td data-label="Decided"><small><?= $c['reviewed_at'] ? hr_e(($c['reviewed_by_name'] ?? '—') . ', ' . $when($c['reviewed_at'])) : '—' ?><?= $c['review_note'] ? '<br>' . hr_e($c['review_note']) : '' ?></small></td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$history) echo hr_empty(8, 'No corrections for these filters.'); ?>
+      <?php if (!$history) {
+          echo hr_empty(8, 'No corrections for these filters.');
+      } ?>
       </tbody></table></div>
     </section>
     <?php endif; ?>

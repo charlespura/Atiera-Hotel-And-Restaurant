@@ -37,7 +37,9 @@ $list = hr_all("SELECT ps.payslip_id, ps.gross_pay, ps.total_deductions, ps.net_
         <td data-label="Net" class="hr-num"><strong><?= hr_money($p['net_pay']) ?></strong></td>
         <td data-label=""><a class="ui-action" href="<?= hr_e(hr_self(['id' => $p['payslip_id']])) ?>">View</a></td></tr>
     <?php endforeach; ?>
-    <?php if (!$list) echo hr_empty(6, 'No payslips released yet.'); ?>
+    <?php if (!$list) {
+        echo hr_empty(6, 'No payslips released yet.');
+    } ?>
     </tbody></table></div>
   </section>
 <?php endif; ?>

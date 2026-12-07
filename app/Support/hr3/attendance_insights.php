@@ -1,4 +1,5 @@
 <?php
+
 /**
  * HR3 Attendance log helpers (public/timeAndattendance/time.php): the attendance insights, predictions and live
  * presence by department, worked out from the last 60 days of attendance and kept in the session for 10 minutes.
@@ -13,8 +14,11 @@ function ta_is_late(array $record): bool
 }
 
 // Format hours worked
-function formatHoursWorked($decimalHours) {
-    if ($decimalHours === null || $decimalHours === '') return '';
+function formatHoursWorked($decimalHours)
+{
+    if ($decimalHours === null || $decimalHours === '') {
+        return '';
+    }
     $totalMinutes = round($decimalHours * 60);
     $hours = floor($totalMinutes / 60);
     $minutes = $totalMinutes % 60;
@@ -42,9 +46,10 @@ function attendance_insights_cached(string $kind, array $args, callable $make)
     return $data;
 }
 
-function getAIAttendanceInsights($employee_id = null, $department_id = null) {
+function getAIAttendanceInsights($employee_id = null, $department_id = null)
+{
     $insights = [];
-    
+
     // Get attendance patterns for the last 60 days for better analysis
     $sql = "
         SELECT 
@@ -70,7 +75,7 @@ function getAIAttendanceInsights($employee_id = null, $department_id = null) {
         JOIN shifts sh ON s.shift_id = sh.shift_id
         WHERE s.work_date >= DATE_SUB(CURDATE(), INTERVAL 60 DAY)
     ";
-    
+
     $params = [];
     if ($employee_id) {
         $sql .= " AND e.employee_id = ?";
@@ -80,16 +85,16 @@ function getAIAttendanceInsights($employee_id = null, $department_id = null) {
         $sql .= " AND e.department_id = ?";
         $params[] = (string) $department_id;
     }
-    
+
     $sql .= " ORDER BY s.work_date DESC";
-    
+
     $attendance_data = [];
     $employee_patterns = [];
-    
+
     foreach (hr_all($sql, $params) as $row) {
         $attendance_data[] = $row;
         $emp = $row['employee_name'];
-        
+
         if (!isset($employee_patterns[$emp])) {
             $employee_patterns[$emp] = [
                 'total_days' => 0,
@@ -101,19 +106,19 @@ function getAIAttendanceInsights($employee_id = null, $department_id = null) {
                 'trend' => []
             ];
         }
-        
+
         $employee_patterns[$emp]['total_days']++;
-        
+
         // Track lateness
         if (ta_is_late($row)) {
             $employee_patterns[$emp]['late_count']++;
             $employee_patterns[$emp]['late_times'][] = $row['clock_in_time'];
         }
-        
+
         if ($row['break_violation']) {
             $employee_patterns[$emp]['break_violations']++;
         }
-        
+
         // Track day patterns
         $day = $row['day_of_week'];
         if (!isset($employee_patterns[$emp]['day_patterns'][$day])) {
@@ -124,7 +129,7 @@ function getAIAttendanceInsights($employee_id = null, $department_id = null) {
             $employee_patterns[$emp]['day_patterns'][$day]['late']++;
         }
     }
-    
+
     if (empty($attendance_data)) {
         return [[
             'type' => 'info',
@@ -132,13 +137,13 @@ function getAIAttendanceInsights($employee_id = null, $department_id = null) {
             'message' => 'No attendance data available for analysis yet.'
         ]];
     }
-    
+
     // Calculate advanced metrics
     $total_records = count($attendance_data);
     $late_count = 0;
     $break_violations = 0;
     $day_patterns = [];
-    
+
     foreach ($attendance_data as $record) {
         if (ta_is_late($record)) {
             $late_count++;
@@ -146,7 +151,7 @@ function getAIAttendanceInsights($employee_id = null, $department_id = null) {
         if ($record['break_violation']) {
             $break_violations++;
         }
-        
+
         $day = $record['day_of_week'];
         if (!isset($day_patterns[$day])) {
             $day_patterns[$day] = ['total' => 0, 'late' => 0];
@@ -156,16 +161,16 @@ function getAIAttendanceInsights($employee_id = null, $department_id = null) {
             $day_patterns[$day]['late']++;
         }
     }
-    
+
     // 1. Overall Pattern with Trend Analysis
     $late_percentage = $total_records > 0 ? round(($late_count / $total_records) * 100) : 0;
-    
+
     // Calculate trend (last 30 days vs previous 30 days)
     $recent_late = 0;
     $recent_total = 0;
     $previous_late = 0;
     $previous_total = 0;
-    
+
     foreach ($attendance_data as $record) {
         $days_ago = (strtotime(date('Y-m-d')) - strtotime($record['work_date'])) / 86400;
         if ($days_ago <= 30) {
@@ -180,10 +185,10 @@ function getAIAttendanceInsights($employee_id = null, $department_id = null) {
             }
         }
     }
-    
+
     $recent_pct = $recent_total > 0 ? round(($recent_late / $recent_total) * 100) : 0;
     $previous_pct = $previous_total > 0 ? round(($previous_late / $previous_total) * 100) : 0;
-    
+
     if ($recent_pct > $previous_pct + 10) {
         $insights[] = [
             'type' => 'warning',
@@ -203,11 +208,11 @@ function getAIAttendanceInsights($employee_id = null, $department_id = null) {
             'message' => "Only {$late_percentage}% late rate. " . ($recent_pct < $previous_pct ? "Improving trend!" : "Maintaining good standards.")
         ];
     }
-    
+
     // 2. Enhanced Day-specific patterns with predictions
     $problem_days = [];
     $predictions = [];
-    
+
     foreach ($day_patterns as $day => $stats) {
         if ($stats['total'] > 0) {
             $late_pct = round(($stats['late'] / $stats['total']) * 100);
@@ -217,21 +222,21 @@ function getAIAttendanceInsights($employee_id = null, $department_id = null) {
             }
         }
     }
-    
+
     if (!empty($problem_days)) {
         $insights[] = [
             'type' => 'info',
             'title' => '📊 Pattern Detection',
-            'message' => "High lateness on: " . implode(', ', array_unique($problem_days)) . 
+            'message' => "High lateness on: " . implode(', ', array_unique($problem_days)) .
                          ". Next high-risk day: " . getNextRiskDay($predictions)
         ];
     }
-    
+
     // 3. Break violation trends with impact analysis
     if ($break_violations > 0) {
         $violation_pct = round(($break_violations / $total_records) * 100);
         $productivity_impact = round($violation_pct * 0.15, 1); // Estimated productivity impact
-        
+
         if ($violation_pct > 15) {
             $insights[] = [
                 'type' => 'warning',
@@ -246,32 +251,32 @@ function getAIAttendanceInsights($employee_id = null, $department_id = null) {
             ];
         }
     }
-    
+
     // 4. Employee-specific recommendations with scoring
     $at_risk_employees = [];
     $improving_employees = [];
     $performance_scores = [];
-    
+
     foreach ($employee_patterns as $emp => $stats) {
         if ($stats['total_days'] >= 10) {
             $late_ratio = round(($stats['late_count'] / $stats['total_days']) * 100);
-            
+
             // Calculate performance score (0-100)
             $punctuality_score = max(0, 100 - ($late_ratio * 1.5));
             $break_score = max(0, 100 - (($stats['break_violations'] / $stats['total_days']) * 200));
             $overall_score = round(($punctuality_score + $break_score) / 2);
-            
+
             $performance_scores[$emp] = [
                 'score' => $overall_score,
                 'grade' => getPerformanceGrade($overall_score)
             ];
-            
+
             if ($late_ratio > 30) {
                 $at_risk_employees[] = $emp;
             } elseif ($late_ratio < 10 && $stats['late_count'] > 0) {
                 $improving_employees[] = $emp;
             }
-            
+
             // Analyze individual patterns
             $worst_day = '';
             $max_late = 0;
@@ -284,7 +289,7 @@ function getAIAttendanceInsights($employee_id = null, $department_id = null) {
                     }
                 }
             }
-            
+
             if ($worst_day && $max_late > 50) {
                 $insights[] = [
                     'type' => 'info',
@@ -294,7 +299,7 @@ function getAIAttendanceInsights($employee_id = null, $department_id = null) {
             }
         }
     }
-    
+
     if (!empty($at_risk_employees)) {
         $insights[] = [
             'type' => 'warning',
@@ -303,7 +308,7 @@ function getAIAttendanceInsights($employee_id = null, $department_id = null) {
                          (count($at_risk_employees) > 3 ? " and " . (count($at_risk_employees) - 3) . " more" : "")
         ];
     }
-    
+
     if (!empty($improving_employees)) {
         $insights[] = [
             'type' => 'success',
@@ -311,27 +316,28 @@ function getAIAttendanceInsights($employee_id = null, $department_id = null) {
             'message' => "Positive trend detected for: " . implode(', ', array_slice($improving_employees, 0, 3))
         ];
     }
-    
+
     // 5. Productivity and Efficiency Analysis
     $total_hours = array_sum(array_column($attendance_data, 'hours_worked'));
     $avg_hours = $total_records > 0 ? round($total_hours / $total_records, 1) : 0;
-    
+
     // Calculate efficiency based on schedule adherence
     $schedule_adherence = calculateScheduleAdherence($attendance_data);
-    
+
     $insights[] = [
         'type' => 'info',
         'title' => '⚡ Productivity Insight',
-        'message' => "Avg daily hours: {$avg_hours}. Schedule adherence: {$schedule_adherence}%. " . 
+        'message' => "Avg daily hours: {$avg_hours}. Schedule adherence: {$schedule_adherence}%. " .
                      ($avg_hours < 7 ? "Consider workload distribution." : "Good productivity levels.")
     ];
-    
+
     return $insights;
 }
 
-function getAIPredictions($employee_id = null) {
+function getAIPredictions($employee_id = null)
+{
     $predictions = [];
-    
+
     // Get detailed historical data for ML-like predictions
     $sql = "
         SELECT 
@@ -355,21 +361,21 @@ function getAIPredictions($employee_id = null) {
         JOIN shifts sh ON s.shift_id = sh.shift_id
         WHERE s.work_date >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
     ";
-    
+
     $params = [];
     if ($employee_id) {
         $sql .= " AND e.employee_id = ?";
         $params[] = (string) $employee_id;
     }
-    
+
     $sql .= " ORDER BY s.work_date";
-    
+
     $employee_history = [];
     $department_stats = [];
-    
+
     foreach (hr_all($sql, $params) as $row) {
         $emp_key = $row['employee_id'];
-        
+
         if (!isset($employee_history[$emp_key])) {
             $employee_history[$emp_key] = [
                 'name' => $row['first_name'] . ' ' . $row['last_name'],
@@ -381,7 +387,7 @@ function getAIPredictions($employee_id = null) {
                 'streak' => 0
             ];
         }
-        
+
         if ($row['is_late'] !== null) {
             $employee_history[$emp_key]['records'][] = [
                 'date' => $row['work_date'],
@@ -389,7 +395,7 @@ function getAIPredictions($employee_id = null) {
                 'is_late' => $row['is_late'],
                 'minutes_late' => $row['minutes_late']
             ];
-            
+
             $w = $row['weekday'];
             $employee_history[$emp_key]['weekday_risk'][$w]['total']++;
             if ($row['is_late']) {
@@ -399,7 +405,7 @@ function getAIPredictions($employee_id = null) {
                 $employee_history[$emp_key]['streak']++;
             }
         }
-        
+
         // Track department stats
         $dept = $row['department'];
         if (!isset($department_stats[$dept])) {
@@ -412,26 +418,28 @@ function getAIPredictions($employee_id = null) {
             }
         }
     }
-    
+
     // Generate predictions based on patterns
     $today = date('w'); // 0 (Sunday) to 6 (Saturday)
     $tomorrow = date('w', strtotime('+1 day'));
     $next_week_same_day = date('w', strtotime('+7 days'));
-    
+
     // Individual predictions
     foreach ($employee_history as $emp_id => $data) {
-        if (count($data['records']) < 5) continue; // Need minimum data
-        
+        if (count($data['records']) < 5) {
+            continue;
+        } // Need minimum data
+
         // Calculate risk for tomorrow
         if (isset($data['weekday_risk'][$tomorrow])) {
             $stats = $data['weekday_risk'][$tomorrow];
             if ($stats['total'] > 0) {
                 $risk = round(($stats['late'] / $stats['total']) * 100);
-                
+
                 // Factor in recent streaks
                 $streak_factor = $data['streak'] > 5 ? -10 : ($data['streak'] == 0 ? 15 : 0);
                 $adjusted_risk = min(100, max(0, $risk + $streak_factor));
-                
+
                 if ($adjusted_risk > 60) {
                     $predictions[] = [
                         'type' => 'employee',
@@ -453,7 +461,7 @@ function getAIPredictions($employee_id = null) {
                 }
             }
         }
-        
+
         // Check for Monday pattern
         if ($today == 0 && isset($data['weekday_risk'][1])) {
             $monday_risk = round(($data['weekday_risk'][1]['late'] / max(1, $data['weekday_risk'][1]['total'])) * 100);
@@ -468,7 +476,7 @@ function getAIPredictions($employee_id = null) {
                 ];
             }
         }
-        
+
         // Friday afternoon prediction
         if ($today == 5 && isset($data['weekday_risk'][5])) {
             $friday_risk = round(($data['weekday_risk'][5]['late'] / max(1, $data['weekday_risk'][5]['total'])) * 100);
@@ -484,12 +492,12 @@ function getAIPredictions($employee_id = null) {
             }
         }
     }
-    
+
     // Department-wide predictions
     foreach ($department_stats as $dept => $stats) {
         if ($stats['total'] > 50) {
             $dept_late_rate = round(($stats['late'] / $stats['total']) * 100);
-            
+
             if ($dept_late_rate > 30) {
                 $predictions[] = [
                     'type' => 'department',
@@ -499,7 +507,7 @@ function getAIPredictions($employee_id = null) {
                     'recommendation' => 'Schedule department-wide meeting about punctuality'
                 ];
             }
-            
+
             // Predict next week's department attendance
             $trend = getDepartmentTrend($employee_history, $dept);
             if ($trend['direction'] === 'worsening') {
@@ -513,20 +521,21 @@ function getAIPredictions($employee_id = null) {
             }
         }
     }
-    
+
     // Add peak hour predictions
     $peak_predictions = getPeakHourPredictions();
     foreach ($peak_predictions as $peak) {
         $predictions[] = $peak;
     }
-    
+
     return $predictions;
 }
 
-function getAverageLateness($attendance_data) {
+function getAverageLateness($attendance_data)
+{
     $total_late_minutes = 0;
     $late_count = 0;
-    
+
     foreach ($attendance_data as $record) {
         if (isset($record['late_minutes']) && $record['late_minutes']) {
             $parts = explode(':', $record['late_minutes']);
@@ -537,13 +546,16 @@ function getAverageLateness($attendance_data) {
             }
         }
     }
-    
-    if ($late_count == 0) return '0 min';
+
+    if ($late_count == 0) {
+        return '0 min';
+    }
     $avg = round($total_late_minutes / $late_count);
     return $avg . ' min';
 }
 
-function getNextRiskDay($problem_days) {
+function getNextRiskDay($problem_days)
+{
     $day_map = [
         'Monday' => 1,
         'Tuesday' => 2,
@@ -553,81 +565,105 @@ function getNextRiskDay($problem_days) {
         'Saturday' => 6,
         'Sunday' => 7
     ];
-    
+
     $today = date('w') + 1; // 1-7
     $closest_day = null;
     $min_days = 8;
-    
+
     foreach ($problem_days as $day) {
         $day_num = $day_map[$day] ?? 0;
         if ($day_num > 0) {
             $days_until = ($day_num - $today + 7) % 7;
-            if ($days_until == 0) $days_until = 7;
-            
+            if ($days_until == 0) {
+                $days_until = 7;
+            }
+
             if ($days_until < $min_days) {
                 $min_days = $days_until;
                 $closest_day = $day;
             }
         }
     }
-    
+
     return $closest_day ? "$closest_day (in $min_days days)" : 'No clear pattern';
 }
 
-function getPerformanceGrade($score) {
-    if ($score >= 90) return 'A';
-    if ($score >= 80) return 'B';
-    if ($score >= 70) return 'C';
-    if ($score >= 60) return 'D';
+function getPerformanceGrade($score)
+{
+    if ($score >= 90) {
+        return 'A';
+    }
+    if ($score >= 80) {
+        return 'B';
+    }
+    if ($score >= 70) {
+        return 'C';
+    }
+    if ($score >= 60) {
+        return 'D';
+    }
     return 'F';
 }
 
-function calculateScheduleAdherence($attendance_data) {
+function calculateScheduleAdherence($attendance_data)
+{
     $on_time_count = 0;
     $total = 0;
-    
+
     foreach ($attendance_data as $record) {
         $total++;
         if (!ta_is_late($record)) {
             $on_time_count++;
         }
     }
-    
+
     return $total > 0 ? round(($on_time_count / $total) * 100) : 0;
 }
 
-function getRiskReason($risk, $sample_size, $streak) {
-    if ($risk > 80) return "Historical pattern shows " . round($risk) . "% lateness over $sample_size days";
-    if ($streak == 0) return "Recent lateness detected - broke a " . ($streak) . " day streak";
-    if ($sample_size < 10) return "Limited data but concerning pattern";
+function getRiskReason($risk, $sample_size, $streak)
+{
+    if ($risk > 80) {
+        return "Historical pattern shows " . round($risk) . "% lateness over $sample_size days";
+    }
+    if ($streak == 0) {
+        return "Recent lateness detected - broke a " . ($streak) . " day streak";
+    }
+    if ($sample_size < 10) {
+        return "Limited data but concerning pattern";
+    }
     return "Based on historical attendance analysis";
 }
 
-function getDepartmentTrend($employee_history, $department) {
+function getDepartmentTrend($employee_history, $department)
+{
     $trend = ['direction' => 'stable', 'increase' => 0];
     $recent_late = 0;
     $recent_total = 0;
     $old_late = 0;
     $old_total = 0;
-    
+
     foreach ($employee_history as $emp) {
         if ($emp['department'] == $department) {
             $records = array_slice($emp['records'], -20);
             foreach ($records as $i => $rec) {
                 if ($i < 10) {
                     $old_total++;
-                    if ($rec['is_late']) $old_late++;
+                    if ($rec['is_late']) {
+                        $old_late++;
+                    }
                 } else {
                     $recent_total++;
-                    if ($rec['is_late']) $recent_late++;
+                    if ($rec['is_late']) {
+                        $recent_late++;
+                    }
                 }
             }
         }
     }
-    
+
     $old_rate = $old_total > 0 ? ($old_late / $old_total) * 100 : 0;
     $recent_rate = $recent_total > 0 ? ($recent_late / $recent_total) * 100 : 0;
-    
+
     if ($recent_rate > $old_rate + 10) {
         $trend['direction'] = 'worsening';
         $trend['increase'] = round($recent_rate - $old_rate);
@@ -635,13 +671,14 @@ function getDepartmentTrend($employee_history, $department) {
         $trend['direction'] = 'improving';
         $trend['increase'] = -round($old_rate - $recent_rate);
     }
-    
+
     return $trend;
 }
 
-function getPeakHourPredictions() {
+function getPeakHourPredictions()
+{
     $predictions = [];
-    
+
     // Get peak attendance times
     $sql = "
         SELECT 
@@ -655,13 +692,13 @@ function getPeakHourPredictions() {
         ORDER BY attendance_count DESC
         LIMIT 5
     ";
-    
+
     $peak_hours = hr_all($sql);
-    
+
     if (!empty($peak_hours)) {
         $peak = $peak_hours[0];
         $time = $peak['hour'] . ':00 - ' . ($peak['hour'] + 1) . ':00';
-        
+
         $predictions[] = [
             'type' => 'peak',
             'prediction' => 'Peak attendance expected',
@@ -670,14 +707,15 @@ function getPeakHourPredictions() {
             'message' => "Highest traffic: {$time} on {$peak['day_name']}s. Ensure adequate staffing."
         ];
     }
-    
+
     return $predictions;
 }
 
-function getRealTimeHeatmap() {
+function getRealTimeHeatmap()
+{
     $current_time = date('H:i:s');
     $current_hour = date('H');
-    
+
     // Get current attendance status
     $sql = "
         SELECT 
@@ -701,10 +739,10 @@ function getRealTimeHeatmap() {
         WHERE d.name IS NOT NULL
         GROUP BY d.department_id
     ";
-    
+
     $heatmap = [];
     $max_presence = 0;
-    
+
     foreach (hr_all($sql, [$current_time]) as $row) {
         $presence = $row['currently_clocked_in'] ?? 0;
         $heatmap[] = [
@@ -716,6 +754,6 @@ function getRealTimeHeatmap() {
         ];
         $max_presence = max($max_presence, $presence);
     }
-    
+
     return ['data' => $heatmap, 'max' => $max_presence];
 }

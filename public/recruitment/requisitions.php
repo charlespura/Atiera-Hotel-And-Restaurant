@@ -28,10 +28,12 @@ if (hr_is_post()) {
                 hr_flash('danger', 'Choose an active employment type, or select Any.');
             } else {
                 $id = hr_uuid();
-                hr_exec('INSERT INTO job_requisitions (requisition_id, department_id, position_id, contract_type_id, slots, reason, salary_min, salary_max, needed_by, justification, requested_by)
+                hr_exec(
+                    'INSERT INTO job_requisitions (requisition_id, department_id, position_id, contract_type_id, slots, reason, salary_min, salary_max, needed_by, justification, requested_by)
                          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                     [$id, $departmentId, $positionId, $contractTypeId ?: null, $slots, hr_in('reason') === 'Replacement' ? 'Replacement' : 'New',
-                     $min ?: null, $max ?: null, hr_date_in('needed_by'), hr_in('justification') ?: null, $me['user_id']]);
+                     $min ?: null, $max ?: null, hr_date_in('needed_by'), hr_in('justification') ?: null, $me['user_id']]
+                );
                 hr_audit('hr1.requisition.create', ['requisition_id' => $id]);
                 hr_notify_permission('recruitment.requisition.approve', $departmentId, 'job_requisitions', $id, 'Manpower request needs approval', $me['name'] . " requested $slots headcount.");
                 hr_flash('success', 'Manpower request sent for approval.');
@@ -68,11 +70,20 @@ if (hr_is_post()) {
                     hr_exec('UPDATE job_requisitions SET budget_override_by = ?, budget_override_reason = ? WHERE requisition_id = ?', [$me['user_id'], $budgetReason, $req['requisition_id']]);
                 }
                 $status = $action === 'approve' ? 'Approved' : 'Rejected';
-                hr_exec('UPDATE job_requisitions SET status = ?, approved_by = ?, approved_at = NOW(), review_note = ? WHERE requisition_id = ?',
-                    [$status, $me['user_id'], hr_in('note') ?: null, $req['requisition_id']]);
+                hr_exec(
+                    'UPDATE job_requisitions SET status = ?, approved_by = ?, approved_at = NOW(), review_note = ? WHERE requisition_id = ?',
+                    [$status, $me['user_id'], hr_in('note') ?: null, $req['requisition_id']]
+                );
                 hr_audit('hr1.requisition.' . $action, ['requisition_id' => $req['requisition_id']]);
-                hr_notify('employee', $req['requested_by'], null, 'job_requisitions', $req['requisition_id'], "Manpower request $status",
-                    'Your manpower request was ' . strtolower($status) . '.');
+                hr_notify(
+                    'employee',
+                    $req['requested_by'],
+                    null,
+                    'job_requisitions',
+                    $req['requisition_id'],
+                    "Manpower request $status",
+                    'Your manpower request was ' . strtolower($status) . '.'
+                );
                 hr_flash('success', "Request $status.");
             }
         }
@@ -165,7 +176,9 @@ $myDepartment = $me['department_id'] ? hr_val('SELECT name FROM departments WHER
           </td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$requisitions) echo hr_empty(7, 'No manpower requests yet.'); ?>
+      <?php if (!$requisitions) {
+          echo hr_empty(7, 'No manpower requests yet.');
+      } ?>
       </tbody>
     </table></div>
   </section>

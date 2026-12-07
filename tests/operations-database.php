@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Database checks for the payroll, service charge, loans, remittance, approvals and GM dashboard features,
  * run against the operations demo (database/seeds/20261214_operations_seed.php). CI loads the demo into its
@@ -55,8 +56,10 @@ foreach ($releasedPeriods as $period) {
 }
 
 // Service charge: managerial staff get nothing; what 2170 holds is exactly what payrolls have not paid out yet.
-$check((int) hr_val('SELECT COUNT(*) FROM payslips ps JOIN employees e ON e.employee_id = ps.employee_id JOIN positions p ON p.position_id = e.position_id WHERE p.is_managerial = 1 AND ps.service_charge > 0') === 0,
-    'no service charge share for managerial positions');
+$check(
+    (int) hr_val('SELECT COUNT(*) FROM payslips ps JOIN employees e ON e.employee_id = ps.employee_id JOIN positions p ON p.position_id = e.position_id WHERE p.is_managerial = 1 AND ps.service_charge > 0') === 0,
+    'no service charge share for managerial positions'
+);
 $unreleased = (float) hr_val("SELECT COALESCE(SUM(ps.service_charge), 0) FROM payslips ps JOIN payroll_periods pp ON pp.period_id = ps.period_id WHERE pp.status <> 'Released'");
 $check($near(-fin_account_balance('2170'), sc_waiting() + $unreleased, 0.02), '2170 = service charge not yet shared + shared in unreleased payrolls');
 foreach (hr_all('SELECT * FROM service_charge_pools') as $pool) {
@@ -110,8 +113,10 @@ $before = hr_load_access(hr_db(), $backup['user_id'])['permissions'];
 [$merged, $covering] = hr_merge_delegated_approvals(hr_db(), $backup['user_id'], $before, $backup['department_id']);
 $check(!$covering && ($merged['leave.approve'] ?? null) === ($before['leave.approve'] ?? null), 'no cover while the approver is at work');
 $leaveType = hr_val('SELECT leave_type_id FROM leave_types LIMIT 1');
-hr_exec("INSERT INTO leave_requests (employee_id, leave_type_id, start_date, end_date, total_days, status, reason) VALUES (?, ?, CURDATE(), CURDATE(), 1, 'Approved', 'operations-database test')",
-    [$manager['employee_id'], $leaveType]);
+hr_exec(
+    "INSERT INTO leave_requests (employee_id, leave_type_id, start_date, end_date, total_days, status, reason) VALUES (?, ?, CURDATE(), CURDATE(), 1, 'Approved', 'operations-database test')",
+    [$manager['employee_id'], $leaveType]
+);
 [$merged, $covering] = hr_merge_delegated_approvals(hr_db(), $backup['user_id'], $before, $backup['department_id']);
 $check(count($covering) === 1 && ($merged['leave.approve'] ?? null) === 'department', 'the backup covers with department scope while the approver is on leave');
 hr_exec("DELETE FROM leave_requests WHERE reason = 'operations-database test'");
@@ -138,8 +143,10 @@ hr4_compute_period($p2);
 $top = hr_one('SELECT * FROM payslips WHERE period_id = ? ORDER BY gross_pay DESC LIMIT 1', [$p2]);
 $first = hr_one('SELECT * FROM payslips WHERE period_id = ? AND employee_id = ?', [$p1, $top['employee_id']]);
 $taxable = ($first['gross_pay'] - $first['sss'] - $first['philhealth'] - $first['pagibig']) + ($top['gross_pay'] - $top['sss'] - $top['philhealth'] - $top['pagibig']);
-$check($near((float) $top['tax_adjustment'], max(hr4_annual_tax($taxable) - $first['withholding_tax'] - $top['withholding_tax'], -($first['withholding_tax'] + $top['withholding_tax']))),
-    'year-end adjustment = annual tax due - withheld (refund capped at what was withheld)');
+$check(
+    $near((float) $top['tax_adjustment'], max(hr4_annual_tax($taxable) - $first['withholding_tax'] - $top['withholding_tax'], -($first['withholding_tax'] + $top['withholding_tax']))),
+    'year-end adjustment = annual tax due - withheld (refund capped at what was withheld)'
+);
 hr_exec('DELETE FROM payroll_periods WHERE period_id IN (?, ?)', [$p1, $p2]);
 
 echo "$checks operations database checks, $failed failed.\n";

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Database backups of atiera_db: the daily job (tools/cron/backup_database.php), the restore tool
  * (tools/backup_restore.php) and Settings → Monitoring & Maintenance (Back up now, Test restore, download).

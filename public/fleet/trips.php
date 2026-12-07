@@ -50,11 +50,13 @@ if (hr_is_post()) {
             $id = hr_uuid();
             $no = erp_tx(static function () use ($id, $purpose, $type, $isGuestTransfer, $me, $departmentId, $res, $po, $from, $to) {
                 $no = erp_next_no('TRP');
-                hr_exec('INSERT INTO fleet_trips (trip_id, trip_no, purpose, trip_type, employee_id, department_id, reservation_id, po_id, pickup, destination, depart_at, return_at, passengers, charge_amount, created_by)
+                hr_exec(
+                    'INSERT INTO fleet_trips (trip_id, trip_no, purpose, trip_type, employee_id, department_id, reservation_id, po_id, pickup, destination, depart_at, return_at, passengers, charge_amount, created_by)
                          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                     [$id, $no, $purpose, $type, $me['employee_id'], $departmentId ?: ($_SESSION['department_id'] ?? null), $res['reservation_id'] ?? null, $po['po_id'] ?? null,
                      mb_substr(hr_in('pickup'), 0, 160), mb_substr(hr_in('destination'), 0, 160), $from, $to, max(1, min(60, (int) hr_in('passengers', '1'))),
-                     $isGuestTransfer ? fin_round(max(0, hr_num('charge_amount', erp_amount_setting('guest_transfer_fee', 1500)))) : 0, $me['user_id']]);
+                     $isGuestTransfer ? fin_round(max(0, hr_num('charge_amount', erp_amount_setting('guest_transfer_fee', 1500)))) : 0, $me['user_id']]
+                );
                 return $no;
             });
             hr_notify_permission('trip.dispatch', null, 'fleet_trips', $id, 'Trip request ' . $no, $me['name'] . ': ' . $purpose . ' on ' . hr_date($from, 'M j') . ' ' . date('g:i A', strtotime($from)) . '.');
@@ -96,12 +98,21 @@ if (hr_is_post()) {
                     if ($availability['block']) {
                         throw new RuntimeException($availability['block'] . ' Choose another driver.');
                     }
-                    hr_exec("UPDATE fleet_trips SET status = 'Approved', vehicle_id = ?, driver_id = ?, approved_by = ?, approved_at = NOW(), review_note = ? WHERE trip_id = ?",
-                        [$vehicle['vehicle_id'], $driverId, $me['user_id'], mb_substr(hr_in('note'), 0, 255) ?: null, $trip['trip_id']]);
+                    hr_exec(
+                        "UPDATE fleet_trips SET status = 'Approved', vehicle_id = ?, driver_id = ?, approved_by = ?, approved_at = NOW(), review_note = ? WHERE trip_id = ?",
+                        [$vehicle['vehicle_id'], $driverId, $me['user_id'], mb_substr(hr_in('note'), 0, 255) ?: null, $trip['trip_id']]
+                    );
                     $driver = hr_employee($driverId);
                     foreach (array_filter([$trip['requester_user_id'], $driver['user_id'] ?? null]) as $userId) {
-                        hr_notify('employee', $userId, null, 'fleet_trips', $trip['trip_id'], $trip['trip_no'] . ' approved',
-                            $vehicle['plate_no'] . ' with ' . $driver['full_name'] . ', ' . hr_date($trip['depart_at'], 'M j') . ' ' . date('g:i A', strtotime($trip['depart_at'])) . ' from ' . $trip['pickup'] . '.');
+                        hr_notify(
+                            'employee',
+                            $userId,
+                            null,
+                            'fleet_trips',
+                            $trip['trip_id'],
+                            $trip['trip_no'] . ' approved',
+                            $vehicle['plate_no'] . ' with ' . $driver['full_name'] . ', ' . hr_date($trip['depart_at'], 'M j') . ' ' . date('g:i A', strtotime($trip['depart_at'])) . ' from ' . $trip['pickup'] . '.'
+                        );
                     }
                     hr_audit('log2.trip.approve', ['trip_no' => $trip['trip_no'], 'vehicle' => $vehicle['plate_no']]);
                     hr_flash('success', $trip['trip_no'] . ' approved: ' . $vehicle['plate_no'] . ' with ' . $driver['full_name'] . '.');
@@ -154,15 +165,30 @@ if (hr_is_post()) {
                         hr_exec("UPDATE fleet_vehicles SET status = 'Available', odometer = GREATEST(odometer, ?) WHERE vehicle_id = ?", [$odoEnd, $trip['vehicle_id']]);
                         $vehicle = hr_one('SELECT * FROM fleet_vehicles WHERE vehicle_id = ?', [$trip['vehicle_id']]);
                         if (erp_number(hr_in('liters')) > 0) {
-                            fleet_post_fuel($vehicle, $trip['trip_id'], date('Y-m-d'), erp_number(hr_in('liters')), erp_number(hr_in('fuel_amount')), $odoEnd,
-                                hr_in('station'), hr_in('receipt_no'), hr_in('paid_from') ?: '1020', $trip['department_id']);
+                            fleet_post_fuel(
+                                $vehicle,
+                                $trip['trip_id'],
+                                date('Y-m-d'),
+                                erp_number(hr_in('liters')),
+                                erp_number(hr_in('fuel_amount')),
+                                $odoEnd,
+                                hr_in('station'),
+                                hr_in('receipt_no'),
+                                hr_in('paid_from') ?: '1020',
+                                $trip['department_id']
+                            );
                         }
                         $charged = false;
                         if (hr_configurable_type_behavior('fleet_trip_type', $trip['trip_type']) === 'guest_transfer' && $trip['reservation_id'] && (float) $trip['charge_amount'] > 0) {
                             $res = hotel_reservation($trip['reservation_id']);
                             if ($res && in_array($res['status'], ['Confirmed', 'Checked in'], true)) {
-                                hotel_folio_post($res, 'Transport', 'Transfer ' . $trip['trip_no'] . ': ' . $trip['pickup'] . ' → ' . $trip['destination'], (float) $trip['charge_amount'],
-                                    ['source' => 'fleet_trips', 'source_id' => $trip['trip_id']]);
+                                hotel_folio_post(
+                                    $res,
+                                    'Transport',
+                                    'Transfer ' . $trip['trip_no'] . ': ' . $trip['pickup'] . ' → ' . $trip['destination'],
+                                    (float) $trip['charge_amount'],
+                                    ['source' => 'fleet_trips', 'source_id' => $trip['trip_id']]
+                                );
                                 $charged = true;
                             }
                         }
@@ -283,7 +309,11 @@ $showForm = hr_can('trip.request') && (hr_get('new') !== '' || $prefill);
   </div>
 
 <?php else: ?>
-  <?php if ($showForm): $isTransfer = (bool) $prefill; $transferType = hr_configurable_type_system_name('fleet_trip_type', 'guest_transfer') ?: 'Guest transfer'; $standardType = (string) (hr_val('SELECT name FROM hr_configurable_types WHERE group_key = ? AND behavior_key = ? AND is_active = 1 ORDER BY sort_order, name LIMIT 1', ['fleet_trip_type', 'standard']) ?: ''); $defaultTripType = $isTransfer ? $transferType : $standardType; $pos = hr_all("SELECT po.po_id, CONCAT(po.po_no, ' · ', s.name) AS label FROM purchase_orders po JOIN suppliers s ON s.supplier_id = po.supplier_id WHERE po.status IN ('Issued', 'Partially received') ORDER BY po.po_no"); ?>
+  <?php if ($showForm): $isTransfer = (bool) $prefill;
+      $transferType = hr_configurable_type_system_name('fleet_trip_type', 'guest_transfer') ?: 'Guest transfer';
+      $standardType = (string) (hr_val('SELECT name FROM hr_configurable_types WHERE group_key = ? AND behavior_key = ? AND is_active = 1 ORDER BY sort_order, name LIMIT 1', ['fleet_trip_type', 'standard']) ?: '');
+      $defaultTripType = $isTransfer ? $transferType : $standardType;
+      $pos = hr_all("SELECT po.po_id, CONCAT(po.po_no, ' · ', s.name) AS label FROM purchase_orders po JOIN suppliers s ON s.supplier_id = po.supplier_id WHERE po.status IN ('Issued', 'Partially received') ORDER BY po.po_no"); ?>
   <section class="hr-card">
     <div class="hr-card-title">Request a vehicle <small><a class="hr-link" href="<?= hr_e(hr_self()) ?>">Close</a></small></div>
     <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="request">
@@ -312,14 +342,14 @@ $showForm = hr_can('trip.request') && (hr_get('new') !== '' || $prefill);
   </section>
   <?php endif; ?>
   <?php
-    [$where, $params] = match ($tab) {
-        'queue' => ["t.status = 'Requested'", []],
-        'board' => ["t.status IN ('Approved', 'Dispatched')", []],
-        'driver' => ["t.driver_id = ? AND t.status IN ('Approved', 'Dispatched', 'Completed')", [$me['employee_id'] ?? '']],
-        'all' => ['1 = 1', []],
-        default => erp_scope_where('trip.request', 't'),
-    };
-    $trips = hr_all("SELECT t.*, v.plate_no, CONCAT(d.first_name, ' ', d.last_name) AS driver_name, CONCAT(r.first_name, ' ', r.last_name) AS requester
+        [$where, $params] = match ($tab) {
+            'queue' => ["t.status = 'Requested'", []],
+            'board' => ["t.status IN ('Approved', 'Dispatched')", []],
+            'driver' => ["t.driver_id = ? AND t.status IN ('Approved', 'Dispatched', 'Completed')", [$me['employee_id'] ?? '']],
+            'all' => ['1 = 1', []],
+            default => erp_scope_where('trip.request', 't'),
+        };
+$trips = hr_all("SELECT t.*, v.plate_no, CONCAT(d.first_name, ' ', d.last_name) AS driver_name, CONCAT(r.first_name, ' ', r.last_name) AS requester
                        FROM fleet_trips t LEFT JOIN fleet_vehicles v ON v.vehicle_id = t.vehicle_id LEFT JOIN employees d ON d.employee_id = t.driver_id LEFT JOIN employees r ON r.employee_id = t.employee_id
                       WHERE $where ORDER BY " . (in_array($tab, ['queue', 'board', 'driver'], true) ? 't.depart_at' : 't.created_at DESC') . '', $params); ?>
   <div class="hr-split hr-split-form">
@@ -330,7 +360,9 @@ $showForm = hr_can('trip.request') && (hr_get('new') !== '' || $prefill);
         <td data-label="When"><?= hr_date($t['depart_at'], 'D, M j') ?><br><small class="hr-muted"><?= date('g:i A', strtotime($t['depart_at'])) ?>–<?= date('g:i A', strtotime($t['return_at'])) ?></small></td>
         <td data-label="Route"><?= hr_e($t['pickup']) ?> → <?= hr_e($t['destination']) ?><br><small class="hr-muted"><?= hr_e($t['purpose']) ?></small></td>
         <td data-label="Vehicle"><?= hr_e($t['plate_no'] ?? '—') ?><?= $t['driver_name'] ? '<br><small class="hr-muted">' . hr_e($t['driver_name']) . '</small>' : '' ?></td><td data-label="Status"><?= hr_badge($t['status']) ?></td></tr><?php endforeach; ?>
-      <?php if (!$trips) echo hr_empty(5, 'No trips here.'); ?>
+      <?php if (!$trips) {
+          echo hr_empty(5, 'No trips here.');
+      } ?>
       </tbody></table></div>
     </section>
     <aside class="hr-card">

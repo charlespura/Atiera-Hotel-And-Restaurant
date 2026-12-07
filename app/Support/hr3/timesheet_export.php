@@ -1,4 +1,5 @@
 <?php
+
 /**
  * HR3 Timesheet report files (public/timesheet/timesheet.php ?export=pdf|excel): the PDF page and the Excel
  * workbook of the filtered timesheets. The page protects and registers every export (app/Support/export.php).
@@ -11,7 +12,8 @@ use PhpOffice\PhpSpreadsheet\Style\Font as StyleFont;
 use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 
 // Function to generate PDF HTML
-function generateTimesheetHTML(array $rows, $filters = [], $role = '', $userName = '') {
+function generateTimesheetHTML(array $rows, $filters = [], $role = '', $userName = '')
+{
     $totalWorkedHours = 0;
     $totalOvertime = 0;
     $totalUndertime = 0;
@@ -19,7 +21,7 @@ function generateTimesheetHTML(array $rows, $filters = [], $role = '', $userName
     $pendingCount = 0;
     $approvedCount = 0;
     $rejectedCount = 0;
-    
+
     // Calculate totals and counts
     if ($rows) {
         foreach ($rows as $row) {
@@ -27,21 +29,24 @@ function generateTimesheetHTML(array $rows, $filters = [], $role = '', $userName
             $totalOvertime += floatval($row['overtime_hours']);
             $totalUndertime += floatval($row['undertime_hours']);
             $totalBreakHours += floatval($row['break_hours']);
-            
-            switch($row['status']) {
-                case 'Pending': $pendingCount++; break;
-                case 'Approved': $approvedCount++; break;
-                case 'Rejected': $rejectedCount++; break;
+
+            switch ($row['status']) {
+                case 'Pending': $pendingCount++;
+                    break;
+                case 'Approved': $approvedCount++;
+                    break;
+                case 'Rejected': $rejectedCount++;
+                    break;
             }
         }
     }
-    
+
     // Format filter information
     $filterText = '';
     if (!empty($filters)) {
         $filterText .= '<div style="background-color:#f8f9fc; border-left:4px solid #4e73df; padding:10px 12px; margin-bottom:20px; font-size:9px;">';
         $filterText .= '<strong style="color:#4e73df; font-size:10px;">📋 ACTIVE FILTERS:</strong><br>';
-        foreach($filters as $key => $value) {
+        foreach ($filters as $key => $value) {
             if (!empty($value)) {
                 $filterText .= '<span style="display:inline-block; background:#e3e6f0; padding:2px 8px; margin:2px 4px 2px 0; border-radius:12px; font-size:8px;">';
                 $filterText .= ucfirst(str_replace('_', ' ', $key)) . ': ' . htmlspecialchars($value);
@@ -433,39 +438,42 @@ function generateTimesheetHTML(array $rows, $filters = [], $role = '', $userName
             $hours = floor($totalHours);
             $minutes = round(($totalHours - $hours) * 60);
             $totalHoursFormatted = $hours . 'h ' . ($minutes > 0 ? $minutes . 'm' : '0m');
-            
+
             // Format status badge class
             $statusClass = '';
-            switch($row['status']) {
-                case 'Approved': $statusClass = 'status-approved'; break;
-                case 'Pending': $statusClass = 'status-pending'; break;
-                case 'Rejected': $statusClass = 'status-rejected'; break;
+            switch ($row['status']) {
+                case 'Approved': $statusClass = 'status-approved';
+                    break;
+                case 'Pending': $statusClass = 'status-pending';
+                    break;
+                case 'Rejected': $statusClass = 'status-rejected';
+                    break;
             }
-            
+
             // Format date
             $periodDate = date('M d, Y', strtotime($row['period_start']));
-            
+
             // Truncate long text for PORTRAIT mode
             $employeeName = htmlspecialchars($row['employee_name'] ?? 'N/A');
             if (strlen($employeeName) > 18) {
                 $employeeName = substr($employeeName, 0, 15) . '...';
             }
-            
+
             $deptName = htmlspecialchars($row['department_name'] ?? 'N/A');
             if (strlen($deptName) > 10) {
                 $deptName = substr($deptName, 0, 8) . '...';
             }
-            
+
             $position = htmlspecialchars($row['position_title'] ?? 'N/A');
             if (strlen($position) > 12) {
                 $position = substr($position, 0, 10) . '...';
             }
-            
+
             $remarks = htmlspecialchars($row['remarks'] ?? '—');
             if (strlen($remarks) > 35) {
                 $remarks = substr($remarks, 0, 32) . '...';
             }
-            
+
             $html .= '<tr>
                 <td style="font-weight: bold; font-size: 7pt;">' . $employeeName . '</td>
                 <td style="font-size: 7pt;">' . $deptName . '</td>
@@ -551,7 +559,7 @@ function generateTimesheetHTML(array $rows, $filters = [], $role = '', $userName
                 </tr>
             </table>
         </div>';
-        
+
     // Add signature section
     $html .= '<div class="signature-line">
             <div style="text-align: center; margin-bottom: 15px;">
@@ -602,10 +610,11 @@ function generateTimesheetHTML(array $rows, $filters = [], $role = '', $userName
 }
 
 // Function to generate Excel file
-function generateTimesheetExcel(array $rows, $filters = [], $userName = '') {
+function generateTimesheetExcel(array $rows, $filters = [], $userName = '')
+{
     $spreadsheet = new Spreadsheet();
     $sheet = $spreadsheet->getActiveSheet();
-    
+
     // Set document properties
     $spreadsheet->getProperties()
         ->setCreator($userName)
@@ -615,19 +624,19 @@ function generateTimesheetExcel(array $rows, $filters = [], $userName = '') {
         ->setDescription("Timesheet report generated from HRMS")
         ->setKeywords("timesheet attendance hr")
         ->setCategory("HR Reports");
-    
+
     // Add header with company info
     $sheet->setCellValue('A1', 'ATIÉRA HOTEL AND RESTAURANT');
     $sheet->setCellValue('A2', 'EMPLOYEE TIMESHEET REPORT');
     $sheet->setCellValue('A3', 'Generated: ' . date('M d, Y h:i A'));
     $sheet->setCellValue('A4', 'Prepared By: ' . $userName);
-    
+
     // Add filter information
     $row = 6;
     if (!empty($filters)) {
         $sheet->setCellValue('A' . $row, 'ACTIVE FILTERS:');
         $row++;
-        foreach($filters as $key => $value) {
+        foreach ($filters as $key => $value) {
             if (!empty($value)) {
                 $sheet->setCellValue('A' . $row, ucfirst(str_replace('_', ' ', $key)) . ': ' . $value);
                 $row++;
@@ -637,7 +646,7 @@ function generateTimesheetExcel(array $rows, $filters = [], $userName = '') {
     } else {
         $row = 8;
     }
-    
+
     // Calculate totals
     $totalWorkedHours = 0;
     $totalOvertime = 0;
@@ -646,22 +655,25 @@ function generateTimesheetExcel(array $rows, $filters = [], $userName = '') {
     $pendingCount = 0;
     $approvedCount = 0;
     $rejectedCount = 0;
-    
+
     if ($rows) {
         foreach ($rows as $dataRow) {
             $totalWorkedHours += floatval($dataRow['total_hours']);
             $totalOvertime += floatval($dataRow['overtime_hours']);
             $totalUndertime += floatval($dataRow['undertime_hours']);
             $totalBreakHours += floatval($dataRow['break_hours']);
-            
-            switch($dataRow['status']) {
-                case 'Pending': $pendingCount++; break;
-                case 'Approved': $approvedCount++; break;
-                case 'Rejected': $rejectedCount++; break;
+
+            switch ($dataRow['status']) {
+                case 'Pending': $pendingCount++;
+                    break;
+                case 'Approved': $approvedCount++;
+                    break;
+                case 'Rejected': $rejectedCount++;
+                    break;
             }
         }
     }
-    
+
     // Add summary section
     $sheet->setCellValue('A' . $row, 'SUMMARY STATISTICS');
     $row++;
@@ -680,7 +692,7 @@ function generateTimesheetExcel(array $rows, $filters = [], $userName = '') {
     $sheet->setCellValue('A' . $row, 'Total Break Hours:');
     $sheet->setCellValue('B' . $row, number_format($totalBreakHours, 2) . ' hrs');
     $row += 2;
-    
+
     // Add status distribution
     $sheet->setCellValue('A' . $row, 'STATUS DISTRIBUTION');
     $row++;
@@ -693,7 +705,7 @@ function generateTimesheetExcel(array $rows, $filters = [], $userName = '') {
     $sheet->setCellValue('A' . $row, 'Rejected:');
     $sheet->setCellValue('B' . $row, $rejectedCount . ' (' . number_format($rejectedCount / max(1, count($rows)) * 100, 1) . '%)');
     $row += 2;
-    
+
     // Table headers
     $headers = ['Employee', 'Department', 'Position', 'Work Date', 'Total Hours', 'Overtime', 'Undertime', 'Break Hours', 'Status', 'Remarks'];
     $col = 'A';
@@ -701,7 +713,7 @@ function generateTimesheetExcel(array $rows, $filters = [], $userName = '') {
         $sheet->setCellValue($col . $row, $header);
         $col++;
     }
-    
+
     // Style headers
     $headerStyle = [
         'font' => [
@@ -724,7 +736,7 @@ function generateTimesheetExcel(array $rows, $filters = [], $userName = '') {
         ],
     ];
     $sheet->getStyle('A' . $row . ':J' . $row)->applyFromArray($headerStyle);
-    
+
     // Data rows
     $dataRow = $row + 1;
     if ($rows) {
@@ -733,7 +745,7 @@ function generateTimesheetExcel(array $rows, $filters = [], $userName = '') {
             $hours = floor($totalHours);
             $minutes = round(($totalHours - $hours) * 60);
             $totalHoursFormatted = $hours . 'h ' . ($minutes > 0 ? $minutes . 'm' : '0m');
-            
+
             $sheet->setCellValue('A' . $dataRow, $data['employee_name'] ?? 'N/A');
             $sheet->setCellValue('B' . $dataRow, $data['department_name'] ?? 'N/A');
             $sheet->setCellValue('C' . $dataRow, $data['position_title'] ?? 'N/A');
@@ -744,7 +756,7 @@ function generateTimesheetExcel(array $rows, $filters = [], $userName = '') {
             $sheet->setCellValue('H' . $dataRow, number_format($data['break_hours'], 2));
             $sheet->setCellValue('I' . $dataRow, $data['status']);
             $sheet->setCellValue('J' . $dataRow, $data['remarks'] ?? '');
-            
+
             // Color code status
             $statusCell = 'I' . $dataRow;
             if ($data['status'] == 'Approved') {
@@ -762,21 +774,21 @@ function generateTimesheetExcel(array $rows, $filters = [], $userName = '') {
                     ->getStartColor()->setRGB('DC3545');
                 $sheet->getStyle($statusCell)->getFont()->getColor()->setRGB('FFFFFF');
             }
-            
+
             $dataRow++;
         }
     }
-    
+
     // Auto-size columns
     foreach (range('A', 'J') as $col) {
         $sheet->getColumnDimension($col)->setAutoSize(true);
     }
-    
+
     // Add borders to data
     $lastRow = $dataRow - 1;
     $dataRange = 'A' . ($row + 1) . ':J' . $lastRow;
     $sheet->getStyle($dataRange)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
-    
+
     // Add alternating row colors
     for ($i = $row + 1; $i <= $lastRow; $i++) {
         if ($i % 2 == 0) {
@@ -785,12 +797,12 @@ function generateTimesheetExcel(array $rows, $filters = [], $userName = '') {
                 ->getStartColor()->setRGB('F2F2F2');
         }
     }
-    
+
     // Add footer with generation info
     $footerRow = $lastRow + 3;
     $sheet->setCellValue('A' . $footerRow, 'Generated on: ' . date('Y-m-d H:i:s'));
     $sheet->setCellValue('A' . ($footerRow + 1), 'Generated by: ' . $userName);
     $sheet->setCellValue('A' . ($footerRow + 2), 'Confidential - For internal use only');
-    
+
     return $spreadsheet;
 }

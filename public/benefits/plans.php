@@ -53,19 +53,29 @@ if (hr_is_post()) {
             if (hr_in('employee_id') === '' || hr_in('plan_id') === '') {
                 throw new RuntimeException('Choose an employee and a plan.');
             }
-            hr_exec("INSERT INTO benefit_enrollments (enrollment_id, plan_id, employee_id, dependents, status, decided_by, decided_at) VALUES (?, ?, ?, ?, 'Active', ?, NOW())
+            hr_exec(
+                "INSERT INTO benefit_enrollments (enrollment_id, plan_id, employee_id, dependents, status, decided_by, decided_at) VALUES (?, ?, ?, ?, 'Active', ?, NOW())
                      ON DUPLICATE KEY UPDATE status = 'Active', dependents = VALUES(dependents), decided_by = VALUES(decided_by), decided_at = NOW()",
-                [hr_uuid(), hr_in('plan_id'), hr_in('employee_id'), max(0, (int) hr_in('dependents')), $me['user_id']]);
+                [hr_uuid(), hr_in('plan_id'), hr_in('employee_id'), max(0, (int) hr_in('dependents')), $me['user_id']]
+            );
             hr_flash('success', 'Employee enrolled.');
         }
     } catch (mysqli_sql_exception $error) {
-        if ($action === 'save_plan') $formError = 'A plan with that name already exists.';
-        else hr_flash('danger', 'A plan with that name already exists.');
+        if ($action === 'save_plan') {
+            $formError = 'A plan with that name already exists.';
+        } else {
+            hr_flash('danger', 'A plan with that name already exists.');
+        }
     } catch (RuntimeException $error) {
-        if ($action === 'save_plan') $formError = $error->getMessage();
-        else hr_flash('danger', $error->getMessage());
+        if ($action === 'save_plan') {
+            $formError = $error->getMessage();
+        } else {
+            hr_flash('danger', $error->getMessage());
+        }
     }
-    if ($action !== 'save_plan' || $formError === '') hr_redirect(hr_self());
+    if ($action !== 'save_plan' || $formError === '') {
+        hr_redirect(hr_self());
+    }
 }
 
 $plans = hr_all("SELECT p.*, (SELECT COUNT(*) FROM benefit_enrollments b WHERE b.plan_id = p.plan_id AND b.status = 'Active') AS members FROM benefit_plans p ORDER BY p.is_active DESC, p.name");
@@ -76,7 +86,9 @@ $enrollments = hr_all("SELECT b.*, p.name AS plan_name, p.employee_share, CONCAT
 $editing = $formPlanId !== '' ? hr_one('SELECT * FROM benefit_plans WHERE plan_id = ?', [$formPlanId]) : (!hr_is_post() && hr_get('edit') !== '' ? hr_one('SELECT * FROM benefit_plans WHERE plan_id = ?', [hr_get('edit')]) : null);
 $planForm = $formValues ?: ($editing ?? []);
 $planTypes = $benefitTypes;
-if (!empty($planForm['type']) && !in_array($planForm['type'], $planTypes, true)) $planTypes[] = $planForm['type'];
+if (!empty($planForm['type']) && !in_array($planForm['type'], $planTypes, true)) {
+    $planTypes[] = $planForm['type'];
+}
 // Values for the edit modal (hr_edit_attrs): Add and Edit fill the same form.
 $planValues = static fn (array $p): array => ['plan_id' => $p['plan_id'] ?? '', 'name' => $p['name'] ?? '', 'provider' => $p['provider'] ?? '',
     'type' => $p['type'] ?? ($benefitTypes[0] ?? ''), 'coverage' => $p['coverage'] ?? '', 'employee_share' => (string) ($p['employee_share'] ?? '0'),
@@ -99,7 +111,9 @@ $planValues = static fn (array $p): array => ['plan_id' => $p['plan_id'] ?? '', 
           <td data-label="Type"><?= hr_e($p['type']) ?></td><td data-label="Shares" class="hr-num"><?= hr_money($p['employee_share']) ?> / <?= hr_money($p['employer_share']) ?></td>
           <td data-label="Members"><?= (int) $p['members'] ?></td><td data-label=""><button class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" type="button" aria-label="Edit <?= hr_e($p['name']) ?>" title="Edit <?= hr_e($p['name']) ?>"<?= hr_edit_attrs('planModal', 'Edit plan: ' . $p['name'], $planValues($p)) ?>></button></td></tr>
       <?php endforeach; ?>
-      <?php if (!$plans) echo hr_empty(5, 'No plans yet.'); ?>
+      <?php if (!$plans) {
+          echo hr_empty(5, 'No plans yet.');
+      } ?>
       </tbody></table></div>
     </section>
     <section class="hr-card">
@@ -112,7 +126,9 @@ $planValues = static fn (array $p): array => ['plan_id' => $p['plan_id'] ?? '', 
             <?php if ($b['status'] === 'Pending'): ?><button class="ui-action ui-action-approve" name="action" value="approve">Approve</button><button class="ui-action ui-action-reject" name="action" value="reject">Reject</button>
             <?php elseif ($b['status'] === 'Active'): ?><button class="ui-action" name="action" value="cancel">Cancel</button><?php endif; ?></form></td></tr>
       <?php endforeach; ?>
-      <?php if (!$enrollments) echo hr_empty(6, 'No enrollments yet.'); ?>
+      <?php if (!$enrollments) {
+          echo hr_empty(6, 'No enrollments yet.');
+      } ?>
       </tbody></table></div>
     </section>
   </div>

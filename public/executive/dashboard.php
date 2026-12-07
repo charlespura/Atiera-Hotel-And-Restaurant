@@ -138,7 +138,9 @@ $pct = static fn (?float $v): string => $v === null ? '—' : rtrim(rtrim(number
       <tr><td data-label="Department"><?= $i === 0 ? '<strong>' . hr_e($department) . '</strong>' : '' ?></td><td data-label="Kind"><?= hr_e($label) ?></td>
         <td data-label="Waiting" class="hr-num"><?= $count ?></td><td data-label="Oldest" class="hr-num"><?= $oldest >= approvals_escalation_days() ? hr_badge('Overdue') . ' ' : '' ?><?= $oldest ?> d</td></tr>
     <?php endforeach; endforeach; ?>
-    <?php if (!$waiting) echo hr_empty(4, 'Nothing is waiting for a decision.'); ?>
+    <?php if (!$waiting) {
+        echo hr_empty(4, 'Nothing is waiting for a decision.');
+    } ?>
     </tbody></table></div>
   </section>
 </div>

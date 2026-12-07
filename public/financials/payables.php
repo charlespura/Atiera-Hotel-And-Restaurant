@@ -55,8 +55,12 @@ if (hr_is_post()) {
                 throw new RuntimeException('Nothing received on ' . $po['po_no'] . ' is waiting for an invoice. Receive the delivery first.');
             }
             if (abs($net - $received) > $tolerance) {
-                throw new RuntimeException(sprintf('3-way match failed: the invoice is %s but the deliveries received on %s are worth %s at PO prices. Ask the supplier for a corrected invoice, or receive the missing items first.',
-                    hr_money($net), $po['po_no'], hr_money($received)));
+                throw new RuntimeException(sprintf(
+                    '3-way match failed: the invoice is %s but the deliveries received on %s are worth %s at PO prices. Ask the supplier for a corrected invoice, or receive the missing items first.',
+                    hr_money($net),
+                    $po['po_no'],
+                    hr_money($received)
+                ));
             }
             if (hr_val('SELECT 1 FROM fin_bills WHERE supplier_id = ? AND supplier_invoice_no = ?', [$po['supplier_id'], $invoiceNo])) {
                 throw new RuntimeException("Invoice $invoiceNo from " . $po['supplier'] . ' is already recorded.');
@@ -68,9 +72,11 @@ if (hr_is_post()) {
             $id = hr_uuid();
             $no = erp_tx(static function () use ($id, $po, $invoiceNo, $date, $due, $net, $vat, $gross, $ewt, $received, $me) {
                 $no = erp_next_no('AP');
-                hr_exec("INSERT INTO fin_bills (bill_id, bill_no, supplier_id, po_id, supplier_invoice_no, invoice_date, due_date, department_id, description, received_value, net_amount, vat_amount, gross_amount, ewt_amount, match_status, created_by)
+                hr_exec(
+                    "INSERT INTO fin_bills (bill_id, bill_no, supplier_id, po_id, supplier_invoice_no, invoice_date, due_date, department_id, description, received_value, net_amount, vat_amount, gross_amount, ewt_amount, match_status, created_by)
                          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Matched', ?)",
-                    [$id, $no, $po['supplier_id'], $po['po_id'], $invoiceNo, $date, $due, $po['department_id'], 'Invoice for ' . $po['po_no'], $received, $net, $vat, $gross, $ewt, $me['user_id']]);
+                    [$id, $no, $po['supplier_id'], $po['po_id'], $invoiceNo, $date, $due, $po['department_id'], 'Invoice for ' . $po['po_no'], $received, $net, $vat, $gross, $ewt, $me['user_id']]
+                );
                 $actual = array_column(hr_all('SELECT pol.account_code, SUM(rl.qty * rl.unit_price) AS amount FROM receiving_lines rl JOIN receiving_reports rr ON rr.rr_id = rl.rr_id
                                                  JOIN purchase_order_lines pol ON pol.line_id = rl.po_line_id WHERE rr.po_id = ? AND rr.bill_id IS NULL GROUP BY pol.account_code', [$po['po_id']]), 'amount', 'account_code');
                 hr_exec('UPDATE receiving_reports SET bill_id = ? WHERE po_id = ? AND bill_id IS NULL', [$id, $po['po_id']]);
@@ -129,11 +135,20 @@ if (hr_is_post()) {
             $id = hr_uuid();
             $no = erp_tx(static function () use ($id, $supplier, $invoiceNo, $date, $due, $departmentId, $account, $description, $net, $vat, $gross, $ewt, $year, $check, $reason, $me, $session) {
                 $no = erp_next_no('AP');
-                hr_exec("INSERT INTO fin_bills (bill_id, bill_no, supplier_id, supplier_invoice_no, invoice_date, due_date, department_id, account_code, description, net_amount, vat_amount, gross_amount, ewt_amount, match_status, created_by)
+                hr_exec(
+                    "INSERT INTO fin_bills (bill_id, bill_no, supplier_id, supplier_invoice_no, invoice_date, due_date, department_id, account_code, description, net_amount, vat_amount, gross_amount, ewt_amount, match_status, created_by)
                          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'No PO', ?)",
-                    [$id, $no, $supplier['supplier_id'], $invoiceNo, $date, $due, $departmentId, $account, $description, $net, $vat, $gross, $ewt, $me['user_id']]);
-                fin_post('Supplier bill', $id, $date, "$no: " . $supplier['name'] . " invoice $invoiceNo · $description",
-                    [fin_dr($account, $net, $departmentId, $description), fin_dr('1300', $vat, null, 'Input VAT'), fin_cr('2000', $gross, null, $supplier['name'])], 'Posted', $me['user_id']);
+                    [$id, $no, $supplier['supplier_id'], $invoiceNo, $date, $due, $departmentId, $account, $description, $net, $vat, $gross, $ewt, $me['user_id']]
+                );
+                fin_post(
+                    'Supplier bill',
+                    $id,
+                    $date,
+                    "$no: " . $supplier['name'] . " invoice $invoiceNo · $description",
+                    [fin_dr($account, $net, $departmentId, $description), fin_dr('1300', $vat, null, 'Input VAT'), fin_cr('2000', $gross, null, $supplier['name'])],
+                    'Posted',
+                    $me['user_id']
+                );
                 fin_budget_record('fin_bills', $id, 'Actual', $year, $departmentId, [$account => $net]);
                 if ($session) {
                     hr_exec('UPDATE fin_bills SET training_session_id = ? WHERE bill_id = ?', [$session['session_id'], $id]);
@@ -205,8 +220,10 @@ if (hr_is_post()) {
                     $threshold = erp_amount_setting('fin_dual_approval_amount', 100000.0);
                     $large = (float) $voucher['net_amount'] >= $threshold;
                     $nextStatus = $large ? 'Pending 2nd approval' : 'Approved';
-                    hr_exec('UPDATE fin_vouchers SET status = ?, approved_by = ?, approved_at = NOW() WHERE voucher_id = ? AND status = \'Pending approval\'',
-                        [$nextStatus, $me['user_id'], $voucher['voucher_id']]);
+                    hr_exec(
+                        'UPDATE fin_vouchers SET status = ?, approved_by = ?, approved_at = NOW() WHERE voucher_id = ? AND status = \'Pending approval\'',
+                        [$nextStatus, $me['user_id'], $voucher['voucher_id']]
+                    );
                     hr_audit('fin.voucher.approve', ['voucher_no' => $voucher['voucher_no'], 'payee' => $voucher['payee_name'], 'amount' => $voucher['net_amount'], 'awaiting_second_approval' => $large]);
                     if ($large) {
                         hr_notify_permission('disbursement.approve', null, 'fin_vouchers', $voucher['voucher_id'], 'Second payment approval needed', $voucher['voucher_no'] . ' to ' . $voucher['payee_name'] . ': ' . hr_money($voucher['net_amount']) . '.');
@@ -351,7 +368,9 @@ $releaseForm = static function (array $v): string {
           <?php foreach ($unbilled as $u): ?><tr><td data-label="PO"><a class="hr-link" href="<?= hr_e(erp_doc_url('purchase_orders', $u['po_id'])) ?>"><?= hr_e($u['po_no']) ?></a><br><small class="hr-muted"><?= (int) $u['deliveries'] ?> delivery(ies)</small></td>
             <td data-label="Supplier"><?= hr_e($u['supplier']) ?></td><td data-label="Received" class="hr-num"><?= hr_money($u['value']) ?></td>
             <td data-label=""><a class="ui-action ui-action-edit" href="<?= hr_e(hr_self(['tab' => 'bills', 'po' => $u['po_id']])) ?>">Record invoice</a></td></tr><?php endforeach; ?>
-          <?php if (!$unbilled) echo hr_empty(4, 'Every delivery has its invoice.'); ?>
+          <?php if (!$unbilled) {
+              echo hr_empty(4, 'Every delivery has its invoice.');
+          } ?>
           </tbody></table></div>
           <div class="hr-section-title" style="margin-top:16px">Bills</div>
           <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Bill</th><th>Supplier</th><th>Due</th><th class="hr-num">To pay</th><th>Status</th></tr></thead><tbody>
@@ -361,14 +380,16 @@ $releaseForm = static function (array $v): string {
               <td data-label="To pay" class="hr-num"><?= hr_money((float) $b['gross_amount'] - (float) $b['ewt_amount']) ?></td>
               <td data-label="Status"><?= hr_badge($b['status'] === 'Open' ? 'Unpaid' : $b['status']) ?><?= $b['voucher_status'] && $b['status'] === 'Open' ? '<br><small class="hr-muted">Voucher: ' . hr_e($b['voucher_status']) . '</small>' : '' ?></td></tr>
           <?php endforeach; ?>
-          <?php if (!$bills) echo hr_empty(5, 'No bills yet.'); ?>
+          <?php if (!$bills) {
+              echo hr_empty(5, 'No bills yet.');
+          } ?>
           </tbody></table></div>
         <?php endif; ?>
       </section>
     </div>
     <aside class="hr-card">
       <?php $poPick = hr_get('po') !== '' ? hr_one('SELECT po.*, s.name AS supplier, s.vat_registered, s.ewt_rate FROM purchase_orders po JOIN suppliers s ON s.supplier_id = po.supplier_id WHERE po.po_id = ?', [hr_get('po')]) : null;
-        $pickValue = $poPick ? (float) hr_val('SELECT COALESCE(SUM(total_value), 0) FROM receiving_reports WHERE po_id = ? AND bill_id IS NULL', [$poPick['po_id']]) : 0; ?>
+$pickValue = $poPick ? (float) hr_val('SELECT COALESCE(SUM(total_value), 0) FROM receiving_reports WHERE po_id = ? AND bill_id IS NULL', [$poPick['po_id']]) : 0; ?>
       <div class="hr-card-title">Supplier invoice for a PO</div>
       <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="bill_po">
         <label class="hr-field"><span>Purchase order</span><select name="po_id" required><?= hr_options_map(array_column(array_map(static fn ($u) => ['id' => $u['po_id'], 'label' => $u['po_no'] . ' · ' . $u['supplier'] . ' · ' . hr_money($u['value'])], $unbilled), 'label', 'id'), $poPick['po_id'] ?? null, true, 'Select PO…') ?></select></label>
@@ -422,21 +443,27 @@ $releaseForm = static function (array $v): string {
         $label = $v['status'] === 'Pending 2nd approval' ? 'Second approval' : 'Approve';
         echo $row($v, $can ? '<form method="post" class="hr-inline-form" data-step-up="approve this payment">' . hr_csrf_field() . '<input type="hidden" name="voucher_id" value="' . hr_e($v['voucher_id']) . '"><button class="ui-action ui-action-approve" name="action" value="approve">' . $label . '</button></form>' : '<span class="hr-muted">Needs another approver</span>');
     } ?>
-    <?php if (!$pending) echo hr_empty(5, 'Nothing waiting for approval.'); ?>
+    <?php if (!$pending) {
+        echo hr_empty(5, 'Nothing waiting for approval.');
+    } ?>
     </tbody></table></div>
     <div class="hr-section-title" style="margin-top:16px">Ready to release <small class="hr-muted">Cashier</small></div>
     <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Voucher</th><th>Pay to</th><th class="hr-num">Amount</th><th>Status</th><th>Release</th></tr></thead><tbody>
     <?php foreach ($approved as $v) {
         echo $row($v, hr_can('disbursement.release') ? $releaseForm($v) : '<span class="hr-muted">Waiting for the cashier</span>');
     } ?>
-    <?php if (!$approved) echo hr_empty(5, 'Nothing to release.'); ?>
+    <?php if (!$approved) {
+        echo hr_empty(5, 'Nothing to release.');
+    } ?>
     </tbody></table></div>
     <div class="hr-section-title" style="margin-top:16px">Recent</div>
     <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Voucher</th><th>Pay to</th><th class="hr-num">Amount</th><th>Status</th><th>When</th></tr></thead><tbody>
     <?php foreach ($recent as $v) {
         echo $row($v, hr_datetime($v['released_at'] ?? $v['created_at']) . ($v['method'] ? '<br><small class="hr-muted">' . hr_e($v['method'] . ' ' . ($v['reference_no'] ?? '')) . '</small>' : ''));
     } ?>
-    <?php if (!$recent) echo hr_empty(5, 'No payments yet.'); ?>
+    <?php if (!$recent) {
+        echo hr_empty(5, 'No payments yet.');
+    } ?>
     </tbody></table></div>
   </section>
 <?php endif; ?>

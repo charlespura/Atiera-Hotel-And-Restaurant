@@ -2,7 +2,7 @@
 // tools/cron/email_notifications.php includes this file on the command line: no login or page there.
 if (PHP_SAPI !== 'cli') {
     require_once __DIR__ . '/../../bootstrap/app.php';
-require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
+    require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
     // Email logs show recipient addresses and "send" emails everyone: HR administrators only.
     $emailPageAllowed = hr_can('user.manage');
     if (!$emailPageAllowed) {
@@ -59,9 +59,10 @@ $dotenv->load();
 /**
  * Main function to process and send email notifications
  */
-function processEmailNotifications($limit = 50) {
+function processEmailNotifications($limit = 50)
+{
     global $Main, $empConn;
-    
+
     $results = [
         'processed' => 0,
         'sent' => 0,
@@ -69,7 +70,7 @@ function processEmailNotifications($limit = 50) {
         'pending' => 0,
         'errors' => []
     ];
-    
+
     try {
         // Unprocessed notifications with alerts on, from the last day only (like the Discord job): turning
         // email back on after a pause does not email week-old notifications.
@@ -83,36 +84,41 @@ function processEmailNotifications($limit = 50) {
                 AND el.log_id IS NULL
                 ORDER BY n.created_at ASC
                 LIMIT ?";
-        
+
         $stmt = $Main->prepare($sql);
         if (!$stmt) {
             throw new Exception("Failed to prepare statement: " . $Main->error);
         }
-        
+
         $stmt->bind_param("i", $limit);
         $stmt->execute();
         $result = $stmt->get_result();
         $notifications = $result->fetch_all(MYSQLI_ASSOC);
         $stmt->close();
-        
+
         foreach ($notifications as $notification) {
             $results['processed']++;
-            
+
             // Get recipient emails
             $recipients = getNotificationRecipients($notification, $Main, $empConn);
-            
+
             if (empty($recipients)) {
                 // Log as pending if no recipients found
-                logEmailAttempt($Main, $notification['notification_id'], null, 
-                    'pending', 'No recipients found for this notification');
+                logEmailAttempt(
+                    $Main,
+                    $notification['notification_id'],
+                    null,
+                    'pending',
+                    'No recipients found for this notification'
+                );
                 $results['pending']++;
                 continue;
             }
-            
+
             // Send email to each recipient
             foreach ($recipients as $recipient) {
                 $emailResult = sendEmailNotification($recipient, $notification, $Main);
-                
+
                 if ($emailResult['success']) {
                     $results['sent']++;
                 } else {
@@ -120,36 +126,37 @@ function processEmailNotifications($limit = 50) {
                     $results['errors'][] = $emailResult['error'];
                 }
             }
-            
+
             // Small delay to prevent overwhelming the mail server
             usleep(100000); // 0.1 seconds
         }
-        
+
     } catch (Exception $e) {
         $results['errors'][] = 'Process error: ' . $e->getMessage();
         error_log("Email notification process error: " . $e->getMessage());
     }
-    
+
     return $results;
 }
 /**
  * Email recipient of a notification: the person it is addressed to, if they want email for everything and for
  * the notification's department (Settings → Notification Preferences).
  */
-function getNotificationRecipients($notification, $Main, $empConn) {
+function getNotificationRecipients($notification, $Main, $empConn)
+{
     $recipients = [];
-    
+
     try {
         switch ($notification['recipient_role']) {
             // Every notification is personal; the old "every admin" / "every manager" rows became personal copies.
             case 'employee':
                 if (!empty($notification['recipient_id'])) {
                     $recipientId = trim($notification['recipient_id']);
-                    
+
                     error_log("=== EMPLOYEE EMAIL LOOKUP ===");
                     error_log("Notification ID: " . $notification['notification_id']);
                     error_log("Looking for employee with ID: '" . $recipientId . "'");
-                    
+
                     // First, check if we can find this employee
                     $sql = "SELECT 
                             employee_id,
@@ -160,31 +167,31 @@ function getNotificationRecipients($notification, $Main, $empConn) {
                             user_id
                             FROM employees 
                             WHERE employee_id = ? OR user_id = ?";
-                    
+
                     $stmt = $empConn->prepare($sql);
                     if ($stmt) {
                         $stmt->bind_param("ss", $recipientId, $recipientId);
                         $stmt->execute();
                         $result = $stmt->get_result();
-                        
+
                         if ($result->num_rows > 0) {
                             while ($row = $result->fetch_assoc()) {
                                 $employeeId = $row['employee_id'];
                                 $userEmail = $row['personal_email'];
                                 $fullName = trim($row['full_name']);
                                 $dbUserId = $row['user_id'];
-                                
+
                                 error_log("✓ Employee found:");
                                 error_log("  - Name: " . $fullName);
                                 error_log("  - Email in DB: '" . ($userEmail ?? 'NULL') . "'");
                                 error_log("  - User ID: " . ($dbUserId ?? 'NULL'));
-                                
+
                                 // CHECK GLOBAL EMAIL PREFERENCE - Using user_id
                                 $shouldSendEmail = true; // Default to ON
-                                
+
                                 // Determine which ID to use for preference lookup
                                 $prefUserId = $dbUserId ?: ($employeeId ?: $recipientId);
-                                
+
                                 // Check global email preference (single row per user)
                                 $prefSql = "SELECT is_email_enabled 
                                            FROM notification_preferences 
@@ -195,10 +202,10 @@ function getNotificationRecipients($notification, $Main, $empConn) {
                                     $prefStmt->bind_param("s", $prefUserId);
                                     $prefStmt->execute();
                                     $prefResult = $prefStmt->get_result();
-                                    
+
                                     if ($prefRow = $prefResult->fetch_assoc()) {
                                         $shouldSendEmail = (bool)$prefRow['is_email_enabled'];
-                                        error_log("  - Global email preference: " . 
+                                        error_log("  - Global email preference: " .
                                                  ($shouldSendEmail ? 'ENABLED' : 'DISABLED'));
                                     }
                                     $prefStmt->close();
@@ -208,11 +215,11 @@ function getNotificationRecipients($notification, $Main, $empConn) {
                                     $shouldSendEmail = false;
                                     error_log("  - Email is off for this notification's department");
                                 }
-                                
+
                                 // Determine which email to use
                                 $emailToUse = null;
                                 $emailSource = '';
-                                
+
                                 if (!empty($userEmail)) {
                                     $emailToUse = $userEmail;
                                     $emailSource = 'employee personal_email';
@@ -233,7 +240,7 @@ function getNotificationRecipients($notification, $Main, $empConn) {
                                         $userStmt->close();
                                     }
                                 }
-                                
+
                                 // Check if email is valid and preferences allow sending
                                 if ($shouldSendEmail) {
                                     if (!empty($emailToUse)) {
@@ -248,49 +255,49 @@ function getNotificationRecipients($notification, $Main, $empConn) {
                                         } else {
                                             error_log("  ❌ Email is invalid format: " . $emailToUse);
                                             logEmailAttempt(
-                                                $Main, 
-                                                $notification['notification_id'], 
+                                                $Main,
+                                                $notification['notification_id'],
                                                 [
                                                     'user_id' => $employeeId,
                                                     'email' => null,
                                                     'role' => 'employee'
-                                                ], 
-                                                'pending', 
+                                                ],
+                                                'pending',
                                                 "Employee has invalid email format: " . $emailToUse
                                             );
                                         }
                                     } else {
                                         error_log("  ❌ No email address found for employee");
                                         logEmailAttempt(
-                                            $Main, 
-                                            $notification['notification_id'], 
+                                            $Main,
+                                            $notification['notification_id'],
                                             [
                                                 'user_id' => $employeeId,
                                                 'email' => null,
                                                 'role' => 'employee'
-                                            ], 
-                                            'pending', 
+                                            ],
+                                            'pending',
                                             'Employee found but no email address. Please update employee record.'
                                         );
                                     }
                                 } else {
                                     error_log("  ⏸️ Email notifications are DISABLED globally for this user");
                                     logEmailAttempt(
-                                        $Main, 
-                                        $notification['notification_id'], 
+                                        $Main,
+                                        $notification['notification_id'],
                                         [
                                             'user_id' => $employeeId,
                                             'email' => $emailToUse,
                                             'role' => 'employee'
-                                        ], 
-                                        'pending', 
+                                        ],
+                                        'pending',
                                         'Email is off for this person (Notification Preferences)'
                                     );
                                 }
                             }
                         } else {
                             error_log("❌ No employee found with ID: " . $recipientId);
-                            
+
                             // Try as direct user lookup
                             $userSql = "SELECT user_id, email, username FROM users WHERE user_id = ?";
                             $userStmt = $Main->prepare($userSql);
@@ -298,11 +305,11 @@ function getNotificationRecipients($notification, $Main, $empConn) {
                                 $userStmt->bind_param("s", $recipientId);
                                 $userStmt->execute();
                                 $userResult = $userStmt->get_result();
-                                
+
                                 if ($userResult->num_rows > 0) {
                                     while ($userRow = $userResult->fetch_assoc()) {
                                         error_log("✓ Found user in main database with ID: " . $recipientId);
-                                        
+
                                         // Check global email preference
                                         $shouldSendEmail = true;
                                         $prefSql = "SELECT is_email_enabled 
@@ -321,7 +328,7 @@ function getNotificationRecipients($notification, $Main, $empConn) {
                                         }
                                         $shouldSendEmail = $shouldSendEmail
                                             && app_notification_channel_on($Main, (string) $recipientId, (string) $notification['source_table'], 'email');
-                                        
+
                                         if ($shouldSendEmail && !empty($userRow['email'])) {
                                             $recipients[] = [
                                                 'user_id' => $userRow['user_id'],
@@ -332,28 +339,28 @@ function getNotificationRecipients($notification, $Main, $empConn) {
                                             error_log("  ✅ Added recipient as user: " . $userRow['email']);
                                         } else {
                                             logEmailAttempt(
-                                                $Main, 
-                                                $notification['notification_id'], 
+                                                $Main,
+                                                $notification['notification_id'],
                                                 [
                                                     'user_id' => $recipientId,
                                                     'email' => null,
                                                     'role' => 'employee'
-                                                ], 
-                                                'pending', 
+                                                ],
+                                                'pending',
                                                 'User found but email disabled or no email address'
                                             );
                                         }
                                     }
                                 } else {
                                     logEmailAttempt(
-                                        $Main, 
-                                        $notification['notification_id'], 
+                                        $Main,
+                                        $notification['notification_id'],
                                         [
                                             'user_id' => $recipientId,
                                             'email' => null,
                                             'role' => 'employee'
-                                        ], 
-                                        'pending', 
+                                        ],
+                                        'pending',
                                         'No employee or user found with ID: ' . $recipientId
                                     );
                                 }
@@ -362,16 +369,16 @@ function getNotificationRecipients($notification, $Main, $empConn) {
                         }
                         $stmt->close();
                     }
-                    
+
                     error_log("=== END EMPLOYEE EMAIL LOOKUP ===\n");
-                    
+
                 } else {
                     error_log("Notification has empty recipient_id for employee role");
                     logEmailAttempt(
-                        $Main, 
-                        $notification['notification_id'], 
-                        null, 
-                        'pending', 
+                        $Main,
+                        $notification['notification_id'],
+                        null,
+                        'pending',
                         'No recipient ID provided for employee notification'
                     );
                 }
@@ -380,29 +387,35 @@ function getNotificationRecipients($notification, $Main, $empConn) {
     } catch (Exception $e) {
         error_log("Error getting recipients: " . $e->getMessage());
     }
-    
+
     return $recipients;
 }
 /**
  * Send email notification
  */
-function sendEmailNotification($recipient, $notification, $Main) {
+function sendEmailNotification($recipient, $notification, $Main)
+{
     $result = [
         'success' => false,
         'error' => null
     ];
-    
+
     // Skip if no email
     if (empty($recipient['email'])) {
-        logEmailAttempt($Main, $notification['notification_id'], $recipient, 
-            'pending', 'No email address provided');
+        logEmailAttempt(
+            $Main,
+            $notification['notification_id'],
+            $recipient,
+            'pending',
+            'No email address provided'
+        );
         return $result;
     }
-    
+
     try {
         // Initialize PHPMailer
         $mail = new PHPMailer(true);
-        
+
         // Server settings
         $mail->isSMTP();
         $mail->Host       = $_ENV['MAIL_HOST'];
@@ -412,50 +425,50 @@ function sendEmailNotification($recipient, $notification, $Main) {
         $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
         $mail->Port       = $_ENV['MAIL_PORT'];
         $mail->CharSet    = 'UTF-8';
-        
+
         // Sender
         $mail->setFrom($_ENV['MAIL_USERNAME'], $_ENV['MAIL_FROM_NAME'] ?? 'HR System');
-        
+
         // Recipient
         $mail->addAddress($recipient['email'], $recipient['name']);
-        
+
         // Email subject and body
         $emailContent = prepareEmailContent($recipient, $notification);
         $mail->Subject = $emailContent['subject'];
         $mail->isHTML(true);
         $mail->Body = $emailContent['html_body'];
         $mail->AltBody = $emailContent['plain_body'];
-        
+
         // Send email
         $mail->send();
-        
+
         // Log successful send
         logEmailAttempt(
-            $Main, 
-            $notification['notification_id'], 
-            $recipient, 
+            $Main,
+            $notification['notification_id'],
+            $recipient,
             'sent'
         );
-        
+
         $result['success'] = true;
         error_log("✅ Email sent successfully to: " . $recipient['email']);
-        
+
     } catch (Exception $e) {
         $errorMsg = $e->getMessage();
-        
+
         // Log failed attempt
         logEmailAttempt(
-            $Main, 
-            $notification['notification_id'], 
-            $recipient, 
-            'failed', 
+            $Main,
+            $notification['notification_id'],
+            $recipient,
+            'failed',
             $errorMsg
         );
-        
+
         $result['error'] = $errorMsg;
         error_log("❌ Email send failed for {$recipient['email']}: " . $errorMsg);
     }
-    
+
     return $result;
 }
 
@@ -468,7 +481,8 @@ function notification_email_open_url($notificationId): string
 /**
  * Prepare email content based on notification type
  */
-function prepareEmailContent($recipient, $notification) {
+function prepareEmailContent($recipient, $notification)
+{
     $appName = $_ENV['APP_NAME'] ?? 'HR Management System';
     // Site address from BASE_URL in .env (never the request); see app_app_origin() in app/Support/env.php.
     $openUrl = notification_email_open_url($notification['notification_id'] ?? 0);
@@ -495,7 +509,7 @@ function prepareEmailContent($recipient, $notification) {
     ][$type] ?? 'Open notification';
     $actionLinks = '<p><a href="' . htmlspecialchars($openUrl) . '" style="background-color: #4F46E5; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">'
         . htmlspecialchars($buttonLabel) . '</a></p>';
-    
+
     // HTML Email Template
     $htmlBody = '
 <!DOCTYPE html>
@@ -562,7 +576,7 @@ function prepareEmailContent($recipient, $notification) {
         </div>
     </body>
     </html>';
-    
+
     // Plain text version
     $plainBody = "Hello {$recipient['name']},\n\n";
     $plainBody .= "$title\n\n";
@@ -575,7 +589,7 @@ function prepareEmailContent($recipient, $notification) {
     $plainBody .= "All notifications: $allUrl\n\n";
     $plainBody .= "--\n";
     $plainBody .= "This is an automated message. Please do not reply.\n";
-    
+
     return [
         'subject' => "[$appName] $title",
         'html_body' => $htmlBody,
@@ -586,43 +600,44 @@ function prepareEmailContent($recipient, $notification) {
 /**
  * Log email attempt to database
  */
-function logEmailAttempt($Main, $notificationId, $recipient, $status, $errorMsg = null) {
+function logEmailAttempt($Main, $notificationId, $recipient, $status, $errorMsg = null)
+{
     try {
         // Only allow statuses that exist in the ENUM
         $allowedStatuses = ['sent', 'failed', 'pending'];
-        
+
         // If status is not in allowed list, default to 'pending'
         if (!in_array($status, $allowedStatuses)) {
             error_log("Invalid status '$status' provided, defaulting to 'pending'");
             $status = 'pending';
         }
-        
+
         // Prepare data
         $subject = 'Notification';
         $sentAt = ($status === 'sent') ? date('Y-m-d H:i:s') : null;
-        
+
         // Handle case when recipient is null
         $recipientEmail = null;
         $recipientId = null;
         $recipientRole = null;
-        
+
         if ($recipient && is_array($recipient)) {
             $recipientEmail = $recipient['email'] ?? null;
             $recipientId = $recipient['user_id'] ?? null;
             $recipientRole = $recipient['role'] ?? null;
         }
-        
+
         $sql = "INSERT INTO email_log 
                 (notification_id, recipient_email, recipient_id, recipient_role, 
                  subject, status, error_message, sent_at, created_at) 
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())";
-        
+
         $stmt = $Main->prepare($sql);
         if (!$stmt) {
             error_log("Failed to prepare email log statement: " . $Main->error);
             return false;
         }
-        
+
         $stmt->bind_param(
             "isssssss",
             $notificationId,
@@ -634,15 +649,15 @@ function logEmailAttempt($Main, $notificationId, $recipient, $status, $errorMsg 
             $errorMsg,
             $sentAt
         );
-        
+
         $success = $stmt->execute();
         if (!$success) {
             error_log("Failed to execute email log insert: " . $stmt->error);
         }
-        
+
         $stmt->close();
         return $success;
-        
+
     } catch (Exception $e) {
         error_log("Exception in logEmailAttempt: " . $e->getMessage());
         return false;
@@ -652,7 +667,8 @@ function logEmailAttempt($Main, $notificationId, $recipient, $status, $errorMsg 
 /**
  * Get email log statistics
  */
-function getEmailLogStats($Main, $days = 7) {
+function getEmailLogStats($Main, $days = 7)
+{
     $stats = [
         'total' => 0,
         'sent' => 0,
@@ -660,7 +676,7 @@ function getEmailLogStats($Main, $days = 7) {
         'pending' => 0,
         'recent_logs' => []
     ];
-    
+
     try {
         // Get counts
         $sql = "SELECT 
@@ -670,37 +686,37 @@ function getEmailLogStats($Main, $days = 7) {
                 SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending
                 FROM email_log 
                 WHERE created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)";
-        
+
         $stmt = $Main->prepare($sql);
         if ($stmt) {
             $stmt->bind_param("i", $days);
             $stmt->execute();
             $result = $stmt->get_result();
             $counts = $result->fetch_assoc();
-            
+
             $stats['total'] = $counts['total'] ?? 0;
             $stats['sent'] = $counts['sent'] ?? 0;
             $stats['failed'] = $counts['failed'] ?? 0;
             $stats['pending'] = $counts['pending'] ?? 0;
             $stmt->close();
         }
-        
+
         // Get recent logs
         $sql = "SELECT el.*, n.title as notification_title, n.source_table 
                 FROM email_log el
                 LEFT JOIN notifications n ON el.notification_id = n.notification_id
                 ORDER BY el.created_at DESC
                 LIMIT 50";
-        
+
         $result = $Main->query($sql);
         if ($result) {
             $stats['recent_logs'] = $result->fetch_all(MYSQLI_ASSOC);
         }
-        
+
     } catch (Exception $e) {
         error_log("Failed to get email stats: " . $e->getMessage());
     }
-    
+
     return $stats;
 }
 
@@ -725,9 +741,9 @@ if (isset($_GET['diagnose'])) {
         .section { background: white; padding: 20px; margin: 20px 0; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
         .employee-id { font-family: monospace; background: #f0f0f0; padding: 2px 4px; border-radius: 3px; }
     </style>";
-    
+
     echo "<div class='container'>";
-    
+
     // (The old Section 1 printed every column of one hard-coded user, password hash and 2FA secret included. Removed.)
 
     // Section 2: Check all employees with emails
@@ -742,7 +758,7 @@ if (isset($_GET['diagnose'])) {
             WHERE personal_email IS NOT NULL 
             AND personal_email != ''
             ORDER BY first_name";
-    
+
     $result = $empConn->query($sql);
     if ($result) {
         echo "<table>";
@@ -765,7 +781,7 @@ if (isset($_GET['diagnose'])) {
         echo "<p class='error'>The employee list could not be read.</p>";
     }
     echo "</div>";
-    
+
     // Section 3: Pending Notifications
     echo "<div class='section'>";
     echo "<h3>⏳ Pending Notifications</h3>";
@@ -777,7 +793,7 @@ if (isset($_GET['diagnose'])) {
             AND n.is_enabled = 1
             ORDER BY n.created_at DESC
             LIMIT 10";
-    
+
     $result = $Main->query($sql);
     if ($result && $result->num_rows > 0) {
         echo "<table>";
@@ -805,7 +821,7 @@ if (isset($_GET['diagnose'])) {
                     $checkStmt->close();
                 }
             }
-            
+
             echo "<tr>";
             echo "<td>" . (int) $row['notification_id'] . "</td>";
             echo "<td>" . htmlspecialchars((string) $row['recipient_role']) . "</td>";
@@ -820,7 +836,7 @@ if (isset($_GET['diagnose'])) {
         echo "<p>No pending notifications</p>";
     }
     echo "</div>";
-    
+
     // Section 4: Recent Email Logs
     echo "<div class='section'>";
     echo "<h3>📋 Recent Email Logs</h3>";
@@ -829,7 +845,7 @@ if (isset($_GET['diagnose'])) {
             LEFT JOIN notifications n ON el.notification_id = n.notification_id
             ORDER BY el.created_at DESC
             LIMIT 20";
-    
+
     $result = $Main->query($sql);
     if ($result && $result->num_rows > 0) {
         echo "<table>";
@@ -852,7 +868,7 @@ if (isset($_GET['diagnose'])) {
         echo "<p>No email logs found</p>";
     }
     echo "</div>";
-    
+
     echo "</div>";
     exit;
 }
@@ -871,10 +887,18 @@ if (PHP_SAPI !== 'cli' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_PO
         hr_redirect('emailNotification.php');
     }
     $results = processEmailNotifications(100);
-    $summary = sprintf('Checked %d notification%s: %d email%s sent, %d failed.', $results['processed'], $results['processed'] === 1 ? '' : 's',
-        $results['sent'], $results['sent'] === 1 ? '' : 's', $results['failed']);
-    hr_flash($results['failed'] || $results['errors'] ? 'warning' : 'success',
-        $summary . ($results['failed'] || $results['errors'] ? ' Open the email logs for the error messages.' : ''));
+    $summary = sprintf(
+        'Checked %d notification%s: %d email%s sent, %d failed.',
+        $results['processed'],
+        $results['processed'] === 1 ? '' : 's',
+        $results['sent'],
+        $results['sent'] === 1 ? '' : 's',
+        $results['failed']
+    );
+    hr_flash(
+        $results['failed'] || $results['errors'] ? 'warning' : 'success',
+        $summary . ($results['failed'] || $results['errors'] ? ' Open the email logs for the error messages.' : '')
+    );
     hr_redirect('emailNotification.php');
 }
 
@@ -883,10 +907,10 @@ if (PHP_SAPI !== 'cli' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_PO
  */
 if (isset($_GET['stats'])) {
     header('Content-Type: application/json');
-    
+
     $days = isset($_GET['days']) ? (int)$_GET['days'] : 7;
     $stats = getEmailLogStats($Main, $days);
-    
+
     echo json_encode([
         'success' => true,
         'stats' => $stats,
@@ -902,7 +926,9 @@ if (PHP_SAPI === 'cli') {
     return;
 }
 ?>
-<?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
+<?php if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+} ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

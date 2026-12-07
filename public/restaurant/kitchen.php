@@ -45,7 +45,8 @@ foreach ($lines as $l) {
   <div class="hr-card-title"><span>Kitchen display <small><?= count($lines) ?> dish(es) · refreshes every 20 seconds</small></span>
     <form method="get" class="hr-inline-form"><select class="hr-input" name="outlet" onchange="this.form.submit()" aria-label="Outlet"><option value="">All outlets</option><?= rest_outlet_options($outletId) ?></select></form></div>
   <div class="hr-grid hr-grid-3">
-  <?php foreach ($tickets as $orderId => $ticket): $h = $ticket['head']; $age = (int) floor((time() - strtotime($h['sent_at'])) / 60); ?>
+  <?php foreach ($tickets as $orderId => $ticket): $h = $ticket['head'];
+      $age = (int) floor((time() - strtotime($h['sent_at'])) / 60); ?>
     <div class="hr-tile" style="display:block;border-left:4px solid <?= $age >= 15 ? 'var(--danger, #b42318)' : 'var(--accent, #2563eb)' ?>">
       <strong><?= hr_e($h['table_name'] ? 'Table ' . $h['table_name'] : ($h['room_no'] ? 'Room ' . $h['room_no'] : $h['order_type'])) ?> · <?= hr_e($h['order_no']) ?></strong>
       <span class="hr-muted"><?= hr_e($h['outlet']) ?> · <?= $age ?> min ago</span>

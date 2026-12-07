@@ -55,7 +55,9 @@ $offers = hr_all(
              href="<?= hr_e(app_url('/applicants/application.php?id=' . rawurlencode($o['application_id']))) ?>"><?= $o['status'] === 'Pending Approval' && $o['created_by'] !== $me['user_id'] && hr_can('recruitment.offer.approve') ? 'Review' : 'Open' ?></a></td>
     </tr>
   <?php endforeach; ?>
-  <?php if (!$offers) echo hr_empty(7, 'No offers.'); ?>
+  <?php if (!$offers) {
+      echo hr_empty(7, 'No offers.');
+  } ?>
   </tbody></table></div>
 </section>
 

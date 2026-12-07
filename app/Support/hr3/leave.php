@@ -1,4 +1,5 @@
 <?php
+
 /**
  * HR3 leave rules, used by the leave pages, the approvals inbox and ATIERAbot (docs/hr3-processes.md).
  *
@@ -170,9 +171,11 @@ function hr3_leave_validate(array $in): array
     }
 
     // Overlap with pending or approved leave (an AM and a PM half day on the same date are fine).
-    foreach (hr_all("SELECT leave_request_id, start_date, end_date, half_day, status FROM leave_requests
+    foreach (hr_all(
+        "SELECT leave_request_id, start_date, end_date, half_day, status FROM leave_requests
                       WHERE employee_id = ? AND status IN ('Pending', 'Approved') AND start_date <= ? AND end_date >= ? AND leave_request_id <> ?",
-                 [$employee['employee_id'], $end, $start, $exclude]) as $other) {
+        [$employee['employee_id'], $end, $start, $exclude]
+    ) as $other) {
         if ($half && $other['half_day'] && $other['half_day'] !== $half && $other['start_date'] === $start) {
             continue;
         }
@@ -186,16 +189,23 @@ function hr3_leave_validate(array $in): array
         if (!$balance) {
             $out['errors'][] = 'There is no ' . $out['year'] . ' ' . $type['leave_name'] . ' balance yet. HR gives it in Leave → Leave Balance.';
         } elseif ($days > ($atApproval ? $balance['remaining'] : $balance['available'])) {
-            $out['errors'][] = sprintf('%s day(s) requested, but only %s day(s) are available (%s left, %s waiting for approval).',
-                hr3_num($days), hr3_num(max(0, $balance['available'])), hr3_num($balance['remaining']), hr3_num($balance['pending']));
+            $out['errors'][] = sprintf(
+                '%s day(s) requested, but only %s day(s) are available (%s left, %s waiting for approval).',
+                hr3_num($days),
+                hr3_num(max(0, $balance['available'])),
+                hr3_num($balance['remaining']),
+                hr3_num($balance['pending'])
+            );
         }
     } elseif ($type['balance_rule'] === 'per_event') {
         if ($max > 0 && $days > $max) {
             $out['errors'][] = $type['leave_name'] . ' is up to ' . hr3_num($max) . ' day(s) each time.';
         }
         if ($type['max_events'] !== null) {
-            $used = (int) hr_val("SELECT COUNT(*) FROM leave_requests WHERE employee_id = ? AND leave_type_id = ? AND status = 'Approved' AND leave_request_id <> ?",
-                [$employee['employee_id'], $type['leave_type_id'], $exclude]);
+            $used = (int) hr_val(
+                "SELECT COUNT(*) FROM leave_requests WHERE employee_id = ? AND leave_type_id = ? AND status = 'Approved' AND leave_request_id <> ?",
+                [$employee['employee_id'], $type['leave_type_id'], $exclude]
+            );
             if ($used >= (int) $type['max_events']) {
                 $out['errors'][] = $type['leave_name'] . ' can be used ' . (int) $type['max_events'] . ' times; it was already used ' . $used . ' times.';
             }
@@ -256,9 +266,11 @@ function hr3_leave_coverage(array $leave): array
         }
         $headcount = (int) hr_val('SELECT COUNT(*) FROM employees WHERE department_id = ? AND status IN (1, 2)', [$department]);
         $off = [];
-        foreach (hr_all("SELECT lr.employee_id, lr.start_date, lr.end_date, lr.half_day, lr.counted_dates FROM leave_requests lr JOIN employees e ON e.employee_id = lr.employee_id
+        foreach (hr_all(
+            "SELECT lr.employee_id, lr.start_date, lr.end_date, lr.half_day, lr.counted_dates FROM leave_requests lr JOIN employees e ON e.employee_id = lr.employee_id
                           WHERE e.department_id = ? AND lr.status = 'Approved' AND lr.half_day IS NULL AND lr.employee_id <> ? AND lr.start_date <= ? AND lr.end_date >= ?",
-                     [$department, $leave['employee_id'], max($dates), min($dates)]) as $other) {
+            [$department, $leave['employee_id'], max($dates), min($dates)]
+        ) as $other) {
             foreach (hr3_leave_dates_of($other) as $date) {
                 $off[$date][$other['employee_id']] = true;
             }
@@ -326,10 +338,12 @@ function hr3_leave_file(array $in, ?string $attachment, bool $approveNow = false
     $half = in_array($in['half_day'] ?? null, ['AM', 'PM'], true) ? $in['half_day'] : null;
     $start = (string) $in['start_date'];
     $end = $half ? $start : (string) $in['end_date'];
-    hr_exec("INSERT INTO leave_requests (employee_id, leave_type_id, start_date, end_date, half_day, total_days, balance_year, counted_dates, status, reason, attachment, filed_by)
+    hr_exec(
+        "INSERT INTO leave_requests (employee_id, leave_type_id, start_date, end_date, half_day, total_days, balance_year, counted_dates, status, reason, attachment, filed_by)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Pending', ?, ?, ?)",
         [$check['employee']['employee_id'], $check['type']['leave_type_id'], $start, $end, $half, $check['days'], $check['year'],
-         json_encode($check['dates']), trim((string) ($in['reason'] ?? '')), $attachment, $_SESSION['user_id'] ?? null]);
+         json_encode($check['dates']), trim((string) ($in['reason'] ?? '')), $attachment, $_SESSION['user_id'] ?? null]
+    );
     $id = (int) hr_db()->insert_id;
     $result['ok'] = true;
     $result['id'] = $id;
@@ -398,8 +412,10 @@ function hr3_leave_decide(int $id, string $action, string $note = ''): array
                 $days = $check['days'];
                 $dates = json_encode($check['dates']);
                 if ($check['type']['balance_rule'] === 'yearly') {
-                    $balance = hr_one('SELECT id, total_days, used_days FROM employee_leave_balance WHERE employee_id = ? AND leave_type_id = ? AND year = ? FOR UPDATE',
-                        [$row['employee_id'], $row['leave_type_id'], $check['year']]);
+                    $balance = hr_one(
+                        'SELECT id, total_days, used_days FROM employee_leave_balance WHERE employee_id = ? AND leave_type_id = ? AND year = ? FOR UPDATE',
+                        [$row['employee_id'], $row['leave_type_id'], $check['year']]
+                    );
                     if (!$balance || (float) $balance['total_days'] - (float) $balance['used_days'] < $days) {
                         throw new RuntimeException('Not enough leave balance left. Nothing was approved.');
                     }
@@ -462,8 +478,10 @@ function hr3_leave_cancel(int $id, string $reason): array
                 throw new RuntimeException('This leave was changed by someone else. Refresh and try again.');
             }
             if ($leave['status'] === 'Approved' && $leave['balance_rule'] === 'yearly') {
-                hr_exec('UPDATE employee_leave_balance SET used_days = GREATEST(0, used_days - ?) WHERE employee_id = ? AND leave_type_id = ? AND year = ?',
-                    [(float) $leave['total_days'], $leave['employee_id'], $leave['leave_type_id'], (int) ($leave['balance_year'] ?: substr($leave['start_date'], 0, 4))]);
+                hr_exec(
+                    'UPDATE employee_leave_balance SET used_days = GREATEST(0, used_days - ?) WHERE employee_id = ? AND leave_type_id = ? AND year = ?',
+                    [(float) $leave['total_days'], $leave['employee_id'], $leave['leave_type_id'], (int) ($leave['balance_year'] ?: substr($leave['start_date'], 0, 4))]
+                );
             }
         });
     } catch (Throwable $error) {
@@ -515,8 +533,10 @@ function hr3_leave_year_start(int $year): int
                 continue;
             }
             $credit = hr3_service_months($e['hire_date'], "$year-01-01") >= (int) $type['min_service_months'] ? (float) $type['max_days_per_year'] : 0.0;
-            $made += hr_exec('INSERT IGNORE INTO employee_leave_balance (employee_id, leave_type_id, year, total_days, used_days) VALUES (?, ?, ?, ?, 0)',
-                [$e['employee_id'], $type['leave_type_id'], $year, $credit]);
+            $made += hr_exec(
+                'INSERT IGNORE INTO employee_leave_balance (employee_id, leave_type_id, year, total_days, used_days) VALUES (?, ?, ?, ?, 0)',
+                [$e['employee_id'], $type['leave_type_id'], $year, $credit]
+            );
         }
     }
     hr_audit('leave.year.start', ['description' => "Started leave year $year ($made balance(s))", 'details' => ['year' => $year, 'rows' => $made]]);
@@ -543,8 +563,10 @@ function hr3_leave_year_close(int $year): array
             $carry = (int) $b['convertible'] ? 0.0 : min($unused, (float) $b['carry_over_max']);
             hr_exec('UPDATE employee_leave_balance SET converted_days = ?, closed_at = NOW() WHERE id = ?', [$convert, $b['id']]);
             if ($carry > 0) {
-                hr_exec('UPDATE employee_leave_balance SET total_days = total_days + ?, carried_over = carried_over + ? WHERE employee_id = ? AND leave_type_id = ? AND year = ?',
-                    [$carry, $carry, $b['employee_id'], $b['leave_type_id'], $year + 1]);
+                hr_exec(
+                    'UPDATE employee_leave_balance SET total_days = total_days + ?, carried_over = carried_over + ? WHERE employee_id = ? AND leave_type_id = ? AND year = ?',
+                    [$carry, $carry, $b['employee_id'], $b['leave_type_id'], $year + 1]
+                );
             }
             $out['closed']++;
             $out['carried'] += $carry;

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * HR3 attendance exceptions and corrections (docs/hr3-processes.md, "Attendance exceptions").
  * One inbox for attendance problems. Each one is compared with the schedule and goes to the person who acts first:
@@ -257,10 +258,12 @@ function hr3_exceptions_scan(string $from, string $to, ?string $employeeId = nul
         $absences[$row['schedule_id']] = $row;
     }
     $leaves = [];
-    foreach (hr_all("SELECT lr.leave_request_id, lr.employee_id, lr.start_date, lr.end_date, lr.half_day, lr.counted_dates, lt.leave_name
+    foreach (hr_all(
+        "SELECT lr.leave_request_id, lr.employee_id, lr.start_date, lr.end_date, lr.half_day, lr.counted_dates, lt.leave_name
                        FROM leave_requests lr JOIN leave_types lt ON lt.leave_type_id = lr.leave_type_id
                       WHERE lr.status = 'Approved' AND lr.end_date >= ? AND lr.start_date <= ?" . str_replace('es.employee_id', 'lr.employee_id', $byEmployee),
-                 $args([$loadFrom, $loadTo])) as $leave) {
+        $args([$loadFrom, $loadTo])
+    ) as $leave) {
         foreach (hr3_leave_dates_of($leave) as $date) {
             $key = $leave['employee_id'] . '|' . $date;
             if (!isset($leaves[$key]) || ($leaves[$key]['half_day'] && !$leave['half_day'])) {
@@ -282,8 +285,10 @@ function hr3_exceptions_scan(string $from, string $to, ?string $employeeId = nul
     $ob = $sums("SELECT employee_id, work_date, SUM(hours) AS hours FROM ob_requests WHERE status = 'Approved' AND work_date BETWEEN ? AND ?");
     $ot = $sums("SELECT employee_id, work_date, SUM(hours) AS hours FROM overtime_requests WHERE status IN ('Approved', 'Pending') AND work_date BETWEEN ? AND ?");
     $kinds = [];
-    foreach (hr_all('SELECT es.employee_id, es.work_date, es.status, es.shift_id FROM employee_schedules es WHERE es.work_date BETWEEN ? AND ?' . $byEmployee,
-                 $args([date('Y-m-d', strtotime("$loadFrom -1 day")), date('Y-m-d', strtotime(hr3_half_month($to)[1] . ' +1 day'))])) as $row) {
+    foreach (hr_all(
+        'SELECT es.employee_id, es.work_date, es.status, es.shift_id FROM employee_schedules es WHERE es.work_date BETWEEN ? AND ?' . $byEmployee,
+        $args([date('Y-m-d', strtotime("$loadFrom -1 day")), date('Y-m-d', strtotime(hr3_half_month($to)[1] . ' +1 day'))])
+    ) as $row) {
         $kinds[$row['employee_id'] . '|' . $row['work_date']] = hr3_day_kind($row);
     }
     $offDay = static fn (string $employee, string $date): bool => ($kinds["$employee|$date"] ?? 'none') === 'rest' || hr3_holiday($date) !== null;
@@ -324,8 +329,10 @@ function hr3_exceptions_scan(string $from, string $to, ?string $employeeId = nul
 
     // Save: add, update, reopen what the system closed, and close what is gone.
     $existing = [];
-    foreach (hr_all('SELECT * FROM attendance_exceptions WHERE work_date BETWEEN ? AND ?' . str_replace('es.employee_id', 'employee_id', $byEmployee),
-                 $args([$loadFrom, $to])) as $row) {
+    foreach (hr_all(
+        'SELECT * FROM attendance_exceptions WHERE work_date BETWEEN ? AND ?' . str_replace('es.employee_id', 'employee_id', $byEmployee),
+        $args([$loadFrom, $to])
+    ) as $row) {
         $existing[$row['employee_id'] . '|' . $row['work_date'] . '|' . $row['type']] = $row;
     }
     $newIds = [];
@@ -454,8 +461,12 @@ function hr3_exception_resolve(string $exceptionId, string $resolution, array $i
             return ['ok' => false, 'message' => 'The absence is no longer recorded.'];
         }
         if ($resolution !== 'dismissed') {
-            $decided = hr3_absence_decide($absence['absence_id'], ['unexcused' => 'unexcused', 'excused' => 'excused', 'covered_by_leave' => 'leave'][$resolution],
-                $note, (int) ($input['leave_type_id'] ?? 0));
+            $decided = hr3_absence_decide(
+                $absence['absence_id'],
+                ['unexcused' => 'unexcused', 'excused' => 'excused', 'covered_by_leave' => 'leave'][$resolution],
+                $note,
+                (int) ($input['leave_type_id'] ?? 0)
+            );
             if (!$decided['ok']) {
                 return $decided;
             }
@@ -470,13 +481,25 @@ function hr3_exception_resolve(string $exceptionId, string $resolution, array $i
         }
     }
 
-    hr_exec("UPDATE attendance_exceptions SET status = ?, resolution = ?, resolution_note = ?, resolved_by = ?, resolved_at = NOW() WHERE exception_id = ?",
-        [$resolution === 'dismissed' ? 'Dismissed' : 'Resolved', $resolution, $note !== '' ? $note : null, $me ?: null, $x['exception_id']]);
-    hr_audit('attendance.exception.' . $resolution, ['exception_id' => $x['exception_id'], 'employee_id' => $x['employee_id'], 'type' => $x['type'], 'note' => $note], $x['user_id'],
-        ['description' => hr3_exception_label($x['type']) . ' of ' . $x['name'] . ' on ' . $x['work_date'] . ': ' . hr3_exception_resolution_label($resolution)]);
-    hr3_notify_employee($x['employee_id'], 'attendance_exceptions', $x['exception_id'], hr3_exception_label($x['type']) . ' closed',
+    hr_exec(
+        "UPDATE attendance_exceptions SET status = ?, resolution = ?, resolution_note = ?, resolved_by = ?, resolved_at = NOW() WHERE exception_id = ?",
+        [$resolution === 'dismissed' ? 'Dismissed' : 'Resolved', $resolution, $note !== '' ? $note : null, $me ?: null, $x['exception_id']]
+    );
+    hr_audit(
+        'attendance.exception.' . $resolution,
+        ['exception_id' => $x['exception_id'], 'employee_id' => $x['employee_id'], 'type' => $x['type'], 'note' => $note],
+        $x['user_id'],
+        ['description' => hr3_exception_label($x['type']) . ' of ' . $x['name'] . ' on ' . $x['work_date'] . ': ' . hr3_exception_resolution_label($resolution)]
+    );
+    hr3_notify_employee(
+        $x['employee_id'],
+        'attendance_exceptions',
+        $x['exception_id'],
+        hr3_exception_label($x['type']) . ' closed',
         'Your ' . strtolower(hr3_exception_label($x['type'])) . ' on ' . hr3n_day($x['work_date']) . ' was closed: ' . strtolower(hr3_exception_resolution_label($resolution)) . '.'
-            . hr3n_note('Note', $note), ['actor' => $me, 'alerts' => in_array($resolution, ['unexcused', 'not_paid', 'notice_to_explain'], true)]);
+            . hr3n_note('Note', $note),
+        ['actor' => $me, 'alerts' => in_array($resolution, ['unexcused', 'not_paid', 'notice_to_explain'], true)]
+    );
     $when = in_array($x['type'], HR3_EXCEPTION_PATTERN_TYPES, true) ? ' in the cut-off from ' . hr_date($x['work_date'], 'M j') : ' on ' . hr_date($x['work_date']);
     return ['ok' => true, 'message' => $x['name'] . ': ' . strtolower(hr3_exception_label($x['type'])) . $when . ' — ' . strtolower(hr3_exception_resolution_label($resolution)) . '.'];
 }
@@ -529,10 +552,12 @@ function hr3_exception_overtime(array $x, string $note): array
         return ['ok' => false, 'message' => 'The overtime is already approved.'];
     }
     $id = hr_uuid();
-    hr_exec("INSERT INTO overtime_requests (request_id, employee_id, work_date, start_at, end_at, hours, reason, filed_late, status, requested_by, reviewed_by, reviewed_at, review_note)
+    hr_exec(
+        "INSERT INTO overtime_requests (request_id, employee_id, work_date, start_at, end_at, hours, reason, filed_late, status, requested_by, reviewed_by, reviewed_at, review_note)
              VALUES (?, ?, ?, ?, ?, ?, ?, 1, 'Approved', ?, ?, NOW(), 'Approved from Attendance exceptions')",
         [$id, $x['employee_id'], $x['work_date'], date('Y-m-d H:i:s', $start), date('Y-m-d H:i:s', $finish), $hours,
-         $note !== '' ? $note : 'Overtime approved after the attendance check', $_SESSION['user_id'] ?? '', $_SESSION['user_id'] ?? null]);
+         $note !== '' ? $note : 'Overtime approved after the attendance check', $_SESSION['user_id'] ?? '', $_SESSION['user_id'] ?? null]
+    );
     hr_audit('hr3.overtime.approve', ['request_id' => $id, 'employee_id' => $x['employee_id'], 'work_date' => $x['work_date'], 'hours' => $hours], $x['user_id']);
     return ['ok' => true, 'message' => 'Overtime approved.'];
 }
@@ -562,8 +587,10 @@ function hr3_absence_decide(string $absenceId, string $decision, string $reason 
     }
     $by = $_SESSION['user_id'] ?? null;
     if ($decision === 'unexcused') {
-        hr_exec("UPDATE absences SET status = 'Recorded', absence_type = 'Unexcused', reason = COALESCE(NULLIF(?, ''), reason), reviewed_by = ?, reviewed_at = NOW() WHERE absence_id = ?",
-            [$reason, $by, $absenceId]);
+        hr_exec(
+            "UPDATE absences SET status = 'Recorded', absence_type = 'Unexcused', reason = COALESCE(NULLIF(?, ''), reason), reviewed_by = ?, reviewed_at = NOW() WHERE absence_id = ?",
+            [$reason, $by, $absenceId]
+        );
         $out = ['ok' => true, 'message' => 'Marked unexcused: it is deducted in the next payroll.', 'final' => true];
     } elseif ($decision === 'excused') {
         if ($reason === '') {
@@ -587,13 +614,19 @@ function hr3_absence_decide(string $absenceId, string $decision, string $reason 
     }
     if (!empty($out['final'])) {
         // Its exception in the inbox is closed with the same decision, whichever page it was made on.
-        hr_exec("UPDATE attendance_exceptions SET status = 'Resolved', resolution = ?, resolution_note = ?, resolved_by = ?, resolved_at = NOW()
+        hr_exec(
+            "UPDATE attendance_exceptions SET status = 'Resolved', resolution = ?, resolution_note = ?, resolved_by = ?, resolved_at = NOW()
                   WHERE type = 'absent' AND schedule_id = ? AND status IN ('Open', 'Explained')",
-            [['unexcused' => 'unexcused', 'excused' => 'excused', 'leave' => 'covered_by_leave'][$decision], $reason !== '' ? mb_substr($reason, 0, 500) : null, $by, $absence['schedule_id']]);
+            [['unexcused' => 'unexcused', 'excused' => 'excused', 'leave' => 'covered_by_leave'][$decision], $reason !== '' ? mb_substr($reason, 0, 500) : null, $by, $absence['schedule_id']]
+        );
     }
     if ($decision !== 'leave') {
-        hr_audit('attendance.absence.' . $decision, ['absence_id' => $absenceId, 'employee_id' => $absence['employee_id'], 'reason' => $reason], $absence['user_id'],
-            ['description' => ucfirst($decision) . ' absence on ' . $absence['absence_date']]);
+        hr_audit(
+            'attendance.absence.' . $decision,
+            ['absence_id' => $absenceId, 'employee_id' => $absence['employee_id'], 'reason' => $reason],
+            $absence['user_id'],
+            ['description' => ucfirst($decision) . ' absence on ' . $absence['absence_date']]
+        );
     }
     return $out;
 }
@@ -706,8 +739,10 @@ function hr3_correction_days(string $employeeId, bool $forOther): array
     foreach (hr_all("SELECT schedule_id, clock_in, clock_out FROM attendance WHERE schedule_id IN ($marks)", $ids) as $row) {
         $recorded[$row['schedule_id']] = $row;
     }
-    $pending = array_flip(array_column(hr_all("SELECT work_date FROM attendance_corrections WHERE employee_id = ? AND status = 'Pending' AND work_date BETWEEN ? AND ?",
-        [$employeeId, $from, $to]), 'work_date'));
+    $pending = array_flip(array_column(hr_all(
+        "SELECT work_date FROM attendance_corrections WHERE employee_id = ? AND status = 'Pending' AND work_date BETWEEN ? AND ?",
+        [$employeeId, $from, $to]
+    ), 'work_date'));
     krsort($rows);
     $days = [];
     foreach ($rows as $date => $row) {
@@ -825,15 +860,21 @@ function hr3_correction_file(array $in): array
     $reason = $note !== '' ? $note : hr3_correction_reason_label($reasonType);
     $source = $forOther ? 'HR entry' : 'Employee';
     $id = hr_uuid();
-    hr_exec('INSERT INTO attendance_corrections (correction_id, employee_id, schedule_id, work_date, clock_in, clock_out, old_clock_in, old_clock_out, reason, reason_type,
+    hr_exec(
+        'INSERT INTO attendance_corrections (correction_id, employee_id, schedule_id, work_date, clock_in, clock_out, old_clock_in, old_clock_out, reason, reason_type,
                                                  source, exception_id, requested_by, filed_by)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         [$id, $person['employee_id'], $schedule['schedule_id'], $date, $clockIn, $clockOut, $current['clock_in'] ?? null, $current['clock_out'] ?? null, $reason,
-         $reasonType, $source, $exceptionId ?: null, $actorUser, $actorUser]);
+         $reasonType, $source, $exceptionId ?: null, $actorUser, $actorUser]
+    );
     // The security alert rules (app/Support/security_alerts.php) count these.
-    hr_audit('attendance.correction.file', ['correction_id' => $id, 'employee_id' => $person['employee_id'], 'work_date' => $date, 'source' => $source,
-        'reason_type' => $reasonType, 'clock_in' => $clockIn, 'clock_out' => $clockOut], $person['user_id'] ?? null,
-        ['description' => ($forOther ? 'Entered an attendance correction for ' . $person['name'] : 'Filed an attendance correction') . " for $date"]);
+    hr_audit(
+        'attendance.correction.file',
+        ['correction_id' => $id, 'employee_id' => $person['employee_id'], 'work_date' => $date, 'source' => $source,
+        'reason_type' => $reasonType, 'clock_in' => $clockIn, 'clock_out' => $clockOut],
+        $person['user_id'] ?? null,
+        ['description' => ($forOther ? 'Entered an attendance correction for ' . $person['name'] : 'Filed an attendance correction') . " for $date"]
+    );
 
     if ($forOther) {
         $approved = hr3_correction_approve($id);
@@ -844,12 +885,20 @@ function hr3_correction_file(array $in): array
         return ['ok' => true, 'message' => $person['name'] . "'s attendance on " . hr_date($date) . ' was corrected. They were told.', 'id' => $id];
     }
     if ($exceptionId !== '') {
-        hr_exec("UPDATE attendance_exceptions SET status = 'Explained', employee_note = ?, explained_at = NOW() WHERE exception_id = ? AND status = 'Open'",
-            ['Correction filed: ' . $reason, $exceptionId]);
+        hr_exec(
+            "UPDATE attendance_exceptions SET status = 'Explained', employee_note = ?, explained_at = NOW() WHERE exception_id = ? AND status = 'Open'",
+            ['Correction filed: ' . $reason, $exceptionId]
+        );
     }
-    hr3_notify_approvers('attendance.correction.approve', $person['department_id'], 'attendance_corrections', $id, 'Attendance correction to approve',
+    hr3_notify_approvers(
+        'attendance.correction.approve',
+        $person['department_id'],
+        'attendance_corrections',
+        $id,
+        'Attendance correction to approve',
         $person['name'] . ' asked to fix ' . hr3n_day($date) . ': ' . hr3_correction_text($clockIn, $clockOut) . '.' . hr3n_note('Reason', $reason),
-        ['actor' => hr3_actor()]);
+        ['actor' => hr3_actor()]
+    );
     return ['ok' => true, 'message' => 'Correction sent to your approver. Your timesheet changes once it is approved.', 'id' => $id];
 }
 
@@ -961,16 +1010,27 @@ function hr3_correction_approve(string $correctionId): array
     }
     $me = $_SESSION['user_id'] ?? null;
     // What the correction fixed is closed as "corrected", by the approver.
-    hr_exec("UPDATE attendance_exceptions SET resolution = 'corrected', resolution_note = 'Attendance correction approved', resolved_by = ?
+    hr_exec(
+        "UPDATE attendance_exceptions SET resolution = 'corrected', resolution_note = 'Attendance correction approved', resolved_by = ?
               WHERE employee_id = ? AND work_date = ? AND status = 'Resolved' AND resolution = 'fixed' AND resolved_at >= NOW() - INTERVAL 5 MINUTE",
-        [$me, $c['employee_id'], $c['work_date']]);
+        [$me, $c['employee_id'], $c['work_date']]
+    );
     hr_exec("UPDATE attendance_corrections SET status = 'Approved', reviewed_by = ?, reviewed_at = NOW() WHERE correction_id = ? AND status = 'Pending'", [$me, $correctionId]);
-    hr_audit('attendance.correction.approve', ['correction_id' => $correctionId, 'employee_id' => $c['employee_id'], 'work_date' => $c['work_date'], 'source' => $c['source'] ?? 'Employee'],
-        $c['user_id'], ['description' => ($hrEntry ? 'Entered' : 'Approved') . ' attendance correction of ' . $c['name'] . ' for ' . $c['work_date'],
-            'before' => $set['before'], 'after' => $set['after']]);
-    hr3_notify_employee($c['employee_id'], 'attendance_corrections', $correctionId, 'Attendance corrected',
+    hr_audit(
+        'attendance.correction.approve',
+        ['correction_id' => $correctionId, 'employee_id' => $c['employee_id'], 'work_date' => $c['work_date'], 'source' => $c['source'] ?? 'Employee'],
+        $c['user_id'],
+        ['description' => ($hrEntry ? 'Entered' : 'Approved') . ' attendance correction of ' . $c['name'] . ' for ' . $c['work_date'],
+            'before' => $set['before'], 'after' => $set['after']]
+    );
+    hr3_notify_employee(
+        $c['employee_id'],
+        'attendance_corrections',
+        $correctionId,
+        'Attendance corrected',
         hr3_correction_done_text($c) . ($hrEntry ? ' HR entered it.' . hr3n_note('Reason', $c['reason']) : '') . ' Your timesheet was recalculated.',
-        ['actor' => hr3_actor()]);
+        ['actor' => hr3_actor()]
+    );
     return ['ok' => true, 'message' => $c['name'] . "'s correction approved."];
 }
 
@@ -985,16 +1045,27 @@ function hr3_correction_reject(string $correctionId, string $note): array
     if ($note === '') {
         return ['ok' => false, 'message' => 'Add a short note so the employee knows why.'];
     }
-    hr_exec("UPDATE attendance_corrections SET status = 'Rejected', reviewed_by = ?, reviewed_at = NOW(), review_note = ?, rejected_note = ? WHERE correction_id = ? AND status = 'Pending'",
-        [$_SESSION['user_id'] ?? null, $note, $note, $correctionId]);
+    hr_exec(
+        "UPDATE attendance_corrections SET status = 'Rejected', reviewed_by = ?, reviewed_at = NOW(), review_note = ?, rejected_note = ? WHERE correction_id = ? AND status = 'Pending'",
+        [$_SESSION['user_id'] ?? null, $note, $note, $correctionId]
+    );
     if ($c['exception_id']) {
         hr_exec("UPDATE attendance_exceptions SET status = 'Open' WHERE exception_id = ? AND status = 'Explained'", [$c['exception_id']]);
     }
-    hr_audit('attendance.correction.reject', ['correction_id' => $correctionId, 'employee_id' => $c['employee_id'], 'work_date' => $c['work_date'], 'note' => $note],
-        $c['user_id'], ['description' => 'Rejected attendance correction of ' . $c['name'] . ' for ' . $c['work_date']]);
-    hr3_notify_employee($c['employee_id'], 'attendance_corrections', $correctionId, 'Attendance correction rejected',
+    hr_audit(
+        'attendance.correction.reject',
+        ['correction_id' => $correctionId, 'employee_id' => $c['employee_id'], 'work_date' => $c['work_date'], 'note' => $note],
+        $c['user_id'],
+        ['description' => 'Rejected attendance correction of ' . $c['name'] . ' for ' . $c['work_date']]
+    );
+    hr3_notify_employee(
+        $c['employee_id'],
+        'attendance_corrections',
+        $correctionId,
+        'Attendance correction rejected',
         'Your correction for ' . hr3n_day($c['work_date']) . ' (' . hr3_correction_text($c['clock_in'], $c['clock_out']) . ') was rejected.' . hr3n_note('Note', $note),
-        ['actor' => hr3_actor()]);
+        ['actor' => hr3_actor()]
+    );
     return ['ok' => true, 'message' => $c['name'] . "'s correction rejected."];
 }
 

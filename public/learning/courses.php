@@ -46,15 +46,19 @@ if (hr_is_post()) {
     }
     if ($action === 'assign' && $canManage) {
         $departmentId = hr_in('department_id');
-        $count = hr_exec("INSERT IGNORE INTO course_enrollments (enrollment_id, course_id, employee_id)
+        $count = hr_exec(
+            "INSERT IGNORE INTO course_enrollments (enrollment_id, course_id, employee_id)
                           SELECT UUID(), ?, employee_id FROM employees WHERE status IN (1, 2) AND (? = '' OR department_id = ?)",
-            [$courseId, $departmentId, $departmentId]);
+            [$courseId, $departmentId, $departmentId]
+        );
         foreach (hr_all("SELECT user_id FROM employees WHERE status IN (1, 2) AND user_id IS NOT NULL AND (? = '' OR department_id = ?) LIMIT 500", [$departmentId, $departmentId]) as $row) {
             hr_notify('employee', $row['user_id'], null, 'courses', $courseId, 'New course assigned', 'Open Learning > My learning to start: ' . hr_val('SELECT title FROM courses WHERE course_id = ?', [$courseId]));
         }
         hr_flash('success', "$count employee(s) enrolled.");
     }
-    if ($action !== 'save' || $formError === '') hr_redirect(hr_self());
+    if ($action !== 'save' || $formError === '') {
+        hr_redirect(hr_self());
+    }
 }
 
 $courses = hr_all(

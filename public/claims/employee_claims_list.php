@@ -35,7 +35,7 @@ $params = [];
 if ($accessScope === 'department') {
     // Get manager's department
     $deptRow = hr_one("SELECT department_id FROM employees WHERE employee_id = ?", [(string) $employeeId]);
-    
+
     if ($deptRow) {
         $query .= " AND e.department_id = ?";
         $params[] = (string) $deptRow['department_id']; // department IDs are text
@@ -91,7 +91,9 @@ $employees = hr_all($query, $params);
                             <td data-label="Total amount" class="hr-num" data-order="<?= hr_e((string) (float) $employee['total_amount']) ?>"><?= hr_money($employee['total_amount']) ?></td>
                         </tr>
                     <?php endforeach; ?>
-                    <?php if (!$employees) echo hr_empty(8, 'No employees with claims.'); ?>
+                    <?php if (!$employees) {
+                        echo hr_empty(8, 'No employees with claims.');
+                    } ?>
                     </tbody>
                 </table>
             </div>

@@ -66,8 +66,10 @@ if (hr_is_post()) {
                         $breakViolation = 1;
                         $overMinutes = round($breakDurationMinutes - $breakAllowed, 2);
                     }
-                    hr_exec('UPDATE attendance SET break_out = ?, break_violation = ?, break_over_minutes = ? WHERE attendance_id = ? LIMIT 1',
-                        [date('Y-m-d H:i:s'), $breakViolation, (float) $overMinutes, $attendance['attendance_id']]);
+                    hr_exec(
+                        'UPDATE attendance SET break_out = ?, break_violation = ?, break_over_minutes = ? WHERE attendance_id = ? LIMIT 1',
+                        [date('Y-m-d H:i:s'), $breakViolation, (float) $overMinutes, $attendance['attendance_id']]
+                    );
                     hr_flash($breakViolation ? 'danger' : 'success', $breakViolation ? "Break exceeded allowed {$breakAllowed} minutes by {$overMinutes} minutes." : 'Break ended.');
                 }
             }
@@ -142,7 +144,8 @@ if (hr_dt_requested()) {
         'attendance a JOIN employee_schedules s ON a.schedule_id = s.schedule_id
          JOIN employees e ON s.employee_id = e.employee_id LEFT JOIN departments d ON e.department_id = d.department_id
          LEFT JOIN positions p ON e.position_id = p.position_id LEFT JOIN shifts sh ON s.shift_id = sh.shift_id',
-        $dtWhere, $dtParams,
+        $dtWhere,
+        $dtParams,
         [
             ['order' => 'e.last_name, e.first_name', 'search' => "CONCAT_WS(' ', e.first_name, e.last_name, e.employee_id, d.name, p.title)"],
             ['order' => 's.work_date', 'search' => 's.work_date'],
@@ -305,7 +308,9 @@ if ($accessScope !== 'own') {
           <td data-label="Presence"><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:80px;height:8px;border-radius:99px;background:var(--border)" role="progressbar" aria-valuenow="<?= (int) $dept['percentage'] ?>" aria-valuemin="0" aria-valuemax="100" aria-label="<?= hr_e($dept['department']) ?> presence"><div style="height:8px;border-radius:99px;background:var(--accent);width:<?= (int) $dept['percentage'] ?>%"></div></div><span><?= (int) $dept['percentage'] ?>%</span></div></td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$heatmap_data['data']) echo hr_empty(4, 'No departments to show.'); ?>
+      <?php if (!$heatmap_data['data']) {
+          echo hr_empty(4, 'No departments to show.');
+      } ?>
       </tbody></table></div>
     </section>
 
@@ -388,8 +393,11 @@ if ($accessScope !== 'own') {
   <?= erp_stat("Today's status", !empty($latest['clock_in']) ? (empty($latest['clock_out']) ? 'Clocked in' : 'Clocked out') : 'Not clocked in',
       !empty($latest['clock_in']) ? 'Clocked in at ' . date('H:i', strtotime($latest['clock_in'])) : 'Latest attendance') ?>
   <?= erp_stat('Hours worked', formatHoursWorked(max(0, $worked) / 3600) ?: '0 min', 'Latest attendance, less the break') ?>
-  <?= erp_stat('Break', !empty($latest['break_in']) && empty($latest['break_out']) ? 'On break' : (!empty($latest['break_out']) ? 'Taken' : 'Not taken'),
-      !empty($latest['break_in']) && empty($latest['break_out']) ? 'Since ' . date('H:i', strtotime($latest['break_in'])) : 'Latest attendance') ?>
+  <?= erp_stat(
+      'Break',
+      !empty($latest['break_in']) && empty($latest['break_out']) ? 'On break' : (!empty($latest['break_out']) ? 'Taken' : 'Not taken'),
+      !empty($latest['break_in']) && empty($latest['break_out']) ? 'Since ' . date('H:i', strtotime($latest['break_in'])) : 'Latest attendance'
+  ) ?>
 </div>
 
 <section class="hr-card">
@@ -426,7 +434,9 @@ if ($accessScope !== 'own') {
       <td data-label="Remarks"><?= hr_e($row['remarks'] ?? '') ?></td>
     </tr>
   <?php endforeach; ?>
-  <?php if (!$myAttendance) echo hr_empty(8, 'No attendance records found.'); ?>
+  <?php if (!$myAttendance) {
+      echo hr_empty(8, 'No attendance records found.');
+  } ?>
   </tbody></table></div>
 </section>
 <?php endif; ?>

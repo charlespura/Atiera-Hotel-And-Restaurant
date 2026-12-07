@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Scheduled jobs (tools/cron/*.php): when each one last ran and how it went, for Settings → Monitoring & maintenance.
  *

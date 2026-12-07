@@ -1,4 +1,5 @@
 <?php
+
 require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
 require_once APP_ROOT . '/app/Support/navigation.php';
 /**

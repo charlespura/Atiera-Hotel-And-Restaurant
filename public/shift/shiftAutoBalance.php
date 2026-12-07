@@ -127,7 +127,9 @@ $positionMap = array_column($positions, 'title', 'position_id');
       <tr><td data-label="#"><?= $i + 1 ?></td><td data-label="Employee"><?= hr_e($p['first_name'] . ' ' . $p['last_name']) ?></td>
         <td data-label="Rest day"><?= date('l', strtotime('monday this week +' . ($i % 7) . ' days')) ?></td></tr>
     <?php endforeach; ?>
-    <?php if (!$people) echo hr_empty(3, $position === '' ? 'Choose a department and position to see who will be balanced.' : 'No active employees in this position.'); ?>
+    <?php if (!$people) {
+        echo hr_empty(3, $position === '' ? 'Choose a department and position to see who will be balanced.' : 'No active employees in this position.');
+    } ?>
     </tbody></table></div>
   </section>
 

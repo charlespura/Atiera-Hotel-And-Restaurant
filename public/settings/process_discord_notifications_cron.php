@@ -1,4 +1,5 @@
 <?php
+
 /**
  * The Discord job: sends each new notification (alerts on, last day) as a DM to people who connected Discord,
  * once. The server's cron runs it every minute with php tools/cron/discord_notifications.php.
@@ -55,7 +56,8 @@ $createDiscordLogTable = "
 ";
 $Main->query($createDiscordLogTable);
 
-function logDiscordAttempt($Main, $notificationId, $recipient, $status, $errorMsg = null, $subject = null, $body = null) {
+function logDiscordAttempt($Main, $notificationId, $recipient, $status, $errorMsg = null, $subject = null, $body = null)
+{
     $allowedStatuses = ['sent', 'failed', 'pending'];
     if (!in_array($status, $allowedStatuses)) {
         $status = 'pending';
@@ -153,7 +155,7 @@ if ($result->num_rows > 0) {
 
         // Format message based on source table
         $message = formatNotificationMessage($notification);
-        
+
         // Send Discord DM
         $sent = sendDiscordDM($bot_token, $discord_id, $message);
         $logStatus = $sent ? 'sent' : 'failed';
@@ -170,7 +172,7 @@ if ($result->num_rows > 0) {
             $notification['title'] ?? 'Notification',
             $notification['message'] ?? null
         );
-        
+
         // Recorded after one attempt, sent or failed: the query above skips logged notifications, so the next run
         // neither sends it again nor keeps retrying a DM that Discord refuses (blocked DMs, left the server).
         $logStmt = $Main->prepare("INSERT INTO discord_notification_log (notification_id, sent_at, status) VALUES (?, NOW(), ?)");
@@ -184,7 +186,7 @@ if ($result->num_rows > 0) {
         } else {
             echo "Failed to send notification ID {$notification_id} to employee {$employee_id}\n";
         }
-        
+
         // Small delay to avoid rate limiting
         usleep(500000); // 0.5 seconds
     }
@@ -195,27 +197,26 @@ if ($result->num_rows > 0) {
 /**
  * Format notification message based on source table
  */
-function formatNotificationMessage($notification) {
+function formatNotificationMessage($notification)
+{
     $title = $notification['title'];
     $message = $notification['message'];
     $created_at = date('Y-m-d H:i', strtotime($notification['created_at']));
-    
+
     switch ($notification['source_table']) {
         case 'employee_schedules':
             return "📅 **Schedule Update**\n**{$title}**\n{$message}\n🕒 Received: {$created_at}";
-            
+
         case 'leave_requests':
             return "✈️ **Leave Request Update**\n**{$title}**\n{$message}\n🕒 Received: {$created_at}";
-            
+
         case 'overtime_requests':
             return "⏱️ **Overtime Update**\n**{$title}**\n{$message}\n🕒 Received: {$created_at}";
-            
+
         case 'employee_shifts':
             return "🔄 **Shift Update**\n**{$title}**\n{$message}\n🕒 Received: {$created_at}";
-            
+
         default:
             return "📢 **Notification**\n**{$title}**\n{$message}\n🕒 Received: {$created_at}";
     }
 }
-
-?>

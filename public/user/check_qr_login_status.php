@@ -1,4 +1,5 @@
 <?php
+
 /**
  * QR sign-in, step 3: the waiting browser asks whether its QR was approved (generate_qr_login.php).
  * Only that browser knows the ID. The sign-in token is handed out after approval, at most 60 seconds later,

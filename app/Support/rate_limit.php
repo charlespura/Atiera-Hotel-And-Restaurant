@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Attempt limits per IP address, kept in the database (table rate_limits, migration 20261230_rate_limits.sql).
  *
@@ -29,8 +30,10 @@ function app_rate_limited(string $bucket, int $max, int $seconds, ?string $ip = 
     $bucket = substr($bucket, 0, 64);
     $seconds = max(1, $seconds);
     try {
-        $count = (int) hr_val('SELECT COUNT(*) FROM rate_limits WHERE bucket = ? AND ip_address = ? AND hit_at > NOW() - INTERVAL ' . $seconds . ' SECOND',
-            [$bucket, $ip]);
+        $count = (int) hr_val(
+            'SELECT COUNT(*) FROM rate_limits WHERE bucket = ? AND ip_address = ? AND hit_at > NOW() - INTERVAL ' . $seconds . ' SECOND',
+            [$bucket, $ip]
+        );
         if ($count >= $max) {
             return true;
         }

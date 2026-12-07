@@ -1,4 +1,4 @@
-# Checks every push to main (and every pull request): PHP syntax, the test suite, and that a brand-new
+# Checks every push to main (and every pull request): PHP syntax, code style, the test suite, and that a brand-new
 # atiera_db installs from database/schema + every migration (twice, since migrations must be safe to rerun)
 # + every demo seed. Nothing is deployed from here.
 name: CI
@@ -37,6 +37,11 @@ jobs:
 
       - name: Install PHP packages
         run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Code style (PSR-12, composer lint)
+        run: |
+          composer tools:install --no-progress
+          composer lint
 
       # tests/face-python.test.cjs runs the Python face service's own tests when this .venv exists (a fake engine stands in for the models).
       - name: Install the Python face service packages (python/face_service)

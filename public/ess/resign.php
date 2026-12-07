@@ -23,8 +23,10 @@ if (hr_is_post()) {
         hr_flash('danger', 'Please explain your reason briefly (10+ characters).');
     } else {
         $id = hr_uuid();
-        hr_exec('INSERT INTO separations (separation_id, employee_id, type, reason, last_day, filed_by) VALUES (?, ?, ?, ?, ?, ?)',
-            [$id, $me['employee_id'], $resignationType, hr_in('reason'), $lastDay, $me['user_id']]);
+        hr_exec(
+            'INSERT INTO separations (separation_id, employee_id, type, reason, last_day, filed_by) VALUES (?, ?, ?, ?, ?, ?)',
+            [$id, $me['employee_id'], $resignationType, hr_in('reason'), $lastDay, $me['user_id']]
+        );
         // HR approves the resignation; the department head (who signs the department clearance) is told too.
         $text = $me['name'] . ' filed a resignation. Last day ' . hr_date($lastDay) . '.';
         hr_notify_permission('separation.approve', $me['department_id'], 'separations', $id, 'Resignation filed', $text);

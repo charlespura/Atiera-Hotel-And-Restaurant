@@ -86,7 +86,9 @@ $ratePercent = rtrim(rtrim(number_format(sc_rate() * 100, 2), '0'), '.');
           <td data-label="Carried" class="hr-num"><?= hr_money($p['carried']) ?></td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$pools) echo hr_empty(7, 'No regular payroll has been computed since the service charge started.'); ?>
+      <?php if (!$pools) {
+          echo hr_empty(7, 'No regular payroll has been computed since the service charge started.');
+      } ?>
       </tbody></table></div>
     </section>
 
@@ -100,7 +102,9 @@ $ratePercent = rtrim(rtrim(number_format(sc_rate() * 100, 2), '0'), '.');
           <td data-label="Days worked" class="hr-num"><?= hr_e(rtrim(rtrim($s['service_charge_days'], '0'), '.')) ?></td>
           <td data-label="Share" class="hr-num"><?= hr_money($s['service_charge']) ?></td></tr>
       <?php endforeach; ?>
-      <?php if (!$shares) echo hr_empty(4, 'Nobody received a share in this payroll (no service charge, or no days worked by covered staff).'); ?>
+      <?php if (!$shares) {
+          echo hr_empty(4, 'Nobody received a share in this payroll (no service charge, or no days worked by covered staff).');
+      } ?>
       </tbody></table></div>
     </section>
     <?php endif; ?>

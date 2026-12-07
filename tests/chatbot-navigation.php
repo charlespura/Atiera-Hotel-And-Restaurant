@@ -1,4 +1,5 @@
 <?php
+
 require __DIR__ . '/../app/Services/Chatbot/ChatbotNavigation.php';
 
 $checks = 0;
@@ -85,7 +86,9 @@ try {
         }
     }
 } finally {
-    if (is_file($directory . '/timesheet/dashboard.php')) unlink($directory . '/timesheet/dashboard.php');
+    if (is_file($directory . '/timesheet/dashboard.php')) {
+        unlink($directory . '/timesheet/dashboard.php');
+    }
     unlink($directory . '/claims/claims.php');
     unlink($outside);
     rmdir($directory . '/claims');

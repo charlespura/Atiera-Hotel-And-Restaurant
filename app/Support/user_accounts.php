@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Sign-in accounts for employees (public/user/createUser.php, public/user/userProfile.php, Add employee).
  *
@@ -245,8 +246,10 @@ function ua_create_account(array $input): array
     if ($scope === null) {
         throw new RuntimeException('You do not have permission to create accounts.');
     }
-    $employee = hr_one("SELECT e.*, d.code AS department_code FROM employees e LEFT JOIN departments d ON d.department_id = e.department_id WHERE e.employee_id = ?",
-        [(string) ($input['employee_id'] ?? '')]);
+    $employee = hr_one(
+        "SELECT e.*, d.code AS department_code FROM employees e LEFT JOIN departments d ON d.department_id = e.department_id WHERE e.employee_id = ?",
+        [(string) ($input['employee_id'] ?? '')]
+    );
     if (!$employee) {
         throw new RuntimeException('Choose an employee from the list.');
     }
@@ -295,11 +298,15 @@ function ua_create_account(array $input): array
     $creator = $_SESSION['user_id'] ?? null;
     hr_tx(function () use ($userId, $username, $email, $employee, $roleIds, $creator) {
         // The password is unusable until the invite link or the one-time password sets one.
-        hr_exec('INSERT INTO users (user_id, username, email, password_hash, is_active, is_verified, created_at, created_by)
+        hr_exec(
+            'INSERT INTO users (user_id, username, email, password_hash, is_active, is_verified, created_at, created_by)
                  VALUES (?, ?, ?, ?, 1, 0, NOW(), ?)',
-            [$userId, $username, $email !== '' ? $email : null, password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT), $creator]);
-        hr_exec('INSERT INTO user_profiles (user_id, first_name, last_name, phone) VALUES (?, ?, ?, ?)',
-            [$userId, $employee['first_name'], $employee['last_name'], $employee['phone'] ?: null]);
+            [$userId, $username, $email !== '' ? $email : null, password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT), $creator]
+        );
+        hr_exec(
+            'INSERT INTO user_profiles (user_id, first_name, last_name, phone) VALUES (?, ?, ?, ?)',
+            [$userId, $employee['first_name'], $employee['last_name'], $employee['phone'] ?: null]
+        );
         foreach ($roleIds as $roleId) {
             hr_exec('INSERT INTO user_roles (user_id, role_id, assigned_by) VALUES (?, ?, ?)', [$userId, $roleId, $creator]);
         }
@@ -319,8 +326,15 @@ function ua_create_account(array $input): array
     foreach ($roleNames as $roleName) {
         app_audit('rbac.role.add', ['role' => $roleName, 'username' => $username, 'target_user_id' => $userId]);
     }
-    hr_notify_permission('user.invite', $employee['department_id'], 'users', $userId, 'New account in your department',
-        $name . ' now has a sign-in account (' . implode(', ', $roleNames) . ').', ['scope' => 'department']);
+    hr_notify_permission(
+        'user.invite',
+        $employee['department_id'],
+        'users',
+        $userId,
+        'New account in your department',
+        $name . ' now has a sign-in account (' . implode(', ', $roleNames) . ').',
+        ['scope' => 'department']
+    );
 
     $result = ['user_id' => $userId, 'username' => $username, 'name' => $name, 'email' => $email, 'method' => $method,
         'roles' => $roleNames, 'invite_url' => null, 'password' => null, 'emailed' => false];
@@ -349,11 +363,14 @@ function ua_send_invite(string $userId): array
         hr_exec('UPDATE users SET invited_at = NOW(), must_change_password = 0, temp_password_expires = NULL WHERE user_id = ?', [$userId]);
     });
     $url = hr_absolute_url('/user/resetPassword.php?token=' . $token . '&invite=1');
-    $emailed = !hr_is_local() && hr_send_mail($user['email'], 'Your ATIERA staff account',
+    $emailed = !hr_is_local() && hr_send_mail(
+        $user['email'],
+        'Your ATIERA staff account',
         '<p>Hi ' . hr_e($user['first_name'] ?: $user['username']) . ',</p>'
         . '<p>An account was made for you in the ATIERA staff portal. Your username is <strong>' . hr_e($user['username']) . '</strong>.</p>'
         . '<p><a href="' . hr_e($url) . '" style="display:inline-block;padding:10px 18px;background:#315b99;color:#fff;border-radius:8px;text-decoration:none">Set my password</a></p>'
-        . '<p style="color:#68758b;font-size:13px">The link works once and expires in ' . UA_INVITE_HOURS . ' hours. If it expires, ask HR to send a new one.<br>' . hr_e($url) . '</p>');
+        . '<p style="color:#68758b;font-size:13px">The link works once and expires in ' . UA_INVITE_HOURS . ' hours. If it expires, ask HR to send a new one.<br>' . hr_e($url) . '</p>'
+    );
     if (!$emailed) {
         error_log('Invite email not sent to ' . $user['email'] . ': ' . $url);
     }
@@ -372,9 +389,11 @@ function ua_issue_one_time_password(string $userId): string
     hr_tx(function () use ($userId, $password) {
         hr_exec('DELETE FROM password_resets WHERE user_id = ?', [$userId]);
         // Handed over in person, so the person is known: no email check is needed to sign in.
-        hr_exec('UPDATE users SET password_hash = ?, must_change_password = 1, is_verified = 1, invited_at = NOW(),
+        hr_exec(
+            'UPDATE users SET password_hash = ?, must_change_password = 1, is_verified = 1, invited_at = NOW(),
                                   temp_password_expires = DATE_ADD(NOW(), INTERVAL ' . UA_OTP_HOURS . ' HOUR) WHERE user_id = ?',
-            [password_hash($password, PASSWORD_DEFAULT), $userId]);
+            [password_hash($password, PASSWORD_DEFAULT), $userId]
+        );
     });
     require_once APP_ROOT . '/app/Support/login_security.php';
     app_auth_after_password_change(hr_db(), $userId, false);

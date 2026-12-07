@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Encrypts existing plain-text government ID numbers, bank account numbers, applicant ID numbers and 2FA secrets.
  *

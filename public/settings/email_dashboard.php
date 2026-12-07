@@ -113,9 +113,9 @@ $pendingCount = hr_val($sql);
                     <h3 class="text-sm font-medium text-gray-500">Success Rate</h3>
                     <?php
                     $total = $stats['week']['total'] ?? 0;
-                    $sent = $stats['week']['sent'] ?? 0;
-                    $rate = $total > 0 ? round(($sent / $total) * 100, 1) : 0;
-                    ?>
+$sent = $stats['week']['sent'] ?? 0;
+$rate = $total > 0 ? round(($sent / $total) * 100, 1) : 0;
+?>
                     <p class="text-3xl font-bold <?= $rate > 90 ? 'text-green-600' : ($rate > 70 ? 'text-yellow-600' : 'text-red-600') ?>">
                         <?= $rate ?>%
                     </p>

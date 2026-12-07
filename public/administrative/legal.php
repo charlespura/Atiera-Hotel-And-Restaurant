@@ -101,8 +101,10 @@ if (hr_is_post()) {
     }
     if (in_array($action, ['close', 'reopen'], true)) {
         hr_exec('UPDATE legal_matters SET status = ? WHERE matter_id = ?', [$action === 'close' ? 'Closed' : 'Open', $matter['matter_id']]);
-        hr_exec('INSERT INTO legal_notes (note_id, matter_id, note, created_by_name) VALUES (?, ?, ?, ?)',
-            [hr_uuid(), $matter['matter_id'], $action === 'close' ? 'Closed.' : 'Reopened.', $me['name']]);
+        hr_exec(
+            'INSERT INTO legal_notes (note_id, matter_id, note, created_by_name) VALUES (?, ?, ?, ?)',
+            [hr_uuid(), $matter['matter_id'], $action === 'close' ? 'Closed.' : 'Reopened.', $me['name']]
+        );
         hr_audit('adm.legal.' . $action, ['matter_id' => $matter['matter_id']]);
         hr_flash('info', $action === 'close' ? 'Closed.' : 'Reopened.');
     }
@@ -174,7 +176,9 @@ $pill = static fn (string $value, string $label) => '<a class="ui-action' . ($ty
 <div class="hr-split hr-split-form">
   <section class="hr-card">
     <div class="hr-card-title">Legal <small><?= $attention ?> need attention (expired or within 30 days)</small></div>
-    <div class="hr-actions" style="margin-bottom:14px"><?= $pill('', 'All') ?><?php foreach ($legalTypes as $value) echo $pill($value, $value); ?>
+    <div class="hr-actions" style="margin-bottom:14px"><?= $pill('', 'All') ?><?php foreach ($legalTypes as $value) {
+        echo $pill($value, $value);
+    } ?>
       <a class="ui-action" href="<?= hr_e(hr_self(array_filter(['type' => $type, 'closed' => $showClosed ? '' : '1']))) ?>"><?= $showClosed ? 'Hide closed' : 'Show closed' ?></a></div>
     <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Title</th><th>Type</th><th>Party / agency</th><th>End / deadline</th><th>Status</th><th></th></tr></thead><tbody>
     <?php foreach ($list as $m): [$label, $tone] = legal_expiry($m); ?>
@@ -185,7 +189,9 @@ $pill = static fn (string $value, string $label) => '<a class="ui-action' . ($ty
         <td data-label="Status"><span class="hr-badge hr-badge-<?= $tone ?: 'neutral' ?>"><?= hr_e($label) ?></span></td>
         <td data-label=""><a class="ui-action ui-action-view" href="<?= hr_e(hr_self(['id' => $m['matter_id']])) ?>">Open</a></td></tr>
     <?php endforeach; ?>
-    <?php if (!$list) echo hr_empty(6, 'Nothing here yet.'); ?>
+    <?php if (!$list) {
+        echo hr_empty(6, 'Nothing here yet.');
+    } ?>
     </tbody></table></div>
   </section>
   <?php if ($canManage): $m = $editing ?? []; ?>

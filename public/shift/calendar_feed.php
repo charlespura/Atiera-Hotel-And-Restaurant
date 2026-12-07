@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Private calendar link of one employee (no sign-in): Google Calendar and phones subscribe to
  * /shift/calendar_feed.php?t=<token>. The token is the employee's random secret (app/Support/hr3/calendar.php);

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * HR3 "My schedule" as a calendar file (.ics), the Download ICS file button of shift/assignShift.php.
  * Your own month, or the month of an employee whose schedules you may see (schedule.view for their department or all).

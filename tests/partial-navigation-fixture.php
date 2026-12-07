@@ -15,48 +15,83 @@ ini_set('display_errors', '1');
 
 if (preg_match('~^/AtieraHotelAndRestaurant/(assets/|picture/)~', $requestPath)) {
     $file = realpath(APP_PUBLIC_ROOT . substr($requestPath, strlen($fixturePrefix)));
-    if (!$file || strpos($file, $projectRoot . '/') !== 0 || !is_file($file)) { http_response_code(404); exit; }
-    $types = ['css'=>'text/css', 'js'=>'text/javascript', 'png'=>'image/png', 'jpg'=>'image/jpeg', 'svg'=>'image/svg+xml'];
+    if (!$file || strpos($file, $projectRoot . '/') !== 0 || !is_file($file)) {
+        http_response_code(404);
+        exit;
+    }
+    $types = ['css' => 'text/css', 'js' => 'text/javascript', 'png' => 'image/png', 'jpg' => 'image/jpeg', 'svg' => 'image/svg+xml'];
     header('Content-Type: ' . ($types[pathinfo($file, PATHINFO_EXTENSION)] ?? 'application/octet-stream'));
-    readfile($file); exit;
+    readfile($file);
+    exit;
 }
 if (strpos($requestPath, '/review-vendor/') === 0) {
     if (basename($requestPath) === 'chart.umd.js') {
         header('Content-Type: text/javascript');
-        echo 'window.Chart = class { static instances = {}; static defaults = {font:{}}; constructor(canvas,config) { this.canvas=canvas.canvas||canvas; this.options=config.options||{}; this.data=config.data||{}; this.id=Math.random(); Chart.instances[this.id]=this; } update() {} resize() {} destroy() { delete Chart.instances[this.id]; } };window.Swal ||= {fire:async()=>({isConfirmed:false})};'; exit;
+        echo 'window.Chart = class { static instances = {}; static defaults = {font:{}}; constructor(canvas,config) { this.canvas=canvas.canvas||canvas; this.options=config.options||{}; this.data=config.data||{}; this.id=Math.random(); Chart.instances[this.id]=this; } update() {} resize() {} destroy() { delete Chart.instances[this.id]; } };window.Swal ||= {fire:async()=>({isConfirmed:false})};';
+        exit;
     }
     $file = $vendorDirectory . '/' . basename($requestPath);
-    if (!is_file($file) && strpos(basename($requestPath), 'select2.') === 0) $file = (getenv('HR3_REVIEW_SELECT2_DIR') ?: $vendorDirectory) . '/' . basename($requestPath);
-    if (!is_file($file)) { http_response_code(404); exit; }
+    if (!is_file($file) && strpos(basename($requestPath), 'select2.') === 0) {
+        $file = (getenv('HR3_REVIEW_SELECT2_DIR') ?: $vendorDirectory) . '/' . basename($requestPath);
+    }
+    if (!is_file($file)) {
+        http_response_code(404);
+        exit;
+    }
     header('Content-Type: ' . (pathinfo($file, PATHINFO_EXTENSION) === 'css' ? 'text/css' : 'text/javascript'));
-    readfile($file); exit;
+    readfile($file);
+    exit;
 }
-if ($requestPath === '/favicon.ico') { http_response_code(204); exit; }
+if ($requestPath === '/favicon.ico') {
+    http_response_code(204);
+    exit;
+}
 if (basename($requestPath) === 'review-relative.js') {
     header('Content-Type: text/javascript');
-    echo 'window.review.assets.push(document.currentScript.src);'; exit;
+    echo 'window.review.assets.push(document.currentScript.src);';
+    exit;
 }
 if (basename($requestPath) === 'review-relative.css') {
-    header('Content-Type: text/css'); echo '#review-relative-style { color: rgb(13, 97, 135); }'; exit;
+    header('Content-Type: text/css');
+    echo '#review-relative-style { color: rgb(13, 97, 135); }';
+    exit;
 }
 if (basename($requestPath) === 'review-data.json') {
-    header('Content-Type: application/json'); echo json_encode(['path'=>$requestPath]); exit;
+    header('Content-Type: application/json');
+    echo json_encode(['path' => $requestPath]);
+    exit;
 }
 if ($requestPath === '/AtieraHotelAndRestaurant/get_chat_history.php') {
-    header('Content-Type: application/json'); echo '[{"sender":"bot","message":"Your isolated review assistant is ready."}]'; exit;
+    header('Content-Type: application/json');
+    echo '[{"sender":"bot","message":"Your isolated review assistant is ready."}]';
+    exit;
 }
 if ($requestPath === '/AtieraHotelAndRestaurant/save_chat_history.php' || strpos($requestPath, '/AtieraHotelAndRestaurant/include/') === 0 || strpos($requestPath, '/AtieraHotelAndRestaurant/api/') === 0 || basename($requestPath) === 'syncEmployee.php') {
-    header('Content-Type: application/json'); echo '[]'; exit;
+    header('Content-Type: application/json');
+    echo '[]';
+    exit;
 }
-if (isset($_GET['redirectLogin'])) { header('Location: /AtieraHotelAndRestaurant/index.php?expired=1'); exit; }
-if (isset($_GET['response404'])) { http_response_code(404); echo '<!doctype html><title>Review missing page</title><h1 id="review-404">Review missing page</h1>'; exit; }
+if (isset($_GET['redirectLogin'])) {
+    header('Location: /AtieraHotelAndRestaurant/index.php?expired=1');
+    exit;
+}
+if (isset($_GET['response404'])) {
+    http_response_code(404);
+    echo '<!doctype html><title>Review missing page</title><h1 id="review-404">Review missing page</h1>';
+    exit;
+}
 if (isset($_GET['standalone']) || in_array($requestPath, ['/AtieraHotelAndRestaurant/index.php', '/AtieraHotelAndRestaurant/logout.php', '/AtieraHotelAndRestaurant/employee/deleteEmployee.php'], true)) {
-    ?><!doctype html><title>Review standalone</title><h1 id="review-standalone">Standalone native document</h1><output id="review-method"><?= htmlspecialchars($_SERVER['REQUEST_METHOD']) ?></output><pre id="review-payload"><?= htmlspecialchars(json_encode(['get'=>$_GET, 'post'=>$_POST])) ?></pre><?php exit;
+    ?><!doctype html><title>Review standalone</title><h1 id="review-standalone">Standalone native document</h1><output id="review-method"><?= htmlspecialchars($_SERVER['REQUEST_METHOD']) ?></output><pre id="review-payload"><?= htmlspecialchars(json_encode(['get' => $_GET, 'post' => $_POST])) ?></pre><?php exit;
 }
 if (isset($_GET['download'])) {
-    header('Content-Type: application/pdf'); header('Content-Disposition: attachment; filename="review.pdf"'); echo '%PDF-1.4'; exit;
+    header('Content-Type: application/pdf');
+    header('Content-Disposition: attachment; filename="review.pdf"');
+    echo '%PDF-1.4';
+    exit;
 }
-if (isset($_GET['slow'])) usleep(700000);
+if (isset($_GET['slow'])) {
+    usleep(700000);
+}
 
 // These values replace database results for the real sidebar and header views.
 require_once APP_ROOT . '/app/Support/navigation.php';
@@ -64,29 +99,39 @@ require_once APP_ROOT . '/app/Support/page_response.php';
 app_start_page_response();
 session_save_path(getenv('HR3_REVIEW_SESSION_DIR') ?: sys_get_temp_dir());
 session_start();
-$_SESSION = ['user_id'=>'review-user', 'employee_id'=>'review-employee', 'user_name'=>'Alexandra Rivera', 'roles'=>'Admin', 'department_id'=>'hr3', 'last_activity'=>time()];
-function hr3_partial_review_sanitize($source) {
+$_SESSION = ['user_id' => 'review-user', 'employee_id' => 'review-employee', 'user_name' => 'Alexandra Rivera', 'roles' => 'Admin', 'department_id' => 'hr3', 'last_activity' => time()];
+function hr3_partial_review_sanitize($source)
+{
     $source = preg_replace('~<script\s+src="https?://[^"]+"[^>]*></script>~i', '', $source);
     return preg_replace('~<link[^>]+href="https?://[^"]+"[^>]*>~i', '', $source);
 }
-function hr3_partial_review_sidebar() {
+function hr3_partial_review_sidebar()
+{
     $source = file_get_contents(APP_ROOT . '/resources/views/layouts/navigation.php');
     $source = str_replace("require_once APP_ROOT . '/bootstrap/app.php';", '', $source);
     $source = str_replace('__DIR__', var_export(APP_ROOT . '/resources/views/layouts', true), $source);
-    (static function ($source) { eval('?>' . hr3_partial_review_sanitize($source)); })($source);
+    (static function ($source) {
+        eval('?>' . hr3_partial_review_sanitize($source));
+    })($source);
 }
-function hr3_partial_review_header() {
+function hr3_partial_review_header()
+{
     global $KEYBOARD_SHORTCUTS;
     require_once APP_ROOT . '/resources/views/partials/keyboard-shortcuts.php';
     $source = file_get_contents(APP_ROOT . '/resources/views/layouts/header.php');
     $source = substr($source, strpos($source, '<!-- Header Container -->'));
     $source = str_replace("<?php include APP_ROOT . '/resources/views/partials/google-translate.php'; ?>", '', $source);
-    $fullName = 'Alexandra Rivera'; $roleName = 'Admin'; $departmentName = 'HR3'; $profileImage = 'picture/logo2.png';
+    $fullName = 'Alexandra Rivera';
+    $roleName = 'Admin';
+    $departmentName = 'HR3';
+    $profileImage = 'picture/logo2.png';
     eval('?>' . hr3_partial_review_sanitize($source));
 }
 if (isset($_GET['actual'])) {
     require __DIR__ . '/partial-navigation-pages.php';
-    if (hr3_partial_review_actual_page($requestPath)) exit;
+    if (hr3_partial_review_actual_page($requestPath)) {
+        exit;
+    }
 }
 $page = basename($requestPath, '.php');
 $title = 'Review ' . ucfirst($page);
@@ -122,7 +167,7 @@ hr_module_tabs(strpos($requestPath, '/employee/') !== false ? 'employee' : (strp
 <button type="button" id="review-inline-action" onclick="reviewEditRecord()" data-ui-action="edit">Edit</button><output id="review-action-count">0</output>
 <button type="button" id="review-open-modal" onclick="reviewOpenModal()">Open sample dialog</button>
 <div id="review-dialog" class="hidden" data-ui-modal><div class="ui-modal-panel"><h2>Sample dialog</h2><label for="review-dialog-input">Name</label><input id="review-dialog-input" value="Alexandra"><button data-ui-modal-close onclick="document.getElementById('review-dialog').classList.add('hidden')">Cancel</button></div></div>
-<table id="review-table"><thead><tr><th>Name</th><th>Code</th><th>Action</th></tr></thead><tbody><?php for ($index=0; $index<15; $index++): ?><tr><td>Sample employee <?= $index+1 ?></td><td>HR<?= $index+1 ?></td><td><button type="button" onclick="reviewEditRecord()" data-ui-action="edit">Edit</button></td></tr><?php endfor; ?></tbody></table>
+<table id="review-table"><thead><tr><th>Name</th><th>Code</th><th>Action</th></tr></thead><tbody><?php for ($index = 0; $index < 15; $index++): ?><tr><td>Sample employee <?= $index + 1 ?></td><td>HR<?= $index + 1 ?></td><td><button type="button" onclick="reviewEditRecord()" data-ui-action="edit">Edit</button></td></tr><?php endfor; ?></tbody></table>
 <p id="review-fetch-result"></p><div style="height:1600px"></div><p id="review-bottom" tabindex="-1">End of sample records</p>
 </section></main></div></div>
 <script>

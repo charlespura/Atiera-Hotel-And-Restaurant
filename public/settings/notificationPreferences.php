@@ -10,7 +10,9 @@ require_once __DIR__ . '/../../bootstrap/app.php';
 require_once APP_ROOT . '/app/Support/hr.php'; // form token and flash messages
 require_once APP_ROOT . '/app/Support/notification_preferences.php';
 
-if (session_status() === PHP_SESSION_NONE) session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 $Main = hr_db(); // the shared database connection (app/Support/db.php)
 
@@ -45,11 +47,13 @@ if (hr_is_post() && isset($_POST['update_preferences'])) {
     $bell = $checked($all, 'bell');
     $email = $checked($all, 'email');
     $discord = $discordFrom($all, $prefs['discord']);
-    hr_exec('INSERT INTO notification_preferences (user_id, employee_id, is_email_enabled, is_in_app_enabled, is_discord_enabled)
+    hr_exec(
+        'INSERT INTO notification_preferences (user_id, employee_id, is_email_enabled, is_in_app_enabled, is_discord_enabled)
                             VALUES (?, ?, ?, ?, ?)
                             ON DUPLICATE KEY UPDATE employee_id = VALUES(employee_id), is_email_enabled = VALUES(is_email_enabled),
                                                     is_in_app_enabled = VALUES(is_in_app_enabled), is_discord_enabled = VALUES(is_discord_enabled)',
-        [$userId, $employeeId, $email, $bell, $discord]);
+        [$userId, $employeeId, $email, $bell, $discord]
+    );
 
     try {
         $stmt = $Main->prepare('INSERT INTO notification_department_preferences (user_id, department, is_in_app_enabled, is_email_enabled, is_discord_enabled)

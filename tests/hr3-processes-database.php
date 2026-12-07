@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Database checks for the HR3 process rules (app/Support/hr3/time.php, hr3/leave.php, hr3/shift_requests.php,
  * hr3/claims.php). The rules use their own transactions, so this cannot be rolled back: it makes its own sample rows
@@ -129,15 +130,19 @@ try {
     $check(!$self['ok'], 'an employee cannot approve their own leave');
     $as($mgr, $mgrPerms);
     $ok = hr3_leave_decide((int) $filed['id'], 'Approved');
-    $check($ok['ok'] && (float) hr_val('SELECT used_days FROM employee_leave_balance WHERE employee_id = ? AND leave_type_id = ? AND year = ?', [$emp, $vl, $year]) === 2.0,
-        'the department manager approves: 2 days used');
+    $check(
+        $ok['ok'] && (float) hr_val('SELECT used_days FROM employee_leave_balance WHERE employee_id = ? AND leave_type_id = ? AND year = ?', [$emp, $vl, $year]) === 2.0,
+        'the department manager approves: 2 days used'
+    );
     $again = hr3_leave_decide((int) $filed['id'], 'Approved');
     $check(!$again['ok'], 'a decided request cannot be decided again (no double deduction)');
     $check((int) hr_val("SELECT COUNT(*) FROM timesheet WHERE user_id = ? AND leave_request_id = ?", [$emp, $filed['id']]) === 2, 'approved leave puts 2 leave days on the timesheet');
     $as($emp, $emp1);
     $cancel = hr3_leave_cancel((int) $filed['id'], 'trip moved');
-    $check($cancel['ok'] && (float) hr_val('SELECT used_days FROM employee_leave_balance WHERE employee_id = ? AND leave_type_id = ? AND year = ?', [$emp, $vl, $year]) === 0.0,
-        'the employee cancels approved leave before it starts: the days come back');
+    $check(
+        $cancel['ok'] && (float) hr_val('SELECT used_days FROM employee_leave_balance WHERE employee_id = ? AND leave_type_id = ? AND year = ?', [$emp, $vl, $year]) === 0.0,
+        'the employee cancels approved leave before it starts: the days come back'
+    );
     $check((int) hr_val("SELECT COUNT(*) FROM timesheet WHERE user_id = ? AND leave_request_id = ?", [$emp, $filed['id']]) === 0, 'and its leave timesheet days are removed');
     $noBalance = hr3_leave_validate(['employee_id' => $emp, 'leave_type_id' => $lwop, 'start_date' => $day(0), 'end_date' => $day(4)]);
     $check(!$noBalance['errors'] && (float) $noBalance['days'] === 4.0, 'leave without pay needs no balance');
@@ -159,8 +164,10 @@ try {
     hr_exec("INSERT INTO attendance (attendance_id, schedule_id, user_id, clock_in, clock_out, hours_worked) VALUES ('hr3t-att', ?, ?, '2025-01-07 08:30:00', '2025-01-07 18:00:00', 9.5)", [$schedule, $emp]);
     hr3_timesheet_sync(['user_id' => $emp]);
     $ts = hr_one('SELECT * FROM timesheet WHERE user_id = ? AND period_start = ?', [$emp, '2025-01-07']);
-    $check($ts && (int) $ts['late_minutes'] === 30 && (float) $ts['overtime_hours'] === 1.0 && (float) $ts['undertime_hours'] === 0.0 && (float) $ts['total_hours'] === 8.5,
-        '30 minutes late is late (not cancelled by staying an hour longer), the lunch hour is unpaid, 1 h overtime: ' . json_encode($ts));
+    $check(
+        $ts && (int) $ts['late_minutes'] === 30 && (float) $ts['overtime_hours'] === 1.0 && (float) $ts['undertime_hours'] === 0.0 && (float) $ts['total_hours'] === 8.5,
+        '30 minutes late is late (not cancelled by staying an hour longer), the lunch hour is unpaid, 1 h overtime: ' . json_encode($ts)
+    );
     $as($emp, $emp1 + ['timesheet.approve' => 'own']);
     $own = hr3_timesheet_decide([$ts['timesheet_id']], 'Approved');
     $check(!$own['changed'], 'an employee cannot approve their own timesheet');
@@ -195,9 +202,11 @@ try {
     $check(hr3sr_peer((string) $swap['request_id'], true)['ok'], 'the co-worker accepts');
     $as($mgr, $mgrPerms);
     $approved = hr3sr_decide((string) $swap['request_id'], true);
-    $check($approved['ok'] && hr_val('SELECT status FROM employee_schedules WHERE employee_id = ? AND work_date = ?', [$mate, $day(0)]) === 'scheduled'
+    $check(
+        $approved['ok'] && hr_val('SELECT status FROM employee_schedules WHERE employee_id = ? AND work_date = ?', [$mate, $day(0)]) === 'scheduled'
         && hr_val('SELECT shift_id FROM employee_schedules WHERE employee_id = ? AND work_date = ?', [$mate, $day(0)]) === 'hr3t-am',
-        'approved: the co-worker now has the shift');
+        'approved: the co-worker now has the shift'
+    );
     $as($emp, $emp1);
     $half = hr3sr_file(['employee_id' => $emp, 'request_type' => 'half day', 'request_date' => $day(1)]);
     $check(!$half['ok'], 'half day is filed as half-day leave');
@@ -243,8 +252,10 @@ try {
     kiosk_revoke('hr3t-kiosk');
     $check(kiosk_current() === null, 'a removed kiosk is refused');
     $_COOKIE = [];
-    $check(kiosk_ip_in('192.168.1.20', '192.168.1.0/24') && !kiosk_ip_in('192.168.2.20', '192.168.1.0/24') && kiosk_ip_in('10.0.0.5', '192.168.1.0/24, 10.0.0.5'),
-        'office network ranges');
+    $check(
+        kiosk_ip_in('192.168.1.20', '192.168.1.0/24') && !kiosk_ip_in('192.168.2.20', '192.168.1.0/24') && kiosk_ip_in('10.0.0.5', '192.168.1.0/24, 10.0.0.5'),
+        'office network ranges'
+    );
 
     // ---- Private files: nothing outside storage/private/hr or the old folders can be named ----
     $check(hr3_file_abs('private:../../.env', 'leave') === null && hr3_file_abs('private:leave/2026/../../x.pdf', 'leave') === null, 'no path tricks in stored names');

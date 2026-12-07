@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Discord job (docs/hr3-notifications.md, "Discord job"): sends new notifications as Discord DMs, each once.
  * Run it every minute from the server's cron:

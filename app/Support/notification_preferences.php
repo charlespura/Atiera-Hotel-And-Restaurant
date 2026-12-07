@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Who wants which notifications, and where (docs/hr3-notifications.md, "Preferences").
  *

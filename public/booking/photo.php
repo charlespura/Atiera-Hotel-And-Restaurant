@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Public photo of the guest website: a room type, outlet or landing-page photo that staff uploaded.
  * Only files registered in site_photos under private storage site/ are served; nothing else can be read here.

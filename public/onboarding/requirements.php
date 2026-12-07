@@ -58,7 +58,9 @@ $docs = hr_all(
       <?php else: ?><?= hr_badge($doc['status']) ?><?php endif; ?></td>
     </tr>
   <?php endforeach; ?>
-  <?php if (!$docs) echo hr_empty(6, 'Nothing here.'); ?>
+  <?php if (!$docs) {
+      echo hr_empty(6, 'Nothing here.');
+  } ?>
   </tbody></table></div>
 </section>
 

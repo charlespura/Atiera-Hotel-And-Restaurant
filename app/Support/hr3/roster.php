@@ -1,4 +1,5 @@
 <?php
+
 /**
  * HR3 roster publishing (docs/hr3-processes.md, "Plan and publish the roster").
  *
@@ -158,8 +159,10 @@ function hr3_roster_publish(string $departmentId, string $monday): array
         return ['ok' => false, 'message' => 'Nobody has a shift that week yet. Build the roster first.', 'notified' => 0];
     }
     $id = hr_uuid();
-    if (hr_exec('INSERT IGNORE INTO schedule_publications (publication_id, department_id, week_start, published_by) VALUES (?, ?, ?, ?)',
-            [$id, $departmentId, $monday, $_SESSION['user_id'] ?? null]) !== 1) {
+    if (hr_exec(
+        'INSERT IGNORE INTO schedule_publications (publication_id, department_id, week_start, published_by) VALUES (?, ?, ?, ?)',
+        [$id, $departmentId, $monday, $_SESSION['user_id'] ?? null]
+    ) !== 1) {
         return ['ok' => false, 'message' => 'That week was just published by someone else.', 'notified' => 0];
     }
     $notified = 0;
@@ -169,8 +172,12 @@ function hr3_roster_publish(string $departmentId, string $monday): array
         }
     }
     hr_exec('UPDATE schedule_publications SET people_notified = ? WHERE publication_id = ?', [$notified, $id]);
-    hr_audit('hr3.roster.publish', ['department_id' => $departmentId, 'week_start' => $monday, 'notified' => $notified], null,
-        ['description' => 'Published the roster of ' . (hr_val('SELECT name FROM departments WHERE department_id = ?', [$departmentId]) ?? 'a department') . ' for the week of ' . $monday]);
+    hr_audit(
+        'hr3.roster.publish',
+        ['department_id' => $departmentId, 'week_start' => $monday, 'notified' => $notified],
+        null,
+        ['description' => 'Published the roster of ' . (hr_val('SELECT name FROM departments WHERE department_id = ?', [$departmentId]) ?? 'a department') . ' for the week of ' . $monday]
+    );
     return ['ok' => true, 'message' => "Roster published. $notified employee(s) were sent their week.", 'notified' => $notified];
 }
 
@@ -203,9 +210,11 @@ function hr3_shift_report(string $department, string $position, string $monday):
     if ($position === '') {
         return $out;
     }
-    $employees = hr_all("SELECT employee_id, CONCAT(first_name, ' ', last_name) AS name FROM employees
+    $employees = hr_all(
+        "SELECT employee_id, CONCAT(first_name, ' ', last_name) AS name FROM employees
                           WHERE position_id = ? AND (? = '' OR department_id = ?) ORDER BY first_name, last_name",
-        [$position, $department, $department]);
+        [$position, $department, $department]
+    );
     if (!$employees) {
         return $out;
     }

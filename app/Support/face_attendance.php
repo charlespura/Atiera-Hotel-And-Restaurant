@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Clock in / clock out after a face match, for the Python clock-in page (public/timeCheck/verifyPython.php).
  *

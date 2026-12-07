@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Guest website content shared by the public pages (/booking/) and the staff pages that edit it:
  * photos of room types (CORE1 Rooms), outlets (CORE2 Menu → Outlets) and the landing page (CORE1 Website),
@@ -73,8 +74,10 @@ function site_room_photos(array $type): array
     }
     $name = mb_strtolower($type['name'] . ' ' . ($type['code'] ?? ''));
     $set = str_contains($name, 'suite') ? 'suite' : (str_contains($name, 'deluxe') || str_contains($name, 'family') ? 'deluxe' : 'standard');
-    return array_map(static fn ($f) => ['photo_id' => null, 'file' => "asset:$f", 'caption' => $type['name'], 'url' => site_photo_url("asset:$f"), 'sample' => true],
-        SITE_SAMPLE_ROOM_PHOTOS[$set]);
+    return array_map(
+        static fn ($f) => ['photo_id' => null, 'file' => "asset:$f", 'caption' => $type['name'], 'url' => site_photo_url("asset:$f"), 'sample' => true],
+        SITE_SAMPLE_ROOM_PHOTOS[$set]
+    );
 }
 
 /** Saves an uploaded photo for an owner. Throws RuntimeException with a message for the user. */
@@ -98,7 +101,9 @@ function site_store_photo(array $upload, string $ownerType, string $ownerId, str
         // Phones store rotation as camera data; apply it before re-encoding drops that data.
         if ($size[2] === IMAGETYPE_JPEG && function_exists('exif_read_data')) {
             $orientation = (int) (@exif_read_data($source)['Orientation'] ?? 1);
-            $image = match ($orientation) { 3 => imagerotate($image, 180, 0), 6 => imagerotate($image, -90, 0), 8 => imagerotate($image, 90, 0), default => $image };
+            $image = match ($orientation) {
+                3 => imagerotate($image, 180, 0), 6 => imagerotate($image, -90, 0), 8 => imagerotate($image, 90, 0), default => $image
+            };
         }
         if (imagesx($image) > 1800) {
             $image = imagescale($image, 1800);
@@ -119,8 +124,10 @@ function site_store_photo(array $upload, string $ownerType, string $ownerId, str
         unlink($source);
     }
     $next = (int) hr_val('SELECT COALESCE(MAX(sort_order), 0) + 1 FROM site_photos WHERE owner_type = ? AND owner_id = ?', [$ownerType, $ownerId]);
-    hr_exec('INSERT INTO site_photos (photo_id, owner_type, owner_id, file, caption, sort_order, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        [hr_uuid(), $ownerType, $ownerId, $target, mb_substr($caption, 0, 160) ?: null, $next, $_SESSION['user_id'] ?? null]);
+    hr_exec(
+        'INSERT INTO site_photos (photo_id, owner_type, owner_id, file, caption, sort_order, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [hr_uuid(), $ownerType, $ownerId, $target, mb_substr($caption, 0, 160) ?: null, $next, $_SESSION['user_id'] ?? null]
+    );
 }
 
 /**
@@ -213,8 +220,10 @@ function site_info(): array
 /** Outlets shown on the website, with their photos. */
 function site_outlets(): array
 {
-    return array_map(static fn ($o) => $o + ['photos' => site_photos('outlet', $o['outlet_id'])],
-        hr_all("SELECT * FROM rest_outlets WHERE is_active = 1 AND show_online = 1 ORDER BY takes_bookings DESC, name"));
+    return array_map(
+        static fn ($o) => $o + ['photos' => site_photos('outlet', $o['outlet_id'])],
+        hr_all("SELECT * FROM rest_outlets WHERE is_active = 1 AND show_online = 1 ORDER BY takes_bookings DESC, name")
+    );
 }
 
 /** Half-hour times a table can be requested at an outlet: from opening to one hour before closing. */

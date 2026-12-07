@@ -20,9 +20,11 @@ $formFacilityId = '';
 /** The approved booking that overlaps [start, end) on this facility, if any. */
 function facility_clash(string $facilityId, string $start, string $end, string $exceptId = ''): ?array
 {
-    return hr_one("SELECT r.*, CONCAT(e.first_name, ' ', e.last_name) AS name FROM facility_reservations r JOIN employees e ON e.employee_id = r.employee_id
+    return hr_one(
+        "SELECT r.*, CONCAT(e.first_name, ' ', e.last_name) AS name FROM facility_reservations r JOIN employees e ON e.employee_id = r.employee_id
                     WHERE r.facility_id = ? AND r.status = 'Approved' AND r.start_at < ? AND r.end_at > ? AND r.reservation_id <> ? LIMIT 1",
-        [$facilityId, $end, $start, $exceptId]);
+        [$facilityId, $end, $start, $exceptId]
+    );
 }
 
 function facility_span(array $r): string
@@ -70,13 +72,21 @@ if (hr_is_post()) {
         } else {
             $id = hr_uuid();
             $auto = $canManage; // facility managers' own bookings need no second approval
-            hr_exec('INSERT INTO facility_reservations (reservation_id, facility_id, employee_id, purpose, start_at, end_at, attendees, status, requested_by, reviewed_by, reviewed_at)
+            hr_exec(
+                'INSERT INTO facility_reservations (reservation_id, facility_id, employee_id, purpose, start_at, end_at, attendees, status, requested_by, reviewed_by, reviewed_at)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                 [$id, $facility['facility_id'], $me['employee_id'], $purpose, $start, $end, $attendees, $auto ? 'Approved' : 'Pending', $me['user_id'],
-                 $auto ? $me['user_id'] : null, $auto ? date('Y-m-d H:i:s') : null]);
+                 $auto ? $me['user_id'] : null, $auto ? date('Y-m-d H:i:s') : null]
+            );
             if (!$auto) {
-                hr_notify_permission('facility.manage', null, 'facility_reservations', $id, 'Facility reservation',
-                    $me['name'] . ' wants ' . $facility['name'] . ' on ' . hr_date($start, 'M j') . ' ' . date('g:i A', strtotime($start)) . '–' . date('g:i A', strtotime($end)) . ': ' . $purpose . '.');
+                hr_notify_permission(
+                    'facility.manage',
+                    null,
+                    'facility_reservations',
+                    $id,
+                    'Facility reservation',
+                    $me['name'] . ' wants ' . $facility['name'] . ' on ' . hr_date($start, 'M j') . ' ' . date('g:i A', strtotime($start)) . '–' . date('g:i A', strtotime($end)) . ': ' . $purpose . '.'
+                );
             }
             hr_flash('success', $facility['name'] . ($auto ? ' booked.' : ' requested. You will be notified when it is approved.'));
         }
@@ -106,12 +116,21 @@ if (hr_is_post()) {
             hr_flash('danger', 'Add a short note so the requester knows why it was rejected.');
         } else {
             $status = $action === 'approve' ? 'Approved' : 'Rejected';
-            hr_exec("UPDATE facility_reservations SET status = ?, reviewed_by = ?, reviewed_at = NOW(), review_note = ? WHERE reservation_id = ? AND status = 'Pending'",
-                [$status, $me['user_id'], $note ?: null, $r['reservation_id']]);
+            hr_exec(
+                "UPDATE facility_reservations SET status = ?, reviewed_by = ?, reviewed_at = NOW(), review_note = ? WHERE reservation_id = ? AND status = 'Pending'",
+                [$status, $me['user_id'], $note ?: null, $r['reservation_id']]
+            );
             hr_audit('adm.facility.' . $action, ['reservation_id' => $r['reservation_id'], 'facility' => $r['facility']], $r['user_id']);
             if ($r['user_id']) {
-                hr_notify('employee', $r['user_id'], null, 'facility_reservations', $r['reservation_id'], $r['facility'] . ' booking ' . strtolower($status),
-                    facility_span($r) . ' was ' . strtolower($status) . ($note ? ": $note" : '.'));
+                hr_notify(
+                    'employee',
+                    $r['user_id'],
+                    null,
+                    'facility_reservations',
+                    $r['reservation_id'],
+                    $r['facility'] . ' booking ' . strtolower($status),
+                    facility_span($r) . ' was ' . strtolower($status) . ($note ? ": $note" : '.')
+                );
             }
             hr_flash('success', 'Booking ' . strtolower($status) . '.');
         }
@@ -139,7 +158,9 @@ if (hr_is_post()) {
             hr_flash('success', 'Facility saved.');
         }
     }
-    if ($action !== 'facility_save' || $formError === '') hr_redirect(hr_self());
+    if ($action !== 'facility_save' || $formError === '') {
+        hr_redirect(hr_self());
+    }
 }
 
 $facilities = hr_all('SELECT * FROM facilities ORDER BY is_active DESC, FIELD(type, "Hall", "Room", "Equipment", "Vehicle"), name');
@@ -199,7 +220,9 @@ $facilityValues = static fn (array $f): array => ['facility_id' => $f['facility_
           </td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$queue) echo hr_empty(5, 'Nothing waiting for you.'); ?>
+      <?php if (!$queue) {
+          echo hr_empty(5, 'Nothing waiting for you.');
+      } ?>
       </tbody></table></div>
     </section>
     <?php endif; ?>
@@ -230,7 +253,9 @@ $facilityValues = static fn (array $f): array => ['facility_id' => $f['facility_
               <button class="ui-action ui-action-delete" name="action" value="cancel" data-ui-confirm="Cancel this booking?" data-ui-confirm-accept="Cancel booking">Cancel</button></form>
           <?php endif; ?></td></tr>
       <?php endforeach; ?>
-      <?php if (!$mine) echo hr_empty(5, 'No bookings yet.'); ?>
+      <?php if (!$mine) {
+          echo hr_empty(5, 'No bookings yet.');
+      } ?>
       </tbody></table></div>
     </section>
     <?php endif; ?>

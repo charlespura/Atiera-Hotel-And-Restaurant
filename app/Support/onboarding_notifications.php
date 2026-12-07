@@ -1,4 +1,5 @@
 <?php
+
 /**
  * HR1 onboarding notifications (docs/hr3-notifications.md, "Onboarding").
  *
@@ -80,9 +81,15 @@ function hr_notify_onboarding_assigned(string $employeeId, ?array $taskIds = nul
         $notified = 0;
         foreach ($byArea as $area => $labels) {
             [$permission, $options] = hr_onboarding_area_owners($area);
-            $notified += hr_notify_permission($permission, $employee['department_id'], 'onboarding_tasks', $employeeId,
+            $notified += hr_notify_permission(
+                $permission,
+                $employee['department_id'],
+                'onboarding_tasks',
+                $employeeId,
                 count($labels) === 1 ? 'New onboarding task' : count($labels) . ' new onboarding tasks',
-                "Onboarding for $who: " . hr_onboarding_list($labels) . '.', $options);
+                "Onboarding for $who: " . hr_onboarding_list($labels) . '.',
+                $options
+            );
         }
         return $notified;
     } catch (Throwable $error) {
@@ -100,9 +107,16 @@ function hr_notify_onboarding_finished(string $employeeId): int
         if (!$employee || !$counts || (int) $counts['total'] === 0 || (int) $counts['open'] > 0) {
             return 0;
         }
-        return hr_notify_permission('recruitment.hire', $employee['department_id'], 'onboarding_tasks', $employeeId, 'Onboarding finished',
+        return hr_notify_permission(
+            'recruitment.hire',
+            $employee['department_id'],
+            'onboarding_tasks',
+            $employeeId,
+            'Onboarding finished',
             $employee['name'] . ($employee['department_name'] ? ' (' . $employee['department_name'] . ')' : '')
-            . ' finished onboarding: all ' . (int) $counts['total'] . ' tasks are done.', ['alerts' => false, 'action' => false]);
+            . ' finished onboarding: all ' . (int) $counts['total'] . ' tasks are done.',
+            ['alerts' => false, 'action' => false]
+        );
     } catch (Throwable $error) {
         error_log('Onboarding notification failed: ' . $error->getMessage());
         return 0;
@@ -177,10 +191,15 @@ function hr_send_onboarding_reminders(?string $today = null): int
         $title = $group['overdue'] ? ($count === 1 ? 'Onboarding task overdue' : "$count onboarding tasks need attention")
                                    : ($count === 1 ? 'Onboarding task due soon' : "$count onboarding tasks due soon");
         $where = $group['department'] ? ' in ' . $group['department'] : '';
-        $reminded += hr_notify_permission($permission, $group['department_id'], 'onboarding_tasks',
+        $reminded += hr_notify_permission(
+            $permission,
+            $group['department_id'],
+            'onboarding_tasks',
             'reminder:' . $today . ':' . $group['area'] . ':' . ($group['department_id'] ?? ''),
-            $title, 'Onboarding' . $where . ' – ' . $list . '.',
-            $options + ['once' => true, 'alerts' => $group['alert']]);
+            $title,
+            'Onboarding' . $where . ' – ' . $list . '.',
+            $options + ['once' => true, 'alerts' => $group['alert']]
+        );
     }
     return $reminded;
 }

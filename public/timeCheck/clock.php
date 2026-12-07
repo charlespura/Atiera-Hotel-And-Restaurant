@@ -1,4 +1,5 @@
 <?php
+
 /**
  * The old Face++ clock-in kiosk was retired: ATIERA clocks in with the local Python face service
  * (timeCheck/clockinPython.php, python/face_service), which sends no photo to any outside service.

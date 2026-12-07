@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Live Office feed (JSON) for public/executive/liveOffice.php, polled every few seconds.
  *   ?cursor=<created_at|audit_id>  new scenes after the cursor (app/Support/live_office.php)

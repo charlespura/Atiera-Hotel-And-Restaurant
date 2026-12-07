@@ -1,4 +1,5 @@
 <?php
+
 require_once dirname(__DIR__, 4) . '/bootstrap/paths.php';
 
 session_start();
@@ -49,4 +50,3 @@ $stmt->close();
 
 echo json_encode(["success" => $ok]);
 exit;
-?>

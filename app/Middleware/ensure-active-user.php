@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Signs out a session whose user was deleted or deactivated. Leaves the shared database connection
  * (app/Support/db.php) in $conn, which bootstrap/app.php and older pages still use.

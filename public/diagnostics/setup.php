@@ -30,17 +30,25 @@ if (hr_is_post()) {
             $existing = hr_in('branch_id') !== '' ? hr_one('SELECT * FROM diag_branches WHERE branch_id = ?', [hr_in('branch_id')]) : null;
             try {
                 if ($existing) {
-                    hr_exec('UPDATE diag_branches SET code = ?, name = ?, region = ?, contact_no = ?, email = ?, address = ?, is_active = ? WHERE branch_id = ?',
-                        [...array_values($fields), $active, $existing['branch_id']]);
+                    hr_exec(
+                        'UPDATE diag_branches SET code = ?, name = ?, region = ?, contact_no = ?, email = ?, address = ?, is_active = ? WHERE branch_id = ?',
+                        [...array_values($fields), $active, $existing['branch_id']]
+                    );
                 } else {
-                    hr_exec('INSERT INTO diag_branches (code, name, region, contact_no, email, address, is_active, branch_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-                        [...array_values($fields), $active, hr_uuid()]);
+                    hr_exec(
+                        'INSERT INTO diag_branches (code, name, region, contact_no, email, address, is_active, branch_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                        [...array_values($fields), $active, hr_uuid()]
+                    );
                 }
             } catch (mysqli_sql_exception $error) {
                 throw new RuntimeException('Another branch already uses the code ' . $fields['code'] . '.');
             }
-            hr_audit($existing ? 'diagnostics.branch.update' : 'diagnostics.branch.create', $fields + ['active' => $active], null,
-                $existing ? ['before' => array_intersect_key($existing, $fields + ['is_active' => 1]), 'after' => $fields + ['is_active' => $active]] : []);
+            hr_audit(
+                $existing ? 'diagnostics.branch.update' : 'diagnostics.branch.create',
+                $fields + ['active' => $active],
+                null,
+                $existing ? ['before' => array_intersect_key($existing, $fields + ['is_active' => 1]), 'after' => $fields + ['is_active' => $active]] : []
+            );
             hr_flash('success', 'Branch ' . $fields['name'] . ' saved. The scheduling form and auto-referral email use it right away.');
         }
 
@@ -61,8 +69,10 @@ if (hr_is_post()) {
             if (!$package || hr_in('name') === '' || $tests === '') {
                 throw new RuntimeException('Enter the package name and at least one test.');
             }
-            hr_exec('UPDATE diag_packages SET name = ?, tests = ?, is_active = ? WHERE package_id = ?',
-                [mb_substr(hr_in('name'), 0, 120), $tests, isset($_POST['is_active']) ? 1 : 0, $package['package_id']]);
+            hr_exec(
+                'UPDATE diag_packages SET name = ?, tests = ?, is_active = ? WHERE package_id = ?',
+                [mb_substr(hr_in('name'), 0, 120), $tests, isset($_POST['is_active']) ? 1 : 0, $package['package_id']]
+            );
             hr_audit('diagnostics.package.update', ['code' => $package['code'], 'name' => hr_in('name'), 'tests' => count(diag_tests($tests))]);
             hr_flash('success', 'Package saved. New referral slips use it; slips already sent stay as they are.');
         }
@@ -100,7 +110,8 @@ if (hr_is_post()) {
             // Keep what was typed so the person can fix it instead of starting again.
             $_SESSION['diag_branch_form'] = array_map(static fn ($key) => hr_in($key), array_combine(
                 ['branch_id', 'code', 'name', 'region', 'contact_no', 'email', 'address', 'is_active'],
-                ['branch_id', 'code', 'name', 'region', 'contact_no', 'email', 'address', 'is_active']));
+                ['branch_id', 'code', 'name', 'region', 'contact_no', 'email', 'address', 'is_active']
+            ));
             hr_redirect(hr_self(['tab' => $tab] + (hr_in('branch_id') !== '' ? ['edit' => hr_in('branch_id')] : [])));
         }
     }
@@ -171,7 +182,9 @@ $tierHelp = ['Manager' => 'Managers and up (salary grade SG-4+, or a Manager / H
             <?php if ($b['is_active']): ?><button class="ui-action ui-action-reject" name="action" value="deactivate">Deactivate</button>
             <?php else: ?><button class="ui-action ui-action-approve" name="action" value="activate">Activate</button><?php endif; ?></form></div></td></tr>
     <?php endforeach; ?>
-    <?php if (!$branches) echo hr_empty(7, $search !== '' || $statusFilter !== '' ? 'No branches match your search.' : 'No branches yet. Add the first diagnostic center.'); ?>
+    <?php if (!$branches) {
+        echo hr_empty(7, $search !== '' || $statusFilter !== '' ? 'No branches match your search.' : 'No branches yet. Add the first diagnostic center.');
+    } ?>
     </tbody></table></div>
   </section>
   <aside>

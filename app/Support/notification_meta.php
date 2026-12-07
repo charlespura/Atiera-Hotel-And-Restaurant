@@ -1,4 +1,5 @@
 <?php
+
 /**
  * What each notification type looks like and which department it belongs to.
  * No dependencies on purpose: the shared writer, the older HR3 pages, the email and Discord jobs and the bell

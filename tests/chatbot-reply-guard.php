@@ -1,12 +1,15 @@
 <?php
+
 require __DIR__ . '/../app/Services/Chatbot/ChatbotClock.php';
 require __DIR__ . '/../app/Services/Chatbot/ChatbotReplyGuard.php';
 
 function check_chatbot_reply(bool $condition, string $description): void
 {
-    if (!$condition) throw new LogicException($description);
+    if (!$condition) {
+        throw new LogicException($description);
+    }
 }
-$clock = (new ChatbotClock(static fn() => new DateTimeImmutable('2026-11-08T03:52:00Z')))->context();
+$clock = (new ChatbotClock(static fn () => new DateTimeImmutable('2026-11-08T03:52:00Z')))->context();
 foreach (['', '/AtieraHotelAndRestaurant'] as $base) {
     $guard = new ChatbotReplyGuard(new ChatbotNavigation($base), 'all');
     $report = $base . '/shift/noShift.php?start_date=2026-11-08&end_date=2026-11-08';

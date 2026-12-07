@@ -90,7 +90,9 @@ $statusValues = static fn (array $s): array => ['status_id' => $s['status_id'] ?
         <?php endif; ?></div></td>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$statuses) echo hr_empty(5, 'No statuses yet.'); ?>
+    <?php if (!$statuses) {
+        echo hr_empty(5, 'No statuses yet.');
+    } ?>
     </tbody></table></div>
   </section>
 
@@ -106,7 +108,8 @@ $statusValues = static fn (array $s): array => ['status_id' => $s['status_id'] ?
 
 <?php hr_shell_close(); ?>
 </div>
-<?php $s = $editing ?: ['is_active' => 1, 'status_name' => '']; $locked = $editing && $isSystem($editing); ?>
+<?php $s = $editing ?: ['is_active' => 1, 'status_name' => ''];
+$locked = $editing && $isSystem($editing); ?>
 <?php hr_edit_modal_open('statusModal', $editing ? 'Edit status: ' . $editing['status_name'] : 'Add status', $editing !== null); ?>
 <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="save"><input type="hidden" name="status_id" value="<?= hr_e($s['status_id'] ?? '') ?>">
   <label class="hr-field"><span>Status name<span data-edit-show="builtin"<?= $locked ? '' : ' hidden' ?>> (built in, can't be renamed)</span></span><input name="status_name" required maxlength="32" value="<?= hr_e($s['status_name']) ?>" <?= $locked ? 'readonly' : '' ?>></label>

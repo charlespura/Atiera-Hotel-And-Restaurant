@@ -89,8 +89,10 @@ if (hr_is_post()) {
                         }
                         hr_exec("UPDATE hotel_reservations SET status = 'Checked in', room_id = ?, checked_in_at = NOW() WHERE reservation_id = ?", [$room['room_id'], $res['reservation_id']]);
                         if (hr_in('id_type') !== '' && hr_in('id_number') !== '') {
-                            hr_exec('UPDATE hotel_guests SET id_type = ?, id_number = ?, nationality = COALESCE(NULLIF(?, \'\'), nationality), address = COALESCE(NULLIF(?, \'\'), address) WHERE guest_id = ?',
-                                [mb_substr(hr_in('id_type'), 0, 40), hr_encrypt(mb_substr(hr_in('id_number'), 0, 60)), mb_substr(hr_in('nationality'), 0, 60), mb_substr(hr_in('address'), 0, 255), $res['guest_id']]);
+                            hr_exec(
+                                'UPDATE hotel_guests SET id_type = ?, id_number = ?, nationality = COALESCE(NULLIF(?, \'\'), nationality), address = COALESCE(NULLIF(?, \'\'), address) WHERE guest_id = ?',
+                                [mb_substr(hr_in('id_type'), 0, 40), hr_encrypt(mb_substr(hr_in('id_number'), 0, 60)), mb_substr(hr_in('nationality'), 0, 60), mb_substr(hr_in('address'), 0, 255), $res['guest_id']]
+                            );
                         }
                         hotel_apply_deposits($res);
                     });
@@ -117,8 +119,13 @@ if (hr_is_post()) {
                         $managerPercent = erp_amount_setting('hotel_discount_manager_percent', 10);
                         $manager = ($amount > $managerAmount || ($balance > 0 && $amount > $balance * $managerPercent / 100))
                             ? hr_manager_override_require('frontdesk.supervise') : null;
-                        hotel_folio_post($res, 'Discount', 'Discount: ' . $description, -$amount,
-                            ['requested_by' => $me['user_id'], 'approved_by' => $manager['user_id'] ?? null]);
+                        hotel_folio_post(
+                            $res,
+                            'Discount',
+                            'Discount: ' . $description,
+                            -$amount,
+                            ['requested_by' => $me['user_id'], 'approved_by' => $manager['user_id'] ?? null]
+                        );
                         hr_audit('core1.folio.discount', ['res_no' => $res['res_no'], 'amount' => $amount, 'reason' => $description, 'approved_by' => $manager['username'] ?? null]);
                     } else {
                         $kind = isset(HOTEL_CHARGE_KINDS[hr_in('kind')]) ? hr_in('kind') : 'Other';
@@ -150,13 +157,22 @@ if (hr_is_post()) {
                         $invoiceId = hr_uuid();
                         $invoiceNo = erp_next_no('SI');
                         // Revenue and VAT were posted with each folio charge; the invoice only moves the balance to the company.
-                        hr_exec("INSERT INTO fin_invoices (invoice_id, invoice_no, customer_id, invoice_date, due_date, description, source, source_id, net_amount, vat_amount, total, created_by)
+                        hr_exec(
+                            "INSERT INTO fin_invoices (invoice_id, invoice_no, customer_id, invoice_date, due_date, description, source, source_id, net_amount, vat_amount, total, created_by)
                                  VALUES (?, ?, ?, CURDATE(), DATE_ADD(CURDATE(), INTERVAL ? DAY), ?, 'Core 1 folio', ?, ?, 0, ?, ?)",
-                            [$invoiceId, $invoiceNo, $customer['customer_id'], (int) $customer['terms_days'], 'Stay ' . $res['res_no'] . ' · ' . $res['guest_name'], $res['reservation_id'], $balance, $balance, $me['user_id']]);
-                        hr_exec('INSERT INTO fin_invoice_lines (line_id, invoice_id, description, account_code, department_id, amount) VALUES (?, ?, ?, ?, ?, ?)',
-                            [hr_uuid(), $invoiceId, 'Guest folio ' . $res['res_no'] . ' (room and charges, VAT included)', '1100', hotel_department(), $balance]);
-                        hotel_folio_post($res, 'City ledger', 'Moved to ' . $customer['name'] . ' (' . $invoiceNo . ')', -$balance,
-                            ['source' => 'fin_invoices', 'source_id' => $invoiceId, 'customer_name' => $customer['name']]);
+                            [$invoiceId, $invoiceNo, $customer['customer_id'], (int) $customer['terms_days'], 'Stay ' . $res['res_no'] . ' · ' . $res['guest_name'], $res['reservation_id'], $balance, $balance, $me['user_id']]
+                        );
+                        hr_exec(
+                            'INSERT INTO fin_invoice_lines (line_id, invoice_id, description, account_code, department_id, amount) VALUES (?, ?, ?, ?, ?, ?)',
+                            [hr_uuid(), $invoiceId, 'Guest folio ' . $res['res_no'] . ' (room and charges, VAT included)', '1100', hotel_department(), $balance]
+                        );
+                        hotel_folio_post(
+                            $res,
+                            'City ledger',
+                            'Moved to ' . $customer['name'] . ' (' . $invoiceNo . ')',
+                            -$balance,
+                            ['source' => 'fin_invoices', 'source_id' => $invoiceId, 'customer_name' => $customer['name']]
+                        );
                         return $invoiceNo;
                     });
                     hr_audit('core1.folio.city_ledger', ['res_no' => $res['res_no'], 'invoice_no' => $invoiceNo, 'amount' => $balance]);
@@ -178,8 +194,10 @@ if (hr_is_post()) {
                     }
                     $token = bin2hex(random_bytes(16));
                     erp_tx(static function () use ($res, $until, $token) {
-                        hr_exec("UPDATE hotel_reservations SET status = 'Checked out', checked_out_at = NOW(), departure = ?, feedback_token = ? WHERE reservation_id = ?",
-                            [$until > $res['departure'] ? $res['departure'] : $until, $token, $res['reservation_id']]);
+                        hr_exec(
+                            "UPDATE hotel_reservations SET status = 'Checked out', checked_out_at = NOW(), departure = ?, feedback_token = ? WHERE reservation_id = ?",
+                            [$until > $res['departure'] ? $res['departure'] : $until, $token, $res['reservation_id']]
+                        );
                         hr_exec("UPDATE hotel_rooms SET housekeeping_status = 'Dirty' WHERE room_id = ? AND housekeeping_status <> 'Out of order'", [$res['room_id']]);
                         hotel_hk_task($res['room_id'], date('Y-m-d'), hr_configurable_type_system_name('housekeeping_task', 'checkout') ?? 'Checkout clean');
                     });
@@ -199,8 +217,13 @@ if (hr_is_post()) {
                         throw new RuntimeException('There is nothing to refund.');
                     }
                     $manager = hr_manager_override_require('frontdesk.supervise');
-                    hotel_folio_post($res, 'Refund', 'Refund of overpayment', -$balance,
-                        ['cash_account' => hr_in('cash_account') ?: '1000', 'requested_by' => $me['user_id'], 'approved_by' => $manager['user_id']]);
+                    hotel_folio_post(
+                        $res,
+                        'Refund',
+                        'Refund of overpayment',
+                        -$balance,
+                        ['cash_account' => hr_in('cash_account') ?: '1000', 'requested_by' => $me['user_id'], 'approved_by' => $manager['user_id']]
+                    );
                     hr_audit('core1.folio.refund', ['res_no' => $res['res_no'], 'amount' => -$balance, 'approved_by' => $manager['username']]);
                     hr_flash('success', hr_money(-$balance) . ' refunded to the guest.');
                     break;
@@ -249,7 +272,9 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
           <td data-label="Method"><?= hr_e(trim(($i['method'] ?? '') . ' ' . ($i['reference_no'] ?? ''))) ?></td>
           <td data-label="Charges" class="hr-num"><?= (float) $i['amount'] > 0 ? hr_money($i['amount']) : '' ?></td><td data-label="Payments" class="hr-num"><?= (float) $i['amount'] < 0 ? hr_money(-$i['amount']) : '' ?></td></tr>
       <?php endforeach; ?>
-      <?php if (!$items) echo hr_empty(5, 'No charges yet. Room nights are posted by the night audit and at check-out.'); ?>
+      <?php if (!$items) {
+          echo hr_empty(5, 'No charges yet. Room nights are posted by the night audit and at check-out.');
+      } ?>
       </tbody><tfoot><tr><th colspan="3">Balance (VAT included)</th><th colspan="2" class="hr-num"><?= hr_money($balance) ?></th></tr></tfoot></table></div>
       <?php if ($view['status'] === 'Checked out' && $view['feedback_token']): ?><p class="hr-muted">Feedback link for the guest: <?= hr_e(hr_absolute_url('/booking/feedback.php?t=' . $view['feedback_token'])) ?></p><?php endif; ?>
     </section>
@@ -330,7 +355,9 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
       </div>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Time</th><th>Action</th><th>Reservation</th><th>Reason</th><th>Requested by</th><th>Approved by</th><th class="hr-num">Amount</th></tr></thead><tbody>
       <?php foreach ($actions as $event): ?><tr><td data-label="Time"><?= hr_datetime($event['event_at']) ?></td><td data-label="Action"><?= hr_e($event['action']) ?></td><td data-label="Reservation"><?= hr_e($event['reference']) ?></td><td data-label="Reason"><?= hr_e($event['reason']) ?></td><td data-label="Requested by"><?= hr_e($event['requested_by'] ?? '—') ?></td><td data-label="Approved by"><?= hr_e($event['approved_by'] ?? 'Within limit') ?></td><td data-label="Amount" class="hr-num"><?= hr_money($event['amount']) ?></td></tr><?php endforeach; ?>
-      <?php if (!$actions) echo hr_empty(7, 'No discounts or refunds for this date.'); ?></tbody></table></div>
+      <?php if (!$actions) {
+          echo hr_empty(7, 'No discounts or refunds for this date.');
+      } ?></tbody></table></div>
     <?php elseif ($tab === 'audit'):
         $inhouse = hr_all("SELECT r.*, rm.room_no, (SELECT COUNT(*) FROM hotel_folio_items f WHERE f.reservation_id = r.reservation_id AND f.source = 'Room night' AND f.source_id = CURDATE()) AS charged
                              FROM hotel_reservations r LEFT JOIN hotel_rooms rm ON rm.room_id = r.room_id WHERE r.status = 'Checked in' ORDER BY rm.room_no");
@@ -343,7 +370,9 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Room</th><th>Guest stay</th><th class="hr-num">Rate</th><th>Tonight</th></tr></thead><tbody>
       <?php foreach ($inhouse as $r): ?><tr><td data-label="Room"><?= hr_e($r['room_no']) ?></td><td data-label="Stay"><a class="hr-link" href="<?= hr_e(hr_self(['id' => $r['reservation_id']])) ?>"><?= hr_e($r['res_no']) ?></a> · until <?= hr_date($r['departure'], 'M j') ?></td>
         <td data-label="Rate" class="hr-num"><?= hr_money($r['rate']) ?></td><td data-label="Tonight"><?= $r['charged'] ? hr_badge('Posted') : hr_badge('Pending') ?></td></tr><?php endforeach; ?>
-      <?php if (!$inhouse) echo hr_empty(4, 'Nobody in house.'); ?>
+      <?php if (!$inhouse) {
+          echo hr_empty(4, 'Nobody in house.');
+      } ?>
       </tbody></table></div>
       <?php if ($noShows): ?><div class="hr-section-title" style="margin-top:16px">Did not arrive</div>
         <?php foreach ($noShows as $n): ?><div class="hr-tile"><strong><?= hr_e($n['res_no'] . ' · ' . $n['guest_name']) ?></strong><span>Expected <?= hr_date($n['arrival']) ?> · <a class="hr-link" href="<?= hr_e(app_url('/hotel/reservations.php?id=' . rawurlencode($n['reservation_id']))) ?>">mark no-show or cancel</a></span></div><?php endforeach; ?>
@@ -366,7 +395,9 @@ $customers = array_column(hr_all('SELECT customer_id, name FROM fin_customers WH
           <td data-label="Balance" class="hr-num"><?= hr_money($r['balance']) ?></td>
           <td data-label=""><a class="ui-action ui-action-edit" href="<?= hr_e(hr_self(['id' => $r['reservation_id']])) ?>"><?= $tab === 'arrivals' ? 'Check in' : ($tab === 'departures' ? 'Check out' : 'Folio') ?></a></td></tr>
       <?php endforeach; ?>
-      <?php if (!$list) echo hr_empty(5, 'Nobody here right now.'); ?>
+      <?php if (!$list) {
+          echo hr_empty(5, 'Nobody here right now.');
+      } ?>
       </tbody></table></div>
     <?php endif; ?>
   </section>

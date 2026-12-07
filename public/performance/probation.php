@@ -25,8 +25,10 @@ if (hr_is_post() && $review) {
             hr_flash('danger', 'Give a rating, a recommendation and comments.');
         } else {
             $summary = hr1_attendance_summary($employee, $employee['hire_date'] ?: date('Y-m-d'));
-            hr_exec("UPDATE probation_reviews SET attendance_summary = ?, rating = ?, recommendation = ?, comments = ?, reviewed_by = ?, submitted_at = NOW(), status = 'Submitted' WHERE review_id = ?",
-                [json_encode($summary), $rating, hr_in('recommendation'), hr_in('comments'), $me['user_id'], $review['review_id']]);
+            hr_exec(
+                "UPDATE probation_reviews SET attendance_summary = ?, rating = ?, recommendation = ?, comments = ?, reviewed_by = ?, submitted_at = NOW(), status = 'Submitted' WHERE review_id = ?",
+                [json_encode($summary), $rating, hr_in('recommendation'), hr_in('comments'), $me['user_id'], $review['review_id']]
+            );
             hr_notify_permission('probation.review.approve', $review['department_id'], 'probation_reviews', $review['review_id'], 'Probation review submitted', $employee['full_name'] . ' month-' . $review['review_month'] . ' review needs approval.');
             hr_flash('success', 'Review submitted for HR approval.');
         }
@@ -49,9 +51,11 @@ if (hr_is_post() && $review) {
                     if ($regular) {
                         hr_exec('UPDATE employees SET contract_type_id = ? WHERE employee_id = ?', [$regular, $employee['employee_id']]);
                     }
-                    hr_exec("INSERT INTO employee_job_history (history_id, employee_id, change_type, from_department_id, to_department_id, from_position_id, to_position_id, effective_date, remarks, changed_by)
+                    hr_exec(
+                        "INSERT INTO employee_job_history (history_id, employee_id, change_type, from_department_id, to_department_id, from_position_id, to_position_id, effective_date, remarks, changed_by)
                              VALUES (?, ?, 'Regularization', ?, ?, ?, ?, CURDATE(), 'Passed probation', ?)",
-                        [hr_uuid(), $employee['employee_id'], $employee['department_id'], $employee['department_id'], $employee['position_id'], $employee['position_id'], $me['user_id']]);
+                        [hr_uuid(), $employee['employee_id'], $employee['department_id'], $employee['department_id'], $employee['position_id'], $employee['position_id'], $me['user_id']]
+                    );
                 }
             });
             if ($isFinal && $review['recommendation'] === 'Regularize') {
@@ -60,8 +64,11 @@ if (hr_is_post() && $review) {
                 }
                 hr_flash('success', $employee['full_name'] . ' is now a Regular employee.');
             } elseif ($isFinal) {
-                hr_flash('warning', 'Approved: do not regularize. Start the separation (End of Contract) before the probation ends.',
-                    app_url('/separation/requests.php?employee=' . rawurlencode($employee['employee_id']) . '&type=' . rawurlencode((string) hr_val("SELECT name FROM hr_separation_types WHERE system_key = 'end_of_contract' AND is_active = 1"))));
+                hr_flash(
+                    'warning',
+                    'Approved: do not regularize. Start the separation (End of Contract) before the probation ends.',
+                    app_url('/separation/requests.php?employee=' . rawurlencode($employee['employee_id']) . '&type=' . rawurlencode((string) hr_val("SELECT name FROM hr_separation_types WHERE system_key = 'end_of_contract' AND is_active = 1")))
+                );
             } else {
                 hr_flash('success', 'Month-' . $review['review_month'] . ' review approved.');
             }
@@ -143,7 +150,9 @@ $summary = $review ? (json_decode((string) $review['attendance_summary'], true) 
       <td data-label=""><a class="ui-action" href="<?= hr_e(hr_self(['review' => $r['review_id'], 'tab' => $tab])) ?>">Open</a></td>
     </tr>
   <?php endforeach; ?>
-  <?php if (!$reviews) echo hr_empty(5, 'No reviews in this list.'); ?>
+  <?php if (!$reviews) {
+      echo hr_empty(5, 'No reviews in this list.');
+  } ?>
   </tbody></table></div>
 <?php endif; ?>
 </section>

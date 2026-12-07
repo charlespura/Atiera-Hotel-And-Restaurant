@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Permission-checked download of private HR files (never under public/).
  *   ?application=ID   resume (&file=cover: cover letter file)  needs recruitment.application.view on that application

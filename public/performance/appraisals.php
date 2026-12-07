@@ -41,8 +41,10 @@ if (hr_is_post()) {
             $cycleId = hr_uuid();
             $people = hr1_appraisal_population();
             hr_tx(function () use ($cycleId, $name, $type, $start, $end, $due, $me, $people) {
-                hr_exec('INSERT INTO appraisal_cycles (cycle_id, name, cycle_type, period_start, period_end, due_date, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)',
-                    [$cycleId, $name, $type, $start, $end, $due, $me['user_id']]);
+                hr_exec(
+                    'INSERT INTO appraisal_cycles (cycle_id, name, cycle_type, period_start, period_end, due_date, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                    [$cycleId, $name, $type, $start, $end, $due, $me['user_id']]
+                );
                 foreach ($people as $person) {
                     hr_exec('INSERT INTO appraisals (appraisal_id, cycle_id, employee_id) VALUES (?, ?, ?)', [hr_uuid(), $cycleId, $person['employee_id']]);
                 }
@@ -90,8 +92,10 @@ if (hr_is_post()) {
             } elseif ($usedWeight + $weight > 100) {
                 hr_flash('danger', 'Weights cannot go over 100%. ' . (100 - $usedWeight) . '% is left.');
             } else {
-                hr_exec('INSERT INTO appraisal_goals (goal_id, appraisal_id, title, measure, weight, sort_order) VALUES (?, ?, ?, ?, ?, ?)',
-                    [hr_uuid(), $appraisal['appraisal_id'], mb_substr(hr_in('title'), 0, 150), mb_substr(hr_in('measure'), 0, 300) ?: null, $weight, count($appraisal['goals']) + 1]);
+                hr_exec(
+                    'INSERT INTO appraisal_goals (goal_id, appraisal_id, title, measure, weight, sort_order) VALUES (?, ?, ?, ?, ?, ?)',
+                    [hr_uuid(), $appraisal['appraisal_id'], mb_substr(hr_in('title'), 0, 150), mb_substr(hr_in('measure'), 0, 300) ?: null, $weight, count($appraisal['goals']) + 1]
+                );
                 hr_flash('success', 'Goal added.');
             }
         }
@@ -104,8 +108,10 @@ if (hr_is_post()) {
                 hr_flash('warning', 'Remove the existing goals first.');
             } else {
                 foreach (hr1_standard_kpis() as $i => [$title, $measure, $weight]) {
-                    hr_exec('INSERT INTO appraisal_goals (goal_id, appraisal_id, title, measure, weight, sort_order) VALUES (?, ?, ?, ?, ?, ?)',
-                        [hr_uuid(), $appraisal['appraisal_id'], $title, $measure, $weight, $i + 1]);
+                    hr_exec(
+                        'INSERT INTO appraisal_goals (goal_id, appraisal_id, title, measure, weight, sort_order) VALUES (?, ?, ?, ?, ?, ?)',
+                        [hr_uuid(), $appraisal['appraisal_id'], $title, $measure, $weight, $i + 1]
+                    );
                 }
                 hr_flash('success', 'Standard hotel KPIs loaded. Edit them if this job needs different goals.');
             }
@@ -115,8 +121,15 @@ if (hr_is_post()) {
                 hr_flash('danger', "Goal weights must add up to exactly 100% (now $usedWeight%).");
             } elseif ($employee['user_id']) {
                 hr_exec("UPDATE appraisals SET status = 'Self-review' WHERE appraisal_id = ?", [$appraisal['appraisal_id']]);
-                hr_notify('employee', $employee['user_id'], null, 'my_appraisal', $appraisal['appraisal_id'], 'Your self-review is open',
-                    $appraisal['cycle_name'] . ': rate yourself on your goals before ' . hr_date($appraisal['due_date']) . '.');
+                hr_notify(
+                    'employee',
+                    $employee['user_id'],
+                    null,
+                    'my_appraisal',
+                    $appraisal['appraisal_id'],
+                    'Your self-review is open',
+                    $appraisal['cycle_name'] . ': rate yourself on your goals before ' . hr_date($appraisal['due_date']) . '.'
+                );
                 hr_flash('success', 'Sent to ' . $employee['full_name'] . ' for self-review.');
             } else {
                 // No staff account, so no self-review: go straight to the manager's rating.
@@ -154,13 +167,21 @@ if (hr_is_post()) {
             foreach ($goals as $goal) {
                 hr_exec('UPDATE appraisal_goals SET manager_score = ? WHERE goal_id = ?', [$goal['manager_score'], $goal['goal_id']]);
             }
-            hr_exec("UPDATE appraisals SET final_score = ?, overall_rating = ?, strengths = ?, improvements = ?, recommendation = ?, attendance_summary = ?,
+            hr_exec(
+                "UPDATE appraisals SET final_score = ?, overall_rating = ?, strengths = ?, improvements = ?, recommendation = ?, attendance_summary = ?,
                             reviewed_by = ?, submitted_at = NOW(), return_note = NULL, status = 'Submitted' WHERE appraisal_id = ?",
                 [$score, hr1_rating_label($score), mb_substr(hr_in('strengths'), 0, 3000), mb_substr(hr_in('improvements'), 0, 3000), $recommendation,
-                 json_encode($summary), $me['user_id'], $appraisal['appraisal_id']]);
+                 json_encode($summary), $me['user_id'], $appraisal['appraisal_id']]
+            );
         });
-        hr_notify_permission('performance.manage', $appraisal['department_id'], 'appraisals', $appraisal['appraisal_id'], 'Appraisal ready for approval',
-            $employee['full_name'] . ' · ' . $appraisal['cycle_name'] . ' · score ' . number_format($score, 2));
+        hr_notify_permission(
+            'performance.manage',
+            $appraisal['department_id'],
+            'appraisals',
+            $appraisal['appraisal_id'],
+            'Appraisal ready for approval',
+            $employee['full_name'] . ' · ' . $appraisal['cycle_name'] . ' · score ' . number_format($score, 2)
+        );
         hr_flash('success', 'Rating submitted to HR for approval. Score: ' . number_format($score, 2) . ' (' . hr1_rating_label($score) . ').');
         hr_redirect($self);
     }
@@ -187,8 +208,15 @@ if (hr_is_post()) {
             hr_exec("UPDATE appraisals SET status = 'Approved', approved_by = ?, approved_at = NOW() WHERE appraisal_id = ?", [$me['user_id'], $appraisal['appraisal_id']]);
             hr_audit('appraisal_approved', ['employee' => $employee['employee_code'] ?? $employee['employee_id'], 'cycle' => $appraisal['cycle_name'], 'score' => $appraisal['final_score']], $employee['user_id'] ?: null);
             if ($employee['user_id']) {
-                hr_notify('employee', $employee['user_id'], null, 'my_appraisal', $appraisal['appraisal_id'], 'Your appraisal result is ready',
-                    $appraisal['cycle_name'] . ': ' . $appraisal['overall_rating'] . '. Open it to read and acknowledge.');
+                hr_notify(
+                    'employee',
+                    $employee['user_id'],
+                    null,
+                    'my_appraisal',
+                    $appraisal['appraisal_id'],
+                    'Your appraisal result is ready',
+                    $appraisal['cycle_name'] . ': ' . $appraisal['overall_rating'] . '. Open it to read and acknowledge.'
+                );
             }
             $next = [
                 'Merit increase' => ['Next: file the salary increase in Compensation.', '/compensation/adjustments.php'],
@@ -300,7 +328,9 @@ $weightUsed = $appraisal ? array_sum(array_column($appraisal['goals'], 'weight')
       <?php endif; ?>
     </tr>
   <?php endforeach; ?>
-  <?php if (!$appraisal['goals']) echo hr_empty(4, 'No goals yet.'); ?>
+  <?php if (!$appraisal['goals']) {
+      echo hr_empty(4, 'No goals yet.');
+  } ?>
   </tbody></table></div>
   <?php if ($appraisal['self_comments']): ?><p style="margin-top:10px"><strong>Employee's self-review:</strong> <?= nl2br(hr_e($appraisal['self_comments'])) ?></p><?php endif; ?>
 
@@ -405,7 +435,9 @@ $weightUsed = $appraisal ? array_sum(array_column($appraisal['goals'], 'weight')
         <td data-label=""><a class="ui-action" href="<?= hr_e(hr_self(['a' => $r['appraisal_id'], 'tab' => $tab])) ?>">Open</a></td>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$rows) echo hr_empty(5, 'No appraisals in this list.'); ?>
+    <?php if (!$rows) {
+        echo hr_empty(5, 'No appraisals in this list.');
+    } ?>
     </tbody></table></div>
   <?php endif; ?>
 </section>

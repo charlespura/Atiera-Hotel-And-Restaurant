@@ -1,4 +1,5 @@
 <?php
+
 /**
  * LOG2 Fleet helpers: trip clash checks, vehicle and driver checks (registration, insurance, license),
  * document expiry, and fuel posting (Dr 5600 Transportation and fuel for the department, Cr cash; also counted
@@ -19,8 +20,10 @@ function fleet_trip(string $id): ?array
 function fleet_clash(string $column, string $id, string $from, string $to, ?string $exceptTrip = null): ?array
 {
     $column = $column === 'driver_id' ? 'driver_id' : 'vehicle_id';
-    return hr_one("SELECT trip_no, depart_at, return_at FROM fleet_trips WHERE $column = ? AND status IN ('Approved', 'Dispatched') AND depart_at < ? AND return_at > ? AND trip_id <> ? LIMIT 1",
-        [$id, $to, $from, (string) $exceptTrip]);
+    return hr_one(
+        "SELECT trip_no, depart_at, return_at FROM fleet_trips WHERE $column = ? AND status IN ('Approved', 'Dispatched') AND depart_at < ? AND return_at > ? AND trip_id <> ? LIMIT 1",
+        [$id, $to, $from, (string) $exceptTrip]
+    );
 }
 
 /** Why a vehicle cannot be dispatched on $date, or null. */
@@ -82,10 +85,19 @@ function fleet_post_fuel(array $vehicle, ?string $tripId, string $date, float $l
     $departmentId = $departmentId ?: ($vehicle['department_id'] ?: null);
     return erp_tx(static function () use ($vehicle, $tripId, $date, $liters, $amount, $odometer, $station, $receipt, $paidFrom, $departmentId) {
         $id = hr_uuid();
-        hr_exec('INSERT INTO fleet_fuel_logs (fuel_id, vehicle_id, trip_id, fuel_date, liters, amount, odometer, station, receipt_no, paid_from, department_id, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            [$id, $vehicle['vehicle_id'], $tripId, $date, round($liters, 2), fin_round($amount), $odometer, mb_substr($station, 0, 120) ?: null, mb_substr($receipt, 0, 40) ?: null, $paidFrom, $departmentId, $_SESSION['user_id'] ?? '']);
-        fin_post('Fuel', $id, $date, 'Fuel ' . $vehicle['plate_no'] . ' · ' . log_qty($liters) . ' L' . ($station ? ' · ' . $station : ''),
-            [fin_dr('5600', $amount, $departmentId, $vehicle['plate_no']), fin_cr($paidFrom, $amount, null, $receipt ?: 'Fuel')], 'Posted', $_SESSION['user_id'] ?? null);
+        hr_exec(
+            'INSERT INTO fleet_fuel_logs (fuel_id, vehicle_id, trip_id, fuel_date, liters, amount, odometer, station, receipt_no, paid_from, department_id, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [$id, $vehicle['vehicle_id'], $tripId, $date, round($liters, 2), fin_round($amount), $odometer, mb_substr($station, 0, 120) ?: null, mb_substr($receipt, 0, 40) ?: null, $paidFrom, $departmentId, $_SESSION['user_id'] ?? '']
+        );
+        fin_post(
+            'Fuel',
+            $id,
+            $date,
+            'Fuel ' . $vehicle['plate_no'] . ' · ' . log_qty($liters) . ' L' . ($station ? ' · ' . $station : ''),
+            [fin_dr('5600', $amount, $departmentId, $vehicle['plate_no']), fin_cr($paidFrom, $amount, null, $receipt ?: 'Fuel')],
+            'Posted',
+            $_SESSION['user_id'] ?? null
+        );
         if ($departmentId) {
             fin_budget_record('fleet_fuel_logs', $id, 'Actual', (int) substr($date, 0, 4), $departmentId, ['5600' => $amount]);
         }
@@ -104,4 +116,3 @@ function fleet_vehicle_options($selected = null, bool $blank = true): string
     }
     return hr_options_map($map, $selected, $blank, 'Select vehicle…');
 }
-

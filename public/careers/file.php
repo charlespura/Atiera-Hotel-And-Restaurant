@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Applicants open their own files only (stored under storage/private/hr, never public).
  *   ?saved=resume|cover                         the resume / cover letter saved on My profile
@@ -8,7 +9,9 @@ require_once __DIR__ . '/../../app/Support/careers.php';
 
 $applicant = careers_require_login();
 $file = hr_get('saved') !== '' ? hr_get('saved') : hr_get('file');
-$column = match ($file) { 'resume' => 'resume_path', 'cover' => 'cover_letter_path', default => null };
+$column = match ($file) {
+    'resume' => 'resume_path', 'cover' => 'cover_letter_path', default => null
+};
 if (!$column) {
     http_response_code(400);
     exit('Missing file reference.');
@@ -23,8 +26,10 @@ if (hr_get('saved') !== '') {
     hr_send_private_file($applicant[$column], $label);
 }
 
-$application = hr_one('SELECT reference_no, ' . $column . ' AS path FROM applications WHERE application_id = ? AND applicant_id = ?',
-    [hr_get('application'), $applicant['applicant_id']]);
+$application = hr_one(
+    'SELECT reference_no, ' . $column . ' AS path FROM applications WHERE application_id = ? AND applicant_id = ?',
+    [hr_get('application'), $applicant['applicant_id']]
+);
 if (!$application || !careers_is_private_path($application['path'])) {
     http_response_code(404);
     exit('Not found.');

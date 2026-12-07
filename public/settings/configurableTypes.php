@@ -35,103 +35,109 @@ if (hr_is_post()) {
         }
         $formValues['is_active'] = isset($_POST['is_active']);
         try {
-        $maxLength = max(1, min(100, (int) ($spec['max_length'] ?? 100)));
-        $name = trim(mb_substr(hr_in('name'), 0, $maxLength));
-        $description = !empty($spec['description']) ? mb_substr(trim(hr_in('description')), 0, 255) : null;
-        $before = $id !== '' ? configurable_type_row($groupKey, $id) : null;
-        $used = $before ? hr_configurable_type_usage($groupKey, $before['name']) : 0;
-        $systemType = $before && !empty($before['system_key']);
-        $behaviorOptions = $spec['behaviors'] ?? [];
-        $behavior = $behaviorOptions ? hr_in('behavior_key') : null;
-        $behavior = $behaviorOptions && !array_key_exists($behavior, $behaviorOptions) ? (string) array_key_first($behaviorOptions) : $behavior;
-        $nameChanged = $before && $name !== $before['name'];
-        $behaviorChanged = $before && !$systemType && $before['behavior_key'] !== $behavior;
+            $maxLength = max(1, min(100, (int) ($spec['max_length'] ?? 100)));
+            $name = trim(mb_substr(hr_in('name'), 0, $maxLength));
+            $description = !empty($spec['description']) ? mb_substr(trim(hr_in('description')), 0, 255) : null;
+            $before = $id !== '' ? configurable_type_row($groupKey, $id) : null;
+            $used = $before ? hr_configurable_type_usage($groupKey, $before['name']) : 0;
+            $systemType = $before && !empty($before['system_key']);
+            $behaviorOptions = $spec['behaviors'] ?? [];
+            $behavior = $behaviorOptions ? hr_in('behavior_key') : null;
+            $behavior = $behaviorOptions && !array_key_exists($behavior, $behaviorOptions) ? (string) array_key_first($behaviorOptions) : $behavior;
+            $nameChanged = $before && $name !== $before['name'];
+            $behaviorChanged = $before && !$systemType && $before['behavior_key'] !== $behavior;
 
-        if ($name === '') {
-            $formError = 'Type name is required.';
-        } elseif ($id !== '' && !$before) {
-            $formError = 'Type not found.';
-        } elseif ($systemType && $nameChanged) {
-            $formError = 'This built-in type is required by a system workflow and cannot be renamed or deactivated.';
-        } elseif ($used && $behaviorChanged) {
-            $formError = 'This type is already used, so its workflow classification is locked.';
-        } elseif (hr_val('SELECT 1 FROM hr_configurable_types WHERE group_key = ? AND name = ? AND type_id <> ?', [$groupKey, $name, $id])) {
-            $formError = 'A type with that name already exists in this dropdown.';
-        } else {
-            $inactiveBehavior = in_array((string) $behavior, $spec['inactive_behaviors'] ?? [], true);
-            $isActive = $systemType ? 1 : ($inactiveBehavior ? 0 : (isset($_POST['is_active']) ? 1 : 0));
-            $sortOrder = max(0, min(9999, (int) hr_in('sort_order', '0')));
-            if ($before) {
-                hr_tx(function () use ($spec, $before, $name, $description, $behavior, $systemType, $isActive, $sortOrder, $id, $groupKey, $nameChanged) {
-                    if ($nameChanged) {
-                        foreach ($spec['uses'] as [$table, $column]) {
-                            // These identifiers come only from hr_configurable_type_groups().
-                            hr_exec("UPDATE `$table` SET `$column` = ? WHERE `$column` = ?", [$name, $before['name']]);
-                        }
-                    }
-                    $savedBehavior = $systemType ? $before['behavior_key'] : $behavior;
-                    hr_exec('UPDATE hr_configurable_types SET name = ?, description = ?, behavior_key = ?, is_active = ?, sort_order = ? WHERE type_id = ? AND group_key = ?',
-                        [$name, $description, $savedBehavior, $isActive, $sortOrder, $id, $groupKey]);
-                    if (!empty($spec['mirror'])) {
-                        $mirror = $spec['mirror'];
-                        $sets = ["`{$mirror['name']}` = ?", "`{$mirror['active']}` = ?"];
-                        $values = [$name, $isActive];
-                        if (isset($mirror['description'])) {
-                            $sets[] = "`{$mirror['description']}` = ?";
-                            $values[] = $description;
-                        }
-                        if (isset($mirror['behavior'])) {
-                            $sets[] = "`{$mirror['behavior']}` = ?";
-                            $values[] = $savedBehavior;
-                        }
-                        if (isset($mirror['updated_at'])) {
-                            $sets[] = "`{$mirror['updated_at']}` = NOW()";
-                        }
-                        $values[] = $id;
-                        hr_exec('UPDATE `' . $mirror['table'] . '` SET ' . implode(', ', $sets) . ' WHERE `' . $mirror['id'] . '` = ?', $values);
-                    }
-                });
-                hr_audit('configurable_type.update', ['description' => 'Updated ' . $spec['label'] . ' option ' . $name,
-                    'details' => ['group' => $groupKey, 'type_id' => $id], 'before' => $before,
-                    'after' => ['name' => $name, 'description' => $description, 'behavior_key' => $behavior, 'is_active' => $isActive, 'sort_order' => $sortOrder]]);
-                hr_flash('success', 'Dropdown type updated.');
+            if ($name === '') {
+                $formError = 'Type name is required.';
+            } elseif ($id !== '' && !$before) {
+                $formError = 'Type not found.';
+            } elseif ($systemType && $nameChanged) {
+                $formError = 'This built-in type is required by a system workflow and cannot be renamed or deactivated.';
+            } elseif ($used && $behaviorChanged) {
+                $formError = 'This type is already used, so its workflow classification is locked.';
+            } elseif (hr_val('SELECT 1 FROM hr_configurable_types WHERE group_key = ? AND name = ? AND type_id <> ?', [$groupKey, $name, $id])) {
+                $formError = 'A type with that name already exists in this dropdown.';
             } else {
-                $id = hr_uuid();
-                $sortOrder = $sortOrder ?: ((int) hr_val('SELECT COALESCE(MAX(sort_order), 0) + 10 FROM hr_configurable_types WHERE group_key = ?', [$groupKey]));
-                $isActive = in_array((string) $behavior, $spec['inactive_behaviors'] ?? [], true) ? 0 : (isset($_POST['is_active']) ? 1 : 0);
-                hr_tx(function () use ($spec, $id, $groupKey, $name, $description, $behavior, $isActive, $sortOrder) {
-                    hr_exec('INSERT INTO hr_configurable_types (type_id, group_key, name, description, behavior_key, is_active, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)',
-                        [$id, $groupKey, $name, $description, $behavior, $isActive, $sortOrder]);
-                    if (!empty($spec['mirror'])) {
-                        $mirror = $spec['mirror'];
-                        $columns = [$mirror['id'], $mirror['name'], $mirror['active']];
-                        $values = [$id, $name, $isActive];
-                        if (isset($mirror['description'])) {
-                            $columns[] = $mirror['description'];
-                            $values[] = $description;
+                $inactiveBehavior = in_array((string) $behavior, $spec['inactive_behaviors'] ?? [], true);
+                $isActive = $systemType ? 1 : ($inactiveBehavior ? 0 : (isset($_POST['is_active']) ? 1 : 0));
+                $sortOrder = max(0, min(9999, (int) hr_in('sort_order', '0')));
+                if ($before) {
+                    hr_tx(function () use ($spec, $before, $name, $description, $behavior, $systemType, $isActive, $sortOrder, $id, $groupKey, $nameChanged) {
+                        if ($nameChanged) {
+                            foreach ($spec['uses'] as [$table, $column]) {
+                                // These identifiers come only from hr_configurable_type_groups().
+                                hr_exec("UPDATE `$table` SET `$column` = ? WHERE `$column` = ?", [$name, $before['name']]);
+                            }
                         }
-                        if (isset($mirror['behavior'])) {
-                            $columns[] = $mirror['behavior'];
-                            $values[] = $behavior;
+                        $savedBehavior = $systemType ? $before['behavior_key'] : $behavior;
+                        hr_exec(
+                            'UPDATE hr_configurable_types SET name = ?, description = ?, behavior_key = ?, is_active = ?, sort_order = ? WHERE type_id = ? AND group_key = ?',
+                            [$name, $description, $savedBehavior, $isActive, $sortOrder, $id, $groupKey]
+                        );
+                        if (!empty($spec['mirror'])) {
+                            $mirror = $spec['mirror'];
+                            $sets = ["`{$mirror['name']}` = ?", "`{$mirror['active']}` = ?"];
+                            $values = [$name, $isActive];
+                            if (isset($mirror['description'])) {
+                                $sets[] = "`{$mirror['description']}` = ?";
+                                $values[] = $description;
+                            }
+                            if (isset($mirror['behavior'])) {
+                                $sets[] = "`{$mirror['behavior']}` = ?";
+                                $values[] = $savedBehavior;
+                            }
+                            if (isset($mirror['updated_at'])) {
+                                $sets[] = "`{$mirror['updated_at']}` = NOW()";
+                            }
+                            $values[] = $id;
+                            hr_exec('UPDATE `' . $mirror['table'] . '` SET ' . implode(', ', $sets) . ' WHERE `' . $mirror['id'] . '` = ?', $values);
                         }
-                        if (isset($mirror['updated_at'])) {
-                            $columns[] = $mirror['updated_at'];
-                            $values[] = date('Y-m-d H:i:s');
+                    });
+                    hr_audit('configurable_type.update', ['description' => 'Updated ' . $spec['label'] . ' option ' . $name,
+                        'details' => ['group' => $groupKey, 'type_id' => $id], 'before' => $before,
+                        'after' => ['name' => $name, 'description' => $description, 'behavior_key' => $behavior, 'is_active' => $isActive, 'sort_order' => $sortOrder]]);
+                    hr_flash('success', 'Dropdown type updated.');
+                } else {
+                    $id = hr_uuid();
+                    $sortOrder = $sortOrder ?: ((int) hr_val('SELECT COALESCE(MAX(sort_order), 0) + 10 FROM hr_configurable_types WHERE group_key = ?', [$groupKey]));
+                    $isActive = in_array((string) $behavior, $spec['inactive_behaviors'] ?? [], true) ? 0 : (isset($_POST['is_active']) ? 1 : 0);
+                    hr_tx(function () use ($spec, $id, $groupKey, $name, $description, $behavior, $isActive, $sortOrder) {
+                        hr_exec(
+                            'INSERT INTO hr_configurable_types (type_id, group_key, name, description, behavior_key, is_active, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                            [$id, $groupKey, $name, $description, $behavior, $isActive, $sortOrder]
+                        );
+                        if (!empty($spec['mirror'])) {
+                            $mirror = $spec['mirror'];
+                            $columns = [$mirror['id'], $mirror['name'], $mirror['active']];
+                            $values = [$id, $name, $isActive];
+                            if (isset($mirror['description'])) {
+                                $columns[] = $mirror['description'];
+                                $values[] = $description;
+                            }
+                            if (isset($mirror['behavior'])) {
+                                $columns[] = $mirror['behavior'];
+                                $values[] = $behavior;
+                            }
+                            if (isset($mirror['updated_at'])) {
+                                $columns[] = $mirror['updated_at'];
+                                $values[] = date('Y-m-d H:i:s');
+                            }
+                            if (isset($mirror['created_at'])) {
+                                $columns[] = $mirror['created_at'];
+                                $values[] = date('Y-m-d H:i:s');
+                            }
+                            $quoted = array_map(static fn ($column): string => '`' . $column . '`', $columns);
+                            hr_exec('INSERT INTO `' . $mirror['table'] . '` (' . implode(', ', $quoted) . ') VALUES (' . implode(', ', array_fill(0, count($values), '?')) . ')', $values);
                         }
-                        if (isset($mirror['created_at'])) {
-                            $columns[] = $mirror['created_at'];
-                            $values[] = date('Y-m-d H:i:s');
-                        }
-                        $quoted = array_map(static fn ($column): string => '`' . $column . '`', $columns);
-                        hr_exec('INSERT INTO `' . $mirror['table'] . '` (' . implode(', ', $quoted) . ') VALUES (' . implode(', ', array_fill(0, count($values), '?')) . ')', $values);
-                    }
-                });
-                hr_audit('configurable_type.create', ['description' => 'Added ' . $spec['label'] . ' option ' . $name, 'details' => ['group' => $groupKey, 'type_id' => $id]]);
-                hr_flash('success', 'Dropdown type added.');
+                    });
+                    hr_audit('configurable_type.create', ['description' => 'Added ' . $spec['label'] . ' option ' . $name, 'details' => ['group' => $groupKey, 'type_id' => $id]]);
+                    hr_flash('success', 'Dropdown type added.');
+                }
             }
-        }
         } catch (mysqli_sql_exception $error) {
-            if ((int) $error->getCode() !== 1062) throw $error;
+            if ((int) $error->getCode() !== 1062) {
+                throw $error;
+            }
             $formError = 'A type with that name already exists in this dropdown.';
         }
     } elseif ($action === 'remove') {
@@ -164,7 +170,9 @@ if (hr_is_post()) {
             hr_flash('success', 'Unused type deleted.');
         }
     }
-    if ($action !== 'save' || $formError === '') hr_redirect(hr_self($back));
+    if ($action !== 'save' || $formError === '') {
+        hr_redirect(hr_self($back));
+    }
 }
 
 $types = hr_all('SELECT * FROM hr_configurable_types WHERE group_key = ? ORDER BY sort_order, name', [$groupKey]);
@@ -274,7 +282,10 @@ foreach (['shift', 'leave', 'attendance', 'claims'] as $moduleKey) {
 
 <?php hr_shell_close(); ?>
 </div>
-<?php $modalType = is_array($editing) ? ($editing ?: ['is_active' => 1, 'sort_order' => 0]) : []; if ($formTypeId !== '' && !isset($modalType['type_id'])) $modalType['type_id'] = $formTypeId; $modalOpen = $formError !== '' || is_array($editing); ?>
+<?php $modalType = is_array($editing) ? ($editing ?: ['is_active' => 1, 'sort_order' => 0]) : [];
+if ($formTypeId !== '' && !isset($modalType['type_id'])) {
+    $modalType['type_id'] = $formTypeId;
+} $modalOpen = $formError !== '' || is_array($editing); ?>
 <?php hr_edit_modal_open('typeModal', !empty($modalType['type_id']) ? 'Edit type: ' . ($typeForm['name'] ?? $modalType['name'] ?? '') : 'Add type', $modalOpen, $formError); ?>
 <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="group" value="<?= hr_e($groupKey) ?>"><input type="hidden" name="action" value="save"><input type="hidden" name="type_id" value="<?= hr_e($formTypeId ?: ($modalType['type_id'] ?? '')) ?>">
   <label class="hr-field"><span>Type name</span><input name="name" required maxlength="<?= (int) ($spec['max_length'] ?? 100) ?>" value="<?= hr_e($typeForm['name'] ?? '') ?>" <?= $editingSystem ? 'readonly' : '' ?>></label>

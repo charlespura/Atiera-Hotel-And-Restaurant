@@ -1,9 +1,15 @@
 <?php
+
 // Offline checks of ATIERAbot answer review (app/Services/Chatbot/ChatbotReview.php): hiding personal details,
 // evaluation test cases and the reviewed-cases file. No database.
 require __DIR__ . '/../app/Services/Chatbot/ChatbotReview.php';
 $checks = 0;
-$check = static function (bool $pass, string $message) use (&$checks): void { $checks++; if (!$pass) throw new LogicException($message); };
+$check = static function (bool $pass, string $message) use (&$checks): void {
+    $checks++;
+    if (!$pass) {
+        throw new LogicException($message);
+    }
+};
 
 // Hiding personal details
 $names = ['Juan Carlos', 'Dela Cruz'];

@@ -22,7 +22,9 @@ $dashGroupCounts = array_count_values(array_column($dashCards, 'group'));
     <?php if (count($dashGroupCounts) > 1): ?>
       <div class="dash-chips" role="group" aria-label="Show departments">
         <button type="button" class="dash-chip" data-dash-chip="all" aria-pressed="true">All <small><?= count($dashCards) ?></small></button>
-        <?php foreach (DASH_GROUPS as $dashKey => [$dashLabel]): if (empty($dashGroupCounts[$dashKey])) continue; ?>
+        <?php foreach (DASH_GROUPS as $dashKey => [$dashLabel]): if (empty($dashGroupCounts[$dashKey])) {
+            continue;
+        } ?>
           <button type="button" class="dash-chip" data-dash-chip="<?= hr_e($dashKey) ?>" aria-pressed="false"><?= hr_e($dashLabel) ?> <small><?= (int) $dashGroupCounts[$dashKey] ?></small></button>
         <?php endforeach; ?>
       </div>

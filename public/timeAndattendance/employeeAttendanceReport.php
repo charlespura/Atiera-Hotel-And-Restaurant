@@ -1,4 +1,5 @@
 <?php
+
 /**
  * HR3 Employee attendance report (PDF). attendance.view: each person sees the attendance in their scope (own,
  * department or all). Export protection applies (app/Support/export.php).
@@ -11,15 +12,24 @@ require_once APP_ROOT . '/vendor/autoload.php';
 use Mpdf\Mpdf;
 
 /* ---------------- HELPER FUNCTIONS ---------------- */
-function formatHoursWorked($decimalHours) {
-    if ($decimalHours === null || $decimalHours === '') return '-';
+function formatHoursWorked($decimalHours)
+{
+    if ($decimalHours === null || $decimalHours === '') {
+        return '-';
+    }
     $totalMinutes = round($decimalHours * 60);
     $hours = floor($totalMinutes / 60);
     $minutes = $totalMinutes % 60;
     $text = '';
-    if ($hours > 0) $text .= $hours . 'h ';
-    if ($minutes > 0) $text .= $minutes . 'm';
-    if ($hours === 0 && $minutes === 0) $text = '0m';
+    if ($hours > 0) {
+        $text .= $hours . 'h ';
+    }
+    if ($minutes > 0) {
+        $text .= $minutes . 'm';
+    }
+    if ($hours === 0 && $minutes === 0) {
+        $text = '0m';
+    }
     return $text;
 }
 
@@ -163,4 +173,3 @@ hr_export_protect_mpdf($mpdf, $hrExport);
 
 $mpdf->WriteHTML($html);
 hr_export_finish_mpdf($mpdf, $hrExport, 'Employee_Attendance_Report.pdf', ['rows' => count($rows)]);
-?>

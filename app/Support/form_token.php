@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Form token for the older HR3 pages, which do not load hr.php. It is the same session value as
  * hr_csrf_token(), so either kind of page accepts the other's forms.

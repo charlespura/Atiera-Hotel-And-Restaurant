@@ -98,7 +98,9 @@ for ($i = 0; $i < 6; $i++) {
         <td data-label="<?= hr_e(date('D j', strtotime($d))) ?>"><?= $v === '' ? '<span class="hr-muted">—</span>' : ($v === 'Rest' ? '<span class="hr-badge hr-badge-neutral">Rest</span>' : ($v === 'Leave' ? '<span class="hr-badge hr-badge-info">Leave</span>' : '<strong>' . hr_e($v) . '</strong>')) ?></td>
       <?php endforeach; ?></tr>
   <?php endforeach; ?>
-  <?php if (!$week['people']) echo hr_empty(8, 'No active employees in this department.'); ?>
+  <?php if (!$week['people']) {
+      echo hr_empty(8, 'No active employees in this department.');
+  } ?>
   </tbody></table></div>
 </section>
 

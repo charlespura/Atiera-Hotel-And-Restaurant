@@ -1,4 +1,5 @@
 <?php
+
 require_once __DIR__ . '/../app/Services/Chatbot/KnowledgeRetriever.php';
 
 function knowledge_expect(bool $condition, string $message): void

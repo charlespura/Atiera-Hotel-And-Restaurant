@@ -1,4 +1,5 @@
 <?php
+
 /**
  * "Sign in with a passkey" on the sign-in page (assets/js/passkeys.js). JSON in, JSON out.
  *   {"action":"options"}  → the challenge for navigator.credentials.get()

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Server side for jQuery DataTables (public/assets/js/datatables.js).
  *

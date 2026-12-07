@@ -1,4 +1,5 @@
 <?php
+
 /** Short-lived identity confirmation for high-impact staff actions. */
 require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
 require_once APP_ROOT . '/app/Support/security_alerts.php';

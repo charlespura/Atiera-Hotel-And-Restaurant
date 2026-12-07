@@ -30,7 +30,8 @@ $overSpent = count(array_filter($budgetRows, fn ($r) => (float) $r['total_budget
 <div class="flex h-full">
 <?php hr_shell_open('Claims and reimbursement', 'claims'); ?>
 
-<?php if (!$lock['open']): hr3c_lock_render($lock); else: ?>
+<?php if (!$lock['open']): hr3c_lock_render($lock);
+else: ?>
 
 <div class="hr-grid hr-grid-3">
   <?= erp_stat('Budget lines', (string) count($budgetRows), 'Department and period') ?>
@@ -60,7 +61,9 @@ $overSpent = count(array_filter($budgetRows, fn ($r) => (float) $r['total_budget
       <td data-label="Last updated"><?= hr_e(hr_datetime($row['updated_at'])) ?></td>
     </tr>
   <?php endforeach; ?>
-  <?php if (!$budgetRows) echo hr_empty(8, 'No department budgets yet.'); ?>
+  <?php if (!$budgetRows) {
+      echo hr_empty(8, 'No department budgets yet.');
+  } ?>
   </tbody></table></div>
 </section>
 <?php endif; ?>

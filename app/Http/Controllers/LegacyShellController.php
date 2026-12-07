@@ -1,4 +1,5 @@
 <?php
+
 // Compatibility for saved app-shell URLs; modules now render native PHP pages.
 require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
 $siteRoot = APP_ROOT;

@@ -12,11 +12,18 @@ if (!preg_match('~^' . preg_quote($careersBase, '~') . '[A-Za-z0-9_-]+\.php(\?[A
 function careers_send_verification(array $applicant): void
 {
     $token = bin2hex(random_bytes(32));
-    hr_exec('UPDATE applicants SET verify_token_hash = ?, verify_expires_at = DATE_ADD(NOW(), INTERVAL 1 DAY) WHERE applicant_id = ?',
-        [hash('sha256', $token), $applicant['applicant_id']]);
+    hr_exec(
+        'UPDATE applicants SET verify_token_hash = ?, verify_expires_at = DATE_ADD(NOW(), INTERVAL 1 DAY) WHERE applicant_id = ?',
+        [hash('sha256', $token), $applicant['applicant_id']]
+    );
     $url = hr_absolute_url('/careers/account.php?action=verify&token=' . $token);
-    hr_send_link_email($applicant['email'], 'Verify your ATIERA Careers account',
-        'Hi ' . $applicant['first_name'] . ', please confirm your email address to finish creating your account.', 'Verify email', $url);
+    hr_send_link_email(
+        $applicant['email'],
+        'Verify your ATIERA Careers account',
+        'Hi ' . $applicant['first_name'] . ', please confirm your email address to finish creating your account.',
+        'Verify email',
+        $url
+    );
 }
 
 $action = hr_in('action');
@@ -36,15 +43,31 @@ if (hr_is_post()) {
         $email = strtolower(hr_in('email'));
         $password = (string) ($_POST['password'] ?? '');
         $errors = [];
-        if (careers_rate_limited('register', 5)) $errors[] = 'Too many attempts. Please wait a few minutes.';
-        if (hr_in('first_name') === '' || hr_in('last_name') === '') $errors[] = 'Enter your first and last name.';
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = 'Enter a valid email address.';
-        if (strlen($password) < 8) $errors[] = 'Use a password with at least 8 characters.';
-        if ($password !== ($_POST['password_confirm'] ?? '')) $errors[] = 'The two passwords do not match.';
-        if (empty($_POST['consent'])) $errors[] = 'Please accept the privacy consent to continue.';
-        if (!$errors && hr_val('SELECT 1 FROM applicants WHERE email = ?', [$email])) $errors[] = 'An account with this email already exists. Sign in instead.';
+        if (careers_rate_limited('register', 5)) {
+            $errors[] = 'Too many attempts. Please wait a few minutes.';
+        }
+        if (hr_in('first_name') === '' || hr_in('last_name') === '') {
+            $errors[] = 'Enter your first and last name.';
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $errors[] = 'Enter a valid email address.';
+        }
+        if (strlen($password) < 8) {
+            $errors[] = 'Use a password with at least 8 characters.';
+        }
+        if ($password !== ($_POST['password_confirm'] ?? '')) {
+            $errors[] = 'The two passwords do not match.';
+        }
+        if (empty($_POST['consent'])) {
+            $errors[] = 'Please accept the privacy consent to continue.';
+        }
+        if (!$errors && hr_val('SELECT 1 FROM applicants WHERE email = ?', [$email])) {
+            $errors[] = 'An account with this email already exists. Sign in instead.';
+        }
         if ($errors) {
-            foreach ($errors as $error) hr_flash('danger', $error);
+            foreach ($errors as $error) {
+                hr_flash('danger', $error);
+            }
             hr_redirect(app_url('/careers/account.php?tab=register'));
         }
         $id = hr_uuid();
@@ -94,11 +117,17 @@ if (hr_is_post()) {
         $applicant = hr_one('SELECT * FROM applicants WHERE email = ?', [strtolower(hr_in('email'))]);
         if ($applicant) {
             $token = bin2hex(random_bytes(32));
-            hr_exec('UPDATE applicants SET reset_token_hash = ?, reset_expires_at = DATE_ADD(NOW(), INTERVAL 1 HOUR) WHERE applicant_id = ?',
-                [hash('sha256', $token), $applicant['applicant_id']]);
-            hr_send_link_email($applicant['email'], 'Reset your ATIERA Careers password',
+            hr_exec(
+                'UPDATE applicants SET reset_token_hash = ?, reset_expires_at = DATE_ADD(NOW(), INTERVAL 1 HOUR) WHERE applicant_id = ?',
+                [hash('sha256', $token), $applicant['applicant_id']]
+            );
+            hr_send_link_email(
+                $applicant['email'],
+                'Reset your ATIERA Careers password',
                 'Hi ' . $applicant['first_name'] . ', use this link within 1 hour to choose a new password. If you did not ask for this, ignore this email.',
-                'Choose a new password', hr_absolute_url('/careers/account.php?action=reset&token=' . $token));
+                'Choose a new password',
+                hr_absolute_url('/careers/account.php?action=reset&token=' . $token)
+            );
         }
         hr_flash('success', 'If an account uses that email, we sent a link to reset the password. It works for 1 hour.');
         hr_redirect(app_url('/careers/account.php'));
@@ -116,9 +145,11 @@ if (hr_is_post()) {
             hr_redirect(app_url('/careers/account.php?action=reset&token=' . rawurlencode(hr_in('token'))));
         }
         // The link proves the applicant owns the email, so it also counts as email verification.
-        hr_exec('UPDATE applicants SET password_hash = ?, reset_token_hash = NULL, reset_expires_at = NULL,
+        hr_exec(
+            'UPDATE applicants SET password_hash = ?, reset_token_hash = NULL, reset_expires_at = NULL,
                         email_verified_at = COALESCE(email_verified_at, NOW()) WHERE applicant_id = ?',
-            [password_hash($password, PASSWORD_DEFAULT), $applicant['applicant_id']]);
+            [password_hash($password, PASSWORD_DEFAULT), $applicant['applicant_id']]
+        );
         session_regenerate_id(true);
         $_SESSION['applicant_id'] = $applicant['applicant_id'];
         hr_flash('success', 'Your password was changed and you are signed in.');

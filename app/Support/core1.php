@@ -1,4 +1,5 @@
 <?php
+
 /**
  * CORE1 Hotel helpers: rates and availability, guests, the folio (every charge and payment posts its
  * own FIN journal entry through hotel_folio_post()), room nights, check-in deposits and housekeeping.
@@ -61,8 +62,10 @@ function hotel_available(string $typeId, string $arrival, string $departure, ?st
 /** Is this room free for the stay (no other confirmed or in-house reservation on it)? */
 function hotel_room_free(string $roomId, string $arrival, string $departure, ?string $exceptReservation = null): bool
 {
-    return !hr_val("SELECT 1 FROM hotel_reservations WHERE room_id = ? AND status IN ('Confirmed', 'Checked in') AND arrival < ? AND departure > ? AND reservation_id <> ? LIMIT 1",
-        [$roomId, $departure, $arrival, (string) $exceptReservation]);
+    return !hr_val(
+        "SELECT 1 FROM hotel_reservations WHERE room_id = ? AND status IN ('Confirmed', 'Checked in') AND arrival < ? AND departure > ? AND reservation_id <> ? LIMIT 1",
+        [$roomId, $departure, $arrival, (string) $exceptReservation]
+    );
 }
 
 /*
@@ -166,10 +169,12 @@ function hotel_folio_post(array $res, string $kind, string $description, float $
     return erp_tx(static function () use ($res, $kind, $description, $amount, $opts, $source, $sourceId, $date, $lines) {
         $itemId = hr_uuid();
         $entry = fin_post('Folio', $itemId, $date, $res['res_no'] . ': ' . $description, $lines, 'Posted', $_SESSION['user_id'] ?? null);
-        hr_exec('INSERT INTO hotel_folio_items (item_id, reservation_id, posted_date, kind, description, amount, method, reference_no, source, source_id, entry_id, created_by, requested_by, approved_by)
+        hr_exec(
+            'INSERT INTO hotel_folio_items (item_id, reservation_id, posted_date, kind, description, amount, method, reference_no, source, source_id, entry_id, created_by, requested_by, approved_by)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [$itemId, $res['reservation_id'], $date, $kind, mb_substr($description, 0, 255), $amount, $opts['method'] ?? null, mb_substr((string) ($opts['reference'] ?? ''), 0, 64) ?: null,
-             $source, $sourceId, $entry, $_SESSION['user_id'] ?? null, $opts['requested_by'] ?? null, $opts['approved_by'] ?? null]);
+             $source, $sourceId, $entry, $_SESSION['user_id'] ?? null, $opts['requested_by'] ?? null, $opts['approved_by'] ?? null]
+        );
         return $itemId;
     });
 }
@@ -183,8 +188,13 @@ function hotel_post_room_nights(array $res, string $until): int
         if (hr_val("SELECT 1 FROM hotel_folio_items WHERE reservation_id = ? AND source = 'Room night' AND source_id = ?", [$res['reservation_id'], $night])) {
             continue;
         }
-        hotel_folio_post($res, 'Room', 'Room ' . ($res['room_no'] ?? '') . ' · night of ' . hr_date($night, 'M j'), (float) $res['rate'],
-            ['source' => 'Room night', 'source_id' => $night, 'date' => $night]);
+        hotel_folio_post(
+            $res,
+            'Room',
+            'Room ' . ($res['room_no'] ?? '') . ' · night of ' . hr_date($night, 'M j'),
+            (float) $res['rate'],
+            ['source' => 'Room night', 'source_id' => $night, 'date' => $night]
+        );
         $posted++;
     }
     return $posted;
@@ -195,8 +205,15 @@ function hotel_apply_deposits(array $res): void
 {
     $deposits = -(float) hr_val("SELECT COALESCE(SUM(amount), 0) FROM hotel_folio_items WHERE reservation_id = ? AND kind = 'Deposit'", [$res['reservation_id']]);
     if ($deposits > 0 && !$res['deposit_applied']) {
-        fin_post('Deposit applied', $res['reservation_id'], date('Y-m-d'), $res['res_no'] . ': deposit applied at check-in',
-            [fin_dr('2300', $deposits), fin_cr('1100', $deposits, null, $res['res_no'])], 'Posted', $_SESSION['user_id'] ?? null);
+        fin_post(
+            'Deposit applied',
+            $res['reservation_id'],
+            date('Y-m-d'),
+            $res['res_no'] . ': deposit applied at check-in',
+            [fin_dr('2300', $deposits), fin_cr('1100', $deposits, null, $res['res_no'])],
+            'Posted',
+            $_SESSION['user_id'] ?? null
+        );
     }
     hr_exec('UPDATE hotel_reservations SET deposit_applied = 1 WHERE reservation_id = ?', [$res['reservation_id']]);
 }
@@ -212,8 +229,10 @@ function hotel_guest_upsert(string $first, string $last, ?string $email, ?string
         return (string) $found;
     }
     $id = hr_uuid();
-    hr_exec('INSERT INTO hotel_guests (guest_id, first_name, last_name, email, phone) VALUES (?, ?, ?, ?, ?)',
-        [$id, mb_substr($first, 0, 80), mb_substr($last, 0, 80), $email, $phone ? mb_substr($phone, 0, 40) : null]);
+    hr_exec(
+        'INSERT INTO hotel_guests (guest_id, first_name, last_name, email, phone) VALUES (?, ?, ?, ?, ?)',
+        [$id, mb_substr($first, 0, 80), mb_substr($last, 0, 80), $email, $phone ? mb_substr($phone, 0, 40) : null]
+    );
     return $id;
 }
 

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Settings from .env, for code that must not keep secrets in source files.
  *

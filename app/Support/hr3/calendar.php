@@ -1,4 +1,5 @@
 <?php
+
 /**
  * HR3 schedule as a calendar (.ics): the Download ICS file button (shift/download_calendar.php) and the private
  * calendar link that Google Calendar or a phone subscribes to (shift/calendar_feed.php).
@@ -29,8 +30,10 @@ function hr3_calendar_ics(string $employeeId, string $from, string $to, bool $wi
     $draftWeeks = $withDrafts ? [] : array_flip(hr3_roster_draft_weeks($employeeId, $from, $to));
 
     $leave = [];
-    foreach (hr_all("SELECT start_date, end_date FROM leave_requests WHERE employee_id = ? AND status = 'Approved' AND start_date <= ? AND end_date >= ?",
-             [$employeeId, $to, $from]) as $row) {
+    foreach (hr_all(
+        "SELECT start_date, end_date FROM leave_requests WHERE employee_id = ? AND status = 'Approved' AND start_date <= ? AND end_date >= ?",
+        [$employeeId, $to, $from]
+    ) as $row) {
         for ($d = max($row['start_date'], $from); $d <= min($row['end_date'], $to); $d = date('Y-m-d', strtotime("$d +1 day"))) {
             $leave[$d] = true;
         }
@@ -44,9 +47,19 @@ function hr3_calendar_ics(string $employeeId, string $from, string $to, bool $wi
     $lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Atiera Hotel//Schedule Calendar//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
         'X-WR-CALNAME:' . hr3_ics_text(trim($name . "'s Schedule")), 'X-WR-TIMEZONE:Asia/Manila', 'REFRESH-INTERVAL;VALUE=DURATION:PT6H'];
     $allDay = static function (string $date, string $summary, string $description) use (&$lines, $stamp, $uid): void {
-        array_push($lines, 'BEGIN:VEVENT', $uid($date), 'DTSTAMP:' . $stamp,
-            'DTSTART;VALUE=DATE:' . date('Ymd', strtotime($date)), 'DTEND;VALUE=DATE:' . date('Ymd', strtotime("$date +1 day")),
-            'SUMMARY:' . hr3_ics_text($summary), 'DESCRIPTION:' . hr3_ics_text($description), 'LOCATION:Atiera Hotel', 'STATUS:CONFIRMED', 'END:VEVENT');
+        array_push(
+            $lines,
+            'BEGIN:VEVENT',
+            $uid($date),
+            'DTSTAMP:' . $stamp,
+            'DTSTART;VALUE=DATE:' . date('Ymd', strtotime($date)),
+            'DTEND;VALUE=DATE:' . date('Ymd', strtotime("$date +1 day")),
+            'SUMMARY:' . hr3_ics_text($summary),
+            'DESCRIPTION:' . hr3_ics_text($description),
+            'LOCATION:Atiera Hotel',
+            'STATUS:CONFIRMED',
+            'END:VEVENT'
+        );
     };
 
     for ($date = $from; $date <= $to; $date = date('Y-m-d', strtotime("$date +1 day"))) {
@@ -65,11 +78,19 @@ function hr3_calendar_ics(string $employeeId, string $from, string $to, bool $wi
             $end = $shift['end_time'] <= $shift['start_time'] ? date('Y-m-d', strtotime("$date +1 day")) : $date; // overnight shift
             $description = 'Work shift at Atiera Hotel' . (isset($holidays[$date]) ? "\nHoliday: " . $holidays[$date]['holiday_name'] : '')
                 . (!empty($schedule['notes']) ? "\nNotes: " . $schedule['notes'] : '');
-            array_push($lines, 'BEGIN:VEVENT', $uid($date), 'DTSTAMP:' . $stamp,
+            array_push(
+                $lines,
+                'BEGIN:VEVENT',
+                $uid($date),
+                'DTSTAMP:' . $stamp,
                 'DTSTART;TZID=Asia/Manila:' . date('Ymd\THis', strtotime($date . ' ' . $shift['start_time'])),
                 'DTEND;TZID=Asia/Manila:' . date('Ymd\THis', strtotime($end . ' ' . $shift['end_time'])),
-                'SUMMARY:' . hr3_ics_text('Shift ' . $shift['shift_code']), 'DESCRIPTION:' . hr3_ics_text($description),
-                'LOCATION:Atiera Hotel', 'STATUS:CONFIRMED', 'END:VEVENT');
+                'SUMMARY:' . hr3_ics_text('Shift ' . $shift['shift_code']),
+                'DESCRIPTION:' . hr3_ics_text($description),
+                'LOCATION:Atiera Hotel',
+                'STATUS:CONFIRMED',
+                'END:VEVENT'
+            );
         } else {
             $allDay($date, 'Day Off', 'Rest day' . (!empty($schedule['notes']) ? "\nNotes: " . $schedule['notes'] : ''));
         }

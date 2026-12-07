@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Pages decide access from permissions only (app/Support/rbac.php): hr_view_scope(), hr_admin_menu_scope(),
  * hr_hr3_scope() and the page rules (app/Support/page_access.php). No role name or 'Admin' / 'Manager' word.
@@ -11,7 +12,12 @@ require APP_ROOT . '/app/Support/rbac.php';
 require APP_ROOT . '/app/Support/page_access.php';
 
 $checks = 0;
-$check = static function (bool $pass, string $message) use (&$checks): void { $checks++; if (!$pass) throw new LogicException($message); };
+$check = static function (bool $pass, string $message) use (&$checks): void {
+    $checks++;
+    if (!$pass) {
+        throw new LogicException($message);
+    }
+};
 $as = static function (array $permissions, ?string $department = 'd'): void {
     $_SESSION = ['rbac_loaded' => true, 'permissions' => $permissions, 'department_id' => $department];
 };
@@ -63,13 +69,13 @@ if (getenv('HR3_RBAC_DB_TEST') === '1') {
     ob_end_clean();
     // What each page area showed before, per seeded role (the old 'Admin' / 'Manager' / 'Employee' word).
     $areas = [
-        'leave' => static fn() => hr_view_scope('leave.approve'), 'shift' => static fn() => hr_view_scope('schedule.manage'),
-        'claims' => static fn() => hr_view_scope('claims.approve'), 'timesheet' => static fn() => hr_view_scope('timesheet.approve'),
-        'attendance' => static fn() => hr_view_scope('attendance.view'), 'employee' => static fn() => hr_view_scope('employee.view'),
+        'leave' => static fn () => hr_view_scope('leave.approve'), 'shift' => static fn () => hr_view_scope('schedule.manage'),
+        'claims' => static fn () => hr_view_scope('claims.approve'), 'timesheet' => static fn () => hr_view_scope('timesheet.approve'),
+        'attendance' => static fn () => hr_view_scope('attendance.view'), 'employee' => static fn () => hr_view_scope('employee.view'),
         'user' => 'hr_admin_menu_scope', 'settings' => 'hr_admin_menu_scope', 'hr3' => 'hr_hr3_scope',
     ];
     $word = ['Admin' => 'all', 'Manager' => 'department', 'Employee' => 'own'];
-    $every = static fn(string $w) => array_fill_keys(array_keys($areas), $w);
+    $every = static fn (string $w) => array_fill_keys(array_keys($areas), $w);
     $expected = [
         'Admin' => $every('Admin'), 'Manager' => $every('Manager'), 'Employee' => $every('Employee'), 'Super Admin' => $every('Admin'),
         'HR3 Admin' => ['leave' => 'Admin', 'shift' => 'Admin', 'claims' => 'Employee', 'timesheet' => 'Admin', 'attendance' => 'Admin',

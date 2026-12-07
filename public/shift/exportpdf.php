@@ -1,4 +1,5 @@
 <?php
+
 /**
  * HR3 Shift report as a PDF (the Download PDF button of shift/pdfreport.php). Same rules as that page: schedule.manage,
  * department scope only for its own department (app/Support/hr3/roster.php). Export protection applies

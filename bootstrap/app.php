@@ -1,4 +1,5 @@
 <?php
+
 /** Shared guards for native application pages, before handlers or document output. */
 require_once __DIR__ . '/paths.php';
 require_once APP_ROOT . '/app/Support/navigation.php';

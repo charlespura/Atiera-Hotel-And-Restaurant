@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Shows one private HR3 file (app/Support/hr3/files.php) to someone allowed to see it:
  *   kind=leave&id=<leave_request_id>     the employee, or leave approvers / viewers of their department (or all)

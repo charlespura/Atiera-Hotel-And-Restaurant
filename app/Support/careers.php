@@ -202,8 +202,10 @@ function careers_remember_answers(array $applicant, array $answers): void
     foreach (array_slice($merged, -100, null, true) as $row) { // keep the 100 most recent
         $json[$row['q']] = $row['a'];
     }
-    hr_exec('UPDATE applicants SET saved_answers = ? WHERE applicant_id = ?',
-        [json_encode($json, JSON_UNESCAPED_UNICODE), $applicant['applicant_id']]);
+    hr_exec(
+        'UPDATE applicants SET saved_answers = ? WHERE applicant_id = ?',
+        [json_encode($json, JSON_UNESCAPED_UNICODE), $applicant['applicant_id']]
+    );
 }
 
 /**

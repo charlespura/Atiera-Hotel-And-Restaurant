@@ -34,11 +34,13 @@ $showResetForm = false;
 $showRequestForm = true;
 
 // ---- Token validation functions ----
-function generateToken($length = 32) {
+function generateToken($length = 32)
+{
     return bin2hex(random_bytes($length));
 }
 
-function savePasswordResetToken($conn, $email, $token) {
+function savePasswordResetToken($conn, $email, $token)
+{
     $expires = date('Y-m-d H:i:s', time() + 3600);
 
     // Clear any old tokens first
@@ -61,7 +63,8 @@ function savePasswordResetToken($conn, $email, $token) {
     return false;
 }
 
-function validateResetToken($conn, $token) {
+function validateResetToken($conn, $token)
+{
     // Validate token and check expiration. The database keeps only the token's SHA-256.
     $token = hash('sha256', (string) $token);
     $stmt = $conn->prepare("SELECT email, verification_expires FROM users WHERE verification_token = ?");
@@ -91,7 +94,8 @@ function validateResetToken($conn, $token) {
 }
 
 // ---- Send reset email function ----
-function sendResetEmail($email, $token) {
+function sendResetEmail($email, $token)
+{
     global $mailHost, $mailUsername, $mailPassword, $mailPort, $mailFromName, $conn;
 
     if (empty($mailHost) || empty($mailUsername) || empty($mailPassword)) {
@@ -225,26 +229,22 @@ if (isset($_POST['reset_password'])) {
         $messageType = "error";
         $showRequestForm = true;
         $showResetForm = false;
-    }
-    elseif (empty($newPassword) || empty($confirmPassword)) {
+    } elseif (empty($newPassword) || empty($confirmPassword)) {
         $message = "❌ Please fill in all fields.";
         $messageType = "error";
         $showResetForm = true;
         $showRequestForm = false;
-    }
-    elseif ($newPassword !== $confirmPassword) {
+    } elseif ($newPassword !== $confirmPassword) {
         $message = "❌ Passwords do not match.";
         $messageType = "error";
         $showResetForm = true;
         $showRequestForm = false;
-    }
-    elseif (strlen($newPassword) < 8) {
+    } elseif (strlen($newPassword) < 8) {
         $message = "❌ Password must be at least 8 characters.";
         $messageType = "error";
         $showResetForm = true;
         $showRequestForm = false;
-    }
-    else {
+    } else {
         $email = validateResetToken($conn, $token);
 
         if ($email) {

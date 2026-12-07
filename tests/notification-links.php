@@ -1,4 +1,5 @@
 <?php
+
 // Offline: a bell notification never links to a page the viewer's role cannot open.
 require __DIR__ . '/../bootstrap/paths.php';
 require __DIR__ . '/../app/Support/notification_scope.php';
@@ -26,8 +27,10 @@ $_SESSION = ['user_id' => 'me', 'rbac_loaded' => true, 'role_list' => ['Employee
 ]];
 $check($link('employee_leave_balance', true) === '/leave/leaveBalance.php', 'An employee\'s leave balance notification opens their own balance page.');
 $check($link('employee_leave_balance', false) === '/leave/leaveBalance.php', 'Without department scope the leave balance link falls back to the own page.');
-$check($link('attendance_exceptions', true) === '/timeAndattendance/exceptions.php' && $link('attendance_anomalies', true) === '/timeAndattendance/exceptions.php',
-    'An employee\'s attendance exception (and an old anomaly message) opens Exceptions, which shows only their own.');
+$check(
+    $link('attendance_exceptions', true) === '/timeAndattendance/exceptions.php' && $link('attendance_anomalies', true) === '/timeAndattendance/exceptions.php',
+    'An employee\'s attendance exception (and an old anomaly message) opens Exceptions, which shows only their own.'
+);
 $check($link('attendance_corrections', true) === null, 'Without the correction permission there is no corrections link.');
 $_SESSION['permissions'] += ['attendance.correction.request' => 'own'];
 $check($link('attendance_corrections', true) === '/timeAndattendance/corrections.php', 'A decided correction opens Corrections.');

@@ -1,4 +1,5 @@
 <?php
+
 error_reporting(E_ALL);
 require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
 require app_path('vendor/autoload.php');
@@ -6,7 +7,8 @@ require app_path('vendor/autoload.php');
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 
-function sendVerificationEmail($email, $username, $verification_link, $expiryHours = 24) {
+function sendVerificationEmail($email, $username, $verification_link, $expiryHours = 24)
+{
     try {
         // Load .env file - try multiple locations
         $possiblePaths = [
@@ -14,7 +16,7 @@ function sendVerificationEmail($email, $username, $verification_link, $expiryHou
             dirname(APP_ROOT),                      // shared-host parent directory
             '/Applications/XAMPP/xamppfiles/htdocs/AtieraHotelAndRestaurant', // Full path
         ];
-        
+
         $envPath = null;
         foreach ($possiblePaths as $path) {
             $envFile = $path . '/.env';
@@ -25,23 +27,23 @@ function sendVerificationEmail($email, $username, $verification_link, $expiryHou
                 break;
             }
         }
-        
+
         if (!$envPath) {
             error_log('❌ .env file not found in any searched location');
             return false;
         }
-        
+
         // Load the environment file
         $dotenv = Dotenv\Dotenv::createImmutable($envPath);
         $dotenv->load();
-        
+
         // Get email configuration with fallbacks
         $mailHost = $_ENV['MAIL_HOST'] ?? getenv('MAIL_HOST');
         $mailUsername = $_ENV['MAIL_USERNAME'] ?? getenv('MAIL_USERNAME');
         $mailPassword = $_ENV['MAIL_PASSWORD'] ?? getenv('MAIL_PASSWORD');
         $mailPort = $_ENV['MAIL_PORT'] ?? getenv('MAIL_PORT') ?: 587;
         $mailFromName = $_ENV['MAIL_FROM_NAME'] ?? getenv('MAIL_FROM_NAME') ?: 'System';
-        
+
         // Check if all required settings are present
         if (empty($mailHost) || empty($mailUsername) || empty($mailPassword)) {
             error_log("❌ Missing email configuration:");
@@ -50,9 +52,9 @@ function sendVerificationEmail($email, $username, $verification_link, $expiryHou
             error_log("Password: " . ($mailPassword ? 'SET' : 'MISSING'));
             return false;
         }
-        
+
         $mail = new PHPMailer(true);
-        
+
         $mail->isSMTP();
         $mail->Host       = $mailHost;
         $mail->SMTPAuth   = true;
@@ -60,13 +62,13 @@ function sendVerificationEmail($email, $username, $verification_link, $expiryHou
         $mail->Password   = $mailPassword;
         $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
         $mail->Port       = (int)$mailPort;
-        
+
         $mail->setFrom($mailUsername, $mailFromName);
         $mail->addAddress($email);
-        
+
         $mail->isHTML(true);
         $mail->Subject = 'Verify Your Email Address';
-        
+
         $htmlBody = "
         <html>
         <head>
@@ -119,11 +121,11 @@ function sendVerificationEmail($email, $username, $verification_link, $expiryHou
         </body>
         </html>
         ";
-        
+
         $mail->Body = $htmlBody;
-        
+
         $mail->AltBody = "Verify Your Email Address\n\nHello $username,\n\nPlease verify your email address by clicking this link:\n$verification_link\n\nThis link expires in $expiryHours hours.\n\nIf you didn't create this account, please ignore this email.";
-        
+
         $mail->send();
         error_log("✅ Verification email sent successfully to: " . $email);
         return true;

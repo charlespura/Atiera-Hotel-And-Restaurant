@@ -137,7 +137,9 @@ $shiftValues = static fn (array $s): array => ['shift_id' => $s['shift_id'] ?? '
         <?php endif; ?></td>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$shifts) echo hr_empty(8, 'No shifts yet.'); ?>
+    <?php if (!$shifts) {
+        echo hr_empty(8, 'No shifts yet.');
+    } ?>
     </tbody></table></div>
   </section>
 

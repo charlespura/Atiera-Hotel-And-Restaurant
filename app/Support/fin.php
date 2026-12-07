@@ -1,4 +1,5 @@
 <?php
+
 /**
  * FIN Financials helpers, shared with LOG1 and the HR modules.
  *
@@ -202,13 +203,17 @@ function fin_post(string $source, ?string $sourceId, string $date, string $descr
     return erp_tx(static function () use ($source, $sourceId, $date, $description, $clean, $status, $createdBy) {
         $id = hr_uuid();
         $posted = $status === 'Posted';
-        hr_exec('INSERT INTO fin_journal (entry_id, entry_no, entry_date, description, source, source_id, status, created_by, approved_by, posted_at)
+        hr_exec(
+            'INSERT INTO fin_journal (entry_id, entry_no, entry_date, description, source, source_id, status, created_by, approved_by, posted_at)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [$id, erp_next_no('JE'), $date, mb_substr($description, 0, 255), $source, $sourceId, $status, $createdBy,
-             $posted && $source === 'Manual' ? ($_SESSION['user_id'] ?? null) : null, $posted ? date('Y-m-d H:i:s') : null]);
+             $posted && $source === 'Manual' ? ($_SESSION['user_id'] ?? null) : null, $posted ? date('Y-m-d H:i:s') : null]
+        );
         foreach ($clean as $row) {
-            hr_exec('INSERT INTO fin_journal_lines (line_id, entry_id, account_code, department_id, debit, credit, memo) VALUES (?, ?, ?, ?, ?, ?, ?)',
-                [hr_uuid(), $id, $row['account'], $row['department_id'], $row['debit'], $row['credit'], $row['memo']]);
+            hr_exec(
+                'INSERT INTO fin_journal_lines (line_id, entry_id, account_code, department_id, debit, credit, memo) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                [hr_uuid(), $id, $row['account'], $row['department_id'], $row['debit'], $row['credit'], $row['memo']]
+            );
         }
         return $id;
     });
@@ -250,8 +255,10 @@ function fin_account_balance(string $account, ?string $asOf = null, ?string $dep
 /** Budget, committed, actual and available for one department and account in a year. */
 function fin_budget_status(int $year, string $departmentId, string $account, ?array $excludeSource = null): array
 {
-    $budget = (float) hr_val('SELECT COALESCE(SUM(amount), 0) FROM fin_budgets WHERE fiscal_year = ? AND department_id = ? AND account_code = ?',
-        [$year, $departmentId, $account]);
+    $budget = (float) hr_val(
+        'SELECT COALESCE(SUM(amount), 0) FROM fin_budgets WHERE fiscal_year = ? AND department_id = ? AND account_code = ?',
+        [$year, $departmentId, $account]
+    );
     $sql = 'SELECT kind, COALESCE(SUM(amount), 0) AS total FROM fin_budget_usage WHERE fiscal_year = ? AND department_id = ? AND account_code = ?';
     $params = [$year, $departmentId, $account];
     if ($excludeSource) {
@@ -308,8 +315,10 @@ function fin_budget_record(string $source, string $sourceId, string $kind, int $
     }
     foreach ($amountByAccount as $account => $amount) {
         if (fin_round($amount) > 0) {
-            hr_exec('INSERT INTO fin_budget_usage (usage_id, fiscal_year, department_id, account_code, amount, kind, source, source_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-                [hr_uuid(), $year, $departmentId, (string) $account, fin_round($amount), $kind, $source, $sourceId]);
+            hr_exec(
+                'INSERT INTO fin_budget_usage (usage_id, fiscal_year, department_id, account_code, amount, kind, source, source_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                [hr_uuid(), $year, $departmentId, (string) $account, fin_round($amount), $kind, $source, $sourceId]
+            );
         }
     }
 }
@@ -336,8 +345,10 @@ function fin_budget_override(string $source, string $sourceId, string $departmen
     }
     foreach ($check['lines'] as $line) {
         if (!$line['ok']) {
-            hr_exec('INSERT INTO fin_budget_overrides (override_id, source, source_id, department_id, account_code, amount, available, reason, approved_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                [hr_uuid(), $source, $sourceId, $departmentId, $line['account'], $line['need'], $line['available'], mb_substr($reason, 0, 500), $_SESSION['user_id'] ?? '']);
+            hr_exec(
+                'INSERT INTO fin_budget_overrides (override_id, source, source_id, department_id, account_code, amount, available, reason, approved_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                [hr_uuid(), $source, $sourceId, $departmentId, $line['account'], $line['need'], $line['available'], mb_substr($reason, 0, 500), $_SESSION['user_id'] ?? '']
+            );
         }
     }
     hr_audit('fin.budget.override', ['source' => $source, 'source_id' => $sourceId, 'department_id' => $departmentId, 'reason' => $reason,
@@ -367,40 +378,66 @@ function fin_requisition_budget(array $requisition, ?int $year = null): array
  * ==================================================================== */
 
 /** Create or refresh a system voucher. A voucher Finance rejected ("not paid through FIN") is left alone. */
-function fin_upsert_voucher(string $sourceType, string $sourceId, string $payeeType, string $payeeName, ?string $departmentId, string $description,
-                            float $gross, float $ewt, string $status = 'Approved'): ?string
-{
+function fin_upsert_voucher(
+    string $sourceType,
+    string $sourceId,
+    string $payeeType,
+    string $payeeName,
+    ?string $departmentId,
+    string $description,
+    float $gross,
+    float $ewt,
+    string $status = 'Approved'
+): ?string {
     $voucher = hr_one('SELECT voucher_id, status FROM fin_vouchers WHERE source_type = ? AND source_id = ?', [$sourceType, $sourceId]);
     if ($voucher) {
         if (in_array($voucher['status'], ['Void', 'Approved', 'Pending approval', 'Pending 2nd approval'], true)) {
-            hr_exec("UPDATE fin_vouchers SET payee_name = ?, department_id = ?, description = ?, gross_amount = ?, ewt_amount = ?, net_amount = ?,
+            hr_exec(
+                "UPDATE fin_vouchers SET payee_name = ?, department_id = ?, description = ?, gross_amount = ?, ewt_amount = ?, net_amount = ?,
                             status = IF(status = 'Void', ?, status), note = IF(status = 'Void', NULL, note) WHERE voucher_id = ?",
-                [mb_substr($payeeName, 0, 160), $departmentId, mb_substr($description, 0, 255), fin_round($gross), fin_round($ewt), fin_round($gross - $ewt), $status, $voucher['voucher_id']]);
+                [mb_substr($payeeName, 0, 160), $departmentId, mb_substr($description, 0, 255), fin_round($gross), fin_round($ewt), fin_round($gross - $ewt), $status, $voucher['voucher_id']]
+            );
         }
         return $voucher['voucher_id'];
     }
     $id = hr_uuid();
-    hr_exec('INSERT INTO fin_vouchers (voucher_id, voucher_no, payee_type, payee_name, source_type, source_id, department_id, description, gross_amount, ewt_amount, net_amount, status, prepared_by)
+    hr_exec(
+        'INSERT INTO fin_vouchers (voucher_id, voucher_no, payee_type, payee_name, source_type, source_id, department_id, description, gross_amount, ewt_amount, net_amount, status, prepared_by)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         [$id, erp_next_no('PV'), $payeeType, mb_substr($payeeName, 0, 160), $sourceType, $sourceId, $departmentId, mb_substr($description, 0, 255),
-         fin_round($gross), fin_round($ewt), fin_round($gross - $ewt), $status, $sourceType === 'fin_bills' ? ($_SESSION['user_id'] ?? null) : null]);
+         fin_round($gross), fin_round($ewt), fin_round($gross - $ewt), $status, $sourceType === 'fin_bills' ? ($_SESSION['user_id'] ?? null) : null]
+    );
     return $id;
 }
 
 /** A voucher whose HR record no longer needs paying (payroll sent back, claim cancelled). */
 function fin_void_voucher(string $sourceType, string $sourceId, string $why): void
 {
-    hr_exec("UPDATE fin_vouchers SET status = 'Void', note = ? WHERE source_type = ? AND source_id = ? AND status IN ('Approved', 'Pending approval', 'Pending 2nd approval')",
-        [mb_substr($why, 0, 500), $sourceType, $sourceId]);
+    hr_exec(
+        "UPDATE fin_vouchers SET status = 'Void', note = ? WHERE source_type = ? AND source_id = ? AND status IN ('Approved', 'Pending approval', 'Pending 2nd approval')",
+        [mb_substr($why, 0, 500), $sourceType, $sourceId]
+    );
 }
 
 /** Sync an HR-approved payment into FIN, carrying its preparer and first approver into the release controls. */
-function fin_sync_generated_voucher(string $sourceType, string $sourceId, string $payeeType, string $payeeName, ?string $departmentId,
-                                    string $description, float $gross, float $ewt, ?string $preparer, ?string $approver, ?string $approvedAt): ?string
-{
+function fin_sync_generated_voucher(
+    string $sourceType,
+    string $sourceId,
+    string $payeeType,
+    string $payeeName,
+    ?string $departmentId,
+    string $description,
+    float $gross,
+    float $ewt,
+    ?string $preparer,
+    ?string $approver,
+    ?string $approvedAt
+): ?string {
     $existing = hr_one('SELECT voucher_id, status, net_amount, prepared_by, approved_by, approved_at, approved2_by, approved2_at FROM fin_vouchers WHERE source_type = ? AND source_id = ?', [$sourceType, $sourceId]);
     $voucherId = fin_upsert_voucher($sourceType, $sourceId, $payeeType, $payeeName, $departmentId, $description, $gross, $ewt);
-    if (!$voucherId) return null;
+    if (!$voucherId) {
+        return null;
+    }
 
     $net = fin_round($gross - $ewt);
     $threshold = erp_amount_setting('fin_dual_approval_amount', 100000.0);
@@ -417,14 +454,22 @@ function fin_sync_generated_voucher(string $sourceType, string $sourceId, string
     $secondApprover = !$changed && (float) $net >= $threshold ? ($existing['approved2_by'] ?? null) : null;
     $secondAt = $secondApprover ? ($existing['approved2_at'] ?? null) : null;
     $status = !$approver ? 'Pending approval' : ((float) $net >= $threshold && !$secondApprover ? 'Pending 2nd approval' : 'Approved');
-    hr_exec('UPDATE fin_vouchers SET status = ?, prepared_by = ?, approved_by = ?, approved_at = ?, approved2_by = ?, approved2_at = ?
+    hr_exec(
+        'UPDATE fin_vouchers SET status = ?, prepared_by = ?, approved_by = ?, approved_at = ?, approved2_by = ?, approved2_at = ?
               WHERE voucher_id = ? AND status IN (\'Approved\', \'Pending approval\', \'Pending 2nd approval\')',
-        [$status, $preparer, $approver, $approvedAt, $secondApprover, $secondAt, $voucherId]);
+        [$status, $preparer, $approver, $approvedAt, $secondApprover, $secondAt, $voucherId]
+    );
 
     if ($status === 'Pending 2nd approval' && (!$existing || $existing['status'] !== 'Pending 2nd approval' || $changed)) {
         try {
-            hr_notify_permission('disbursement.approve', null, 'fin_vouchers', $voucherId, 'Second payment approval needed',
-                $payeeName . ': ' . hr_money($net) . '. A different Finance approver must review this payment.');
+            hr_notify_permission(
+                'disbursement.approve',
+                null,
+                'fin_vouchers',
+                $voucherId,
+                'Second payment approval needed',
+                $payeeName . ': ' . hr_money($net) . '. A different Finance approver must review this payment.'
+            );
         } catch (Throwable $error) {
             error_log('FIN second-approval notification failed: ' . $error->getMessage());
         }
@@ -460,9 +505,19 @@ function fin_sync_hr_vouchers(): void
             foreach (hr_all("SELECT pp.period_id, pp.name, pp.run_type, pp.computed_by, pp.approved_by, pp.approved_at, COUNT(ps.payslip_id) AS slips, COALESCE(SUM(ps.gross_pay), 0) AS gross, COALESCE(SUM(ps.net_pay), 0) AS net
                                FROM payroll_periods pp JOIN payslips ps ON ps.period_id = pp.period_id
                               WHERE pp.status = 'Approved' GROUP BY pp.period_id") as $p) {
-                fin_sync_generated_voucher('payroll_periods', $p['period_id'], 'Payroll', 'Employees (' . (int) $p['slips'] . ' payslips)', null,
+                fin_sync_generated_voucher(
+                    'payroll_periods',
+                    $p['period_id'],
+                    'Payroll',
+                    'Employees (' . (int) $p['slips'] . ' payslips)',
+                    null,
                     ($p['run_type'] === '13th Month' ? '13th-month pay: ' : 'Payroll: ') . $p['name'] . ' · net pay ' . hr_money($p['net']),
-                    (float) $p['net'], 0.0, $p['computed_by'], $p['approved_by'], $p['approved_at']);
+                    (float) $p['net'],
+                    0.0,
+                    $p['computed_by'],
+                    $p['approved_by'],
+                    $p['approved_at']
+                );
             }
             foreach (hr_all("SELECT v.source_id FROM fin_vouchers v JOIN payroll_periods pp ON pp.period_id = v.source_id
                               WHERE v.source_type = 'payroll_periods' AND v.status IN ('Approved', 'Pending approval', 'Pending 2nd approval') AND pp.status <> 'Approved'") as $v) {
@@ -476,8 +531,19 @@ function fin_sync_hr_vouchers(): void
                                LEFT JOIN employees finance_approver ON finance_approver.employee_id = c.approved_by
                                LEFT JOIN users approver ON approver.user_id = finance_approver.user_id
                               WHERE c.status = 'Approved' AND c.total_amount > 0 AND COALESCE(c.currency_code, 'PHP') = 'PHP'") as $c) {
-                fin_sync_generated_voucher('claims', $c['claim_id'], 'Employee claim', $c['name'], $c['department_id'], 'Claim ' . $c['reference_id'] . ' reimbursement',
-                    (float) $c['total_amount'], 0.0, $c['preparer'], $c['approved_by'], $c['approved_at']);
+                fin_sync_generated_voucher(
+                    'claims',
+                    $c['claim_id'],
+                    'Employee claim',
+                    $c['name'],
+                    $c['department_id'],
+                    'Claim ' . $c['reference_id'] . ' reimbursement',
+                    (float) $c['total_amount'],
+                    0.0,
+                    $c['preparer'],
+                    $c['approved_by'],
+                    $c['approved_at']
+                );
             }
             foreach (hr_all("SELECT v.source_id, c.status FROM fin_vouchers v JOIN claims c ON c.claim_id = v.source_id
                               WHERE v.source_type = 'claims' AND v.status IN ('Approved', 'Pending approval', 'Pending 2nd approval') AND c.status NOT IN ('Approved', 'Paid')") as $v) {
@@ -502,8 +568,19 @@ function fin_sync_hr_vouchers(): void
                                FROM employee_loans l JOIN employees e ON e.employee_id = l.employee_id
                                " . LOAN_TYPE_JOIN . "
                               WHERE l.status = 'Approved' AND l.released_at IS NULL AND " . LOAN_CATEGORY_SQL . " = 'Company'") as $l) {
-                fin_sync_generated_voucher('employee_loans', $l['loan_id'], 'Employee loan', $l['name'], $l['department_id'],
-                    $l['loan_type'] . ' ' . $l['loan_no'] . ' to ' . $l['name'], (float) $l['principal'], 0.0, $l['requested_by'], $l['reviewed_by'], $l['reviewed_at']);
+                fin_sync_generated_voucher(
+                    'employee_loans',
+                    $l['loan_id'],
+                    'Employee loan',
+                    $l['name'],
+                    $l['department_id'],
+                    $l['loan_type'] . ' ' . $l['loan_no'] . ' to ' . $l['name'],
+                    (float) $l['principal'],
+                    0.0,
+                    $l['requested_by'],
+                    $l['reviewed_by'],
+                    $l['reviewed_at']
+                );
             }
             foreach (hr_all("SELECT v.source_id, l.status FROM fin_vouchers v JOIN employee_loans l ON l.loan_id = v.source_id
                               WHERE v.source_type = 'employee_loans' AND v.status IN ('Approved', 'Pending approval', 'Pending 2nd approval') AND l.status <> 'Approved'") as $v) {
@@ -514,8 +591,19 @@ function fin_sync_hr_vouchers(): void
             foreach (hr_all("SELECT s.separation_id, s.final_pay_amount, s.filed_by, s.approved_by, s.approved_at, e.department_id, CONCAT(e.first_name, ' ', e.last_name) AS name
                                FROM separations s JOIN employees e ON e.employee_id = s.employee_id
                               WHERE s.status = 'Completed' AND s.final_pay_amount > 0 AND s.final_pay_paid_at IS NULL") as $s) {
-                fin_sync_generated_voucher('separations', $s['separation_id'], 'Final pay', $s['name'], $s['department_id'], 'Final pay of ' . $s['name'],
-                    (float) $s['final_pay_amount'], 0.0, $s['filed_by'], $s['approved_by'], $s['approved_at']);
+                fin_sync_generated_voucher(
+                    'separations',
+                    $s['separation_id'],
+                    'Final pay',
+                    $s['name'],
+                    $s['department_id'],
+                    'Final pay of ' . $s['name'],
+                    (float) $s['final_pay_amount'],
+                    0.0,
+                    $s['filed_by'],
+                    $s['approved_by'],
+                    $s['approved_at']
+                );
             }
         });
     } catch (Throwable $error) {
@@ -594,10 +682,15 @@ function fin_release_voucher(array $voucher, string $method, string $reference, 
                 if (abs($gap) > 1) {
                     throw new RuntimeException('Payslip totals do not add up (gross − deductions ≠ net by ' . hr_money($gap) . '). Recompute the payroll in HR4.');
                 }
-                array_push($lines,
-                    fin_cr('2110', $totals['sss'], null, 'SSS employee share'), fin_cr('2120', $totals['ph'], null, 'PhilHealth employee share'),
-                    fin_cr('2130', $totals['pi'], null, 'Pag-IBIG employee share'), fin_cr('2140', $totals['tax'], null, 'Withholding tax on compensation'),
-                    fin_cr('2160', $other + $gap, null, 'Other deductions'), fin_cr($cashAccount, $totals['net'], null, 'Net pay'));
+                array_push(
+                    $lines,
+                    fin_cr('2110', $totals['sss'], null, 'SSS employee share'),
+                    fin_cr('2120', $totals['ph'], null, 'PhilHealth employee share'),
+                    fin_cr('2130', $totals['pi'], null, 'Pag-IBIG employee share'),
+                    fin_cr('2140', $totals['tax'], null, 'Withholding tax on compensation'),
+                    fin_cr('2160', $other + $gap, null, 'Other deductions'),
+                    fin_cr($cashAccount, $totals['net'], null, 'Net pay')
+                );
                 foreach ([['2110', 'sss_er', 'SSS employer share and EC'], ['2120', 'ph_er', 'PhilHealth employer share'], ['2130', 'pi_er', 'Pag-IBIG employer share']] as [$account, $key, $memo]) {
                     if ($totals[$key] > 0) {
                         $lines[] = fin_cr($account, $totals[$key], null, $memo);
@@ -607,12 +700,26 @@ function fin_release_voucher(array $voucher, string $method, string $reference, 
                 hr_exec("UPDATE payroll_periods SET status = 'Released', released_by = ?, released_at = NOW() WHERE period_id = ?", [$userId, $period['period_id']]);
                 hr_exec("DELETE FROM fin_budget_usage WHERE source = 'fin_vouchers' AND source_id = ?", [$v['voucher_id']]);
                 foreach ($usage as $departmentId => $amount) {
-                    fin_budget_record('fin_vouchers', $v['voucher_id'], 'Actual', $year, (string) $departmentId,
-                        array_filter([$expense => $amount, '5110' => $employerUsage[$departmentId] ?? 0]), false);
+                    fin_budget_record(
+                        'fin_vouchers',
+                        $v['voucher_id'],
+                        'Actual',
+                        $year,
+                        (string) $departmentId,
+                        array_filter([$expense => $amount, '5110' => $employerUsage[$departmentId] ?? 0]),
+                        false
+                    );
                 }
                 foreach (hr_all('SELECT ps.payslip_id, ps.net_pay, e.user_id FROM payslips ps JOIN employees e ON e.employee_id = ps.employee_id WHERE ps.period_id = ? AND e.user_id IS NOT NULL', [$period['period_id']]) as $row) {
-                    hr_notify('employee', $row['user_id'], null, 'payslips', $row['payslip_id'], 'Your payslip is ready',
-                        $period['name'] . ': net pay ' . hr_money($row['net_pay']) . '. Open Self-Service > My payslips.');
+                    hr_notify(
+                        'employee',
+                        $row['user_id'],
+                        null,
+                        'payslips',
+                        $row['payslip_id'],
+                        'Your payslip is ready',
+                        $period['name'] . ': net pay ' . hr_money($row['net_pay']) . '. Open Self-Service > My payslips.'
+                    );
                 }
                 loan_close_paid_after_release($period['period_id']);
                 hr_audit('hr4.payroll.release', ['period_id' => $period['period_id'], 'voucher_no' => $v['voucher_no']]);
@@ -623,14 +730,28 @@ function fin_release_voucher(array $voucher, string $method, string $reference, 
                 if (!$loan || $loan['status'] !== 'Approved' || $loan['released_at']) {
                     throw new RuntimeException('This loan is no longer approved in HR4.');
                 }
-                fin_post('Employee loan', $loan['loan_id'], $today, $loan['loan_type'] . ' ' . $loan['loan_no'] . ' to ' . $v['payee_name'],
-                    [fin_dr(loan_account($loan['loan_type']), $loan['principal'], $loan['department_id'], $loan['loan_type'] . ' ' . $loan['loan_no']), fin_cr($cashAccount, $loan['principal'])], 'Posted', $userId);
+                fin_post(
+                    'Employee loan',
+                    $loan['loan_id'],
+                    $today,
+                    $loan['loan_type'] . ' ' . $loan['loan_no'] . ' to ' . $v['payee_name'],
+                    [fin_dr(loan_account($loan['loan_type']), $loan['principal'], $loan['department_id'], $loan['loan_type'] . ' ' . $loan['loan_no']), fin_cr($cashAccount, $loan['principal'])],
+                    'Posted',
+                    $userId
+                );
                 // Payrolls ending from today deduct the installments.
                 hr_exec("UPDATE employee_loans SET status = 'Active', released_at = NOW(), start_date = ? WHERE loan_id = ?", [$today, $loan['loan_id']]);
                 if ($loan['user_id']) {
-                    hr_notify('employee', $loan['user_id'], null, 'employee_loans', $loan['loan_id'], 'Loan released',
+                    hr_notify(
+                        'employee',
+                        $loan['user_id'],
+                        null,
+                        'employee_loans',
+                        $loan['loan_id'],
+                        'Loan released',
                         $loan['loan_type'] . ' ' . $loan['loan_no'] . ' of ' . hr_money($loan['principal']) . ' was paid to you by ' . strtolower($method)
-                        . '. Each payroll from now on deducts ' . hr_money($loan['installment']) . ' until it is paid.');
+                        . '. Each payroll from now on deducts ' . hr_money($loan['installment']) . ' until it is paid.'
+                    );
                 }
                 break;
 
@@ -639,14 +760,30 @@ function fin_release_voucher(array $voucher, string $method, string $reference, 
                 if (!$claim || !in_array($claim['status'], $external ? ['Paid'] : ['Approved'], true)) {
                     throw new RuntimeException('This claim is no longer approved in HR3.');
                 }
-                fin_post('Claim', $claim['claim_id'], $today, 'Claim ' . $claim['reference_id'] . ' paid to ' . $v['payee_name'],
-                    [fin_dr('5140', $claim['total_amount'], $claim['department_id'], 'Claim ' . $claim['reference_id']), fin_cr($cashAccount, $claim['total_amount'])], 'Posted', $userId);
+                fin_post(
+                    'Claim',
+                    $claim['claim_id'],
+                    $today,
+                    'Claim ' . $claim['reference_id'] . ' paid to ' . $v['payee_name'],
+                    [fin_dr('5140', $claim['total_amount'], $claim['department_id'], 'Claim ' . $claim['reference_id']), fin_cr($cashAccount, $claim['total_amount'])],
+                    'Posted',
+                    $userId
+                );
                 if (!$external) {
-                    hr_exec("UPDATE claims SET status = 'Paid', paid_by = ?, paid_at = NOW() WHERE claim_id = ? AND status = 'Approved'",
-                        [mb_substr((string) ($_SESSION['user_name'] ?? 'Finance'), 0, 100), $claim['claim_id']]);
+                    hr_exec(
+                        "UPDATE claims SET status = 'Paid', paid_by = ?, paid_at = NOW() WHERE claim_id = ? AND status = 'Approved'",
+                        [mb_substr((string) ($_SESSION['user_name'] ?? 'Finance'), 0, 100), $claim['claim_id']]
+                    );
                     if ($claim['user_id']) {
-                        hr_notify('employee', $claim['user_id'], null, 'claims', $claim['claim_id'], 'Claim paid',
-                            'Claim ' . $claim['reference_id'] . ' (' . hr_money($claim['total_amount']) . ') was paid by ' . strtolower($method) . '.');
+                        hr_notify(
+                            'employee',
+                            $claim['user_id'],
+                            null,
+                            'claims',
+                            $claim['claim_id'],
+                            'Claim paid',
+                            'Claim ' . $claim['reference_id'] . ' (' . hr_money($claim['total_amount']) . ') was paid by ' . strtolower($method) . '.'
+                        );
                     }
                 }
                 if ($claim['department_id']) {
@@ -667,9 +804,16 @@ function fin_release_voucher(array $voucher, string $method, string $reference, 
                     $accountName = (string) hr_val('SELECT name FROM fin_accounts WHERE account_code = ?', [$account]);
                     $settlementLines[] = fin_cr($account, $amount, null, 'Loan settled from final pay · ' . ($accountName ?: $account));
                 }
-                fin_post('Final pay', $separation['separation_id'], $today, 'Final pay of ' . $v['payee_name'],
+                fin_post(
+                    'Final pay',
+                    $separation['separation_id'],
+                    $today,
+                    'Final pay of ' . $v['payee_name'],
                     [fin_dr('5100', $earned, $separation['department_id'], 'Final pay'), ...$settlementLines,
-                     fin_cr($cashAccount, $separation['final_pay_amount'])], 'Posted', $userId);
+                     fin_cr($cashAccount, $separation['final_pay_amount'])],
+                    'Posted',
+                    $userId
+                );
                 hr_exec('UPDATE separations SET final_pay_paid_at = NOW() WHERE separation_id = ?', [$separation['separation_id']]);
                 fin_budget_record('fin_vouchers', $v['voucher_id'], 'Actual', $year, (string) $separation['department_id'], ['5100' => $earned]);
                 break;
@@ -693,9 +837,11 @@ function fin_release_voucher(array $voucher, string $method, string $reference, 
             default:
                 throw new RuntimeException('Unknown voucher source.');
         }
-        hr_exec("UPDATE fin_vouchers SET status = 'Released', method = ?, reference_no = ?, cash_account = ?, released_by = ?, released_at = NOW(),
+        hr_exec(
+            "UPDATE fin_vouchers SET status = 'Released', method = ?, reference_no = ?, cash_account = ?, released_by = ?, released_at = NOW(),
                         note = IF(?, 'Paid outside FIN (mobile app); recorded automatically.', note) WHERE voucher_id = ?",
-            [$method, mb_substr($reference, 0, 64) ?: null, $cashAccount, $userId, $external ? 1 : 0, $v['voucher_id']]);
+            [$method, mb_substr($reference, 0, 64) ?: null, $cashAccount, $userId, $external ? 1 : 0, $v['voucher_id']]
+        );
         hr_audit('fin.voucher.release', ['voucher_no' => $v['voucher_no'], 'payee' => $v['payee_name'], 'amount' => $v['net_amount'], 'source' => $v['source_type'], 'external' => $external]);
     });
 }

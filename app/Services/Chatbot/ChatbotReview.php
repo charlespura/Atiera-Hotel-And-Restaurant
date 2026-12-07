@@ -1,4 +1,5 @@
 <?php
+
 /**
  * ATIERAbot answer review (docs/chatbot.md, "Reviewing wrong answers").
  *
@@ -42,7 +43,9 @@ final class ChatbotReview
      */
     public static function redact(string $text, array $names = [], int $limit = 4000): string
     {
-        if (!preg_match('//u', $text)) $text = mb_convert_encoding($text, 'UTF-8', 'UTF-8');
+        if (!preg_match('//u', $text)) {
+            $text = mb_convert_encoding($text, 'UTF-8', 'UTF-8');
+        }
         $text = preg_replace('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/u', '', $text);
         $patterns = [
             '/[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}/iu' => '[email]',
@@ -58,11 +61,13 @@ final class ChatbotReview
         $words = [];
         foreach ($names as $name) {
             foreach (preg_split('/\s+/u', trim((string) $name)) ?: [] as $word) {
-                if (mb_strlen($word) >= 2) $words[] = preg_quote($word, '/');
+                if (mb_strlen($word) >= 2) {
+                    $words[] = preg_quote($word, '/');
+                }
             }
         }
         if ($words) {
-            usort($words, static fn($a, $b) => strlen($b) <=> strlen($a));
+            usort($words, static fn ($a, $b) => strlen($b) <=> strlen($a));
             $text = preg_replace('/(?<!\pL)(?:' . implode('|', array_unique($words)) . ')(?!\pL)/iu', '[name]', $text);
             $text = preg_replace('/\[name\](?:\s+\[name\])+/u', '[name]', $text);
         }
@@ -76,7 +81,9 @@ final class ChatbotReview
         $titles = [];
         foreach (is_array($sources) ? $sources : [] as $source) {
             $title = is_array($source) ? ($source['title'] ?? '') : '';
-            if (is_string($title) && $title !== '') $titles[] = mb_substr($title, 0, 150);
+            if (is_string($title) && $title !== '') {
+                $titles[] = mb_substr($title, 0, 150);
+            }
         }
         return array_slice(array_values(array_unique($titles)), 0, 5);
     }
@@ -90,30 +97,46 @@ final class ChatbotReview
      */
     public static function testCase(string $reviewId, array $input): array
     {
-        if (!preg_match('/^[a-f0-9]{32}$/D', $reviewId)) throw new InvalidArgumentException('Unknown answer.');
+        if (!preg_match('/^[a-f0-9]{32}$/D', $reviewId)) {
+            throw new InvalidArgumentException('Unknown answer.');
+        }
         $question = trim((string) ($input['question'] ?? ''));
-        if ($question === '' || mb_strlen($question) > self::QUESTION_LIMIT) throw new InvalidArgumentException('Write the test question (up to 2,000 characters).');
+        if ($question === '' || mb_strlen($question) > self::QUESTION_LIMIT) {
+            throw new InvalidArgumentException('Write the test question (up to 2,000 characters).');
+        }
         if (str_contains($question, '[name]') || str_contains($question, '[email]') || str_contains($question, '[number]')) {
             throw new InvalidArgumentException('Replace the hidden details ([name], [number]…) in the test question with the test data, for example Juan Dela Cruz.');
         }
         $category = (string) ($input['category'] ?? '');
-        if (!in_array($category, self::EVAL_CATEGORIES, true)) throw new InvalidArgumentException('Choose a test category.');
+        if (!in_array($category, self::EVAL_CATEGORIES, true)) {
+            throw new InvalidArgumentException('Choose a test category.');
+        }
         $role = (string) ($input['role'] ?? '');
-        if (!in_array($role, self::EVAL_ROLES, true)) throw new InvalidArgumentException('Choose the role the test asks as.');
+        if (!in_array($role, self::EVAL_ROLES, true)) {
+            throw new InvalidArgumentException('Choose the role the test asks as.');
+        }
         $case = ['id' => 'review-' . substr($reviewId, 0, 12), 'category' => $category, 'role' => $role, 'question' => $question];
         $tool = trim((string) ($input['tool'] ?? ''));
         if ($tool !== '') {
-            if (!preg_match('/^[a-z][a-z_]{2,60}$/D', $tool)) throw new InvalidArgumentException('The expected tool is a name such as get_leave_balances.');
+            if (!preg_match('/^[a-z][a-z_]{2,60}$/D', $tool)) {
+                throw new InvalidArgumentException('The expected tool is a name such as get_leave_balances.');
+            }
             $case['expect_tools_any'] = [$tool];
         }
         $include = [];
         foreach (self::lines($input['must_include'] ?? '') as $line) {
-            $choices = array_values(array_filter(array_map('trim', explode('|', $line)), static fn($v) => $v !== ''));
-            if ($choices) $include[] = array_slice($choices, 0, 10);
+            $choices = array_values(array_filter(array_map('trim', explode('|', $line)), static fn ($v) => $v !== ''));
+            if ($choices) {
+                $include[] = array_slice($choices, 0, 10);
+            }
         }
-        if ($include) $case['must_include'] = array_slice($include, 0, 10);
+        if ($include) {
+            $case['must_include'] = array_slice($include, 0, 10);
+        }
         $exclude = array_slice(self::lines($input['must_not_include'] ?? ''), 0, 10);
-        if ($exclude) $case['must_not_include'] = $exclude;
+        if ($exclude) {
+            $case['must_not_include'] = $exclude;
+        }
         if (!isset($case['expect_tools_any']) && !$include && !$exclude) {
             throw new InvalidArgumentException('Add at least one check: an expected tool, words the answer must include, or words it must not include.');
         }
@@ -126,7 +149,9 @@ final class ChatbotReview
         $lines = [];
         foreach (preg_split('/\R/u', (string) $text) ?: [] as $line) {
             $line = trim($line);
-            if ($line !== '') $lines[] = mb_substr($line, 0, 200);
+            if ($line !== '') {
+                $lines[] = mb_substr($line, 0, 200);
+            }
         }
         return $lines;
     }
@@ -134,7 +159,7 @@ final class ChatbotReview
     /** The JSON of tests/fixtures/chatbot-eval-reviewed.json for these cases, sorted by id. */
     public static function casesFile(array $cases): string
     {
-        usort($cases, static fn($a, $b) => strcmp($a['id'], $b['id']));
+        usort($cases, static fn ($a, $b) => strcmp($a['id'], $b['id']));
         return json_encode([
             'description' => 'ATIERAbot evaluation cases made from answers people marked Incorrect (Settings → ATIERAbot review). '
                 . 'tools/chatbot-eval.php runs them with the cases in chatbot-eval.json. Update with: php tools/chatbot-review-cases.php --write',
@@ -214,7 +239,9 @@ final class ChatbotReviewStore
 
     public function find(string $reviewId): ?array
     {
-        if (!preg_match('/^[a-f0-9]{32}$/D', $reviewId)) return null;
+        if (!preg_match('/^[a-f0-9]{32}$/D', $reviewId)) {
+            return null;
+        }
         return hr_one('SELECT review_id, asker_role, reason, user_note, question, answer, intent, provider, sources, status, review_note, test_case, reviewed_by, reviewed_at, created_at, expires_at
             FROM chatbot_review_items WHERE review_id = ?', [$reviewId]);
     }
@@ -222,10 +249,14 @@ final class ChatbotReviewStore
     /** Record the reviewer's decision. $testCase only with the Test case status. */
     public function review(string $reviewId, string $status, string $note, ?array $testCase, string $reviewerId): void
     {
-        if (!in_array($status, ChatbotReview::STATUSES, true)) throw new InvalidArgumentException('Choose a status.');
+        if (!in_array($status, ChatbotReview::STATUSES, true)) {
+            throw new InvalidArgumentException('Choose a status.');
+        }
         $json = $testCase === null ? null : json_encode($testCase, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-        hr_exec('UPDATE chatbot_review_items SET status = ?, review_note = ?, test_case = ?, reviewed_by = ?, reviewed_at = NOW() WHERE review_id = ?',
-            [$status, $note === '' ? null : mb_substr($note, 0, 1000), $json, $reviewerId, $reviewId]);
+        hr_exec(
+            'UPDATE chatbot_review_items SET status = ?, review_note = ?, test_case = ?, reviewed_by = ?, reviewed_at = NOW() WHERE review_id = ?',
+            [$status, $note === '' ? null : mb_substr($note, 0, 1000), $json, $reviewerId, $reviewId]
+        );
     }
 
     /** Every saved evaluation case. */
@@ -234,7 +265,9 @@ final class ChatbotReviewStore
         $cases = [];
         foreach (hr_all("SELECT test_case FROM chatbot_review_items WHERE status = 'Test case' AND test_case IS NOT NULL ORDER BY created_at") as $row) {
             $case = json_decode((string) $row['test_case'], true);
-            if (is_array($case) && isset($case['id'])) $cases[] = $case;
+            if (is_array($case) && isset($case['id'])) {
+                $cases[] = $case;
+            }
         }
         return $cases;
     }

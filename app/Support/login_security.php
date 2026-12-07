@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Staff sign-in security (docs/login-security.md).
  *
@@ -241,9 +242,12 @@ function app_auth_record_attempt(mysqli $db, ?string $userId, string $username, 
         }
     }
     if ($scope) {
-        app_auth_run($db, "INSERT INTO login_attempts (user_id, username_attempted, ip_address, user_agent, attempt_time, attempt_status, lock_expires_at, lock_scope)
+        app_auth_run(
+            $db,
+            "INSERT INTO login_attempts (user_id, username_attempted, ip_address, user_agent, attempt_time, attempt_status, lock_expires_at, lock_scope)
                            VALUES (?, ?, ?, ?, NOW(), ?, NOW() + INTERVAL $minutes MINUTE, ?)",
-            [$userId, $name, $ip, app_auth_user_agent(), $status, $scope]);
+            [$userId, $name, $ip, app_auth_user_agent(), $status, $scope]
+        );
     } else {
         app_auth_run($db, 'INSERT INTO login_attempts (user_id, username_attempted, ip_address, user_agent, attempt_time, attempt_status)
                            VALUES (?, ?, ?, ?, NOW(), ?)', [$userId, $name, $ip, app_auth_user_agent(), $status]);
@@ -446,8 +450,11 @@ function app_auth_check_second_factor(mysqli $db, string $userId, string $code, 
         return null;
     }
     if ($code !== '') {
-        $step = app_auth_totp_step(app_auth_secret_read($user['two_factor_secret']), $code,
-            $user['two_factor_last_step'] === null ? null : (int) $user['two_factor_last_step']);
+        $step = app_auth_totp_step(
+            app_auth_secret_read($user['two_factor_secret']),
+            $code,
+            $user['two_factor_last_step'] === null ? null : (int) $user['two_factor_last_step']
+        );
         if ($step !== null) {
             app_auth_exec($db, 'UPDATE users SET two_factor_last_step = ? WHERE user_id = ?', [$step, $userId]);
             return 'app';
@@ -591,9 +598,12 @@ function app_auth_trust_device(mysqli $db, string $userId): array
         $deviceId = $row['device_id'];
     } else {
         $deviceId = bin2hex(random_bytes(16));
-        app_auth_run($db, "INSERT INTO user_devices (device_id, browser_id, user_id, token_hash, label, ip_address, user_agent, trusted_until, last_used_at)
+        app_auth_run(
+            $db,
+            "INSERT INTO user_devices (device_id, browser_id, user_id, token_hash, label, ip_address, user_agent, trusted_until, last_used_at)
                            VALUES (?, ?, ?, ?, ?, ?, ?, NOW() + INTERVAL $days DAY, NOW())",
-            [$deviceId, $browserId, $userId, hash('sha256', $secret), app_auth_device_label(), app_auth_ip(), app_auth_user_agent()]);
+            [$deviceId, $browserId, $userId, hash('sha256', $secret), app_auth_device_label(), app_auth_ip(), app_auth_user_agent()]
+        );
     }
     app_auth_set_cookie(APP_AUTH_DEVICE_COOKIE, $browserId . '.' . $secret, time() + $days * 86400);
     return app_auth_one($db, 'SELECT * FROM user_devices WHERE device_id = ?', [$deviceId]);
@@ -653,8 +663,13 @@ function app_auth_remembered_user(mysqli $db): ?array
         'description' => 'An old "Remember me" cookie was used again: ' . $device['label'] . ' was removed from trusted browsers and signed out',
         'actor' => ['user_id' => null, 'type' => 'guest', 'name' => 'Unknown', 'role' => null],
     ]);
-    app_auth_notify($db, $device['user_id'], 'remember-' . $deviceId, 'A copied sign-in cookie was blocked',
-        'Someone used an old "Remember me" cookie for your account (' . $device['label'] . '). That browser was signed out. If this keeps happening, change your password.');
+    app_auth_notify(
+        $db,
+        $device['user_id'],
+        'remember-' . $deviceId,
+        'A copied sign-in cookie was blocked',
+        'Someone used an old "Remember me" cookie for your account (' . $device['label'] . '). That browser was signed out. If this keeps happening, change your password.'
+    );
     return null;
 }
 
@@ -669,11 +684,14 @@ function app_auth_session_hash(?string $sessionId = null): string
 
 function app_auth_register_session(mysqli $db, string $userId, ?string $deviceId, string $method): void
 {
-    app_auth_run($db, 'INSERT INTO user_sessions (session_hash, user_id, device_id, method, label, ip_address, user_agent)
+    app_auth_run(
+        $db,
+        'INSERT INTO user_sessions (session_hash, user_id, device_id, method, label, ip_address, user_agent)
                        VALUES (?, ?, ?, ?, ?, ?, ?)
                        ON DUPLICATE KEY UPDATE user_id = VALUES(user_id), device_id = VALUES(device_id), method = VALUES(method),
                                                last_seen_at = NOW(), ended_at = NULL, end_reason = NULL',
-        [app_auth_session_hash(), $userId, $deviceId, substr($method, 0, 40), app_auth_device_label(), app_auth_ip(), app_auth_user_agent()]);
+        [app_auth_session_hash(), $userId, $deviceId, substr($method, 0, 40), app_auth_device_label(), app_auth_ip(), app_auth_user_agent()]
+    );
     $_SESSION['auth_seen_at'] = time();
 }
 
@@ -743,8 +761,11 @@ function app_auth_session_still_valid(): bool
         $config = hr_db_config(); // its own connection, closed below, so a failure here never touches hr_db()
         $db = new mysqli($config['host'], $config['user'], $config['pass'], $config['db']);
         $db->query("SET time_zone = '+08:00'");
-        $ended = app_auth_ready($db) && app_auth_one($db, 'SELECT 1 AS x FROM user_sessions WHERE session_hash = ? AND (ended_at IS NOT NULL OR user_id <> ?)',
-            [app_auth_session_hash(), (string) $_SESSION['user_id']]) !== null;
+        $ended = app_auth_ready($db) && app_auth_one(
+            $db,
+            'SELECT 1 AS x FROM user_sessions WHERE session_hash = ? AND (ended_at IS NOT NULL OR user_id <> ?)',
+            [app_auth_session_hash(), (string) $_SESSION['user_id']]
+        ) !== null;
         $db->close();
     } catch (Throwable $error) {
         error_log('Session check failed: ' . $error->getMessage());
@@ -823,8 +844,11 @@ function app_auth_complete_login(mysqli $db, string $userId, string $method, arr
     } else {
         app_auth_exec($db, 'UPDATE users SET last_login = NOW() WHERE user_id = ?', [$userId]);
     }
-    app_auth_run($db, "INSERT INTO user_logins (user_id, login_time, ip_address, user_agent, login_status) VALUES (?, NOW(), ?, ?, 'SUCCESS')",
-        [$userId, app_auth_ip(), app_auth_user_agent()]);
+    app_auth_run(
+        $db,
+        "INSERT INTO user_logins (user_id, login_time, ip_address, user_agent, login_status) VALUES (?, NOW(), ?, ?, 'SUCCESS')",
+        [$userId, app_auth_ip(), app_auth_user_agent()]
+    );
 
     if ($ready && !$knownDevice && $method !== 'remember me') {
         app_auth_new_sign_in_alert($db, $user, $method);
@@ -900,19 +924,29 @@ function app_auth_new_sign_in_alert(mysqli $db, array $user, string $method): vo
         $secret = bin2hex(random_bytes(32));
         $label = app_auth_device_label();
         $ip = app_auth_ip();
-        app_auth_run($db, 'INSERT INTO login_alerts (alert_id, user_id, token_hash, session_hash, method, label, ip_address, expires_at)
+        app_auth_run(
+            $db,
+            'INSERT INTO login_alerts (alert_id, user_id, token_hash, session_hash, method, label, ip_address, expires_at)
                            VALUES (?, ?, ?, ?, ?, ?, ?, NOW() + INTERVAL 7 DAY)',
-            [$alertId, $user['user_id'], hash('sha256', $secret), app_auth_session_hash(), substr($method, 0, 40), $label, $ip]);
+            [$alertId, $user['user_id'], hash('sha256', $secret), app_auth_session_hash(), substr($method, 0, 40), $label, $ip]
+        );
         $when = (string) (app_auth_one($db, "SELECT DATE_FORMAT(NOW(), '%b %e, %Y %l:%i %p') AS t")['t'] ?? '');
-        app_auth_notify($db, $user['user_id'], $alertId, 'New sign-in: ' . $label,
-            "$label · IP $ip · with $method · $when. If this wasn't you, open Sign-in & security, sign it out and change your password.");
+        app_auth_notify(
+            $db,
+            $user['user_id'],
+            $alertId,
+            'New sign-in: ' . $label,
+            "$label · IP $ip · with $method · $when. If this wasn't you, open Sign-in & security, sign it out and change your password."
+        );
         if (app_is_local_env() || empty($user['email'])) {
             return;
         }
         $link = app_app_origin() . app_url('/user/not_me.php?alert=' . $alertId . '&key=' . $secret);
         $e = static fn ($value) => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
         require_once APP_ROOT . '/app/Support/hr.php';
-        hr_send_mail($user['email'], 'New sign-in to your ATIERA account',
+        hr_send_mail(
+            $user['email'],
+            'New sign-in to your ATIERA account',
             '<p>Hello ' . $e($user['first_name'] ?: $user['username']) . ',</p>'
             . '<p>Your ATIERA account was just signed in on a browser it has not used before.</p>'
             . '<table style="border-collapse:collapse;margin:12px 0">'
@@ -922,7 +956,8 @@ function app_auth_new_sign_in_alert(mysqli $db, array $user, string $method): vo
             . '<tr><td style="padding:4px 12px 4px 0;color:#68758b">Time</td><td>' . $e($when) . '</td></tr></table>'
             . '<p>If this was you, you can ignore this email.</p>'
             . '<p><a href="' . $e($link) . '" style="display:inline-block;padding:10px 18px;background:#b42318;color:#fff;border-radius:8px;text-decoration:none">This wasn\'t me</a></p>'
-            . '<p style="color:#68758b;font-size:13px">The button signs your account out everywhere. Then change your password. It works once, for 7 days.</p>');
+            . '<p style="color:#68758b;font-size:13px">The button signs your account out everywhere. Then change your password. It works once, for 7 days.</p>'
+        );
     } catch (Throwable $error) {
         error_log('New sign-in alert failed: ' . $error->getMessage());
     }
