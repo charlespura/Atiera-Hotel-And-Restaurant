@@ -1,20 +1,20 @@
 # ATIERA Hotel & Restaurant System (all 10 departments)
 
-One system for ATIERA Hotel & Restaurant. It has **10 subsystems (HR1–HR4, Administrative, Core 1 Hotel, Core 2 Restaurant, Logistics 1, Logistics 2 and Financials) with 56 modules plus a guest website**, one staff login, role-based access control (RBAC), per-user notifications and an AI assistant (ATIERAbot). It covers the guest's stay and meals, the whole employee life cycle, and the money, supplies and vehicles around them. The departments share one database and call each other's functions directly; there are no integration APIs between them.
+One system for ATIERA Hotel & Restaurant. It has **10 subsystems (HR1–HR4, Administrative, Core 1 Hotel, Core 2 Restaurant, Logistics 1, Logistics 2 and Financials) with 60 modules plus a guest website**, one staff login, role-based access control (RBAC), per-user notifications and an AI assistant (ATIERAbot). It covers the guest's stay and meals, the whole employee life cycle, and the money, supplies and vehicles around them. The departments share one database and call each other's functions directly; there are no integration APIs between them.
 
 | Subsystem | What it covers | Modules |
 | --- | --- | :---: |
 | **HR1 Talent acquisition** | Careers portal, requisitions and job postings, applicant tracking, pre-employment requirements and hiring, onboarding, probation, recognition | 7 |
 | **HR2 Talent development** | Competencies, online courses (LMS), training sessions, succession planning, employee self-service (with COE, BIR 2316 and payslip-copy requests), announcements and policies | 6 |
 | **HR3 Workforce operations** | Time and attendance, shifts, timesheets, leave (with half-day), claims, overtime and official business requests, user management, HR dashboard | 8 |
-| **HR4 Compensation and HR intelligence** | 201 file and encrypted government IDs, payroll and payslips with a 13th-month run, loans and cash advances, salary grades and adjustments, benefits/HMO, diagnostic check-up scheduling, resignation and clearance, HR analytics | 7 |
+| **HR4 Compensation and HR intelligence** | 201 file and encrypted government IDs, payroll and payslips with a 13th-month run, loans and cash advances, salary grades and adjustments, benefits/HMO, diagnostic check-up scheduling, resignation and clearance, HR analytics | 8 |
 | **ADM Administrative** | Facilities reservation, documents and records (archiving), legal management (contracts, permits, cases), visitor management | 4 |
-| **CORE1 Hotel** | Front desk and guest folio with night audit, reservations and online booking requests, rooms and seasonal rates, housekeeping, guests and feedback | 5 |
-| **CORE2 Restaurant** | POS (dine-in, take-out, room service, charge to room) with the 10% service charge for staff, digital room service and QR table ordering from the guest's phone ([docs/qr-ordering.md](docs/qr-ordering.md)), a self-service kiosk with an AI helper for food orders and room requests ([docs/kiosk.md](docs/kiosk.md)), kitchen display, tables and bookings, menu and recipes, banquets and events | 5 |
+| **CORE1 Hotel** | Front desk and guest folio with night audit, reservations and online booking requests, rooms and seasonal rates, housekeeping, guests and feedback, the guest website's hotel details and photos | 6 |
+| **CORE2 Restaurant** | POS (dine-in, take-out, room service, charge to room) with the 10% service charge for staff, digital room service and QR table ordering from the guest's phone ([docs/qr-ordering.md](docs/qr-ordering.md)), a self-service kiosk with an AI helper for food orders and room requests ([docs/kiosk.md](docs/kiosk.md)), kitchen display, tables and bookings, menu and recipes, banquets and events | 6 |
 | **LOG1 Logistics 1** | Suppliers and accreditation, purchase requests with budget check, quotations and purchase orders with receiving, warehouse and inventory, assets and maintenance, logistics documents | 6 |
 | **LOG2 Logistics 2** | Vehicle trips and dispatch, vehicles and drivers, fuel and transport costs | 3 |
-| **FIN Financials** | Payables and disbursement (supplier bills, payroll, claims, final pay), receivables and collections, general ledger and chart of accounts, budget management, financial reports | 5 |
-| **Total** | | **56** |
+| **FIN Financials** | Payables and disbursement (supplier bills, payroll, claims, final pay), receivables and collections, general ledger and chart of accounts, budget management, financial reports, government remittances | 6 |
+| **Total** | | **60** |
 
 Shared by every module: roles and permissions with own / department / all scope, a page access gate, a **My approvals** inbox of everything waiting for your decision with backup approvers and escalation ([docs/approvals.md](docs/approvals.md)), an **Owner / GM dashboard** with occupancy, ADR, RevPAR, revenue, labor cost and cash for all departments ([docs/gm-dashboard.md](docs/gm-dashboard.md)), encryption of government ID and bank numbers, an **audit trail** of every change, sign-in and sign-out, **PDF and Excel exports protected by a one-time password per file**, a **Confirm it's you** check before risky actions, **two-person rules** for money and bank changes, a **manager PIN** for voids, discounts and refunds, **security alerts** for admins, uploads that are cleaned and checked before saving, notifications sent only to the people a record concerns, global search, step-by-step **Help** guides for daily work, and ATIERAbot.
 
@@ -28,7 +28,7 @@ More detail: [how the 10 departments connect](docs/department-links.md), [guest 
    - [HR1 Talent acquisition](#hr1-talent-acquisition-7-modules)
    - [HR2 Talent development](#hr2-talent-development-6-modules)
    - [HR3 Workforce operations](#hr3-workforce-operations-8-modules)
-   - [HR4 Compensation and HR intelligence](#hr4-compensation-and-hr-intelligence-7-modules)
+   - [HR4 Compensation and HR intelligence](#hr4-compensation-and-hr-intelligence-8-modules)
    - [ADM Administrative](#adm-administrative-4-modules)
    - [CORE1 Hotel, CORE2 Restaurant, LOG2 Fleet](#core1-hotel-core2-restaurant-and-log2-fleet)
    - [LOG1 Logistics 1](#log1-logistics-1-6-modules)
@@ -238,17 +238,18 @@ Screenshots use demo data only (the `database/seeds/20261120_full_hr_seed.sql` s
 - **Official business (OB):** whole day (uses the scheduled shift) or a time range, with destination and purpose; once approved it is not counted as absent, late or undertime and payroll does not deduct it, while attendance stays as clocked  
 - Found under *HR3 · Operations → Overtime & OB* and as **File overtime** / **Official business** in Self-Service
 
-### HR4 Compensation and HR intelligence (7 modules)
+### HR4 Compensation and HR intelligence (8 modules)
 
 | # | Module | What it does | Main users |
 | --- | --- | --- | --- |
 | 1 | 201 file and government IDs | Job history (hire, transfer, promotion, salary change) and masked SSS, PhilHealth, Pag-IBIG, TIN and bank details | HR, payroll |
-| 2 | Payroll and payslips | Payroll periods computed from HR3, contribution and tax tables with the employer share of SSS (with EC), PhilHealth and Pag-IBIG, compute → approve → release, printable payslips, yearly 13th-month run, cash advances and salary loans (FIN pays them out, payroll deducts the installments), SSS / Pag-IBIG loan amortizations, the service charge shared by days worked (RA 11360), government remittance reports (SSS R3, PhilHealth RF-1, Pag-IBIG MCRF, BIR 1601-C, alphalist) and the year-end tax adjustment | Payroll officers, finance, employees |
-| 3 | Compensation | Salary grades with ranges and salary adjustments with approval | HR, payroll |
-| 4 | Benefits | Benefit plans (HMO, insurance), enrollment requests with dependents | HR, employees |
-| 5 | Diagnostic scheduling | Annual physical exam / executive check-up: request → HR approval with an auto-generated referral slip emailed to the partner clinic → clinic confirmation, reschedule or transfer → routing slip upload → clinic SOA, with utilization and billing reports ([guide](docs/diagnostic-scheduling.md)) | Employees, HR |
-| 6 | Separation and clearance | Resignation, approval, five-area clearance, final pay, Certificate of Employment | HR, department heads, IT, payroll, finance |
-| 7 | HR analytics | Headcount, hires, separations, turnover, recruitment, HR3 and payroll figures by scope | HR, managers |
+| 2 | Payroll and payslips | Payroll periods computed from HR3, contribution and tax tables with the employer share of SSS (with EC), PhilHealth and Pag-IBIG, compute → approve → release, printable payslips, yearly 13th-month run, the service charge shared by days worked (RA 11360), government remittance reports (also in FIN) and the year-end tax adjustment | Payroll officers, finance, employees |
+| 3 | Loans and advances | Cash advances and salary loans with approval (FIN pays them out, payroll deducts the installments, final pay settles the rest) and SSS / Pag-IBIG loan amortizations ([details](docs/payroll-upgrades.md)) | Employees, payroll officers, finance |
+| 4 | Compensation | Salary grades with ranges and salary adjustments with approval | HR, payroll |
+| 5 | Benefits | Benefit plans (HMO, insurance), enrollment requests with dependents | HR, employees |
+| 6 | Diagnostic scheduling | Annual physical exam / executive check-up: request → HR approval with an auto-generated referral slip emailed to the partner clinic → clinic confirmation, reschedule or transfer → routing slip upload → clinic SOA, with utilization and billing reports ([guide](docs/diagnostic-scheduling.md)) | Employees, HR |
+| 7 | Separation and clearance | Resignation, approval, five-area clearance, final pay, Certificate of Employment | HR, department heads, IT, payroll, finance |
+| 8 | HR analytics | Headcount, hires, separations, turnover, recruitment, HR3 and payroll figures by scope | HR, managers |
 
 | Payroll rates and tax table | Salary grades |
 | --- | --- |
@@ -278,7 +279,7 @@ Sidebar sections **CORE1 · Hotel**, **CORE2 · Restaurant** and **LOG2 · Fleet
 | Department | Modules |
 | --- | --- |
 | CORE1 Hotel | Front desk and folio (check-in, charges, payments, city ledger, check-out, night audit) · Reservations (availability, online requests, deposits, no-shows) · Rooms and rates · Housekeeping · Guests and feedback · Website (hotel details and photos for the guest website) · guest website and feedback pages |
-| CORE2 Restaurant | POS · Kitchen display · Tables and bookings · Menu and recipes (food cost) · Banquets and events |
+| CORE2 Restaurant | POS · Kitchen display · QR orders (room service and table QR orders, QR codes, kiosks) · Tables and bookings · Menu and recipes (food cost) · Banquets and events |
 | LOG2 Fleet | Trips (request, dispatch, drive, guest transfer fee) · Vehicles and drivers (registration, insurance, license, repairs) · Fuel and transport costs |
 
 ### LOG1 Logistics 1 (6 modules)
@@ -294,7 +295,7 @@ Sidebar section **LOG1 · Logistics**. The process and the accounting behind eac
 | 5 | Assets and maintenance | Asset register with book value, issue to and return from employees (blocks the HR4 clearance until returned), repair work orders with parts from stock, preventive maintenance schedule | Storekeeper and maintenance; everyone reports problems |
 | 6 | Logistics documents | One register of PRs, POs, receiving reports, bills, issue slips and work orders; the chain from request to payment; attachments that can be filed in ADM Records | Logistics, Finance, department heads |
 
-### FIN Financials (5 modules)
+### FIN Financials (6 modules)
 
 Sidebar section **FIN · Financials**. Every amount is posted by one shared function (`fin_post()` in [app/Support/fin.php](app/Support/fin.php)), so the books always match the modules.
 
@@ -305,6 +306,7 @@ Sidebar section **FIN · Financials**. Every amount is posted by one shared func
 | 3 | General ledger | Hotel chart of accounts, journal with links to the source document, manual entries (prepared by one person, posted by another), reversals, account ledger with running balance | Accountant, Finance Manager |
 | 4 | Budgets | Yearly budget per department and account; committed (approved requests, open POs) and spent (bills, payroll, claims); what used each budget; over-budget approvals | Finance Manager; department heads see their own |
 | 5 | Financial reports | Summary, trial balance, income statement per department, balance sheet, AR and AP aging, VAT and BIR 2307 withholding per supplier | Finance |
+| 6 | Government remittances | The monthly SSS R3, PhilHealth RF-1, Pag-IBIG MCRF and BIR 1601-C reports and the yearly BIR alphalist, in each agency's column layout, built from released payslips; the same page as HR4 *Payroll → Remittances*, shown in the FIN sidebar for Finance staff who do not run payroll | Finance, payroll officers |
 
 ---
 
