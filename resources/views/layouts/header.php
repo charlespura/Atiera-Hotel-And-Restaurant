@@ -307,6 +307,17 @@ if ($hrExportReport): ?>
                 <p class="text-[10px] sm:text-xs text-gray-400 truncate hidden sm:block">View and edit profile</p>
               </div>
             </a>
+
+            <a href="<?= app_url() ?>/include/systemHelp.php#guides"
+               class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
+              <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
+                <i data-lucide="circle-help" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
+              </div>
+              <div class="min-w-0">
+                <span class="font-medium">Help</span>
+                <p class="text-[10px] sm:text-xs text-gray-400 truncate hidden sm:block">Step-by-step guides</p>
+              </div>
+            </a>
             
             <a href="<?= app_url() ?>/user/changePassword.php"
                class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
