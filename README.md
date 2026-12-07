@@ -16,7 +16,7 @@ One system for ATIERA Hotel & Restaurant. It has **10 subsystems (HR1–HR4, Adm
 | **FIN Financials** | Payables and disbursement (supplier bills, payroll, claims, final pay), receivables and collections, general ledger and chart of accounts, budget management, financial reports | 5 |
 | **Total** | | **56** |
 
-Shared by every module: roles and permissions with own / department / all scope, a page access gate, a **My approvals** inbox of everything waiting for your decision with backup approvers and escalation ([docs/approvals.md](docs/approvals.md)), an **Owner / GM dashboard** with occupancy, ADR, RevPAR, revenue, labor cost and cash for all departments ([docs/gm-dashboard.md](docs/gm-dashboard.md)), encryption of government ID and bank numbers, an **audit trail** of every change, sign-in and sign-out, **PDF and Excel exports protected by a one-time password per file**, notifications sent only to the people a record concerns, global search, and ATIERAbot.
+Shared by every module: roles and permissions with own / department / all scope, a page access gate, a **My approvals** inbox of everything waiting for your decision with backup approvers and escalation ([docs/approvals.md](docs/approvals.md)), an **Owner / GM dashboard** with occupancy, ADR, RevPAR, revenue, labor cost and cash for all departments ([docs/gm-dashboard.md](docs/gm-dashboard.md)), encryption of government ID and bank numbers, an **audit trail** of every change, sign-in and sign-out, **PDF and Excel exports protected by a one-time password per file**, a **Confirm it's you** check before risky actions, **two-person rules** for money and bank changes, a **manager PIN** for voids, discounts and refunds, **security alerts** for admins, uploads that are cleaned and checked before saving, notifications sent only to the people a record concerns, global search, step-by-step **Help** guides for daily work, and ATIERAbot.
 
 More detail: [how the 10 departments connect](docs/department-links.md), [guest website](docs/booking-site.md), [project architecture](docs/architecture.md), [UI architecture](docs/ui-architecture.md), [feature inventory](docs/features.md), [full HR roadmap](docs/full-hr-roadmap.md) and the [full HR testing guide](docs/full-hr-testing-guide.md) (demo accounts and step-by-step test scenarios). What to build or improve next, including an Administrative module, is in the [system upgrade plan](docs/system-upgrade-plan.md).
 
@@ -28,19 +28,22 @@ More detail: [how the 10 departments connect](docs/department-links.md), [guest 
    - [HR1 Talent acquisition](#hr1-talent-acquisition-7-modules)
    - [HR2 Talent development](#hr2-talent-development-6-modules)
    - [HR3 Workforce operations](#hr3-workforce-operations-8-modules)
-   - [HR4 Compensation and HR intelligence](#hr4-compensation-and-hr-intelligence-6-modules)
+   - [HR4 Compensation and HR intelligence](#hr4-compensation-and-hr-intelligence-7-modules)
    - [ADM Administrative](#adm-administrative-4-modules)
    - [CORE1 Hotel, CORE2 Restaurant, LOG2 Fleet](#core1-hotel-core2-restaurant-and-log2-fleet)
    - [LOG1 Logistics 1](#log1-logistics-1-6-modules)
    - [FIN Financials](#fin-financials-5-modules)
 3. [Roles and access (RBAC)](#roles-and-access-rbac)
 4. [Audit trail](#audit-trail)
-5. [Protected PDF and Excel exports](#protected-pdf-and-excel-exports)
-6. [Install the HR1–HR4 database](#install-the-hr1hr4-database)
-7. [AI chatbot functions and role permissions](#ai-chatbot-functions-and-role-permissions)
-8. [Technologies & Deployment](#technologies--deployment)
-9. [Local development](#local-development)
-10. [Running with Docker](#running-with-docker)
+5. [Sign-in security](#sign-in-security)
+6. [Risky actions, two-person rules and alerts](#risky-actions-two-person-rules-and-alerts)
+7. [Protected PDF and Excel exports](#protected-pdf-and-excel-exports)
+8. [Help guides for staff](#help-guides-for-staff)
+9. [Install the database](#install-the-database)
+10. [AI chatbot functions and role permissions](#ai-chatbot-functions-and-role-permissions)
+11. [Technologies & Deployment](#technologies--deployment)
+12. [Local development](#local-development)
+13. [Running with Docker](#running-with-docker)
 
 ---
 
@@ -200,8 +203,8 @@ Screenshots use demo data only (the `database/seeds/20261120_full_hr_seed.sql` s
 #### HR3.6 User Management
 **Account Administration, Security & PDF Protection**  
 
-- Create/manage employee accounts and assign roles  
-- User profile viewing and editing (timezone, locale, contact info)  
+- Create accounts for employees who have none: pick the employee, take the suggested roles (from their department and position), then send an **invite link** by email (valid 48 hours) or, for staff without an email, give a **one-time password** (valid 72 hours) that must be changed at first sign-in. Admins create accounts for everyone; managers (`user.invite` with department scope) only for their own department and only roles that do not control accounts, settings or money  
+- My profile: address, timezone and locale are saved at once; phone, personal email, preferred name and the emergency contact are asked for and a manager approves them. The employee record holds the real phone number and the account copy follows it  
 - Monitor login activity: active vs inactive, success/failure logs  
 - Security: Two-Factor Authentication (2FA), quick sign-in, failed login monitoring  
 - Export protection: one-time passwords for PDF and Excel exports (see [Protected PDF and Excel exports](#protected-pdf-and-excel-exports))  
@@ -352,7 +355,7 @@ A few checks that used to name a role now have their own permission, granted to 
 
 Role names are still shown (header, audit trail, chat header), only never used to decide access. If permissions cannot be loaded, a page refuses instead of guessing. `tests/permission-scopes.php` (with `HR3_RBAC_DB_TEST=1`) checks every seeded role against what it could do before.
 
-The Admin, Manager and Employee roles keep their old behavior, except that only `user.manage` (Admin, Super Admin) may create, edit or delete user accounts on *User Management → User Profile*; managers can only view it. Likewise, saving an employee record (*Employee → Edit*) needs `employee.edit` (Admin, Super Admin) and others see it read-only within their `employee.view` scope; manual clock-in/out entry needs `attendance.correction.approve` for that employee; and changing absences or penalties needs `attendance.correction.approve` for all departments. Super Admin and HR3 Admin now get the HR view on HR3 pages, a Payroll Officer sees all attendance, and Finance approves and pays claims but sees only their own timesheets and attendance.
+The Admin, Manager and Employee roles keep their old behavior, except that only `user.manage` (Admin, Super Admin) may edit or delete user accounts on *User Management → User Profile*; managers can only view it. Creating accounts needs `user.invite`: Admin and Super Admin for everyone, Manager for their own department. Likewise, saving an employee record (*Employee → Edit*) needs `employee.edit` (Admin, Super Admin) and others see it read-only within their `employee.view` scope; filing an attendance correction for an employee (*Time & Attendance → Corrections → File for an employee*) needs `attendance.correction.approve` for that employee; and changing absences or penalties needs `attendance.correction.approve` for all departments. Super Admin and HR3 Admin now get the HR view on HR3 pages, a Payroll Officer sees all attendance, and Finance approves and pays claims but sees only their own timesheets and attendance.
 
 Demo accounts for each role (password `Demo@12345`) are listed in the [full HR testing guide](docs/full-hr-testing-guide.md#2-demo-accounts).
 
@@ -387,6 +390,21 @@ Details, rules and the live-server checklist: [docs/login-security.md](docs/logi
 
 ---
 
+## Risky actions, two-person rules and alerts
+
+On top of the sign-in, the system protects the actions that could do the most harm (migration `20261231_top5_security.sql`):
+
+- **Confirm it's you.** Changing roles and permissions, creating or deleting users, approving or sending back payroll, posting or reversing journal entries, downloading a backup, changing security settings and your own 2FA, passkeys and devices first ask for your password or passkey. One confirmation lasts 5 minutes and the server checks it on every page. Five wrong tries block it for 15 minutes, even after signing out. The Claims lock and protected exports use the same check (`app/Support/step_up.php`).
+- **Two people for money.** Whoever prepared or approved a payment, or computed or approved a payroll, cannot release it. Payments of ₱100,000 or more wait for a second, different Finance approver. A changed payroll bank account waits for another HR person to confirm it, the employee is told, and the old account is used until then. The person who filed a purchase or manpower request cannot override its budget.
+- **Manager PIN at the till.** Voiding a dish already sent to the kitchen or a whole order, restaurant discounts above 10%, hotel discounts above ₱1,000 or 10% of the balance, and every hotel refund need a different manager to type their username and six-digit PIN on the cashier's screen. Managers set the PIN in *Sign-in & security* (easy PINs are refused); 5 wrong tries lock it for 15 minutes. Receipts, folios and the *Voids, discounts and refunds* reports show who asked and who approved.
+- **Approval limits.** *Settings → Approval limits* changes the two-approver amount and the discount limits above.
+- **Security alerts.** Every audit entry is checked against a short list of rules: an account locked, password spraying from one IP, a powerful role given, someone else's 2FA removed, a backup downloaded, an export of more than 1,000 rows, a bank account change, money approved or released between 10 PM and 6 AM, failed Confirm-it's-you or manager PIN tries, and 5 voids or refunds by one person in a day. People with `security.alerts.receive` (Super Admin) get a bell, email or Discord message, at most once per 30 minutes per alert. *Settings → Security alerts* lists them with *Mark as checked*, and the dashboard shows unchecked High alerts.
+- **Safe uploads.** JPG and PNG uploads, face photos and clock-in photos are saved again, which drops the GPS location and anything hidden in the file. PDFs with scripts, program launches or embedded files are refused, as are old `.doc` files and `.docx` files with macros or that unpack past 50 MB. Applicants keep up to 20 files and 30 MB, with 20 uploads an hour. When `clamdscan` is installed, uploads are also virus-scanned by the running ClamAV service.
+
+The full security review and the live-server checklist are in [docs/security-audit.md](docs/security-audit.md).
+
+---
+
 ## Protected PDF and Excel exports
 
 Report tables across HR1–HR4, Administrative and System pages have **Export: PDF | Excel** buttons. The export contains every row that matches the current search and filters, not only the visible page. The Timesheet, Attendance, Shift and Audit Trail reports keep their own layout and use the same protection.
@@ -405,6 +423,12 @@ Each exported file gets its own export ID and a *Confidential* watermark with th
 - To give another page's tables export buttons, add the page to `hr_export_reports()` in `app/Support/export.php`.
 
 Details: [docs/report-exports.md](docs/report-exports.md).
+
+---
+
+## Help guides for staff
+
+**Help** in the user menu opens *System Help* with 20 short step-by-step guides for the daily work: booking, check-in, the guest folio, check-out, night audit, housekeeping, the POS, the kitchen display, the manager PIN, clock-in, attendance corrections, leave, the timesheet cut-off, payroll, payslips and new accounts. Each guide follows the buttons and rules of its page, and people see only the guides for pages they can open (`public/include/systemHelp.php`).
 
 ---
 
@@ -450,13 +474,17 @@ Every department's tables are in **one database, `atiera_db`** ([docs/database.m
 36. `database/migrations/20261222_kiosk.sql`: self-service kiosks with the AI helper ([docs/kiosk.md](docs/kiosk.md)): the `guest_kiosks` table, kiosk food orders in the QR queue (take-out and the kiosk), the `Kiosk` source on POS bills and reservations, and the two kiosk settings. Add a kiosk in *Restaurant → QR orders → Kiosks* and open its link on the kiosk screen.
 37. `database/migrations/20261223_chatbot_review.sql`: ATIERAbot answers people marked Incorrect and chose to share, the `chatbot.review` permission (Super Admin and Admin) and *Settings → ATIERAbot review* ([docs/chatbot.md](docs/chatbot.md), "Reviewing wrong answers"). Shared answers are deleted after 90 days by the daily `notification_reminders.php` job.
 38. `database/migrations/20261224_calendar_feed.sql`: the private calendar link on *Shift → My schedule* ("Add to Google Calendar" and "Sync to device"). Google and phones cannot sign in, so each employee's link carries a random secret; it shows published weeks only and *Reset link* makes a new one. The link uses `BASE_URL` from `.env`, so it works only when that address can be reached from the internet.
-39. `database/migrations/20261226_configurable_hr_types.sql`: configurable loan, benefit and separation types. Import after the loans, benefits, FIN accounts and separation tables exist. It seeds the current types and keeps historical labels intact.
-40. `database/migrations/20261227_configurable_employment_types.sql`: configurable employment types in employee and recruitment forms. It preserves the built-in Probationary and Regular workflow roles while allowing other types to be added, deactivated and (when unused) deleted.
-41. `database/migrations/20261228_configurable_dropdown_types.sql`: configurable appraisal, recognition, legal, restaurant, fleet, records, facilities, visitor, supplier, asset, banquet, competency, customer, announcement and housekeeping dropdown values. Import after all module tables have been created; it preserves built-in values used by system workflows.
-42. `database/migrations/20261229_hr3_configurable_dropdowns.sql`: moves shift request and claim event types into Configurable dropdowns while keeping their existing IDs and HR3 rules. Import after `20261228_configurable_dropdown_types.sql`.
-43. `database/migrations/20261230_rate_limits.sql`: attempt counts per IP address for the public forms (guest and applicant sign-in, forgot password, bookings, QR orders, kiosk, document checks, face clock-in; `app/Support/rate_limit.php`). Until it is imported those forms keep only their per-session limits.
-44. `database/migrations/20270101_attendance_corrections_one_table.sql`: attendance corrections in one table ([docs/hr3-processes.md](docs/hr3-processes.md), "Attendance corrections"): `source` (Employee, or HR entry: entered by an approver for someone else and approved at once) and `reason_type` (the reason chosen in the form). The Attendance log's manual clock-in form is gone: HR uses *Time & Attendance → Corrections → File for an employee*.
-45. Optional demo data: `database/seeds/20261120_full_hr_seed.sql`, then `database/seeds/20261121_administrative_seed.sql` (adds `demo.adminofficer`), then `database/seeds/20261127_log1_fin_seed.sql` (adds `demo.procurement`, `demo.inventory`, `demo.accountant`, `demo.finmanager`, suppliers, stock, budgets and a customer), then `database/seeds/20261128_core_log2_seed.sql` (adds `demo.frontdesk`, `demo.housekeeping`, `demo.attendant`, `demo.restaurant`, `demo.server`, `demo.cook`, `demo.banquet`, `demo.dispatcher`, `demo.driver`, rooms, a menu, a wedding, vehicles and trips). Then, after every migration above, `php database/seeds/20261214_operations_seed.php`: two months of hotel stays, restaurant bills, banquets, attendance, loans and released payrolls made by the system's own code, plus `demo.gm` (General Manager), for the GM dashboard, service charge, loans, remittances and My approvals. Remove them later in reverse order: `php database/seeds/20261214_operations_seed.php --remove`, `20261128_core_log2_seed_remove.sql`, `20261127_log1_fin_seed_remove.sql`, `20261121_administrative_seed_remove.sql`, then `20261120_full_hr_seed_remove.sql`.
+39. `database/migrations/20261225_menu_item_photos.sql`: dish photos for *Menu and recipes*, shown on the QR menu, the kiosk, the POS, the kitchen display and incoming QR orders, with sample photos for the demo dishes.
+40. `database/migrations/20261226_configurable_hr_types.sql`: configurable loan, benefit and separation types. Import after the loans, benefits, FIN accounts and separation tables exist. It seeds the current types and keeps historical labels intact.
+41. `database/migrations/20261227_configurable_employment_types.sql`: configurable employment types in employee and recruitment forms. It preserves the built-in Probationary and Regular workflow roles while allowing other types to be added, deactivated and (when unused) deleted.
+42. `database/migrations/20261228_configurable_dropdown_types.sql`: configurable appraisal, recognition, legal, restaurant, fleet, records, facilities, visitor, supplier, asset, banquet, competency, customer, announcement and housekeeping dropdown values. Import after all module tables have been created; it preserves built-in values used by system workflows.
+43. `database/migrations/20261229_hr3_configurable_dropdowns.sql`: moves shift request and claim event types into Configurable dropdowns while keeping their existing IDs and HR3 rules. Import after `20261228_configurable_dropdown_types.sql`.
+44. `database/migrations/20261230_rate_limits.sql`: attempt counts per IP address for the public forms (guest and applicant sign-in, forgot password, bookings, QR orders, kiosk, document checks, face clock-in; `app/Support/rate_limit.php`). Until it is imported those forms keep only their per-session limits.
+45. `database/migrations/20261231_top5_security.sql`: Confirm it's you, security alerts, the two-person rules for payments and bank changes, the manager PIN and the approval limits ([Risky actions, two-person rules and alerts](#risky-actions-two-person-rules-and-alerts)).
+46. `database/migrations/20270101_attendance_corrections_one_table.sql`: attendance corrections in one table ([docs/hr3-processes.md](docs/hr3-processes.md), "Attendance corrections"): `source` (Employee, or HR entry: entered by an approver for someone else and approved at once) and `reason_type` (the reason chosen in the form). The Attendance log's manual clock-in form is gone: HR uses *Time & Attendance → Corrections → File for an employee*.
+47. `database/migrations/20270102_profile_editing.sql`: the emergency contact on the employee record, profile change requests for it, and one phone number (the account copies the employee record's).
+48. `database/migrations/20270103_user_invites.sql`: the new account flow (invite link or one-time password that must be changed at first sign-in), accounts without an email, and the `user.invite` permission (Admin and Super Admin for everyone, Manager for their department).
+49. Optional demo data: `database/seeds/20261120_full_hr_seed.sql`, then `database/seeds/20261121_administrative_seed.sql` (adds `demo.adminofficer`), then `database/seeds/20261127_log1_fin_seed.sql` (adds `demo.procurement`, `demo.inventory`, `demo.accountant`, `demo.finmanager`, suppliers, stock, budgets and a customer), then `database/seeds/20261128_core_log2_seed.sql` (adds `demo.frontdesk`, `demo.housekeeping`, `demo.attendant`, `demo.restaurant`, `demo.server`, `demo.cook`, `demo.banquet`, `demo.dispatcher`, `demo.driver`, rooms, a menu, a wedding, vehicles and trips). Then, after every migration above, `php database/seeds/20261214_operations_seed.php`: two months of hotel stays, restaurant bills, banquets, attendance, loans and released payrolls made by the system's own code, plus `demo.gm` (General Manager), for the GM dashboard, service charge, loans, remittances and My approvals. Remove them later in reverse order: `php database/seeds/20261214_operations_seed.php --remove`, `20261128_core_log2_seed_remove.sql`, `20261127_log1_fin_seed_remove.sql`, `20261121_administrative_seed_remove.sql`, then `20261120_full_hr_seed_remove.sql`.
 
 Then run `php tools/encrypt-sensitive-data.php --init` once. It creates the encryption key `HR_DATA_KEY` in `.env` and encrypts the government ID and bank numbers already stored. **Back up that key with your database backups and copy it to the production server's `.env`**: without it the encrypted numbers cannot be read.
 
