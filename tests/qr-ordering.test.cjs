@@ -8,7 +8,8 @@ const test = require('node:test');
 const root = path.resolve(__dirname, '..');
 const xampp = '/Applications/XAMPP/bin/php';
 const php = process.env.PHP_BINARY || (fs.existsSync(xampp) ? xampp : 'php');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+// A page under public/ is read with its controller, services and views (tests/support/page-source.cjs).
+const { readSource: read } = require('./support/page-source.cjs');
 
 function runPhp(t, code) {
     const result = spawnSync(php, ['-r', code], { encoding: 'utf8', env: { ...process.env, HR_TEST_ROOT: root } });
@@ -49,7 +50,8 @@ test('QR orders only reach the kitchen after staff accept them, and use the norm
     const staff = read('public/restaurant/qr.php');
     assert.match(staff, /hr_require_any\('pos\.use', 'table\.manage', 'pos\.supervise'\)/);
     assert.match(staff, /if \(hr_is_post\(\)\) \{\s*hr_csrf_check\(\);/);
-    assert.match(staff, /hr_require\('pos\.use'\);\s*\$q = qr_order/, 'only servers accept or reject');
+    assert.match(staff, /hr_require\('pos\.use'\);\s*\$q = \$qrService->find/, 'only servers accept or reject');
+    assert.match(staff, /\$q = qr_order\(\$qrOrderId\)/, 'the order is loaded with the QR helper');
     assert.match(read('database/migrations/20261221_qr_ordering.sql'), /CREATE TABLE IF NOT EXISTS rest_qr_orders/);
     assert.match(read('app/Support/hr.php'), /'\/restaurant\/qr\.php', 'QR orders'/, 'the page is in the Restaurant tabs');
     assert.match(read('resources/views/layouts/navigation.php'), /'\/restaurant\/qr\.php'/, 'and in the sidebar');

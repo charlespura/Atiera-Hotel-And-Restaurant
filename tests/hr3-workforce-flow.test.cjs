@@ -6,11 +6,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const test = require('node:test');
+const { readPage } = require('./support/page-source.cjs');
 
 const root = path.resolve(__dirname, '..');
 const xampp = '/Applications/XAMPP/xamppfiles/bin/php';
 const php = process.env.PHP_BINARY || (fs.existsSync(xampp) ? xampp : 'php');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+// A page under public/ is read with its controller, services and views (tests/support/page-source.cjs).
+const { readSource: read } = require('./support/page-source.cjs');
 
 function runPhp(t, code) {
     const result = spawnSync(php, ['-r', code], { encoding: 'utf8', env: { ...process.env, HR_TEST_ROOT: root } });
@@ -152,13 +154,13 @@ test('every place that changes or shows attendance uses the shared rules', () =>
     assert.match(read('app/Support/hr3/time.php'), /if \(hr3_locked\(\$date\)\) \{\s*continue; \/\/ the cut-off or payroll is closed/, 'no new absences on closed dates');
     assert.match(read('app/Support/hr3/requests.php'), /return hr3_locked\(\$date\);/, 'overtime and official business follow the cut-off too');
     assert.match(read('app/Support/hr3/time.php'), /DELETE FROM absences WHERE schedule_id = \? AND payroll_period_id IS NULL/, 'adding attendance removes an absence not yet deducted');
-    for (const file of ['app/Support/dashboard.php', 'public/ess/home.php', 'public/shift/assignShift.php', 'app/Services/Chatbot/HrDataTools.php']) {
+    for (const file of ['app/Support/dashboard.php', 'app/SelfService/HomeService.php', 'public/shift/assignShift.php', 'app/Services/Chatbot/HrDataTools.php']) {
         assert.match(read(file), /hr3_roster_published_sql\(/, `${file}: staff see only published weeks`);
     }
     assert.match(read('app/Support/hr3/notifications.php'), /if \(hr3n_week_published\(\$employeeId, \$monday\)\) \{/, 'draft weeks send no change messages');
     assert.match(read('app/Support/hr3/leave.php'), /empty\(\$type\['ignores_blackout'\]\)/, 'blackout dates refuse planned leave only');
-    assert.match(read('public/leave/assignLeave.php'), /hr3_leave_coverage\(\$r\)/, 'the approver sees coverage before deciding');
-    assert.match(read('public/payroll/periods.php'), /hr3_cutoff_payroll_status\(/, 'payroll shows whether HR3 closed the cut-off');
+    assert.match(readPage('leave/assignLeave.php'), /coverageWarnings\(\$request\)[\s\S]*hr3_leave_coverage\(/, 'the approver sees coverage before deciding');
+    assert.match(read('app/Http/Controllers/Payroll/PeriodsController.php'), /hr3_cutoff_payroll_status\(/, 'payroll shows whether HR3 closed the cut-off');
     assert.match(read('public/overtime/requests.php'), /hr3_clocked_overtime\(/, 'overtime approvers see the clocked overtime');
     assert.match(read('app/Support/hr1.php'), /FROM attendance_exceptions WHERE employee_id = \? AND work_date >= \? AND severity <> 'info'/, 'probation reviews count real exceptions only');
     const cron = read('tools/cron/attendance_exceptions.php');

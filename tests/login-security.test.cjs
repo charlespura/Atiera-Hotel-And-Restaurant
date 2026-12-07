@@ -8,7 +8,8 @@ const path = require('node:path');
 const test = require('node:test');
 
 const root = path.resolve(__dirname, '..');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+// A page under public/ is read with its controller, services and views (tests/support/page-source.cjs).
+const { readSource: read } = require('./support/page-source.cjs');
 const xamppPhp = '/Applications/XAMPP/xamppfiles/bin/php';
 const phpBinary = process.env.PHP_BINARY || (fs.existsSync(xamppPhp) ? xamppPhp : 'php');
 
@@ -115,7 +116,7 @@ test('signed-in pages end sessions signed out elsewhere and hold 2FA roles on th
     for (const setting of ['use_strict_mode', 'cookie_httponly', 'cookie_samesite', 'use_only_cookies']) {
         assert.match(settings, new RegExp(`session\\.${setting}`));
     }
-    assert.match(read('public/user/changePassword.php'), /app_auth_after_password_change\(hr_db\(\), \$user_id, true\)/);
+    assert.match(read('public/user/changePassword.php'), /app_auth_after_password_change\(hr_db\(\), \$userId, true\)/);
     assert.match(read('public/user/resetPassword.php'), /app_auth_after_password_change\(hr_db\(\), \$user_id, false\)/);
 });
 

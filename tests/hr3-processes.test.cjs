@@ -5,11 +5,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const test = require('node:test');
+const { readPage } = require('./support/page-source.cjs');
 
 const root = path.resolve(__dirname, '..');
 const xampp = '/Applications/XAMPP/xamppfiles/bin/php';
 const php = process.env.PHP_BINARY || (fs.existsSync(xampp) ? xampp : 'php');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+// A page under public/ is read with its controller, services and views (tests/support/page-source.cjs).
+const { readSource: read } = require('./support/page-source.cjs');
 
 function runPhp(t, code) {
     const result = spawnSync(php, ['-r', code], { encoding: 'utf8', env: { ...process.env, HR_TEST_ROOT: root } });
@@ -104,14 +106,14 @@ test('every HR3 page uses the shared rules', () => {
         'public/claims/claimsView.php': /hr3c_lock\(\)/,
     };
     for (const [file, pattern] of Object.entries(uses)) {
-        assert.match(read(file), pattern, file);
+        assert.match(file.startsWith('public/') ? readPage(file) : read(file), pattern, file);
     }
     assert.match(read('public/claims/claims.php'), /hr3c_lock\(\)/, 'claims.php keeps the password check');
     assert.doesNotMatch(read('public/claims/viewAssignClaim.php'), /UPDATE claims|INSERT INTO claim/, 'decisions are made in claims.php only');
     // The old copies of the rules are gone.
     assert.doesNotMatch(read('public/timesheet/timesheet.php'), /INSERT INTO timesheet|date\('N', \$date\) >= 6/, 'no own timesheet SQL, no "skip weekends"');
     assert.doesNotMatch(read('public/timesheet/timesheet15day.php'), /FLOOR\(\(DAY\(t\.period_start\)-1\)\/15\)/, 'no 15-day arithmetic that made the 31st its own period');
-    assert.doesNotMatch(read('public/leave/assignLeave.php'), /\(\$end_ts - \$start_ts\) \/ \(60\*60\*24\) \+ 1|DELETE FROM leave_requests/, 'no calendar-day count, no delete');
+    assert.doesNotMatch(readPage('leave/assignLeave.php'), /\(\$end_ts - \$start_ts\) \/ \(60\*60\*24\) \+ 1|DELETE FROM leave_requests/, 'no calendar-day count, no delete');
     assert.doesNotMatch(read('public/timeAndattendance/cronjobAbsence.php'), /class AbsenceCronJob/);
     assert.match(read('public/timeAndattendance/cronjobAbsence.php'), /Only attendance approvers can run absence detection/, 'a visitor cannot run it with ?run_cron=1');
     assert.ok(!fs.existsSync(path.join(root, 'public/shift/autoBalance.php')));
@@ -176,7 +178,8 @@ test('security and clean-up: no unused outside connections, no SQL built from in
 test('process gaps: unscheduled staff in payroll, worked shift times, Manila time, lighter pages', () => {
     const hr4 = read('app/Support/hr4.php');
     assert.match(hr4, /const HR4_NO_HR3_RECORD = /);
-    assert.match(read('public/payroll/periods.php'), /if \(\$unscheduled && empty\(\$_POST\['confirm_unscheduled'\]\)\)/, 'approval needs the confirmation');
+    assert.match(read('app/Payroll/PayrollPeriodService.php'), /if \(\$unscheduled && !\$confirmedUnscheduled\)/, 'approval needs the confirmation');
+    assert.match(read('app/Http/Controllers/Payroll/PeriodsController.php'), /->approve\(\$period, \$me\['user_id'\], !empty\(\$_POST\['confirm_unscheduled'\]\)/, 'the confirmation comes from the form');
     assert.match(hr4, /WHERE \(employee_id = \? OR \(employee_id IS NULL AND user_id = \?\)\) AND status = 'Approved' AND period_start BETWEEN/, 'payroll reads timesheets by employee');
     assert.match(read('app/Support/face_attendance.php'), /INSERT INTO attendance \(attendance_id, schedule_id, user_id, employee_id,/);
     assert.match(read('public/shift/addShift.php'), /This shift was already worked, so its times cannot change/);
@@ -188,9 +191,9 @@ test('process gaps: unscheduled staff in payroll, worked shift times, Manila tim
     for (const file of ['public/shift/assignShift.php', 'public/shift/shiftAutoBalance.php']) {
         assert.doesNotMatch(read(file), /function sendDiscordDM|function loadEnv/, `${file}: Discord through the notification queue, .env through app_env()`);
     }
-    const leavePage = read('public/leave/assignLeave.php');
+    const leavePage = readPage('leave/assignLeave.php');
     assert.doesNotMatch(leavePage, /<script/, 'no page script: the server lists the leave types and balances (the employee script used to declare leaveSelect twice)');
-    assert.doesNotMatch(leavePage + read('public/leave/leaveBalance.php'), /ct\.name = 'Regular'/, 'leave for every active employee');
+    assert.doesNotMatch(leavePage + readPage('leave/leaveBalance.php'), /ct\.name = 'Regular'/, 'leave for every active employee');
 });
 
 test('the claims lock opens only with the password, and wrong passwords are limited', t => {

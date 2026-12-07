@@ -20,6 +20,17 @@ if (!defined('HR3_PUBLIC_ROOT')) {
     define('HR3_PUBLIC_ROOT', APP_PUBLIC_ROOT);
 }
 
+// The app's namespaced classes load on first use, with no Composer step: Atiera\Payroll\PayrollPeriodService is
+// app/Payroll/PayrollPeriodService.php (docs/architecture.md, "Modules split into controller, service and view").
+spl_autoload_register(static function (string $class): void {
+    if (str_starts_with($class, 'Atiera\\')) {
+        $file = APP_ROOT . '/app/' . str_replace('\\', '/', substr($class, strlen('Atiera\\'))) . '.php';
+        if (is_file($file)) {
+            require $file;
+        }
+    }
+});
+
 function app_path($relative = '')
 {
     return APP_ROOT . ($relative === '' ? '' : '/' . ltrim($relative, '/\\'));

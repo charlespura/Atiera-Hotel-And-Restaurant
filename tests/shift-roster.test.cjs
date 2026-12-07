@@ -6,7 +6,8 @@ const path = require('node:path');
 const test = require('node:test');
 
 const root = path.resolve(__dirname, '..');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+// A page under public/ is read with its controller, services and views (tests/support/page-source.cjs).
+const { readSource: read } = require('./support/page-source.cjs');
 
 test('only schedule managers see and save a roster, and department managers only their own department', () => {
     const page = read('public/shift/assignShift.php');
@@ -29,7 +30,7 @@ test('the old AJAX save endpoints are gone: the roster page saves cells itself',
 
 test('locked cells (approved leave, unpaid holidays) and unchanged cells are never saved', () => {
     const page = read('public/shift/assignShift.php');
-    assert.match(page, /function roster_locked\(/);
-    assert.match(page, /roster_locked\(\$week, \$employeeId, \$date\)\s*\|\| \$value === \(string\) \(\$week\['cells'\]\[\$employeeId\]\[\$date\] \?\? ''\)\) \{\s*continue;/);
+    assert.match(page, /public static function locked\(/);
+    assert.match(page, /self::locked\(\$week, \$employeeId, \$date\)\s*\|\| \$value === \(string\) \(\$week\['cells'\]\[\$employeeId\]\[\$date\] \?\? ''\)\) \{\s*continue;/);
     assert.doesNotMatch(page, /<script/, 'no page script: the grid is a plain form');
 });

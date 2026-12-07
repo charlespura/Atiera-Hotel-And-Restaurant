@@ -10,7 +10,15 @@ const test = require('node:test');
 const root = path.resolve(__dirname, '..');
 const xampp = '/Applications/XAMPP/bin/php';
 const php = process.env.PHP_BINARY || (fs.existsSync(xampp) ? xampp : 'php');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+// A page under public/ is read with its controller, services and views (tests/support/page-source.cjs).
+const { readSource: read } = require('./support/page-source.cjs');
+// A public page that only keeps its URL hands over to a controller (app/Http/Controllers): check both, in order.
+const controllerOf = source => (source.match(/'\/(app\/Http\/Controllers\/[\w/]+\.php)'/) || [])[1];
+const readPage = page => {
+    const source = read(`public/${page}`);
+    const controller = controllerOf(source);
+    return controller ? source + '\n' + read(controller) : source;
+};
 const pages = ['loans/myLoans.php', 'loans/requests.php', 'payroll/serviceCharge.php', 'payroll/remittances.php', 'approvals/inbox.php', 'executive/dashboard.php'];
 const migrations = fs.readdirSync(path.join(root, 'database/migrations')).map(f => read(`database/migrations/${f}`)).join('\n');
 const newMigrations = ['20261209_payroll_employer_shares.sql', '20261210_loans_cash_advances.sql', '20261211_service_charge.sql',
@@ -18,7 +26,7 @@ const newMigrations = ['20261209_payroll_employer_shares.sql', '20261210_loans_c
 
 test('every new page signs the user in, checks access before doing anything, and checks the form token first', () => {
     for (const page of pages) {
-        const source = read(`public/${page}`);
+        const source = readPage(page);
         assert.match(source, /require_once __DIR__ \. '\/\.\.\/\.\.\/bootstrap\/app\.php';/, `${page} loads the login bootstrap`);
         if (page !== 'approvals/inbox.php') { // the inbox is everyone's own list; its POSTs check approval.delegate.manage for others
             const head = source.slice(0, source.indexOf('if (hr_is_post())') > 0 ? source.indexOf('if (hr_is_post())') : source.indexOf('?>'));
@@ -29,13 +37,13 @@ test('every new page signs the user in, checks access before doing anything, and
         }
         assert.doesNotMatch(source, /\$_(GET|POST)\[[^\]]+\]\s*\.\s*['"]?\s*(FROM|WHERE)/i, `${page} never puts request values into SQL`);
     }
-    const inbox = read('public/approvals/inbox.php');
+    const inbox = readPage('approvals/inbox.php');
     assert.match(inbox, /if \(\$approver !== \$me\['user_id'\] && !\$canManage\) \{\s*hr_forbidden\(\);/, 'only HR sets someone else\'s backup');
 });
 
 test('every permission the new code uses is created by a migration', () => {
     const used = new Set();
-    const files = [...pages.map(p => `public/${p}`), 'app/Support/loans.php', 'app/Support/approvals.php', 'app/Support/executive.php', 'app/Support/remittances.php',
+    const files = [...pages.map(p => `public/${p}`), ...pages.map(p => controllerOf(read(`public/${p}`))).filter(Boolean), 'app/Support/loans.php', 'app/Support/approvals.php', 'app/Support/executive.php', 'app/Support/remittances.php',
         'app/Support/service_charge.php', 'resources/views/layouts/navigation.php', 'resources/views/partials/hr-overview.php'];
     for (const file of files) {
         for (const match of read(file).matchAll(/\b(?:hr_require|hr_require_any|hr_can|hr_can_any|hr_scope|\$canSee|hr_notify_permission)\(([^)]*)\)/g)) {

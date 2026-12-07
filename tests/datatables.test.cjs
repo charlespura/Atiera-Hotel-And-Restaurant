@@ -70,13 +70,30 @@ test('jQuery and DataTables come from the shared vendored copies, never a CDN ta
 });
 
 test('every server-side table is answered by its own page before any HTML', () => {
-    const pages = phpFiles(path.join(root, 'public')).filter(file => /data-dt-server=/.test(fs.readFileSync(file, 'utf8')));
-    assert.ok(pages.length >= 4, 'audit trail, user log, attendance records and journal entries');
-    for (const file of pages) {
+    // A page split into controller and view: the controller answers ?dt=1 before it loads the view.
+    const controllers = phpFiles(path.join(root, 'app/Http/Controllers'));
+    const sources = [];
+    for (const file of phpFiles(path.join(root, 'public'))) {
         const source = fs.readFileSync(file, 'utf8');
+        if (/data-dt-server=/.test(source)) {
+            sources.push([file, source, source.indexOf('<!DOCTYPE html>')]);
+        }
+    }
+    for (const view of phpFiles(path.join(root, 'resources/views'))) {
+        if (!/data-dt-server=/.test(fs.readFileSync(view, 'utf8'))) {
+            continue;
+        }
+        const include = `'/resources/views/${path.relative(path.join(root, 'resources/views'), view).split(path.sep).join('/')}'`;
+        const controller = controllers.find(file => fs.readFileSync(file, 'utf8').includes(include));
+        assert.ok(controller, `${path.relative(root, view)} is loaded by a controller`);
+        const source = fs.readFileSync(controller, 'utf8');
+        sources.push([controller, source, source.indexOf(include)]);
+    }
+    assert.ok(sources.length >= 4, 'audit trail, user log, attendance records and journal entries');
+    for (const [file, source, page] of sources) {
         const answer = source.indexOf('hr_dt_requested()');
         assert.ok(answer > 0, `${path.relative(root, file)} answers ?dt=1`);
-        assert.ok(answer < source.indexOf('<!DOCTYPE html>'), `${path.relative(root, file)} answers before printing the page`);
+        assert.ok(answer < page, `${path.relative(root, file)} answers before printing the page`);
     }
 });
 

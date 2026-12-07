@@ -10,7 +10,8 @@ const test = require('node:test');
 const root = path.resolve(__dirname, '..');
 const xampp = '/Applications/XAMPP/xamppfiles/bin/php';
 const php = process.env.PHP_BINARY || (fs.existsSync(xampp) ? xampp : 'php');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+// A page under public/ is read with its controller, services and views (tests/support/page-source.cjs).
+const { readSource: read } = require('./support/page-source.cjs');
 const page = read('public/timesheet/dashboard.php');
 const support = read('app/Support/dashboard.php');
 const snapshot = read('resources/views/partials/hr-overview.php');
@@ -38,7 +39,8 @@ test('the dashboard signs the user in and never puts request values into SQL', (
         assert.doesNotMatch(source, /real_escape_string/, `${name} does not build SQL by escaping strings`);
     }
     // The department filter is a choice from the departments table, and only for company-wide viewers.
-    assert.match(page, /\$departments = \$scope === 'all' \? hr_all\(/);
+    assert.match(page, /\$departments = \$scope === 'all' \? \$dashboardData->departments\(\)/);
+    assert.match(page, /function departments\(\): array\s*\{\s*return hr_all\('SELECT department_id, name FROM departments ORDER BY name'\);/);
     assert.match(page, /\$department = in_array\(hr_get\('dept'\), array_column\(\$departments, 'department_id'\), true\)/);
     assert.match(page, /\$days = in_array\(\(int\) hr_get\('days'\), DASH_PERIODS, true\)/);
 });

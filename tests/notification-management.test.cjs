@@ -6,7 +6,8 @@ const path = require('node:path');
 const test = require('node:test');
 
 const root = path.resolve(__dirname, '..');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+// A page under public/ is read with its controller, services and views (tests/support/page-source.cjs).
+const { readSource: read } = require('./support/page-source.cjs');
 const page = read('public/settings/notificationManagement.php');
 
 test('alert switches need an administrator and the form token, and one switch changes one notification', () => {
@@ -21,7 +22,7 @@ test('alert switches need an administrator and the form token, and one switch ch
 
 test('rows are labelled for people: no table names or raw IDs, and every notification type has a name', () => {
     assert.doesNotMatch(page, /<th[^>]*>(Source Table|Source ID|ID)<\/th>/);
-    const labels = page.slice(page.indexOf('const NOTIFICATION_TYPES = ['), page.indexOf('];', page.indexOf('const NOTIFICATION_TYPES = [')));
+    const labels = page.slice(page.indexOf('public const TYPES = ['), page.indexOf('];', page.indexOf('public const TYPES = [')));
     const scope = read('app/Support/notification_scope.php');
     const targets = scope.slice(scope.indexOf('function hr_notification_targets'), scope.indexOf('function hr_notification_page_allowed'));
     const sources = [...targets.matchAll(/^\s*'([a-z_]+)' =>/gm)].map(match => match[1]);
@@ -39,10 +40,10 @@ test('filters run in SQL and names are looked up once per table, not once per ro
     assert.match(page, /\$where\[\] = \$departmentSql;/, 'the department filter runs in SQL');
     assert.match(page, /data-dt-server=/, 'a long history loads one page at a time (server-side DataTables), not all at once');
     assert.match(page, /hr_dt_query\(\s*'\*',\s*'notifications',\s*\$where \? implode\(\s*' AND ',\s*\$where\) : '',\s*\$params,/, 'the page filters apply to the server-side rows');
-    assert.match(page, /function notification_lookup\(mysqli \$db, string \$sql, array \$ids\): array/);
+    assert.match(page, /function lookup\(mysqli \$db, string \$sql, array \$ids\): array/);
     const render = page.slice(page.indexOf('$render = static function (array $n)'), page.indexOf('hr_dt_send(hr_dt_query('));
     assert.ok(render.length > 100, 'found the row renderer');
-    assert.doesNotMatch(render, /->prepare\(|->query\(|hr_one\(|hr_all\(|notification_lookup\(/, 'no database query per row: names are looked up once per page');
+    assert.doesNotMatch(render, /->prepare\(|->query\(|hr_one\(|hr_all\(|lookup\(|recipients\(/, 'no database query per row: names are looked up once per page');
 });
 
 test('turning a department off also covers new notifications: every notification is saved by one writer that checks the switch', () => {
