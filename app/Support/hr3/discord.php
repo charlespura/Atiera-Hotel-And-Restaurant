@@ -6,8 +6,9 @@
  * id: shift/discord_callback.php links the Discord account to whoever is signed in, and only when the token matches,
  * so nobody can link someone else's profile or be tricked into linking theirs.
  *
- * DISCORD_CLIENT_ID and DISCORD_REDIRECT_URI come from .env (app/Support/env.php), with the production values as the
- * fallback; DISCORD_CLIENT_SECRET and DISCORD_BOT_TOKEN only from .env.
+ * DISCORD_CLIENT_ID comes from .env (app/Support/env.php), with the app's public client id as the fallback;
+ * DISCORD_REDIRECT_URI, DISCORD_CLIENT_SECRET and DISCORD_BOT_TOKEN only from .env (the old default redirect
+ * pointed at a domain that is no longer owned). The redirect must match one listed in the Discord developer portal.
  */
 require_once dirname(__DIR__) . '/env.php';
 
@@ -15,7 +16,6 @@ function hr3_discord_setting(string $key): string
 {
     $defaults = [
         'DISCORD_CLIENT_ID' => '1418948681310404670',
-        'DISCORD_REDIRECT_URI' => 'https://hr3.atierahotelandrestaurant.com/shift/discord_callback.php',
     ];
     $value = app_env($key);
     return (string) ($value !== null && $value !== '' ? $value : ($defaults[$key] ?? ''));

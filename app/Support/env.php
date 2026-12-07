@@ -97,8 +97,12 @@ function app_is_local_env(): bool
     return strtolower((string) app_env('APP_ENV', 'production')) === 'local';
 }
 
-/** Used for emailed links when production has no BASE_URL in .env. */
-const APP_DEFAULT_BASE_URL = 'https://hr3.atierahotelandrestaurant.com';
+/**
+ * Used for emailed links when production has no valid BASE_URL in .env. It is deliberately not a real
+ * domain: a fallback domain that later expires could be bought by anyone, who would then receive
+ * every password reset link. Links pointing here simply do not work until BASE_URL is set.
+ */
+const APP_DEFAULT_BASE_URL = 'http://localhost';
 
 /**
  * Scheme and host (no path) for links sent by email: password resets, email verification, offers.
@@ -108,7 +112,7 @@ const APP_DEFAULT_BASE_URL = 'https://hr3.atierahotelandrestaurant.com';
  * e.g. app_app_origin() . app_url('/user/…').
  *   BASE_URL in .env              -> that address (scheme and host only; the folder comes from app_url())
  *   local (APP_ENV=local)         -> the request host, so links work on localhost
- *   production without BASE_URL   -> APP_DEFAULT_BASE_URL
+ *   production without BASE_URL   -> APP_DEFAULT_BASE_URL (logged: set BASE_URL)
  */
 function app_app_origin(): string
 {
@@ -126,6 +130,7 @@ function app_app_origin(): string
         $host = preg_replace('/[^A-Za-z0-9.:\-\[\]]/', '', (string) ($_SERVER['HTTP_HOST'] ?? ''));
         return $scheme . '://' . ($host !== '' ? $host : 'localhost');
     }
+    error_log('BASE_URL is missing from .env: emailed links (password resets, invites) point to ' . APP_DEFAULT_BASE_URL . ' and will not work.');
     return APP_DEFAULT_BASE_URL;
 }
 
