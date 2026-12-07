@@ -158,7 +158,9 @@ test('every endpoint that accepts a POST loads the guard', () => {
 });
 
 test('no page deletes or disconnects from a link (GET) any more', () => {
-    const offenders = publicPhpFiles().flatMap(file => {
+    // Pages split into controller and view (docs/architecture.md) keep their code outside public/.
+    const pageCode = [...publicPhpFiles(), ...publicPhpFiles(path.join(root, 'app/Http/Controllers')), ...publicPhpFiles(path.join(root, 'resources/views'))];
+    const offenders = pageCode.flatMap(file => {
         const source = fs.readFileSync(file, 'utf8');
         return /\$_GET\[['"](delete|delete_id|disconnect|ids)['"]\]/.test(source) ? [path.relative(root, file)] : [];
     });
@@ -173,5 +175,5 @@ test('no page deletes or disconnects from a link (GET) any more', () => {
     }
     assert.match(readPage('leave/employeeLeaveBalance.php'),
         /if \(hr_is_post\(\)\) \{\s*hr_csrf_check\(\);[\s\S]*\$action === 'delete'/, 'leave balances are deleted only by POST');
-    assert.match(fs.readFileSync(path.join(root, 'public/employee/employee.php'), 'utf8'), /HR3Csrf\.post\("deleteEmployee\.php"/);
+    assert.match(readPage('employee/employee.php'), /HR3Csrf\.post\("deleteEmployee\.php"/);
 });
