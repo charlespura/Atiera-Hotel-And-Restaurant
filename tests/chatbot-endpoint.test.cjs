@@ -3,6 +3,7 @@ const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { pageEnv } = require('./support/page-env.cjs');
 const test = require('node:test');
 
 const root = path.resolve(__dirname, '..');
@@ -32,7 +33,7 @@ function request(t, {
     method = 'POST', sessionData = {},
     query = 'action=chatbot', fields = { message: 'Attendance today', csrf_token: csrfToken },
     json, csrfHeader, expectSuccess = false, allowServices = false,
-    script = 'chatbotApi.php', accept, allowDatabase = false,
+    script = 'chatbot-api.php', accept, allowDatabase = false,
 } = {}) {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'hr-chatbot-guard-'));
     try {
@@ -58,7 +59,7 @@ register_shutdown_function(static function () {
                 ...process.env,
                 REDIRECT_STATUS: '200', GATEWAY_INTERFACE: 'CGI/1.1', SERVER_PROTOCOL: 'HTTP/1.1',
                 REQUEST_METHOD: method, QUERY_STRING: query,
-                SCRIPT_FILENAME: path.join(root, 'public/api', script), SCRIPT_NAME: '/AtieraHotelAndRestaurant/api/' + script,
+                ...pageEnv('api/' + script),
                 REQUEST_URI: '/AtieraHotelAndRestaurant/api/' + script + '?' + query,
                 DOCUMENT_ROOT: path.dirname(root), SERVER_NAME: 'localhost', HTTP_HOST: 'localhost',
                 HTTP_COOKIE: 'PHPSESSID=chatbotguardtest',
@@ -124,7 +125,7 @@ test('chatbot POST requires an employee identity in the authenticated session', 
 
 test('expired chatbot sessions are rejected before any chatbot service or provider setup', t => {
     // The database is allowed here: the Super Admin's timeout is read from it and the timed-out session is closed
-    // in the session list (app/Support/session_timeout.php). Over the 60-minute maximum it is expired whatever the setting.
+    // in the session list (app/Support/system/session-timeout.php). Over the 60-minute maximum it is expired whatever the setting.
     expectStatus(request(t, { allowDatabase: true, sessionData: session({ last_activity: Math.floor(Date.now() / 1000) - 4000 }) }), 401);
 });
 

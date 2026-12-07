@@ -17,7 +17,7 @@ function chatbot_response(array $message): array
 }
 $directory = sys_get_temp_dir() . '/hr3-assistant-' . bin2hex(random_bytes(6));
 mkdir($directory);
-file_put_contents($directory . '/guide.md', "# Timesheet guide\nSource: /include/systemHelp.php\n\nReview timesheet periods and hours in the timesheet report.\n");
+file_put_contents($directory . '/guide.md', "# Timesheet guide\nSource: /include/system-help.php\n\nReview timesheet periods and hours in the timesheet report.\n");
 file_put_contents($directory . '/sample.md', "# Overtime sample policy\nStatus: sample\n\nOvertimefixture premium needs manager approval first.\n");
 try {
     $knowledge = new KnowledgeRetriever($directory);
@@ -74,7 +74,7 @@ try {
     }), $knowledge, [], static fn () => [], '/AtieraHotelAndRestaurant');
     $answer = $assistant->reply('How do I review timesheet hours?', [], hr3_test_identity(['role' => 'Employee']));
     check_chatbot(count($answer['sources']) === 1, 'Only known, actually cited sources may be returned.');
-    check_chatbot($answer['sources'][0]['url'] === '/AtieraHotelAndRestaurant/include/systemHelp.php', 'Citations must support subdirectory installations.');
+    check_chatbot($answer['sources'][0]['url'] === '/AtieraHotelAndRestaurant/include/system-help.php', 'Citations must support subdirectory installations.');
 
     $round = 0;
     $assistant = new ChatbotAssistant(new GroqClient('offline-key', 'offline-model', static function ($payload) use (&$round): array {
@@ -108,7 +108,7 @@ try {
     // Reproduce the exact mixed question, incorrect clock, and invented link
     // from the reported answer. Neither can survive the response boundary.
     $clock = new ChatbotClock(static fn () => new DateTimeImmutable('2026-11-08T03:52:00Z'));
-    $report = '/AtieraHotelAndRestaurant/shift/noShift.php?start_date=2026-11-08&end_date=2026-11-08';
+    $report = '/AtieraHotelAndRestaurant/hr3/shift/no-shift.php?start_date=2026-11-08&end_date=2026-11-08';
     $round = 0;
     $assistant = new ChatbotAssistant(new GroqClient('offline-key', 'offline-model', static function ($payload) use (&$round): array {
         check_chatbot(str_contains($payload['messages'][0]['content'], 'November 8, 2026, 11:52 AM (Asia/Manila)'), 'The model must receive the verified clock instant.');

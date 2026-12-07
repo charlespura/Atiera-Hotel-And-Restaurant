@@ -26,30 +26,30 @@ function runPhp(t, code) {
 }
 
 test('people on approved leave cannot be given work in other departments; a missing shift only warns', () => {
-    const workforce = read('app/Support/workforce.php');
+    const workforce = read('app/Support/hr3/workforce.php');
     assert.match(workforce, /l\.status = 'Approved'/, 'only approved leave counts');
     assert.match(workforce, /if \(\$leave && !\$leave\['half_day'\]\) \{\s*return \['block' =>/, 'whole-day leave blocks the assignment');
     assert.match(workforce, /'state' => 'no_shift'/, 'no HR3 shift is a warning (overtime), not a block');
     assert.match(workforce, /'on_leave' \? ' disabled'/, 'people on leave cannot be picked in the lists');
     const assignments = {
-        'public/fleet/trips.php': 'driver dispatch',
-        'public/hotel/housekeeping.php': 'room attendant assignment',
-        'public/logistics/assets.php': 'work order technician',
-        'public/training/sessions.php': 'training participants',
+        'public/log2/fleet/trips.php': 'driver dispatch',
+        'public/core1/hotel/housekeeping.php': 'room attendant assignment',
+        'public/log1/logistics/assets.php': 'work order technician',
+        'public/hr2/training/sessions.php': 'training participants',
     };
     for (const [file, what] of Object.entries(assignments)) {
         const source = read(file);
-        assert.match(source, /app\/Support\/workforce\.php/, `${file} loads the HR3 availability helper`);
+        assert.match(source, /app\/Support\/hr3\/workforce\.php/, `${file} loads the HR3 availability helper`);
         assert.match(source, /wf_check\(/, `${what} checks HR3 leave and shifts`);
         assert.match(source, /\['block'\]/, `${what} refuses people on approved leave`);
     }
-    for (const file of ['public/fleet/trips.php', 'public/hotel/housekeeping.php', 'public/logistics/assets.php']) {
+    for (const file of ['public/log2/fleet/trips.php', 'public/core1/hotel/housekeeping.php', 'public/log1/logistics/assets.php']) {
         assert.match(read(file), /wf_options\(/, `${file} shows who is on shift or on leave in the picker`);
     }
 });
 
 test('HR2 training books its room in ADM and commits its cost to the FIN training budget', () => {
-    const sessions = read('public/training/sessions.php');
+    const sessions = read('public/hr2/training/sessions.php');
     assert.match(sessions, /INSERT INTO facility_reservations/, 'a session books an ADM room or hall');
     assert.match(sessions, /\$approved = hr_can\('facility\.manage'\);/, 'facility managers book at once');
     assert.match(sessions, /\$approved \? 'Approved' : 'Pending'/, 'the Administrative office approves bookings by others');
@@ -59,7 +59,7 @@ test('HR2 training books its room in ADM and commits its cost to the FIN trainin
     assert.match(sessions, /hr_can\('budget\.override'\)/, 'going over budget needs a budget override');
     assert.match(sessions, /fin_budget_record\('training_sessions', \$id, 'Committed'/, 'the cost is committed');
     assert.match(sessions, /fin_budget_release\('training_sessions'/, 'cancelling releases the commitment');
-    const payables = read('public/financials/payables.php');
+    const payables = read('public/fin/financials/payables.php');
     assert.match(payables, /name="training_session_id"/, 'Finance can link a trainer\'s bill to the session');
     assert.match(payables, /\['training_sessions', \$session\['session_id'\]\]/, 'the bill\'s budget check excludes the session\'s own commitment');
     assert.match(payables, /fin_budget_release\('training_sessions', \$session\['session_id'\]\)/, 'the bill replaces the commitment with the actual cost');
@@ -71,9 +71,9 @@ test('HR2 training books its room in ADM and commits its cost to the FIN trainin
 });
 
 test('the HR3 staffing planner needs schedule.manage, protects its forms and limits managers to their department', () => {
-    const planner = read('public/staffing/planner.php');
+    const planner = read('public/hr3/staffing/planner.php');
     const head = planner.slice(0, planner.indexOf('if (hr_is_post())'));
-    assert.match(head, /require_once __DIR__ \. '\/\.\.\/\.\.\/bootstrap\/app\.php';/);
+    assert.match(head, /require_once (?:__DIR__ \. '(?:\/\.\.)+|APP_ROOT \. ')\/bootstrap\/app\.php';/);
     assert.match(head, /hr_require\('schedule\.manage'\);/, 'only schedulers open the planner');
     assert.match(planner, /if \(hr_is_post\(\)\) \{\s*hr_csrf_check\(\);/, 'the form token is checked first');
     assert.match(planner, /if \(!\$all\) \{\s*hr_forbidden\(/, 'only all-department schedulers change the settings');
@@ -81,7 +81,7 @@ test('the HR3 staffing planner needs schedule.manage, protects its forms and lim
     assert.match(planner, /wf_free_employees\(\$department, \$date\)/, 'assignments are re-checked against who is free on the server');
     assert.match(planner, /\$date < date\('Y-m-d'\)/, 'past days cannot be filled');
     assert.doesNotMatch(planner, /INSERT INTO [^;]*employee_schedules[^;]*SELECT/, 'the planner never creates shifts on its own');
-    const workforce = read('app/Support/workforce.php');
+    const workforce = read('app/Support/hr3/workforce.php');
     assert.match(workforce, /FROM hotel_reservations/, 'needs come from CORE1 reservations');
     assert.match(workforce, /FROM rest_events WHERE status = 'Confirmed'/, 'and confirmed CORE2 banquets');
     const migration = read('database/migrations/20261128_department_links.sql');
@@ -94,18 +94,18 @@ test('the staffing planner is in the sidebar, the module tabs, the bookmarks and
     const out = runPhp(t, `
         define('APP_ROOT', getenv('HR_TEST_ROOT'));
         require APP_ROOT . '/bootstrap/paths.php';
-        require APP_ROOT . '/app/Support/hr.php';
-        require_once APP_ROOT . '/app/Support/hr_pages.php';
+        require APP_ROOT . '/app/Support/system/hr.php';
+        require_once APP_ROOT . '/app/Support/system/hr-pages.php';
         $tabs = hr_module_tabs_config();
-        echo json_encode(['tabs' => array_column($tabs['shift'][1] ?? [], 0), 'bookmarks' => app_navigation_pages()['staffing'] ?? [],
+        echo json_encode(['tabs' => array_column($tabs['shift'][1] ?? [], 0), 'bookmarks' => app_navigation_pages()['hr3/staffing'] ?? [],
             'search' => hr_module_pages()['staffing_planner'] ?? null]);`);
     if (!out) return;
-    assert.equal(out.tabs[0], '/staffing/planner.php', 'the first Shift & Schedule tab: plan, then build and publish the roster');
+    assert.equal(out.tabs[0], '/hr3/staffing/planner.php', 'the first Shift & Schedule tab: plan, then build and publish the roster');
     assert.deepEqual(out.bookmarks, ['planner']);
     assert.ok(out.search, 'search and chatbot link');
-    assert.match(read('resources/views/layouts/navigation.php'), /\['Shift & Schedule', '\/shift\/assignShift\.php', 'calendar', '\/shift\/\|\/staffing\/'/,
+    assert.match(read('resources/views/layouts/navigation.php'), /\['Shift & Schedule', '\/hr3\/shift\/assign-shift\.php', 'calendar', '\/hr3\/shift\/\|\/hr3\/staffing\/'/,
         'the planner opens under Shift & Schedule in the sidebar');
-    assert.match(read('app/Support/dashboard.php'), /'\/staffing\/planner\.php'/, 'the dashboard staffing card opens the planner');
+    assert.match(read('app/Support/shared/dashboard.php'), /'\/hr3\/staffing\/planner\.php'/, 'the dashboard staffing card opens the planner');
 });
 
 test('ATIERAbot reads the five new departments with business amounts only, inside the token budget', (t) => {

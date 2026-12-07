@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
+const { pageEnv } = require('./support/page-env.cjs');
 
 const root = path.resolve(__dirname, '..');
 const xamppCgi = '/Applications/XAMPP/xamppfiles/bin/php-cgi';
@@ -19,7 +20,8 @@ function request(t, page, { session = '', prefix = '/AtieraHotelAndRestaurant', 
             env: {
                 ...process.env,
                 REDIRECT_STATUS: '200', GATEWAY_INTERFACE: 'CGI/1.1', SERVER_PROTOCOL: 'HTTP/1.1',
-                REQUEST_METHOD: method, SCRIPT_FILENAME: path.join(root, 'public', page), SCRIPT_NAME: prefix + '/' + page,
+                // A routed page runs through public/router.php, as the .htaccess rewrite does in Apache.
+                REQUEST_METHOD: method, ...pageEnv(page, prefix),
                 DOCUMENT_ROOT: prefix ? path.dirname(root) : path.join(root, 'public'),
                 HTTP_COOKIE: 'PHPSESSID=nativeauthtest',
                 CONTENT_TYPE: 'application/x-www-form-urlencoded', CONTENT_LENGTH: method === 'POST' ? '14' : '0'
@@ -39,7 +41,7 @@ function request(t, page, { session = '', prefix = '/AtieraHotelAndRestaurant', 
 }
 
 test('native module pages redirect guests before database code or document output', t => {
-    for (const page of ['timesheet/employee_dashboard.php', 'employee/employee.php', 'claims/viewAssignClaim.php', 'leave/leaveType.php', 'user/profile.php']) {
+    for (const page of ['hr3/timesheet/dashboard.php', 'shared/employee/employee.php', 'hr3/claims/view-assign-claim.php', 'hr3/leave/leave-type.php', 'shared/user/profile.php']) {
         const response = request(t, page);
         if (!response) return;
         assert.match(response.headers, /^Status: 302/m);
@@ -49,7 +51,7 @@ test('native module pages redirect guests before database code or document outpu
 });
 
 test('a missing employee identity is rejected before a native POST can run', t => {
-    const response = request(t, 'claims/claims.php', { method: 'POST', session: 'user_id|s:4:"test";' });
+    const response = request(t, 'hr3/claims/claims.php', { method: 'POST', session: 'user_id|s:4:"test";' });
     if (!response) return;
     assert.match(response.headers, /^Location: \/AtieraHotelAndRestaurant\/index\.php\r?$/m);
     assert.equal(response.body, '');
@@ -57,7 +59,7 @@ test('a missing employee identity is rejected before a native POST can run', t =
 
 test('expired native sessions retain the timeout redirect at document-root installations', t => {
     const expired = Math.floor(Date.now() / 1000) - 4000; // over the 60-minute maximum, whatever the Super Admin set
-    const response = request(t, 'timesheet/timesheet.php', {
+    const response = request(t, 'hr3/timesheet/timesheet.php', {
         prefix: '', session: `user_id|s:4:"test";employee_id|s:4:"test";last_activity|i:${expired};`
     });
     if (!response) return;

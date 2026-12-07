@@ -13,7 +13,7 @@ $directory = sys_get_temp_dir() . '/hr3-knowledge-' . bin2hex(random_bytes(8));
 mkdir($directory, 0700);
 mkdir($directory . '/nested', 0700);
 try {
-    file_put_contents($directory . '/leave.md', "# Leave requests\nSource: /include/systemHelp.php\n\n## Submit leave\n\nCheck your leave balance before submitting a leave request. Attach documents if required.\n\n## Approvals\n\nView pending leave requests and their approval status.\n");
+    file_put_contents($directory . '/leave.md', "# Leave requests\nSource: /include/system-help.php\n\n## Submit leave\n\nCheck your leave balance before submitting a leave request. Attach documents if required.\n\n## Approvals\n\nView pending leave requests and their approval status.\n");
     file_put_contents($directory . '/nested/claims.txt', "# Claims reimbursement\n\nCreate an expense claim and upload receipts before submitting the claim.\n");
     file_put_contents($directory . '/README.md', "# Hidden maintenance\nNever retrieve hiddenmaintenancetoken.\n");
     file_put_contents($directory . '/.hidden.md', "# Private\nNever retrieve hiddenprivatetoken.\n");
@@ -28,7 +28,7 @@ try {
     $leave = $retriever->search('How do I submit leave requests?', 1);
     knowledge_expect(count($leave) === 1, 'A relevant leave section should be retrieved.');
     knowledge_expect(strpos($leave[0]['title'], 'Submit leave') !== false, 'Title matching should rank submission guidance first.');
-    knowledge_expect($leave[0]['source'] === '/include/systemHelp.php', 'The internal source citation should be preserved.');
+    knowledge_expect($leave[0]['source'] === '/include/system-help.php', 'The internal source citation should be preserved.');
     knowledge_expect(array_keys($leave[0]) === ['id', 'title', 'content', 'source', 'status'], 'Only public retrieval fields should be returned.');
     knowledge_expect($leave === $retriever->search('How do I submit leave requests?', 1), 'IDs and search ordering should be deterministic.');
 

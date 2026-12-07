@@ -24,7 +24,7 @@ function runPhp(t, code) {
 test('every guest form is protected: form token, bot trap, rate limit, no staff login', () => {
     const page = read('public/booking/index.php');
     assert.doesNotMatch(page, /bootstrap\/app\.php/, 'guests never need a staff login');
-    assert.match(page, /app\/Support\/audit_request\.php/, 'the guest pages are in the audit trail');
+    assert.match(page, /app\/Support\/system\/audit-request\.php/, 'the guest pages are in the audit trail');
     assert.match(page, /if \(hr_is_post\(\)\) \{\s*hr_csrf_check\(\);/, 'the form token is checked first');
     for (const key of ['booking_request', 'table_request', 'booking_lookup']) {
         assert.match(page, new RegExp(`booking_rate_limited\\('${key}'`), `${key} is rate-limited`);
@@ -39,7 +39,7 @@ test('every guest form is protected: form token, bot trap, rate limit, no staff 
 });
 
 test('uploaded photos are re-encoded and only registered photos are served', () => {
-    const site = read('app/Support/site.php');
+    const site = read('app/Support/core1/site.php');
     assert.match(site, /hr_store_upload\(\$upload, 'site', \['jpg', 'jpeg', 'png'\]/, 'only JPG and PNG uploads, through the shared upload checks');
     assert.match(site, /imagejpeg\(\$image, hr_private_path\(\$target\), 82\)/, 'every upload is re-encoded, which drops camera data such as GPS');
     assert.match(site, /\$size\[0\] < 800 \|\| \$size\[1\] < 500/, 'tiny images are refused');
@@ -48,7 +48,7 @@ test('uploaded photos are re-encoded and only registered photos are served', () 
     assert.match(sender, /preg_match\('~\^site\/\\d\{4\}\/\[a-f0-9\]\{32\}\\\.jpg\$~', \$file\)/, 'the photo name must be a stored site photo');
     assert.match(sender, /SELECT 1 FROM site_photos WHERE file = \?/, 'and registered in site_photos');
     assert.match(sender, /X-Content-Type-Options: nosniff/);
-    for (const [file, owner] of [['public/hotel/rooms.php', 'room_type'], ['public/restaurant/menu.php', 'outlet'], ['public/hotel/website.php', 'site']]) {
+    for (const [file, owner] of [['public/core1/hotel/rooms.php', 'room_type'], ['public/core2/restaurant/menu.php', 'outlet'], ['public/core1/hotel/website.php', 'site']]) {
         const source = read(file);
         assert.match(source, new RegExp(`site_photo_action\\('${owner}'`), `${file} handles its own photos`);
         assert.ok(source.indexOf('hr_require') < source.indexOf('site_photo_action('), `${file} checks the permission before changing photos`);
@@ -59,7 +59,7 @@ test('table times run from opening to an hour before closing, in half hours', (t
     const out = runPhp(t, `
         define('APP_ROOT', getenv('HR_TEST_ROOT'));
         require APP_ROOT . '/bootstrap/paths.php';
-        require APP_ROOT . '/app/Support/site.php';
+        require APP_ROOT . '/app/Support/core1/site.php';
         $main = ['opens_at' => '06:30:00', 'closes_at' => '22:00:00'];
         $bar = ['opens_at' => '10:15:00', 'closes_at' => '23:59:00'];
         $allDay = ['opens_at' => '00:00:00', 'closes_at' => '23:59:00'];
@@ -77,12 +77,12 @@ test('table times run from opening to an hour before closing, in half hours', (t
 });
 
 test('staff review online table requests in CORE2 and edit the website in CORE1', () => {
-    const tables = read('public/restaurant/tables.php');
+    const tables = read('public/core2/restaurant/tables.php');
     assert.match(tables, /hr_require\('table\.manage'\);/);
     assert.match(tables, /WHERE b\.booking_id = \? AND b\.status = 'Requested'/, 'only waiting requests can be confirmed or declined');
     assert.match(tables, /Write a short note for the guest/, 'a decline needs a note for the guest');
     assert.match(tables, /ABS\(TIMESTAMPDIFF\(MINUTE, reserved_at, \?\)\) < 120/, 'a confirmed table is checked for clashes');
-    const website = read('public/hotel/website.php');
+    const website = read('public/core1/hotel/website.php');
     assert.match(website, /hr_require\('room\.manage'\);/);
     assert.match(website, /'site_info_is_sample' => '0'/, 'saving the details clears the sample flag');
     assert.match(website, /FILTER_VALIDATE_EMAIL/);
@@ -97,7 +97,7 @@ test('staff review online table requests in CORE2 and edit the website in CORE1'
 });
 
 test('the guest website loads nothing from other sites and ships its own fonts and photos', () => {
-    const sources = ['public/booking/index.php', 'app/Support/booking.php', 'public/assets/css/site.css', 'public/assets/js/site.js'].map(read).join('\n');
+    const sources = ['public/booking/index.php', 'app/Support/core1/booking.php', 'public/assets/css/site.css', 'public/assets/js/site.js'].map(read).join('\n');
     assert.doesNotMatch(sources, /fonts\.googleapis|fonts\.gstatic|unsplash\.com|cdn\./, 'no third-party requests when a guest opens the page');
     for (const font of ['fraunces.woff2', 'fraunces-italic.woff2', 'manrope.woff2']) {
         assert.ok(fs.existsSync(path.join(root, 'public/assets/site/fonts', font)), `${font} is self-hosted`);
@@ -112,22 +112,22 @@ test('the Website page is in the sidebar, the module tabs, the bookmarks and sea
     const out = runPhp(t, `
         define('APP_ROOT', getenv('HR_TEST_ROOT'));
         require APP_ROOT . '/bootstrap/paths.php';
-        require APP_ROOT . '/app/Support/hr.php';
-        require_once APP_ROOT . '/app/Support/hr_pages.php';
-        echo json_encode(['tabs' => array_column(hr_module_tabs_config()['hotel'][1], 0), 'bookmarks' => app_navigation_pages()['hotel'], 'search' => hr_module_pages()['website'] ?? null]);`);
+        require APP_ROOT . '/app/Support/system/hr.php';
+        require_once APP_ROOT . '/app/Support/system/hr-pages.php';
+        echo json_encode(['tabs' => array_column(hr_module_tabs_config()['hotel'][1], 0), 'bookmarks' => app_navigation_pages()['core1/hotel'], 'search' => hr_module_pages()['website'] ?? null]);`);
     if (!out) return;
-    assert.ok(out.tabs.includes('/hotel/website.php'));
+    assert.ok(out.tabs.includes('/core1/hotel/website.php'));
     assert.ok(out.bookmarks.includes('website'));
     assert.ok(out.search);
-    assert.ok(read('resources/views/layouts/navigation.php').includes("'/hotel/website.php'"));
-    assert.ok(read('app/Support/notification_scope.php').includes("'rest_table_bookings' => ['/restaurant/tables.php']"), 'table request notifications open CORE2 Tables');
+    assert.ok(read('resources/views/layouts/navigation.php').includes("'/core1/hotel/website.php'"));
+    assert.ok(read('app/Support/shared/notification-scope.php').includes("'rest_table_bookings' => ['/core2/restaurant/tables.php']"), 'table request notifications open CORE2 Tables');
 });
 
 test('guest mobile numbers accept Philippine and international formats and are saved as +63…', (t) => {
     const out = runPhp(t, `
         define('APP_ROOT', getenv('HR_TEST_ROOT'));
         require APP_ROOT . '/bootstrap/paths.php';
-        require APP_ROOT . '/app/Support/booking.php';
+        require APP_ROOT . '/app/Support/core1/booking.php';
         $cases = ['09171234567', '+639171234567', '+63 917-123-4567', '(0917) 123 4567', '+14155550123', '+447911123456',
                   '+12345678901', '+0917123456', '0917123456', '091712345678', '+63917123456', '+6328123456', '+1234567', 'abc', ''];
         echo json_encode(array_map('booking_mobile_normalize', array_combine($cases, $cases)));`);

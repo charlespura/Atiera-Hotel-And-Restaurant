@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
+const { pageExists } = require('./support/page-source.cjs');
 const test = require('node:test');
 // A page under public/ is read with its controller, services and views (tests/support/page-source.cjs).
 const { readPage } = require('./support/page-source.cjs');
@@ -11,7 +12,7 @@ const xamppPhp = '/Applications/XAMPP/xamppfiles/bin/php';
 const php = process.env.PHP_BINARY || (fs.existsSync(xamppPhp) ? xamppPhp : 'php');
 
 function runExport(t, code) {
-    const script = `require ${JSON.stringify(path.join(root, 'app/Support/export.php'))};\n${code}`;
+    const script = `require ${JSON.stringify(path.join(root, 'app/Support/system/export.php'))};\n${code}`;
     const result = spawnSync(php, ['-r', script], { encoding: 'utf8' });
     if (result.error?.code === 'ENOENT') {
         t.skip('PHP is unavailable.');
@@ -30,7 +31,7 @@ test('every report has a valid protection level and its pages exist', (t) => {
         assert.ok(['HR1', 'HR2', 'HR3', 'HR4', 'ESS', 'ADM', 'CORE1', 'CORE2', 'LOG1', 'LOG2', 'FIN', 'SYS'].includes(module), key);
         assert.ok(reports.levels.includes(level), `${key}: ${level}`);
         for (const page of list) {
-            assert.ok(fs.existsSync(path.join(root, 'public', page)), `${key}: public/${page} is missing`);
+            assert.ok(pageExists(page), `${key}: public/${page} is missing`);
             assert.ok(!pages.has(page), `${page} is listed under two reports`);
             pages.add(page);
         }
@@ -59,7 +60,7 @@ test('pages get export buttons through the shared header and assets', () => {
     assert.match(assets, /assets\/js\/table-export\.js/);
     const header = fs.readFileSync(path.join(root, 'resources/views/layouts/header.php'), 'utf8');
     assert.match(header, /id="hr-export-config"/);
-    const endpoint = fs.readFileSync(path.join(root, 'public/include/exportTable.php'), 'utf8');
+    const endpoint = fs.readFileSync(path.join(root, 'public/include/export-table.php'), 'utf8');
     assert.match(endpoint, /hash_equals\(\$_SESSION\['hr_csrf'\]/, 'the export endpoint checks the form token');
     assert.match(endpoint, /hr_export_report_for_page/, 'only listed pages can be exported');
 });
@@ -82,7 +83,7 @@ test('no report uses the old fixed shared passwords anymore', () => {
 });
 
 test('Timesheet exports only through the locked table export (no separate report buttons)', () => {
-    const page = readPage('timesheet/timesheet.php');
+    const page = readPage('hr3/timesheet/timesheet.php');
     assert.match(page, /hr_export_begin\('timesheet_report'/, 'the report is protected like every other export');
     assert.doesNotMatch(page, /aria-label="Timesheet report"/, 'the duplicate report buttons stay removed');
 });

@@ -61,12 +61,12 @@ if (basename($requestPath) === 'review-data.json') {
     echo json_encode(['path' => $requestPath]);
     exit;
 }
-if ($requestPath === '/AtieraHotelAndRestaurant/get_chat_history.php') {
+if ($requestPath === '/AtieraHotelAndRestaurant/get-chat-history.php') {
     header('Content-Type: application/json');
     echo '[{"sender":"bot","message":"Your isolated review assistant is ready."}]';
     exit;
 }
-if ($requestPath === '/AtieraHotelAndRestaurant/save_chat_history.php' || strpos($requestPath, '/AtieraHotelAndRestaurant/include/') === 0 || strpos($requestPath, '/AtieraHotelAndRestaurant/api/') === 0 || basename($requestPath) === 'syncEmployee.php') {
+if ($requestPath === '/AtieraHotelAndRestaurant/save-chat-history.php' || strpos($requestPath, '/AtieraHotelAndRestaurant/include/') === 0 || strpos($requestPath, '/AtieraHotelAndRestaurant/api/') === 0 || basename($requestPath) === 'syncEmployee.php') {
     header('Content-Type: application/json');
     echo '[]';
     exit;
@@ -80,7 +80,7 @@ if (isset($_GET['response404'])) {
     echo '<!doctype html><title>Review missing page</title><h1 id="review-404">Review missing page</h1>';
     exit;
 }
-if (isset($_GET['standalone']) || in_array($requestPath, ['/AtieraHotelAndRestaurant/index.php', '/AtieraHotelAndRestaurant/logout.php', '/AtieraHotelAndRestaurant/employee/deleteEmployee.php'], true)) {
+if (isset($_GET['standalone']) || in_array($requestPath, ['/AtieraHotelAndRestaurant/index.php', '/AtieraHotelAndRestaurant/logout.php', '/AtieraHotelAndRestaurant/shared/employee/delete-employee.php'], true)) {
     ?><!doctype html><title>Review standalone</title><h1 id="review-standalone">Standalone native document</h1><output id="review-method"><?= htmlspecialchars($_SERVER['REQUEST_METHOD']) ?></output><pre id="review-payload"><?= htmlspecialchars(json_encode(['get' => $_GET, 'post' => $_POST])) ?></pre><?php exit;
 }
 if (isset($_GET['download'])) {
@@ -94,8 +94,8 @@ if (isset($_GET['slow'])) {
 }
 
 // These values replace database results for the real sidebar and header views.
-require_once APP_ROOT . '/app/Support/navigation.php';
-require_once APP_ROOT . '/app/Support/page_response.php';
+require_once APP_ROOT . '/app/Support/system/navigation.php';
+require_once APP_ROOT . '/app/Support/system/page-response.php';
 app_start_page_response();
 session_save_path(getenv('HR3_REVIEW_SESSION_DIR') ?: sys_get_temp_dir());
 session_start();
@@ -145,8 +145,8 @@ $roles = 'Admin';
 </head><body class="h-screen overflow-hidden"><div class="flex h-full"><?php hr3_partial_review_sidebar(); ?><div class="flex-1 flex flex-col overflow-y-auto"><main class="p-6 space-y-4">
 <div class="flex items-center justify-between border-b"><h2 id="main-content-title"><?= htmlspecialchars($title) ?></h2><?php hr3_partial_review_header(); ?></div>
 <?php
-require_once APP_ROOT . '/app/Support/hr.php';
-hr_module_tabs(strpos($requestPath, '/employee/') !== false ? 'employee' : (strpos($requestPath, '/shift/') !== false ? 'shift' : 'timesheet'));
+require_once APP_ROOT . '/app/Support/system/hr.php';
+hr_module_tabs(strpos($requestPath, '/shared/employee/') !== false ? 'employee' : (strpos($requestPath, '/hr3/shift/') !== false ? 'shift' : 'timesheet'));
 ?>
 <section class="page-panel" id="review-page" data-page="<?= htmlspecialchars($page) ?>" data-query="<?= htmlspecialchars($_SERVER['QUERY_STRING'] ?? '') ?>" data-method="<?= htmlspecialchars($_SERVER['REQUEST_METHOD']) ?>" data-post="<?= htmlspecialchars(json_encode($_POST)) ?>">
 <h2 id="review-relative-style">Sample <?= htmlspecialchars($page) ?> records</h2>
@@ -159,8 +159,8 @@ hr_module_tabs(strpos($requestPath, '/employee/') !== false ? 'employee' : (strp
 <a id="review-login-link" href="?redirectLogin=1">Expired login</a>
 <a id="review-404-link" href="?response404=1">Missing page</a>
 <a id="review-download-link" href="?download=1" download>Download report</a>
-<a id="review-mutation-link" href="/AtieraHotelAndRestaurant/employee/deleteEmployee.php?employee_id=review-only">Mutation endpoint</a>
-<a id="review-slow-link" href="/AtieraHotelAndRestaurant/shift/noShift.php?slow=1">Slow page</a>
+<a id="review-mutation-link" href="/AtieraHotelAndRestaurant/shared/employee/delete-employee.php?employee_id=review-only">Mutation endpoint</a>
+<a id="review-slow-link" href="/AtieraHotelAndRestaurant/hr3/shift/no-shift.php?slow=1">Slow page</a>
 </nav>
 <form id="review-filter" method="get"><label for="review-filter-input">Filter</label><input id="review-filter-input" name="search" value="Alexandra &amp; Rivera"><input type="hidden" name="tag" value="one"><input type="hidden" name="tag" value="two"><button type="submit" name="apply" value="yes">Apply filter</button></form>
 <form id="review-post" method="post"><label>Record note<input name="note" value="Keep these exact fields"></label><button type="submit" name="save" value="record">Save record</button></form>

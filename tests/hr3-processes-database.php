@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Database checks for the HR3 process rules (app/Support/hr3/time.php, hr3/leave.php, hr3/shift_requests.php,
+ * Database checks for the HR3 process rules (app/Support/hr3/time.php, hr3/leave.php, hr3/shift-requests.php,
  * hr3/claims.php). The rules use their own transactions, so this cannot be rolled back: it makes its own sample rows
  * (ids starting with "hr3t-") and deletes them at the end. Use a copy of the database, never the live one:
  *
@@ -14,9 +14,9 @@ if (PHP_SAPI !== 'cli' || getenv('HR3_OPERATIONS_DB_TEST') !== '1') {
 putenv('HR3_AUDIT_DISABLED=1');
 $_SESSION = [];
 require_once dirname(__DIR__) . '/app/Support/hr3/leave.php';
-require_once dirname(__DIR__) . '/app/Support/hr3/shift_requests.php';
+require_once dirname(__DIR__) . '/app/Support/hr3/shift-requests.php';
 require_once dirname(__DIR__) . '/app/Support/hr3/claims.php';
-require_once dirname(__DIR__) . '/app/Support/kiosk.php';
+require_once dirname(__DIR__) . '/app/Support/hr3/kiosk.php';
 
 $checks = 0;
 $failed = 0;

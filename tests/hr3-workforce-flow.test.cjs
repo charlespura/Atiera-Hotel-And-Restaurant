@@ -107,63 +107,63 @@ test('the HR3 sidebar and tabs follow the flow; CCTV and the old anomaly check a
     const out = runPhp(t, `
         define('APP_ROOT', getenv('HR_TEST_ROOT'));
         require APP_ROOT . '/bootstrap/paths.php';
-        require APP_ROOT . '/app/Support/hr.php';
+        require APP_ROOT . '/app/Support/system/hr.php';
         $tabs = hr_module_tabs_config();
         $pick = fn (string $module) => array_map(fn ($tab) => [$tab[0], $tab[1], !empty($tab[5]['configure'])], $tabs[$module][1]);
         echo json_encode(['shift' => $pick('shift'), 'attendance' => $pick('attendance'), 'leave' => $pick('leave'), 'claims' => $pick('claims'),
             'timesheet' => $pick('timesheet'), 'staffing' => isset($tabs['staffing'])]);`);
     if (!out) return;
-    assert.equal(out.shift[0][0], '/staffing/planner.php', 'plan first');
-    assert.ok(out.shift.some(([p]) => p === '/shift/publish.php'), 'publish the roster');
-    assert.ok(!out.shift.some(([p]) => p === '/shift/noShift.php'), 'people with no schedule show as a warning on Publish roster, not a tab');
+    assert.equal(out.shift[0][0], '/hr3/staffing/planner.php', 'plan first');
+    assert.ok(out.shift.some(([p]) => p === '/hr3/shift/publish.php'), 'publish the roster');
+    assert.ok(!out.shift.some(([p]) => p === '/hr3/shift/no-shift.php'), 'people with no schedule show as a warning on Publish roster, not a tab');
     assert.deepEqual(out.attendance.filter(([, , c]) => !c).map(([p]) => p),
-        ['/timeAndattendance/time.php', '/timeAndattendance/exceptions.php', '/timeAndattendance/corrections.php', '/timeAndattendance/absenceManagement.php']);
-    assert.ok(out.attendance.some(([p, , c]) => p === '/timeCheck/clockinPython.php' && c), 'the kiosk is under Configure, for admins');
-    assert.ok(out.attendance.some(([p, , c]) => p === '/timeAndattendance/rules.php' && c), 'HR3 attendance rules in HR3');
-    assert.ok(out.leave.some(([p, l]) => p === '/leave/assignLeave.php' && l === 'Leave requests'), '"Assign Leave" is now "Leave requests"');
-    assert.ok(out.leave.some(([p]) => p === '/leave/calendar.php') && out.leave.some(([p, , c]) => p === '/leave/blackouts.php' && c));
+        ['/hr3/time-attendance/time.php', '/hr3/time-attendance/exceptions.php', '/hr3/time-attendance/corrections.php', '/hr3/time-attendance/absence-management.php']);
+    assert.ok(out.attendance.some(([p, , c]) => p === '/hr3/time-check/clockin-python.php' && c), 'the kiosk is under Configure, for admins');
+    assert.ok(out.attendance.some(([p, , c]) => p === '/hr3/time-attendance/rules.php' && c), 'HR3 attendance rules in HR3');
+    assert.ok(out.leave.some(([p, l]) => p === '/hr3/leave/assign-leave.php' && l === 'Leave requests'), '"Assign Leave" is now "Leave requests"');
+    assert.ok(out.leave.some(([p]) => p === '/hr3/leave/calendar.php') && out.leave.some(([p, , c]) => p === '/hr3/leave/blackouts.php' && c));
     assert.ok(out.claims.some(([, l]) => l === 'Claims to review') && !out.claims.some(([, l]) => /Assign/.test(l)), 'claims tabs say what managers do');
-    assert.ok(out.claims.some(([p, , c]) => p === '/claims/claimsView.php' && !c), 'the budget summary is a report, not configuration');
-    assert.ok(out.timesheet.some(([p]) => p === '/timesheet/cutoff.php'));
+    assert.ok(out.claims.some(([p, , c]) => p === '/hr3/claims/claims-view.php' && !c), 'the budget summary is a report, not configuration');
+    assert.ok(out.timesheet.some(([p]) => p === '/hr3/timesheet/cutoff.php'));
     assert.equal(out.staffing, false);
 
     // Like every other department, HR3 pages draw their tabs from hr_module_tabs_config(); no per-module navbar files.
-    for (const file of ['public/timeAndattendance/timenavbar.php', 'public/shift/shiftnavbar.php', 'public/leave/leavenavbar.php',
-        'public/claims/claimsnavbar.php', 'public/timesheet/timesheetnavbar.php', 'public/employee/employeeNavbar.php',
-        'public/user/userNavbar.php', 'public/user/settingNavbar.php']) {
+    for (const file of ['public/hr3/time-attendance/timenavbar.php', 'public/hr3/shift/shiftnavbar.php', 'public/hr3/leave/leavenavbar.php',
+        'public/hr3/claims/claimsnavbar.php', 'public/hr3/timesheet/timesheetnavbar.php', 'public/shared/employee/employeeNavbar.php',
+        'public/shared/user/userNavbar.php', 'public/shared/user/settingNavbar.php']) {
         assert.ok(!fs.existsSync(path.join(root, file)), `${file} is removed (shared tabs)`);
     }
-    assert.ok(!fs.existsSync(path.join(root, 'public/timeAndattendance/cctvMonitoring.php')), 'the CCTV page is removed');
-    for (const file of ['app/Support/hr.php', 'app/Support/page_access.php', 'app/Support/navigation.php']) {
+    assert.ok(!fs.existsSync(path.join(root, 'public/hr3/time-attendance/cctvMonitoring.php')), 'the CCTV page is removed');
+    for (const file of ['app/Support/system/hr.php', 'app/Support/system/page-access.php', 'app/Support/system/navigation.php']) {
         assert.doesNotMatch(read(file), /cctv|GithubProject/i, `${file} has no CCTV link`);
     }
     for (const file of ['attendance_anomaly_report_csv', 'attendance_anomaly_report_excel', 'attendance_anomaly_report_pdf']) {
-        assert.ok(!fs.existsSync(path.join(root, `public/timeAndattendance/${file}.php`)), `${file} is removed`);
+        assert.ok(!fs.existsSync(path.join(root, `public/hr3/time-attendance/${file}.php`)), `${file} is removed`);
     }
-    assert.match(read('public/timeAndattendance/timeAnomaly.php'), /exceptions\.php/, 'old links land on Exceptions');
+    assert.match(read('app/Http/redirects.php'), /'hr3\/timeAndattendance\/timeAnomaly\.php' => 'hr3\/time-attendance\/exceptions\.php',/, 'old links land on Exceptions');
 });
 
 test('every place that changes or shows attendance uses the shared rules', () => {
-    const face = read('app/Support/face_attendance.php');
+    const face = read('app/Support/hr3/face-attendance.php');
     assert.match(face, /clock_in_match/, 'the kiosk saves the face match at clock-in');
     assert.match(face, /clock_out_match = \?/, 'and at clock-out');
     assert.match(face, /hr3_exceptions_scan\(\(string\) \$open\['work_date'\]/, 'the day is checked at clock-out');
     assert.match(face, /File an attendance correction/, 'a missed clock-out points to Corrections');
-    assert.match(read('public/timeCheck/verifyPython.php'), /fa_record\([\s\S]*?\$check\['confidence'\]/);
+    assert.match(read('public/hr3/time-check/verify-python.php'), /fa_record\([\s\S]*?\$check\['confidence'\]/);
     assert.match(read('app/Support/hr3/time.php'), /\|\| hr3_cutoff_closed_on\(\$date\)/, 'a closed cut-off locks HR3 records like an approved payroll');
     assert.match(read('app/Support/hr3/time.php'), /if \(hr3_locked\(\$date\)\) \{\s*continue; \/\/ the cut-off or payroll is closed/, 'no new absences on closed dates');
     assert.match(read('app/Support/hr3/requests.php'), /return hr3_locked\(\$date\);/, 'overtime and official business follow the cut-off too');
     assert.match(read('app/Support/hr3/time.php'), /DELETE FROM absences WHERE schedule_id = \? AND payroll_period_id IS NULL/, 'adding attendance removes an absence not yet deducted');
-    for (const file of ['app/Support/dashboard.php', 'app/SelfService/HomeService.php', 'public/shift/assignShift.php', 'app/Services/Chatbot/HrDataTools.php']) {
+    for (const file of ['app/Support/shared/dashboard.php', 'app/Hr2/Ess/HomeService.php', 'public/hr3/shift/assign-shift.php', 'app/Services/Chatbot/HrDataTools.php']) {
         assert.match(read(file), /hr3_roster_published_sql\(/, `${file}: staff see only published weeks`);
     }
     assert.match(read('app/Support/hr3/notifications.php'), /if \(hr3n_week_published\(\$employeeId, \$monday\)\) \{/, 'draft weeks send no change messages');
     assert.match(read('app/Support/hr3/leave.php'), /empty\(\$type\['ignores_blackout'\]\)/, 'blackout dates refuse planned leave only');
-    assert.match(readPage('leave/assignLeave.php'), /coverageWarnings\(\$request\)[\s\S]*hr3_leave_coverage\(/, 'the approver sees coverage before deciding');
-    assert.match(read('app/Http/Controllers/Payroll/PeriodsController.php'), /hr3_cutoff_payroll_status\(/, 'payroll shows whether HR3 closed the cut-off');
-    assert.match(read('public/overtime/requests.php'), /hr3_clocked_overtime\(/, 'overtime approvers see the clocked overtime');
-    assert.match(read('app/Support/hr1.php'), /FROM attendance_exceptions WHERE employee_id = \? AND work_date >= \? AND severity <> 'info'/, 'probation reviews count real exceptions only');
-    const cron = read('tools/cron/attendance_exceptions.php');
+    assert.match(readPage('hr3/leave/assign-leave.php'), /coverageWarnings\(\$request\)[\s\S]*hr3_leave_coverage\(/, 'the approver sees coverage before deciding');
+    assert.match(read('app/Http/Controllers/Hr4/Payroll/PeriodsController.php'), /hr3_cutoff_payroll_status\(/, 'payroll shows whether HR3 closed the cut-off');
+    assert.match(read('public/hr3/overtime/requests.php'), /hr3_clocked_overtime\(/, 'overtime approvers see the clocked overtime');
+    assert.match(read('app/Support/hr1/hr1.php'), /FROM attendance_exceptions WHERE employee_id = \? AND work_date >= \? AND severity <> 'info'/, 'probation reviews count real exceptions only');
+    const cron = read('tools/cron/attendance-exceptions.php');
     for (const step of ['hr3_detect_absences(', 'hr3_timesheet_sync(', 'hr3_exceptions_scan(']) {
         assert.ok(cron.includes(step), `the night job runs ${step}`);
     }
@@ -183,7 +183,7 @@ test('the migration is safe to import twice', () => {
 test('attendance corrections: typed times land on the right days, night shifts included', t => {
     const out = runPhp(t, `
         require getenv('HR_TEST_ROOT') . '/app/Support/hr3/exceptions.php';
-        require_once getenv('HR_TEST_ROOT') . '/app/Support/security_alerts.php';
+        require_once getenv('HR_TEST_ROOT') . '/app/Support/system/security-alerts.php';
         $day = ['work_date' => '2027-01-04', 'start_time' => '08:00:00', 'end_time' => '17:00:00', 'is_overnight' => 0];
         $night = ['work_date' => '2027-01-04', 'start_time' => '23:00:00', 'end_time' => '07:00:00', 'is_overnight' => 1];
         echo json_encode([
@@ -233,18 +233,18 @@ test('attendance corrections: one table, one set of rules, every page uses them'
     assert.match(rules, /\$set = hr3_attendance_set\(/, 'approving changes attendance through hr3_attendance_set()');
     assert.doesNotMatch(rules, /'corrected' => 'Enter the clock-out'/, 'exceptions no longer write clock times themselves: Fix');
 
-    const page = read('public/timeAndattendance/corrections.php');
+    const page = read('public/hr3/time-attendance/corrections.php');
     for (const call of ['hr3_correction_file(', 'hr3_correction_approve(', 'hr3_correction_reject(', 'hr3_correction_days(']) {
         assert.ok(page.includes(call), `Corrections calls ${call}`);
     }
     assert.match(page, /e\.employee_id <> \? AND \$where/, 'File for an employee never offers yourself');
-    assert.match(page, /correctionDays\.php/, 'the day picker loads the employee\'s days');
-    assert.match(read('public/timeAndattendance/correctionDays.php'), /hr3_can_decide\('attendance\.correction\.approve', \$person\)/);
+    assert.match(page, /correction-days\.php/, 'the day picker loads the employee\'s days');
+    assert.match(read('public/hr3/time-attendance/correction-days.php'), /hr3_can_decide\('attendance\.correction\.approve', \$person\)/);
 
-    const time = read('public/timeAndattendance/time.php');
+    const time = read('public/hr3/time-attendance/time.php');
     assert.doesNotMatch(time, /manual_submit|hr3_attendance_set\(/, 'the Attendance log no longer has its own manual form');
     assert.match(time, /corrections\.php\?for=1/, 'it points to File for an employee');
-    assert.match(read('public/timeAndattendance/exceptions.php'), /'for' => 1, 'employee' => \$r\['employee_id'\]/, 'Exceptions has a Fix button');
-    assert.match(read('public/timeAndattendance/absenceManagement.php'), /'for' => 1, 'employee' => \$row\['employee_id'\]/, 'Absences has a Fix button');
-    assert.match(read('app/Support/security_alerts.php'), /\$lower === 'attendance\.correction\.file'/, 'many corrections raise a security alert');
+    assert.match(read('public/hr3/time-attendance/exceptions.php'), /'for' => 1, 'employee' => \$r\['employee_id'\]/, 'Exceptions has a Fix button');
+    assert.match(read('public/hr3/time-attendance/absence-management.php'), /'for' => 1, 'employee' => \$row\['employee_id'\]/, 'Absences has a Fix button');
+    assert.match(read('app/Support/system/security-alerts.php'), /\$lower === 'attendance\.correction\.file'/, 'many corrections raise a security alert');
 });

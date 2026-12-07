@@ -141,7 +141,7 @@ try {
     assert.equal(sql(`SELECT login_verification_code c FROM users WHERE user_id='${EMP}'`)[0].c, null, 'code used up');
   });
   check('Sign-in & security lists this browser', () => {
-    const p = b.get('user/security.php'); assert.equal(p.status, 200, p.location);
+    const p = b.get('shared/user/security.php'); assert.equal(p.status, 200, p.location);
     assert.match(p.text, /Where you&#039;re signed in|Where you're signed in/); assert.match(p.text, /This browser/); assert.match(p.text, /Chrome on macOS/);
   });
   check('signed-in visitor of the login page goes to the dashboard', () => { const g = b.get('index.php'); assert.equal(g.status, 302); });
@@ -173,24 +173,24 @@ try {
     const thief = new Browser('10.99.0.67'); thief.jar = { atiera_device: b.jar.atiera_device, remember_me: firstRemember };
     const g = thief.get('index.php'); assert.equal(g.status, 200);
     assert.notEqual(sql(`SELECT revoked_at FROM user_devices WHERE user_id='${EMP}'`)[0].revoked_at, null);
-    const p = b.get('user/security.php'); assert.equal(p.status, 302); assert.match(p.location, /signedout=1/);
+    const p = b.get('shared/user/security.php'); assert.equal(p.status, 302); assert.match(p.location, /signedout=1/);
   });
 
   // ---------------------------------------------------------------- sessions signed out remotely
   console.log('\nSign out other sessions');
   const c1 = new Browser('10.99.0.3'), c2 = new Browser('10.99.0.4', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1');
   for (const br of [c1, c2]) { const x = br.login('zz_sec_emp'); if (x.status !== 303) { fx('code', EMP, '135790'); const t = br.token(); br.post('index.php', { _token: t, action: 'verify_device', verification_code: '135790' }); } }
-  check('both browsers signed in', () => { assert.equal(c1.get('user/security.php').status, 200); assert.equal(c2.get('user/security.php').status, 200); });
+  check('both browsers signed in', () => { assert.equal(c1.get('shared/user/security.php').status, 200); assert.equal(c2.get('shared/user/security.php').status, 200); });
   check('"Sign out" on one session ends it on its next page', () => {
-    const t = c1.token('user/security.php');
-    const x = c1.post('user/security.php', { _token: t, action: 'session_end', session: sessionHash(c2) }); assert.equal(x.status, 303);
-    const g = c2.get('user/security.php'); assert.equal(g.status, 302); assert.match(g.location, /signedout=1/);
-    assert.equal(c1.get('user/security.php').status, 200, 'this browser stays');
+    const t = c1.token('shared/user/security.php');
+    const x = c1.post('shared/user/security.php', { _token: t, action: 'session_end', session: sessionHash(c2) }); assert.equal(x.status, 303);
+    const g = c2.get('shared/user/security.php'); assert.equal(g.status, 302); assert.match(g.location, /signedout=1/);
+    assert.equal(c1.get('shared/user/security.php').status, 200, 'this browser stays');
   });
   check('a signed-out session is also refused by endpoints that skip the bootstrap (AJAX save, chatbot)', () => {
     const c3 = new Browser('10.99.0.19');
     if (c3.login('zz_sec_emp').status !== 303) { fx('code', EMP, '135791'); const t = c3.token(); c3.post('index.php', { _token: t, action: 'verify_device', verification_code: '135791' }); }
-    const page = c3.get('user/security.php'); assert.equal(page.status, 200);
+    const page = c3.get('shared/user/security.php'); assert.equal(page.status, 200);
     const chatToken = (page.text.match(/const chatbotCsrfToken = "([a-f0-9]{64})"/) || [])[1];
     assert.ok(chatToken, 'the chatbot widget is on the page');
     sql(`UPDATE user_sessions SET ended_at = NOW(), end_reason = 'signed_out_remotely' WHERE session_hash = '${sessionHash(c3)}'`);
@@ -200,9 +200,9 @@ try {
     // With the page's form token, as assets/js/csrf.js sends it, so the ended-session check is what refuses it.
     const formToken = (page.text.match(/name="csrf-token" content="([a-f0-9]{64})"/) || [])[1];
     assert.ok(formToken, 'the page carries the form token');
-    const save = c3.post('claims/claimsSummary.php', { _token: formToken, department_code: 'HR3', period: 'monthly' });
+    const save = c3.post('hr3/claims/claims-summary.php', { _token: formToken, department_code: 'HR3', period: 'monthly' });
     assert.equal(save.status, 401, save.text.slice(0, 200));
-    const forged = c3.post('claims/claimsSummary.php', { department_code: 'HR3', period: 'monthly' });
+    const forged = c3.post('hr3/claims/claims-summary.php', { department_code: 'HR3', period: 'monthly' });
     assert.ok([401, 403].includes(forged.status), 'without the token it is refused as well');
   });
 
@@ -215,29 +215,29 @@ try {
   let tok = f.token();
   r = f.post('index.php', { _token: tok, action: 'verify_device', verification_code: '112233' });
   check('after sign-in, a 2FA role is sent to the setup page', () => { assert.equal(r.status, 303); assert.match(r.location, /user\/security\.php\?setup=2fa$/); });
-  check('every other page redirects to the setup page', () => { const g = f.get('timesheet/dashboard.php'); assert.equal(g.status, 302); assert.match(g.location, /security\.php\?setup=2fa/); });
-  check('JSON/POST endpoints answer 403 instead', () => { const p = f.request('POST', 'user/passkey_register.php', { json: { action: 'options' } }); assert.equal(p.status, 403); });
-  check('setup page explains why', () => { assert.match(f.get('user/security.php').text, /Set up two-factor authentication to continue/); });
-  tok = f.token('user/security.php');
-  f.post('user/security.php', { _token: tok, action: '2fa_start' });
-  let page = f.get('user/security.php').text;
+  check('every other page redirects to the setup page', () => { const g = f.get('hr3/timesheet/dashboard.php'); assert.equal(g.status, 302); assert.match(g.location, /security\.php\?setup=2fa/); });
+  check('JSON/POST endpoints answer 403 instead', () => { const p = f.request('POST', 'shared/user/passkey-register.php', { json: { action: 'options' } }); assert.equal(p.status, 403); });
+  check('setup page explains why', () => { assert.match(f.get('shared/user/security.php').text, /Set up two-factor authentication to continue/); });
+  tok = f.token('shared/user/security.php');
+  f.post('shared/user/security.php', { _token: tok, action: '2fa_start' });
+  let page = f.get('shared/user/security.php').text;
   const secret = (page.match(/secret=([A-Z2-7]+)&amp;issuer=ATIERA/) || [])[1];
   check('QR is drawn in the page (otpauth data, no external QR service)', () => {
     assert.ok(secret && secret.length === 32); assert.doesNotMatch(page, /qrserver|chart\.googleapis/);
   });
   const code0 = fxText('totp', secret, '0');
-  tok = f.token('user/security.php');
-  r = f.post('user/security.php', { _token: tok, action: '2fa_confirm', code: code0 });
-  page = f.get('user/security.php').text;
+  tok = f.token('shared/user/security.php');
+  r = f.post('shared/user/security.php', { _token: tok, action: '2fa_confirm', code: code0 });
+  page = f.get('shared/user/security.php').text;
   check('confirming turns 2FA on, shows 10 recovery codes once, and unlocks the system', () => {
     assert.equal((page.match(/<li>[a-f0-9]{8}-[a-f0-9]{4}<\/li>/g) || []).length, 10);
-    assert.doesNotMatch(f.get('user/security.php').text, /<li>[a-f0-9]{8}-[a-f0-9]{4}<\/li>/, 'shown once');
-    assert.notEqual(f.get('timesheet/dashboard.php').status, 302);
+    assert.doesNotMatch(f.get('shared/user/security.php').text, /<li>[a-f0-9]{8}-[a-f0-9]{4}<\/li>/, 'shown once');
+    assert.notEqual(f.get('hr3/timesheet/dashboard.php').status, 302);
   });
   const recovery = page.match(/<li>([a-f0-9]{8}-[a-f0-9]{4})<\/li>/)[1];
   check('a 2FA role cannot turn 2FA off', () => {
-    const t = f.token('user/security.php'); f.post('user/security.php', { _token: t, action: '2fa_disable', code: fxText('totp', secret, '1') });
-    assert.match(f.get('user/security.php').text, /cannot be turned off/); assert.equal(sql(`SELECT two_factor_enabled e FROM users WHERE user_id='${FIN}'`)[0].e, '1');
+    const t = f.token('shared/user/security.php'); f.post('shared/user/security.php', { _token: t, action: '2fa_disable', code: fxText('totp', secret, '1') });
+    assert.match(f.get('shared/user/security.php').text, /cannot be turned off/); assert.equal(sql(`SELECT two_factor_enabled e FROM users WHERE user_id='${FIN}'`)[0].e, '1');
   });
   f.logout();
   r = f.login('zz_sec_fin');
@@ -261,8 +261,8 @@ try {
     const d = new Browser('10.99.0.40'); d.login('demo.zz_sec'); fx('code', users['demo.zz_sec'].user_id, '556677');
     const t = d.token(); const v = d.post('index.php', { _token: t, action: 'verify_device', verification_code: '556677' });
     assert.equal(v.status, 303); assert.match(v.location, /dashboard/);
-    const p = d.get('user/security.php'); assert.match(p.text, /shared demo account/); assert.doesNotMatch(p.text, /value="2fa_start"/);
-    const t2 = d.token('user/security.php'); d.post('user/security.php', { _token: t2, action: '2fa_start' });
+    const p = d.get('shared/user/security.php'); assert.match(p.text, /shared demo account/); assert.doesNotMatch(p.text, /value="2fa_start"/);
+    const t2 = d.token('shared/user/security.php'); d.post('shared/user/security.php', { _token: t2, action: '2fa_start' });
     assert.equal(sql(`SELECT two_factor_secret s FROM users WHERE username='demo.zz_sec'`)[0].s, null);
   });
 
@@ -271,44 +271,44 @@ try {
   console.log('\nQuick sign-in and QR');
   const approver = c1; // signed in as zz_sec_emp
   const newcomer = new Browser('10.99.0.7', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 Edg/131.0');
-  let q = newcomer.post('user/generate_quick_code.php', {}).json();
+  let q = newcomer.post('shared/user/generate-quick-code.php', {}).json();
   check('code made (no 0/O/1/I), token not handed out yet', () => { assert.match(q.code, /^[A-HJ-NP-Z2-9]{6}$/); assert.equal(q.token, undefined); });
-  tok = approver.token('user/quick_signin.php');
-  approver.post('user/quick_signin.php', { _token: tok, action: 'lookup_code', code: q.code.toLowerCase() });
-  page = approver.get('user/quick_signin.php').text;
+  tok = approver.token('shared/user/quick-signin.php');
+  approver.post('shared/user/quick-signin.php', { _token: tok, action: 'lookup_code', code: q.code.toLowerCase() });
+  page = approver.get('shared/user/quick-signin.php').text;
   check('"Is this you?" shows the other browser before anything happens', () => { assert.match(page, /Is this you\?/); assert.match(page, /Edge on Windows/); assert.match(page, /10\.99\.0\.7/); });
-  check('not approved yet: the waiting browser gets no token', () => { assert.equal(newcomer.get('user/check_code_status.php', 'id=' + q.id).json().approved, false); });
-  tok = approver.token('user/quick_signin.php');
-  approver.post('user/quick_signin.php', { _token: tok, action: 'approve' });
-  let st = newcomer.get('user/check_code_status.php', 'id=' + q.id).json();
+  check('not approved yet: the waiting browser gets no token', () => { assert.equal(newcomer.get('shared/user/check-code-status.php', 'id=' + q.id).json().approved, false); });
+  tok = approver.token('shared/user/quick-signin.php');
+  approver.post('shared/user/quick-signin.php', { _token: tok, action: 'approve' });
+  let st = newcomer.get('shared/user/check-code-status.php', 'id=' + q.id).json();
   check('approved: waiting browser signs in once', () => {
-    assert.equal(st.approved, true); const g = newcomer.get('user/quick_login_redirect.php', 'token=' + st.token); assert.equal(g.status, 303); assert.match(g.location, /dashboard/);
-    const again = new Browser('10.99.0.8').get('user/quick_login_redirect.php', 'token=' + st.token); assert.match(again.location, /link=expired/);
+    assert.equal(st.approved, true); const g = newcomer.get('shared/user/quick-login-redirect.php', 'token=' + st.token); assert.equal(g.status, 303); assert.match(g.location, /dashboard/);
+    const again = new Browser('10.99.0.8').get('shared/user/quick-login-redirect.php', 'token=' + st.token); assert.match(again.location, /link=expired/);
   });
   const n2 = new Browser('10.99.0.10');
-  q = n2.post('user/generate_quick_code.php', {}).json();
-  tok = approver.token('user/quick_signin.php');
-  approver.post('user/quick_signin.php', { _token: tok, action: 'lookup_code', code: q.code });
-  tok = approver.token('user/quick_signin.php');
-  approver.post('user/quick_signin.php', { _token: tok, action: 'deny' });
-  check('deny: waiting browser is told no', () => { assert.equal(n2.get('user/check_code_status.php', 'id=' + q.id).json().denied, true); });
+  q = n2.post('shared/user/generate-quick-code.php', {}).json();
+  tok = approver.token('shared/user/quick-signin.php');
+  approver.post('shared/user/quick-signin.php', { _token: tok, action: 'lookup_code', code: q.code });
+  tok = approver.token('shared/user/quick-signin.php');
+  approver.post('shared/user/quick-signin.php', { _token: tok, action: 'deny' });
+  check('deny: waiting browser is told no', () => { assert.equal(n2.get('shared/user/check-code-status.php', 'id=' + q.id).json().denied, true); });
 
   const n3 = new Browser('10.99.0.11');
-  const qr = n3.post('user/generate_qr_login.php', {}).json();
-  tok = approver.token('user/quick_signin.php');
-  approver.post('user/quick_signin.php', { _token: tok, action: 'lookup_qr', payload: qr.payload });
-  check('QR scan shows "Is this you?"', () => { assert.match(approver.get('user/quick_signin.php').text, /Is this you\?[\s\S]*QR code/); });
-  tok = approver.token('user/quick_signin.php');
-  approver.post('user/quick_signin.php', { _token: tok, action: 'approve' });
-  st = n3.get('user/check_qr_login_status.php', 'id=' + qr.id).json();
+  const qr = n3.post('shared/user/generate-qr-login.php', {}).json();
+  tok = approver.token('shared/user/quick-signin.php');
+  approver.post('shared/user/quick-signin.php', { _token: tok, action: 'lookup_qr', payload: qr.payload });
+  check('QR scan shows "Is this you?"', () => { assert.match(approver.get('shared/user/quick-signin.php').text, /Is this you\?[\s\S]*QR code/); });
+  tok = approver.token('shared/user/quick-signin.php');
+  approver.post('shared/user/quick-signin.php', { _token: tok, action: 'approve' });
+  st = n3.get('shared/user/check-qr-login-status.php', 'id=' + qr.id).json();
   check('QR approved: signs in once', () => {
-    const g = n3.get('user/qr_login_redirect.php', 'token=' + st.token); assert.equal(g.status, 303); assert.match(g.location, /dashboard/);
-    assert.match(new Browser('10.99.0.12').get('user/qr_login_redirect.php', 'token=' + st.token).location, /link=expired/);
+    const g = n3.get('shared/user/qr-login-redirect.php', 'token=' + st.token); assert.equal(g.status, 303); assert.match(g.location, /dashboard/);
+    assert.match(new Browser('10.99.0.12').get('shared/user/qr-login-redirect.php', 'token=' + st.token).location, /link=expired/);
   });
   check('wrong codes are limited per session', () => {
-    for (let i = 0; i < 10; i++) { const t = approver.token('user/quick_signin.php'); approver.post('user/quick_signin.php', { _token: t, action: 'lookup_code', code: 'ZZZZZ' + (i % 9 + 1) }); }
-    const t = approver.token('user/quick_signin.php'); approver.post('user/quick_signin.php', { _token: t, action: 'lookup_code', code: 'ABCDEF' });
-    assert.match(approver.get('user/quick_signin.php').text, /Too many codes that did not match/);
+    for (let i = 0; i < 10; i++) { const t = approver.token('shared/user/quick-signin.php'); approver.post('shared/user/quick-signin.php', { _token: t, action: 'lookup_code', code: 'ZZZZZ' + (i % 9 + 1) }); }
+    const t = approver.token('shared/user/quick-signin.php'); approver.post('shared/user/quick-signin.php', { _token: t, action: 'lookup_code', code: 'ABCDEF' });
+    assert.match(approver.get('shared/user/quick-signin.php').text, /Too many codes that did not match/);
   });
 
   // ---------------------------------------------------------------- passkeys (software authenticator)
@@ -316,7 +316,7 @@ try {
   console.log('\nPasskeys (simulated authenticator)');
   const pk = new Browser('10.99.0.13');
   pk.login('zz_sec_emp'); fx('code', EMP, '999000'); tok = pk.token(); pk.post('index.php', { _token: tok, action: 'verify_device', verification_code: '999000' });
-  const csrf = pk.token('user/security.php');
+  const csrf = pk.token('shared/user/security.php');
   const cbor = (() => {
     const head = (major, n) => n < 24 ? Buffer.from([major << 5 | n]) : n < 256 ? Buffer.from([major << 5 | 24, n]) : Buffer.from([major << 5 | 25, n >> 8, n & 255]);
     const enc = (v) => {
@@ -334,9 +334,9 @@ try {
   const credId = crypto.randomBytes(16);
   const rpIdHash = crypto.createHash('sha256').update('localhost').digest();
   check('adding a passkey needs the password', () => {
-    const x = pk.request('POST', 'user/passkey_register.php', { json: { action: 'options', password: 'nope' }, headers: { 'X-CSRF-Token': csrf } }); assert.equal(x.status, 403);
+    const x = pk.request('POST', 'shared/user/passkey-register.php', { json: { action: 'options', password: 'nope' }, headers: { 'X-CSRF-Token': csrf } }); assert.equal(x.status, 403);
   });
-  const opt = pk.request('POST', 'user/passkey_register.php', { json: { action: 'options', password: 'Test-Pass-123' }, headers: { 'X-CSRF-Token': csrf } }).json().options.publicKey;
+  const opt = pk.request('POST', 'shared/user/passkey-register.php', { json: { action: 'options', password: 'Test-Pass-123' }, headers: { 'X-CSRF-Token': csrf } }).json().options.publicKey;
   check('registration options: rp localhost, resident key + user verification required, attestation none', () => {
     assert.equal(opt.rp.id, 'localhost'); assert.equal(opt.authenticatorSelection.residentKey, 'required'); assert.equal(opt.authenticatorSelection.userVerification, 'required'); assert.equal(opt.attestation, 'none');
   });
@@ -344,12 +344,12 @@ try {
   const regAuthData = Buffer.concat([rpIdHash, Buffer.from([0x45]), Buffer.alloc(4), Buffer.alloc(16), Buffer.from([0, credId.length]), credId, coseKey]);
   const regClient = Buffer.from(JSON.stringify({ type: 'webauthn.create', challenge: opt.challenge, origin: 'http://localhost', crossOrigin: false }));
   const attObj = cbor(new Map([['fmt', 'none'], ['attStmt', new Map()], ['authData', regAuthData]]));
-  const fin = pk.request('POST', 'user/passkey_register.php', { json: { action: 'finish', name: 'Test key', clientDataJSON: b64u(regClient), attestationObject: b64u(attObj) }, headers: { 'X-CSRF-Token': csrf } });
-  check('passkey saved', () => { assert.equal(fin.json().success, true, fin.text); assert.match(pk.get('user/security.php').text, /value="Test key"/); });
+  const fin = pk.request('POST', 'shared/user/passkey-register.php', { json: { action: 'finish', name: 'Test key', clientDataJSON: b64u(regClient), attestationObject: b64u(attObj) }, headers: { 'X-CSRF-Token': csrf } });
+  check('passkey saved', () => { assert.equal(fin.json().success, true, fin.text); assert.match(pk.get('shared/user/security.php').text, /value="Test key"/); });
 
   const stranger = new Browser('10.99.0.14');
   const loginTok = stranger.token();
-  const gopt = stranger.request('POST', 'user/passkey_login.php', { json: { action: 'options' }, headers: { 'X-CSRF-Token': loginTok } }).json().options.publicKey;
+  const gopt = stranger.request('POST', 'shared/user/passkey-login.php', { json: { action: 'options' }, headers: { 'X-CSRF-Token': loginTok } }).json().options.publicKey;
   const signIn = (counter, challenge, flags = 0x05) => {
     const authData = Buffer.concat([rpIdHash, Buffer.from([flags]), Buffer.from([0, 0, 0, counter])]);
     const client = Buffer.from(JSON.stringify({ type: 'webauthn.get', challenge, origin: 'http://localhost', crossOrigin: false }));
@@ -357,16 +357,16 @@ try {
     return { action: 'finish', id: b64u(credId), clientDataJSON: b64u(client), authenticatorData: b64u(authData), signature: b64u(sig), userHandle: b64u(Buffer.from(EMP)) };
   };
   check('passkey sign-in without user verification is refused', () => {
-    const x = stranger.request('POST', 'user/passkey_login.php', { json: signIn(1, gopt.challenge, 0x01), headers: { 'X-CSRF-Token': loginTok } }); assert.equal(x.status, 401);
+    const x = stranger.request('POST', 'shared/user/passkey-login.php', { json: signIn(1, gopt.challenge, 0x01), headers: { 'X-CSRF-Token': loginTok } }); assert.equal(x.status, 401);
   });
-  const gopt2 = stranger.request('POST', 'user/passkey_login.php', { json: { action: 'options' }, headers: { 'X-CSRF-Token': loginTok } }).json().options.publicKey;
-  const ok = stranger.request('POST', 'user/passkey_login.php', { json: signIn(1, gopt2.challenge), headers: { 'X-CSRF-Token': loginTok } });
-  check('passkey sign-in works with no password and no code', () => { assert.equal(ok.json().success, true, ok.text); assert.match(ok.json().redirect, /dashboard/); assert.equal(stranger.get('user/security.php').status, 200); });
+  const gopt2 = stranger.request('POST', 'shared/user/passkey-login.php', { json: { action: 'options' }, headers: { 'X-CSRF-Token': loginTok } }).json().options.publicKey;
+  const ok = stranger.request('POST', 'shared/user/passkey-login.php', { json: signIn(1, gopt2.challenge), headers: { 'X-CSRF-Token': loginTok } });
+  check('passkey sign-in works with no password and no code', () => { assert.equal(ok.json().success, true, ok.text); assert.match(ok.json().redirect, /dashboard/); assert.equal(stranger.get('shared/user/security.php').status, 200); });
   check('a replayed passkey answer is refused (challenge used up)', () => {
-    const x = new Browser('10.99.0.15'); const t = x.token(); const y = x.request('POST', 'user/passkey_login.php', { json: signIn(2, gopt2.challenge), headers: { 'X-CSRF-Token': t } }); assert.equal(y.status, 401);
+    const x = new Browser('10.99.0.15'); const t = x.token(); const y = x.request('POST', 'shared/user/passkey-login.php', { json: signIn(2, gopt2.challenge), headers: { 'X-CSRF-Token': t } }); assert.equal(y.status, 401);
   });
   check('passkey sign-in without the page token is refused', () => {
-    const x = new Browser('10.99.0.16'); const y = x.request('POST', 'user/passkey_login.php', { json: { action: 'options' } }); assert.equal(y.status, 419);
+    const x = new Browser('10.99.0.16'); const y = x.request('POST', 'shared/user/passkey-login.php', { json: { action: 'options' } }); assert.equal(y.status, 419);
   });
 
   // ---------------------------------------------------------------- "wasn't me"
@@ -375,17 +375,17 @@ try {
   const victimSession = new Browser('10.99.0.17');
   victimSession.jar = { ...pk.jar };
   const mail = new Browser('10.99.0.18');
-  const show = mail.get('user/not_me.php', `alert=${alert.alert}&key=${alert.key}`);
-  check('opening the link only asks (email scanners cannot trigger it)', () => { assert.match(show.text, /Was this sign-in you\?/); assert.notEqual(pk.get('user/security.php').status, 302); });
+  const show = mail.get('shared/user/not-me.php', `alert=${alert.alert}&key=${alert.key}`);
+  check('opening the link only asks (email scanners cannot trigger it)', () => { assert.match(show.text, /Was this sign-in you\?/); assert.notEqual(pk.get('shared/user/security.php').status, 302); });
   const mt = show.text.match(/name="_token" value="([a-f0-9]{64})"/)[1];
-  const done = mail.post('user/not_me.php', { _token: mt, alert: alert.alert, key: alert.key });
+  const done = mail.post('shared/user/not-me.php', { _token: mt, alert: alert.alert, key: alert.key });
   check('pressing it signs out every session and removes trusted browsers', () => {
-    assert.match(done.text, /signed out everywhere/); assert.equal(pk.get('user/security.php').status, 302);
+    assert.match(done.text, /signed out everywhere/); assert.equal(pk.get('shared/user/security.php').status, 302);
     assert.equal(sql(`SELECT COUNT(*) n FROM user_sessions WHERE user_id='${EMP}' AND ended_at IS NULL`)[0].n, '0');
     assert.equal(sql(`SELECT COUNT(*) n FROM user_devices WHERE user_id='${EMP}' AND revoked_at IS NULL`)[0].n, '0');
   });
-  check('the link works once', () => { assert.match(mail.get('user/not_me.php', `alert=${alert.alert}&key=${alert.key}`).text, /Already done/); });
-  check('a wrong key does nothing', () => { assert.match(mail.get('user/not_me.php', `alert=${alert.alert}&key=${'0'.repeat(64)}`).text, /no longer works/); });
+  check('the link works once', () => { assert.match(mail.get('shared/user/not-me.php', `alert=${alert.alert}&key=${alert.key}`).text, /Already done/); });
+  check('a wrong key does nothing', () => { assert.match(mail.get('shared/user/not-me.php', `alert=${alert.alert}&key=${'0'.repeat(64)}`).text, /no longer works/); });
 } finally {
   console.log('\nCleanup:', fxText('cleanup'), fxText('dbuser_drop'));
   fs.rmSync(sessions, { recursive: true, force: true });

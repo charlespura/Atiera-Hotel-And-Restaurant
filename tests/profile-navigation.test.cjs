@@ -13,11 +13,11 @@ function renderProfile(prefix = '/AtieraHotelAndRestaurant') {
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'hr-profile-navigation-'));
   try {
     for (const directory of [
-      'bootstrap', 'app/Support', 'resources/views/layouts',
+      'bootstrap', 'app/Support/system', 'resources/views/layouts',
       'resources/views/components', 'resources/views/partials'
     ]) fs.mkdirSync(path.join(fixture, directory), { recursive: true });
     for (const file of [
-      'bootstrap/paths.php', 'app/Support/session_security.php', 'app/Support/navigation.php', 'resources/views/layouts/header.php',
+      'bootstrap/paths.php', 'app/Support/system/session-security.php', 'app/Support/system/navigation.php', 'resources/views/layouts/header.php',
       'resources/views/components/connection-status.php'
     ]) fs.copyFileSync(path.join(root, file), path.join(fixture, file));
     const database = `<?php function hr_db() { static $db = null; return $db ??= new class {
@@ -34,12 +34,12 @@ function renderProfile(prefix = '/AtieraHotelAndRestaurant') {
         }; }
       }; }
     }; }`;
-    fs.writeFileSync(path.join(fixture, 'app/Support/db.php'), database); // stands in for the shared hr_db() connection
+    fs.writeFileSync(path.join(fixture, 'app/Support/system/db.php'), database); // stands in for the shared hr_db() connection
     for (const file of ['assets.php', 'google-translate.php']) {
       fs.writeFileSync(path.join(fixture, 'resources/views/partials', file), '<?php');
     }
     fs.writeFileSync(path.join(fixture, 'resources/views/partials/keyboard-shortcuts.php'), '<?php function renderShortcutsModal() {}');
-    return execFileSync('php', ['-r', `$_SERVER['SCRIPT_NAME'] = $argv[2] . '/user/profile.php'; session_start(); $_SESSION = ['user_id' => 'test', 'employee_id' => 'test']; require $argv[1];`, path.join(fixture, 'resources/views/layouts/header.php'), prefix], { encoding: 'utf8' });
+    return execFileSync('php', ['-r', `$_SERVER['SCRIPT_NAME'] = $argv[2] . '/shared/user/profile.php'; session_start(); $_SESSION = ['user_id' => 'test', 'employee_id' => 'test']; require $argv[1];`, path.join(fixture, 'resources/views/layouts/header.php'), prefix], { encoding: 'utf8' });
   } finally {
     fs.rmSync(fixture, { recursive: true, force: true });
   }
@@ -49,8 +49,8 @@ const html = renderProfile();
 
 test('account links and notification requests use the public document-root prefix', () => {
   const rendered = renderProfile('');
-  assert.ok(rendered.includes('href="/user/profile.php"'));
-  assert.ok(rendered.includes("fetch('/include/getNotifications.php')"));
+  assert.ok(rendered.includes('href="/shared/user/profile.php"'));
+  assert.ok(rendered.includes("fetch('/include/get-notifications.php')"));
   assert.ok(!rendered.includes('/AtieraHotelAndRestaurant/'));
 });
 const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
@@ -120,7 +120,7 @@ function runProfile({ supported = true, denied = false, menus = false, notificat
     elements.userDropdown.appendChild(elements.accountLink);
     elements.notifDropdown.appendChild(elements.notifList);
     elements.notifList.appendChild(elements.emptyState);
-    elements.accountLink.setAttribute('href', '/AtieraHotelAndRestaurant/user/profile.php');
+    elements.accountLink.setAttribute('href', '/AtieraHotelAndRestaurant/shared/user/profile.php');
     const fullscreenElementById = document.getElementById;
     document.getElementById = id => elements[id] || fullscreenElementById(id);
     document.createElement = () => element();
@@ -142,7 +142,7 @@ function runProfile({ supported = true, denied = false, menus = false, notificat
     document,
     window: { innerWidth: 1024, addEventListener() {} },
     fetch: async (url, options) => {
-      if (url === '/AtieraHotelAndRestaurant/include/getNotifications.php') {
+      if (url === '/AtieraHotelAndRestaurant/include/get-notifications.php') {
         return { json: async () => notificationData };
       }
       saves.push({ url, options });
@@ -174,8 +174,8 @@ function runProfile({ supported = true, denied = false, menus = false, notificat
 }
 
 test('profile renders native module links and an includable connection indicator without frame documents', () => {
-  assert.match(html, /href="\/AtieraHotelAndRestaurant\/user\/profile\.php"/);
-  assert.match(html, /href="\/AtieraHotelAndRestaurant\/user\/changePassword\.php"/);
+  assert.match(html, /href="\/AtieraHotelAndRestaurant\/shared\/user\/profile\.php"/);
+  assert.match(html, /href="\/AtieraHotelAndRestaurant\/shared\/user\/change-password\.php"/);
   assert.match(html, /href="\/AtieraHotelAndRestaurant\/logout\.php"/);
   assert.match(html, /Test Employee/);
   assert.doesNotMatch(html, /data-theme-toggle|pageThemeToggle/);
@@ -259,7 +259,7 @@ test('account links retain native navigation while outside clicks close the open
   page.dispatch('click', userDropdownToggle);
   const linkClick = page.dispatch('click', accountLink, { metaKey: true });
   assert.equal(linkClick.defaultPrevented, false);
-  assert.equal(accountLink.getAttribute('href'), '/AtieraHotelAndRestaurant/user/profile.php');
+  assert.equal(accountLink.getAttribute('href'), '/AtieraHotelAndRestaurant/shared/user/profile.php');
   assert.equal(userDropdown.hidden, false, 'clicking inside the account menu must not count as an outside click');
   page.dispatch('click', outside);
   assert.equal(userDropdownToggle.getAttribute('aria-expanded'), 'false');

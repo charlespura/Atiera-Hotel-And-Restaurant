@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Database checks for the Live Office "viewing" (app/Support/presence.php, lo_viewing() in app/Support/live_office.php).
+ * Database checks for the Live Office "viewing" (app/Support/shared/presence.php, lo_viewing() in app/Support/shared/live-office.php).
  * Everything runs in one transaction that is rolled back, so it leaves nothing behind. CI runs it after the demo data
  * is loaded; locally use a copy of the database, never the live one:
  *
@@ -12,9 +12,9 @@ if (PHP_SAPI !== 'cli' || getenv('HR3_OPERATIONS_DB_TEST') !== '1') {
     exit(1);
 }
 putenv('HR3_AUDIT_DISABLED=1');
-require_once dirname(__DIR__) . '/app/Support/hr.php';
-require_once dirname(__DIR__) . '/app/Support/live_office.php';
-require_once dirname(__DIR__) . '/app/Support/presence.php';
+require_once dirname(__DIR__) . '/app/Support/system/hr.php';
+require_once dirname(__DIR__) . '/app/Support/shared/live-office.php';
+require_once dirname(__DIR__) . '/app/Support/shared/presence.php';
 
 $checks = 0;
 $failed = 0;
@@ -51,7 +51,7 @@ $view = static function () use ($staff, $id): ?array {
 $db->begin_transaction();
 try {
     // A page of another department: that room, its title, just opened.
-    hr_presence_save($db, $user, 'recognition/wall.php', 'recognition');
+    hr_presence_save($db, $user, 'hr1/recognition/wall.php', 'recognition');
     $v = $view();
     $check(($v['zone'] ?? null) === 'hr1' && ($v['text'] ?? null) === 'Recognition wall', 'recognition wall: HR1, "Recognition wall"');
     $check(isset($v['age']) && $v['age'] >= 0 && $v['age'] < 10, 'a page just opened has a small age');
@@ -59,15 +59,15 @@ try {
 
     // The same page again keeps its opening time; another page starts a new one. One row per person throughout.
     hr_exec('UPDATE user_presence SET opened_at = UTC_TIMESTAMP() - INTERVAL 60 SECOND WHERE user_id = ?', [$user]);
-    hr_presence_save($db, $user, 'recognition/wall.php', 'recognition');
+    hr_presence_save($db, $user, 'hr1/recognition/wall.php', 'recognition');
     $check(($view()['age'] ?? 0) >= 60, 'reopening the same page keeps when it was opened');
-    hr_presence_save($db, $user, 'restaurant/tables.php', 'restaurant');
+    hr_presence_save($db, $user, 'core2/restaurant/tables.php', 'restaurant');
     $v = $view();
     $check(($v['zone'] ?? null) === 'core2' && ($v['age'] ?? 99) < 10, 'another page: its room, and the time starts again');
     $check((int) hr_val('SELECT COUNT(*) FROM user_presence WHERE user_id = ?', [$user]) === 1, 'one row per person, no history');
 
     // Everyone's own pages and the person's own department: at their desk.
-    hr_presence_save($db, $user, 'timesheet/dashboard.php', 'timesheet');
+    hr_presence_save($db, $user, 'hr3/timesheet/dashboard.php', 'timesheet');
     $v = $view();
     $check($v !== null && $v['zone'] === null && $v['text'] === null, 'the dashboard keeps the person at their desk');
     $own = array_search($person['zone'], lo_module_zones(), true);
@@ -80,7 +80,7 @@ try {
     // Not seen for 15 minutes, or signed out: gone.
     hr_exec('UPDATE user_presence SET seen_at = UTC_TIMESTAMP() - INTERVAL 16 MINUTE WHERE user_id = ?', [$user]);
     $check($view() === null, 'a page not loaded for 15 minutes is forgotten');
-    hr_presence_save($db, $user, 'recognition/wall.php', 'recognition');
+    hr_presence_save($db, $user, 'hr1/recognition/wall.php', 'recognition');
     hr_presence_forget($user, $db);
     $check($view() === null, 'signing out deletes the row');
 

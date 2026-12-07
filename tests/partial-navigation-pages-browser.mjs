@@ -22,12 +22,12 @@ await send('Page.addScriptToEvaluateOnNewDocument',{source:`window.__reviewDocum
 try {
     for(const width of [1440,390]){
         await send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width<768});
-        await send('Page.navigate',{url:base+'/AtieraHotelAndRestaurant/employee/employee.php?actual=1'});
+        await send('Page.navigate',{url:base+'/AtieraHotelAndRestaurant/shared/employee/employee.php?actual=1'});
         await wait(`document.readyState==='complete'&&!!window.HRNavigation&&!!jQuery.fn.dataTable&&jQuery.fn.DataTable.isDataTable('#employeeTable')`);
         await evaluate(`HRNavigation.ready`);
         await evaluate(`window.__actualShellToken=window.__reviewDocumentIdentity;window.__actualSidebar=document.getElementById('sidebar');window.__actualChat=document.getElementById('chatbotBox');true`);
         for(let visit=0;visit<2;visit++){
-            if(visit)await navigate('employee/employee.php');
+            if(visit)await navigate('shared/employee/employee.php');
             await assertBrowser(`jQuery('#employeeTable').DataTable().page.info().recordsTotal===15`,`${width}/${visit}: actual employee DataTable renders records`);
             await click('#employeeTable tbody [data-ui-action="delete"]');
             await wait(`document.getElementById('deleteModal').getAttribute('aria-hidden')==='false'`);
@@ -38,7 +38,7 @@ try {
             await pause(80);
             await assertBrowser(`!document.getElementById('deleteSelectedBtnContainer').classList.contains('hidden')&&document.getElementById('selectedCount').textContent==='10'`,`${width}/${visit}: actual employee bulk-selection handlers work`);
 
-            await navigate('user/userProfile.php');
+            await navigate('shared/user/user-profile.php');
             await wait(`jQuery.fn.DataTable.isDataTable('#usersTable')`);
             await assertBrowser(`jQuery('#usersTable').DataTable().page.info().recordsTotal===3`,`${width}/${visit}: actual user DataTable initializes after employee table`);
             await click('#usersTable tbody [data-ui-action="edit"]');
@@ -47,23 +47,23 @@ try {
             await click('#editModal [data-ui-modal-close]');
             await wait(`document.getElementById('editModal').classList.contains('hidden')`);
 
-            await navigate('user/changePassword.php');
+            await navigate('shared/user/change-password.php');
             await click('#generatePassword');
             await assertBrowser(`document.getElementById('new_password').value.length>=12&&document.getElementById('new_password').value===document.getElementById('confirm_password').value`,`${width}/${visit}: actual password generator and confirmation callbacks work`);
             await click('#toggleAllPasswordsBtn');
             await assertBrowser(`document.getElementById('new_password').type===document.getElementById('current_password').type`,`${width}/${visit}: actual password visibility callback works`);
 
-            await navigate('user/createUser.php');
+            await navigate('shared/user/create-user.php');
             await evaluate(`document.getElementById('employeeInput').value='Alex';document.getElementById('employeeInput').dispatchEvent(new Event('input',{bubbles:true}));true`);
             await wait(`document.querySelectorAll('#suggestions [role="option"]').length>0`);
             await click('#suggestions [role="option"]');
             await assertBrowser(`document.getElementById('employee_id').value==='sample-1'&&document.getElementById('email').value==='alexandra@example.com'`,`${width}/${visit}: actual employee autocomplete retains row selection callbacks`);
 
-            await navigate('employee/addemployee.php');
+            await navigate('shared/employee/addemployee.php');
             await evaluate(`document.getElementById('first_name').value='Invalid123';document.getElementById('first_name').dispatchEvent(new Event('input',{bubbles:true}));true`);
             await assertBrowser(`document.getElementById('first_name').getAttribute('aria-invalid')==='true'`,`${width}/${visit}: actual add-employee validation binds to the current form`);
 
-            await navigate('timeAndattendance/time.php');
+            await navigate('hr3/time-attendance/time.php');
             await wait(`!!jQuery.fn.select2&&!!document.querySelector('.select2-selection')`);
             await evaluate(`jQuery('#employee-select').select2('open');true`);
             await wait(`!!document.querySelector('.select2-results__option')`);
@@ -72,7 +72,7 @@ try {
             await send('Input.dispatchMouseEvent',{type:'mouseReleased',...optionPoint,button:'left',clickCount:1});
             await assertBrowser(`!!jQuery('#employee-select').val()`,`${width}/${visit}: actual searchable employee dropdown selects a record`);
             await evaluate(`jQuery('#employee-select').select2('open');true`);
-            await navigate('timesheet/employee_dashboard.php');
+            await navigate('hr3/timesheet/employee_dashboard.php');
             await assertBrowser(`!!document.getElementById('attendanceChart')&&!!document.getElementById('leaveDonut')`,`${width}/${visit}: actual employee dashboard initializes its chart scripts`);
             await assertBrowser(`!document.querySelector('.select2-container--open')`,`${width}/${visit}: navigating away cleans up an open Select2 portal`);
             await assertBrowser(`window.__actualShellToken===window.__reviewDocumentIdentity&&window.__actualSidebar===document.getElementById('sidebar')&&window.__actualChat===document.getElementById('chatbotBox')`,`${width}/${visit}: all actual module visits retain the original shell`);

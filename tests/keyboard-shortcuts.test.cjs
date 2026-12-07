@@ -7,9 +7,9 @@ const test = require('node:test');
 
 const root = path.resolve(__dirname, '..');
 const php = process.env.PHP_BINARY || (fs.existsSync('/Applications/XAMPP/xamppfiles/bin/php') ? '/Applications/XAMPP/xamppfiles/bin/php' : 'php');
-const html = execFileSync(php, ['-r', `$_SERVER['SCRIPT_NAME']='/AtieraHotelAndRestaurant/employee/employee.php'; $_SESSION=['user_role'=>'Admin']; require $argv[1];
-    $GLOBALS['APP_SIDEBAR_SECTIONS'] = ['HR3 · Operations' => [['title' => 'Shift & Schedule', 'url' => '/AtieraHotelAndRestaurant/shift/assignShift.php'], ['title' => 'Time & Attendance', 'url' => '/AtieraHotelAndRestaurant/timeAndattendance/time.php']],
-        'FIN · Financials' => [['title' => 'General Ledger', 'url' => '/AtieraHotelAndRestaurant/financials/ledger.php']]];
+const html = execFileSync(php, ['-r', `$_SERVER['SCRIPT_NAME']='/AtieraHotelAndRestaurant/shared/employee/employee.php'; $_SESSION=['user_role'=>'Admin']; require $argv[1];
+    $GLOBALS['APP_SIDEBAR_SECTIONS'] = ['HR3 · Operations' => [['title' => 'Shift & Schedule', 'url' => '/AtieraHotelAndRestaurant/hr3/shift/assign-shift.php'], ['title' => 'Time & Attendance', 'url' => '/AtieraHotelAndRestaurant/hr3/time-attendance/time.php']],
+        'FIN · Financials' => [['title' => 'General Ledger', 'url' => '/AtieraHotelAndRestaurant/fin/financials/ledger.php']]];
     renderShortcutsModal();`, path.join(root, 'resources/views/partials/keyboard-shortcuts.php')], { encoding: 'utf8' });
 const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]).find(code => code.includes('function openShortcutsModal'));
 const shortcutsData = html.match(/data-shortcuts="([^"]*)"/)[1].replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
@@ -88,13 +88,13 @@ test('help and navigation shortcuts still work outside editors and ignore compos
 test('G, a department key and a number open that page; no number opens the first page', () => {
     const page = browser();
     page.key({ key: 'g', shiftKey: false }); page.key({ key: '3', shiftKey: false }); page.key({ key: '2', shiftKey: false });
-    assert.deepEqual(page.routes, ['/AtieraHotelAndRestaurant/timeAndattendance/time.php']);
+    assert.deepEqual(page.routes, ['/AtieraHotelAndRestaurant/hr3/time-attendance/time.php']);
 
     const wait = browser();
     wait.key({ key: 'g', shiftKey: false }); wait.key({ key: 'f', shiftKey: false });
     assert.deepEqual(wait.routes, []);
     wait.timers.at(-1)();
-    assert.deepEqual(wait.routes, ['/AtieraHotelAndRestaurant/financials/ledger.php']);
+    assert.deepEqual(wait.routes, ['/AtieraHotelAndRestaurant/fin/financials/ledger.php']);
 
     const unknown = browser();
     unknown.key({ key: 'g', shiftKey: false }); unknown.key({ key: 'x', shiftKey: false }); unknown.key({ key: '3', shiftKey: false });

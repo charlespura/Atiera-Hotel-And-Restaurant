@@ -1,4 +1,4 @@
-// Home dashboard (public/timesheet/dashboard.php, app/Support/dashboard.php): page guard, safe SQL, permissions,
+// Home dashboard (public/hr3/timesheet/dashboard.php, app/Support/shared/dashboard.php): page guard, safe SQL, permissions,
 // and the attendance rules that can be checked without a database. tests/dashboard-database.php checks the figures
 // against the demo data (CI database job).
 const assert = require('node:assert/strict');
@@ -12,8 +12,8 @@ const xampp = '/Applications/XAMPP/xamppfiles/bin/php';
 const php = process.env.PHP_BINARY || (fs.existsSync(xampp) ? xampp : 'php');
 // A page under public/ is read with its controller, services and views (tests/support/page-source.cjs).
 const { readSource: read } = require('./support/page-source.cjs');
-const page = read('public/timesheet/dashboard.php');
-const support = read('app/Support/dashboard.php');
+const page = read('public/hr3/timesheet/dashboard.php');
+const support = read('app/Support/shared/dashboard.php');
 const snapshot = read('resources/views/partials/hr-overview.php');
 
 function runPhp(t, code) {
@@ -28,11 +28,11 @@ function runPhp(t, code) {
 const boot = `
     define('APP_ROOT', getenv('HR_TEST_ROOT'));
     require APP_ROOT . '/bootstrap/paths.php';
-    require APP_ROOT . '/app/Support/dashboard.php';
+    require APP_ROOT . '/app/Support/shared/dashboard.php';
 `;
 
 test('the dashboard signs the user in and never puts request values into SQL', () => {
-    assert.match(page, /require_once __DIR__ \. '\/\.\.\/\.\.\/bootstrap\/app\.php';/);
+    assert.match(page, /require_once (?:__DIR__ \. '(?:\/\.\.)+|APP_ROOT \. ')\/bootstrap\/app\.php';/);
     for (const [name, source] of [['page', page], ['support', support], ['snapshot', snapshot]]) {
         assert.doesNotMatch(source, /\$_(GET|POST|REQUEST)\[/, `${name} reads request values only through hr_get()`);
         assert.doesNotMatch(source, /->query\(/, `${name} uses prepared statements (hr_all / hr_one / hr_val)`);
@@ -151,8 +151,8 @@ test('the dashboard view follows attendance.view scope, and pay follows employee
 });
 
 test('department tests that scan the dashboard cards read the new support file', () => {
-    assert.match(support, /'\/staffing\/planner\.php'/, 'the staffing card opens the planner');
-    assert.ok(read('tests/department-links.test.cjs').includes("read('app/Support/dashboard.php')"));
-    assert.ok(read('tests/core-log2.test.cjs').includes("'app/Support/dashboard.php'"));
-    assert.ok(read('tests/diagnostics.test.cjs').includes("'app/Support/dashboard.php'"));
+    assert.match(support, /'\/hr3\/staffing\/planner\.php'/, 'the staffing card opens the planner');
+    assert.ok(read('tests/department-links.test.cjs').includes("read('app/Support/shared/dashboard.php')"));
+    assert.ok(read('tests/core-log2.test.cjs').includes("'app/Support/shared/dashboard.php'"));
+    assert.ok(read('tests/diagnostics.test.cjs').includes("'app/Support/shared/dashboard.php'"));
 });

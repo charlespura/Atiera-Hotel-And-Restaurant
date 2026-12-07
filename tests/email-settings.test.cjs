@@ -1,10 +1,10 @@
-// Settings → Email Settings (public/settings/emailNotification.php, browser part).
+// Settings → Email Settings (public/shared/settings/email-notification.php, browser part).
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 
-const page = fs.readFileSync(path.join(__dirname, '../public/settings/emailNotification.php'), 'utf8');
+const page = fs.readFileSync(path.join(__dirname, '../public/shared/settings/email-notification.php'), 'utf8');
 const web = page.slice(page.indexOf('<!DOCTYPE html>'));
 
 test('sending waiting emails is a POST with the form token, and the result is a message, not JSON', () => {
@@ -30,7 +30,7 @@ test('the page shows the delivery numbers once and each action once', () => {
 });
 
 test('the email diagnostic page never prints user rows or unescaped values', () => {
-    const page = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public/settings/emailNotification.php'), 'utf8');
+    const page = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public/shared/settings/email-notification.php'), 'utf8');
     const diagnose = page.slice(page.indexOf("if (isset($_GET['diagnose']))"), page.indexOf('"Send now" on the Email Settings page'));
     assert.ok(diagnose.length > 100, 'the diagnostic block is found');
     assert.doesNotMatch(diagnose, /SELECT \*/, 'no whole rows');

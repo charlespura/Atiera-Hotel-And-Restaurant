@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { pageExists } = require('./support/page-source.cjs');
 const { spawnSync } = require('node:child_process');
 const test = require('node:test');
 
@@ -9,8 +10,8 @@ const root = path.resolve(__dirname, '..');
 const xampp = '/Applications/XAMPP/bin/php';
 const php = process.env.PHP_BINARY || (fs.existsSync(xampp) ? xampp : 'php');
 const pages = [
-    ...['suppliers', 'requests', 'orders', 'inventory', 'assets', 'documents'].map(name => `logistics/${name}.php`),
-    ...['payables', 'receivables', 'ledger', 'budgets', 'reports'].map(name => `financials/${name}.php`),
+    ...['suppliers', 'requests', 'orders', 'inventory', 'assets', 'documents'].map(name => `log1/logistics/${name}.php`),
+    ...['payables', 'receivables', 'ledger', 'budgets', 'reports'].map(name => `fin/financials/${name}.php`),
 ];
 // A page under public/ is read with its controller, services and views (tests/support/page-source.cjs).
 const { readSource: read } = require('./support/page-source.cjs');
@@ -29,7 +30,7 @@ test('every LOG1 and FIN page signs the user in, checks a permission and protect
     for (const page of pages) {
         const source = read(`public/${page}`);
         const head = source.slice(0, source.indexOf('?>'));
-        assert.match(source, /require_once __DIR__ \. '\/\.\.\/\.\.\/bootstrap\/app\.php';/, `${page} loads the login bootstrap`);
+        assert.match(source, /require_once (?:__DIR__ \. '(?:\/\.\.)+|APP_ROOT \. ')\/bootstrap\/app\.php';/, `${page} loads the login bootstrap`);
         assert.match(head, /\bhr_require(_any)?\(/, `${page} checks a permission before doing anything`);
         if (source.includes('hr_is_post()')) {
             assert.ok(source.indexOf('hr_require') < source.indexOf('hr_is_post()'), `${page} checks the permission before handling a form`);
@@ -42,7 +43,7 @@ test('every LOG1 and FIN page signs the user in, checks a permission and protect
 test('every permission used by LOG1 and FIN exists in a migration', () => {
     const migrations = fs.readdirSync(path.join(root, 'database/migrations')).map(f => read(`database/migrations/${f}`)).join('\n');
     const used = new Set();
-    const sources = [...pages.map(p => `public/${p}`), 'app/Support/fin.php', 'app/Support/log1.php', 'resources/views/layouts/navigation.php', 'app/Support/hr.php'];
+    const sources = [...pages.map(p => `public/${p}`), 'app/Support/fin/fin.php', 'app/Support/log1/log1.php', 'resources/views/layouts/navigation.php', 'app/Support/system/hr.php'];
     for (const file of sources) {
         for (const match of read(file).matchAll(/\b(?:hr_require|hr_require_any|hr_can|hr_can_any|hr_scope|\$canSee|hr_notify_permission|erp_department_for|erp_scope_where)\(([^)]*)\)/g)) {
             for (const name of match[1].matchAll(/'([a-z]+(?:\.[a-z]+)+)'/g)) used.add(name[1]);
@@ -59,7 +60,7 @@ test('stock and money helpers: item accounts, journal lines and repeated form ro
     const out = runPhp(t, `
         define('APP_ROOT', getenv('HR_TEST_ROOT'));
         require APP_ROOT . '/bootstrap/paths.php';
-        require APP_ROOT . '/app/Support/log1.php';
+        require APP_ROOT . '/app/Support/log1/log1.php';
         $_SERVER['REQUEST_METHOD'] = 'POST';
         $_POST = ['lines' => [['item_id' => ' a ', 'qty' => '2'], ['item_id' => '', 'qty' => ''], 'junk', ['item_id' => ['x'], 'qty' => '1']]];
         echo json_encode([
@@ -82,15 +83,15 @@ test('stock and money helpers: item accounts, journal lines and repeated form ro
     assert.deepEqual(out.rows, [{ item_id: 'a', qty: '2' }, { item_id: '', qty: '1' }]);
     assert.deepEqual(out.qty, ['12', '2.5', '0.125']);
     assert.deepEqual(out.number, [5, 0, 0]);
-    assert.match(out.doc, /\/logistics\/orders\.php\?id=a%20b$/);
+    assert.match(out.doc, /\/log1\/logistics\/orders\.php\?id=a%20b$/);
 });
 
 test('LOG1 and FIN pages are in the sidebar, the module tabs, search and the bookmark list', (t) => {
     const out = runPhp(t, `
         define('APP_ROOT', getenv('HR_TEST_ROOT'));
         require APP_ROOT . '/bootstrap/paths.php';
-        require APP_ROOT . '/app/Support/hr.php';
-        require APP_ROOT . '/app/Support/hr_pages.php';
+        require APP_ROOT . '/app/Support/system/hr.php';
+        require APP_ROOT . '/app/Support/system/hr-pages.php';
         $tabs = hr_module_tabs_config();
         echo json_encode([
             'tabs' => array_merge(array_column($tabs['logistics'][1], 0), array_column($tabs['financials'][1], 0)),
@@ -102,11 +103,11 @@ test('LOG1 and FIN pages are in the sidebar, the module tabs, search and the boo
     for (const page of pages) {
         assert.ok(out.tabs.includes(`/${page}`), `${page} has a module tab`);
         assert.ok(sidebar.includes(`'/${page}'`), `${page} is in the sidebar`);
-        const [folder, file] = page.replace('.php', '').split('/');
+        const folder = page.slice(0, page.lastIndexOf('/')), file = page.slice(page.lastIndexOf('/') + 1, -4);
         assert.ok(out.bookmarks[folder].includes(file), `${page} is a known page`);
     }
     for (const searchPath of out.search) {
-        assert.ok(fs.existsSync(path.join(root, 'public', searchPath)), `search entry ${searchPath} points to a real file`);
+        assert.ok(pageExists(searchPath), `search entry ${searchPath} points to a real page`);
     }
 });
 
@@ -115,7 +116,7 @@ test('the cross-team APIs and HR1 importers stay removed', () => {
         'scheduleApi', 'scheduleManagerApi', 'leaveApi', 'leaveReqApi', 'TimeandAttendance', 'timetable']) {
         assert.equal(fs.existsSync(path.join(root, 'public/api', `${file}.php`)), false, `api/${file}.php was removed`);
     }
-    assert.equal(fs.existsSync(path.join(root, 'public/employee/syncEmployee.php')), false);
-    assert.equal(fs.existsSync(path.join(root, 'public/employee/employeeNewhired.php')), false);
-    assert.doesNotMatch(read('public/timeAndattendance/anomaly_checker.php'), /https?:\/\//, 'the anomaly checker reads the database, not a website');
+    assert.equal(fs.existsSync(path.join(root, 'public/shared/employee/syncEmployee.php')), false);
+    assert.equal(fs.existsSync(path.join(root, 'public/shared/employee/employeeNewhired.php')), false);
+    assert.ok(!fs.existsSync(path.join(root, 'public/hr3/time-attendance/anomaly_checker.php')), 'the old anomaly checker is only a redirect (app/Http/redirects.php)');
 });

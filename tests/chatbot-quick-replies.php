@@ -37,7 +37,7 @@ foreach (['', '/AtieraHotelAndRestaurant', '/nested/hr3'] as $base) {
         quick_check($answer['provider'] === 'system' && str_contains($answer['reply'], 'Morning'), 'Every role can get a verified shift during AI cooldown.');
         quick_check(end($calls) === ['get_schedules', ['self_only' => true, 'start_date' => '2027-01-01', 'end_date' => '2027-01-01']], 'My shift must use Manila day and self_only even for administrators.');
         quick_check($answer['checked_at'] === '2027-01-01T00:15:00+08:00', 'Live answers include their retrieval timestamp.');
-        quick_check(str_starts_with($answer['links'][0]['url'], $base . '/shift/'), 'Quick links must keep the actual installation path.');
+        quick_check(str_starts_with($answer['links'][0]['url'], $base . '/hr3/shift/'), 'Quick links must keep the actual installation path.');
     }
     $assistant->reply('my shift yesterday', [], hr3_test_identity(['role' => 'Admin']));
     quick_check(end($calls)[1]['start_date'] === '2026-12-31', 'Yesterday must cross the year boundary correctly.');
@@ -72,7 +72,7 @@ foreach (['', '/AtieraHotelAndRestaurant', '/nested/hr3'] as $base) {
     quick_check(str_contains($answer['reply'], '4 of 5') && str_contains($answer['reply'], 'Your department'), 'Account totals must describe their accessible scope.');
     $result = ['success' => true];
     $answer = $assistant->reply('Request leave', [], hr3_test_identity(['role' => 'Employee']));
-    quick_check($answer['links'][0]['url'] === $base . '/leave/assignLeave.php', 'Request shortcuts must lead to verified existing forms.');
+    quick_check($answer['links'][0]['url'] === $base . '/hr3/leave/assign-leave.php', 'Request shortcuts must lead to verified existing forms.');
     $result = ['success' => true, 'total' => 1, 'records' => [$record]];
     $answer = $assistant->reply('current time and my shift today', [], hr3_test_identity(['role' => 'Employee']));
     quick_check(str_starts_with($answer['reply'], 'Date & time: January 1, 2027, 12:15 AM'), 'Mixed clock and quick questions must keep verified time.');

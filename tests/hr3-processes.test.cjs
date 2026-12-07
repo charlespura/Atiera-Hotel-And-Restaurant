@@ -83,45 +83,45 @@ test('pay periods and rest between shifts', t => {
 
 test('every HR3 page uses the shared rules', () => {
     const uses = {
-        'public/timeCheck/verifyPython.php': /fa_record\(/,
-        'public/timesheet/timesheet.php': /hr3_timesheet_sync\(/,
-        'public/timesheet/timesheet15day.php': /hr3_timesheet_decide\(/,
-        'public/leave/assignLeave.php': /hr3_leave_file\(/,
-        'public/leave/leaveBalance.php': /hr3_leave_year_close\(/,
-        'public/timeAndattendance/cronjobAbsence.php': /hr3_detect_absences\(/,
-        'public/timeAndattendance/absenceManagement.php': /hr3_absence_decide\(/,
+        'public/hr3/time-check/verify-python.php': /fa_record\(/,
+        'public/hr3/timesheet/timesheet.php': /hr3_timesheet_sync\(/,
+        'public/hr3/timesheet/timesheet15day.php': /hr3_timesheet_decide\(/,
+        'public/hr3/leave/assign-leave.php': /hr3_leave_file\(/,
+        'public/hr3/leave/leave-balance.php': /hr3_leave_year_close\(/,
+        'public/hr3/time-attendance/cronjob-absence.php': /hr3_detect_absences\(/,
+        'public/hr3/time-attendance/absence-management.php': /hr3_absence_decide\(/,
         'app/Support/hr3/exceptions.php': /hr3_leave_file\(/,
-        'public/timeAndattendance/correctionDays.php': /hr3_correction_days\(/,
+        'public/hr3/time-attendance/correction-days.php': /hr3_correction_days\(/,
         'app/Support/hr3/time.php': /hr3_timesheet_reopen\(\(string\) \$person\['user_id'\], \$workDate\)/,
-        'public/timeAndattendance/exceptions.php': /hr3_exception_resolve\(/,
-        'public/timeAndattendance/corrections.php': /hr3_correction_approve\(/,
-        'public/shift/assignShift.php': /hr3_schedule_save\(/,
-        'public/shift/shiftAutoBalance.php': /hr3_schedule_save\(/,
-        'public/staffing/planner.php': /hr3_schedule_save\(/,
-        'public/shift/reqShift.php': /hr3sr_decide\(/,
-        'public/claims/claims.php': /hr3c_handle_post\(/,
+        'public/hr3/time-attendance/exceptions.php': /hr3_exception_resolve\(/,
+        'public/hr3/time-attendance/corrections.php': /hr3_correction_approve\(/,
+        'public/hr3/shift/assign-shift.php': /hr3_schedule_save\(/,
+        'public/hr3/shift/shift-auto-balance.php': /hr3_schedule_save\(/,
+        'public/hr3/staffing/planner.php': /hr3_schedule_save\(/,
+        'public/hr3/shift/req-shift.php': /hr3sr_decide\(/,
+        'public/hr3/claims/claims.php': /hr3c_handle_post\(/,
         // The password check and the hidden amounts: one copy for every claims page.
-        'public/claims/viewAssignClaim.php': /hr3c_lock\(\)/,
-        'public/claims/employee_claims_detail.php': /hr3c_lock\(\)/,
-        'public/claims/claimsView.php': /hr3c_lock\(\)/,
+        'public/hr3/claims/view-assign-claim.php': /hr3c_lock\(\)/,
+        'public/hr3/claims/employee-claims-detail.php': /hr3c_lock\(\)/,
+        'public/hr3/claims/claims-view.php': /hr3c_lock\(\)/,
     };
     for (const [file, pattern] of Object.entries(uses)) {
         assert.match(file.startsWith('public/') ? readPage(file) : read(file), pattern, file);
     }
-    assert.match(read('public/claims/claims.php'), /hr3c_lock\(\)/, 'claims.php keeps the password check');
-    assert.doesNotMatch(read('public/claims/viewAssignClaim.php'), /UPDATE claims|INSERT INTO claim/, 'decisions are made in claims.php only');
+    assert.match(read('public/hr3/claims/claims.php'), /hr3c_lock\(\)/, 'claims.php keeps the password check');
+    assert.doesNotMatch(read('public/hr3/claims/view-assign-claim.php'), /UPDATE claims|INSERT INTO claim/, 'decisions are made in claims.php only');
     // The old copies of the rules are gone.
-    assert.doesNotMatch(read('public/timesheet/timesheet.php'), /INSERT INTO timesheet|date\('N', \$date\) >= 6/, 'no own timesheet SQL, no "skip weekends"');
-    assert.doesNotMatch(read('public/timesheet/timesheet15day.php'), /FLOOR\(\(DAY\(t\.period_start\)-1\)\/15\)/, 'no 15-day arithmetic that made the 31st its own period');
-    assert.doesNotMatch(readPage('leave/assignLeave.php'), /\(\$end_ts - \$start_ts\) \/ \(60\*60\*24\) \+ 1|DELETE FROM leave_requests/, 'no calendar-day count, no delete');
-    assert.doesNotMatch(read('public/timeAndattendance/cronjobAbsence.php'), /class AbsenceCronJob/);
-    assert.match(read('public/timeAndattendance/cronjobAbsence.php'), /Only attendance approvers can run absence detection/, 'a visitor cannot run it with ?run_cron=1');
-    assert.ok(!fs.existsSync(path.join(root, 'public/shift/autoBalance.php')));
-    assert.doesNotMatch(read('public/shift/shiftAutoBalance.php'), /array_rand|die\("Discord bot token missing/, 'no random shifts; Discord is optional');
+    assert.doesNotMatch(read('public/hr3/timesheet/timesheet.php'), /INSERT INTO timesheet|date\('N', \$date\) >= 6/, 'no own timesheet SQL, no "skip weekends"');
+    assert.doesNotMatch(read('public/hr3/timesheet/timesheet15day.php'), /FLOOR\(\(DAY\(t\.period_start\)-1\)\/15\)/, 'no 15-day arithmetic that made the 31st its own period');
+    assert.doesNotMatch(readPage('hr3/leave/assign-leave.php'), /\(\$end_ts - \$start_ts\) \/ \(60\*60\*24\) \+ 1|DELETE FROM leave_requests/, 'no calendar-day count, no delete');
+    assert.doesNotMatch(read('public/hr3/time-attendance/cronjob-absence.php'), /class AbsenceCronJob/);
+    assert.match(read('public/hr3/time-attendance/cronjob-absence.php'), /Only attendance approvers can run absence detection/, 'a visitor cannot run it with ?run_cron=1');
+    assert.ok(!fs.existsSync(path.join(root, 'public/hr3/shift/autoBalance.php')));
+    assert.doesNotMatch(read('public/hr3/shift/shift-auto-balance.php'), /array_rand|die\("Discord bot token missing/, 'no random shifts; Discord is optional');
 });
 
 test('payroll reads HR3 the way HR3 records it', () => {
-    const hr4 = read('app/Support/hr4.php');
+    const hr4 = read('app/Support/hr4/hr4.php');
     assert.match(hr4, /t\.pay_rule IN \('regular', 'special'\)/, 'holiday premiums by pay rule, not by the type name');
     assert.doesNotMatch(hr4, /stripos\(\$row\['type_name'\], 'Regular'\)/);
     assert.match(hr4, /status = 'Recorded' AND absence_type = 'Unexcused'/, 'unexcused absences are deducted');
@@ -142,58 +142,58 @@ test('the migration covers every new column and is safe to run twice', () => {
 });
 
 test('security and clean-up: no unused outside connections, no SQL built from input, private files', () => {
-    for (const file of ['public/timeCheck/verify.php', 'public/timesheet/timesheet_sync_api.php', 'public/timesheet/timesheetSync.php',
-        'public/timesheet/timesheetSyncOnline.php', 'public/api/timesheetApiOnline.php', 'public/syncOnlineToLocal', 'public/settings/syncToCloud.php',
-        'public/api/discord', 'public/shift/autoBalance.php', 'public/timeCheck/models']) {
+    for (const file of ['public/hr3/time-check/verify.php', 'public/hr3/timesheet/timesheet_sync_api.php', 'public/hr3/timesheet/timesheetSync.php',
+        'public/hr3/timesheet/timesheetSyncOnline.php', 'public/api/timesheetApiOnline.php', 'public/syncOnlineToLocal', 'public/shared/settings/syncToCloud.php',
+        'public/api/discord', 'public/hr3/shift/autoBalance.php', 'public/hr3/time-check/models']) {
         assert.ok(!fs.existsSync(path.join(root, file)), `${file} is removed (not used)`);
     }
     // Values from the address, the form or the session never go into the SQL text of these pages.
     for (const [file, pattern] of Object.entries({
-        'public/claims/claims.php': /WHERE claim_id='\$claimId'/,
-        'public/shift/download_calendar.php': /'\{\$employee_id\}'/,
-        'public/shift/exportpdf.php': /'\{\$selected_(department|role)\}'/,
-        'public/shift/pdfreport.php': /'\{\$selected_(department|role)\}'/,
-        'public/shift/assignShift.php': /'\{\$loggedInUserId\}'/,
-        'public/leave/assignLeave.php': /'\{\$employeeId\}'/,
+        'public/hr3/claims/claims.php': /WHERE claim_id='\$claimId'/,
+        'public/hr3/shift/download-calendar.php': /'\{\$employee_id\}'/,
+        'public/hr3/shift/exportpdf.php': /'\{\$selected_(department|role)\}'/,
+        'public/hr3/shift/pdfreport.php': /'\{\$selected_(department|role)\}'/,
+        'public/hr3/shift/assign-shift.php': /'\{\$loggedInUserId\}'/,
+        'public/hr3/leave/assign-leave.php': /'\{\$employeeId\}'/,
     })) {
         assert.doesNotMatch(read(file), pattern, file);
     }
-    assert.match(read('public/shift/download_calendar.php'), /hr_can\('schedule\.view', hr_target\(\$owner\)\)/, 'only your own calendar or one in your scope');
+    assert.match(read('public/hr3/shift/download-calendar.php'), /hr_can\('schedule\.view', hr_target\(\$owner\)\)/, 'only your own calendar or one in your scope');
 
     // Medical certificates, receipts, clock-in photos and face photos: private, shown only after a permission check.
     const files = read('app/Support/hr3/files.php');
     assert.match(files, /hr_private_path\('faces'\)/);
-    const page = read('public/include/hr3File.php');
+    const page = read('public/include/hr3-file.php');
     for (const kind of ["case 'leave'", "case 'claim'", "case 'clock_in'", "case 'face'"]) {
         assert.ok(page.includes(kind), kind);
     }
     assert.match(page, /hr3c_can_view\(\$claim\)/);
-    assert.match(read('public/.htaccess'), /uploads\/\(\?:leave_attachments\|reference_image\|attenance\|attendance\)\|claims\/uploads\|timeCheck\/AtieraHr3\|timeCheck\/uploads\)\(\?:\/\|\$\) - \[R=404/);
+    assert.match(read('public/.htaccess'), /uploads\/\(\?:leave_attachments\|reference_image\|attenance\|attendance\)\|\(\?:hr3\/\)\?claims\/uploads\|\(\?:hr3\/\)\?timeCheck\/AtieraHr3\|\(\?:hr3\/\)\?timeCheck\/uploads\)\(\?:\/\|\$\) - \[R=404/);
     assert.match(read('python/face_service/atiera_face/settings.py'), /reference_root=PROJECT_ROOT \/ "storage" \/ "private" \/ "hr" \/ "faces"/);
-    for (const file of ['public/leave/assignLeave.php', 'public/claims/claims.php', 'public/timeAndattendance/time.php', 'public/user/userProfile.php']) {
-        assert.doesNotMatch(read(file), /app_url\(\) \?>\/<\?= htmlspecialchars\(\$(r|row)\['(attachment|file_path|reference_image)'\]\)|imageUrl\(/, `${file} links files through include/hr3File.php`);
+    for (const file of ['public/hr3/leave/assign-leave.php', 'public/hr3/claims/claims.php', 'public/hr3/time-attendance/time.php', 'public/shared/user/user-profile.php']) {
+        assert.doesNotMatch(read(file), /app_url\(\) \?>\/<\?= htmlspecialchars\(\$(r|row)\['(attachment|file_path|reference_image)'\]\)|imageUrl\(/, `${file} links files through include/hr3-file.php`);
     }
 });
 
 test('process gaps: unscheduled staff in payroll, worked shift times, Manila time, lighter pages', () => {
-    const hr4 = read('app/Support/hr4.php');
+    const hr4 = read('app/Support/hr4/hr4.php');
     assert.match(hr4, /const HR4_NO_HR3_RECORD = /);
-    assert.match(read('app/Payroll/PayrollPeriodService.php'), /if \(\$unscheduled && !\$confirmedUnscheduled\)/, 'approval needs the confirmation');
-    assert.match(read('app/Http/Controllers/Payroll/PeriodsController.php'), /->approve\(\$period, \$me\['user_id'\], !empty\(\$_POST\['confirm_unscheduled'\]\)/, 'the confirmation comes from the form');
+    assert.match(read('app/Hr4/Payroll/PayrollPeriodService.php'), /if \(\$unscheduled && !\$confirmedUnscheduled\)/, 'approval needs the confirmation');
+    assert.match(read('app/Http/Controllers/Hr4/Payroll/PeriodsController.php'), /->approve\(\$period, \$me\['user_id'\], !empty\(\$_POST\['confirm_unscheduled'\]\)/, 'the confirmation comes from the form');
     assert.match(hr4, /WHERE \(employee_id = \? OR \(employee_id IS NULL AND user_id = \?\)\) AND status = 'Approved' AND period_start BETWEEN/, 'payroll reads timesheets by employee');
-    assert.match(read('app/Support/face_attendance.php'), /INSERT INTO attendance \(attendance_id, schedule_id, user_id, employee_id,/);
-    assert.match(read('public/shift/addShift.php'), /This shift was already worked, so its times cannot change/);
-    assert.match(read('app/Support/db.php'), /SET time_zone = '\+08:00'/, 'app/Support/db.php');
-    assert.match(read('public/timesheet/timesheet.php'), /\$_GET\['start_date'\] = date\('Y-m-d', strtotime\('-31 days'\)\)/, 'the timesheet page shows 31 days by default');
-    assert.match(read('public/timeAndattendance/time.php'), /\$dtWhere = 's\.work_date BETWEEN \? AND \?'/, 'the attendance list is limited to a date range (and paged by the server)');
-    assert.match(read('public/timeAndattendance/time.php'), /attendance_insights_cached\('insights'/, 'the insights are cached');
+    assert.match(read('app/Support/hr3/face-attendance.php'), /INSERT INTO attendance \(attendance_id, schedule_id, user_id, employee_id,/);
+    assert.match(read('public/hr3/shift/add-shift.php'), /This shift was already worked, so its times cannot change/);
+    assert.match(read('app/Support/system/db.php'), /SET time_zone = '\+08:00'/, 'app/Support/system/db.php');
+    assert.match(read('public/hr3/timesheet/timesheet.php'), /\$_GET\['start_date'\] = date\('Y-m-d', strtotime\('-31 days'\)\)/, 'the timesheet page shows 31 days by default');
+    assert.match(read('public/hr3/time-attendance/time.php'), /\$dtWhere = 's\.work_date BETWEEN \? AND \?'/, 'the attendance list is limited to a date range (and paged by the server)');
+    assert.match(read('public/hr3/time-attendance/time.php'), /attendance_insights_cached\('insights'/, 'the insights are cached');
     assert.match(read('config/heartbeat.php'), /filemtime\(\$cacheFile\) > time\(\) - 60/, 'one heartbeat a minute, not one per page view');
-    for (const file of ['public/shift/assignShift.php', 'public/shift/shiftAutoBalance.php']) {
+    for (const file of ['public/hr3/shift/assign-shift.php', 'public/hr3/shift/shift-auto-balance.php']) {
         assert.doesNotMatch(read(file), /function sendDiscordDM|function loadEnv/, `${file}: Discord through the notification queue, .env through app_env()`);
     }
-    const leavePage = readPage('leave/assignLeave.php');
+    const leavePage = readPage('hr3/leave/assign-leave.php');
     assert.doesNotMatch(leavePage, /<script/, 'no page script: the server lists the leave types and balances (the employee script used to declare leaveSelect twice)');
-    assert.doesNotMatch(leavePage + readPage('leave/leaveBalance.php'), /ct\.name = 'Regular'/, 'leave for every active employee');
+    assert.doesNotMatch(leavePage + readPage('hr3/leave/leave-balance.php'), /ct\.name = 'Regular'/, 'leave for every active employee');
 });
 
 test('the claims lock opens only with the password, and wrong passwords are limited', t => {
@@ -202,7 +202,7 @@ test('the claims lock opens only with the password, and wrong passwords are limi
     assert.equal(fs.existsSync(path.join(root, 'public/include/check_nfc_status.php')), false, 'check_nfc_status.php is gone');
     const out = runPhp(t, `
         session_id('claimslocktest'); $_SESSION = [];
-        // Wrong tries are counted in the database (app/Support/step_up.php): a small in-memory stand-in.
+        // Wrong tries are counted in the database (app/Support/system/step-up.php): a small in-memory stand-in.
         $GLOBALS['tries'] = []; $GLOBALS['lockedUntil'] = 0;
         function hr_one($sql, $params = []) { return ['password_hash' => password_hash('right-pass', PASSWORD_BCRYPT), 'is_active' => 1]; }
         function hr_val($sql, $params = []) {
@@ -218,7 +218,7 @@ test('the claims lock opens only with the password, and wrong passwords are limi
             return 1;
         }
         function app_audit($action, $options = []) { return true; }
-        require getenv('HR_TEST_ROOT') . '/app/Support/hr3/claims_lock.php';
+        require getenv('HR_TEST_ROOT') . '/app/Support/hr3/claims-lock.php';
         $_SESSION['user_id'] = 'u1';
         // An NFC session from before the change does not open the lock.
         $_SESSION['nfc_token'] = 'x'; $_SESSION['nfc_verified_at'] = time();

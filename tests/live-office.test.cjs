@@ -24,8 +24,8 @@ function runPhp(t, code) {
 
 test('every page with the sidebar notes the page it shows, and only the script path is kept', () => {
     const sidebar = read('resources/views/layouts/sidebar.php');
-    assert.match(sidebar, /require_once [^;]*app\/Support\/presence\.php';\s*hr_presence_touch\(\);/);
-    const presence = read('app/Support/presence.php');
+    assert.match(sidebar, /require_once [^;]*app\/Support\/shared\/presence\.php';\s*hr_presence_touch\(\);/);
+    const presence = read('app/Support/shared/presence.php');
     assert.match(presence, /\$page = app_audit_page\(\);/, 'the page comes from the script path');
     assert.doesNotMatch(presence, /REQUEST_URI|QUERY_STRING|\$_GET|\$_POST/, 'the ?query part (record IDs) is never stored');
     assert.match(presence, /const HR_PRESENCE_RESAVE = 300;/, 'the same page is saved at most every 5 minutes');
@@ -46,33 +46,33 @@ test('signing out deletes the row, and the table keeps one row per person', () =
 
 test('pages go to the room of their sidebar group; everyone\'s own pages keep the person at their desk', t => {
     const out = runPhp(t, `
-        require getenv('HR_TEST_ROOT') . '/app/Support/live_office.php';
-        $pages = ['recognition/wall.php', 'performance/appraisals.php', 'applicants/pipeline.php', 'learning/courses.php',
-            'restaurant/tables.php', 'hotel/frontdesk.php', 'payroll/periods.php', 'payroll/remittances.php', 'financials/ledger.php',
-            'leave/leave.php', 'user/createUser.php', 'timesheet/dashboard.php', 'timesheet/employee_dashboard.php', 'approvals/inbox.php',
-            'announcements/board.php', 'ess/home.php', 'executive/liveOffice.php', 'loans/myLoans.php', 'performance/myAppraisal.php',
-            'user/profile.php', 'settings/notificationPreferences.php', 'include/systemHelp.php'];
+        require getenv('HR_TEST_ROOT') . '/app/Support/shared/live-office.php';
+        $pages = ['hr1/recognition/wall.php', 'hr1/performance/appraisals.php', 'hr1/applicants/pipeline.php', 'hr2/learning/courses.php',
+            'core2/restaurant/tables.php', 'core1/hotel/frontdesk.php', 'hr4/payroll/periods.php', 'hr4/payroll/remittances.php', 'fin/financials/ledger.php',
+            'hr3/leave/leave.php', 'shared/user/create-user.php', 'hr3/timesheet/dashboard.php', 'hr3/timesheet/employee_dashboard.php', 'shared/approvals/inbox.php',
+            'shared/announcements/board.php', 'hr2/ess/home.php', 'shared/executive/live-office.php', 'hr4/loans/my-loans.php', 'hr1/performance/my-appraisal.php',
+            'shared/user/profile.php', 'shared/settings/notification-preferences.php', 'include/system-help.php'];
         $zones = [];
         foreach ($pages as $page) {
             $zones[$page] = lo_page_zone($page, app_audit_page_module($page));
         }
         echo json_encode([
             'zones' => $zones,
-            'titles' => [lo_page_title('recognition/wall.php', 'recognition'), lo_page_title('restaurant/tables.php', 'restaurant'),
-                lo_page_title('leave/leaveType.php', 'leave')],
+            'titles' => [lo_page_title('hr1/recognition/wall.php', 'recognition'), lo_page_title('core2/restaurant/tables.php', 'restaurant'),
+                lo_page_title('hr3/leave/leave-type.php', 'leave')],
             'scene' => lo_scene(['action' => 'recognition.wall.post', 'module' => 'recognition', 'action_group' => 'create'], 'hr3')['zone'],
         ]);
     `);
     if (!out) return;
     assert.deepEqual(out.zones, {
-        'recognition/wall.php': 'hr1', 'performance/appraisals.php': 'hr1', 'applicants/pipeline.php': 'hr1', 'learning/courses.php': 'hr2',
-        'restaurant/tables.php': 'core2', 'hotel/frontdesk.php': 'core1', 'payroll/periods.php': 'hr4', 'payroll/remittances.php': 'fin',
-        'financials/ledger.php': 'fin', 'leave/leave.php': 'hr3', 'user/createUser.php': 'adm',
-        'timesheet/dashboard.php': null, 'timesheet/employee_dashboard.php': null, 'approvals/inbox.php': null, 'announcements/board.php': null,
-        'ess/home.php': null, 'executive/liveOffice.php': null, 'loans/myLoans.php': null, 'performance/myAppraisal.php': null,
-        'user/profile.php': null, 'settings/notificationPreferences.php': null, 'include/systemHelp.php': null,
+        'hr1/recognition/wall.php': 'hr1', 'hr1/performance/appraisals.php': 'hr1', 'hr1/applicants/pipeline.php': 'hr1', 'hr2/learning/courses.php': 'hr2',
+        'core2/restaurant/tables.php': 'core2', 'core1/hotel/frontdesk.php': 'core1', 'hr4/payroll/periods.php': 'hr4', 'hr4/payroll/remittances.php': 'fin',
+        'fin/financials/ledger.php': 'fin', 'hr3/leave/leave.php': 'hr3', 'shared/user/create-user.php': 'adm',
+        'hr3/timesheet/dashboard.php': null, 'hr3/timesheet/employee_dashboard.php': null, 'shared/approvals/inbox.php': null, 'shared/announcements/board.php': null,
+        'hr2/ess/home.php': null, 'shared/executive/live-office.php': null, 'hr4/loans/my-loans.php': null, 'hr1/performance/my-appraisal.php': null,
+        'shared/user/profile.php': null, 'shared/settings/notification-preferences.php': null, 'include/system-help.php': null,
     });
-    // Titles from app/Support/hr_pages.php; pages without one get their file name and module.
+    // Titles from app/Support/system/hr-pages.php; pages without one get their file name and module.
     assert.deepEqual(out.titles, ['Recognition wall', 'Restaurant tables and bookings', 'Leave type · Leave']);
     assert.equal(out.scene, 'hr1', 'a save on the recognition wall plays in HR1, as in the sidebar');
 });
@@ -85,11 +85,11 @@ test('the floor waits 12 seconds, ranks viewing between demo and live, and keeps
     const viewing = js.slice(js.indexOf('function startViewing'), js.indexOf('let pollTimer'));
     assert.doesNotMatch(viewing, /\blog\(/, 'viewing is not written to the activity list');
     assert.doesNotMatch(viewing, /liveCount|liveToday/, 'viewing does not count as a live action');
-    const feed = read('public/executive/liveOfficeFeed.php');
+    const feed = read('public/shared/executive/live-office-feed.php');
     assert.equal((feed.match(/'viewing' => lo_viewing\(\$staff\)/g) || []).length, 2, 'first load and every poll');
 });
 
 test('audit rows without a signed-in person stay off the floor, except website guests and applicants', () => {
-    const source = read('app/Support/live_office.php');
+    const source = read('app/Support/shared/live-office.php');
     assert.match(source, /if \(!\$row\['actor_user_id'\] && !in_array\(\$row\['module'\], \['booking', 'careers'\], true\)\) \{\s*continue;/);
 });

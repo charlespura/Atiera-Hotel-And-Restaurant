@@ -1,9 +1,10 @@
-// Form token (CSRF) guard: app/Support/csrf_guard.php, wired into bootstrap/app.php and app/Support/audit_request.php.
+// Form token (CSRF) guard: app/Support/system/csrf-guard.php, wired into bootstrap/app.php and app/Support/system/audit-request.php.
 const assert = require('node:assert/strict');
 const { spawnSync, execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { pageEnv } = require('./support/page-env.cjs');
 const test = require('node:test');
 const { readPage } = require('./support/page-source.cjs');
 
@@ -28,7 +29,7 @@ function request(t, page, { method = 'POST', session = SIGNED_IN, cookie = true,
                 ...process.env, ...extra,
                 HR3_AUDIT_DISABLED: '1',
                 REDIRECT_STATUS: '200', GATEWAY_INTERFACE: 'CGI/1.1', SERVER_PROTOCOL: 'HTTP/1.1', REQUEST_METHOD: method,
-                SCRIPT_FILENAME: path.join(root, 'public', page), SCRIPT_NAME: '/AtieraHotelAndRestaurant/' + page,
+                ...pageEnv(page),
                 REQUEST_URI: '/AtieraHotelAndRestaurant/' + page + (query ? '?' + query : ''), QUERY_STRING: query,
                 DOCUMENT_ROOT: path.dirname(root), HTTP_HOST: 'localhost', SERVER_NAME: 'localhost', SERVER_PORT: '80',
                 HTTP_COOKIE: cookie ? 'PHPSESSID=csrfguardtest' : '',
@@ -56,7 +57,7 @@ function request(t, page, { method = 'POST', session = SIGNED_IN, cookie = true,
 const refusedByGuard = r => /This page expired|"reason":"csrf"/.test(r.text);
 
 test('a signed-in form submit without the token is refused with a page, before the endpoint runs', t => {
-    const r = request(t, 'employee/deleteEmployee.php', { body: 'confirm=yes&id=E-1', headers: { 'Sec-Fetch-Mode': 'navigate' } });
+    const r = request(t, 'shared/employee/delete-employee.php', { body: 'confirm=yes&id=E-1', headers: { 'Sec-Fetch-Mode': 'navigate' } });
     if (!r) return;
     assert.equal(r.status, 403);
     assert.equal(r.location, '', 'the endpoint must not run');
@@ -66,7 +67,7 @@ test('a signed-in form submit without the token is refused with a page, before t
 
 test('a script request without the token, or with a wrong one, gets a JSON refusal', t => {
     for (const headers of [{ 'Sec-Fetch-Mode': 'cors' }, { 'Sec-Fetch-Mode': 'cors', 'X-CSRF-Token': 'b'.repeat(64) }, { 'X-Requested-With': 'XMLHttpRequest' }]) {
-        const r = request(t, 'employee/deleteEmployee.php', { body: 'confirm=yes&id=E-1', headers });
+        const r = request(t, 'shared/employee/delete-employee.php', { body: 'confirm=yes&id=E-1', headers });
         if (!r) return;
         assert.equal(r.status, 403, JSON.stringify(headers));
         assert.match(r.head, /^Content-Type: application\/json/m);
@@ -79,10 +80,10 @@ test('a script request without the token, or with a wrong one, gets a JSON refus
 
 test('the token is accepted from the _token field or the X-CSRF-Token header, and the old endpoint still starts its session', t => {
     for (const variant of [{ body: `_token=${TOKEN}&confirm=no` }, { body: 'confirm=no', headers: { 'X-CSRF-Token': TOKEN } }]) {
-        const r = request(t, 'employee/deleteEmployee.php', variant);
+        const r = request(t, 'shared/employee/delete-employee.php', variant);
         if (!r) return;
         assert.ok(!refusedByGuard(r), r.text.slice(0, 300));
-        // deleteEmployee.php calls session_start() itself right after the guard read the session.
+        // delete-employee.php calls session_start() itself right after the guard read the session.
         assert.doesNotMatch(r.text + r.stderr, /session_start|session is already active/i);
         // The request reached the endpoint's own checks: this test user has no employee.edit permission.
         assert.match(r.text, /do not have permission/);
@@ -90,22 +91,22 @@ test('the token is accepted from the _token field or the X-CSRF-Token header, an
 });
 
 test('GET requests and requests without a staff session are not checked', t => {
-    const get = request(t, 'employee/deleteEmployee.php', { method: 'GET', query: 'id=E-1&confirm=yes' });
+    const get = request(t, 'shared/employee/delete-employee.php', { method: 'GET', query: 'id=E-1&confirm=yes' });
     if (!get) return;
     assert.ok(!refusedByGuard(get));
     assert.match(get.text, /do not have permission|Access denied/, 'GET reaches the endpoint, whose own permission check applies');
 
-    const signedOut = request(t, 'employee/deleteEmployee.php', { cookie: false, body: 'confirm=yes&id=E-1' });
+    const signedOut = request(t, 'shared/employee/delete-employee.php', { cookie: false, body: 'confirm=yes&id=E-1' });
     assert.ok(!refusedByGuard(signedOut));
     assert.match(signedOut.location, /employee\.php$/);
 
-    const noUser = request(t, 'employee/deleteEmployee.php', { session: `hr_csrf|s:64:"${TOKEN}";`, body: 'confirm=yes&id=E-1' });
+    const noUser = request(t, 'shared/employee/delete-employee.php', { session: `hr_csrf|s:64:"${TOKEN}";`, body: 'confirm=yes&id=E-1' });
     assert.ok(!refusedByGuard(noUser), 'sign-in flows without a user check their own codes');
 });
 
 test('an upload over post_max_size explains the size instead of "expired"', t => {
     const body = 'file=' + 'x'.repeat(4096);
-    const r = request(t, 'employee/deleteEmployee.php', { body, ini: ['post_max_size=1K'], headers: { 'Sec-Fetch-Mode': 'navigate' } });
+    const r = request(t, 'shared/employee/delete-employee.php', { body, ini: ['post_max_size=1K'], headers: { 'Sec-Fetch-Mode': 'navigate' } });
     if (!r) return;
     assert.equal(r.status, 413);
     assert.match(r.text, /too large/);
@@ -129,14 +130,14 @@ test('sign-out: a link only asks, and a POST needs the token', t => {
 
 test('pages with their own token are the only exemptions', () => {
     const out = execFileSync(php, ['-r', `
-        require getenv('HR_ROOT') . '/app/Support/csrf_guard.php';
-        $pages = ['booking/index.php', 'careers/apply.php', 'api/chatbot.php', 'api/chatbotApi.php',
-                  'bookingx.php', 'api/chatbot.php.bak', 'employee/deleteEmployee.php', 'logout.php', ''];
+        require getenv('HR_ROOT') . '/app/Support/system/csrf-guard.php';
+        $pages = ['booking/index.php', 'careers/apply.php', 'api/chatbot.php', 'api/chatbot-api.php',
+                  'bookingx.php', 'api/chatbot.php.bak', 'shared/employee/delete-employee.php', 'logout.php', ''];
         echo json_encode(array_map('app_csrf_is_exempt', array_combine($pages, $pages)));
     `], { encoding: 'utf8', env: { ...process.env, HR_ROOT: root } });
     assert.deepEqual(JSON.parse(out), {
-        'booking/index.php': true, 'careers/apply.php': true, 'api/chatbot.php': true, 'api/chatbotApi.php': true,
-        'bookingx.php': false, 'api/chatbot.php.bak': false, 'employee/deleteEmployee.php': false, 'logout.php': false, '': false
+        'booking/index.php': true, 'careers/apply.php': true, 'api/chatbot.php': true, 'api/chatbot-api.php': true,
+        'bookingx.php': false, 'api/chatbot.php.bak': false, 'shared/employee/delete-employee.php': false, 'logout.php': false, '': false
     });
 });
 
@@ -152,9 +153,9 @@ test('every endpoint that accepts a POST loads the guard', () => {
     const missing = publicPhpFiles().filter(file => {
         const source = fs.readFileSync(file, 'utf8');
         return /\$_POST|REQUEST_METHOD[^;]*POST|php:\/\/input|hr_is_post\(\)/.test(source)
-            && !/bootstrap\/app\.php|audit_request\.php/.test(source);
+            && !/bootstrap\/app\.php|audit-request\.php/.test(source);
     }).map(file => path.relative(path.join(root, 'public'), file));
-    assert.deepEqual(missing, [], 'load bootstrap/app.php or app/Support/audit_request.php');
+    assert.deepEqual(missing, [], 'load bootstrap/app.php or app/Support/system/audit-request.php');
 });
 
 test('no page deletes or disconnects from a link (GET) any more', () => {
@@ -168,12 +169,12 @@ test('no page deletes or disconnects from a link (GET) any more', () => {
     // The confirm buttons post instead: a data-hr-post link, or a POST form carrying the record id
     // (assets/js/csrf.js adds the form token to both).
     const postsDelete = /data-hr-post|<form method="POST"[^>]*>\s*<input type="hidden" name="(delete|delete_id)"|<form method="post"[^>]*><\?= hr_csrf_field\(\) \?><input type="hidden" name="action" value="delete">|<form method="post"[^>]*>[\s\S]*?<\?= hr_csrf_field\(\) \?>[\s\S]*?<input type="hidden" name="action" value="remove">[\s\S]*?<input type="hidden" name="type_id"/;
-    for (const page of ['employee/positionType.php', 'employee/departmentType.php', 'user/userProfile.php', 'user/roleType.php',
-        'timeCheck/setOfficeLocation.php', 'leave/leaveType.php', 'leave/employeeLeaveBalance.php',
-        'claims/expensesType.php', 'settings/configurableTypes.php', 'user/setting.php']) {
+    for (const page of ['shared/employee/position-type.php', 'shared/employee/department-type.php', 'shared/user/user-profile.php', 'shared/user/role-type.php',
+        'hr3/time-check/set-office-location.php', 'hr3/leave/leave-type.php', 'hr3/leave/employee-leave-balance.php',
+        'hr3/claims/expenses-type.php', 'shared/settings/configurable-types.php', 'shared/user/setting.php']) {
         assert.match(readPage(page), postsDelete, page);
     }
-    assert.match(readPage('leave/employeeLeaveBalance.php'),
+    assert.match(readPage('hr3/leave/employee-leave-balance.php'),
         /if \(hr_is_post\(\)\) \{\s*hr_csrf_check\(\);[\s\S]*\$action === 'delete'/, 'leave balances are deleted only by POST');
-    assert.match(readPage('employee/employee.php'), /HR3Csrf\.post\("deleteEmployee\.php"/);
+    assert.match(readPage('shared/employee/employee.php'), /HR3Csrf\.post\("delete-employee\.php"/);
 });

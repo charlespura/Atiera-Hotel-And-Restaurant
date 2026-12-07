@@ -9,11 +9,11 @@ const root = path.resolve(__dirname, '..');
 const base = '/' + path.basename(root);
 const xampp = '/Applications/XAMPP/xamppfiles/bin/php';
 const php = fs.existsSync(xampp) ? xampp : 'php';
-function prepare(html, documentRoot = path.dirname(root), query = {}, requestPath = base + '/employee/employee.php') {
+function prepare(html, documentRoot = path.dirname(root), query = {}, requestPath = base + '/shared/employee/employee.php') {
     return execFileSync(php, ['-r', `
         require getenv('HR_RESPONSE_ROOT') . '/bootstrap/paths.php';
-        require APP_ROOT . '/app/Support/navigation.php';
-        require APP_ROOT . '/app/Support/page_response.php';
+        require APP_ROOT . '/app/Support/system/navigation.php';
+        require APP_ROOT . '/app/Support/system/page-response.php';
         $_SERVER = ['DOCUMENT_ROOT'=>getenv('HR_RESPONSE_DOCUMENT_ROOT'), 'REQUEST_URI'=>getenv('HR_RESPONSE_REQUEST_PATH')];
         $_GET = json_decode(getenv('HR_RESPONSE_QUERY'), true);
         echo app_prepare_page_response(base64_decode(getenv('HR_RESPONSE_HTML')));
@@ -59,13 +59,13 @@ test('page response preserves JSON data and non-JavaScript script elements byte 
 test('page response provides only approved page routes with the correct deployment prefix', () => {
     // The project folder's own name is the prefix (AtieraHotelAndRestaurant under XAMPP, the repository name in CI).
     for (const [documentRoot, prefix] of [[path.dirname(root), '/' + path.basename(root)], [path.join(root, 'public'), '']]) {
-        const output = prepare(shell(), documentRoot, {}, prefix + '/employee/employee.php');
+        const output = prepare(shell(), documentRoot, {}, prefix + '/shared/employee/employee.php');
         const match = output.match(/<script type="application\/json" id="hr-navigation-options">(.*?)<\/script>/s);
         assert.ok(match);
         const { routes } = JSON.parse(match[1]);
-        assert.ok(routes.includes(prefix + '/employee/employee.php'));
-        assert.ok(routes.includes(prefix + '/timesheet/dashboard.php'));
-        assert.ok(routes.includes(prefix + '/user/profile.php'));
+        assert.ok(routes.includes(prefix + '/shared/employee/employee.php'));
+        assert.ok(routes.includes(prefix + '/hr3/timesheet/dashboard.php'));
+        assert.ok(routes.includes(prefix + '/shared/user/profile.php'));
         assert.ok(!routes.some(route => /delete|api\/|logout|index\.php/.test(route)));
         assert.ok(routes.every(route => route.startsWith(prefix + '/')));
         assert.equal(new Set(routes).size, routes.length);
@@ -96,7 +96,7 @@ test('action and single-use token responses stay native on their first request',
 
 test('standalone clock and sign-in routes execute natively even if they include shared navigation', () => {
     const html = shell('<script>window.standaloneReady = true;</script>');
-    for (const route of ['/timeCheck/clock.php', '/timeCheck/clockin.php', '/timeCheck/clockinPython.php', '/user/quick_signin.php']) {
+    for (const route of ['/hr3/time-check/clock.php', '/hr3/time-check/clockin.php', '/hr3/time-check/clockin-python.php', '/shared/user/quick-signin.php']) {
         assert.equal(prepare(html, path.dirname(root), {}, base + route), html, route);
     }
 });
@@ -104,6 +104,6 @@ test('standalone clock and sign-in routes execute natively even if they include 
 test('a page outside the navigation routes is sent native, so the browser never loads it a second time', () => {
     // navigation.js would reload such a page natively; that second load ran the page twice and lost its flash messages.
     const html = shell('', '<p>Loan types</p>');
-    assert.equal(prepare(html, path.dirname(root), {}, base + '/loans/types.php'), html);
-    assert.match(prepare(html, path.dirname(root), {}, base + '/employee/employee.php'), /<body\b[^>]*\bdata-hr-navigation\b/);
+    assert.equal(prepare(html, path.dirname(root), {}, base + '/hr4/loans/types.php'), html);
+    assert.match(prepare(html, path.dirname(root), {}, base + '/shared/employee/employee.php'), /<body\b[^>]*\bdata-hr-navigation\b/);
 });

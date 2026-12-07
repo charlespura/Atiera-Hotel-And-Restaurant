@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { pageEnv } = require('./support/page-env.cjs');
 const { spawnSync } = require('node:child_process');
 const test = require('node:test');
 
@@ -23,8 +24,7 @@ function request(t, { method = 'GET', page, prefix = '/AtieraHotelAndRestaurant'
         env: {
             ...process.env,
             REDIRECT_STATUS: '200', GATEWAY_INTERFACE: 'CGI/1.1', SERVER_PROTOCOL: 'HTTP/1.1',
-            REQUEST_METHOD: method, SCRIPT_FILENAME: path.join(root, 'public/app-shell.php'),
-            SCRIPT_NAME: prefix + '/app-shell.php',
+            REQUEST_METHOD: method, ...pageEnv('app-shell.php', prefix, page === undefined ? '' : new URLSearchParams({ page }).toString()),
             DOCUMENT_ROOT: prefix ? path.dirname(root) : path.join(root, 'public'),
             QUERY_STRING: page === undefined ? '' : new URLSearchParams({ page }).toString(),
             CONTENT_TYPE: 'application/x-www-form-urlencoded', CONTENT_LENGTH: method === 'POST' ? '14' : '0'
@@ -41,10 +41,10 @@ function request(t, { method = 'GET', page, prefix = '/AtieraHotelAndRestaurant'
 }
 
 test('legacy shell sends an HTTP 302 to the native page without rendering a document', t => {
-    const response = request(t, { page: '/AtieraHotelAndRestaurant/claims/claims.php?status=pending&embed=1#requests' });
+    const response = request(t, { page: '/AtieraHotelAndRestaurant/hr3/claims/claims.php?status=pending&embed=1#requests' });
     if (!response) return;
     assert.match(response.headers, /^Status: 302/m);
-    assert.match(response.headers, /^Location: \/AtieraHotelAndRestaurant\/claims\/claims.php\?status=pending#requests\r?$/m);
+    assert.match(response.headers, /^Location: \/AtieraHotelAndRestaurant\/hr3\/claims\/claims.php\?status=pending#requests\r?$/m);
     assert.equal(response.body, '');
 });
 
@@ -52,20 +52,20 @@ test('legacy shell defaults to the dashboard when hosted at the document root', 
     const response = request(t, { prefix: '' });
     if (!response) return;
     assert.match(response.headers, /^Status: 302/m);
-    assert.match(response.headers, /^Location: \/timesheet\/dashboard.php\r?$/m);
+    assert.match(response.headers, /^Location: \/hr3\/timesheet\/dashboard.php\r?$/m);
     assert.equal(response.body, '');
 });
 
 test('legacy shell handles standalone clock-in bookmarks directly', t => {
-    // The kiosk is clockinPython.php (the old Face++ clockin.php only redirects there).
-    const response = request(t, { page: '/AtieraHotelAndRestaurant/timeCheck/clockinPython?embed=1&station=lobby' });
+    // The kiosk is clockin-python.php (the old Face++ clockin.php only redirects there).
+    const response = request(t, { page: '/AtieraHotelAndRestaurant/hr3/time-check/clockinPython?embed=1&station=lobby' });
     if (!response) return;
-    assert.match(response.headers, /^Location: \/AtieraHotelAndRestaurant\/timeCheck\/clockinPython.php\?station=lobby\r?$/m);
+    assert.match(response.headers, /^Location: \/AtieraHotelAndRestaurant\/hr3\/time-check\/clockin-python.php\?station=lobby\r?$/m);
     assert.equal(response.body, '');
 });
 
 test('legacy shell rejects POST without converting or redirecting form data', t => {
-    const response = request(t, { method: 'POST', page: '/claims/claims.php' });
+    const response = request(t, { method: 'POST', page: '/hr3/claims/claims.php' });
     if (!response) return;
     assert.match(response.headers, /^Status: 405/m);
     assert.match(response.headers, /^Allow: GET, HEAD\r?$/m);

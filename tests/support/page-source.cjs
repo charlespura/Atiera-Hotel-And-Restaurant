@@ -8,13 +8,18 @@ const root = path.resolve(__dirname, '..', '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const loaded = (source, pattern) => [...source.matchAll(pattern)].map(m => m[1]);
 
-/** Files the page is made of, starting with public/<page>. */
+/** Staff pages without a file: address => controller (app/Http/routes.php, run by public/router.php). */
+const routes = Object.fromEntries([...read('app/Http/routes.php').matchAll(/^\s*'([\w/-]+\.php)' => '([\w/-]+\.php)',$/gm)].map(m => [m[1], m[2]]));
+
+/** Files the page is made of: public/<page> (or public/router.php for a routed page), its controller, services, views. */
 function pageFiles(page) {
-    const files = [`public/${page}`];
-    for (const controller of loaded(read(files[0]), /'\/(app\/Http\/Controllers\/[\w/]+\.php)'/g)) {
+    const routed = routes[page] && !fs.existsSync(path.join(root, 'public', page));
+    const files = routed ? ['public/router.php'] : [`public/${page}`];
+    const controllers = routed ? [`app/Http/Controllers/${routes[page]}`] : loaded(read(files[0]), /'\/(app\/Http\/Controllers\/[\w/]+\.php)'/g);
+    for (const controller of controllers) {
         files.push(controller);
         const source = read(controller);
-        // Services: "use Atiera\Payroll\PayrollPeriodService;" is app/Payroll/PayrollPeriodService.php (bootstrap/paths.php).
+        // Services: "use Atiera\Hr4\Payroll\PayrollPeriodService;" is app/Hr4/Payroll/PayrollPeriodService.php (bootstrap/paths.php).
         files.push(...loaded(source, /^use Atiera\\([\w\\]+);$/gm).map(cls => `app/${cls.replace(/\\/g, '/')}.php`));
         files.push(...loaded(source, /'\/(resources\/views\/[\w/-]+\.php)'/g));
     }
@@ -31,4 +36,10 @@ function readSource(file) {
     return file.startsWith('public/') ? readPage(file) : read(file);
 }
 
-module.exports = { pageFiles, readPage, readSource };
+/** Does the page under public/ exist ("hr3/leave/assign-leave.php")? A routed page or a real file, as app_page_exists(). */
+function pageExists(page) {
+    page = page.replace(/^\/+/, '').replace(/^public\//, '').split('?')[0];
+    return Boolean(routes[page]) || fs.existsSync(path.join(root, 'public', page));
+}
+
+module.exports = { pageFiles, readPage, readSource, routes, pageExists };

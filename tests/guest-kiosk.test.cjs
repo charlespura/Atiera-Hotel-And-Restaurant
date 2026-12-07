@@ -31,14 +31,14 @@ test('the kiosk endpoint needs a registered kiosk and its own form token, never 
     assert.match(api, /booking_rate_limited\('kiosk_ai'/, 'AI questions are rate-limited');
     assert.match(api, /hr_in\('website'\) !== ''/, 'a filled bot field is refused');
     assert.match(api, /catch \(mysqli_sql_exception \$error\)/, 'database errors are not shown to guests');
-    assert.match(read('app/Support/csrf_guard.php'), /'kiosk\/' =>/, 'the kiosk folder checks its own token');
+    assert.match(read('app/Support/system/csrf-guard.php'), /'kiosk\/' =>/, 'the kiosk folder checks its own token');
     for (const file of ['public/kiosk/api.php', 'public/kiosk/index.php', 'public/kiosk/status.php']) {
-        assert.match(read(file), /audit_request\.php/, `${file} is in the audit trail`);
+        assert.match(read(file), /audit-request\.php/, `${file} is in the audit trail`);
     }
 });
 
 test('kiosk orders use the QR queue and the POS, and nothing is paid at the kiosk', () => {
-    const helper = read('app/Support/guest_kiosk.php');
+    const helper = read('app/Support/core1/guest-kiosk.php');
     assert.match(helper, /qr_cart_lines\(/, 'dishes and prices are checked against today\'s menu');
     assert.match(helper, /INSERT INTO rest_qr_orders \(qr_order_id, ref_no, outlet_id, order_type, kiosk_id/, 'orders wait for staff in the QR queue');
     assert.match(helper, /qr_outlet_open\(\$outlet\)/, 'orders are refused outside opening hours');
@@ -46,17 +46,17 @@ test('kiosk orders use the QR queue and the POS, and nothing is paid at the kios
     assert.match(helper, /hotel_available\(\$type\['type_id'\], \$arrival, \$departure\) < 1/, 'a room is checked again before the request is saved');
     assert.match(helper, /'Kiosk', 'Request'/, 'room requests wait for the front desk');
     assert.doesNotMatch(helper, /rest_close_sale|fin_post|hotel_folio_post/, 'the kiosk never bills by itself');
-    const qr = read('app/Support/qr_ordering.php');
+    const qr = read('app/Support/core2/qr-ordering.php');
     assert.match(qr, /\$kiosk = \$q\['table_id'\] === null && \$q\['room_id'\] === null;/, 'a kiosk order opens its own POS bill');
     assert.match(qr, /\$kiosk \? 'Kiosk' : 'QR'/, 'the bill is marked as a kiosk order');
     const sql = read('database/migrations/20261222_kiosk.sql');
     assert.match(sql, /CREATE TABLE IF NOT EXISTS guest_kiosks/);
     assert.doesNotMatch(sql, /kiosk_devices/, 'the staff clock-in kiosk table is left alone');
-    assert.match(read('app/Support/kiosk.php'), /Where clock-in may happen/, 'the clock-in kiosk helper is unchanged');
+    assert.match(read('app/Support/hr3/kiosk.php'), /Where clock-in may happen/, 'the clock-in kiosk helper is unchanged');
 });
 
 test('only staff who manage QR codes manage kiosks', () => {
-    const staff = read('public/restaurant/qr.php');
+    const staff = read('public/core2/restaurant/qr.php');
     assert.match(staff, /str_starts_with\(\$action, 'kiosk_'\)\) \{\s*if \(!\$canCodes\) \{\s*hr_require\('pos\.supervise'\);/);
     assert.match(staff, /\$tabs\['kiosks'\] = \['Kiosks', null\];/);
 });
@@ -65,7 +65,7 @@ test('the AI helper can only change the cart and the room form, and its text is 
     const out = runPhp(t, `
         define('APP_ROOT', getenv('HR_TEST_ROOT'));
         require APP_ROOT . '/bootstrap/paths.php';
-        require APP_ROOT . '/app/Support/guest_kiosk.php';
+        require APP_ROOT . '/app/Support/core1/guest-kiosk.php';
         require APP_ROOT . '/app/Services/Chatbot/GroqClient.php';
         require APP_ROOT . '/app/Services/Kiosk/KioskAssistant.php';
         $stay = [];

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Database checks for the home dashboard (app/Support/dashboard.php), run against the demo data. It only reads, apart
+ * Database checks for the home dashboard (app/Support/shared/dashboard.php), run against the demo data. It only reads, apart
  * from what opening the dashboard does anyway (the Payments card syncs HR payment vouchers, fin_sync_hr_vouchers()).
  * CI runs it after the operations demo is loaded; locally use a copy of the database, never the live one:
  *
@@ -18,7 +18,7 @@ if (session_status() === PHP_SESSION_NONE) {
     session_save_path(sys_get_temp_dir());
     @session_start(); // some support files start a session; give them this one so $_SESSION is kept
 }
-require_once dirname(__DIR__) . '/app/Support/dashboard.php';
+require_once dirname(__DIR__) . '/app/Support/shared/dashboard.php';
 
 $checks = 0;
 $failed = 0;
@@ -121,13 +121,13 @@ if ($as('demo.employee')) {
 
 // Links lead to a page the person may open (hr_module_landing): the Recruiter manages postings, not requisitions.
 if ($as('demo.recruiter')) {
-    $check(hr_module_landing('/recruitment/requisitions.php') === '/recruitment/postings.php', 'the Recruiter\'s Recruitment link opens Job postings');
+    $check(hr_module_landing('/hr1/recruitment/requisitions.php') === '/hr1/recruitment/postings.php', 'the Recruiter\'s Recruitment link opens Job postings');
     $postings = array_values(array_filter(dash_overview()['cards'], static fn ($c) => $c['label'] === 'Open job postings'));
     $check(!$postings || !str_contains((string) $postings[0]['href'], 'requisitions.php'), 'the Recruiter\'s job postings card does not open Requisitions');
 }
 if ($as('demo.admin')) {
-    $check(hr_module_landing('/recruitment/requisitions.php') === '/recruitment/requisitions.php', 'the HR head still opens Requisitions');
-    $check(hr_module_landing('/employee/employee.php') === '/employee/employee.php', 'a page that is not a module tab is unchanged');
+    $check(hr_module_landing('/hr1/recruitment/requisitions.php') === '/hr1/recruitment/requisitions.php', 'the HR head still opens Requisitions');
+    $check(hr_module_landing('/shared/employee/employee.php') === '/shared/employee/employee.php', 'a page that is not a module tab is unchanged');
 }
 
 echo "$checks dashboard database checks, $failed failed.\n";

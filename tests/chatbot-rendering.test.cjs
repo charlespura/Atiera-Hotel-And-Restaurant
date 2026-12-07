@@ -18,15 +18,15 @@ class Element {
 
 function renderer(base = '/AtieraHotelAndRestaurant', scope = 'all', fetch = async () => ({ ok: true, json: async () => ({success: true}) }), environment = {}) {
     const routes = {
-        help: ['Help', '/include/systemHelp.php'],
-        timesheet: ['Timesheet', '/timesheet/timesheetReport.php'],
-        schedule: ['Schedule', '/shift/shiftSchedulereport.php'],
-        ...(scope === 'self' ? {} : { no_shifts: ['Employees without shifts', '/shift/noShift.php'] }),
+        help: ['Help', '/include/system-help.php'],
+        timesheet: ['Timesheet', '/hr3/timesheet/timesheet-report.php'],
+        schedule: ['Schedule', '/hr3/shift/shift-schedulereport.php'],
+        ...(scope === 'self' ? {} : { no_shifts: ['Employees without shifts', '/hr3/shift/no-shift.php'] }),
     };
     const chatbotVerifiedLinks = Object.fromEntries(Object.entries(routes).map(([page, [title, route]]) => [page, { title, url: base + route }]));
     return vm.runInNewContext(helpers + '\n({linkify, verifiedChatUrl, appendChatLinks, appendChatSources, chatReplyForHistory, renderChatAnswer, appendChatAnswerMeta, appendChatFeedback, appendChatAction, appendChatReport, chatHistoryPayload, parseChatHistory})', {
         URL, URLSearchParams, chatbotVerifiedLinks,
-        TextEncoder, AbortController, setTimeout, clearTimeout, fetch, apiUrl: '/AtieraHotelAndRestaurant/api/chatbotApi.php?action=chatbot', chatbotCsrfToken: 'offline-csrf', getReplyText: data => data.reply,
+        TextEncoder, AbortController, setTimeout, clearTimeout, fetch, apiUrl: '/AtieraHotelAndRestaurant/api/chatbot-api.php?action=chatbot', chatbotCsrfToken: 'offline-csrf', getReplyText: data => data.reply,
         window: { location: { origin: 'http://localhost' } },
         document: { createElement: tag => new Element(tag) },
         saveHistory() {},
@@ -37,13 +37,13 @@ function renderer(base = '/AtieraHotelAndRestaurant', scope = 'all', fetch = asy
 test('chatbot makes verified current-installation routes clickable at root and subfolder deployments', () => {
     for (const base of ['', '/AtieraHotelAndRestaurant', '/nested/hr3']) {
         const { linkify, verifiedChatUrl } = renderer(base);
-        const route = base + '/timesheet/timesheetReport.php';
+        const route = base + '/hr3/timesheet/timesheet-report.php';
         assert.equal(verifiedChatUrl(route), route);
         assert.equal(verifiedChatUrl('http://localhost' + route), route);
         assert.match(linkify(`Open ${route}.`), new RegExp(`href="${route.replaceAll('.', '\\.')}"`));
         assert.ok(linkify(`Open ${route}.`).endsWith('</a>.'));
         const wrongBase = base === '' ? '/AtieraHotelAndRestaurant' : '';
-        assert.equal(verifiedChatUrl(wrongBase + '/timesheet/timesheetReport.php'), '');
+        assert.equal(verifiedChatUrl(wrongBase + '/hr3/timesheet/timesheet-report.php'), '');
     }
 });
 
@@ -269,18 +269,18 @@ test('chatbot keeps invented external URLs and unknown or malformed paths as pla
     const { linkify, verifiedChatUrl } = renderer();
     for (const value of [
         'https://hr3.example.com/shift_requests',
-        'https://hr3.example.com/AtieraHotelAndRestaurant/shift/noShift.php',
-        '//example.com/AtieraHotelAndRestaurant/shift/noShift.php',
-        'http://localhost:8080/AtieraHotelAndRestaurant/shift/noShift.php',
-        'http://attacker@localhost/AtieraHotelAndRestaurant/shift/noShift.php',
-        '/AtieraHotelAndRestaurant/shift/nonexistent.php',
-        '/AtieraHotelAndRestaurant/api/chatbotApi.php',
-        '/AtieraHotelAndRestaurant/shift/../shift/noShift.php',
-        '/AtieraHotelAndRestaurant/shift/%6eoShift.php',
-        'http://localhost/AtieraHotelAndRestaurant/shift/../shift/noShift.php',
-        '/AtieraHotelAndRestaurant/shift/noShift.php?redirect=https://example.com',
-        '/AtieraHotelAndRestaurant/include/systemHelp.php#bad?fragment',
-        '/AtieraHotelAndRestaurant/shift/noShift.php\\example.com',
+        'https://hr3.example.com/AtieraHotelAndRestaurant/hr3/shift/no-shift.php',
+        '//example.com/AtieraHotelAndRestaurant/hr3/shift/no-shift.php',
+        'http://localhost:8080/AtieraHotelAndRestaurant/hr3/shift/no-shift.php',
+        'http://attacker@localhost/AtieraHotelAndRestaurant/hr3/shift/no-shift.php',
+        '/AtieraHotelAndRestaurant/hr3/shift/nonexistent.php',
+        '/AtieraHotelAndRestaurant/api/chatbot-api.php',
+        '/AtieraHotelAndRestaurant/hr3/shift/../shift/no-shift.php',
+        '/AtieraHotelAndRestaurant/hr3/shift/%6eoShift.php',
+        'http://localhost/AtieraHotelAndRestaurant/hr3/shift/../shift/no-shift.php',
+        '/AtieraHotelAndRestaurant/hr3/shift/no-shift.php?redirect=https://example.com',
+        '/AtieraHotelAndRestaurant/include/system-help.php#bad?fragment',
+        '/AtieraHotelAndRestaurant/hr3/shift/no-shift.php\\example.com',
     ]) {
         assert.equal(verifiedChatUrl(value), '', value);
         assert.doesNotMatch(linkify(value), /<a\s/, value);
@@ -289,10 +289,10 @@ test('chatbot keeps invented external URLs and unknown or malformed paths as pla
 
 test('chatbot validates no-shift filter dates and preserves their actual report route', () => {
     const { verifiedChatUrl, linkify } = renderer();
-    const route = '/AtieraHotelAndRestaurant/shift/noShift.php';
+    const route = '/AtieraHotelAndRestaurant/hr3/shift/no-shift.php';
     const valid = route + '?start_date=2026-11-08&end_date=2026-11-08';
     assert.equal(verifiedChatUrl(valid), valid);
-    assert.match(linkify(valid), /href="\/AtieraHotelAndRestaurant\/shift\/noShift.php\?start_date=2026-11-08&amp;end_date=2026-11-08"/);
+    assert.match(linkify(valid), /href="\/AtieraHotelAndRestaurant\/hr3\/shift\/no-shift.php\?start_date=2026-11-08&amp;end_date=2026-11-08"/);
     assert.equal(verifiedChatUrl(route + '?end_date=2026-11-08&start_date=2026-11-01'), route + '?end_date=2026-11-08&start_date=2026-11-01');
     for (const query of [
         'start_date=2026-02-30&end_date=2026-03-01',
@@ -302,19 +302,19 @@ test('chatbot validates no-shift filter dates and preserves their actual report 
         'start_date=2026-11-08&end_date=2026-11-08&start_date=2026-11-07',
         'start_date=2026-11-08&end_date=2026-11-08&employee_id=other',
     ]) assert.equal(verifiedChatUrl(route + '?' + query), '', query);
-    assert.equal(verifiedChatUrl('/AtieraHotelAndRestaurant/include/systemHelp.php?start_date=2026-11-08&end_date=2026-11-08'), '');
+    assert.equal(verifiedChatUrl('/AtieraHotelAndRestaurant/include/system-help.php?start_date=2026-11-08&end_date=2026-11-08'), '');
     assert.equal(renderer('/AtieraHotelAndRestaurant', 'self').verifiedChatUrl(valid), '');
 });
 
 test('chatbot escapes message HTML and quote injection while making simple Markdown readable', () => {
     const { linkify } = renderer();
-    const html = linkify('**Schedule** [open schedule](/AtieraHotelAndRestaurant/shift/shiftSchedulereport.php) <img src=x onerror="alert(1)"> \'quote\' & text');
+    const html = linkify('**Schedule** [open schedule](/AtieraHotelAndRestaurant/hr3/shift/shift-schedulereport.php) <img src=x onerror="alert(1)"> \'quote\' & text');
     assert.doesNotMatch(html, /<img|onerror="|\*\*|\[open schedule\]/);
-    assert.match(html, /Schedule open schedule \(<a href="\/AtieraHotelAndRestaurant\/shift\/shiftSchedulereport.php"/);
+    assert.match(html, /Schedule open schedule \(<a href="\/AtieraHotelAndRestaurant\/hr3\/shift\/shift-schedulereport.php"/);
     assert.match(html, /&lt;img src=x onerror=&quot;alert\(1\)&quot;&gt;/);
     assert.match(html, /&#39;quote&#39; &amp; text/);
-    const crafted = linkify('/AtieraHotelAndRestaurant/shift/noShift.php\' onclick=\'alert(1)');
-    assert.match(crafted, /<a href="\/AtieraHotelAndRestaurant\/shift\/noShift.php"/);
+    const crafted = linkify('/AtieraHotelAndRestaurant/hr3/shift/no-shift.php\' onclick=\'alert(1)');
+    assert.match(crafted, /<a href="\/AtieraHotelAndRestaurant\/hr3\/shift\/no-shift.php"/);
     assert.doesNotMatch(crafted, /onclick='/);
     assert.match(crafted, /&#39; onclick=&#39;/);
 });
@@ -323,8 +323,8 @@ test('chatbot renders deduplicated server link cards only for verified destinati
     const { appendChatLinks } = renderer();
     const container = new Element('div');
     appendChatLinks(container, [
-        { page: 'no_shifts', title: '<img src=x onerror=alert(1)>', url: '/AtieraHotelAndRestaurant/shift/noShift.php' },
-        { title: 'Duplicate', url: '/AtieraHotelAndRestaurant/shift/noShift.php' },
+        { page: 'no_shifts', title: '<img src=x onerror=alert(1)>', url: '/AtieraHotelAndRestaurant/hr3/shift/no-shift.php' },
+        { title: 'Duplicate', url: '/AtieraHotelAndRestaurant/hr3/shift/no-shift.php' },
         { title: 'Invented', url: 'https://hr3.example.com/shift_requests' },
         { title: 'Wrong path', url: '/AtieraHotelAndRestaurant/missing.php' },
         null,
@@ -332,7 +332,7 @@ test('chatbot renders deduplicated server link cards only for verified destinati
     assert.equal(container.children.length, 1);
     const rows = container.children[0].children;
     assert.equal(rows.length, 1);
-    assert.equal(rows[0].children[0].href, '/AtieraHotelAndRestaurant/shift/noShift.php');
+    assert.equal(rows[0].children[0].href, '/AtieraHotelAndRestaurant/hr3/shift/no-shift.php');
     assert.equal(rows[0].children[0].textContent, '<img src=x onerror=alert(1)>');
 });
 
@@ -340,21 +340,21 @@ test('chatbot preserves citation labels and verified links after saving and reop
     const { appendChatSources, chatReplyForHistory, linkify } = renderer();
     const container = new Element('div');
     const sources = [
-        { number: 1, title: 'System Help', url: '/AtieraHotelAndRestaurant/include/systemHelp.php#shift' },
+        { number: 1, title: 'System Help', url: '/AtieraHotelAndRestaurant/include/system-help.php#shift' },
         { number: 2, title: '<script>policy</script>', url: 'https://example.com/fake' },
         { number: 3, title: 'Local handbook', url: '/AtieraHotelAndRestaurant/resources/chatbot/knowledge/handbook.md' },
     ];
     appendChatSources(container, sources);
     const rows = container.children[0].children;
-    assert.equal(rows[0].children[0].href, '/AtieraHotelAndRestaurant/include/systemHelp.php#shift');
+    assert.equal(rows[0].children[0].href, '/AtieraHotelAndRestaurant/include/system-help.php#shift');
     assert.equal(rows[1].textContent, '[2] <script>policy</script>');
     assert.equal(rows[1].children.length, 0);
     assert.equal(rows[2].textContent, '[3] Local handbook');
     const saved = chatReplyForHistory('See guide [1].', sources, [
-        { title: 'No-shift report', url: '/AtieraHotelAndRestaurant/shift/noShift.php?start_date=2026-11-08&end_date=2026-11-08' },
+        { title: 'No-shift report', url: '/AtieraHotelAndRestaurant/hr3/shift/no-shift.php?start_date=2026-11-08&end_date=2026-11-08' },
         { title: 'Bad report', url: 'https://hr3.example.com/shift_requests' },
     ]);
-    assert.match(saved, /\[1\] System Help \/AtieraHotelAndRestaurant\/include\/systemHelp.php#shift/);
+    assert.match(saved, /\[1\] System Help \/AtieraHotelAndRestaurant\/include\/system-help.php#shift/);
     assert.match(saved, /\[3\] Local handbook/);
     assert.doesNotMatch(saved, /example.com|handbook.md/);
     const reopened = linkify(saved);

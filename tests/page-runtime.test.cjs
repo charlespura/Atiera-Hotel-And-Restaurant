@@ -42,7 +42,7 @@ function environment() {
         cancelAnimationFrame: clearTimeout,
         fetch: context.fetch,
         MutationObserver: Observer, ResizeObserver: Observer, IntersectionObserver: Observer,
-        location: { href: 'http://localhost/AtieraHotelAndRestaurant/timesheet/dashboard.php' }
+        location: { href: 'http://localhost/AtieraHotelAndRestaurant/hr3/timesheet/dashboard.php' }
     });
     vm.runInContext(source, context);
     return { window, context, document, child, observations, requests, create: options => window.HRPageRuntime.create({ root: child, ...options }) };

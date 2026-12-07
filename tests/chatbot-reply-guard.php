@@ -12,7 +12,7 @@ function check_chatbot_reply(bool $condition, string $description): void
 $clock = (new ChatbotClock(static fn () => new DateTimeImmutable('2026-11-08T03:52:00Z')))->context();
 foreach (['', '/AtieraHotelAndRestaurant'] as $base) {
     $guard = new ChatbotReplyGuard(new ChatbotNavigation($base), 'all');
-    $report = $base . '/shift/noShift.php?start_date=2026-11-08&end_date=2026-11-08';
+    $report = $base . '/hr3/shift/no-shift.php?start_date=2026-11-08&end_date=2026-11-08';
     $good = ['page' => 'no_shifts', 'title' => 'No Shift Employees', 'url' => $report];
     $bad = ['page' => 'no_shifts', 'title' => 'Invented link', 'url' => 'https://hr3.example.com/shift_requests'];
     $answer = $guard->filter('Open https://hr3.example.com/shift_requests or /shift_requests.', [$bad, $good]);

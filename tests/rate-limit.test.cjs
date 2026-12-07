@@ -1,4 +1,4 @@
-// Attempt limits per IP address (app/Support/rate_limit.php, migration 20261230_rate_limits.sql). The public forms
+// Attempt limits per IP address (app/Support/system/rate-limit.php, migration 20261230_rate_limits.sql). The public forms
 // used to count only in the session, which a script resets by dropping its cookie.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -14,19 +14,19 @@ const php = process.env.PHP_BINARY || (fs.existsSync(xampp) ? xampp : 'php');
 
 test('the public limits also count per address in the database', () => {
     assert.match(read('database/migrations/20261230_rate_limits.sql'), /CREATE TABLE IF NOT EXISTS rate_limits/);
-    for (const file of ['app/Support/booking.php', 'app/Support/careers.php']) {
+    for (const file of ['app/Support/core1/booking.php', 'app/Support/hr1/careers.php']) {
         assert.match(read(file), /\|\| app_rate_limited\('(booking|careers)_' \. \$key, \$max \* 4, \$seconds\)/, file);
     }
     assert.match(read('public/verify/document.php'), /app_rate_limited\('document_verify'/);
-    assert.match(read('public/timeCheck/verifyPython.php'), /app_rate_limited\('face_clock'/);
-    assert.match(read('public/user/forgotPassword.php'), /app_rate_limited\('staff_forgot', /);
-    assert.match(read('public/user/forgotPassword.php'), /app_rate_limited\('staff_forgot_email', /);
-    assert.doesNotMatch(read('app/Support/rate_limit.php'), /HTTP_X_FORWARDED_FOR/, 'only REMOTE_ADDR, never a header the client sends');
+    assert.match(read('public/hr3/time-check/verify-python.php'), /app_rate_limited\('face_clock'/);
+    assert.match(read('public/shared/user/forgot-password.php'), /app_rate_limited\('staff_forgot', /);
+    assert.match(read('public/shared/user/forgot-password.php'), /app_rate_limited\('staff_forgot_email', /);
+    assert.doesNotMatch(read('app/Support/system/rate-limit.php'), /HTTP_X_FORWARDED_FOR/, 'only REMOTE_ADDR, never a header the client sends');
 });
 
 test('an address is refused after its limit, and others are not (needs the local database)', t => {
     const result = spawnSync(php, ['-r', `
-        require '${root}/app/Support/rate_limit.php';
+        require '${root}/app/Support/system/rate-limit.php';
         try { hr_val('SELECT 1 FROM rate_limits LIMIT 1'); } catch (Throwable $e) { echo 'SKIP'; exit; }
         $ip = 'test-' . bin2hex(random_bytes(4));
         $answers = [];

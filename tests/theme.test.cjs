@@ -292,7 +292,7 @@ test('native navigation clicks remain untouched and disabled theme controls do n
     const click = target => page.document.dispatchEvent({
         type: 'click', target, preventDefault() { prevented++; }
     });
-    click(new Element('a', { href: '/AtieraHotelAndRestaurant/user/profile.php' }));
+    click(new Element('a', { href: '/AtieraHotelAndRestaurant/shared/user/profile.php' }));
     assert.equal(prevented, 0);
     assert.equal(page.window.HRTheme.get(), 'light');
 

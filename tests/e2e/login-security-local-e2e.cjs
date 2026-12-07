@@ -87,7 +87,7 @@ try {
     const r = a.login('zz_sec_emp'); assert.equal(r.status, 303); assert.match(r.location, /dashboard/); assert.match(a.jar.atiera_device || '', /\./);
   });
   check('a 2FA role is NOT forced to set up 2FA in local mode', () => {
-    const f = new Browser('10.99.1.2'); const r = f.login('zz_sec_fin'); assert.match(r.location, /dashboard/); assert.equal(f.get('user/security.php').status, 200);
+    const f = new Browser('10.99.1.2'); const r = f.login('zz_sec_fin'); assert.match(r.location, /dashboard/); assert.equal(f.get('shared/user/security.php').status, 200);
   });
   check('5 wrong passwords lock the account (no reCAPTCHA locally), even with the right password after', () => {
     const x = new Browser('10.99.1.3'); let r;
@@ -103,15 +103,15 @@ try {
   });
   check('keepalive needs POST, the form token and a signed-in session', () => {
     // The sidebar's ping sends the token in the X-CSRF-Token header (assets/js/csrf.js).
-    const token = a.token('user/setting.php');
-    assert.equal(a.request('POST', 'user/keepalive.php', { headers: { 'X-CSRF-Token': token } }).json().success, true);
-    assert.equal(a.request('POST', 'user/keepalive.php').status, 403, 'a POST without the token is refused');
-    assert.equal(a.get('user/keepalive.php').status, 405);
-    assert.equal(new Browser('10.99.1.5').request('POST', 'user/keepalive.php').status, 302);
+    const token = a.token('shared/user/setting.php');
+    assert.equal(a.request('POST', 'shared/user/keepalive.php', { headers: { 'X-CSRF-Token': token } }).json().success, true);
+    assert.equal(a.request('POST', 'shared/user/keepalive.php').status, 403, 'a POST without the token is refused');
+    assert.equal(a.get('shared/user/keepalive.php').status, 405);
+    assert.equal(new Browser('10.99.1.5').request('POST', 'shared/user/keepalive.php').status, 302);
   });
-  check('Settings page links to Sign-in & security', () => { const r = a.get('user/setting.php'); assert.equal(r.status, 200); assert.match(r.text, /Open Sign-in &amp; security/); });
+  check('Settings page links to Sign-in & security', () => { const r = a.get('shared/user/setting.php'); assert.equal(r.status, 200); assert.match(r.text, /Open Sign-in &amp; security/); });
   check('an old page carries the form token, loads csrf.js before page scripts, and posts its buttons', () => {
-    const r = a.get('user/setting.php'); assert.equal(r.status, 200);
+    const r = a.get('shared/user/setting.php'); assert.equal(r.status, 200);
     assert.match(r.text, /<meta name="csrf-token" content="[a-f0-9]{64}">/);
     assert.match(r.text, /assets\/js\/csrf\.js\?v=\d+"><\/script>/, 'csrf.js is not deferred');
     const csrf = r.text.indexOf('assets/js/csrf.js'), runtime = r.text.indexOf('assets/js/page-runtime.js');
@@ -119,7 +119,7 @@ try {
     assert.match(r.text, /id="confirmDeleteBtn" href="#" data-hr-post/, 'Discord disconnect posts');
     assert.match(r.text, /logout\.php" data-hr-post class="sidebar-logout"/, 'Sign out posts');
   });
-  check('Approve a sign-in page loads (camera scanner and code form)', () => { const r = a.get('user/quick_signin.php'); assert.equal(r.status, 200); assert.match(r.text, /Scan QR code/); assert.match(r.text, /jsQR\.js/); });
+  check('Approve a sign-in page loads (camera scanner and code form)', () => { const r = a.get('shared/user/quick-signin.php'); assert.equal(r.status, 200); assert.match(r.text, /Scan QR code/); assert.match(r.text, /jsQR\.js/); });
 } finally {
   console.log('Cleanup:', fxText('cleanup'));
   fs.rmSync(sessions, { recursive: true, force: true });

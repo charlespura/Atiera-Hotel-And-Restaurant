@@ -110,7 +110,7 @@ class Element extends Events {
     focus() { this.ownerDocument.activeElement = this; }
 }
 
-function browser(currentUrl = 'http://localhost/AtieraHotelAndRestaurant/employee/employee.php', build) {
+function browser(currentUrl = 'http://localhost/AtieraHotelAndRestaurant/shared/employee/employee.php', build) {
     const document = new Events();
     const window = new Events();
     document.readyState = 'complete';
@@ -140,7 +140,7 @@ function browser(currentUrl = 'http://localhost/AtieraHotelAndRestaurant/employe
     return { ...refs, document, window, run, send };
 }
 
-function navigation(element, hrefs = ['employee.php', 'addemployee.php'], configHref = 'departmentType.php') {
+function navigation(element, hrefs = ['employee.php', 'addemployee.php'], configHref = 'department-type.php') {
     const nav = element('nav', { class: 'module-nav' });
     const links = hrefs.map(href => element('a', { href }));
     const wrapper = element('div', { class: 'module-nav-dropdown' });
@@ -171,9 +171,9 @@ function singleNavigation(currentUrl, hrefs, configHref) {
 }
 
 test('module active links ignore filters and hashes without highlighting the sidebar or another origin', () => {
-    const page = singleNavigation('http://localhost/AtieraHotelAndRestaurant/claims/claims.php?status=pending#results', [
-        'claims.php?reset=1', 'viewAssignClaim.php',
-        'https://other.example/AtieraHotelAndRestaurant/claims/claims.php', '../other/claims.php', 'http://['
+    const page = singleNavigation('http://localhost/AtieraHotelAndRestaurant/hr3/claims/claims.php?status=pending#results', [
+        'claims.php?reset=1', 'view-assign-claim.php',
+        'https://other.example/AtieraHotelAndRestaurant/hr3/claims/claims.php', '../other/claims.php', 'http://['
     ]);
     assert.equal(page.links[0].getAttribute('aria-current'), 'page');
     assert.ok(page.links[0].classList.contains('is-active'));
@@ -186,7 +186,7 @@ test('module active links ignore filters and hashes without highlighting the sid
 });
 
 test('a selected Configure page marks its parent active while leaving the dropdown closed', () => {
-    const page = singleNavigation('http://localhost/AtieraHotelAndRestaurant/employee/departmentType.php?sort=name');
+    const page = singleNavigation('http://localhost/AtieraHotelAndRestaurant/shared/employee/department-type.php?sort=name');
     assert.equal(page.configLink.getAttribute('aria-current'), 'page');
     assert.ok(page.button.classList.contains('is-active'));
     assert.equal(page.button.getAttribute('aria-expanded'), 'false');
@@ -261,9 +261,9 @@ test('partial navigation initializes replacement controls without accumulating d
     parent.children = parent.children.filter(child => child !== page.nav);
     page.nav.parentNode = null;
     const next = navigation((tag, attributes) => new Element(page.document, tag, attributes),
-        ['../shift/assignShift.php', '../shift/viewShift.php'], '../shift/holiday.php');
+        ['../shift/assign-shift.php', '../shift/view-shift.php'], '../shift/holiday.php');
     parent.append(next.nav);
-    page.window.location = new URL('http://localhost/AtieraHotelAndRestaurant/shift/holiday.php');
+    page.window.location = new URL('http://localhost/AtieraHotelAndRestaurant/hr3/shift/holiday.php');
 
     page.send(page.document, 'hr:navigation:complete');
     page.window.HRModuleUI.refresh();
@@ -293,7 +293,7 @@ test('native navigation and modified link clicks retain their default browser be
 test('multiple module navbars scope their controls even when legacy Configure IDs repeat', () => {
     const page = browser(undefined, ({ element, body }) => {
         const employee = navigation(element);
-        const settings = navigation(element, ['../settings/emailNotification.php'], '../settings/module_name.php');
+        const settings = navigation(element, ['../settings/email-notification.php'], '../settings/module-name.php');
         body.append(employee.nav, settings.nav);
         return { employee, settings };
     });

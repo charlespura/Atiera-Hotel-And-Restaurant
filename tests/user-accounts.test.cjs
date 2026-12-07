@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, '..');
 const { readSource: read } = require('./support/page-source.cjs');
 
 function suggest(code, title) {
-    const script = `require ${JSON.stringify(path.join(root, 'bootstrap/paths.php'))}; require APP_ROOT . '/app/Support/user_accounts.php';`
+    const script = `require ${JSON.stringify(path.join(root, 'bootstrap/paths.php'))}; require APP_ROOT . '/app/Support/shared/user-accounts.php';`
         + `echo json_encode(ua_suggested_roles($argv[1], $argv[2]));`;
     return JSON.parse(execFileSync('php', ['-r', script, code, title], { encoding: 'utf8' }));
 }
@@ -28,35 +28,35 @@ test('roles are suggested from the department and position, every department, Em
 });
 
 test('accounts start with an invite or a one-time password; nobody types a password for someone else', () => {
-    const page = read('public/user/createUser.php');
+    const page = read('public/shared/user/create-user.php');
     assert.doesNotMatch(page, /name="password"/, 'no password field on the create page');
     assert.match(page, /hr_step_up_require\('create a user account'\)/);
-    const accounts = read('app/Support/user_accounts.php');
+    const accounts = read('app/Support/shared/user-accounts.php');
     assert.match(accounts, /const UA_INVITE_HOURS = 48;/);
     assert.match(accounts, /must_change_password = 1, is_verified = 1/);
     assert.match(accounts, /Only a Super Admin can give this role\./);
     assert.match(accounts, /You can only create accounts for your own department\./);
-    assert.match(read('app/Support/page_access.php'), /'user\/createUser\.php' => \['user\.invite', 'department'\]/);
+    assert.match(read('app/Support/system/page-access.php'), /'shared\/user\/create-user\.php' => \['user\.invite', 'department'\]/);
 });
 
 test('a one-time password must be replaced before anything else opens', () => {
-    const security = read('app/Support/login_security.php');
+    const security = read('app/Support/system/login-security.php');
     assert.match(security, /if \(!empty\(\$_SESSION\['must_change_password'\]\)\) \{\s*return 'password';/);
-    assert.match(read('bootstrap/app.php'), /\$hr3SessionState === 'password' && !in_array\(\$hr3Page, \['user\/changePassword\.php', 'user\/keepalive\.php'\], true\)/);
+    assert.match(read('bootstrap/app.php'), /\$hr3SessionState === 'password' && !in_array\(\$hr3Page, \['shared\/user\/change-password\.php', 'shared\/user\/keepalive\.php'\], true\)/);
     assert.match(read('app/Http/Controllers/Auth/LoginController.php'), /Your one-time password has expired\. Ask HR for a new one\./);
-    assert.match(read('public/user/changePassword.php'), /UPDATE users SET must_change_password = 0, temp_password_expires = NULL/);
-    assert.match(read('public/user/resetPassword.php'), /UPDATE users SET is_verified = 1, must_change_password = 0/);
+    assert.match(read('public/shared/user/change-password.php'), /UPDATE users SET must_change_password = 0, temp_password_expires = NULL/);
+    assert.match(read('public/shared/user/reset-password.php'), /UPDATE users SET is_verified = 1, must_change_password = 0/);
 });
 
 test('terminated employees lose their account', () => {
-    for (const file of ['public/employee/viewPersonalDetails.php', 'public/employee/updateEmployee.php']) {
+    for (const file of ['public/shared/employee/view-personal-details.php', 'public/shared/employee/update-employee.php']) {
         assert.match(read(file), /ua_follow_employee_status\(\(string\) \$employee_id, \$status\)/, file);
     }
-    assert.match(read('app/Support/hr4.php'), /UPDATE users SET is_active = 0 WHERE user_id = \?/, 'separation still turns it off');
+    assert.match(read('app/Support/hr4/hr4.php'), /UPDATE users SET is_active = 0 WHERE user_id = \?/, 'separation still turns it off');
 });
 
 function accountBlock(action, targetId, targetRoles, myId, iAmSuperAdmin) {
-    const script = `require ${JSON.stringify(path.join(root, 'bootstrap/paths.php'))}; require APP_ROOT . '/app/Support/user_accounts.php';`
+    const script = `require ${JSON.stringify(path.join(root, 'bootstrap/paths.php'))}; require APP_ROOT . '/app/Support/shared/user-accounts.php';`
         + `echo json_encode(ua_account_block_reason($argv[1], $argv[2], json_decode($argv[3], true), $argv[4], $argv[5] === '1'));`;
     return JSON.parse(execFileSync('php', ['-r', script, action, targetId, JSON.stringify(targetRoles), myId, iAmSuperAdmin ? '1' : '0'], { encoding: 'utf8' }));
 }
@@ -80,7 +80,7 @@ test('nobody deletes, resets or turns off their own account; editing your own de
 });
 
 test('every account action on User Profile asks the rule on the server', () => {
-    const page = read('public/user/userProfile.php');
+    const page = read('public/shared/user/user-profile.php');
     assert.match(page, /ua_manage_block_reason\(\$uaAction, \$targetId\)/, 'invite, one-time password, turn off/on');
     assert.match(page, /ua_manage_block_reason\('delete', \$deleteId\)/, 'delete');
     assert.match(page, /ua_manage_block_reason\('edit', \$user_id\)/, 'edit');
@@ -88,6 +88,6 @@ test('every account action on User Profile asks the rule on the server', () => {
 });
 
 test('two people creating an account for the same employee leave no extra login', () => {
-    assert.match(read('app/Support/user_accounts.php'),
+    assert.match(read('app/Support/shared/user-accounts.php'),
         /if \(hr_exec\('UPDATE employees SET user_id = \? WHERE employee_id = \? AND user_id IS NULL', \[\$userId, \$employee\['employee_id'\]\]\) !== 1\) \{\s*throw new RuntimeException/);
 });

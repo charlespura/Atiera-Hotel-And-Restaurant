@@ -19,7 +19,7 @@ function origin(t, settings, host) {
     try {
         const result = spawnSync(php, ['-r', `
             define('APP_ROOT', getenv('HR_TEST_EMPTY_ROOT'));
-            require getenv('HR_TEST_ROOT') . '/app/Support/env.php';
+            require getenv('HR_TEST_ROOT') . '/app/Support/system/env.php';
             $_SERVER['HTTP_HOST'] = getenv('HR_TEST_HOST');
             echo app_app_origin();`], {
             encoding: 'utf8',
@@ -51,7 +51,7 @@ test('a faked Host header cannot change the address in emailed links', (t) => {
 
 test('careers and guest-account links use BASE_URL', (t) => {
     const result = spawnSync(php, ['-r', `
-        require getenv('HR_TEST_ROOT') . '/app/Support/hr.php';
+        require getenv('HR_TEST_ROOT') . '/app/Support/system/hr.php';
         $_SERVER['HTTP_HOST'] = 'evil.test';
         echo hr_absolute_url('/booking/account.php?action=reset&token=abc');`], {
         encoding: 'utf8', env: { ...process.env, HR_TEST_ROOT: root, BASE_URL: 'https://hotel.example.com', APP_ENV: 'production' },
@@ -63,20 +63,20 @@ test('careers and guest-account links use BASE_URL', (t) => {
 });
 
 test('no emailed link is built from the Host header', () => {
-    for (const file of ['app/Support/hr.php', 'public/user/forgotPassword.php', 'public/user/createUser.php',
+    for (const file of ['app/Support/system/hr.php', 'public/shared/user/forgot-password.php', 'public/shared/user/create-user.php',
         'app/Http/Controllers/Auth/LoginController.php']) {
         assert.doesNotMatch(read(file), /\$_SERVER\['HTTP_HOST'\]/, `${file} must not read the Host header`);
     }
-    assert.match(read('public/user/forgotPassword.php'), /\$resetLink = app_app_origin\(\) \. app_url\('\/user\/forgotPassword\.php\?token=/);
+    assert.match(read('public/shared/user/forgot-password.php'), /\$resetLink = app_app_origin\(\) \. app_url\('\/shared\/user\/forgot-password\.php\?token=/);
     // New accounts get an invite link built from BASE_URL (hr_absolute_url → app_app_origin()).
-    assert.match(read('app/Support/user_accounts.php'), /\$url = hr_absolute_url\('\/user\/resetPassword\.php\?token=' \. \$token/);
-    assert.doesNotMatch(read('app/Support/user_accounts.php'), /HTTP_HOST/);
-    assert.match(read('app/Http/Controllers/Auth/LoginController.php'), /\$verification_link = app_app_origin\(\) \. app_url\('\/user\/verify-email\.php\?token=/);
-    assert.match(read('app/Support/hr.php'), /return app_app_origin\(\) \. app_url\(\$path\);/);
+    assert.match(read('app/Support/shared/user-accounts.php'), /\$url = hr_absolute_url\('\/shared\/user\/reset-password\.php\?token=' \. \$token/);
+    assert.doesNotMatch(read('app/Support/shared/user-accounts.php'), /HTTP_HOST/);
+    assert.match(read('app/Http/Controllers/Auth/LoginController.php'), /\$verification_link = app_app_origin\(\) \. app_url\('\/shared\/user\/verify-email\.php\?token=/);
+    assert.match(read('app/Support/system/hr.php'), /return app_app_origin\(\) \. app_url\(\$path\);/);
 });
 
 test('the staff reset form gives the same answer for known and unknown emails', () => {
-    const page = read('public/user/forgotPassword.php');
+    const page = read('public/shared/user/forgot-password.php');
     assert.doesNotMatch(page, /No active user found/, 'the form must not reveal which emails have accounts');
     assert.equal((page.match(/If that email has an account, we sent a reset link/g) || []).length, 2);
 });

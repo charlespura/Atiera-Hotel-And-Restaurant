@@ -1,15 +1,15 @@
 <?php
 
 /**
- * Pages decide access from permissions only (app/Support/rbac.php): hr_view_scope(), hr_admin_menu_scope(),
- * hr_hr3_scope() and the page rules (app/Support/page_access.php). No role name or 'Admin' / 'Manager' word.
+ * Pages decide access from permissions only (app/Support/system/rbac.php): hr_view_scope(), hr_admin_menu_scope(),
+ * hr_hr3_scope() and the page rules (app/Support/system/page-access.php). No role name or 'Admin' / 'Manager' word.
  *
  * Without a database: fixed permission sets. With HR3_RBAC_DB_TEST=1: the real roles seeded in the local database
  * (read only) must reach exactly what the old per-module role word gave them, so removing it changed nobody's access.
  */
 define('APP_ROOT', dirname(__DIR__));
-require APP_ROOT . '/app/Support/rbac.php';
-require APP_ROOT . '/app/Support/page_access.php';
+require APP_ROOT . '/app/Support/system/rbac.php';
+require APP_ROOT . '/app/Support/system/page-access.php';
 
 $checks = 0;
 $check = static function (bool $pass, string $message) use (&$checks): void {
@@ -52,8 +52,8 @@ $as(['leave.approve' => 'all', 'schedule.manage' => 'all']);
 $check(!hr_page_rule_allows(['admin_menu' => true]), 'HR3 Admin does not (as before)');
 $as(['leave.approve' => 'department']);
 $check(!hr_page_rule_allows(['user.manage', 'all']), 'single rule');
-$check(hr_url_allowed('/x/public/leave/leaveType.php') && !hr_url_allowed('/x/public/settings/system_health.php'), 'urls follow the page rules');
-$check(hr_url_allowed('/x/public/timesheet/dashboard.php'), 'a page without a rule is open to signed-in people');
+$check(hr_url_allowed('/x/public/hr3/leave/leave-type.php') && !hr_url_allowed('/x/public/shared/settings/system-health.php'), 'urls follow the page rules');
+$check(hr_url_allowed('/x/public/hr3/timesheet/dashboard.php'), 'a page without a rule is open to signed-in people');
 
 // Role names are gone as an access source.
 $_SESSION = ['roles' => 'Admin', 'role_list' => ['Super Admin']];
@@ -64,7 +64,7 @@ if (getenv('HR3_RBAC_DB_TEST') === '1') {
     $_SERVER['SERVER_NAME'] = $_SERVER['HTTP_HOST'] = 'localhost';
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
     ob_start();
-    require_once APP_ROOT . '/app/Support/db.php';
+    require_once APP_ROOT . '/app/Support/system/db.php';
     $main = hr_db();
     ob_end_clean();
     // What each page area showed before, per seeded role (the old 'Admin' / 'Manager' / 'Employee' word).

@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, '..');
 const php = process.env.PHP_BINARY || (fs.existsSync('/Applications/XAMPP/xamppfiles/bin/php') ? '/Applications/XAMPP/xamppfiles/bin/php' : 'php');
 
 function helper(code) {
-    return JSON.parse(execFileSync(php, ['-r', `require getenv('HR_DT_ROOT') . '/app/Support/datatables.php'; ${code}`], {
+    return JSON.parse(execFileSync(php, ['-r', `require getenv('HR_DT_ROOT') . '/app/Support/system/datatables.php'; ${code}`], {
         encoding: 'utf8', env: { ...process.env, HR_DT_ROOT: root }
     }));
 }

@@ -14,24 +14,26 @@ foreach (['', '/', '/AtieraHotelAndRestaurant', '/nested/hr3'] as $base) {
     $navigation = new ChatbotNavigation($base);
     $prefix = rtrim($base, '/');
     $report = $navigation->resolve('no_shifts', 'all');
-    $check($report['success'] && $report['url'] === $prefix . '/shift/noShift.php', 'No-shift links must use the actual report and deployment path.');
+    $check($report['success'] && $report['url'] === $prefix . '/hr3/shift/no-shift.php', 'No-shift links must use the actual report and deployment path.');
     $check($report['title'] === 'No Shift Employees', 'Verified links need a human label.');
-    $check($navigation->resolve('shift_requests', 'all')['url'] === $prefix . '/shift/reqShift.php', 'Shift requests and no-shift reports have different destinations.');
+    $check($navigation->resolve('shift_requests', 'all')['url'] === $prefix . '/hr3/shift/req-shift.php', 'Shift requests and no-shift reports have different destinations.');
     $check(!$navigation->allows($prefix . '/shift_requests', 'all'), 'Invented aliases must not become links.');
     $check($navigation->allows($report['url'], 'all'), 'Verified report destinations must be allowed.');
     $check($navigation->allows($report['url'] . '?start_date=2026-11-08&end_date=2026-11-08', 'all'), 'The screenshot date must reach the report as supported GET filters.');
     $check($navigation->allows($report['url'] . '?end_date=2026-11-08&start_date=2026-11-01#report', 'department'), 'Date query order and benign anchors do not change the report destination.');
-    $check($navigation->allows($prefix . '/include/systemHelp.php#chatbot', 'self'), 'Known help anchors remain usable.');
+    $check($navigation->allows($prefix . '/include/system-help.php#chatbot', 'self'), 'Known help anchors remain usable.');
     $check(!$navigation->resolve('no_shifts', 'self')['success'], 'Employees must not receive the management no-shift report.');
     $check(!$navigation->allows($report['url'], 'self'), 'Role-restricted report URLs must fail validation.');
-    $check($navigation->resolve('claims', 'self')['url'] === $prefix . '/claims/employee_claims_list.php', 'Employee claims links use the employee list.');
-    $check($navigation->resolve('leave_balance', 'self')['url'] === $prefix . '/leave/leaveBalance.php', 'Employee leave balances use their own page.');
+    $check($navigation->resolve('claims', 'self')['url'] === $prefix . '/hr3/claims/employee-claims-list.php', 'Employee claims links use the employee list.');
+    $check($navigation->resolve('leave_balance', 'self')['url'] === $prefix . '/hr3/leave/leave-balance.php', 'Employee leave balances use their own page.');
     $check($navigation->resolve('assign_leave', 'self')['title'] === 'Request Leave', 'Employee leave form has a role-appropriate label.');
-    $check($navigation->resolve('shift_calendar', 'all')['url'] === $prefix . '/shift/viewShift.php', 'Seeded shift guide points to an existing verified staff page.');
+    $check($navigation->resolve('shift_calendar', 'all')['url'] === $prefix . '/hr3/shift/view-shift.php', 'Seeded shift guide points to an existing verified staff page.');
 
     foreach ($navigation->links('all') as $page => $link) {
         $relative = substr($link['url'], strlen($prefix));
-        $check(is_file(dirname(__DIR__) . '/public' . $relative) && $navigation->allows($link['url'], 'all'), 'Every advertised page must exist and validate: ' . $page);
+        $routes = require dirname(__DIR__) . '/app/Http/routes.php'; // pages drawn by public/router.php have no file
+        $exists = isset($routes[ltrim($relative, '/')]) || is_file(dirname(__DIR__) . '/public' . $relative);
+        $check($exists && $navigation->allows($link['url'], 'all'), 'Every advertised page must exist and validate: ' . $page);
     }
 
     foreach ([
@@ -39,11 +41,11 @@ foreach (['', '/', '/AtieraHotelAndRestaurant', '/nested/hr3'] as $base) {
         'https://localhost' . $report['url'],
         '//hr3.example.com' . $report['url'],
         'javascript:alert(1)',
-        $prefix . '/api/chatbotApi.php',
+        $prefix . '/api/chatbot-api.php',
         $prefix . '/.env',
-        $prefix . '/shift/../shift/noShift.php',
-        $prefix . '/shift/%6eoShift.php',
-        $prefix . '//shift/noShift.php',
+        $prefix . '/hr3/shift/../shift/no-shift.php',
+        $prefix . '/hr3/shift/%6eoShift.php',
+        $prefix . '//shift/no-shift.php',
         $report['url'] . '?redirect=https://example.com',
         $report['url'] . '?start_date=2026-11-08',
         $report['url'] . '?start_date=2026-11-08&end_date=2026-11-07',
@@ -52,7 +54,7 @@ foreach (['', '/', '/AtieraHotelAndRestaurant', '/nested/hr3'] as $base) {
         $report['url'] . '?start_date=2026-11-08&end_date=2026-11-08&start_date=2026-11-07',
         $report['url'] . '?start_date[]=2026-11-08&end_date=2026-11-08',
         $report['url'] . '?start_date=2026-11-08&end_date=2026-11-08&employee_id=other',
-        $prefix . '/claims/claims.php?delete=1',
+        $prefix . '/hr3/claims/claims.php?delete=1',
         $report['url'] . '#<script>',
         $report['url'] . "\n",
     ] as $unverified) {
@@ -62,19 +64,19 @@ foreach (['', '/', '/AtieraHotelAndRestaurant', '/nested/hr3'] as $base) {
 
 $directory = sys_get_temp_dir() . '/hr3-navigation-' . bin2hex(random_bytes(6));
 mkdir($directory);
-mkdir($directory . '/timesheet');
-mkdir($directory . '/claims');
-file_put_contents($directory . '/timesheet/dashboard.php', '<?php');
+mkdir($directory . '/hr3/timesheet', 0777, true);
+mkdir($directory . '/hr3/claims', 0777, true);
+file_put_contents($directory . '/hr3/timesheet/dashboard.php', '<?php');
 $outside = tempnam(sys_get_temp_dir(), 'hr3-outside-');
 file_put_contents($outside, '<?php');
 try {
-    symlink($outside, $directory . '/claims/claims.php');
+    symlink($outside, $directory . '/hr3/claims/claims.php');
     $navigation = new ChatbotNavigation('/hr', $directory);
     $check($navigation->resolve('dashboard', 'all')['success'], 'Known pages inside a configured installation remain available.');
     $check(!$navigation->resolve('claims', 'all')['success'], 'A registered symlink outside the installation must not be advertised.');
     $check(!$navigation->resolve('timesheet', 'all')['success'], 'Known but missing UI pages must not be advertised.');
     $check(!$navigation->resolve('../timesheet/dashboard.php', 'all')['success'], 'Caller-supplied paths must never substitute for registered page names.');
-    unlink($directory . '/timesheet/dashboard.php');
+    unlink($directory . '/hr3/timesheet/dashboard.php');
     clearstatcache();
     $check(!$navigation->allows('/hr/timesheet/dashboard.php', 'all'), 'A removed page must no longer validate.');
     foreach (['https://example.com/hr', '//example.com/hr', '/../hr', '/hr?redirect=other'] as $invalidBase) {
@@ -86,13 +88,14 @@ try {
         }
     }
 } finally {
-    if (is_file($directory . '/timesheet/dashboard.php')) {
-        unlink($directory . '/timesheet/dashboard.php');
+    if (is_file($directory . '/hr3/timesheet/dashboard.php')) {
+        unlink($directory . '/hr3/timesheet/dashboard.php');
     }
-    unlink($directory . '/claims/claims.php');
+    unlink($directory . '/hr3/claims/claims.php');
     unlink($outside);
-    rmdir($directory . '/claims');
-    rmdir($directory . '/timesheet');
+    rmdir($directory . '/hr3/claims');
+    rmdir($directory . '/hr3/timesheet');
+    rmdir($directory . '/hr3');
     rmdir($directory);
 }
 
@@ -101,9 +104,9 @@ $navigation = new ChatbotNavigation('/AtieraHotelAndRestaurant');
 $check(!isset($navigation->links('all')['payroll_periods']), 'Without a loaded RBAC session no module page is offered.');
 $_SESSION = ['rbac_loaded' => true, 'permissions' => ['payslip.view' => 'own', 'learning.course.enroll' => 'own']];
 $links = $navigation->links('self');
-$check(($links['payslips']['url'] ?? '') === '/AtieraHotelAndRestaurant/ess/payslips.php' && isset($links['my_learning']), 'Self-service pages are offered to employees who hold the permission.');
+$check(($links['payslips']['url'] ?? '') === '/AtieraHotelAndRestaurant/hr2/ess/payslips.php' && isset($links['my_learning']), 'Self-service pages are offered to employees who hold the permission.');
 $check(!isset($links['payroll_periods']) && !isset($links['applicant_pipeline']), 'Module pages without the permission are not offered.');
-$check($navigation->allows('/AtieraHotelAndRestaurant/ess/payslips.php', 'self') && !$navigation->allows('/AtieraHotelAndRestaurant/payroll/periods.php', 'self'), 'Module links validate against the same permissions.');
+$check($navigation->allows('/AtieraHotelAndRestaurant/hr2/ess/payslips.php', 'self') && !$navigation->allows('/AtieraHotelAndRestaurant/hr4/payroll/periods.php', 'self'), 'Module links validate against the same permissions.');
 $check(($links['careers']['url'] ?? '') === '/AtieraHotelAndRestaurant/careers/index.php', 'The public careers portal is always available.');
 $_SESSION = [];
 echo $checks . " chatbot navigation checks passed.\n";

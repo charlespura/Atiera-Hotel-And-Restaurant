@@ -3,6 +3,7 @@ const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { pageExists } = require('./support/page-source.cjs');
 const test = require('node:test');
 
 const root = path.resolve(__dirname, '..');
@@ -22,14 +23,14 @@ test('filesystem and storage helpers resolve from the project root regardless of
         echo json_encode([
             'root' => APP_ROOT,
             'empty' => app_path(),
-            'database' => app_path('/app/Support/db.php'),
+            'database' => app_path('/app/Support/system/db.php'),
             'storage' => app_storage_path(),
             'report' => app_storage_path('/reports/example.pdf')
         ]);
     `);
     assert.deepEqual(result, {
         root, empty: root,
-        database: path.join(root, 'app/Support/db.php'),
+        database: path.join(root, 'app/Support/system/db.php'),
         storage: path.join(root, 'storage'),
         report: path.join(root, 'storage/reports/example.pdf')
     });
@@ -66,9 +67,9 @@ test('the asset manifest resolves every dependency and loads compiled styles bef
 test('shared views, support code and configuration have a single canonical location', () => {
     const canonical = [
         'bootstrap/app.php', 'bootstrap/paths.php', 'config/assets.php',
-        'app/Support/db.php',
-        'app/Support/login_security.php', 'app/Support/session_security.php',
-        'app/Support/navigation.php',
+        'app/Support/system/db.php',
+        'app/Support/system/login-security.php', 'app/Support/system/session-security.php',
+        'app/Support/system/navigation.php',
         'app/Middleware/ensure-active-user.php',
         'app/Services/Mail/account-verification.php', 'app/Services/Mail/device-verification.php',
         'resources/views/layouts/header.php', 'resources/views/layouts/sidebar.php',
@@ -89,33 +90,38 @@ test('existing public entrypoints remain thin adapters to the organized controll
     const routes = {
         'index.php': 'Auth/LoginController.php',
         'logout.php': 'Auth/LogoutController.php',
-        'notFound.php': 'Errors/NotFoundController.php',
-        'get_chat_history.php': 'Chat/GetHistoryController.php',
-        'save_chat_history.php': 'Chat/SaveHistoryController.php',
+        'not-found.php': 'Errors/NotFoundController.php',
+        'get-chat-history.php': 'Chat/GetHistoryController.php',
+        'save-chat-history.php': 'Chat/SaveHistoryController.php',
         'app-shell.php': 'LegacyShellController.php',
         'fullscreen.php': 'LegacyFullscreenController.php'
     };
     for (const [entrypoint, controller] of Object.entries(routes)) {
-        const source = fs.readFileSync(path.join(root, 'public', entrypoint), 'utf8');
-        assert.ok(source.startsWith('<?php'), entrypoint);
+        // index.php stays a real file (the bare site address); the others are routed (app/Http/routes.php, public/router.php).
         const target = `app/Http/Controllers/${controller}`;
-        assert.ok(source.includes(target), `${entrypoint} must retain its public URL and dispatch to ${target}`);
+        const file = path.join(root, 'public', entrypoint);
+        const dispatches = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').includes(target)
+            : fs.readFileSync(path.join(root, 'app/Http/routes.php'), 'utf8').includes(`'${entrypoint}' => '${controller}',`);
+        assert.ok(dispatches, `${entrypoint} must retain its public URL and dispatch to ${target}`);
         assert.ok(fs.statSync(path.join(root, target)).isFile(), target);
-        assert.match(source, /\brequire(?:_once)?\b/);
-        assert.doesNotMatch(source, /\b(?:SELECT|INSERT|UPDATE|DELETE|session_start|mysqli|file_get_contents)\b/);
-        assert.ok(source.trim().split(/\r?\n/).length <= 6, `${entrypoint} should only dispatch`);
+        if (fs.existsSync(file)) {
+            const source = fs.readFileSync(file, 'utf8');
+            assert.match(source, /\brequire(?:_once)?\b/);
+            assert.doesNotMatch(source, /\b(?:SELECT|INSERT|UPDATE|DELETE|session_start|mysqli|file_get_contents)\b/);
+            assert.ok(source.trim().split(/\r?\n/).length <= 6, `${entrypoint} should only dispatch`);
+        }
     }
 });
 
 test('module page URLs and legacy bookmark targets still point to existing public documents', () => {
     const pages = phpJson(`
-        require getenv('HR_ARCH_ROOT') . '/app/Support/navigation.php';
+        require getenv('HR_ARCH_ROOT') . '/app/Support/system/navigation.php';
         echo json_encode(app_navigation_pages());
     `);
     for (const [module, names] of Object.entries(pages)) {
-        for (const name of names) assert.ok(fs.statSync(path.join(root, 'public', module, name + '.php')).isFile(), `${module}/${name}.php`);
+        for (const name of names) assert.ok(pageExists(`${module}/${name}.php`), `${module}/${name}.php`);
     }
-    for (const endpoint of ['include/getNotifications.php', 'include/updateFullscreenPref.php',
+    for (const endpoint of ['include/get-notifications.php', 'include/update-fullscreen-pref.php',
         'config/heartbeat.php']) {
         assert.ok(fs.statSync(path.join(root, 'public', endpoint)).isFile(), `existing endpoint ${endpoint}`);
     }

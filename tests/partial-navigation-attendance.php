@@ -5,7 +5,7 @@ function hr3_partial_review_actual_attendance(string $page, callable $renderAtte
 {
     $root = APP_ROOT;
     require_once $root . '/bootstrap/paths.php';
-    $source = file_get_contents(APP_PUBLIC_ROOT . '/timeAndattendance/' . ($page === 'absence' ? 'absenceManagement.php' : 'time.php'));
+    $source = file_get_contents(APP_PUBLIC_ROOT . '/hr3/time-attendance/' . ($page === 'absence' ? 'absence-management.php' : 'time.php'));
     $between = static function (string $text, string $start, string $end): string {
         $offset = strpos($text, $start);
         if ($offset === false) {

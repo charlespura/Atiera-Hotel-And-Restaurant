@@ -32,7 +32,7 @@ try {
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
     ob_start();
     try {
-        require_once $root . '/app/Support/db.php';
+        require_once $root . '/app/Support/system/db.php';
         $main = $emp = hr_db(); // one shared connection for every department
     } finally {
         ob_end_clean();
@@ -151,7 +151,7 @@ try {
             }
             if ($name === 'get_navigation_link') {
                 $result = $scoped->execute($name, ['page' => 'timesheet']);
-                $check($role . ' ' . $name . ' internal path', $result['success'] && $result['url'] === '/AtieraHotelAndRestaurant/timesheet/timesheetReport.php');
+                $check($role . ' ' . $name . ' internal path', $result['success'] && $result['url'] === '/AtieraHotelAndRestaurant/hr3/timesheet/timesheet-report.php');
                 continue;
             }
             $result = $scoped->execute($name, $arguments);

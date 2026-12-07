@@ -245,7 +245,7 @@ function modalPage({ staticGate = false, initiallyInert = true } = {}) {
         const hiddenInput = element('input', { type: 'hidden' });
         const disabled = element('button', { disabled: '' }, 'Unavailable');
         const cancel = element('button', { 'data-ui-modal-close': '' }, 'Cancel');
-        const confirm = element('a', { href: 'deleteEmployee.php?id=42&confirm=yes' }, 'Delete');
+        const confirm = element('a', { href: 'delete-employee.php?id=42&confirm=yes' }, 'Delete');
         panel.append(heading, hiddenInput, disabled, cancel, confirm);
         dialog.append(panel);
         main.append(trigger, dialog);
@@ -266,7 +266,7 @@ function openDialog(page) {
 test('local edit/delete SVGs preserve native routes, callbacks, labels, and visible action text', () => {
     let calls = 0;
     const page = browser(({ element, body }) => {
-        const edit = element('a', { href: 'viewPersonalDetails.php?id=42', 'data-ui-action': 'edit', title: 'Edit employee' });
+        const edit = element('a', { href: 'view-personal-details.php?id=42', 'data-ui-action': 'edit', title: 'Edit employee' });
         const old = element('i', { id: 'editEmployeeIcon', 'data-lucide': 'edit' });
         edit.append(old);
         const remove = element('button', { type: 'button', 'data-ui-action': 'delete', onclick: 'openDeleteModal(42)' });
@@ -285,7 +285,7 @@ test('local edit/delete SVGs preserve native routes, callbacks, labels, and visi
     assert.equal(page.old.isConnected, false);
     assert.equal(page.edit.getAttribute('aria-label'), 'Edit employee');
     assert.ok(page.edit.classList.contains('ui-action-icon'));
-    assert.equal(page.edit.getAttribute('href'), 'viewPersonalDetails.php?id=42');
+    assert.equal(page.edit.getAttribute('href'), 'view-personal-details.php?id=42');
     assert.equal(page.send(page.edit, 'click', { ctrlKey: true }).defaultPrevented, false);
     assert.equal(page.remove.querySelector('svg').getAttribute('data-ui-action-symbol'), 'delete');
     assert.equal(page.remove.textContent, 'Delete selected (2)');
@@ -303,7 +303,7 @@ test('table row delete links and submit buttons share the compact icon treatment
         const table = element('table', { class: 'ui-table' });
         const row = element('tr');
         const cell = element('td');
-        const form = element('form', { action: 'module_name.php', method: 'post', id: 'delete-module-42' });
+        const form = element('form', { action: 'module-name.php', method: 'post', id: 'delete-module-42' });
         const link = element('a', { href: '?delete=42', 'data-ui-action': 'delete', onclick: 'openDeleteModal(42)' }, 'Delete');
         const button = element('button', {
             type: 'submit', name: 'delete_module', value: '42', form: 'delete-module-42',
@@ -335,7 +335,7 @@ test('table row delete links and submit buttons share the compact icon treatment
     assert.equal(page.button.getAttribute('name'), 'delete_module');
     assert.equal(page.button.getAttribute('value'), '42');
     assert.equal(page.button.getAttribute('form'), 'delete-module-42');
-    assert.equal(page.form.getAttribute('action'), 'module_name.php');
+    assert.equal(page.form.getAttribute('action'), 'module-name.php');
     assert.equal(page.form.getAttribute('method'), 'post');
     assert.equal(page.send(page.button, 'click').defaultPrevented, false, 'presentation must leave the native submit default available');
     assert.equal(callbacks, 1, 'the original property callback stays attached to the same button');
@@ -475,11 +475,11 @@ test('delete dialogs start on Cancel and Escape uses the existing close callback
     assert.equal(page.trigger.inert, false);
     assert.equal(page.existingInert.inert, true);
     assert.ok(!page.document.documentElement.classList.contains('ui-modal-open'));
-    assert.equal(page.confirm.getAttribute('href'), 'deleteEmployee.php?id=42&confirm=yes');
+    assert.equal(page.confirm.getAttribute('href'), 'delete-employee.php?id=42&confirm=yes');
 });
 
 test('holidays are added, changed and deleted through POST forms with the token and the shared confirm dialog', () => {
-    const holiday = readPage('shift/holiday.php');
+    const holiday = readPage('hr3/shift/holiday.php');
     assert.match(holiday, /if \(hr_is_post\(\)\) \{\s*hr_csrf_check\(\);/);
     assert.doesNotMatch(holiday, /<script/, 'no page script: forms and the shared confirm dialog');
     for (const action of ['delete_holiday', 'delete_type', 'copy_recurring']) {
@@ -675,7 +675,7 @@ test('a close button leaves dialogs that open with inline display or a class abl
     assert.equal(page.dialog.getAttribute('aria-hidden'), 'false', 'the dialog opens a second time');
 });
 
-// Edit modals made with hr_edit_attrs()/hr_edit_modal_open() (app/Support/hr.php) open without a page load.
+// Edit modals made with hr_edit_attrs()/hr_edit_modal_open() (app/Support/system/hr.php) open without a page load.
 function editModalPage(search = '') {
     const replaced = [];
     const page = browser(({ element, body }) => {
