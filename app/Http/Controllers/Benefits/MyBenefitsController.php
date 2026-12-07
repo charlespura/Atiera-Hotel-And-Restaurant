@@ -1,0 +1,35 @@
+<?php
+
+/**
+ * HR4 My benefits (public/benefits/myBenefits.php, which signs the user in first): the employee asks to join a
+ * benefit plan or cancels one. The rules are in app/Benefits/EnrollmentService.php; the page is
+ * resources/views/benefits/my-benefits.php.
+ */
+
+use Atiera\Benefits\EnrollmentService;
+
+require_once APP_ROOT . '/app/Support/hr.php';
+hr_require('benefits.enroll');
+
+$me = hr_me();
+$enrollments = new EnrollmentService();
+
+if (hr_is_post()) {
+    hr_csrf_check();
+    $planId = hr_in('plan_id');
+    if (hr_in('action') === 'request') {
+        $affected = $enrollments->request($me, $planId, (int) hr_in('dependents'));
+        if ($affected !== null) {
+            hr_flash($affected ? 'success' : 'info', 'Enrollment requested. HR will review it.');
+        }
+    }
+    if (hr_in('action') === 'cancel') {
+        $enrollments->cancelOwn($me['employee_id'], $planId);
+        hr_flash('info', 'Enrollment cancelled. The deduction stops from the next payroll.');
+    }
+    hr_redirect(hr_self());
+}
+
+$plans = $enrollments->plansFor($me['employee_id'] ?? '');
+
+require APP_ROOT . '/resources/views/benefits/my-benefits.php';

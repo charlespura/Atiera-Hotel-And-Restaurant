@@ -6,7 +6,7 @@ The system uses PHP pages with shared application code, views and assets. Worksp
 
 | Location | Responsibility |
 | --- | --- |
-| `app/Http/Controllers/` | Implementations behind the public login, logout, chat-history, configuration, help, error and legacy navigation URLs, and behind modules already split into controller, service and view (`Payroll/`, `Leave/`, `Claims/`, `Employee/`, `Overtime/`, `Shift/`, `Timesheet/`, `TimeAttendance/`, `TimeCheck/`, `Recruitment/`, `Applicants/`, `Onboarding/`, `Recognition/`, `Performance/`, `Learning/`, `Training/`, `Competency/`, `Succession/`; see [Modules split into controller, service and view](#modules-split-into-controller-service-and-view)). |
+| `app/Http/Controllers/` | Implementations behind the public login, logout, chat-history, configuration, help, error and legacy navigation URLs, and behind modules already split into controller, service and view (`Payroll/`, `Leave/`, `Claims/`, `Employee/`, `Overtime/`, `Shift/`, `Timesheet/`, `TimeAttendance/`, `TimeCheck/`, `Recruitment/`, `Applicants/`, `Onboarding/`, `Recognition/`, `Performance/`, `Learning/`, `Training/`, `Competency/`, `Succession/`, `Benefits/`, `Compensation/`; see [Modules split into controller, service and view](#modules-split-into-controller-service-and-view)). |
 | `app/Payroll/` | HR4 payroll rules as namespaced classes (`Atiera\Payroll`): payroll runs, rates, remittance reports and service charge. |
 | `app/Leave/` | HR3 leave pages' data and rules (`Atiera\Leave`): requests, blackouts, the calendar, balances and leave types, over the leave rules in `app/Support/hr3/leave.php`. |
 | `app/Claims/` | HR3 claims pages' data (`Atiera\Claims`): claims by employee, one claim with its expenses and receipts, budgets, and claim expense types. The claim rules stay in `app/Support/hr3/claims.php`. |
@@ -24,6 +24,8 @@ The system uses PHP pages with shared application code, views and assets. Worksp
 | `app/Training/` | HR2 training sessions (`Atiera\Training`): creating a session with its ADM room and FIN training budget, participants (HR3 leave and shift clashes), attendance, completing and cancelling. |
 | `app/Competency/` | HR2 competencies (`Atiera\Competency`): the competency library and the levels each position requires, ratings (self, manager, HR) with their notifications, and the gap report. |
 | `app/Succession/` | HR2 succession (`Atiera\Succession`): plans for key positions, candidates with their readiness and fit; candidates are not told. |
+| `app/Benefits/` | HR4 benefits (`Atiera\Benefits`): benefit plans and types (a used type keeps its name and is deactivated, not deleted), enrolment requests, HR decisions and direct enrolment. |
+| `app/Compensation/` | HR4 compensation (`Atiera\Compensation`): salary grades and position grades, and salary adjustments (proposed by one person, decided by another; approval updates the salary and the job history). |
 | `app/Exceptions/` | `ValidationException`: a rule refused the action; its message is what the person sees. |
 | `app/Middleware/` | Existing active-account check used by the protected-page bootstrap. |
 | `app/Services/Mail/` | Account and device verification email helpers. |
@@ -99,6 +101,8 @@ The existing `hr_*` and department helpers (`app/Support/`) stay as they are; se
 | HR2 Training | `training/sessions.php` | `app/Http/Controllers/Training/` | `app/Training/SessionService.php` | `resources/views/training/` |
 | HR2 Competency | `competency/library.php`, `assessments.php` | `app/Http/Controllers/Competency/` | `app/Competency/LibraryService.php`, `AssessmentService.php` | `resources/views/competency/` |
 | HR2 Succession | `succession/plans.php` | `app/Http/Controllers/Succession/` | `app/Succession/PlanService.php` | `resources/views/succession/` |
+| HR4 Benefits | `benefits/plans.php`, `types.php`, `myBenefits.php` | `app/Http/Controllers/Benefits/` | `app/Benefits/PlanService.php`, `EnrollmentService.php` | `resources/views/benefits/` |
+| HR4 Compensation | `compensation/grades.php`, `adjustments.php` | `app/Http/Controllers/Compensation/` | `app/Compensation/GradeService.php`, `AdjustmentService.php` | `resources/views/compensation/` |
 
 The former shell redirects valid saved bookmarks to their native PHP page. It does not render an iframe. `app/Support/navigation.php` validates destinations against explicit UI-page lists, preserves filters and anchors, and removes obsolete `embed` parameters. Invalid destinations fall back to the dashboard; legacy POST requests receive HTTP 405 instead of silently discarding the submitted body.
 
