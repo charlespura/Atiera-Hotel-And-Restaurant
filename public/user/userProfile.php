@@ -21,6 +21,8 @@ if (!$canManageUsers && (($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST[
 
 // ================== Account access: invite, one-time password, turn off/on ==================
 // app/Support/user_accounts.php. A new one-time password and turning an account off ask the admin to confirm it's them.
+// ua_manage_block_reason(): nobody resets, turns off or deletes their own account here, and only a Super Admin
+// acts on an Admin or Super Admin account. Every action below asks it on the server; hidden buttons are only a convenience.
 require_once APP_ROOT . '/app/Support/user_accounts.php';
 $canInvite = ua_creator_scope() !== null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ua_action'])) {
@@ -30,12 +32,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ua_action'])) {
         if (!$canManageUsers) {
             throw new RuntimeException('You do not have permission to change user accounts.');
         }
-        if ($targetId === (string) ($_SESSION['user_id'] ?? '') && $uaAction !== 'invite') {
-            throw new RuntimeException('Use Change password or Sign-in & security for your own account.');
+        if (!in_array($uaAction, ['invite', 'otp', 'disable', 'enable'], true)) {
+            throw new RuntimeException('Unknown account action.');
         }
         $targetName = (string) hr_val('SELECT username FROM users WHERE user_id = ?', [$targetId]);
         if ($targetName === '') {
             throw new RuntimeException('That account no longer exists.');
+        }
+        if ($blocked = ua_manage_block_reason($uaAction, $targetId)) {
+            throw new RuntimeException($blocked);
         }
         if ($uaAction === 'invite') {
             [$inviteUrl, $emailed] = ua_send_invite($targetId);
@@ -58,8 +63,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ua_action'])) {
 // ================== Handle Delete ==================
 // A POST with the form token (app/Support/csrf_guard.php): a link can no longer delete.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
-    $deleteId = $_POST['delete'];
+    $deleteId = (string) $_POST['delete'];
     try {
+        if ($blocked = ua_manage_block_reason('delete', $deleteId)) {
+            throw new RuntimeException($blocked);
+        }
         hr_step_up_require('delete a user account');
     } catch (RuntimeException $error) {
         hr_flash('danger', $error->getMessage());
@@ -86,7 +94,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
 $imageUploadError = "";
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_user'])) {
-    $user_id    = $_POST['user_id'];
+    $user_id    = (string) $_POST['user_id'];
+    if ($blocked = ua_manage_block_reason('edit', $user_id)) {
+        hr_flash('danger', $blocked);
+        hr_redirect(hr_self());
+    }
     $first_name = $_POST['first_name'];
     $last_name  = $_POST['last_name'];
     $phone      = $_POST['phone'];
@@ -126,7 +138,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_user'])) {
 // ================== Fetch Records ==================
 $users = hr_all("
     SELECT u.user_id, u.reference_image, u.username, u.email, u.is_verified, " . ua_status_columns() . ",
-           p.first_name, p.last_name, p.phone, p.address, p.timezone, p.locale
+           p.first_name, p.last_name, p.phone, p.address, p.timezone, p.locale,
+           (SELECT GROUP_CONCAT(r.name SEPARATOR '|') FROM user_roles ur JOIN roles r ON r.role_id = ur.role_id WHERE ur.user_id = u.user_id) AS role_names
     FROM users u
     LEFT JOIN user_profiles p ON u.user_id = p.user_id
 ");
@@ -328,7 +341,14 @@ $users = hr_all("
                       <td class="whitespace-nowrap"><?= htmlspecialchars((string) ($row['timezone'] ?? '')) ?></td>
                       <td class="whitespace-nowrap"><?= htmlspecialchars((string) ($row['locale'] ?? '')) ?></td>
                       <td><div class="ui-actions justify-center">
-                          <?php if ($canManageUsers): ?>
+                          <?php
+                          $rowRoles = array_filter(explode('|', (string) ($row['role_names'] ?? '')));
+                          $rowBlock = static fn (string $action): ?string => ua_account_block_reason($action, (string) $row['user_id'], $rowRoles, (string) ($_SESSION['user_id'] ?? ''), ua_is_super_admin());
+                          unset($row['role_names']);
+                          ?>
+                          <?php if ($canManageUsers && $rowBlock('edit') !== null): ?>
+                          <span class="hr-muted" title="<?= htmlspecialchars($rowBlock('edit')) ?>">Super Admin only</span>
+                          <?php elseif ($canManageUsers): ?>
                           <!-- Edit button -->
                           <button
                             onclick='openEditModal(<?= json_encode($row, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>)'
@@ -353,13 +373,15 @@ $users = hr_all("
                           </form>
                           <?php endif; ?>
 
-                          <!-- Delete button -->
+                          <!-- Delete button (not on your own account) -->
+                          <?php if ($rowBlock('delete') === null): ?>
                           <button
                             onclick="openDeleteModal('<?= $row['user_id'] ?>')"
                             class="ui-action ui-action-delete ui-action-icon"
                            data-ui-action="delete" aria-label="Delete user" title="Delete user" type="button">
                             <i data-lucide="trash-2" aria-hidden="true"></i>
                           </button>
+                          <?php endif; ?>
                           <?php else: ?>
                           <span class="hr-muted">View only</span>
                           <?php endif; ?>
