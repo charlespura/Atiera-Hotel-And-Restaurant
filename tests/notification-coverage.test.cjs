@@ -24,7 +24,7 @@ test('nobody broadcasts to every admin or manager by role any more: recipients a
     const offenders = [...phpFiles('public'), ...phpFiles('app')]
         .filter(file => /hr_notify\(\s*'(admin|manager)'/.test(read(file)));
     assert.deepEqual(offenders, []);
-    const resign = read('public/ess/resign.php');
+    const resign = read('app/SelfService/ResignationService.php');
     assert.match(resign, /hr_notify_permission\('separation\.approve'/);
     assert.match(resign, /hr_notify_permission\('separation\.clearance\.sign', [^;]*\['scope' => 'department'\]\)/, 'the department head signs clearance');
     assert.match(read('public/employee/jobHistory.php'), /hr_notify_permission\(\s*'employee\.view',\s*\$departmentId,\s*[^;]*\['scope' => 'department'\]\s*\)/s,

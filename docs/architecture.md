@@ -6,7 +6,7 @@ The system uses PHP pages with shared application code, views and assets. Worksp
 
 | Location | Responsibility |
 | --- | --- |
-| `app/Http/Controllers/` | Implementations behind the public login, logout, chat-history, configuration, help, error and legacy navigation URLs, and behind modules already split into controller, service and view (`Payroll/`, `Leave/`, `Claims/`, `Employee/`, `Overtime/`, `Shift/`, `Timesheet/`, `TimeAttendance/`, `TimeCheck/`, `Recruitment/`, `Applicants/`, `Onboarding/`, `Recognition/`, `Performance/`, `Learning/`, `Training/`, `Competency/`, `Succession/`, `Benefits/`, `Compensation/`, `Loans/`, `Separation/`, `Staffing/`, `Analytics/`, `Fleet/`, `Administrative/`, `Hotel/`, `Restaurant/`, `Financials/`, `Logistics/`, `Rbac/`, `Approvals/`, `Announcements/`; see [Modules split into controller, service and view](#modules-split-into-controller-service-and-view)). |
+| `app/Http/Controllers/` | Implementations behind the public login, logout, chat-history, configuration, help, error and legacy navigation URLs, and behind modules already split into controller, service and view (`Payroll/`, `Leave/`, `Claims/`, `Employee/`, `Overtime/`, `Shift/`, `Timesheet/`, `TimeAttendance/`, `TimeCheck/`, `Recruitment/`, `Applicants/`, `Onboarding/`, `Recognition/`, `Performance/`, `Learning/`, `Training/`, `Competency/`, `Succession/`, `Benefits/`, `Compensation/`, `Loans/`, `Separation/`, `Staffing/`, `Analytics/`, `Fleet/`, `Administrative/`, `Hotel/`, `Restaurant/`, `Financials/`, `Logistics/`, `Rbac/`, `Approvals/`, `Announcements/`, `Ess/`; see [Modules split into controller, service and view](#modules-split-into-controller-service-and-view)). |
 | `app/Payroll/` | HR4 payroll rules as namespaced classes (`Atiera\Payroll`): payroll runs, rates, remittance reports and service charge. |
 | `app/Leave/` | HR3 leave pages' data and rules (`Atiera\Leave`): requests, blackouts, the calendar, balances and leave types, over the leave rules in `app/Support/hr3/leave.php`. |
 | `app/Claims/` | HR3 claims pages' data (`Atiera\Claims`): claims by employee, one claim with its expenses and receipts, budgets, and claim expense types. The claim rules stay in `app/Support/hr3/claims.php`. |
@@ -39,6 +39,7 @@ The system uses PHP pages with shared application code, views and assets. Worksp
 | `app/Rbac/` | Roles and permissions (`Atiera\Rbac`): creating, describing and deleting roles, the permission matrix, adding and removing users' roles, and the read-only audit trail's queries. The permission checks themselves stay in `app/Support/hr.php`. |
 | `app/Approvals/` | My approvals (`Atiera\Approvals`): setting and removing an approver's backup. What waits for a decision stays in `app/Support/approvals.php`. |
 | `app/Announcements/` | Announcements (`Atiera\Announcements`): who may read and manage an announcement, posting with notifications, acknowledgments, archiving and the lists. |
+| `app/SelfService/` | Employee self-service (`Atiera\SelfService`): document requests (COE, BIR 2316, payslip copies) and issuing them, profile change requests and their approval, resignation, and the home page and payslip list queries. |
 | `app/Exceptions/` | `ValidationException`: a rule refused the action; its message is what the person sees. |
 | `app/Middleware/` | Existing active-account check used by the protected-page bootstrap. |
 | `app/Services/Mail/` | Account and device verification email helpers. |
@@ -129,6 +130,7 @@ The existing `hr_*` and department helpers (`app/Support/`) stay as they are; se
 | Roles & Permissions | `rbac/roles.php`, `rbac/matrix.php`, `rbac/assignments.php`, `rbac/auditTrail.php` | `app/Http/Controllers/Rbac/` | `app/Rbac/RbacService.php`, `AuditTrailService.php` | `resources/views/rbac/` |
 | My approvals | `approvals/inbox.php` | `app/Http/Controllers/Approvals/` | `app/Approvals/ApprovalService.php` | `resources/views/approvals/` |
 | Announcements | `announcements/board.php` | `app/Http/Controllers/Announcements/` | `app/Announcements/AnnouncementService.php` | `resources/views/announcements/` |
+| Self-Service | `ess/home.php`, `ess/documents.php`, `ess/payslips.php`, `ess/profileRequests.php`, `ess/resign.php` | `app/Http/Controllers/Ess/` | `app/SelfService/DocumentRequestService.php`, `HomeService.php`, `ProfileRequestService.php`, `ResignationService.php` | `resources/views/ess/` |
 
 The former shell redirects valid saved bookmarks to their native PHP page. It does not render an iframe. `app/Support/navigation.php` validates destinations against explicit UI-page lists, preserves filters and anchors, and removes obsolete `embed` parameters. Invalid destinations fall back to the dashboard; legacy POST requests receive HTTP 405 instead of silently discarding the submitted body.
 

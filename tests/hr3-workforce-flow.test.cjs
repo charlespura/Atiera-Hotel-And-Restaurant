@@ -154,7 +154,7 @@ test('every place that changes or shows attendance uses the shared rules', () =>
     assert.match(read('app/Support/hr3/time.php'), /if \(hr3_locked\(\$date\)\) \{\s*continue; \/\/ the cut-off or payroll is closed/, 'no new absences on closed dates');
     assert.match(read('app/Support/hr3/requests.php'), /return hr3_locked\(\$date\);/, 'overtime and official business follow the cut-off too');
     assert.match(read('app/Support/hr3/time.php'), /DELETE FROM absences WHERE schedule_id = \? AND payroll_period_id IS NULL/, 'adding attendance removes an absence not yet deducted');
-    for (const file of ['app/Support/dashboard.php', 'public/ess/home.php', 'public/shift/assignShift.php', 'app/Services/Chatbot/HrDataTools.php']) {
+    for (const file of ['app/Support/dashboard.php', 'app/SelfService/HomeService.php', 'public/shift/assignShift.php', 'app/Services/Chatbot/HrDataTools.php']) {
         assert.match(read(file), /hr3_roster_published_sql\(/, `${file}: staff see only published weeks`);
     }
     assert.match(read('app/Support/hr3/notifications.php'), /if \(hr3n_week_published\(\$employeeId, \$monday\)\) \{/, 'draft weeks send no change messages');
