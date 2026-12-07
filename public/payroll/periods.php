@@ -38,9 +38,11 @@ if (hr_is_post()) {
                 throw new RuntimeException('This period overlaps an existing payroll period.');
             }
             $id = hr_uuid();
-            hr_exec('INSERT INTO payroll_periods (period_id, name, run_type, start_date, end_date, pay_date) VALUES (?, ?, ?, ?, ?, ?)',
+            hr_exec(
+                'INSERT INTO payroll_periods (period_id, name, run_type, start_date, end_date, pay_date) VALUES (?, ?, ?, ?, ?, ?)',
                 [$id, hr_in('name') ?: ($thirteenth ? "13th-month pay $year" : date('M j', strtotime($start)) . '–' . date('j, Y', strtotime($end))),
-                 $thirteenth ? '13th Month' : 'Regular', $start, $end, $pay]);
+                 $thirteenth ? '13th Month' : 'Regular', $start, $end, $pay]
+            );
             hr_flash('success', $thirteenth
                 ? "13th-month run for $year created. Compute it after the last regular payroll you want included is released."
                 : 'Payroll period created. Compute it when HR3 timesheets are approved.');
@@ -60,8 +62,10 @@ if (hr_is_post()) {
                     . implode(', ', array_slice($names, 0, 8)) . (count($names) > 8 ? ' and others' : '') . '. Check them in HR3 before approving.');
             }
             if (($totals['unapproved_ot_hours'] ?? 0) > 0) {
-                hr_flash('warning', sprintf('%s hour(s) of overtime on timesheets were not paid because no approved overtime request covers them. Employees can file them under HR3 → Overtime, then recompute.',
-                    rtrim(rtrim(number_format($totals['unapproved_ot_hours'], 2), '0'), '.')));
+                hr_flash('warning', sprintf(
+                    '%s hour(s) of overtime on timesheets were not paid because no approved overtime request covers them. Employees can file them under HR3 → Overtime, then recompute.',
+                    rtrim(rtrim(number_format($totals['unapproved_ot_hours'], 2), '0'), '.')
+                ));
             }
         }
         if ($action === 'approve') {
@@ -114,8 +118,10 @@ if ($period) {
                           FROM payslips ps JOIN employees e ON e.employee_id = ps.employee_id LEFT JOIN departments d ON d.department_id = e.department_id
                          WHERE ps.period_id = ? ORDER BY d.name, name", [$period['period_id']]);
     $sum = static fn ($key) => array_sum(array_column($payslips, $key));
-    $people = hr_all('SELECT user_id, username FROM users WHERE user_id IN (?, ?, ?)',
-        [(string) $period['computed_by'], (string) $period['approved_by'], (string) $period['released_by']]);
+    $people = hr_all(
+        'SELECT user_id, username FROM users WHERE user_id IN (?, ?, ?)',
+        [(string) $period['computed_by'], (string) $period['approved_by'], (string) $period['released_by']]
+    );
     $names = array_column($people, 'username', 'user_id');
     $pendingTimesheets = (int) hr_val('SELECT COUNT(*) FROM ' . "timesheet WHERE status = 'Pending' AND period_start BETWEEN ? AND ?", [$period['start_date'], $period['end_date']]);
 }
@@ -147,13 +153,13 @@ $suggestEnd = $day <= 15 ? date('Y-m-15') : date('Y-m-t');
       <div class="hr-alert hr-alert-info">13th-month pay for <?= (int) substr($period['end_date'], 0, 4) ?>: 1/12 of each employee's basic pay earned in the year, from released payslips plus the monthly salary for half-months with no released payroll. No SSS, PhilHealth or Pag-IBIG; tax-exempt up to <?= hr_money(hr_setting('thirteenth_month_tax_exempt', 90000)) ?>. By law, pay it on or before December 24.</div>
     <?php endif; ?>
     <?php $pool = $period['run_type'] === 'Regular' ? hr_one('SELECT * FROM service_charge_pools WHERE period_id = ?', [$period['period_id']]) : null;
-          if ($pool && (float) $pool['available'] > 0): ?>
+    if ($pool && (float) $pool['available'] > 0): ?>
       <div class="hr-alert hr-alert-info">Service charge (RA 11360): <?= hr_money($pool['distributed']) ?> shared among <?= (int) $pool['covered_count'] ?> covered employee(s) by days worked (<?= hr_money($pool['per_day']) ?> a day)<?= (float) $pool['carried'] > 0 ? '; ' . hr_money($pool['carried']) . ' waits for the next payroll' : '' ?>. <a href="<?= hr_e(app_url('/payroll/serviceCharge.php?period=' . rawurlencode($period['period_id']))) ?>">Details</a></div>
     <?php endif; ?>
     <?php if ($period['run_type'] === 'Regular' && in_array($period['status'], ['Open', 'Computed'], true)):
-          // The HR3 → HR4 hand-off: has HR closed the attendance cut-off for these dates? (app/Support/hr3/cutoff.php)
-          require_once APP_ROOT . '/app/Support/hr3/cutoff.php';
-          [$cutoffTone, $cutoffText] = hr3_cutoff_payroll_status($period['start_date'], $period['end_date']); ?>
+        // The HR3 → HR4 hand-off: has HR closed the attendance cut-off for these dates? (app/Support/hr3/cutoff.php)
+        require_once APP_ROOT . '/app/Support/hr3/cutoff.php';
+        [$cutoffTone, $cutoffText] = hr3_cutoff_payroll_status($period['start_date'], $period['end_date']); ?>
       <div class="hr-alert hr-alert-<?= $cutoffTone ?>"><?= hr_e($cutoffText) ?> <a href="<?= hr_e(app_url('/timesheet/cutoff.php?start=' . rawurlencode($period['start_date']))) ?>">Cut-off checklist</a></div>
     <?php endif; ?>
     <?php if ($period['run_type'] !== 'Regular'): ?>
@@ -199,7 +205,9 @@ $suggestEnd = $day <= 15 ? date('Y-m-15') : date('Y-m-t');
         <td data-label=""><a class="ui-action" href="<?= hr_e(app_url('/ess/payslips.php?id=' . rawurlencode($p['payslip_id']))) ?>">Payslip</a></td>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$payslips) echo hr_empty(9, $period['status'] === 'Open' ? 'Not computed yet.' : 'No employees with a salary in this period.'); ?>
+    <?php if (!$payslips) {
+        echo hr_empty(9, $period['status'] === 'Open' ? 'Not computed yet.' : 'No employees with a salary in this period.');
+    } ?>
     </tbody></table></div>
   </section>
 <?php else: ?>
@@ -212,7 +220,9 @@ $suggestEnd = $day <= 15 ? date('Y-m-15') : date('Y-m-t');
           <td data-label="Dates"><?= hr_date($p['start_date']) ?> – <?= hr_date($p['end_date']) ?></td><td data-label="Pay date"><?= hr_date($p['pay_date']) ?></td>
           <td data-label="Payslips" class="hr-num"><?= (int) $p['slips'] ?></td><td data-label="Net" class="hr-num"><?= hr_money($p['net']) ?></td><td data-label="Status"><?= hr_badge($p['status']) ?></td></tr>
       <?php endforeach; ?>
-      <?php if (!$periods) echo hr_empty(6, 'No payroll periods yet.'); ?>
+      <?php if (!$periods) {
+          echo hr_empty(6, 'No payroll periods yet.');
+      } ?>
       </tbody></table></div>
     </section>
     <?php if (hr_can('payroll.run')): ?>

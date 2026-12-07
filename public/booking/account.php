@@ -25,27 +25,45 @@ if (hr_is_post()) {
         $phone = $phoneInput === '' ? null : booking_mobile_normalize($phoneInput);
         $password = (string) ($_POST['password'] ?? '');
         $errors = [];
-        if ($first === '' || $last === '') $errors[] = 'Enter your first and last name.';
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 128) $errors[] = 'Enter a valid email address.';
-        if ($phoneInput !== '' && $phone === null) $errors[] = 'Enter a mobile number such as 09171234567 or +639171234567 (+ and the country code if abroad), or leave it blank.';
-        if (strlen($password) < 8 || strlen($password) > 72) $errors[] = 'Use a password between 8 and 72 bytes.';
-        if ($password !== (string) ($_POST['password_confirm'] ?? '')) $errors[] = 'The two passwords do not match.';
-        if (empty($_POST['consent'])) $errors[] = 'Please agree to how ATIERA uses your account and booking details.';
+        if ($first === '' || $last === '') {
+            $errors[] = 'Enter your first and last name.';
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 128) {
+            $errors[] = 'Enter a valid email address.';
+        }
+        if ($phoneInput !== '' && $phone === null) {
+            $errors[] = 'Enter a mobile number such as 09171234567 or +639171234567 (+ and the country code if abroad), or leave it blank.';
+        }
+        if (strlen($password) < 8 || strlen($password) > 72) {
+            $errors[] = 'Use a password between 8 and 72 bytes.';
+        }
+        if ($password !== (string) ($_POST['password_confirm'] ?? '')) {
+            $errors[] = 'The two passwords do not match.';
+        }
+        if (empty($_POST['consent'])) {
+            $errors[] = 'Please agree to how ATIERA uses your account and booking details.';
+        }
         if (!$errors && hr_val('SELECT 1 FROM booking_customers WHERE email = ?', [$email])) {
             $errors[] = 'An account may already use that email. Sign in or reset its password.';
         }
         if ($errors) {
-            foreach ($errors as $error) hr_flash('danger', $error);
+            foreach ($errors as $error) {
+                hr_flash('danger', $error);
+            }
             hr_redirect($accountUrl . '?tab=register');
         }
 
         $id = hr_uuid();
         try {
-            hr_exec('INSERT INTO booking_customers (customer_id, email, password_hash, first_name, last_name, phone, consent_accepted_at)
+            hr_exec(
+                'INSERT INTO booking_customers (customer_id, email, password_hash, first_name, last_name, phone, consent_accepted_at)
                      VALUES (?, ?, ?, ?, ?, ?, NOW())',
-                [$id, $email, password_hash($password, PASSWORD_DEFAULT), $first, $last, $phone]);
+                [$id, $email, password_hash($password, PASSWORD_DEFAULT), $first, $last, $phone]
+            );
         } catch (mysqli_sql_exception $error) {
-            if ((int) $error->getCode() !== 1062) throw $error;
+            if ((int) $error->getCode() !== 1062) {
+                throw $error;
+            }
             hr_flash('danger', 'An account may already use that email. Sign in or reset its password.');
             hr_redirect($accountUrl . '?tab=register');
         }
@@ -86,9 +104,11 @@ if (hr_is_post()) {
     if ($action === 'verify') {
         $token = hr_in('token');
         $account = hr_one('SELECT customer_id FROM booking_customers WHERE verify_token_hash = ? AND verify_expires_at > NOW()', [hash('sha256', $token)]);
-        if (!$account || hr_exec('UPDATE booking_customers SET email_verified_at = NOW(), verify_token_hash = NULL, verify_expires_at = NULL
+        if (!$account || hr_exec(
+            'UPDATE booking_customers SET email_verified_at = NOW(), verify_token_hash = NULL, verify_expires_at = NULL
                                    WHERE customer_id = ? AND verify_token_hash = ? AND verify_expires_at > NOW()',
-                [$account['customer_id'], hash('sha256', $token)]) !== 1) {
+            [$account['customer_id'], hash('sha256', $token)]
+        ) !== 1) {
             hr_flash('danger', 'This verification link is invalid or expired. Sign in to request another one.');
             hr_redirect($accountUrl);
         }
@@ -112,11 +132,17 @@ if (hr_is_post()) {
         // (someone could sign up with another person's address), so the owner chooses a new one here.
         if ($account) {
             $token = bin2hex(random_bytes(32));
-            hr_exec('UPDATE booking_customers SET reset_token_hash = ?, reset_expires_at = DATE_ADD(NOW(), INTERVAL 1 HOUR) WHERE customer_id = ?',
-                [hash('sha256', $token), $account['customer_id']]);
-            booking_customer_send_link($email, 'Reset your ATIERA guest account password',
+            hr_exec(
+                'UPDATE booking_customers SET reset_token_hash = ?, reset_expires_at = DATE_ADD(NOW(), INTERVAL 1 HOUR) WHERE customer_id = ?',
+                [hash('sha256', $token), $account['customer_id']]
+            );
+            booking_customer_send_link(
+                $email,
+                'Reset your ATIERA guest account password',
                 'Use this link within one hour to choose a new password. If you did not ask for this, ignore this email.',
-                'Reset password', hr_absolute_url('/booking/account.php?action=reset&token=' . $token));
+                'Reset password',
+                hr_absolute_url('/booking/account.php?action=reset&token=' . $token)
+            );
         }
         hr_flash('success', 'If an account uses that email, we sent a password reset link. It works for one hour.');
         hr_redirect($accountUrl . '?action=forgot');
@@ -136,10 +162,12 @@ if (hr_is_post()) {
             hr_redirect($accountUrl . '?action=reset&token=' . rawurlencode($token));
         }
         // The emailed link proves the guest owns the address, so it also verifies an unverified account.
-        if (hr_exec('UPDATE booking_customers SET password_hash = ?, reset_token_hash = NULL, reset_expires_at = NULL,
+        if (hr_exec(
+            'UPDATE booking_customers SET password_hash = ?, reset_token_hash = NULL, reset_expires_at = NULL,
                             email_verified_at = COALESCE(email_verified_at, NOW()), verify_token_hash = NULL, verify_expires_at = NULL
                       WHERE customer_id = ? AND reset_token_hash = ? AND reset_expires_at > NOW()',
-                [password_hash($password, PASSWORD_DEFAULT), $account['customer_id'], $hash]) !== 1) {
+            [password_hash($password, PASSWORD_DEFAULT), $account['customer_id'], $hash]
+        ) !== 1) {
             hr_flash('danger', 'This reset link is invalid or expired. Request a new one.');
             hr_redirect($accountUrl . '?action=forgot');
         }
@@ -195,7 +223,9 @@ if ($view === 'dashboard' && $customer) {
     usort($rows, static function (array $a, array $b) use ($todayStart): int {
         $aPast = $a['end_time'] < $todayStart;
         $bPast = $b['end_time'] < $todayStart;
-        if ($aPast !== $bPast) return $aPast <=> $bPast;
+        if ($aPast !== $bPast) {
+            return $aPast <=> $bPast;
+        }
         return $aPast ? $b['sort_time'] <=> $a['sort_time'] : $a['sort_time'] <=> $b['sort_time'];
     });
 }
@@ -231,7 +261,7 @@ $titles = ['dashboard' => 'My bookings', 'register' => 'Create an account', 'ver
               default => $status,
           };
           $chip = in_array($status, ['Cancelled', 'No-show'], true) ? 'site-chip-off' : (in_array($status, ['Request', 'Requested'], true) ? 'site-chip-warn' : 'site-chip-ok');
-      ?>
+          ?>
         <div class="site-result">
           <small><?= hr_e($row['kind']) ?> request · <?= hr_e($row['ref']) ?></small>
           <strong><?= hr_e($row['place']) ?></strong>

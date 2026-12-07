@@ -1,4 +1,5 @@
 <?php
+
 // Included only after the assistant endpoint's method, login, expiry and CSRF guards.
 //   action=feedback          Helpful or Incorrect (operational metadata only)
 //   action=feedback_detail   after Incorrect: why it was wrong, an optional note and, only when share=1, that one
@@ -61,7 +62,9 @@ if ($detail) {
 }
 
 if (isset($issued['rating'])) {
-    if ($issued['rating'] !== $rating) app_chatbot_json(['success' => false, 'error' => 'Feedback has already been recorded for this answer.'], 409);
+    if ($issued['rating'] !== $rating) {
+        app_chatbot_json(['success' => false, 'error' => 'Feedback has already been recorded for this answer.'], 409);
+    }
     app_chatbot_json(['success' => true]);
 }
 try {
@@ -73,7 +76,9 @@ try {
     }
     $_SESSION['chatbot_responses'][$responseId]['rating'] = $rating;
     // A Helpful answer will never be shared, so its text leaves the session now.
-    if ($rating === 'helpful') unset($_SESSION['chatbot_responses'][$responseId]['review']);
+    if ($rating === 'helpful') {
+        unset($_SESSION['chatbot_responses'][$responseId]['review']);
+    }
     session_write_close();
     app_chatbot_json(['success' => true]);
 } catch (Throwable $error) {

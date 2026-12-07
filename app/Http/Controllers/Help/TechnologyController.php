@@ -1,7 +1,9 @@
 <?php
 require_once dirname(__DIR__, 4) . '/bootstrap/paths.php';
 
-if (session_status() === PHP_SESSION_NONE) { session_start(); }
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 $stack = [
     [

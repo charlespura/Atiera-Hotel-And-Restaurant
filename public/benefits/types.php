@@ -75,11 +75,14 @@ $editing = $edit !== '' ? ($edit === 'new' ? [] : hr_one('SELECT * FROM hr_benef
         <td data-label=""><form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="benefit_type_id" value="<?= hr_e($type['benefit_type_id']) ?>">
           <button class="ui-action ui-action-delete" data-ui-confirm="Remove <?= hr_e($type['name']) ?>?" data-ui-confirm-accept="Remove">Delete</button></form></td></tr>
     <?php endforeach; ?>
-    <?php if (!$types) echo hr_empty(4, 'No benefit types yet.'); ?>
+    <?php if (!$types) {
+        echo hr_empty(4, 'No benefit types yet.');
+    } ?>
     </tbody></table></div>
   </section>
   <aside class="hr-card">
-    <?php if ($editing !== null): $type = $editing ?: ['is_active' => 1]; $used = $editing ? (int) hr_val('SELECT COUNT(*) FROM benefit_plans WHERE type = ?', [$editing['name']]) : 0; ?>
+    <?php if ($editing !== null): $type = $editing ?: ['is_active' => 1];
+        $used = $editing ? (int) hr_val('SELECT COUNT(*) FROM benefit_plans WHERE type = ?', [$editing['name']]) : 0; ?>
       <div class="hr-card-title"><?= $editing ? 'Edit ' . hr_e($editing['name']) : 'New benefit type' ?> <small><a class="hr-link" href="<?= hr_e(hr_self()) ?>">Close</a></small></div>
       <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="save"><input type="hidden" name="benefit_type_id" value="<?= hr_e($type['benefit_type_id'] ?? '') ?>">
         <label class="hr-field"><span>Type name</span><input name="name" required maxlength="100" value="<?= hr_e($type['name'] ?? '') ?>" <?= $used ? 'readonly' : '' ?>></label>

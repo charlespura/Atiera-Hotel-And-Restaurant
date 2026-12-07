@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Home dashboard data (public/timesheet/dashboard.php), the first page every signed-in person sees.
  *
@@ -539,8 +540,10 @@ function dash_my_day(): ?array
                       WHERE lr.employee_id = ? AND lr.status = 'Approved' AND ? BETWEEN lr.start_date AND lr.end_date LIMIT 1", [$empId, $today]);
     $holiday = null;
     try {
-        $holiday = hr_val("SELECT holiday_name FROM holidays WHERE status = 'Active' AND (holiday_date = ? OR (is_recurring_yearly = 1 AND month = ? AND day = ?)) LIMIT 1",
-            [$today, (int) date('n'), (int) date('j')]);
+        $holiday = hr_val(
+            "SELECT holiday_name FROM holidays WHERE status = 'Active' AND (holiday_date = ? OR (is_recurring_yearly = 1 AND month = ? AND day = ?)) LIMIT 1",
+            [$today, (int) date('n'), (int) date('j')]
+        );
     } catch (Throwable $error) {
         dash_skip('holidays', $error);
     }
@@ -689,10 +692,12 @@ function dash_workforce(string $scope, string $department, int $days, bool $with
     for ($i = -5; $i <= 2; $i++) {
         $months[date('Y-m', strtotime("first day of $i month", $now))] = ['requests' => 0, 'days' => 0.0];
     }
-    foreach (hr_all("SELECT DATE_FORMAT(lr.start_date, '%Y-%m') m, COUNT(*) n, COALESCE(SUM(lr.total_days), 0) days
+    foreach (hr_all(
+        "SELECT DATE_FORMAT(lr.start_date, '%Y-%m') m, COUNT(*) n, COALESCE(SUM(lr.total_days), 0) days
                        FROM leave_requests lr JOIN employees e ON e.employee_id = lr.employee_id
                       WHERE lr.status = 'Approved' AND lr.start_date BETWEEN ? AND ? AND $w GROUP BY m",
-        [array_key_first($months) . '-01', date('Y-m-t', strtotime(array_key_last($months) . '-01')), ...$p]) as $row) {
+        [array_key_first($months) . '-01', date('Y-m-t', strtotime(array_key_last($months) . '-01')), ...$p]
+    ) as $row) {
         if (isset($months[$row['m']])) {
             $months[$row['m']] = ['requests' => (int) $row['n'], 'days' => (float) $row['days']];
         }
@@ -863,9 +868,11 @@ function dash_personal(): array
 
     $balances = hr_all('SELECT lt.leave_name, b.total_days, b.used_days FROM employee_leave_balance b JOIN leave_types lt ON lt.leave_type_id = b.leave_type_id
                          WHERE b.employee_id = ? AND b.year = YEAR(CURDATE()) AND b.total_days > 0 ORDER BY lt.leave_type_id', [$empId]);
-    $shifts = hr_all("SELECT es.work_date, COALESCE(s.name, 'Shift') name, s.start_time, s.end_time FROM employee_schedules es LEFT JOIN shifts s ON s.shift_id = es.shift_id
+    $shifts = hr_all(
+        "SELECT es.work_date, COALESCE(s.name, 'Shift') name, s.start_time, s.end_time FROM employee_schedules es LEFT JOIN shifts s ON s.shift_id = es.shift_id
                        WHERE es.employee_id = ? AND es.work_date BETWEEN ? AND ? AND " . hr3_roster_published_sql('es') . " ORDER BY es.work_date LIMIT 7",
-        [$empId, $today, date('Y-m-d', strtotime('+6 days', $now))]);
+        [$empId, $today, date('Y-m-d', strtotime('+6 days', $now))]
+    );
 
     $requests = [];
     foreach (hr_all('SELECT lr.created_at at, lt.leave_name, lr.start_date, lr.end_date, lr.total_days, lr.status FROM leave_requests lr

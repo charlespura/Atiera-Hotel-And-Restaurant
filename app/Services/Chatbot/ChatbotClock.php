@@ -20,7 +20,7 @@ final class ChatbotClock
 
     public function __construct(?callable $now = null)
     {
-        $this->now = $now ?? static fn(): DateTimeImmutable => new DateTimeImmutable('now', new DateTimeZone(self::TIMEZONE));
+        $this->now = $now ?? static fn (): DateTimeImmutable => new DateTimeImmutable('now', new DateTimeZone(self::TIMEZONE));
     }
 
     public function context(): array
@@ -44,7 +44,9 @@ final class ChatbotClock
     public function isRequested(string $message): bool
     {
         foreach (self::REQUEST_PATTERNS as $pattern) {
-            if (preg_match($pattern, $message) === 1) return true;
+            if (preg_match($pattern, $message) === 1) {
+                return true;
+            }
         }
         return false;
     }
@@ -52,7 +54,9 @@ final class ChatbotClock
     /** Leaves the HR part of a mixed question available for normal routing. */
     public function removeRequest(string $message): string
     {
-        if (!$this->isRequested($message)) return $message;
+        if (!$this->isRequested($message)) {
+            return $message;
+        }
         foreach (self::REQUEST_PATTERNS as $pattern) {
             $message = preg_replace($pattern, ' ', $message) ?? $message;
         }

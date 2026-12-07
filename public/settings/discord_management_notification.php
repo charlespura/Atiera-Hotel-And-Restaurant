@@ -3,7 +3,9 @@ require_once __DIR__ . '/../../bootstrap/app.php';
 require_once APP_ROOT . '/app/Support/hr.php'; // page shell (hr_head, hr_shell_open)
 
 // discord_management_notification.php - Discord Notification Management Console
-if(session_status() == PHP_SESSION_NONE) session_start();
+if (session_status() == PHP_SESSION_NONE) {
+    session_start();
+}
 
 // The shared database connection (app/Support/db.php); $Main and $empConn are the same connection.
 $Main = hr_db();
@@ -80,7 +82,8 @@ $createDiscordLogTable = "
 $Main->query($createDiscordLogTable);
 
 // Function to send Discord DM
-function sendDiscordDM($bot_token, $discord_id, $message) {
+function sendDiscordDM($bot_token, $discord_id, $message)
+{
     if (!$bot_token) {
         return ['success' => false, 'error' => 'Bot token not configured'];
     }
@@ -132,7 +135,8 @@ function sendDiscordDM($bot_token, $discord_id, $message) {
 }
 
 // Log Discord notification attempts
-function logDiscordAttempt($Main, $notificationId, $recipient, $status, $errorMsg = null, $subject = null, $body = null) {
+function logDiscordAttempt($Main, $notificationId, $recipient, $status, $errorMsg = null, $subject = null, $body = null)
+{
     try {
         $allowedStatuses = ['sent', 'failed', 'pending'];
         if (!in_array($status, $allowedStatuses)) {
@@ -455,7 +459,9 @@ $sentHistory = $Main->query($sentHistorySql);
 $pendingCount = 0;
 if ($pendingNotifications) {
     while ($row = $pendingNotifications->fetch_assoc()) {
-        if (!$row['already_sent_to_discord']) $pendingCount++;
+        if (!$row['already_sent_to_discord']) {
+            $pendingCount++;
+        }
     }
     $pendingNotifications->data_seek(0); // Reset pointer
 }
@@ -473,7 +479,8 @@ $totalCount = $totalResult->fetch_assoc()['count'];
 /**
  * Format notification message
  */
-function formatNotificationMessage($notification) {
+function formatNotificationMessage($notification)
+{
     $title = $notification['title'];
     $message = $notification['message'];
     $created_at = date('Y-m-d H:i', strtotime($notification['created_at']));
@@ -607,7 +614,7 @@ function formatNotificationMessage($notification) {
                                 if ($discordUsers && $discordUsers->num_rows > 0) {
                                     $discordUsers->data_seek(0);
                                     while ($user = $discordUsers->fetch_assoc()):
-                                ?>
+                                        ?>
                                 <option value="<?= htmlspecialchars($user['employee_id']) ?>">
                                     <?= htmlspecialchars($user['first_name'] . ' ' . $user['last_name']) ?>
                                     (<?= htmlspecialchars($user['discord_username']) ?>)
@@ -615,7 +622,7 @@ function formatNotificationMessage($notification) {
                                 <?php
                                     endwhile;
                                 }
-                                ?>
+?>
                             </select>
                         </div>
                         <div>
@@ -645,10 +652,10 @@ function formatNotificationMessage($notification) {
                             </thead>
                             <tbody>
                                 <?php
-                                if ($discordUsers && $discordUsers->num_rows > 0) {
-                                    $discordUsers->data_seek(0);
-                                    while ($user = $discordUsers->fetch_assoc()):
-                                ?>
+if ($discordUsers && $discordUsers->num_rows > 0) {
+    $discordUsers->data_seek(0);
+    while ($user = $discordUsers->fetch_assoc()):
+        ?>
                                 <tr>
                                     <td>
                                         <div class="font-medium"><?= htmlspecialchars($user['first_name'] . ' ' . $user['last_name']) ?></div>
@@ -669,9 +676,9 @@ function formatNotificationMessage($notification) {
                                     </td>
                                 </tr>
                                 <?php
-                                    endwhile;
-                                } else {
-                                ?>
+    endwhile;
+} else {
+    ?>
                                 <tr>
                                     <td colspan="4" class="text-center">No employees connected to Discord</td>
                                 </tr>
@@ -716,7 +723,7 @@ function formatNotificationMessage($notification) {
                             <tbody>
                             <?php
                             $pendingNotifications->data_seek(0);
-                            while ($notif = $pendingNotifications->fetch_assoc()):
+                        while ($notif = $pendingNotifications->fetch_assoc()):
                             ?>
                                 <tr>
                                     <td class="text-center"><input type="checkbox" class="pending_notification_checkbox" value="<?= htmlspecialchars($notif['notification_id']) ?>" aria-label="Select notification for <?= htmlspecialchars($notif['first_name'] . ' ' . $notif['last_name']) ?>"></td>

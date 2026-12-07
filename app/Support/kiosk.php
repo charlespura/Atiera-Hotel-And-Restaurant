@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Where clock-in may happen (public/timeCheck/clockinPython.php, verifyPython.php, geoLocation.php).
  *
@@ -118,8 +119,10 @@ function kiosk_register(string $name, ?int $officeId): string
 {
     $token = bin2hex(random_bytes(32));
     $id = hr_uuid();
-    hr_exec('INSERT INTO kiosk_devices (device_id, name, token_hash, office_location_id, created_by) VALUES (?, ?, ?, ?, ?)',
-        [$id, mb_substr(trim($name) ?: 'Kiosk', 0, 100), kiosk_hash($token), $officeId, $_SESSION['user_id'] ?? null]);
+    hr_exec(
+        'INSERT INTO kiosk_devices (device_id, name, token_hash, office_location_id, created_by) VALUES (?, ?, ?, ?, ?)',
+        [$id, mb_substr(trim($name) ?: 'Kiosk', 0, 100), kiosk_hash($token), $officeId, $_SESSION['user_id'] ?? null]
+    );
     $secure = (($_SERVER['HTTPS'] ?? '') !== '' && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['SERVER_PORT'] ?? '') === '443');
     setcookie(KIOSK_COOKIE, $token, ['expires' => time() + 2 * 365 * 86400, 'path' => '/', 'secure' => $secure,
         'httponly' => true, 'samesite' => 'Strict']);

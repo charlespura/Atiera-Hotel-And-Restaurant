@@ -1,4 +1,5 @@
 <?php
+
 /**
  * =====================================================================
  * OPTIONAL sample data for the GM dashboard, service charge, loans, employer shares, remittance reports and
@@ -257,8 +258,10 @@ try {
     foreach (hr_all("SELECT e.employee_id FROM employees e LEFT JOIN employee_government_ids g ON g.employee_id = e.employee_id
                       WHERE e.employee_id LIKE 'emp-%' AND g.employee_id IS NULL") as $i => $row) {
         $n = str_pad((string) (1000 + $i), 4, '0', STR_PAD_LEFT);
-        hr_exec('INSERT INTO employee_government_ids (employee_id, sss_no, philhealth_no, pagibig_no, tin) VALUES (?, ?, ?, ?, ?)',
-            [$row['employee_id'], hr_encrypt("34-56$n-1"), hr_encrypt("12-0505$n-7"), hr_encrypt("1212-3434-$n"), hr_encrypt("456-789-$n-000")]);
+        hr_exec(
+            'INSERT INTO employee_government_ids (employee_id, sss_no, philhealth_no, pagibig_no, tin) VALUES (?, ?, ?, ?, ?)',
+            [$row['employee_id'], hr_encrypt("34-56$n-1"), hr_encrypt("12-0505$n-7"), hr_encrypt("1212-3434-$n"), hr_encrypt("456-789-$n-000")]
+        );
     }
 } catch (Throwable $error) {
     seed_say('Government numbers skipped (no HR_DATA_KEY).');
@@ -287,8 +290,10 @@ foreach ($staff as $person) {
             seed_mark('employee_schedules', $scheduleId);
         }
         seed_mark('attendance', $attendanceId = hr_uuid());
-        hr_exec('INSERT INTO attendance (attendance_id, schedule_id, user_id, clock_in, clock_out, hours_worked) VALUES (?, ?, ?, ?, ?, ?)',
-            [$attendanceId, $scheduleId, $person['user_id'], $in, $out, round((strtotime($out) - strtotime($in)) / 3600 - 1, 2)]);
+        hr_exec(
+            'INSERT INTO attendance (attendance_id, schedule_id, user_id, clock_in, clock_out, hours_worked) VALUES (?, ?, ?, ?, ?, ?)',
+            [$attendanceId, $scheduleId, $person['user_id'], $in, $out, round((strtotime($out) - strtotime($in)) / 3600 - 1, 2)]
+        );
         $shifts++;
     }
 }
@@ -302,8 +307,10 @@ foreach (['Maria Santos', 'Jose Reyes', 'Ana Cruz', 'Paolo Bautista', 'Liza Garc
           'Hiro Tanaka', 'Emma Clarke', 'Liam Walsh', 'Chen Wei', 'Anika Shah', 'Lucas Martin'] as $i => $name) {
     [$first, $last] = explode(' ', $name, 2);
     $guests[] = $guestId = hr_uuid();
-    hr_exec('INSERT INTO hotel_guests (guest_id, first_name, last_name, email, phone, nationality) VALUES (?, ?, ?, ?, ?, ?)',
-        [$guestId, $first, $last, 'guest' . ($i + 1) . '@guest.demo.atiera.test', '0917' . str_pad((string) (1000000 + $i), 7, '0', STR_PAD_LEFT), $i >= 20 ? 'Foreign' : 'Filipino']);
+    hr_exec(
+        'INSERT INTO hotel_guests (guest_id, first_name, last_name, email, phone, nationality) VALUES (?, ?, ?, ?, ?, ?)',
+        [$guestId, $first, $last, 'guest' . ($i + 1) . '@guest.demo.atiera.test', '0917' . str_pad((string) (1000000 + $i), 7, '0', STR_PAD_LEFT), $i >= 20 ? 'Foreign' : 'Filipino']
+    );
 }
 $rooms = hr_all("SELECT r.room_id, r.room_no, r.type_id, t.base_rate FROM hotel_rooms r JOIN hotel_room_types t ON t.type_id = r.type_id
                   WHERE r.is_active = 1 AND r.room_id LIKE 'room-%' AND r.housekeeping_status <> 'Out of order' ORDER BY r.room_no");
@@ -334,10 +341,12 @@ foreach ($rooms as $room) {
         $guestId = $guests[mt_rand(0, count($guests) - 1)];
         $id = hr_uuid();
         $number = sprintf('RES-%s-%04d', date('y', strtotime($start)), $resNo++); // short year: never clashes with RES-2026-0001
-        hr_exec('INSERT INTO hotel_reservations (reservation_id, res_no, guest_id, type_id, room_id, arrival, departure, adults, rate, stay_total, source, status, checked_in_at, checked_out_at, created_by, created_at)
+        hr_exec(
+            'INSERT INTO hotel_reservations (reservation_id, res_no, guest_id, type_id, room_id, arrival, departure, adults, rate, stay_total, source, status, checked_in_at, checked_out_at, created_by, created_at)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [$id, $number, $guestId, $room['type_id'], $room['room_id'], $arrival, $departure, mt_rand(1, 2), $rate, round($rate * $length, 2), $sources[mt_rand(0, count($sources) - 1)],
-             $inHouse ? 'Checked in' : 'Checked out', "$arrival 14:20:00", $inHouse ? null : "$departure 11:30:00", $_SESSION['user_id'], date('Y-m-d H:i:s', strtotime("$arrival -6 days"))]);
+             $inHouse ? 'Checked in' : 'Checked out', "$arrival 14:20:00", $inHouse ? null : "$departure 11:30:00", $_SESSION['user_id'], date('Y-m-d H:i:s', strtotime("$arrival -6 days"))]
+        );
         seed_mark('hotel_reservations', $id);
         $res = hotel_reservation($id);
         $posted = hotel_post_room_nights($res, min($departure, $today));
@@ -346,8 +355,13 @@ foreach ($rooms as $room) {
             $balance = hotel_folio_balance($id);
             if ($balance > 0) {
                 $card = mt_rand(0, 2) > 0;
-                hotel_folio_post($res, 'Payment', 'Payment at check-out', -$balance,
-                    ['method' => $card ? 'Card' : 'Cash', 'cash_account' => $card ? '1010' : '1000', 'reference' => '', 'date' => $departure, 'source' => 'checkout', 'source_id' => $id]);
+                hotel_folio_post(
+                    $res,
+                    'Payment',
+                    'Payment at check-out',
+                    -$balance,
+                    ['method' => $card ? 'Card' : 'Cash', 'cash_account' => $card ? '1010' : '1000', 'reference' => '', 'date' => $departure, 'source' => 'checkout', 'source_id' => $id]
+                );
             }
         }
         $stays++;
@@ -358,8 +372,10 @@ seed_say("Hotel: $stays stays, $nights room nights.");
 
 /* ---- Restaurant: a seeded outlet with bills every day (dine-in and room service carry the service charge) ---- */
 $fnb = (string) hr_val("SELECT department_id FROM departments WHERE code = 'FNB' LIMIT 1"); // dept-fnb, or the install's own F&B id
-hr_exec("INSERT IGNORE INTO rest_outlets (outlet_id, name, storeroom_id, department_id, is_active, description) VALUES (?, 'Garden Café', NULL, ?, 1, 'Café and terrace dining (no stock is used)')",
-    [OPS_SEED_OUTLET, $fnb]);
+hr_exec(
+    "INSERT IGNORE INTO rest_outlets (outlet_id, name, storeroom_id, department_id, is_active, description) VALUES (?, 'Garden Café', NULL, ?, 1, 'Café and terrace dining (no stock is used)')",
+    [OPS_SEED_OUTLET, $fnb]
+);
 seed_as('demo.restaurant');
 $menu = hr_all('SELECT menu_item_id, name, kind, price FROM rest_menu_items WHERE is_available = 1');
 $servers = array_column(hr_all('SELECT employee_id FROM employees WHERE department_id = ? AND status IN (1, 2)', [$fnb]), 'employee_id');
@@ -371,12 +387,16 @@ foreach ($days as $day) {
         $type = $roll <= 66 ? 'Dine-in' : ($roll <= 85 ? 'Take-out' : 'Room service');
         $id = hr_uuid();
         $covers = $type === 'Take-out' ? 1 : mt_rand(1, 5);
-        hr_exec('INSERT INTO rest_orders (order_id, order_no, outlet_id, order_type, covers, server_id, opened_by) VALUES (?, ?, ?, ?, ?, ?, ?)',
-            [$id, erp_next_no('ORD'), OPS_SEED_OUTLET, $type, $covers, $servers ? $servers[mt_rand(0, count($servers) - 1)] : null, $_SESSION['user_id']]);
+        hr_exec(
+            'INSERT INTO rest_orders (order_id, order_no, outlet_id, order_type, covers, server_id, opened_by) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [$id, erp_next_no('ORD'), OPS_SEED_OUTLET, $type, $covers, $servers ? $servers[mt_rand(0, count($servers) - 1)] : null, $_SESSION['user_id']]
+        );
         for ($l = 0, $lines = mt_rand(1, 3) + intdiv($covers, 2); $l < $lines; $l++) {
             $item = $menu[mt_rand(0, count($menu) - 1)];
-            hr_exec('INSERT INTO rest_order_lines (line_id, order_id, menu_item_id, name, kind, qty, unit_price, kitchen_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-                [hr_uuid(), $id, $item['menu_item_id'], $item['name'], $item['kind'], mt_rand(1, 2), $item['price'], 'Served']);
+            hr_exec(
+                'INSERT INTO rest_order_lines (line_id, order_id, menu_item_id, name, kind, qty, unit_price, kitchen_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                [hr_uuid(), $id, $item['menu_item_id'], $item['name'], $item['kind'], mt_rand(1, 2), $item['price'], 'Served']
+            );
         }
         $method = ['Cash', 'Card', 'Card', 'E-wallet'][mt_rand(0, 3)];
         $total = rest_recalc($id)['total'];
@@ -409,16 +429,22 @@ foreach ([[8, 'Acme sales kick-off', 'Seminar', 80, 950.0], [24, 'Reyes–Santos
     $invoiceId = hr_uuid();
     $invoiceNo = erp_next_no('SI');
     seed_mark('rest_events', $eventId);
-    hr_exec("INSERT INTO rest_events (event_id, event_no, customer_id, event_name, event_type, event_date, start_time, end_time, facility_id, pax, package, price_per_head, other_charges,
+    hr_exec(
+        "INSERT INTO rest_events (event_id, event_no, customer_id, event_name, event_type, event_date, start_time, end_time, facility_id, pax, package, price_per_head, other_charges,
                                       service_charge, service_charge_net, total, deposit_required, status, invoice_id, created_by)
              VALUES (?, ?, ?, ?, ?, ?, '17:00:00', '22:00:00', ?, ?, 'Plated dinner', ?, 5000, ?, ?, ?, ?, 'Completed', ?, ?)",
-        [$eventId, sprintf('EVT-%s-%02d', date('y', strtotime($start)), $i + 1), $customer, $name, $type, $date, $hall, $pax, $price, $serviceCharge, $scNet, $total, fin_round($total * 0.5), $invoiceId, $_SESSION['user_id']]);
-    hr_exec("INSERT INTO fin_invoices (invoice_id, invoice_no, customer_id, invoice_date, due_date, description, source, source_id, net_amount, vat_amount, total, created_by)
+        [$eventId, sprintf('EVT-%s-%02d', date('y', strtotime($start)), $i + 1), $customer, $name, $type, $date, $hall, $pax, $price, $serviceCharge, $scNet, $total, fin_round($total * 0.5), $invoiceId, $_SESSION['user_id']]
+    );
+    hr_exec(
+        "INSERT INTO fin_invoices (invoice_id, invoice_no, customer_id, invoice_date, due_date, description, source, source_id, net_amount, vat_amount, total, created_by)
              VALUES (?, ?, ?, ?, ?, ?, 'Banquet', ?, ?, ?, ?, ?)",
-        [$invoiceId, $invoiceNo, $customer, $date, date('Y-m-d', strtotime("$date +30 days")), "$name ($date)", $eventId, fin_round($net + $scNet), fin_round($vat + $scVat), $total, $_SESSION['user_id']]);
-    hr_exec('INSERT INTO fin_invoice_lines (line_id, invoice_id, description, account_code, department_id, amount) VALUES (?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?)',
+        [$invoiceId, $invoiceNo, $customer, $date, date('Y-m-d', strtotime("$date +30 days")), "$name ($date)", $eventId, fin_round($net + $scNet), fin_round($vat + $scVat), $total, $_SESSION['user_id']]
+    );
+    hr_exec(
+        'INSERT INTO fin_invoice_lines (line_id, invoice_id, description, account_code, department_id, amount) VALUES (?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?)',
         [hr_uuid(), $invoiceId, "Banquet: $pax guests × " . hr_money($price) . ' and hall setup', '4200', rest_banquet_department(), $net,
-         hr_uuid(), $invoiceId, 'Service charge (for staff, RA 11360)', '2170', null, $scNet]);
+         hr_uuid(), $invoiceId, 'Service charge (for staff, RA 11360)', '2170', null, $scNet]
+    );
     fin_post('Sales invoice', $invoiceId, $date, "$invoiceNo banquet $name", [fin_dr('1110', $total), fin_cr('4200', $net, rest_banquet_department(), $name),
         fin_cr('2170', $scNet, null, 'Service charge for staff (RA 11360)'), fin_cr('2200', $vat + $scVat, null, 'Output VAT')], 'Posted', $_SESSION['user_id']);
 }
@@ -427,9 +453,11 @@ seed_say('Banquets: billed.');
 /* ---- Loans: a cash advance (paid out by FIN), an SSS salary loan, and one request waiting for HR ---- */
 $employeeId = static fn (string $username) => (string) hr_val('SELECT e.employee_id FROM employees e JOIN users u ON u.user_id = e.user_id WHERE u.username = ?', [$username]);
 $advanceDate = date('Y-m-d', strtotime("$start +4 days"));
-hr_exec("INSERT INTO employee_loans (loan_id, loan_no, employee_id, loan_type, principal, installment, installments, reason, status, requested_by, reviewed_by, reviewed_at, created_at)
+hr_exec(
+    "INSERT INTO employee_loans (loan_id, loan_no, employee_id, loan_type, principal, installment, installments, reason, status, requested_by, reviewed_by, reviewed_at, created_at)
          VALUES (?, 'LN-001', ?, 'Cash advance', 6000, 1500, 4, 'Hospital bill of a family member', 'Approved', 'user-employee', 'user-admin', ?, ?)",
-    [$advance = hr_uuid(), $employeeId('demo.employee'), "$advanceDate 10:00:00", "$advanceDate 09:00:00"]);
+    [$advance = hr_uuid(), $employeeId('demo.employee'), "$advanceDate 10:00:00", "$advanceDate 09:00:00"]
+);
 seed_mark('employee_loans', $advance);
 fin_sync_hr_vouchers();
 seed_as('demo.finance');
@@ -437,27 +465,33 @@ fin_release_voucher(hr_one("SELECT * FROM fin_vouchers WHERE source_type = 'empl
 hr_exec('UPDATE employee_loans SET released_at = ?, start_date = ? WHERE loan_id = ?', ["$advanceDate 15:00:00", $advanceDate, $advance]);
 hr_exec('UPDATE fin_vouchers SET released_at = ? WHERE source_type = ? AND source_id = ?', ["$advanceDate 15:00:00", 'employee_loans', $advance]);
 seed_backdate('Employee loan', $advance, $advanceDate);
-hr_exec("INSERT INTO employee_loans (loan_id, loan_no, employee_id, loan_type, principal, installment, installments, reference_no, start_date, status, requested_by, reviewed_by, reviewed_at)
+hr_exec(
+    "INSERT INTO employee_loans (loan_id, loan_no, employee_id, loan_type, principal, installment, installments, reference_no, start_date, status, requested_by, reviewed_by, reviewed_at)
          VALUES (?, 'LN-002', ?, 'SSS salary loan', 28800, 600, 48, '0347-1188-21', ?, 'Active', 'user-payroll', 'user-payroll', NOW())",
-    [$loanId = hr_uuid(), $employeeId('demo.server'), $start]);
-hr_exec("INSERT INTO employee_loans (loan_id, loan_no, employee_id, loan_type, principal, installment, installments, reason, status, requested_by, created_at)
+    [$loanId = hr_uuid(), $employeeId('demo.server'), $start]
+);
+hr_exec(
+    "INSERT INTO employee_loans (loan_id, loan_no, employee_id, loan_type, principal, installment, installments, reason, status, requested_by, created_at)
          VALUES (?, 'LN-003', ?, 'Salary loan', 12000, 1000, 12, 'Tuition fee for my daughter', 'Pending', 'user-cook', NOW() - INTERVAL 1 DAY)",
-    [$loanId2 = hr_uuid(), $employeeId('demo.cook')]);
+    [$loanId2 = hr_uuid(), $employeeId('demo.cook')]
+);
 seed_mark('employee_loans', $loanId);
 seed_mark('employee_loans', $loanId2);
 seed_say('Loans: cash advance, SSS loan, one request waiting.');
 
 /* ---- Payroll: every half-month computed, approved and released on its pay date; the current one waits for approval ---- */
 $released = 0;
-for ($periodStart = $start; $periodStart <= $today; ) {
+for ($periodStart = $start; $periodStart <= $today;) {
     $first = (int) date('j', strtotime($periodStart)) === 1;
     $periodEnd = $first ? date('Y-m-15', strtotime($periodStart)) : date('Y-m-t', strtotime($periodStart));
     $payDate = $first ? date('Y-m-20', strtotime($periodStart)) : date('Y-m-05', strtotime("$periodEnd +1 day"));
     $name = date('M j', strtotime($periodStart)) . '–' . date('j, Y', strtotime($periodEnd));
     $periodId = hr_uuid();
     seed_mark('payroll_periods', $periodId);
-    hr_exec("INSERT INTO payroll_periods (period_id, name, start_date, end_date, pay_date, status, run_type) VALUES (?, ?, ?, ?, ?, 'Open', 'Regular')",
-        [$periodId, $name, $periodStart, $periodEnd, $payDate]);
+    hr_exec(
+        "INSERT INTO payroll_periods (period_id, name, start_date, end_date, pay_date, status, run_type) VALUES (?, ?, ?, ?, ?, 'Open', 'Regular')",
+        [$periodId, $name, $periodStart, $periodEnd, $payDate]
+    );
     seed_as('demo.payroll');
     hr4_compute_period($periodId);
     hr_exec('UPDATE payroll_periods SET computed_at = ? WHERE period_id = ?', [min($periodEnd, $today) . ' 16:00:00', $periodId]);
@@ -468,8 +502,10 @@ for ($periodStart = $start; $periodStart <= $today; ) {
         // Payroll is above fin_dual_approval_amount, so a second Finance approver signs off before the cashier
         // releases it; the releaser is neither the person who computed nor anyone who approved it.
         seed_as('demo.finmanager');
-        hr_exec("UPDATE fin_vouchers SET status = 'Approved', approved2_by = ?, approved2_at = ? WHERE source_type = 'payroll_periods' AND source_id = ? AND status = 'Pending 2nd approval'",
-            [$_SESSION['user_id'], "$payDate 11:00:00", $periodId]);
+        hr_exec(
+            "UPDATE fin_vouchers SET status = 'Approved', approved2_by = ?, approved2_at = ? WHERE source_type = 'payroll_periods' AND source_id = ? AND status = 'Pending 2nd approval'",
+            [$_SESSION['user_id'], "$payDate 11:00:00", $periodId]
+        );
         seed_as('demo.finance');
         fin_release_voucher(hr_one("SELECT * FROM fin_vouchers WHERE source_type = 'payroll_periods' AND source_id = ?", [$periodId]), 'Bank transfer', 'BANK-PAYROLL', '1010');
         hr_exec('UPDATE payroll_periods SET released_at = ? WHERE period_id = ?', ["$payDate 14:00:00", $periodId]);
@@ -483,14 +519,20 @@ seed_say("Payroll: $released released; the latest one waits for approval.");
 
 /* ---- A few requests waiting in My approvals ---- */
 $leaveType = hr_val("SELECT leave_type_id FROM leave_types WHERE leave_name LIKE '%Vacation%' LIMIT 1") ?: hr_val('SELECT leave_type_id FROM leave_types LIMIT 1');
-hr_exec("INSERT INTO leave_requests (employee_id, leave_type_id, start_date, end_date, total_days, status, reason, created_at) VALUES (?, ?, ?, ?, 2, 'Pending', 'Family event', NOW() - INTERVAL 4 DAY)",
-    [$employeeId('demo.server'), $leaveType, date('Y-m-d', strtotime('+9 days')), date('Y-m-d', strtotime('+10 days'))]);
+hr_exec(
+    "INSERT INTO leave_requests (employee_id, leave_type_id, start_date, end_date, total_days, status, reason, created_at) VALUES (?, ?, ?, ?, 2, 'Pending', 'Family event', NOW() - INTERVAL 4 DAY)",
+    [$employeeId('demo.server'), $leaveType, date('Y-m-d', strtotime('+9 days')), date('Y-m-d', strtotime('+10 days'))]
+);
 seed_mark('leave_requests', (string) hr_db()->insert_id);
-hr_exec("INSERT INTO overtime_requests (request_id, employee_id, work_date, start_at, end_at, hours, reason, requested_by) VALUES (?, ?, ?, ?, ?, 3, 'Banquet ran late', 'user-cook')",
-    [$overtimeId = hr_uuid(), $employeeId('demo.cook'), date('Y-m-d', strtotime('+2 days')), date('Y-m-d 22:00:00', strtotime('+2 days')), date('Y-m-d 01:00:00', strtotime('+3 days'))]);
+hr_exec(
+    "INSERT INTO overtime_requests (request_id, employee_id, work_date, start_at, end_at, hours, reason, requested_by) VALUES (?, ?, ?, ?, ?, 3, 'Banquet ran late', 'user-cook')",
+    [$overtimeId = hr_uuid(), $employeeId('demo.cook'), date('Y-m-d', strtotime('+2 days')), date('Y-m-d 22:00:00', strtotime('+2 days')), date('Y-m-d 01:00:00', strtotime('+3 days'))]
+);
 seed_mark('overtime_requests', $overtimeId);
 
 // The functions above told employees about payslips and loans; notifications for seeded data are removed.
-hr_exec("DELETE FROM notifications WHERE created_at >= ? AND source_table IN ('payslips', 'fin_vouchers', 'employee_loans', 'rest_orders', 'payroll_periods', 'hotel_reservations')",
-    [$marker['started_at']]);
+hr_exec(
+    "DELETE FROM notifications WHERE created_at >= ? AND source_table IN ('payslips', 'fin_vouchers', 'employee_loans', 'rest_orders', 'payroll_periods', 'hotel_reservations')",
+    [$marker['started_at']]
+);
 seed_say('Done. Sign in as demo.gm (Demo@12345) for the GM dashboard, demo.payroll for Payroll → Service charge and Remittances, demo.admin for My approvals.');

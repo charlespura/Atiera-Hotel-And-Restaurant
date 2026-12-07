@@ -1,4 +1,5 @@
 <?php
+
 /**
  * "My approvals": everything waiting for the signed-in person's decision, from every department
  * (public/approvals/inbox.php, the dashboard card, the GM dashboard and tools/cron/approval_escalations.php).

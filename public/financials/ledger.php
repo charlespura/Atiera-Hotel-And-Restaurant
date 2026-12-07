@@ -132,9 +132,11 @@ if (hr_is_post()) {
             if ($existing && $existing['type'] !== $type && hr_val('SELECT 1 FROM fin_journal_lines WHERE account_code = ? LIMIT 1', [$code])) {
                 throw new RuntimeException('This account already has entries, so its type cannot change.');
             }
-            hr_exec('INSERT INTO fin_accounts (account_code, name, type, is_cash, is_active, description) VALUES (?, ?, ?, ?, ?, ?)
+            hr_exec(
+                'INSERT INTO fin_accounts (account_code, name, type, is_cash, is_active, description) VALUES (?, ?, ?, ?, ?, ?)
                      ON DUPLICATE KEY UPDATE name = VALUES(name), type = VALUES(type), is_cash = VALUES(is_cash), is_active = VALUES(is_active), description = VALUES(description)',
-                [$code, $name, $type, $type === 'Asset' && hr_in('is_cash') === '1' ? 1 : 0, $active, mb_substr(hr_in('description'), 0, 255) ?: null]);
+                [$code, $name, $type, $type === 'Asset' && hr_in('is_cash') === '1' ? 1 : 0, $active, mb_substr(hr_in('description'), 0, 255) ?: null]
+            );
             hr_audit('fin.account.save', ['account_code' => $code, 'name' => $name]);
             hr_flash('success', "Account $code saved.");
         }
@@ -167,13 +169,21 @@ $journalSource = hr_get('source');
 $journalQ = mb_substr(hr_get('q'), 0, 80);
 $journalWhere = ['(j.status = "Draft" OR j.entry_date BETWEEN ? AND ?)'];
 $journalParams = [$from, $to];
-if ($journalSource !== '') { $journalWhere[] = 'j.source = ?'; $journalParams[] = $journalSource; }
-if ($journalQ !== '') { $journalWhere[] = '(j.entry_no LIKE ? OR j.description LIKE ?)'; array_push($journalParams, "%$journalQ%", "%$journalQ%"); }
+if ($journalSource !== '') {
+    $journalWhere[] = 'j.source = ?';
+    $journalParams[] = $journalSource;
+}
+if ($journalQ !== '') {
+    $journalWhere[] = '(j.entry_no LIKE ? OR j.description LIKE ?)';
+    array_push($journalParams, "%$journalQ%", "%$journalQ%");
+}
 require_once APP_ROOT . '/app/Support/datatables.php';
 if (hr_dt_requested() && hr_can('ledger.view')) {
     hr_dt_send(hr_dt_query(
         'j.entry_id, j.entry_no, j.entry_date, j.source, j.description, j.status, (SELECT SUM(debit) FROM fin_journal_lines l WHERE l.entry_id = j.entry_id) AS amount',
-        'fin_journal j', implode(' AND ', $journalWhere), $journalParams,
+        'fin_journal j',
+        implode(' AND ', $journalWhere),
+        $journalParams,
         [
             ['order' => 'j.entry_no', 'search' => 'j.entry_no'],
             ['order' => 'j.entry_date', 'search' => null],
@@ -203,7 +213,8 @@ if (hr_dt_requested() && hr_can('ledger.view')) {
 
 <?php if ($view): $lines = hr_all('SELECT l.*, a.name AS account_name, d.name AS department_name FROM fin_journal_lines l JOIN fin_accounts a ON a.account_code = l.account_code
                                      LEFT JOIN departments d ON d.department_id = l.department_id WHERE l.entry_id = ? ORDER BY l.credit > 0, l.account_code', [$view['entry_id']]);
-    $link = je_source_link($view); $reversedBy = hr_one("SELECT entry_id, entry_no FROM fin_journal WHERE source = 'Reversal' AND source_id = ?", [$view['entry_id']]); ?>
+    $link = je_source_link($view);
+    $reversedBy = hr_one("SELECT entry_id, entry_no FROM fin_journal WHERE source = 'Reversal' AND source_id = ?", [$view['entry_id']]); ?>
   <p><a class="hr-link" href="<?= hr_e(hr_self(['tab' => 'journal'])) ?>">← Journal</a></p>
   <section class="hr-card">
     <div class="hr-card-title"><span><?= hr_e($view['entry_no']) ?> <?= hr_badge($view['status']) ?></span><small><?= hr_date($view['entry_date']) ?> · <?= hr_e($view['source']) ?><?= $link ? ' · <a class="hr-link" href="' . hr_e($link) . '">open source</a>' : '' ?></small></div>
@@ -235,7 +246,8 @@ if (hr_dt_requested() && hr_can('ledger.view')) {
         <label class="hr-field"><span>Description</span><input name="description" required maxlength="255" placeholder="For example: Accrue December electricity"></label>
       </div>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Account</th><th>Department</th><th>Debit</th><th>Credit</th><th>Memo</th></tr></thead><tbody>
-      <?php $accountOptions = fin_account_options(null, [], true, '—'); for ($i = 0; $i < 6; $i++): ?>
+      <?php $accountOptions = fin_account_options(null, [], true, '—');
+    for ($i = 0; $i < 6; $i++): ?>
         <tr><td data-label="Account"><select class="hr-input" name="lines[<?= $i ?>][account]" aria-label="Account, line <?= $i + 1 ?>"><?= $accountOptions ?></select></td>
           <td data-label="Department"><select class="hr-input" name="lines[<?= $i ?>][department_id]" aria-label="Department, line <?= $i + 1 ?>"><?= $departments ?></select></td>
           <td data-label="Debit"><input class="hr-input" type="number" name="lines[<?= $i ?>][debit]" min="0" step="0.01" style="width:120px" aria-label="Debit, line <?= $i + 1 ?>"></td>
@@ -261,8 +273,10 @@ if (hr_dt_requested() && hr_can('ledger.view')) {
       <div class="flex items-center justify-between gap-4"><div class="hr-card-title">Financials</div>
         <?php if (hr_can('ledger.approve')): ?><a class="ui-button ui-button-primary" href="<?= hr_e(hr_self(['tab' => 'accounts', 'edit' => 'new'])) ?>"<?= hr_edit_attrs('accountModal', 'Add account', $accountValues([])) ?>>Add account</a><?php endif; ?></div>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Code</th><th>Account</th><th>Type</th><th class="hr-num">Balance</th><th></th></tr></thead><tbody>
-      <?php $type = null; foreach ($accounts as $a): $balance = (float) ($balances[$a['account_code']] ?? 0); $natural = in_array($a['type'], ['Asset', 'Expense'], true) ? $balance : -$balance;
-          if ($a['type'] !== $type): $type = $a['type']; ?><tr><td colspan="5" class="hr-section-title" style="margin:0;padding-top:14px"><?= hr_e($type) ?></td></tr><?php endif; ?>
+      <?php $type = null;
+foreach ($accounts as $a): $balance = (float) ($balances[$a['account_code']] ?? 0);
+    $natural = in_array($a['type'], ['Asset', 'Expense'], true) ? $balance : -$balance;
+    if ($a['type'] !== $type): $type = $a['type']; ?><tr><td colspan="5" class="hr-section-title" style="margin:0;padding-top:14px"><?= hr_e($type) ?></td></tr><?php endif; ?>
         <tr><td data-label="Code"><?= hr_e($a['account_code']) ?></td>
           <td data-label="Account"><a class="hr-link" href="<?= hr_e(hr_self(['tab' => 'gl', 'account' => $a['account_code']])) ?>"><?= hr_e($a['name']) ?></a> <?= $a['is_cash'] ? '<span class="hr-badge hr-badge-info">Cash</span>' : '' ?> <?= $a['is_active'] ? '' : hr_badge('Inactive') ?>
             <?= $a['description'] ? '<br><small class="hr-muted">' . hr_e($a['description']) . '</small>' : '' ?></td>
@@ -299,7 +313,9 @@ if (hr_dt_requested() && hr_can('ledger.view')) {
         <td data-label="Debit" class="hr-num"><?= (float) $r['debit'] ? hr_money($r['debit']) : '' ?></td><td data-label="Credit" class="hr-num"><?= (float) $r['credit'] ? hr_money($r['credit']) : '' ?></td>
         <td data-label="Balance" class="hr-num"><?= hr_money($running) ?></td></tr>
     <?php endforeach; ?>
-    <?php if (!$rows) echo hr_empty(6, 'No entries in this period.'); ?>
+    <?php if (!$rows) {
+        echo hr_empty(6, 'No entries in this period.');
+    } ?>
     </tbody></table></div>
     <p class="hr-muted">Balance is debit minus credit. For liabilities, equity and revenue a negative balance is normal.</p>
   </section>

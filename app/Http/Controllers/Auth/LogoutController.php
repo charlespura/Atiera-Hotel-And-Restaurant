@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Sign out (public/logout.php). Ends this session in the session list, stops "Remember me" on this browser
  * (signing out means "don't sign me in automatically here"; the idle timeout, a POST with timeout=1, keeps it),

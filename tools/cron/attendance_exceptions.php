@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Nightly HR3 attendance check (docs/hr3-processes.md, "Attendance exceptions"):
  *   1. absences: scheduled shifts that ended with no clock-in (hr3_detect_absences())
@@ -31,5 +32,13 @@ $timesheets = hr3_timesheet_sync(['from' => $from, 'to' => $to]);
 $result = hr3_exceptions_scan($from, $to);
 hr_exec("INSERT INTO erp_settings (setting_key, value, description) VALUES ('attendance_exceptions_checked_at', ?, 'HR3: last full attendance exception check')
          ON DUPLICATE KEY UPDATE value = VALUES(value)", [date('Y-m-d H:i:s')]);
-printf("Attendance %s to %s: %d new absence(s), %d timesheet(s) made, %d new exception(s), %d updated, %d closed as fixed.\n",
-    $from, $to, $absences, (int) ($timesheets['attendance'] ?? 0), $result['new'], $result['updated'], $result['fixed']);
+printf(
+    "Attendance %s to %s: %d new absence(s), %d timesheet(s) made, %d new exception(s), %d updated, %d closed as fixed.\n",
+    $from,
+    $to,
+    $absences,
+    (int) ($timesheets['attendance'] ?? 0),
+    $result['new'],
+    $result['updated'],
+    $result['fixed']
+);

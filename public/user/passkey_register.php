@@ -1,4 +1,5 @@
 <?php
+
 /**
  * "Add a passkey" on Sign-in & security (user/security.php, assets/js/passkeys.js). JSON in, JSON out.
  *   {"action":"options","password":…} → checks the current password, then the challenge for navigator.credentials.create()
@@ -70,6 +71,11 @@ app_audit('auth.passkey.added', [
     'module' => 'auth', 'target_user_id' => $userId,
     'description' => 'Added a passkey: ' . $label,
 ]);
-app_auth_notify($db, $userId, 'passkey-' . bin2hex(random_bytes(4)), 'A passkey was added to your account',
-    "\"$label\" can now sign in to your account. If you did not add it, remove it in Sign-in & security and change your password.");
+app_auth_notify(
+    $db,
+    $userId,
+    'passkey-' . bin2hex(random_bytes(4)),
+    'A passkey was added to your account',
+    "\"$label\" can now sign in to your account. If you did not add it, remove it in Sign-in & security and change your password."
+);
 echo json_encode(['success' => true]);

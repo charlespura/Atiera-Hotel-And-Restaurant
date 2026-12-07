@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Page-level RBAC for the existing HR3 pages and their action endpoints.
  *

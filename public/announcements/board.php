@@ -31,10 +31,12 @@ function announcement_manageable(array $a, string $myDept, ?string $manageScope)
 /** Active employees the announcement is addressed to. */
 function announcement_audience(?string $departmentId): array
 {
-    return hr_all("SELECT e.employee_id, e.user_id, CONCAT(e.first_name, ' ', e.last_name) AS name, d.name AS department_name
+    return hr_all(
+        "SELECT e.employee_id, e.user_id, CONCAT(e.first_name, ' ', e.last_name) AS name, d.name AS department_name
                      FROM employees e LEFT JOIN departments d ON d.department_id = e.department_id
                     WHERE e.status IN (1, 2)" . ($departmentId ? ' AND e.department_id = ?' : '') . ' ORDER BY e.last_name, e.first_name',
-        $departmentId ? [$departmentId] : []);
+        $departmentId ? [$departmentId] : []
+    );
 }
 
 if (hr_is_post()) {
@@ -70,14 +72,23 @@ if (hr_is_post()) {
             }
         }
         $id = hr_uuid();
-        hr_exec('INSERT INTO announcements (announcement_id, title, body, category, department_id, requires_ack, attachment_path, expires_on, posted_by, posted_by_name)
+        hr_exec(
+            'INSERT INTO announcements (announcement_id, title, body, category, department_id, requires_ack, attachment_path, expires_on, posted_by, posted_by_name)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            [$id, $title, $body, $category, $department, hr_in('requires_ack') === '1' ? 1 : 0, $attachment, hr_date_in('expires_on'), $me['user_id'], $me['name']]);
+            [$id, $title, $body, $category, $department, hr_in('requires_ack') === '1' ? 1 : 0, $attachment, hr_date_in('expires_on'), $me['user_id'], $me['name']]
+        );
         $sent = 0;
         foreach (announcement_audience($department) as $person) {
             if ($person['user_id'] && $person['user_id'] !== $me['user_id']) {
-                hr_notify('employee', $person['user_id'], $department, 'announcements', $id, $category . ': ' . $title,
-                    hr_in('requires_ack') === '1' ? 'Please read it and click "I have read this".' : mb_strimwidth(preg_replace('/\s+/', ' ', $body), 0, 160, '…'));
+                hr_notify(
+                    'employee',
+                    $person['user_id'],
+                    $department,
+                    'announcements',
+                    $id,
+                    $category . ': ' . $title,
+                    hr_in('requires_ack') === '1' ? 'Please read it and click "I have read this".' : mb_strimwidth(preg_replace('/\s+/', ' ', $body), 0, 160, '…')
+                );
                 $sent++;
             }
         }
@@ -127,20 +138,24 @@ if (hr_get('report') !== '') {
 }
 
 $today = date('Y-m-d');
-$feed = hr_all("SELECT a.*, d.name AS department_name, k.acknowledged_at
+$feed = hr_all(
+    "SELECT a.*, d.name AS department_name, k.acknowledged_at
                   FROM announcements a LEFT JOIN departments d ON d.department_id = a.department_id
                   LEFT JOIN announcement_acknowledgments k ON k.announcement_id = a.announcement_id AND k.employee_id = ?
                  WHERE a.status = 'Published' AND (a.expires_on IS NULL OR a.expires_on >= ?) AND (a.department_id IS NULL OR a.department_id = ?)
                  ORDER BY (a.requires_ack = 1 AND k.acknowledged_at IS NULL) DESC, a.published_at DESC",
-    [$me['employee_id'] ?? '', $today, $myDept]);
+    [$me['employee_id'] ?? '', $today, $myDept]
+);
 $managed = [];
 if ($manageScope) {
-    $managed = hr_all("SELECT a.*, d.name AS department_name,
+    $managed = hr_all(
+        "SELECT a.*, d.name AS department_name,
                               (SELECT COUNT(*) FROM announcement_acknowledgments k WHERE k.announcement_id = a.announcement_id) AS acks,
                               (SELECT COUNT(*) FROM employees e WHERE e.status IN (1, 2) AND (a.department_id IS NULL OR e.department_id = a.department_id)) AS audience
                          FROM announcements a LEFT JOIN departments d ON d.department_id = a.department_id
                         WHERE " . ($manageScope === 'all' ? '1 = 1' : 'a.department_id = ?') . ' ORDER BY a.published_at DESC',
-        $manageScope === 'all' ? [] : [$myDept]);
+        $manageScope === 'all' ? [] : [$myDept]
+    );
 }
 $departments = $manageScope === 'all' ? array_column(hr_all('SELECT department_id, name FROM departments ORDER BY name'), 'name', 'department_id') : [];
 ?>
@@ -160,7 +175,9 @@ $departments = $manageScope === 'all' ? array_column(hr_all('SELECT department_i
       <tr><td data-label="Employee"><?= hr_e($p['name']) ?></td><td data-label="Department"><?= hr_e($p['department_name'] ?? '—') ?></td>
         <td data-label="Acknowledged"><?= isset($acks[$p['employee_id']]) ? hr_badge('Acknowledged') . ' ' . hr_datetime($acks[$p['employee_id']]) : hr_badge('Pending') ?></td></tr>
     <?php endforeach; ?>
-    <?php if (!$audience) echo hr_empty(3, 'No active employees in this audience.'); ?>
+    <?php if (!$audience) {
+        echo hr_empty(3, 'No active employees in this audience.');
+    } ?>
     </tbody></table></div>
   </section>
 <?php else: ?>
@@ -211,7 +228,9 @@ $departments = $manageScope === 'all' ? array_column(hr_all('SELECT department_i
           </td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$managed) echo hr_empty(6, 'Nothing posted yet.'); ?>
+      <?php if (!$managed) {
+          echo hr_empty(6, 'Nothing posted yet.');
+      } ?>
       </tbody></table></div>
     </section>
     <?php endif; ?>

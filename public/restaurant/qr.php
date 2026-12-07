@@ -70,8 +70,10 @@ if (hr_is_post()) {
                     throw new RuntimeException('A kiosk must take food orders, room requests, or both.');
                 }
                 if ($action === 'kiosk_add') {
-                    hr_exec('INSERT INTO guest_kiosks (kiosk_id, name, device_key, outlet_id, takes_rooms, created_by) VALUES (?, ?, ?, ?, ?, ?)',
-                        [hr_uuid(), $name, qr_new_key(), $outletId ?: null, $rooms, $me['user_id']]);
+                    hr_exec(
+                        'INSERT INTO guest_kiosks (kiosk_id, name, device_key, outlet_id, takes_rooms, created_by) VALUES (?, ?, ?, ?, ?, ?)',
+                        [hr_uuid(), $name, qr_new_key(), $outletId ?: null, $rooms, $me['user_id']]
+                    );
                     hr_flash('success', $name . ' added. Open its link on the kiosk screen.');
                 } else {
                     hr_exec('UPDATE guest_kiosks SET name = ?, outlet_id = ?, takes_rooms = ? WHERE kiosk_id = ?', [$name, $outletId ?: null, $rooms, $kioskId]);
@@ -92,8 +94,10 @@ if (hr_is_post()) {
             } elseif ($action === 'kiosk_setting') {
                 $setting = hr_in('setting') === 'kiosk_ai_enabled' ? 'kiosk_ai_enabled' : 'kiosk_enabled';
                 $on = hr_in('on') === '1';
-                hr_exec('INSERT INTO erp_settings (setting_key, value, description) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value)',
-                    [$setting, $on ? '1' : '0', $setting === 'kiosk_enabled' ? 'Kiosk: 1 lets the kiosks take orders and room requests, 0 pauses every kiosk' : 'Kiosk: 1 shows the AI helper, 0 hides it']);
+                hr_exec(
+                    'INSERT INTO erp_settings (setting_key, value, description) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value)',
+                    [$setting, $on ? '1' : '0', $setting === 'kiosk_enabled' ? 'Kiosk: 1 lets the kiosks take orders and room requests, 0 pauses every kiosk' : 'Kiosk: 1 shows the AI helper, 0 hides it']
+                );
                 hr_audit('core2.' . $setting . '.' . ($on ? 'on' : 'off'));
                 hr_flash('info', ($setting === 'kiosk_enabled' ? 'Kiosks are ' : 'The AI helper is ') . ($on ? 'on.' : 'off.'));
             }
@@ -102,8 +106,10 @@ if (hr_is_post()) {
                 hr_require('pos.supervise');
             }
             $on = hr_in('on') === '1';
-            hr_exec('INSERT INTO erp_settings (setting_key, value, description) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value)',
-                ['qr_ordering_enabled', $on ? '1' : '0', 'QR ordering: 1 lets guests order from the table and room QR codes, 0 turns it off']);
+            hr_exec(
+                'INSERT INTO erp_settings (setting_key, value, description) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value)',
+                ['qr_ordering_enabled', $on ? '1' : '0', 'QR ordering: 1 lets guests order from the table and room QR codes, 0 turns it off']
+            );
             hr_audit('core2.qr_ordering.' . ($on ? 'on' : 'off'));
             hr_flash($on ? 'success' : 'info', $on ? 'Guests can order by QR code again.' : 'QR ordering is off. Guests who scan a code are asked to call the staff.');
             $back = ['tab' => 'codes'];
@@ -190,7 +196,9 @@ $enabled = qr_enabled();
               <button class="ui-action ui-action-delete" type="submit" data-ui-confirm="Make a new link for <?= hr_e($k['name']) ?>? The kiosk stops working until you open the new link on it." data-ui-confirm-accept="New link">New link</button></form>
           </span></td></tr>
     <?php endforeach; ?>
-    <?php if (!$kiosks) echo hr_empty(5, 'No kiosks yet. Add one below.'); ?>
+    <?php if (!$kiosks) {
+        echo hr_empty(5, 'No kiosks yet. Add one below.');
+    } ?>
     </tbody></table></div>
 
     <div class="hr-section-title" style="margin-top:16px">Add a kiosk</div>
@@ -231,7 +239,7 @@ $enabled = qr_enabled();
     <?php $items = $show === 'rooms'
         ? array_map(static fn ($r) => ['id' => $r['room_id'], 'kind' => 'room', 'title' => 'Room ' . $r['room_no'], 'sub' => 'In-room dining · floor ' . (int) $r['floor'], 'key' => $r['qr_key']], $rooms)
         : array_map(static fn ($t) => ['id' => $t['table_id'], 'kind' => 'table', 'title' => 'Table ' . $t['name'], 'sub' => $outletName . ' · ' . (int) $t['seats'] . ' seats', 'key' => $t['qr_key']], $tables);
-    foreach ($items as $it): $url = qr_order_url($it['key']); ?>
+foreach ($items as $it): $url = qr_order_url($it['key']); ?>
       <div class="qr-card">
         <strong><?= hr_e($it['title']) ?></strong>
         <div data-qr="<?= hr_e($url) ?>" role="img" aria-label="QR code for <?= hr_e($it['title']) ?>"></div>
@@ -276,8 +284,11 @@ $enabled = qr_enabled();
     <div class="hr-card-title"><span>QR orders <small><?= count($orders) ?> waiting · refreshes every 20 seconds</small></span></div>
     <div class="hr-grid hr-grid-3" data-qr-incoming>
     <?php $photos = $orders ? site_menu_photo_urls(array_column(hr_all("SELECT DISTINCT l.menu_item_id FROM rest_qr_order_lines l JOIN rest_qr_orders q ON q.qr_order_id = l.qr_order_id WHERE q.status = 'Pending'"), 'menu_item_id')) : [];
-    foreach ($orders as $q): $lines = qr_order_lines($q['qr_order_id']); $age = (int) floor((time() - strtotime($q['created_at'])) / 60);
-        $totals = qr_totals($lines, $q['order_type']); $place = $q['place']; $kiosk = $q['kiosk_id'] !== null; ?>
+    foreach ($orders as $q): $lines = qr_order_lines($q['qr_order_id']);
+        $age = (int) floor((time() - strtotime($q['created_at'])) / 60);
+        $totals = qr_totals($lines, $q['order_type']);
+        $place = $q['place'];
+        $kiosk = $q['kiosk_id'] !== null; ?>
       <div class="hr-tile qr-ticket" style="<?= $age >= 5 ? 'border-left-color:var(--danger, #b42318)' : '' ?>">
         <strong><?= hr_e($place) ?> · <?= hr_e($q['ref_no']) ?></strong>
         <span class="hr-muted"><?= hr_e($q['outlet'] === $q['order_type'] ? $q['outlet'] : $q['outlet'] . ' · ' . $q['order_type']) ?> · <?= $age ?> min ago<?= $q['guest_name'] ? ' · ' . hr_e($q['guest_name']) : '' ?></span>
@@ -290,7 +301,7 @@ $enabled = qr_enabled();
         <p style="margin:4px 0"><strong><?= hr_money($totals['total']) ?></strong> <small class="hr-muted"><?= $totals['service_charge'] > 0 ? 'with service charge ' . hr_money($totals['service_charge']) : 'VAT included' ?></small></p>
         <p class="hr-muted" style="margin:4px 0"><small><?= $kiosk ? 'Opens a new bill · ' . hr_e($q['order_type']) . ' · the guest pays at the counter' : ($q['open_order'] ? 'Adds to open bill ' . hr_e($q['open_order']) : 'Opens a new bill' . ($q['order_type'] === 'Room service' ? ' (charge to room in the POS)' : '')) ?></small></p>
         <form method="post" class="hr-inline-form" style="flex-wrap:wrap"><?= hr_csrf_field() ?><input type="hidden" name="action" value="accept"><input type="hidden" name="qr_order_id" value="<?= hr_e($q['qr_order_id']) ?>">
-          <?php if (!$q['open_order'] && $q['order_type'] === 'Dine-in'): // kiosk dine-in too: no table, but the number of guests ?><input class="hr-input" type="number" name="covers" min="1" max="60" value="2" style="width:70px" aria-label="Guests at the table"><?php endif; ?>
+          <?php if (!$q['open_order'] && $q['order_type'] === 'Dine-in'): // kiosk dine-in too: no table, but the number of guests?><input class="hr-input" type="number" name="covers" min="1" max="60" value="2" style="width:70px" aria-label="Guests at the table"><?php endif; ?>
           <button class="ui-action ui-action-approve" type="submit">Accept and send to kitchen</button>
           <button class="ui-action" type="submit" name="open" value="1">Accept and open bill</button></form>
         <form method="post" class="hr-inline-form" style="flex-wrap:wrap;margin-top:6px"><?= hr_csrf_field() ?><input type="hidden" name="action" value="reject"><input type="hidden" name="qr_order_id" value="<?= hr_e($q['qr_order_id']) ?>">
@@ -310,7 +321,9 @@ $enabled = qr_enabled();
         <td data-label="Status"><?= hr_badge($d['status']) ?><?= $d['reject_reason'] ? '<br><small class="hr-muted">' . hr_e($d['reject_reason']) . '</small>' : '' ?></td>
         <td data-label="Handled"><?= $d['handled_at'] ? date('g:i A', strtotime($d['handled_at'])) : '—' ?><?= $d['order_id'] && hr_can('pos.use') ? '<br><a class="hr-link" href="' . hr_e(app_url('/restaurant/pos.php?outlet=' . rawurlencode($d['outlet_id']) . '&order=' . rawurlencode($d['order_id']))) . '">Open bill</a>' : '' ?></td></tr>
     <?php endforeach; ?>
-    <?php if (!$done) echo hr_empty(5, 'Nothing handled today.'); ?>
+    <?php if (!$done) {
+        echo hr_empty(5, 'Nothing handled today.');
+    } ?>
     </tbody></table></div>
   </section>
   <script>

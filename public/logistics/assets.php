@@ -97,8 +97,10 @@ if (hr_is_post()) {
                 }
                 erp_tx(static function () use ($asset, $employee, $me) {
                     hr_exec("UPDATE assets SET employee_id = ?, department_id = COALESCE(department_id, ?), status = 'In use' WHERE asset_id = ?", [$employee['employee_id'], $employee['department_id'], $asset['asset_id']]);
-                    hr_exec('INSERT INTO asset_assignments (assignment_id, asset_id, employee_id, issued_by, note) VALUES (?, ?, ?, ?, ?)',
-                        [hr_uuid(), $asset['asset_id'], $employee['employee_id'], $me['user_id'], mb_substr(hr_in('note'), 0, 255) ?: null]);
+                    hr_exec(
+                        'INSERT INTO asset_assignments (assignment_id, asset_id, employee_id, issued_by, note) VALUES (?, ?, ?, ?, ?)',
+                        [hr_uuid(), $asset['asset_id'], $employee['employee_id'], $me['user_id'], mb_substr(hr_in('note'), 0, 255) ?: null]
+                    );
                 });
                 hr_audit('log1.asset.issue', ['asset_tag' => $asset['asset_tag'], 'employee_id' => $employee['employee_id']], $employee['user_id']);
                 if ($employee['user_id']) {
@@ -111,10 +113,14 @@ if (hr_is_post()) {
                 }
                 $condition = in_array(hr_in('return_condition'), ['Good', 'Fair', 'Poor', 'Lost'], true) ? hr_in('return_condition') : 'Good';
                 erp_tx(static function () use ($asset, $condition, $me) {
-                    hr_exec('UPDATE asset_assignments SET returned_at = NOW(), returned_by = ?, return_condition = ?, note = CONCAT_WS(" · ", note, ?) WHERE asset_id = ? AND returned_at IS NULL',
-                        [$me['user_id'], $condition, mb_substr(hr_in('note'), 0, 255) ?: null, $asset['asset_id']]);
-                    hr_exec('UPDATE assets SET employee_id = NULL, status = ?, item_condition = ? WHERE asset_id = ?',
-                        [$condition === 'Lost' ? 'Disposed' : 'In storage', $condition === 'Lost' ? $asset['item_condition'] : $condition, $asset['asset_id']]);
+                    hr_exec(
+                        'UPDATE asset_assignments SET returned_at = NOW(), returned_by = ?, return_condition = ?, note = CONCAT_WS(" · ", note, ?) WHERE asset_id = ? AND returned_at IS NULL',
+                        [$me['user_id'], $condition, mb_substr(hr_in('note'), 0, 255) ?: null, $asset['asset_id']]
+                    );
+                    hr_exec(
+                        'UPDATE assets SET employee_id = NULL, status = ?, item_condition = ? WHERE asset_id = ?',
+                        [$condition === 'Lost' ? 'Disposed' : 'In storage', $condition === 'Lost' ? $asset['item_condition'] : $condition, $asset['asset_id']]
+                    );
                 });
                 hr_audit('log1.asset.return', ['asset_tag' => $asset['asset_tag'], 'employee_id' => $asset['employee_id'], 'condition' => $condition]);
                 hr_flash($condition === 'Lost' ? 'warning' : 'success', $asset['asset_tag'] . ($condition === 'Lost'
@@ -137,16 +143,24 @@ if (hr_is_post()) {
             $id = hr_uuid();
             $no = erp_tx(static function () use ($id, $asset, $location, $me, $issue, $preventive) {
                 $no = erp_next_no('WO');
-                hr_exec('INSERT INTO maintenance_orders (wo_id, wo_no, asset_id, location, department_id, employee_id, type, priority, issue) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                hr_exec(
+                    'INSERT INTO maintenance_orders (wo_id, wo_no, asset_id, location, department_id, employee_id, type, priority, issue) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
                     [$id, $no, $asset['asset_id'] ?? null, $location, $asset['department_id'] ?? ($_SESSION['department_id'] ?? null), $me['employee_id'],
-                     $preventive ? 'Preventive' : 'Repair', in_array(hr_in('priority'), WO_PRIORITIES, true) ? hr_in('priority') : 'Medium', $issue]);
+                     $preventive ? 'Preventive' : 'Repair', in_array(hr_in('priority'), WO_PRIORITIES, true) ? hr_in('priority') : 'Medium', $issue]
+                );
                 if ($asset && !$preventive) {
                     hr_exec("UPDATE assets SET status = 'Under repair' WHERE asset_id = ? AND status <> 'Disposed'", [$asset['asset_id']]);
                 }
                 return $no;
             });
-            hr_notify_permission('maintenance.manage', null, 'maintenance_orders', $id, ($preventive ? 'Preventive maintenance' : 'Repair request') . ' ' . $no,
-                ($asset ? $asset['asset_tag'] . ' ' . $asset['name'] : $location) . ': ' . $issue);
+            hr_notify_permission(
+                'maintenance.manage',
+                null,
+                'maintenance_orders',
+                $id,
+                ($preventive ? 'Preventive maintenance' : 'Repair request') . ' ' . $no,
+                ($asset ? $asset['asset_tag'] . ' ' . $asset['name'] : $location) . ': ' . $issue
+            );
             hr_flash('success', "$no sent to maintenance.");
             $back = ['tab' => 'maintenance', 'id' => $id];
         }
@@ -167,8 +181,10 @@ if (hr_is_post()) {
                 if ($availability['warn']) {
                     hr_flash('warning', $availability['warn']);
                 }
-                hr_exec("UPDATE maintenance_orders SET assigned_to = ?, priority = ?, status = 'In progress' WHERE wo_id = ?",
-                    [$tech['employee_id'] ?? null, in_array(hr_in('priority'), WO_PRIORITIES, true) ? hr_in('priority') : $wo['priority'], $wo['wo_id']]);
+                hr_exec(
+                    "UPDATE maintenance_orders SET assigned_to = ?, priority = ?, status = 'In progress' WHERE wo_id = ?",
+                    [$tech['employee_id'] ?? null, in_array(hr_in('priority'), WO_PRIORITIES, true) ? hr_in('priority') : $wo['priority'], $wo['wo_id']]
+                );
                 if ($tech && $tech['user_id']) {
                     hr_notify('employee', $tech['user_id'], null, 'maintenance_orders', $wo['wo_id'], 'Work order assigned: ' . $wo['wo_no'], ($wo['asset_name'] ?? $wo['location']) . ': ' . $wo['issue']);
                 }
@@ -186,8 +202,13 @@ if (hr_is_post()) {
                     throw new RuntimeException('Set the asset\'s department first, so the parts are charged to it.');
                 }
                 $value = erp_tx(static function () use ($item, $room, $qty, $wo, $departmentId) {
-                    $value = log_stock_move($item['item_id'], $room['storeroom_id'], -$qty, null,
-                        ['type' => 'Issue', 'ref_type' => 'maintenance_orders', 'ref_id' => $wo['wo_id'], 'ref_no' => $wo['wo_no'], 'department_id' => $departmentId, 'note' => 'Parts for ' . $wo['wo_no']]);
+                    $value = log_stock_move(
+                        $item['item_id'],
+                        $room['storeroom_id'],
+                        -$qty,
+                        null,
+                        ['type' => 'Issue', 'ref_type' => 'maintenance_orders', 'ref_id' => $wo['wo_id'], 'ref_no' => $wo['wo_no'], 'department_id' => $departmentId, 'note' => 'Parts for ' . $wo['wo_no']]
+                    );
                     log_post_issue('Maintenance parts', hr_uuid(), $departmentId, 'Parts used on ' . $wo['wo_no'], [[$item['category'], $value]], '5300');
                     hr_exec("UPDATE maintenance_orders SET parts_cost = parts_cost + ?, status = IF(status = 'Open', 'In progress', status) WHERE wo_id = ?", [$value, $wo['wo_id']]);
                     return $value;
@@ -275,9 +296,9 @@ $assetPick = static function ($selected = null) {
     <section class="hr-card">
       <div class="hr-card-title">Assets and maintenance</div>
       <?php if ($view): $history = hr_all("SELECT h.*, CONCAT(e.first_name, ' ', e.last_name) AS name FROM asset_assignments h JOIN employees e ON e.employee_id = h.employee_id WHERE h.asset_id = ? ORDER BY h.issued_at DESC", [$view['asset_id']]);
-            $orders = hr_all('SELECT wo_id, wo_no, type, issue, status, parts_cost, created_at FROM maintenance_orders WHERE asset_id = ? ORDER BY created_at DESC LIMIT 20', [$view['asset_id']]);
-            $ageMonths = $view['purchase_date'] ? max(0, (int) floor((time() - strtotime($view['purchase_date'])) / 2629746)) : null;
-            $bookValue = $view['useful_life_months'] && $ageMonths !== null ? max(0, (float) $view['cost'] * (1 - $ageMonths / (int) $view['useful_life_months'])) : null; ?>
+          $orders = hr_all('SELECT wo_id, wo_no, type, issue, status, parts_cost, created_at FROM maintenance_orders WHERE asset_id = ? ORDER BY created_at DESC LIMIT 20', [$view['asset_id']]);
+          $ageMonths = $view['purchase_date'] ? max(0, (int) floor((time() - strtotime($view['purchase_date'])) / 2629746)) : null;
+          $bookValue = $view['useful_life_months'] && $ageMonths !== null ? max(0, (float) $view['cost'] * (1 - $ageMonths / (int) $view['useful_life_months'])) : null; ?>
         <p><a class="hr-link" href="<?= hr_e(hr_self(['tab' => 'register'])) ?>">← All assets</a></p>
         <div class="hr-section-title"><?= hr_e($view['asset_tag'] . ' · ' . $view['name']) ?> <?= hr_badge($view['status']) ?> <?= hr_badge($view['item_condition']) ?></div>
         <dl class="hr-kv">
@@ -293,13 +314,17 @@ $assetPick = static function ($selected = null) {
         <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Employee</th><th>Issued</th><th>Returned</th></tr></thead><tbody>
         <?php foreach ($history as $h): ?><tr><td data-label="Employee"><?= hr_e($h['name']) ?></td><td data-label="Issued"><?= hr_datetime($h['issued_at']) ?></td>
           <td data-label="Returned"><?= $h['returned_at'] ? hr_datetime($h['returned_at']) . ' · ' . hr_e($h['return_condition']) : '<span class="hr-muted">Still with them</span>' ?></td></tr><?php endforeach; ?>
-        <?php if (!$history) echo hr_empty(3, 'Never issued.'); ?>
+        <?php if (!$history) {
+            echo hr_empty(3, 'Never issued.');
+        } ?>
         </tbody></table></div>
         <div class="hr-section-title" style="margin-top:16px">Work orders</div>
         <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Work order</th><th>Issue</th><th class="hr-num">Parts</th><th>Status</th></tr></thead><tbody>
         <?php foreach ($orders as $o): ?><tr><td data-label="Work order"><a class="hr-link" href="<?= hr_e(hr_self(['tab' => 'maintenance', 'id' => $o['wo_id']])) ?>"><?= hr_e($o['wo_no']) ?></a><br><small class="hr-muted"><?= hr_e($o['type']) ?> · <?= hr_date($o['created_at']) ?></small></td>
           <td data-label="Issue"><?= hr_e($o['issue']) ?></td><td data-label="Parts" class="hr-num"><?= hr_money($o['parts_cost']) ?></td><td data-label="Status"><?= hr_badge($o['status']) ?></td></tr><?php endforeach; ?>
-        <?php if (!$orders) echo hr_empty(4, 'No work orders.'); ?>
+        <?php if (!$orders) {
+            echo hr_empty(4, 'No work orders.');
+        } ?>
         </tbody></table></div>
       <?php else: ?>
         <form method="get" class="hr-filters" style="margin-bottom:12px"><input type="hidden" name="tab" value="register">
@@ -311,7 +336,9 @@ $assetPick = static function ($selected = null) {
             <td data-label="Issued to"><?= hr_e($a['holder'] ?? '—') ?></td><td data-label="Next maintenance"><?= hr_date($a['next_maintenance']) ?> <?= $due ? hr_badge('Due') : '' ?></td>
             <td data-label="Status"><?= hr_badge($a['status']) ?></td></tr>
         <?php endforeach; ?>
-        <?php if (!$assets) echo hr_empty(5, $canManage ? 'No assets registered yet.' : 'No assets are issued to you.'); ?>
+        <?php if (!$assets) {
+            echo hr_empty(5, $canManage ? 'No assets registered yet.' : 'No assets are issued to you.');
+        } ?>
         </tbody></table></div>
       <?php endif; ?>
     </section>
@@ -369,7 +396,9 @@ $assetPick = static function ($selected = null) {
             <td data-label="Problem"><?= hr_e($o['issue']) ?></td><td data-label="Technician"><?= hr_e($o['technician'] ?? '—') ?></td>
             <td data-label="Status"><?= hr_badge($o['status']) ?> <?= in_array($o['status'], ['Open', 'In progress'], true) ? hr_badge($o['priority']) : '' ?></td></tr>
         <?php endforeach; ?>
-        <?php if (!$orders) echo hr_empty(5, 'No work orders.'); ?>
+        <?php if (!$orders) {
+            echo hr_empty(5, 'No work orders.');
+        } ?>
         </tbody></table></div>
       <?php endif; ?>
     </section>
@@ -390,7 +419,9 @@ $assetPick = static function ($selected = null) {
               <input type="hidden" name="asset_id" value="<?= hr_e($a['asset_id']) ?>"><input type="hidden" name="priority" value="Medium"><input type="hidden" name="issue" value="Scheduled preventive maintenance">
               <button class="ui-action ui-action-edit" type="submit">Create work order</button></form><?php endif; ?></td></tr>
       <?php endforeach; ?>
-      <?php if (!$due) echo hr_empty(4, 'Nothing due this week.'); ?>
+      <?php if (!$due) {
+          echo hr_empty(4, 'Nothing due this week.');
+      } ?>
       </tbody></table></div>
     </section>
 <?php endif; ?>

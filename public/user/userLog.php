@@ -20,7 +20,8 @@ if (hr_dt_requested()) {
     hr_dt_send(hr_dt_query(
         "l.user_id, u.username, p.first_name, p.last_name, $roles AS role_name, l.login_time, l.logout_time, l.ip_address, l.user_agent, l.login_status",
         'user_logins l LEFT JOIN users u ON u.user_id = l.user_id LEFT JOIN user_profiles p ON p.user_id = l.user_id',
-        '', [],
+        '',
+        [],
         [
             ['order' => 'u.username', 'search' => "CONCAT_WS(' ', l.user_id, u.username, p.first_name, p.last_name)"],
             ['order' => 'role_name', 'search' => $roles],

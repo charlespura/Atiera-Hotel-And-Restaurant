@@ -135,7 +135,9 @@ $rulesText = static function (array $t): string {
         <?php endif; ?></td>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$types) echo hr_empty(7, 'No leave types yet.'); ?>
+    <?php if (!$types) {
+        echo hr_empty(7, 'No leave types yet.');
+    } ?>
     </tbody></table></div>
   </section>
 

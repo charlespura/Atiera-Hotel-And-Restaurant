@@ -1,4 +1,5 @@
 <?php
+
 /**
  * HR3 Shift schedule report (PDF), linked from ATIERAbot. schedule.view or schedule.manage: each person sees the
  * schedules in their scope (own, department or all); people who do not schedule see published weeks only
@@ -37,11 +38,26 @@ $sql .= ' AND ' . $scopeSql;
 if (!hr_scope_at_least('schedule.manage', 'department')) {
     $sql .= ' AND ' . hr3_roster_published_sql('es');
 }
-if ($filter_date)   { $sql .= " AND es.work_date = ?"; $params[] = (string) $filter_date; }
-if ($filter_emp)    { $sql .= " AND (e.first_name LIKE ? OR e.last_name LIKE ?)"; array_push($params, "%$filter_emp%", "%$filter_emp%"); }
-if ($filter_shift)  { $sql .= " AND (s.shift_code LIKE ? OR s.name LIKE ?)"; array_push($params, "%$filter_shift%", "%$filter_shift%"); }
-if ($filter_status) { $sql .= " AND es.status LIKE ?"; $params[] = "%$filter_status%"; }
-if ($filter_notes)  { $sql .= " AND es.notes LIKE ?"; $params[] = "%$filter_notes%"; }
+if ($filter_date) {
+    $sql .= " AND es.work_date = ?";
+    $params[] = (string) $filter_date;
+}
+if ($filter_emp) {
+    $sql .= " AND (e.first_name LIKE ? OR e.last_name LIKE ?)";
+    array_push($params, "%$filter_emp%", "%$filter_emp%");
+}
+if ($filter_shift) {
+    $sql .= " AND (s.shift_code LIKE ? OR s.name LIKE ?)";
+    array_push($params, "%$filter_shift%", "%$filter_shift%");
+}
+if ($filter_status) {
+    $sql .= " AND es.status LIKE ?";
+    $params[] = "%$filter_status%";
+}
+if ($filter_notes) {
+    $sql .= " AND es.notes LIKE ?";
+    $params[] = "%$filter_notes%";
+}
 
 $sql .= " ORDER BY es.work_date DESC, e.first_name";
 $rows = hr_all($sql, $params);
@@ -55,7 +71,9 @@ $html = '<div style="text-align:center; margin-bottom:20px;">
     <h3 style="margin:5px 0; font-size:14pt;">Employee Shift Schedule</h3>';
 
 // Optional filtered date
-if($filter_date) $html .= '<p>📅 Date: ' . htmlspecialchars($filter_date) . '</p>';
+if ($filter_date) {
+    $html .= '<p>📅 Date: ' . htmlspecialchars($filter_date) . '</p>';
+}
 
 // Add current generation date in Manila timezone
 $html .= '<p>🖨️ Generated on: ' . date("Y-m-d H:i") . '</p>';
@@ -75,13 +93,13 @@ $html .= '<table border="1" cellpadding="5" cellspacing="0" width="100%" style="
 </thead>
 <tbody>';
 
-if($rows){
-    foreach($rows as $row){
+if ($rows) {
+    foreach ($rows as $row) {
         $html .= '<tr>
 <td>'.htmlspecialchars($row['work_date']).'</td>
 <td>'.htmlspecialchars($row['first_name'].' '.$row['last_name']).'</td>
 <td>'.htmlspecialchars($row['shift_code'].' - '.$row['shift_name']).'</td>
-<td>'.htmlspecialchars(substr((string) $row['start_time'],0,5)).' - '.htmlspecialchars(substr((string) $row['end_time'],0,5)).'</td>
+<td>'.htmlspecialchars(substr((string) $row['start_time'], 0, 5)).' - '.htmlspecialchars(substr((string) $row['end_time'], 0, 5)).'</td>
 <td>'.htmlspecialchars($row['status']).'</td>
 <td>'.htmlspecialchars($row['notes'] ?? 'No notes').'</td>
 </tr>';

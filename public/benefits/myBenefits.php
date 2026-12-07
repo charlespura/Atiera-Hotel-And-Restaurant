@@ -9,9 +9,11 @@ if (hr_is_post()) {
     hr_csrf_check();
     $planId = hr_in('plan_id');
     if (hr_in('action') === 'request' && hr_val('SELECT 1 FROM benefit_plans WHERE plan_id = ? AND is_active = 1', [$planId])) {
-        $affected = hr_exec("INSERT INTO benefit_enrollments (enrollment_id, plan_id, employee_id, dependents) VALUES (?, ?, ?, ?)
+        $affected = hr_exec(
+            "INSERT INTO benefit_enrollments (enrollment_id, plan_id, employee_id, dependents) VALUES (?, ?, ?, ?)
                              ON DUPLICATE KEY UPDATE status = IF(status IN ('Rejected','Cancelled'), 'Pending', status), dependents = VALUES(dependents), requested_at = NOW()",
-            [hr_uuid(), $planId, $me['employee_id'], max(0, min(10, (int) hr_in('dependents')))]);
+            [hr_uuid(), $planId, $me['employee_id'], max(0, min(10, (int) hr_in('dependents')))]
+        );
         hr_notify_permission('benefits.manage', $me['department_id'], 'benefit_enrollments', $planId, 'Benefit enrollment request', $me['name'] . ' requested a benefit plan.');
         hr_flash($affected ? 'success' : 'info', 'Enrollment requested. HR will review it.');
     }

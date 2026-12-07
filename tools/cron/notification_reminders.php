@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Daily notification job (docs/hr3-notifications.md, "Onboarding" and "Cleanup").
  *   - Reminders: onboarding tasks that are due tomorrow, due today or overdue, sent to the people who do each

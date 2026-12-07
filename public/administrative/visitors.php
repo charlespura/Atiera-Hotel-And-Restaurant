@@ -50,11 +50,13 @@ if (hr_is_post()) {
             hr_flash('danger', $error);
         } else {
             $id = hr_uuid();
-            hr_exec('INSERT INTO visitors (visit_id, visitor_name, company, phone, purpose, host_employee_id, host_name, expected_at, checked_in_at, badge_no, id_type, status, registered_by)
+            hr_exec(
+                'INSERT INTO visitors (visit_id, visitor_name, company, phone, purpose, host_employee_id, host_name, expected_at, checked_in_at, badge_no, id_type, status, registered_by)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                 [$id, $name, hr_in('company') ?: null, hr_in('phone') ?: null, $purpose, $host['employee_id'], $host['name'], $expected,
                  $walkIn ? date('Y-m-d H:i:s') : null, $walkIn ? (mb_substr(hr_in('badge_no'), 0, 20) ?: null) : null,
-                 $walkIn ? ($idType ?: null) : null, $walkIn ? 'Inside' : 'Expected', $me['user_id']]);
+                 $walkIn ? ($idType ?: null) : null, $walkIn ? 'Inside' : 'Expected', $me['user_id']]
+            );
             if ($walkIn) {
                 $v = visitor($id);
                 if ($v['host_user_id'] && $v['host_user_id'] !== $me['user_id']) {
@@ -83,11 +85,20 @@ if (hr_is_post()) {
             if ($idType !== '' && !hr_configurable_type_is_active('visitor_id_type', $idType)) {
                 hr_flash('danger', 'Choose an active visitor ID type.');
             } else {
-                hr_exec("UPDATE visitors SET status = 'Inside', checked_in_at = NOW(), badge_no = ?, id_type = ? WHERE visit_id = ?",
-                    [mb_substr(hr_in('badge_no'), 0, 20) ?: null, $idType ?: null, $v['visit_id']]);
+                hr_exec(
+                    "UPDATE visitors SET status = 'Inside', checked_in_at = NOW(), badge_no = ?, id_type = ? WHERE visit_id = ?",
+                    [mb_substr(hr_in('badge_no'), 0, 20) ?: null, $idType ?: null, $v['visit_id']]
+                );
                 if ($v['host_user_id']) {
-                    hr_notify('employee', $v['host_user_id'], null, 'visitors', $v['visit_id'], 'Your visitor has arrived',
-                        $v['visitor_name'] . ($v['company'] ? ' (' . $v['company'] . ')' : '') . ' is at the front desk: ' . $v['purpose'] . '.');
+                    hr_notify(
+                        'employee',
+                        $v['host_user_id'],
+                        null,
+                        'visitors',
+                        $v['visit_id'],
+                        'Your visitor has arrived',
+                        $v['visitor_name'] . ($v['company'] ? ' (' . $v['company'] . ')' : '') . ' is at the front desk: ' . $v['purpose'] . '.'
+                    );
                 }
                 hr_flash('success', $v['visitor_name'] . ' checked in. The host was notified.');
             }
@@ -151,7 +162,9 @@ $time = static fn (?string $t) => $t ? date('g:i A', strtotime($t)) : '—';
           </td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$board) echo hr_empty(6, 'No visitors expected this day.'); ?>
+      <?php if (!$board) {
+          echo hr_empty(6, 'No visitors expected this day.');
+      } ?>
       </tbody></table></div>
     </section>
     <?php endif; ?>
@@ -165,7 +178,9 @@ $time = static fn (?string $t) => $t ? date('g:i A', strtotime($t)) : '—';
           <td data-label=""><?php if ($v['status'] === 'Expected'): ?><form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="visit_id" value="<?= hr_e($v['visit_id']) ?>">
             <button class="ui-action ui-action-delete" name="action" value="cancel" data-ui-confirm="Cancel this visit?" data-ui-confirm-accept="Cancel visit">Cancel</button></form><?php endif; ?></td></tr>
       <?php endforeach; ?>
-      <?php if (!$mine) echo hr_empty(5, 'No visitors.'); ?>
+      <?php if (!$mine) {
+          echo hr_empty(5, 'No visitors.');
+      } ?>
       </tbody></table></div>
     </section>
 
@@ -180,7 +195,9 @@ $time = static fn (?string $t) => $t ? date('g:i A', strtotime($t)) : '—';
         <tr><td data-label="Visitor"><?= hr_e($v['visitor_name']) ?><br><small class="hr-muted"><?= hr_e($v['company'] ?? '') ?></small></td><td data-label="Host"><?= hr_e($v['host_name']) ?></td>
           <td data-label="Date"><?= hr_date($v['expected_at']) ?></td><td data-label="In / out"><?= $time($v['checked_in_at']) ?> – <?= $time($v['checked_out_at']) ?></td><td data-label="Status"><?= hr_badge($v['status']) ?></td></tr>
       <?php endforeach; ?>
-      <?php if (!$log) echo hr_empty(5, 'No visits found.'); ?>
+      <?php if (!$log) {
+          echo hr_empty(5, 'No visits found.');
+      } ?>
       </tbody></table></div>
       <?php endif; ?>
     </section>

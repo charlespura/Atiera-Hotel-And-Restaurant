@@ -63,8 +63,10 @@ if (hr_is_post()) {
             $error = 'Tell your approver why the overtime is needed.';
         } elseif (overtime_locked($date)) {
             $error = 'Payroll for this date is already approved, so overtime can no longer be filed for it.';
-        } elseif (hr_val("SELECT 1 FROM overtime_requests WHERE employee_id = ? AND status IN ('Pending', 'Approved') AND start_at < ? AND end_at > ?",
-                [$me['employee_id'], date('Y-m-d H:i:s', $end), date('Y-m-d H:i:s', $start)])) {
+        } elseif (hr_val(
+            "SELECT 1 FROM overtime_requests WHERE employee_id = ? AND status IN ('Pending', 'Approved') AND start_at < ? AND end_at > ?",
+            [$me['employee_id'], date('Y-m-d H:i:s', $end), date('Y-m-d H:i:s', $start)]
+        )) {
             $error = 'You already have overtime filed for part of this time.';
         }
         if ($error) {
@@ -72,11 +74,19 @@ if (hr_is_post()) {
         } else {
             $id = hr_uuid();
             $late = $start < time();
-            hr_exec('INSERT INTO overtime_requests (request_id, employee_id, work_date, start_at, end_at, hours, reason, filed_late, requested_by)
+            hr_exec(
+                'INSERT INTO overtime_requests (request_id, employee_id, work_date, start_at, end_at, hours, reason, filed_late, requested_by)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                [$id, $me['employee_id'], $date, date('Y-m-d H:i:s', $start), date('Y-m-d H:i:s', $end), $hours, $reason, $late ? 1 : 0, $me['user_id']]);
-            hr_notify_permission('overtime.approve', $me['department_id'], 'overtime_requests', $id, 'Overtime request',
-                $me['name'] . ' requests ' . overtime_hours($hours) . ' overtime on ' . hr_date($date) . ($late ? ' (filed after the overtime started).' : '.'));
+                [$id, $me['employee_id'], $date, date('Y-m-d H:i:s', $start), date('Y-m-d H:i:s', $end), $hours, $reason, $late ? 1 : 0, $me['user_id']]
+            );
+            hr_notify_permission(
+                'overtime.approve',
+                $me['department_id'],
+                'overtime_requests',
+                $id,
+                'Overtime request',
+                $me['name'] . ' requests ' . overtime_hours($hours) . ' overtime on ' . hr_date($date) . ($late ? ' (filed after the overtime started).' : '.')
+            );
             hr_flash('success', 'Overtime request sent: ' . overtime_hours($hours) . ' on ' . hr_date($date) . '. It is paid only after approval.');
         }
     }
@@ -107,13 +117,22 @@ if (hr_is_post()) {
                 hr_flash('danger', 'Add a short note so the employee knows why it was rejected.');
             } else {
                 $status = $action === 'approve' ? 'Approved' : 'Rejected';
-                hr_exec("UPDATE overtime_requests SET status = ?, reviewed_by = ?, reviewed_at = NOW(), review_note = ? WHERE request_id = ? AND status = 'Pending'",
-                    [$status, $me['user_id'], $note ?: null, $request['request_id']]);
+                hr_exec(
+                    "UPDATE overtime_requests SET status = ?, reviewed_by = ?, reviewed_at = NOW(), review_note = ? WHERE request_id = ? AND status = 'Pending'",
+                    [$status, $me['user_id'], $note ?: null, $request['request_id']]
+                );
                 hr_audit('hr3.overtime.' . $action, ['request_id' => $request['request_id'], 'employee_id' => $request['employee_id'],
                     'work_date' => $request['work_date'], 'hours' => (float) $request['hours']], $request['user_id']);
                 if ($request['user_id']) {
-                    hr_notify('employee', $request['user_id'], null, 'overtime_requests', $request['request_id'], 'Overtime ' . strtolower($status),
-                        'Your ' . overtime_hours((float) $request['hours']) . ' overtime on ' . hr_date($request['work_date']) . ' was ' . strtolower($status) . ($note ? ": $note" : '.'));
+                    hr_notify(
+                        'employee',
+                        $request['user_id'],
+                        null,
+                        'overtime_requests',
+                        $request['request_id'],
+                        'Overtime ' . strtolower($status),
+                        'Your ' . overtime_hours((float) $request['hours']) . ' overtime on ' . hr_date($request['work_date']) . ' was ' . strtolower($status) . ($note ? ": $note" : '.')
+                    );
                 }
                 hr_flash('success', $request['name'] . "'s overtime " . strtolower($status) . '.');
             }
@@ -123,17 +142,21 @@ if (hr_is_post()) {
 }
 
 $mine = hr_all('SELECT * FROM overtime_requests WHERE employee_id = ? ORDER BY work_date DESC, start_at DESC', [$me['employee_id'] ?? '']);
-$myMonth = (float) hr_val("SELECT COALESCE(SUM(hours), 0) FROM overtime_requests WHERE employee_id = ? AND status = 'Approved' AND work_date BETWEEN ? AND ?",
-    [$me['employee_id'] ?? '', date('Y-m-01'), date('Y-m-t')]);
+$myMonth = (float) hr_val(
+    "SELECT COALESCE(SUM(hours), 0) FROM overtime_requests WHERE employee_id = ? AND status = 'Approved' AND work_date BETWEEN ? AND ?",
+    [$me['employee_id'] ?? '', date('Y-m-01'), date('Y-m-t')]
+);
 
 $queue = [];
 $decided = [];
 if (hr_can('overtime.approve')) {
     [$where, $params] = hr_scope_filter('overtime.approve');
-    $queue = hr_all("SELECT o.*, CONCAT(e.first_name, ' ', e.last_name) AS name, e.user_id, d.name AS department_name
+    $queue = hr_all(
+        "SELECT o.*, CONCAT(e.first_name, ' ', e.last_name) AS name, e.user_id, d.name AS department_name
                        FROM overtime_requests o JOIN employees e ON e.employee_id = o.employee_id LEFT JOIN departments d ON d.department_id = e.department_id
                       WHERE o.status = 'Pending' AND o.employee_id <> ? AND $where ORDER BY o.work_date, o.start_at",
-        [$me['employee_id'] ?? '', ...$params]);
+        [$me['employee_id'] ?? '', ...$params]
+    );
     // What the approver needs to decide: the scheduled shift and the actual clock-in/out that day.
     foreach ($queue as &$row) {
         $row['context'] = hr3_day_context($row['employee_id'], $row['user_id'], $row['work_date']);
@@ -181,7 +204,9 @@ $approvalNeeded = hr_setting('overtime_requires_approval', 0) >= 1;
           </td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$queue) echo hr_empty(6, 'Nothing waiting for you.'); ?>
+      <?php if (!$queue) {
+          echo hr_empty(6, 'Nothing waiting for you.');
+      } ?>
       </tbody></table></div>
     </section>
     <?php endif; ?>
@@ -203,7 +228,9 @@ $approvalNeeded = hr_setting('overtime_requires_approval', 0) >= 1;
           <?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$mine) echo hr_empty(6, 'No overtime filed yet.'); ?>
+      <?php if (!$mine) {
+          echo hr_empty(6, 'No overtime filed yet.');
+      } ?>
       </tbody></table></div>
     </section>
     <?php endif; ?>

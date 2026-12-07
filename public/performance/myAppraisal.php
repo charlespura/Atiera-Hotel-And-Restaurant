@@ -49,19 +49,29 @@ if (hr_is_post() && $appraisal) {
             foreach ($valid as $goalId => $value) {
                 hr_exec('UPDATE appraisal_goals SET self_score = ? WHERE goal_id = ? AND appraisal_id = ?', [$value, $goalId, $appraisal['appraisal_id']]);
             }
-            hr_exec("UPDATE appraisals SET self_comments = ?, self_submitted_at = NOW(), status = 'Manager review' WHERE appraisal_id = ?",
-                [mb_substr(hr_in('self_comments'), 0, 3000), $appraisal['appraisal_id']]);
+            hr_exec(
+                "UPDATE appraisals SET self_comments = ?, self_submitted_at = NOW(), status = 'Manager review' WHERE appraisal_id = ?",
+                [mb_substr(hr_in('self_comments'), 0, 3000), $appraisal['appraisal_id']]
+            );
         });
-        hr_notify_permission('performance.review', $appraisal['department_id'], 'appraisals', $appraisal['appraisal_id'], 'Self-review done',
-            ($_SESSION['user_name'] ?? 'An employee') . ' finished the ' . $appraisal['cycle_name'] . ' self-review. You can rate them now.');
+        hr_notify_permission(
+            'performance.review',
+            $appraisal['department_id'],
+            'appraisals',
+            $appraisal['appraisal_id'],
+            'Self-review done',
+            ($_SESSION['user_name'] ?? 'An employee') . ' finished the ' . $appraisal['cycle_name'] . ' self-review. You can rate them now.'
+        );
         hr_flash('success', 'Self-review sent to your manager.');
     }
     if ($action === 'acknowledge') {
         if (!$approved || $appraisal['acknowledged_at']) {
             hr_flash('warning', 'Nothing to acknowledge.');
         } else {
-            hr_exec('UPDATE appraisals SET acknowledged_at = NOW(), employee_remarks = ? WHERE appraisal_id = ?',
-                [mb_substr(hr_in('employee_remarks'), 0, 1000) ?: null, $appraisal['appraisal_id']]);
+            hr_exec(
+                'UPDATE appraisals SET acknowledged_at = NOW(), employee_remarks = ? WHERE appraisal_id = ?',
+                [mb_substr(hr_in('employee_remarks'), 0, 1000) ?: null, $appraisal['appraisal_id']]
+            );
             hr_flash('success', 'Thank you. Your acknowledgment is recorded.');
         }
     }
@@ -110,7 +120,9 @@ if (hr_is_post() && $appraisal) {
       <?php if ($approved): ?><td data-label="Manager"><?= $g['manager_score'] !== null ? (int) $g['manager_score'] . '/5' : '—' ?></td><?php endif; ?>
     </tr>
   <?php endforeach; ?>
-  <?php if (!$appraisal['goals']) echo hr_empty(3, 'No goals yet.'); ?>
+  <?php if (!$appraisal['goals']) {
+      echo hr_empty(3, 'No goals yet.');
+  } ?>
   </tbody></table></div>
   <?php if ($selfOpen): ?>
       <label class="hr-field" style="margin-top:12px"><span>My comments (achievements, challenges, support I need)</span><textarea name="self_comments" rows="4" required maxlength="3000"></textarea></label>

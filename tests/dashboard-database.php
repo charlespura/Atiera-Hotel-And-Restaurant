@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Database checks for the home dashboard (app/Support/dashboard.php), run against the demo data. It only reads, apart
  * from what opening the dashboard does anyway (the Payments card syncs HR payment vouchers, fin_sync_hr_vouchers()).

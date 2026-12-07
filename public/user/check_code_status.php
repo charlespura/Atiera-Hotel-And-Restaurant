@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Quick sign-in, step 3: the waiting browser asks whether its code was approved (generate_quick_code.php).
  * Only that browser knows the code's ID. The sign-in token is handed out after approval, at most 60 seconds later,

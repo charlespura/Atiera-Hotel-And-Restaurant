@@ -1,4 +1,5 @@
 <?php
+
 /**
  * "Stay signed in" in the idle warning, and the activity ping (assets/js/sidebar.js). Loading bootstrap/app.php is
  * the whole job: it checks the session (signed out → redirect, which fetch() reports as not ok) and resets the

@@ -1,4 +1,5 @@
 <?php
+
 /** Ordered browser assets, relative to the public application root. */
 return [
     'assets/css/tailwind.css',

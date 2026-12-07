@@ -50,15 +50,19 @@ if (hr_is_post()) {
                 json_encode(postings_parse_questions(hr_in('screening_questions')), JSON_UNESCAPED_UNICODE),
                 hr_in('location') ?: null, isset($_POST['show_salary']) ? 1 : 0, $opens, $closes];
             if ($postingId !== '' && hr_val('SELECT 1 FROM job_postings WHERE posting_id = ?', [$postingId])) {
-                hr_exec('UPDATE job_postings SET title = ?, description = ?, qualifications = ?, screening_questions = ?, location = ?, show_salary = ?, opens_at = ?, closes_at = ? WHERE posting_id = ?',
-                    [...$values, $postingId]);
+                hr_exec(
+                    'UPDATE job_postings SET title = ?, description = ?, qualifications = ?, screening_questions = ?, location = ?, show_salary = ?, opens_at = ?, closes_at = ? WHERE posting_id = ?',
+                    [...$values, $postingId]
+                );
                 hr_flash('success', 'Job posting updated.');
             } else {
                 $postingId = hr_uuid();
                 $status = hr_in('publish') === '1' ? 'Published' : 'Draft';
-                hr_exec('INSERT INTO job_postings (posting_id, requisition_id, title, description, qualifications, screening_questions, location, show_salary, opens_at, closes_at, status, created_by)
+                hr_exec(
+                    'INSERT INTO job_postings (posting_id, requisition_id, title, description, qualifications, screening_questions, location, show_salary, opens_at, closes_at, status, created_by)
                          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                    [$postingId, $requisition['requisition_id'], ...$values, $status, $me['user_id']]);
+                    [$postingId, $requisition['requisition_id'], ...$values, $status, $me['user_id']]
+                );
                 hr_flash('success', $status === 'Published' ? 'Job posted. It is now on the careers page.' : 'Draft saved. Publish it when ready.');
             }
             hr_audit('hr1.posting.save', ['posting_id' => $postingId]);
@@ -135,7 +139,9 @@ $postings = hr_all(
           </div></td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$postings) echo hr_empty(5, 'No job postings yet. Create one from an approved manpower request.'); ?>
+      <?php if (!$postings) {
+          echo hr_empty(5, 'No job postings yet. Create one from an approved manpower request.');
+      } ?>
       </tbody>
     </table></div>
   </section>

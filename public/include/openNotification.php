@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Opens one notification from the link in a notification email (public/settings/emailNotification.php).
  * The page is chosen now, for the signed-in viewer, exactly as a click on the bell does

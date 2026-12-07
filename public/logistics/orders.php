@@ -72,10 +72,12 @@ if (hr_is_post()) {
                 if (!$supplier || $amount <= 0) {
                     throw new RuntimeException('Choose the supplier and enter the quoted total (before VAT).');
                 }
-                hr_exec('INSERT INTO supplier_quotes (quote_id, pr_id, supplier_id, amount, delivery_days, notes, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)
+                hr_exec(
+                    'INSERT INTO supplier_quotes (quote_id, pr_id, supplier_id, amount, delivery_days, notes, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)
                          ON DUPLICATE KEY UPDATE amount = VALUES(amount), delivery_days = VALUES(delivery_days), notes = VALUES(notes)',
                     [hr_uuid(), $pr['pr_id'], $supplier['supplier_id'], fin_round($amount), hr_in('delivery_days') !== '' ? max(0, (int) hr_in('delivery_days')) : null,
-                     mb_substr(hr_in('notes'), 0, 255) ?: null, $me['user_id']]);
+                     mb_substr(hr_in('notes'), 0, 255) ?: null, $me['user_id']]
+                );
                 hr_flash('success', 'Quotation from ' . $supplier['name'] . ' saved.');
             }
             if ($action === 'quote_delete') {
@@ -131,10 +133,12 @@ if (hr_is_post()) {
                 $poId = hr_uuid();
                 $poNo = erp_tx(static function () use ($poId, $pr, $supplier, $expected, $net, $vat, $status, $notes, $me, $lines) {
                     $poNo = erp_next_no('PO');
-                    hr_exec('INSERT INTO purchase_orders (po_id, po_no, pr_id, supplier_id, department_id, order_date, expected_date, net_total, vat_total, total, status, notes, created_by, approved_by, approved_at)
+                    hr_exec(
+                        'INSERT INTO purchase_orders (po_id, po_no, pr_id, supplier_id, department_id, order_date, expected_date, net_total, vat_total, total, status, notes, created_by, approved_by, approved_at)
                              VALUES (?, ?, ?, ?, ?, CURDATE(), ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                         [$poId, $poNo, $pr['pr_id'], $supplier['supplier_id'], $pr['department_id'], $expected, $net, $vat, fin_round($net + $vat), $status, $notes ?: null, $me['user_id'],
-                         $status === 'Issued' ? $me['user_id'] : null, $status === 'Issued' ? date('Y-m-d H:i:s') : null]);
+                         $status === 'Issued' ? $me['user_id'] : null, $status === 'Issued' ? date('Y-m-d H:i:s') : null]
+                    );
                     foreach ($lines as $l) {
                         hr_exec('INSERT INTO purchase_order_lines (line_id, po_id, item_id, description, unit, qty, unit_price, account_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [hr_uuid(), $poId, ...$l]);
                     }
@@ -145,8 +149,14 @@ if (hr_is_post()) {
                 });
                 hr_audit('log1.po.create', ['po_no' => $poNo, 'pr_id' => $pr['pr_id'], 'supplier' => $supplier['name'], 'net' => $net, 'status' => $status]);
                 if ($status === 'Pending approval') {
-                    hr_notify_permission('purchase.po.approve', null, 'purchase_orders', $poId, 'Purchase order to approve',
-                        "$poNo to " . $supplier['name'] . ' for ' . hr_money($net + $vat) . ' needs your approval.');
+                    hr_notify_permission(
+                        'purchase.po.approve',
+                        null,
+                        'purchase_orders',
+                        $poId,
+                        'Purchase order to approve',
+                        "$poNo to " . $supplier['name'] . ' for ' . hr_money($net + $vat) . ' needs your approval.'
+                    );
                     hr_flash('success', "$poNo created. It is " . hr_money($net) . ' before VAT, so the Finance Manager approves it before it is sent.');
                 } else {
                     hr_notify_permission('inventory.manage', null, 'purchase_orders', $poId, 'Delivery expected', "$poNo from " . $supplier['name'] . ($expected ? ' is expected on ' . hr_date($expected) : ' was issued') . '.');
@@ -186,8 +196,15 @@ if (hr_is_post()) {
                 }
             });
             hr_audit('log1.po.' . ($action === 'po_approve' ? 'approve' : 'reject'), ['po_no' => $po['po_no'], 'note' => $note]);
-            hr_notify('employee', $po['created_by'], null, 'purchase_orders', $po['po_id'], $po['po_no'] . ($action === 'po_approve' ? ' approved' : ' rejected'),
-                $action === 'po_approve' ? 'Send it to ' . $po['supplier'] . '.' : "Reason: $note. The purchase request is back in Ready to order.");
+            hr_notify(
+                'employee',
+                $po['created_by'],
+                null,
+                'purchase_orders',
+                $po['po_id'],
+                $po['po_no'] . ($action === 'po_approve' ? ' approved' : ' rejected'),
+                $action === 'po_approve' ? 'Send it to ' . $po['supplier'] . '.' : "Reason: $note. The purchase request is back in Ready to order."
+            );
             if ($action === 'po_approve') {
                 hr_notify_permission('inventory.manage', null, 'purchase_orders', $po['po_id'], 'Delivery expected', $po['po_no'] . ' from ' . $po['supplier'] . ($po['expected_date'] ? ' is expected on ' . hr_date($po['expected_date']) : ' was issued') . '.');
             }
@@ -243,9 +260,11 @@ if (hr_is_post()) {
             $rrNo = erp_tx(static function () use ($po, $storeroom, $date, $receive, $rrId, $me, &$assetLines) {
                 $rrNo = erp_next_no('RR');
                 $onTime = !$po['expected_date'] || $date <= $po['expected_date'] ? 1 : 0;
-                hr_exec('INSERT INTO receiving_reports (rr_id, rr_no, po_id, storeroom_id, received_date, delivery_receipt_no, quality_rating, on_time, notes, received_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                hr_exec(
+                    'INSERT INTO receiving_reports (rr_id, rr_no, po_id, storeroom_id, received_date, delivery_receipt_no, quality_rating, on_time, notes, received_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                     [$rrId, $rrNo, $po['po_id'], $storeroom['storeroom_id'], $date, mb_substr(hr_in('delivery_receipt_no'), 0, 64) ?: null,
-                     max(1, min(5, (int) hr_in('quality_rating', '5'))), $onTime, mb_substr(hr_in('notes'), 0, 255) ?: null, $me['user_id']]);
+                     max(1, min(5, (int) hr_in('quality_rating', '5'))), $onTime, mb_substr(hr_in('notes'), 0, 255) ?: null, $me['user_id']]
+                );
                 $debits = [];
                 $total = 0.0;
                 foreach ($receive as [$line, $qty]) {
@@ -254,8 +273,13 @@ if (hr_is_post()) {
                     hr_exec('INSERT INTO receiving_lines (line_id, rr_id, po_line_id, qty, unit_price) VALUES (?, ?, ?, ?, ?)', [hr_uuid(), $rrId, $line['line_id'], $qty, $line['unit_price']]);
                     hr_exec('UPDATE purchase_order_lines SET qty_received = qty_received + ? WHERE line_id = ?', [$qty, $line['line_id']]);
                     if ($line['item_id']) {
-                        log_stock_move($line['item_id'], $storeroom['storeroom_id'], $qty, (float) $line['unit_price'],
-                            ['type' => 'Receive', 'ref_type' => 'receiving_reports', 'ref_id' => $rrId, 'ref_no' => $rrNo, 'department_id' => $po['department_id'], 'note' => $po['po_no']]);
+                        log_stock_move(
+                            $line['item_id'],
+                            $storeroom['storeroom_id'],
+                            $qty,
+                            (float) $line['unit_price'],
+                            ['type' => 'Receive', 'ref_type' => 'receiving_reports', 'ref_id' => $rrId, 'ref_no' => $rrNo, 'department_id' => $po['department_id'], 'note' => $po['po_no']]
+                        );
                         $account = log_item_accounts($line['category'])[0];
                         $department = null;
                     } else {
@@ -281,8 +305,14 @@ if (hr_is_post()) {
                 return $rrNo;
             });
             hr_audit('log1.po.receive', ['po_no' => $po['po_no'], 'rr_no' => $rrNo, 'storeroom' => $storeroom['name']]);
-            hr_notify_permission('payables.manage', null, 'receiving_reports', $rrId, 'Delivery received: record the invoice',
-                $po['po_no'] . ' from ' . $po['supplier'] . " was received ($rrNo). Record the supplier's invoice in FIN Payables.");
+            hr_notify_permission(
+                'payables.manage',
+                null,
+                'receiving_reports',
+                $rrId,
+                'Delivery received: record the invoice',
+                $po['po_no'] . ' from ' . $po['supplier'] . " was received ($rrNo). Record the supplier's invoice in FIN Payables."
+            );
             hr_flash('success', "$rrNo saved. Stock is updated and Finance was told to record the supplier's invoice.");
             if ($assetLines) {
                 hr_flash('info', 'This delivery has equipment. Register it in LOG1 → Assets (Register asset) so it can be tracked and maintained.');
@@ -332,7 +362,8 @@ $ready = $tab === 'ready' ? hr_all("SELECT pr.*, d.name AS department_name, (SEL
 <div class="flex h-full">
 <?php hr_shell_open('Purchase Orders | ' . $tabs[$tab][0], 'log1_orders'); ?>
 
-<?php if ($prView): $quotes = po_quotes($prView['pr_id']); $prLines = hr_all('SELECT * FROM purchase_request_lines WHERE pr_id = ? ORDER BY line_id', [$prView['pr_id']]);
+<?php if ($prView): $quotes = po_quotes($prView['pr_id']);
+    $prLines = hr_all('SELECT * FROM purchase_request_lines WHERE pr_id = ? ORDER BY line_id', [$prView['pr_id']]);
     $needed = (float) $prView['estimated_total'] >= $quotesFrom ? 3 : 1; ?>
   <p><a class="hr-link" href="<?= hr_e(hr_self(['tab' => 'ready'])) ?>">← Ready to order</a></p>
   <div class="hr-split hr-split-form">
@@ -350,7 +381,9 @@ $ready = $tab === 'ready' ? hr_all("SELECT pr.*, d.name AS department_name, (SEL
             <td data-label=""><?php if ($prView['status'] === 'Approved'): ?><form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="pr_id" value="<?= hr_e($prView['pr_id']) ?>"><input type="hidden" name="quote_id" value="<?= hr_e($q['quote_id']) ?>">
               <button class="ui-action ui-action-delete" name="action" value="quote_delete">Remove</button></form><?php endif; ?></td></tr>
         <?php endforeach; ?>
-        <?php if (!$quotes) echo hr_empty(5, 'No quotations yet.'); ?>
+        <?php if (!$quotes) {
+            echo hr_empty(5, 'No quotations yet.');
+        } ?>
         </tbody></table></div>
         <?php if ($prView['status'] === 'Approved'): ?>
         <form method="post" class="hr-inline-form" style="margin-top:12px;flex-wrap:wrap"><?= hr_csrf_field() ?><input type="hidden" name="action" value="quote_save"><input type="hidden" name="pr_id" value="<?= hr_e($prView['pr_id']) ?>">
@@ -370,7 +403,9 @@ $ready = $tab === 'ready' ? hr_all("SELECT pr.*, d.name AS department_name, (SEL
       <?php else: ?>
       <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="create_po"><input type="hidden" name="pr_id" value="<?= hr_e($prView['pr_id']) ?>">
         <label class="hr-field"><span>Supplier (accredited)</span><select name="supplier_id" required>
-          <?php foreach ($quotes as $q): if ($q['supplier_status'] !== 'Accredited') continue; ?><option value="<?= hr_e($q['supplier_id']) ?>"><?= hr_e($q['supplier'] . ' · ' . hr_money($q['amount'])) ?></option><?php endforeach; ?>
+          <?php foreach ($quotes as $q): if ($q['supplier_status'] !== 'Accredited') {
+              continue;
+          } ?><option value="<?= hr_e($q['supplier_id']) ?>"><?= hr_e($q['supplier'] . ' · ' . hr_money($q['amount'])) ?></option><?php endforeach; ?>
         </select></label>
         <?php foreach ($prLines as $l): ?>
           <div class="hr-form-row">
@@ -419,7 +454,9 @@ $ready = $tab === 'ready' ? hr_all("SELECT pr.*, d.name AS department_name, (SEL
             <td data-label="Value" class="hr-num"><?= hr_money($rr['total_value']) ?></td>
             <td data-label="Invoice"><?= $bill ? hr_e($bill['bill_no'] . ' · ' . $bill['supplier_invoice_no']) . ' ' . hr_badge($bill['status'] === 'Open' ? 'Unpaid' : $bill['status']) : '<span class="hr-muted">Not yet recorded</span>' ?></td></tr>
         <?php endforeach; ?>
-        <?php if (!$rrs) echo hr_empty(5, 'Nothing received yet.'); ?>
+        <?php if (!$rrs) {
+            echo hr_empty(5, 'Nothing received yet.');
+        } ?>
         </tbody></table></div>
       </section>
     </div>
@@ -435,7 +472,10 @@ $ready = $tab === 'ready' ? hr_all("SELECT pr.*, d.name AS department_name, (SEL
         <div class="hr-card-title">Receive delivery</div>
         <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="receive"><input type="hidden" name="po_id" value="<?= hr_e($view['po_id']) ?>">
           <label class="hr-field"><span>Storeroom</span><select name="storeroom_id" required><?= log_storeroom_options() ?></select></label>
-          <?php foreach ($lines as $l): $left = (float) $l['qty'] - (float) $l['qty_received']; if ($left <= 0.0005) continue; ?>
+          <?php foreach ($lines as $l): $left = (float) $l['qty'] - (float) $l['qty_received'];
+              if ($left <= 0.0005) {
+                  continue;
+              } ?>
             <label class="hr-field"><span><?= hr_e($l['description']) ?> · <?= log_qty($left) ?> <?= hr_e($l['unit']) ?> left</span>
               <input type="number" name="receive[<?= hr_e($l['line_id']) ?>]" min="0" max="<?= hr_e(log_qty($left)) ?>" step="0.001" value="<?= hr_e(log_qty($left)) ?>"></label>
           <?php endforeach; ?>
@@ -451,7 +491,8 @@ $ready = $tab === 'ready' ? hr_all("SELECT pr.*, d.name AS department_name, (SEL
         <div class="hr-card-title">Status</div>
         <p class="hr-muted"><?= hr_e(match ($view['status']) {
             'Pending approval' => 'Waiting for the Finance Manager.', 'Issued' => 'Sent to the supplier; waiting for delivery.', 'Partially received' => 'Part of the order was delivered.',
-            'Received' => 'Fully received. Finance records the supplier invoice and pays it.', 'Closed' => 'Received, invoiced and paid.', default => 'Cancelled.' }) ?></p>
+            'Received' => 'Fully received. Finance records the supplier invoice and pays it.', 'Closed' => 'Received, invoiced and paid.', default => 'Cancelled.'
+        }) ?></p>
       <?php endif; ?>
       <?php if (in_array($view['status'], ['Pending approval', 'Issued'], true) && hr_can('purchase.order') && !$rrs): ?>
         <form method="post" class="hr-form" style="margin-top:16px"><?= hr_csrf_field() ?><input type="hidden" name="po_id" value="<?= hr_e($view['po_id']) ?>">
@@ -473,7 +514,9 @@ $ready = $tab === 'ready' ? hr_all("SELECT pr.*, d.name AS department_name, (SEL
           <td data-label="Estimate" class="hr-num"><?= hr_money($r['estimated_total']) ?></td><td data-label="Quotations"><?= (int) $r['quotes'] ?> of <?= $needed ?></td>
           <td data-label=""><a class="ui-action ui-action-edit" href="<?= hr_e(hr_self(['pr' => $r['pr_id']])) ?>">Order</a></td></tr>
       <?php endforeach; ?>
-      <?php if (!$ready) echo hr_empty(6, 'No approved purchase requests waiting.'); ?>
+      <?php if (!$ready) {
+          echo hr_empty(6, 'No approved purchase requests waiting.');
+      } ?>
       </tbody></table></div>
     <?php else: ?>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>PO</th><th>Supplier</th><th>Department</th><th>Expected</th><th class="hr-num">Total</th><th>Status</th></tr></thead><tbody>
@@ -483,7 +526,9 @@ $ready = $tab === 'ready' ? hr_all("SELECT pr.*, d.name AS department_name, (SEL
           <td data-label="Expected"><?= hr_date($o['expected_date']) ?> <?= $late ? hr_badge('Overdue') : '' ?></td>
           <td data-label="Total" class="hr-num"><?= hr_money($o['total']) ?></td><td data-label="Status"><?= hr_badge($o['status']) ?></td></tr>
       <?php endforeach; ?>
-      <?php if (!$orders) echo hr_empty(6, 'No purchase orders here.'); ?>
+      <?php if (!$orders) {
+          echo hr_empty(6, 'No purchase orders here.');
+      } ?>
       </tbody></table></div>
     <?php endif; ?>
   </section>

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * An older HR3 dashboard variant, kept as an address so bookmarks still work: the Dashboard
  * (timesheet/dashboard.php) shows every role its own view, so this page sends people there.

@@ -36,7 +36,9 @@ if (!empty($_SESSION['user_id'])) {
         if ($result && $result->num_rows > 0) {
             $userRow = $result->fetch_assoc();
             $fullName = trim(($userRow['first_name'] ?? '') . ' ' . ($userRow['last_name'] ?? ''));
-            if ($fullName === "") $fullName = $userRow['username'];
+            if ($fullName === "") {
+                $fullName = $userRow['username'];
+            }
             $roleName = $userRow['role_name'] ?? 'Employee';
             // Users can hold several roles; the query above returns an arbitrary one.
             if (!empty($_SESSION['role_list']) && function_exists('hr_display_role')) {
@@ -102,7 +104,8 @@ if (!empty($_SESSION['user_id']) && is_file(APP_ROOT . '/app/Support/export.php'
 if ($hrExportReport): ?>
 <div hidden id="hr-export-config" data-endpoint="<?= htmlspecialchars(app_url('/include/exportTable.php'), ENT_QUOTES) ?>"
      data-token="<?= htmlspecialchars(hr_export_token(), ENT_QUOTES) ?>" data-level="<?= htmlspecialchars(hr_export_level($hrExportReport[0]), ENT_QUOTES) ?>"></div>
-<?php endif; unset($hrExportReport); ?>
+<?php endif;
+unset($hrExportReport); ?>
 
 <!-- Header Container -->
 <div class="account-toolbar relative flex items-center gap-2 sm:gap-4" id="headerContainer">

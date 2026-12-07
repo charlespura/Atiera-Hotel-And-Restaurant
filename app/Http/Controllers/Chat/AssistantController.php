@@ -1,4 +1,5 @@
 <?php
+
 require_once dirname(__DIR__, 4) . '/bootstrap/paths.php';
 require_once APP_ROOT . '/app/Support/navigation.php';
 
@@ -15,7 +16,9 @@ function app_chatbot_json(array $body, int $status = 200): void
         echo json_encode(['type' => 'final', 'status' => $status, 'body' => $body], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) . "\n";
         exit;
     }
-    while (ob_get_level()) ob_end_clean();
+    while (ob_get_level()) {
+        ob_end_clean();
+    }
     http_response_code($status);
     echo json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
@@ -31,10 +34,14 @@ function app_chatbot_stream_start(): void
     // cookie or cache headers then. The existing session ID is reused.
     ini_set('session.use_cookies', '0');
     session_cache_limiter('');
-    while (ob_get_level()) ob_end_clean();
+    while (ob_get_level()) {
+        ob_end_clean();
+    }
     header('Content-Type: application/x-ndjson; charset=utf-8');
     header('X-Accel-Buffering: no');
-    if (function_exists('apache_setenv')) @apache_setenv('no-gzip', '1');
+    if (function_exists('apache_setenv')) {
+        @apache_setenv('no-gzip', '1');
+    }
     @ini_set('zlib.output_compression', '0');
     $GLOBALS['hr3_chatbot_streaming'] = true;
 }
@@ -49,7 +56,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     header('Allow: POST');
     app_chatbot_json(['success' => false, 'error' => 'Use POST to send a chatbot message.'], 405);
 }
-if (session_status() === PHP_SESSION_NONE) session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 if (empty($_SESSION['user_id']) || empty($_SESSION['employee_id'])) {
     app_chatbot_json(['success' => false, 'error' => 'Please log in to use the chatbot.'], 401);
 }
@@ -72,7 +81,9 @@ if (!empty($_SESSION['must_setup_2fa'])) {
 $input = $_POST;
 if (stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') === 0) {
     $input = json_decode(file_get_contents('php://input'), true);
-    if (!is_array($input)) app_chatbot_json(['success' => false, 'error' => 'Invalid JSON request.'], 400);
+    if (!is_array($input)) {
+        app_chatbot_json(['success' => false, 'error' => 'Invalid JSON request.'], 400);
+    }
 }
 $csrf = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? $input['csrf_token'] ?? '';
 if (!is_string($csrf) || empty($_SESSION['chatbot_csrf']) || !hash_equals($_SESSION['chatbot_csrf'], $csrf)) {
@@ -94,7 +105,7 @@ if (!is_string($message) || trim($message) === '' || strlen($message) > 4000 || 
 }
 $message = trim($message);
 $now = time();
-$requests = array_values(array_filter($_SESSION['chatbot_requests'] ?? [], static fn($stamp) => is_int($stamp) && $stamp > $now - 60));
+$requests = array_values(array_filter($_SESSION['chatbot_requests'] ?? [], static fn ($stamp) => is_int($stamp) && $stamp > $now - 60));
 if (count($requests) >= 15) {
     header('Retry-After: 60');
     app_chatbot_json(['success' => false, 'error' => 'Please wait a minute before sending more messages.'], 429);
@@ -109,7 +120,9 @@ $groqRetryAt = (int) ($_SESSION['chatbot_groq_retry_at'] ?? 0);
 $groqRetrySource = (string) ($_SESSION['chatbot_groq_retry_source'] ?? 'provider');
 // Local capacity changes as other workers finish or configuration changes.
 // Recheck the shared coordinator instead of replaying a stale session denial.
-if ($groqRetrySource !== 'provider') $groqRetryAt = 0;
+if ($groqRetrySource !== 'provider') {
+    $groqRetryAt = 0;
+}
 $started = microtime(true);
 $responseId = bin2hex(random_bytes(16));
 $telemetry = null;
@@ -118,7 +131,9 @@ $client = null;
 session_write_close();
 
 set_error_handler(static function ($severity, $message, $file, $line) {
-    if (!(error_reporting() & $severity)) return false;
+    if (!(error_reporting() & $severity)) {
+        return false;
+    }
     throw new ErrorException('Chatbot service warning.', 0, $severity, $file, $line);
 });
 
@@ -146,8 +161,11 @@ try {
     // Signed out from another browser, by "Wasn't me" or a password change (app/Support/login_security.php).
     // Checked here, with the first database query, so cheap guards above still run before any database work.
     require_once APP_ROOT . '/app/Support/login_security.php';
-    if (app_auth_ready($mainConn) && app_auth_one($mainConn, 'SELECT 1 AS x FROM user_sessions WHERE session_hash = ? AND (ended_at IS NOT NULL OR user_id <> ?)',
-            [app_auth_session_hash(), $userId]) !== null) {
+    if (app_auth_ready($mainConn) && app_auth_one(
+        $mainConn,
+        'SELECT 1 AS x FROM user_sessions WHERE session_hash = ? AND (ended_at IS NOT NULL OR user_id <> ?)',
+        [app_auth_session_hash(), $userId]
+    ) !== null) {
         app_chatbot_json(['success' => false, 'error' => 'This browser was signed out. Please log in again.'], 401);
     }
     $stmt = $empConn->prepare('SELECT e.employee_id, e.user_id, e.first_name, e.last_name, e.department_id, d.name AS department_name, p.title AS position_title FROM employees e LEFT JOIN departments d ON e.department_id = d.department_id LEFT JOIN positions p ON e.position_id = p.position_id WHERE e.user_id = ? AND e.employee_id = ? LIMIT 1');
@@ -229,10 +247,15 @@ try {
     }
     $actionDefinitions = $actions->definitions();
     $actionNames = array_column(array_column($actionDefinitions, 'function'), 'name');
-    $assistant = new ChatbotAssistant($client, new KnowledgeRetriever(APP_ROOT . '/resources/chatbot/knowledge'), array_merge($tools->definitions(), $actionDefinitions),
+    $assistant = new ChatbotAssistant(
+        $client,
+        new KnowledgeRetriever(APP_ROOT . '/resources/chatbot/knowledge'),
+        array_merge($tools->definitions(), $actionDefinitions),
         static function ($name, $arguments) use ($actions, $actionNames, $tools): array {
             return in_array($name, $actionNames, true) ? $actions->execute($name, $arguments) : $tools->execute($name, $arguments);
-        }, $basePath);
+        },
+        $basePath
+    );
     if ($streaming) {
         app_chatbot_stream_start();
         $assistant->onProgress('app_chatbot_progress');
@@ -257,7 +280,7 @@ try {
     $history[] = ['role' => 'user', 'content' => $message];
     $history[] = ['role' => 'assistant', 'content' => $response['reply']];
     $_SESSION['chatbot_turns'] = array_slice($history, -10);
-    $issued = array_filter($_SESSION['chatbot_responses'] ?? [], static fn($entry) => ($entry['expires'] ?? 0) >= time());
+    $issued = array_filter($_SESSION['chatbot_responses'] ?? [], static fn ($entry) => ($entry['expires'] ?? 0) >= time());
     // The question and answer stay in this person's own session (like the chat turns above), with their name, emails,
     // phone, ID-like numbers and peso amounts already hidden, so they can choose to share it after marking it
     // Incorrect. Nothing is saved for review unless they do (FeedbackController.php).
@@ -270,7 +293,9 @@ try {
             'sources' => ChatbotReview::sourceTitles($response['sources'] ?? []), 'role' => mb_substr($role, 0, 100)]];
     $issued = array_slice($issued, -50, null, true);
     // Keep the text of the newest 20 answers only, so the session stays small; older ones can still be rated.
-    foreach (array_slice(array_keys($issued), 0, -20) as $old) unset($issued[$old]['review']);
+    foreach (array_slice(array_keys($issued), 0, -20) as $old) {
+        unset($issued[$old]['review']);
+    }
     $_SESSION['chatbot_responses'] = $issued;
     session_write_close();
     $telemetry->record(['event' => 'response', 'response_id' => $responseId, 'status' => 200, 'provider' => $response['provider'], 'intent' => $response['intent'] ?? 'ai', 'outcome' => ($response['data_available'] ?? true) ? 'answered' : 'unavailable', 'latency_ms' => (int) round((microtime(true) - $started) * 1000)] + $client->metrics());
@@ -278,14 +303,18 @@ try {
 } catch (Throwable $error) {
     ini_set('display_errors', '0');
     if ($error instanceof GroqRateLimitException) {
-        if ($telemetry !== null) $telemetry->record(['event' => 'response', 'response_id' => $responseId, 'status' => 429, 'limit_source' => $error->limitSource, 'latency_ms' => (int) round((microtime(true) - $started) * 1000)] + ($client !== null ? $client->metrics() : []));
+        if ($telemetry !== null) {
+            $telemetry->record(['event' => 'response', 'response_id' => $responseId, 'status' => 429, 'limit_source' => $error->limitSource, 'latency_ms' => (int) round((microtime(true) - $started) * 1000)] + ($client !== null ? $client->metrics() : []));
+        }
         session_start();
         if ((string) ($_SESSION['user_id'] ?? '') === $userId && (string) ($_SESSION['employee_id'] ?? '') === $employeeId) {
             $_SESSION['chatbot_groq_retry_at'] = time() + $error->retryAfter;
             $_SESSION['chatbot_groq_retry_source'] = $error->limitSource;
         }
         session_write_close();
-        if (!headers_sent()) header('Retry-After: ' . $error->retryAfter);
+        if (!headers_sent()) {
+            header('Retry-After: ' . $error->retryAfter);
+        }
         app_chatbot_json(['success' => false, 'error' => $error->getMessage(), 'retry_after' => $error->retryAfter, 'limit_source' => $error->limitSource], 429);
     }
     $status = 503;
@@ -296,6 +325,8 @@ try {
         $publicError = $error->getMessage();
     }
     error_log('HR3 chatbot failure: ' . get_class($error) . ' code=' . $error->getCode());
-    if ($telemetry !== null) $telemetry->record(['event' => 'response', 'response_id' => $responseId, 'status' => $status, 'latency_ms' => (int) round((microtime(true) - $started) * 1000)] + ($client !== null ? $client->metrics() : []));
+    if ($telemetry !== null) {
+        $telemetry->record(['event' => 'response', 'response_id' => $responseId, 'status' => $status, 'latency_ms' => (int) round((microtime(true) - $started) * 1000)] + ($client !== null ? $client->metrics() : []));
+    }
     app_chatbot_json(['success' => false, 'error' => $publicError], $status);
 }

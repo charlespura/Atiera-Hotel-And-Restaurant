@@ -3,7 +3,9 @@
 require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
 require_once APP_ROOT . '/app/Support/navigation.php';
 $demoBase = app_navigation_base_path($_SERVER, APP_ROOT);
-$demoEscape = static function ($value) { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); };
+$demoEscape = static function ($value) {
+    return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+};
 $demoLibrary = [
     'story' => ['label' => 'Story demo · 2:38', 'directory' => 'demo-preview', 'file' => 'atiera-hr3-story-preview.mp4', 'download' => 'Atiera-HR3-Story.mp4', 'captions' => false],
     'original' => ['label' => 'Full walkthrough · 4:00', 'directory' => 'demo', 'file' => 'atiera-hr3-demo.mp4', 'download' => 'Atiera-HR3-Demonstration.mp4', 'captions' => true],

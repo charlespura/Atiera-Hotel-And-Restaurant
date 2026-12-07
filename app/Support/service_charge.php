@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Service charge (RA 11360, the Service Charge Law): CORE2 collects it, HR4 payroll shares it, FIN books it.
  *
@@ -22,8 +23,10 @@ function sc_rate(): float
 /** Order types that carry the service charge. */
 function sc_order_types(): array
 {
-    return array_values(array_intersect(array_map('trim', explode(',', erp_setting('service_charge_order_types', 'Dine-in,Room service'))),
-        ['Dine-in', 'Take-out', 'Room service']));
+    return array_values(array_intersect(
+        array_map('trim', explode(',', erp_setting('service_charge_order_types', 'Dine-in,Room service'))),
+        ['Dine-in', 'Take-out', 'Room service']
+    ));
 }
 
 function sc_applies_to_order(string $orderType): bool
@@ -109,9 +112,11 @@ function sc_distribution(array $period, array $employees): array
 
 function sc_save_pool(array $pool): void
 {
-    hr_exec('REPLACE INTO service_charge_pools (period_id, collected, available, distributed, carried, covered_count, total_days, per_day, computed_at)
+    hr_exec(
+        'REPLACE INTO service_charge_pools (period_id, collected, available, distributed, carried, covered_count, total_days, per_day, computed_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())',
-        [$pool['period_id'], $pool['collected'], $pool['available'], $pool['distributed'], $pool['carried'], $pool['covered_count'], $pool['total_days'], $pool['per_day']]);
+        [$pool['period_id'], $pool['collected'], $pool['available'], $pool['distributed'], $pool['carried'], $pool['covered_count'], $pool['total_days'], $pool['per_day']]
+    );
 }
 
 /** Service charge collected but not shared by any payroll yet (what the next payroll can share). */

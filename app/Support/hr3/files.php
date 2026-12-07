@@ -1,4 +1,5 @@
 <?php
+
 /**
  * HR3 private files: leave attachments (medical certificates), claim receipts, clock-in / clock-out photos and
  * the face reference photos of the kiosk. They live under storage/private/hr (outside public/, so no address opens
@@ -78,7 +79,9 @@ function hr3_store_photo(string $jpeg): string
     }
     $temp = tempnam(sys_get_temp_dir(), 'atiera-attendance-');
     if ($temp === false || file_put_contents($temp, $jpeg, LOCK_EX) === false) {
-        if (is_string($temp)) @unlink($temp);
+        if (is_string($temp)) {
+            @unlink($temp);
+        }
         throw new RuntimeException('The attendance photo could not be processed.');
     }
     try {

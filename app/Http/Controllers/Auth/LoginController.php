@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Staff sign-in page (public/index.php). docs/login-security.md describes every rule.
  *
@@ -108,8 +109,11 @@ try {
                     : ($lock === 'ip' ? 'Too many failed sign-ins from this network. Try again in ' . app_auth_minutes(APP_AUTH_IP_MINUTES * 60) . '.'
                     : 'Invalid username or password.');
                 if ($userId) {
-                    app_auth_run($mainConn, "INSERT INTO user_logins (user_id, login_time, ip_address, user_agent, login_status) VALUES (?, NOW(), ?, ?, 'FAILED')",
-                        [$userId, $ip, app_auth_user_agent()]);
+                    app_auth_run(
+                        $mainConn,
+                        "INSERT INTO user_logins (user_id, login_time, ip_address, user_agent, login_status) VALUES (?, NOW(), ?, ?, 'FAILED')",
+                        [$userId, $ip, app_auth_user_agent()]
+                    );
                     app_auth_exec($mainConn, 'UPDATE users SET failed_login_attempts = failed_login_attempts + 1, last_failed_login = NOW() WHERE user_id = ?', [$userId]);
                 }
             } elseif (!$user['is_active']) {
@@ -122,8 +126,11 @@ try {
                 // The address comes from BASE_URL in .env, never from the request's Host header (app_app_origin()).
                 $verification_link = app_app_origin() . app_url('/user/verify-email.php?token=' . urlencode($token));
                 sendVerificationEmail($user['email'], $user['username'], $verification_link);
-                app_auth_run($mainConn, "INSERT INTO user_logins (user_id, login_time, ip_address, user_agent, login_status) VALUES (?, NOW(), ?, ?, 'NOT_VERIFIED')",
-                    [$userId, $ip, app_auth_user_agent()]);
+                app_auth_run(
+                    $mainConn,
+                    "INSERT INTO user_logins (user_id, login_time, ip_address, user_agent, login_status) VALUES (?, NOW(), ?, ?, 'NOT_VERIFIED')",
+                    [$userId, $ip, app_auth_user_agent()]
+                );
                 $errors[] = 'Your email is not verified yet. We sent a new verification link to your email.';
             } elseif (app_auth_one_time_password_expired($mainConn, (string) $userId)) {
                 $errors[] = 'Your one-time password has expired. Ask HR for a new one.';
@@ -153,8 +160,12 @@ try {
         } else {
             $used = app_auth_check_second_factor($mainConn, $pending['user_id'], trim((string) ($_POST['2fa_code'] ?? '')), (string) ($_POST['recovery_code'] ?? ''));
             if ($used) {
-                app_auth_complete_login($mainConn, $pending['user_id'], $used === 'app' ? 'authenticator app' : 'recovery code',
-                    ['remember' => $pending['remember'], 'accept_terms' => $pending['accept_terms'], 'trust_device' => true]);
+                app_auth_complete_login(
+                    $mainConn,
+                    $pending['user_id'],
+                    $used === 'app' ? 'authenticator app' : 'recovery code',
+                    ['remember' => $pending['remember'], 'accept_terms' => $pending['accept_terms'], 'trust_device' => true]
+                );
             }
             $lock = app_auth_record_attempt($mainConn, $pending['user_id'], $pending['username'], 'FAILED');
             if ($lock) {
@@ -178,8 +189,12 @@ try {
             $left = 0;
             $result = app_auth_check_email_code($mainConn, $pending['user_id'], (string) ($_POST['verification_code'] ?? ''), $left);
             if ($result === 'ok') {
-                app_auth_complete_login($mainConn, $pending['user_id'], 'email code',
-                    ['remember' => $pending['remember'], 'accept_terms' => $pending['accept_terms'], 'trust_device' => true]);
+                app_auth_complete_login(
+                    $mainConn,
+                    $pending['user_id'],
+                    'email code',
+                    ['remember' => $pending['remember'], 'accept_terms' => $pending['accept_terms'], 'trust_device' => true]
+                );
             }
             if ($result === 'wrong') {
                 $lock = app_auth_record_attempt($mainConn, $pending['user_id'], $pending['username'], 'FAILED');

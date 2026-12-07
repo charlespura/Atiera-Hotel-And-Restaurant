@@ -44,8 +44,10 @@ if (hr_is_post()) {
     if ($action === 'withdraw' && !$closed) {
         hr_tx(function () use ($appId, $application) {
             hr_exec("UPDATE applications SET stage = 'Withdrawn' WHERE application_id = ?", [$appId]);
-            hr_exec('INSERT INTO application_stage_history (id, application_id, from_stage, to_stage, note) VALUES (?, ?, ?, ?, ?)',
-                [hr_uuid(), $appId, $application['stage'], 'Withdrawn', 'Withdrawn by applicant']);
+            hr_exec(
+                'INSERT INTO application_stage_history (id, application_id, from_stage, to_stage, note) VALUES (?, ?, ?, ?, ?)',
+                [hr_uuid(), $appId, $application['stage'], 'Withdrawn', 'Withdrawn by applicant']
+            );
             hr_exec("UPDATE job_offers SET status = 'Withdrawn' WHERE application_id = ? AND status IN ('Pending Approval','Approved','Sent')", [$appId]);
         });
         hr_flash('info', 'Your application was withdrawn.');
@@ -70,16 +72,26 @@ if (hr_is_post()) {
                 foreach (array_keys(CAREERS_REQUIRED_DOCS) as $type) {
                     hr_exec('INSERT IGNORE INTO applicant_documents (document_id, application_id, doc_type) VALUES (?, ?, ?)', [hr_uuid(), $appId, $type]);
                 }
-                hr_exec('INSERT INTO application_stage_history (id, application_id, from_stage, to_stage, note) VALUES (?, ?, ?, ?, ?)',
-                    [hr_uuid(), $appId, 'Offer', 'Offer', 'Offer accepted by applicant']);
+                hr_exec(
+                    'INSERT INTO application_stage_history (id, application_id, from_stage, to_stage, note) VALUES (?, ?, ?, ?, ?)',
+                    [hr_uuid(), $appId, 'Offer', 'Offer', 'Offer accepted by applicant']
+                );
             } else {
                 hr_exec("UPDATE applications SET stage = 'Withdrawn' WHERE application_id = ?", [$appId]);
-                hr_exec('INSERT INTO application_stage_history (id, application_id, from_stage, to_stage, note) VALUES (?, ?, ?, ?, ?)',
-                    [hr_uuid(), $appId, 'Offer', 'Withdrawn', 'Offer declined by applicant']);
+                hr_exec(
+                    'INSERT INTO application_stage_history (id, application_id, from_stage, to_stage, note) VALUES (?, ?, ?, ?, ?)',
+                    [hr_uuid(), $appId, 'Offer', 'Withdrawn', 'Offer declined by applicant']
+                );
             }
         });
-        hr_notify_permission('recruitment.hire', $application['department_id'], 'job_offers', $offer['offer_id'], $accept ? 'Offer accepted' : 'Offer declined',
-            $applicant['first_name'] . ' ' . $applicant['last_name'] . ($accept ? ' accepted' : ' declined') . ' the offer for ' . $application['title'] . '.');
+        hr_notify_permission(
+            'recruitment.hire',
+            $application['department_id'],
+            'job_offers',
+            $offer['offer_id'],
+            $accept ? 'Offer accepted' : 'Offer declined',
+            $applicant['first_name'] . ' ' . $applicant['last_name'] . ($accept ? ' accepted' : ' declined') . ' the offer for ' . $application['title'] . '.'
+        );
         hr_flash('success', $accept ? 'Offer accepted. Please upload your pre-employment requirements below.' : 'You declined the offer.');
         hr_redirect($back);
     }
@@ -98,8 +110,10 @@ if (hr_is_post()) {
             hr_redirect($back . '#requirements');
         }
         $idNumber = isset(CAREERS_ID_DOCS[$type]) ? hr_encrypt(preg_replace('/[^0-9A-Za-z-]/', '', hr_in('id_number')) ?: null) : null;
-        hr_exec("UPDATE applicant_documents SET file_path = ?, id_number = ?, status = 'Submitted', remarks = NULL WHERE document_id = ?",
-            [$path, $idNumber, $doc['document_id']]);
+        hr_exec(
+            "UPDATE applicant_documents SET file_path = ?, id_number = ?, status = 'Submitted', remarks = NULL WHERE document_id = ?",
+            [$path, $idNumber, $doc['document_id']]
+        );
         hr_flash('success', CAREERS_REQUIRED_DOCS[$type] . ' uploaded. The recruiter will review it.');
         hr_redirect($back . '#requirements');
     }
@@ -191,7 +205,10 @@ $publicStage = ['New' => 'Received', 'Screening' => 'Under review', 'Shortlisted
         <section class="hr-card" id="requirements">
           <h2 class="hr-card-title">Pre-employment requirements <small>PDF, JPG or PNG, up to 5 MB each</small></h2>
           <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Requirement</th><th>Status</th><th>Upload</th></tr></thead><tbody>
-          <?php foreach (CAREERS_REQUIRED_DOCS as $type => $label): $doc = $docsByType[$type] ?? null; if (!$doc) continue; ?>
+          <?php foreach (CAREERS_REQUIRED_DOCS as $type => $label): $doc = $docsByType[$type] ?? null;
+              if (!$doc) {
+                  continue;
+              } ?>
             <tr>
               <td data-label="Requirement"><?= hr_e($label) ?><?php if ($doc['status'] === 'Rejected' && $doc['remarks']): ?><br><small class="hr-muted">Recruiter: <?= hr_e($doc['remarks']) ?></small><?php endif; ?></td>
               <td data-label="Status"><?= hr_badge($doc['status']) ?></td>

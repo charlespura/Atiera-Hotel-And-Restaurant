@@ -102,8 +102,10 @@ if (hr_is_post()) {
         $reference = hr_tx(function () use ($applicationId, $postingId, $applicant, $resume, $coverText, $coverPath, $answers, $flags, $quick) {
             $reference = careers_next_reference();
             if (!$quick) {
-                hr_exec('UPDATE applicants SET dob = ?, gender = ?, address = ?, phone = COALESCE(NULLIF(?, \'\'), phone) WHERE applicant_id = ?',
-                    [hr_date_in('dob'), hr_in('gender') ?: null, hr_in('address') ?: null, hr_in('phone'), $applicant['applicant_id']]);
+                hr_exec(
+                    'UPDATE applicants SET dob = ?, gender = ?, address = ?, phone = COALESCE(NULLIF(?, \'\'), phone) WHERE applicant_id = ?',
+                    [hr_date_in('dob'), hr_in('gender') ?: null, hr_in('address') ?: null, hr_in('phone'), $applicant['applicant_id']]
+                );
             }
             hr_exec(
                 'INSERT INTO applications (application_id, reference_no, posting_id, applicant_id, resume_path, cover_letter, cover_letter_path, answers)
@@ -111,8 +113,10 @@ if (hr_is_post()) {
                 [$applicationId, $reference, $postingId, $applicant['applicant_id'], $resume, $coverText !== '' ? $coverText : null, $coverPath,
                  json_encode(['answers' => $answers, 'knockout_flags' => $flags], JSON_UNESCAPED_UNICODE)]
             );
-            hr_exec('INSERT INTO application_stage_history (id, application_id, from_stage, to_stage, note) VALUES (?, ?, NULL, ?, ?)',
-                [hr_uuid(), $applicationId, 'New', ($flags ? 'Knock-out answer on: ' . implode('; ', $flags) : 'Applied online') . ($quick ? ' (Quick apply)' : '')]);
+            hr_exec(
+                'INSERT INTO application_stage_history (id, application_id, from_stage, to_stage, note) VALUES (?, ?, NULL, ?, ?)',
+                [hr_uuid(), $applicationId, 'New', ($flags ? 'Knock-out answer on: ' . implode('; ', $flags) : 'Applied online') . ($quick ? ' (Quick apply)' : '')]
+            );
             return $reference;
         });
     } catch (Throwable $error) {
@@ -129,8 +133,10 @@ if (hr_is_post()) {
                     continue;
                 }
                 $copy = careers_copy_document($upload[0], 'applicantprofile');
-                hr_exec("UPDATE applicants SET {$column}_path = ?, {$column}_name = ?" . ($column === 'resume' ? ', resume_updated_at = NOW()' : '') . ' WHERE applicant_id = ?',
-                    [$copy, $upload[1], $applicant['applicant_id']]);
+                hr_exec(
+                    "UPDATE applicants SET {$column}_path = ?, {$column}_name = ?" . ($column === 'resume' ? ', resume_updated_at = NOW()' : '') . ' WHERE applicant_id = ?',
+                    [$copy, $upload[1], $applicant['applicant_id']]
+                );
                 careers_delete_document($applicant[$column . '_path']);
             }
             if ($coverText !== '') {
@@ -141,8 +147,14 @@ if (hr_is_post()) {
         }
     }
 
-    hr_notify_permission('recruitment.application.move', $posting['department_id'], 'applications', $applicationId, 'New job application',
-        $applicant['first_name'] . ' ' . $applicant['last_name'] . ' applied for ' . $posting['title'] . " ($reference).");
+    hr_notify_permission(
+        'recruitment.application.move',
+        $posting['department_id'],
+        'applications',
+        $applicationId,
+        'New job application',
+        $applicant['first_name'] . ' ' . $applicant['last_name'] . ' applied for ' . $posting['title'] . " ($reference)."
+    );
     hr_flash('success', "Application sent. Your reference number is $reference.");
     hr_redirect(app_url('/careers/my-applications.php?id=' . rawurlencode($applicationId)));
 }

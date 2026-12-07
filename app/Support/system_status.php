@@ -1,4 +1,5 @@
 <?php
+
 /**
  * System status: Settings → System status (public/settings/module_name.php) and the department summary on
  * Settings → Monitoring & Maintenance (public/settings/system_health.php).
@@ -180,8 +181,10 @@ function app_system_department_status(mysqli $main): array
  */
 function app_system_email_status(mysqli $main): array
 {
-    $missing = array_values(array_filter(['MAIL_HOST', 'MAIL_PORT', 'MAIL_USERNAME', 'MAIL_PASSWORD'],
-        static fn (string $key): bool => trim((string) app_env($key, '')) === ''));
+    $missing = array_values(array_filter(
+        ['MAIL_HOST', 'MAIL_PORT', 'MAIL_USERNAME', 'MAIL_PASSWORD'],
+        static fn (string $key): bool => trim((string) app_env($key, '')) === ''
+    ));
     $status = ['missing' => $missing, 'waiting' => 0, 'oldest_waiting' => null, 'sent' => 0, 'failed' => 0, 'last_attempt' => null, 'last_error' => null, 'error' => null];
     try {
         // Same rule as processEmailNotifications(): enabled, from the last day, not yet sent or being sent.
@@ -251,8 +254,10 @@ function app_system_setting_checks(): array
 function app_system_page_visits(mysqli $main): array
 {
     try {
-        return array_map(static fn (array $row): array => [$row['module_name'], $row['age'] === null ? null : (int) $row['age']],
-            $main->query('SELECT module_name, TIMESTAMPDIFF(SECOND, last_heartbeat, NOW()) AS age FROM module_heartbeat ORDER BY module_name')->fetch_all(MYSQLI_ASSOC));
+        return array_map(
+            static fn (array $row): array => [$row['module_name'], $row['age'] === null ? null : (int) $row['age']],
+            $main->query('SELECT module_name, TIMESTAMPDIFF(SECOND, last_heartbeat, NOW()) AS age FROM module_heartbeat ORDER BY module_name')->fetch_all(MYSQLI_ASSOC)
+        );
     } catch (Throwable $exception) {
         error_log('System status: page visits unavailable: ' . $exception->getMessage());
         return [];

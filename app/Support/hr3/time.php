@@ -1,4 +1,5 @@
 <?php
+
 /**
  * HR3 time rules: one place for the shift window, the hours of a worked day, timesheets, absences and schedules.
  * Every page and kiosk calls these, so a rule changes in one place (docs/hr3-processes.md).
@@ -237,9 +238,11 @@ function hr3_person(?string $employeeId = null, ?string $userId = null): ?array
     if (($employeeId ?? '') === '' && ($userId ?? '') === '') {
         return null;
     }
-    return hr_one("SELECT employee_id, department_id, user_id, CONCAT(first_name, ' ', last_name) AS name, hire_date, gender, salary_amount
+    return hr_one(
+        "SELECT employee_id, department_id, user_id, CONCAT(first_name, ' ', last_name) AS name, hire_date, gender, salary_amount
                      FROM employees WHERE " . (($employeeId ?? '') !== '' ? 'employee_id = ?' : 'user_id = ?') . ' LIMIT 1',
-        [($employeeId ?? '') !== '' ? $employeeId : $userId]);
+        [($employeeId ?? '') !== '' ? $employeeId : $userId]
+    );
 }
 
 /* ======================================================================
@@ -270,7 +273,8 @@ function hr3_timesheet_sync(array $filter = []): array
         $where[] = 'es.work_date <= ?';
         $params[] = $filter['to'];
     }
-    $rows = hr_all("SELECT a.user_id, a.schedule_id, a.clock_in, a.clock_out, a.break_in, a.break_out,
+    $rows = hr_all(
+        "SELECT a.user_id, a.schedule_id, a.clock_in, a.clock_out, a.break_in, a.break_out,
                            es.employee_id, es.work_date, es.rest_day_work, s.start_time, s.end_time, s.break_minutes, s.is_overnight,
                            t.timesheet_id, t.status AS ts_status, t.remarks AS ts_remarks
                       FROM attendance a
@@ -281,7 +285,8 @@ function hr3_timesheet_sync(array $filter = []): array
                        AND (t.timesheet_id IS NULL
                             OR (t.status = 'Pending' AND t.leave_request_id IS NULL
                                 AND (t.calc_version < ? OR t.updated_at < a.updated_at OR t.updated_at < es.updated_at OR t.updated_at < s.updated_at)))",
-        [...$params, HR3_TS_VERSION]);
+        [...$params, HR3_TS_VERSION]
+    );
 
     $written = 0;
     foreach ($rows as $row) {
@@ -293,7 +298,8 @@ function hr3_timesheet_sync(array $filter = []): array
         if ($row['ts_remarks'] && !in_array($row['ts_remarks'], ['Missing clock-out'], true) && $day['complete']) {
             $remarks = $row['ts_remarks']; // keep a reviewer's or half-day-leave note
         }
-        hr_exec("INSERT INTO timesheet (timesheet_id, user_id, employee_id, schedule_id, period_start, period_end, total_hours, break_hours, overtime_hours,
+        hr_exec(
+            "INSERT INTO timesheet (timesheet_id, user_id, employee_id, schedule_id, period_start, period_end, total_hours, break_hours, overtime_hours,
                                         undertime_hours, late_minutes, rest_day_work, calc_version, status, remarks)
                  VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending', ?)
                  ON DUPLICATE KEY UPDATE
@@ -309,7 +315,8 @@ function hr3_timesheet_sync(array $filter = []): array
                    remarks = IF(status = 'Pending', VALUES(remarks), remarks),
                    updated_at = IF(status = 'Pending', NOW(), updated_at)",
             [$row['user_id'], $row['employee_id'], $row['schedule_id'], $row['work_date'], $row['work_date'], $day['total_hours'], $day['break_hours'],
-             $day['overtime_hours'], $day['undertime_hours'], $day['late_minutes'], (int) $row['rest_day_work'], HR3_TS_VERSION, $remarks]);
+             $day['overtime_hours'], $day['undertime_hours'], $day['late_minutes'], (int) $row['rest_day_work'], HR3_TS_VERSION, $remarks]
+        );
         $written++;
     }
     $leave = hr3_leave_timesheet_sync($filter);
@@ -368,24 +375,30 @@ function hr3_leave_timesheet_sync(array $filter = []): array
             $hours = (int) $leave['is_paid'] ? ($leave['half_day'] ? $full / 2 : $full) : 0.0;
             if ($existing) {
                 if ((int) $existing['leave_request_id'] !== (int) $leave['leave_request_id'] || $existing['remarks'] !== $label) {
-                    hr_exec("UPDATE timesheet SET leave_request_id = ?, total_hours = ?, remarks = ?, status = 'Approved' WHERE timesheet_id = ?",
-                        [$leave['leave_request_id'], $hours, $label, $existing['timesheet_id']]);
+                    hr_exec(
+                        "UPDATE timesheet SET leave_request_id = ?, total_hours = ?, remarks = ?, status = 'Approved' WHERE timesheet_id = ?",
+                        [$leave['leave_request_id'], $hours, $label, $existing['timesheet_id']]
+                    );
                     $written++;
                 }
                 continue;
             }
-            hr_exec("INSERT INTO timesheet (timesheet_id, user_id, employee_id, schedule_id, leave_request_id, period_start, period_end, total_hours, break_hours,
+            hr_exec(
+                "INSERT INTO timesheet (timesheet_id, user_id, employee_id, schedule_id, leave_request_id, period_start, period_end, total_hours, break_hours,
                                             overtime_hours, undertime_hours, late_minutes, calc_version, status, remarks)
                      VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0, ?, 'Approved', ?)",
-                [$leave['user_id'], $leave['employee_id'], $shift['schedule_id'] ?? null, $leave['leave_request_id'], $date, $date, $hours, HR3_TS_VERSION, $label]);
+                [$leave['user_id'], $leave['employee_id'], $shift['schedule_id'] ?? null, $leave['leave_request_id'], $date, $date, $hours, HR3_TS_VERSION, $label]
+            );
             $written++;
         }
     }
     // Leave rows whose leave was cancelled, rejected or no longer counts that date.
     $removed = 0;
     $userFilter = !empty($filter['user_id']) ? ' AND t.user_id = ?' : '';
-    foreach (hr_all("SELECT t.timesheet_id, t.user_id, t.period_start FROM timesheet t WHERE t.leave_request_id IS NOT NULL$userFilter",
-                 !empty($filter['user_id']) ? [$filter['user_id']] : []) as $row) {
+    foreach (hr_all(
+        "SELECT t.timesheet_id, t.user_id, t.period_start FROM timesheet t WHERE t.leave_request_id IS NOT NULL$userFilter",
+        !empty($filter['user_id']) ? [$filter['user_id']] : []
+    ) as $row) {
         if (!isset($wanted[$row['user_id'] . '|' . $row['period_start']]) && !hr3_locked($row['period_start'])) {
             $removed += hr_exec('DELETE FROM timesheet WHERE timesheet_id = ?', [$row['timesheet_id']]);
         }
@@ -431,8 +444,10 @@ function hr3_timesheet_decide(array $ids, string $action, string $note = ''): ar
             $out['skipped'][$id] = 'the payroll for that date is approved';
         } else {
             $remarks = $note !== '' ? trim(($row['remarks'] ? $row['remarks'] . ' · ' : '') . $action . ': ' . $note) : $row['remarks'];
-            if (hr_exec("UPDATE timesheet SET status = ?, reviewed_by = ?, reviewed_at = NOW(), remarks = ? WHERE timesheet_id = ? AND status = 'Pending'",
-                    [$action, $_SESSION['user_id'] ?? null, $remarks, $id]) === 1) {
+            if (hr_exec(
+                "UPDATE timesheet SET status = ?, reviewed_by = ?, reviewed_at = NOW(), remarks = ? WHERE timesheet_id = ? AND status = 'Pending'",
+                [$action, $_SESSION['user_id'] ?? null, $remarks, $id]
+            ) === 1) {
                 $out['changed'][] = $id;
             }
         }
@@ -486,11 +501,15 @@ function hr3_attendance_set(string $employeeId, string $workDate, ?string $clock
     }
     $hours = $out ? round(max(0, strtotime($out) - strtotime($in)) / 3600, 2) : null;
     if ($existing) {
-        hr_exec('UPDATE attendance SET clock_in = ?, clock_out = ?, hours_worked = ?, remarks = ? WHERE attendance_id = ?',
-            [$in, $out, $hours, mb_substr($remarks, 0, 1000), $existing['attendance_id']]);
+        hr_exec(
+            'UPDATE attendance SET clock_in = ?, clock_out = ?, hours_worked = ?, remarks = ? WHERE attendance_id = ?',
+            [$in, $out, $hours, mb_substr($remarks, 0, 1000), $existing['attendance_id']]
+        );
     } else {
-        hr_exec('INSERT INTO attendance (attendance_id, schedule_id, user_id, employee_id, clock_in, clock_out, hours_worked, remarks) VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?)',
-            [$schedule['schedule_id'], $person['user_id'], $employeeId, $in, $out, $hours, mb_substr($remarks, 0, 1000)]);
+        hr_exec(
+            'INSERT INTO attendance (attendance_id, schedule_id, user_id, employee_id, clock_in, clock_out, hours_worked, remarks) VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?)',
+            [$schedule['schedule_id'], $person['user_id'], $employeeId, $in, $out, $hours, mb_substr($remarks, 0, 1000)]
+        );
     }
     hr_exec('DELETE FROM absences WHERE schedule_id = ? AND payroll_period_id IS NULL', [$schedule['schedule_id']]); // they worked that day
     hr3_timesheet_reopen((string) $person['user_id'], $workDate);
@@ -644,12 +663,16 @@ function hr3_absences_cover_ob(?string $requestId = null): int
         // From the day as detected (half a day when a half-day leave covers the rest), so covering again changes nothing.
         $left = max(0.0, ($row['leave_request_id'] !== null ? 0.5 : 1.0) - $covered);
         if ($left <= 0) {
-            $changed += hr_exec("UPDATE absences SET absence_type = 'Official Business', status = 'Excused', reason = ?
+            $changed += hr_exec(
+                "UPDATE absences SET absence_type = 'Official Business', status = 'Excused', reason = ?
                                   WHERE absence_id = ? AND status = 'Recorded'",
-                [mb_substr('Covered by approved official business: ' . $row['destination'], 0, 500), $row['absence_id']]);
+                [mb_substr('Covered by approved official business: ' . $row['destination'], 0, 500), $row['absence_id']]
+            );
         } elseif ($left < (float) $row['days']) {
-            $changed += hr_exec("UPDATE absences SET days = ?, reason = ? WHERE absence_id = ? AND status = 'Recorded'",
-                [$left, 'Half a day not covered by the approved official business (' . rtrim(rtrim(number_format((float) $row['hours'], 2), '0'), '.') . ' h)', $row['absence_id']]);
+            $changed += hr_exec(
+                "UPDATE absences SET days = ?, reason = ? WHERE absence_id = ? AND status = 'Recorded'",
+                [$left, 'Half a day not covered by the approved official business (' . rtrim(rtrim(number_format((float) $row['hours'], 2), '0'), '.') . ' h)', $row['absence_id']]
+            );
         }
     }
     if ($changed > 0) {
@@ -729,8 +752,13 @@ function hr3_schedule_check(string $employeeId, string $date, ?string $shiftId):
         $otherWindow = hr3_window($other['work_date'], $other['start_time'], $other['end_time'], (bool) $other['is_overnight']);
         $rest = $step < 0 ? hr3_rest_hours($otherWindow, $window) : hr3_rest_hours($window, $otherWindow);
         if ($rest < $minRest) {
-            $out['errors'][] = sprintf('Only %s h of rest between this shift and the %s on %s (at least %s h).', rtrim(rtrim(number_format(max(0, $rest), 1), '0'), '.'),
-                $other['shift_name'], hr_date($other['work_date']), rtrim(rtrim(number_format($minRest, 1), '0'), '.'));
+            $out['errors'][] = sprintf(
+                'Only %s h of rest between this shift and the %s on %s (at least %s h).',
+                rtrim(rtrim(number_format(max(0, $rest), 1), '0'), '.'),
+                $other['shift_name'],
+                hr_date($other['work_date']),
+                rtrim(rtrim(number_format($minRest, 1), '0'), '.')
+            );
         }
     }
     if ($out['errors']) {
@@ -771,14 +799,18 @@ function hr3_schedule_save(string $employeeId, string $date, ?string $shiftId, b
                   WHERE employee_id = ? AND work_date = ? AND notes IS NOT NULL AND notes <> ''", [$actor, $employeeId, $date]);
         hr_exec("DELETE FROM employee_schedules WHERE employee_id = ? AND work_date = ? AND (notes IS NULL OR notes = '')", [$employeeId, $date]);
     } elseif ($shiftId === 'rest') {
-        hr_exec("INSERT INTO employee_schedules (employee_id, work_date, shift_id, status, rest_day_work, assigned_by) VALUES (?, ?, NULL, 'rest_day', 0, ?)
+        hr_exec(
+            "INSERT INTO employee_schedules (employee_id, work_date, shift_id, status, rest_day_work, assigned_by) VALUES (?, ?, NULL, 'rest_day', 0, ?)
                  ON DUPLICATE KEY UPDATE shift_id = NULL, status = 'rest_day', rest_day_work = 0, assigned_by = VALUES(assigned_by), updated_at = NOW()",
-            [$employeeId, $date, $actor]);
+            [$employeeId, $date, $actor]
+        );
     } else {
-        hr_exec("INSERT INTO employee_schedules (employee_id, work_date, shift_id, status, rest_day_work, assigned_by) VALUES (?, ?, ?, 'scheduled', ?, ?)
+        hr_exec(
+            "INSERT INTO employee_schedules (employee_id, work_date, shift_id, status, rest_day_work, assigned_by) VALUES (?, ?, ?, 'scheduled', ?, ?)
                  ON DUPLICATE KEY UPDATE shift_id = VALUES(shift_id), status = 'scheduled', rest_day_work = VALUES(rest_day_work),
                                          assigned_by = VALUES(assigned_by), updated_at = NOW()",
-            [$employeeId, $date, $shiftId, $check['rest_day_work'], $actor]);
+            [$employeeId, $date, $shiftId, $check['rest_day_work'], $actor]
+        );
     }
     // A pending absence on a day that is no longer a work day goes away.
     if ($shiftId === null || $shiftId === 'rest') {

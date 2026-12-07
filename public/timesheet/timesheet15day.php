@@ -11,6 +11,7 @@ require_once APP_ROOT . '/app/Support/hr.php';
 require_once APP_ROOT . '/app/Support/fin.php'; // erp_stat()
 
 use Mpdf\Mpdf;
+
 require_once APP_ROOT . '/vendor/autoload.php';
 
 if (!isset($_SESSION['user_id'])) {
@@ -53,15 +54,24 @@ if ($accessScope === 'own') {
 
 // Department filter
 $selectedDept = $_GET['department'] ?? '';
-if ($selectedDept) { $filters[] = "e.department_id = ?"; $params[] = (string) $selectedDept; }
+if ($selectedDept) {
+    $filters[] = "e.department_id = ?";
+    $params[] = (string) $selectedDept;
+}
 
 // Position filter
 $selectedPos = $_GET['position'] ?? '';
-if ($selectedPos) { $filters[] = "e.position_id = ?"; $params[] = (string) $selectedPos; }
+if ($selectedPos) {
+    $filters[] = "e.position_id = ?";
+    $params[] = (string) $selectedPos;
+}
 
 // Status filter
 $selectedStatus = $_GET['status'] ?? '';
-if ($selectedStatus) { $filters[] = "t.status = ?"; $params[] = (string) $selectedStatus; }
+if ($selectedStatus) {
+    $filters[] = "t.status = ?";
+    $params[] = (string) $selectedStatus;
+}
 
 // Date range filter
 $startDate = $_GET['start_date'] ?? '';
@@ -122,7 +132,8 @@ ORDER BY
 $timesheetRows = hr_all($sql, $params);
 
 // Function to generate PDF HTML
-function generateTimesheetHTML(array $rows) {
+function generateTimesheetHTML(array $rows)
+{
     $totalWorkedHours = 0; // Initialize cumulative total
     $html = '
     <div style="text-align:center; margin-bottom:20px;">
@@ -177,7 +188,7 @@ function generateTimesheetHTML(array $rows) {
 }
 
 // --- HANDLE PDF VIEW ---
-if(isset($_GET['view_pdf'])){
+if (isset($_GET['view_pdf'])) {
     $html = generateTimesheetHTML($timesheetRows);
     // Add buttons inside the PDF view (optional)
     $html .= '
@@ -186,7 +197,7 @@ if(isset($_GET['view_pdf'])){
         <a href="timesheet15day.php?download_pdf=1" style="padding:8px 15px; background:#38c172; color:#fff; text-decoration:none; border-radius:4px;">Download PDF</a>
     </div>';
 
-    $mpdf = new Mpdf(['format'=>'A4','margin_left'=>10,'margin_right'=>10,'margin_top'=>15,'margin_bottom'=>15,'tempDir'=>app_mpdf_temp_dir()]);
+    $mpdf = new Mpdf(['format' => 'A4','margin_left' => 10,'margin_right' => 10,'margin_top' => 15,'margin_bottom' => 15,'tempDir' => app_mpdf_temp_dir()]);
     require_once APP_ROOT . '/app/Support/export.php'; // one-time password, watermark, export register
     $hrExport = hr_export_begin('timesheet_report', 'pdf', '15-day timesheet report');
     hr_export_protect_mpdf($mpdf, $hrExport);
@@ -195,10 +206,10 @@ if(isset($_GET['view_pdf'])){
 }
 
 // --- HANDLE PDF DOWNLOAD ---
-if(isset($_GET['download_pdf'])){
+if (isset($_GET['download_pdf'])) {
     $html = generateTimesheetHTML($timesheetRows); // <-- generate HTML again for download
 
-    $mpdf = new Mpdf(['format'=>'A4','margin_left'=>10,'margin_right'=>10,'margin_top'=>15,'margin_bottom'=>15,'tempDir'=>app_mpdf_temp_dir()]);
+    $mpdf = new Mpdf(['format' => 'A4','margin_left' => 10,'margin_right' => 10,'margin_top' => 15,'margin_bottom' => 15,'tempDir' => app_mpdf_temp_dir()]);
     require_once APP_ROOT . '/app/Support/export.php'; // one-time password, watermark, export register
     $hrExport = hr_export_begin('timesheet_report', 'pdf', '15-day timesheet report');
     hr_export_protect_mpdf($mpdf, $hrExport);
@@ -220,9 +231,11 @@ if (hr_is_post()) {
     } elseif (in_array($action, ['Approved', 'Rejected'], true) && $periodStart && $periodEnd) {
         // Their department (or all for HR), not their own, not on a date with an approved payroll (hr3_timesheet_decide()).
         [$scopeSql, $scopeArgs] = hr_scope_filter('timesheet.approve', 'e');
-        $ids = array_column(hr_all("SELECT t.timesheet_id FROM timesheet t JOIN employees e ON e.user_id = t.user_id
+        $ids = array_column(hr_all(
+            "SELECT t.timesheet_id FROM timesheet t JOIN employees e ON e.user_id = t.user_id
                                      WHERE t.status = 'Pending' AND t.period_start BETWEEN ? AND ? AND $scopeSql",
-            [$periodStart, $periodEnd, ...$scopeArgs]), 'timesheet_id');
+            [$periodStart, $periodEnd, ...$scopeArgs]
+        ), 'timesheet_id');
         $changing = hr3_timesheets_changing($ids, $action, true);
         $decided = hr3_timesheet_decide($ids, $action);
         hr3_timesheets_decided(array_values(array_intersect($changing, $decided['changed']))); // one message per employee
@@ -340,7 +353,9 @@ foreach ($periods as $p) {
         <td data-label="Status"><?= hr_badge((string) $emp['status']) ?></td>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$detailRows) echo hr_empty(8, 'No employee records found for this period.'); ?>
+    <?php if (!$detailRows) {
+        echo hr_empty(8, 'No employee records found for this period.');
+    } ?>
     </tbody></table></div>
   </section>
 <?php else: ?>
@@ -352,7 +367,8 @@ foreach ($periods as $p) {
   <section class="hr-card">
     <div class="hr-card-title">Pay periods <small>Approving or rejecting a period applies to its Pending timesheets. Open a period to review employee hours first.</small></div>
     <div class="ui-table-scroll"><table class="ui-table" data-order='[[0, "desc"]]'><thead><tr><th>Period</th><th class="hr-num">Employees</th><th class="hr-num">Timesheets</th><th class="hr-num">Pending</th><th class="hr-num">Total hours</th><th>Status</th><th></th></tr></thead><tbody>
-    <?php foreach ($periods as $p): $label = $periodLabel($p['period_start_15'], $p['period_end_15']); $status = $periodStatus((string) $p['statuses']); ?>
+    <?php foreach ($periods as $p): $label = $periodLabel($p['period_start_15'], $p['period_end_15']);
+        $status = $periodStatus((string) $p['statuses']); ?>
       <tr>
         <td data-label="Period" data-order="<?= hr_e($p['period_start_15']) ?>"><a class="hr-link" href="<?= hr_e(hr_self(['period' => $p['period_start_15']])) ?>"><strong><?= hr_e($label) ?></strong></a>
           <br><small class="hr-muted"><?= (int) ((strtotime($p['period_end_15']) - strtotime($p['period_start_15'])) / 86400) + 1 ?> calendar days</small></td>
@@ -364,7 +380,9 @@ foreach ($periods as $p) {
         <td data-label=""><div class="hr-actions"><a class="ui-action ui-action-view" href="<?= hr_e(hr_self(['period' => $p['period_start_15']])) ?>">View</a><?= $decideForms($p, $label, 'list') ?></div></td>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$periods) echo hr_empty(7, 'No timesheet periods yet. Periods appear here when timesheet records are available.'); ?>
+    <?php if (!$periods) {
+        echo hr_empty(7, 'No timesheet periods yet. Periods appear here when timesheet records are available.');
+    } ?>
     </tbody></table></div>
   </section>
 <?php endif; ?>

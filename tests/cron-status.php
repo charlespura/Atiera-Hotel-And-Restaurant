@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Offline checks for the scheduled-job status (app/Support/cron_status.php). No database; it uses its own status
  * file in the temp folder and runs small throwaway jobs, so storage/logs/cron_status.json is never touched.

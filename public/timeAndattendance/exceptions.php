@@ -40,14 +40,24 @@ if (hr_is_post()) {
         hr3_timesheet_sync(['from' => $from, 'to' => $to]);
         $result = hr3_exceptions_scan($from, $to);
         hr_audit('attendance.exception.check', ['from' => $from, 'to' => $to] + $result, null, ['description' => "Checked attendance from $from to $to"]);
-        hr_flash('success', sprintf('Checked %s to %s: %d new, %d updated, %d closed because the record is now right%s.', hr_date($from, 'M j'), hr_date($to, 'M j'),
-            $result['new'], $result['updated'], $result['fixed'], $absences ? ", $absences new absence(s)" : ''));
+        hr_flash('success', sprintf(
+            'Checked %s to %s: %d new, %d updated, %d closed because the record is now right%s.',
+            hr_date($from, 'M j'),
+            hr_date($to, 'M j'),
+            $result['new'],
+            $result['updated'],
+            $result['fixed'],
+            $absences ? ", $absences new absence(s)" : ''
+        ));
     } elseif ($action === 'explain') {
         $done = hr3_exception_explain(hr_in('exception_id'), hr_in('note'));
         hr_flash($done['ok'] ? 'success' : 'danger', $done['message']);
     } elseif ($action === 'resolve') {
-        $done = hr3_exception_resolve(hr_in('exception_id'), hr_in('resolution'),
-            ['note' => hr_in('note'), 'leave_type_id' => (int) hr_in('leave_type_id')]);
+        $done = hr3_exception_resolve(
+            hr_in('exception_id'),
+            hr_in('resolution'),
+            ['note' => hr_in('note'), 'leave_type_id' => (int) hr_in('leave_type_id')]
+        );
         hr_flash($done['ok'] ? 'success' : 'danger', $done['message']);
     }
     hr_redirect(hr_self(array_filter($filters + ['status' => 'open'])));
@@ -143,7 +153,8 @@ $ownerText = static fn (string $owner): string => ['employee' => 'the employee',
     <p class="hr-muted">These are differences between your attendance and your schedule. Fix a missing clock-out with a correction, file overtime or official business, or explain what happened: your manager decides.</p>
   <?php endif; ?>
   <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Employee</th><th>Date</th><th>Exception</th><th>Status</th><th>What to do</th></tr></thead><tbody>
-  <?php foreach ($rows as $r): $isOpen = in_array($r['status'], ['Open', 'Explained'], true); $isMine = (string) $r['employee_id'] === (string) $me['employee_id']; ?>
+  <?php foreach ($rows as $r): $isOpen = in_array($r['status'], ['Open', 'Explained'], true);
+      $isMine = (string) $r['employee_id'] === (string) $me['employee_id']; ?>
     <tr>
       <td data-label="Employee"><strong><?= hr_e($r['name']) ?></strong><br><small class="hr-muted"><?= hr_e(trim(($r['employee_code'] ?? '') . ' · ' . ($r['department_name'] ?? ''), ' ·')) ?></small></td>
       <td data-label="Date"><?= hr_e(in_array($r['type'], HR3_EXCEPTION_PATTERN_TYPES, true) ? 'Cut-off from ' . hr_date($r['work_date'], 'M j') : hr_date($r['work_date'], 'D, M j')) ?></td>
@@ -201,7 +212,9 @@ $ownerText = static fn (string $owner): string => ['employee' => 'the employee',
       </td>
     </tr>
   <?php endforeach; ?>
-  <?php if (!$rows) echo hr_empty(5, $filters['status'] === 'open' ? 'No open exceptions for these dates. Attendance matches the schedule.' : 'Nothing found.'); ?>
+  <?php if (!$rows) {
+      echo hr_empty(5, $filters['status'] === 'open' ? 'No open exceptions for these dates. Attendance matches the schedule.' : 'Nothing found.');
+  } ?>
   </tbody></table></div>
 </section>
 

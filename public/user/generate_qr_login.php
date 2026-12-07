@@ -1,4 +1,5 @@
 <?php
+
 /**
  * QR sign-in, step 1, on the browser that wants to sign in (the sign-in page's "QR sign in").
  * The QR holds a random token that works for 2 minutes. A signed-in phone scans it on Approve a sign-in
@@ -37,9 +38,12 @@ try {
 
     $qrToken = bin2hex(random_bytes(16));
     $id = bin2hex(random_bytes(16));
-    app_auth_run($conn, 'INSERT INTO qr_login_tokens (id, qr_token_hash, login_token, user_id, used, expires_at, created_at, requester_ip, requester_user_agent)
+    app_auth_run(
+        $conn,
+        'INSERT INTO qr_login_tokens (id, qr_token_hash, login_token, user_id, used, expires_at, created_at, requester_ip, requester_user_agent)
                          VALUES (?, ?, ?, NULL, 0, NOW() + INTERVAL 120 SECOND, NOW(), ?, ?)',
-        [$id, hash('sha256', $qrToken), bin2hex(random_bytes(32)), $ip, app_auth_user_agent()]);
+        [$id, hash('sha256', $qrToken), bin2hex(random_bytes(32)), $ip, app_auth_user_agent()]
+    );
 
     echo json_encode(['success' => true, 'id' => $id, 'expires_at' => date('c', time() + 120), 'payload' => 'HR3QRLOGIN:' . $qrToken]);
 } catch (Throwable $error) {

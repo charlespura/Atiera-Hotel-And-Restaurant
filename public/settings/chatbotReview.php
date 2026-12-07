@@ -17,7 +17,9 @@ if (!hr_can('chatbot.review')) {
 
 $store = new ChatbotReviewStore();
 $ready = $store->ready();
-if ($ready) $store->purge();
+if ($ready) {
+    $store->purge();
+}
 
 if ($ready && hr_get('download') === 'cases') {
     $cases = $store->testCases();
@@ -40,14 +42,20 @@ if (hr_is_post()) {
     $status = hr_in('status');
     $note = trim(hr_in('review_note'));
     try {
-        if (!in_array($status, ChatbotReview::STATUSES, true)) throw new InvalidArgumentException('Choose a status.');
+        if (!in_array($status, ChatbotReview::STATUSES, true)) {
+            throw new InvalidArgumentException('Choose a status.');
+        }
         $case = $status === 'Test case' ? ChatbotReview::testCase($id, [
             'question' => hr_in('case_question'), 'category' => hr_in('case_category'), 'role' => hr_in('case_role'),
             'tool' => hr_in('case_tool'), 'must_include' => hr_in('case_must_include'), 'must_not_include' => hr_in('case_must_not_include'),
         ]) : null;
         $store->review($id, $status, $note, $case, (string) $_SESSION['user_id']);
-        hr_audit('chatbot.review_updated', ['review_id' => $id, 'from' => $item['status'], 'to' => $status], null,
-            ['description' => 'Marked a shared ATIERAbot answer ' . $status]);
+        hr_audit(
+            'chatbot.review_updated',
+            ['review_id' => $id, 'from' => $item['status'], 'to' => $status],
+            null,
+            ['description' => 'Marked a shared ATIERAbot answer ' . $status]
+        );
         hr_flash('success', $status === 'Test case' ? 'Saved as test case ' . $case['id'] . '. Download the test cases to add it to the evaluation.' : 'Marked ' . $status . '.');
         hr_redirect(hr_self(['status' => hr_in('back_status', 'New')]));
     } catch (InvalidArgumentException $error) {
@@ -61,18 +69,22 @@ if (hr_is_post()) {
 }
 
 $statusFilter = hr_get('status', 'New');
-if ($statusFilter !== 'all' && !in_array($statusFilter, ChatbotReview::STATUSES, true)) $statusFilter = 'New';
+if ($statusFilter !== 'all' && !in_array($statusFilter, ChatbotReview::STATUSES, true)) {
+    $statusFilter = 'New';
+}
 $page = max(1, (int) hr_get('page', '1'));
 $item = $ready && hr_get('id') !== '' ? $store->find(hr_get('id')) : null;
 $rows = $ready && !$item ? $store->list($statusFilter === 'all' ? null : $statusFilter, 51, ($page - 1) * 50) : [];
 $more = count($rows) > 50;
 $rows = array_slice($rows, 0, 50);
 $counts = $ready ? $store->counts() : ['status' => array_fill_keys(ChatbotReview::STATUSES, 0), 'reason' => []];
-$reasonLabel = static fn(?string $reason): string => ChatbotReview::REASONS[$reason] ?? (string) $reason;
-$excerpt = static fn(string $text, int $length = 140): string => mb_strlen($text) > $length ? mb_substr($text, 0, $length - 1) . '…' : $text;
+$reasonLabel = static fn (?string $reason): string => ChatbotReview::REASONS[$reason] ?? (string) $reason;
+$excerpt = static fn (string $text, int $length = 140): string => mb_strlen($text) > $length ? mb_substr($text, 0, $length - 1) . '…' : $text;
 $defaultRole = static function (?string $role): string {
     $role = (string) $role;
-    if (stripos($role, 'admin') !== false) return 'Admin';
+    if (stripos($role, 'admin') !== false) {
+        return 'Admin';
+    }
     return stripos($role, 'manager') !== false || stripos($role, 'head') !== false ? 'Manager' : 'Employee';
 };
 ?>
@@ -110,8 +122,8 @@ $defaultRole = static function (?string $role): string {
 <?php if ($item):
     $sources = json_decode((string) $item['sources'], true) ?: [];
     $saved = json_decode((string) $item['test_case'], true) ?: [];
-    $include = implode("\n", array_map(static fn($group) => implode(' | ', (array) $group), $saved['must_include'] ?? []));
-?>
+    $include = implode("\n", array_map(static fn ($group) => implode(' | ', (array) $group), $saved['must_include'] ?? []));
+    ?>
       <p><a class="hr-link" href="<?= hr_e(hr_self(['status' => $statusFilter])) ?>">← Back to the list</a></p>
       <div class="hr-split">
         <section class="hr-card">
@@ -186,7 +198,9 @@ $defaultRole = static function (?string $role): string {
             <td data-label=""><a class="hr-link" href="<?= hr_e(hr_self(['id' => $row['review_id'], 'status' => $statusFilter])) ?>">Review →</a></td>
           </tr>
         <?php endforeach; ?>
-        <?php if (!$rows) echo hr_empty(6, $statusFilter === 'New' ? 'Nothing waiting. Shared answers appear here when someone marks an answer Incorrect and ticks "Share".' : 'Nothing here.'); ?>
+        <?php if (!$rows) {
+            echo hr_empty(6, $statusFilter === 'New' ? 'Nothing waiting. Shared answers appear here when someone marks an answer Incorrect and ticks "Share".' : 'Nothing here.');
+        } ?>
         </tbody></table></div>
         <?php if ($page > 1 || $more): ?>
           <p style="margin-top:10px">
@@ -207,7 +221,7 @@ $defaultRole = static function (?string $role): string {
         </ul>
         <?php if (array_sum($counts['reason']) > 0): ?>
           <p class="hr-muted" style="margin-top:10px">By reason:
-            <?= hr_e(implode(' · ', array_map(static fn($reason, $total) => ChatbotReview::REASONS[$reason] . ' ' . $total, array_keys($counts['reason']), $counts['reason']))) ?></p>
+            <?= hr_e(implode(' · ', array_map(static fn ($reason, $total) => ChatbotReview::REASONS[$reason] . ' ' . $total, array_keys($counts['reason']), $counts['reason']))) ?></p>
         <?php endif; ?>
       </section>
 <?php endif; ?>

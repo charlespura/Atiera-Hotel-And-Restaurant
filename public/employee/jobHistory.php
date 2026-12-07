@@ -26,10 +26,12 @@ if (hr_is_post() && $employee) {
         hr_tx(function () use ($employee, $type, $departmentId, $positionId, $salary, $effective, $me) {
             // Updating the master record is what moves the employee to the new manager's HR3 view.
             hr_exec('UPDATE employees SET department_id = ?, position_id = ?, salary_amount = ? WHERE employee_id = ?', [$departmentId, $positionId, $salary, $employee['employee_id']]);
-            hr_exec('INSERT INTO employee_job_history (history_id, employee_id, change_type, from_department_id, to_department_id, from_position_id, to_position_id, from_salary, to_salary, effective_date, remarks, changed_by)
+            hr_exec(
+                'INSERT INTO employee_job_history (history_id, employee_id, change_type, from_department_id, to_department_id, from_position_id, to_position_id, from_salary, to_salary, effective_date, remarks, changed_by)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                 [hr_uuid(), $employee['employee_id'], $type, $employee['department_id'], $departmentId, $employee['position_id'], $positionId,
-                 $employee['salary_amount'], $salary, $effective, hr_in('remarks') ?: null, $me['user_id']]);
+                 $employee['salary_amount'], $salary, $effective, hr_in('remarks') ?: null, $me['user_id']]
+            );
         });
         hr_audit('hr4.employee.' . strtolower($type), ['employee_id' => $employee['employee_id'], 'to_department_id' => $departmentId, 'to_position_id' => $positionId, 'to_salary' => $salary], $employee['user_id']);
         if ($employee['user_id']) {
@@ -37,8 +39,15 @@ if (hr_is_post() && $employee) {
         }
         if ($departmentId !== $employee['department_id']) {
             // The new department's head (people who see that department's staff list, not company-wide HR).
-            hr_notify_permission('employee.view', $departmentId, 'employees', $employee['employee_id'], 'New team member',
-                $employee['full_name'] . ' transferred to your department, effective ' . hr_date($effective) . '.', ['scope' => 'department']);
+            hr_notify_permission(
+                'employee.view',
+                $departmentId,
+                'employees',
+                $employee['employee_id'],
+                'New team member',
+                $employee['full_name'] . ' transferred to your department, effective ' . hr_date($effective) . '.',
+                ['scope' => 'department']
+            );
         }
         hr_flash('success', "$type saved. HR3 schedules, leave approvals and timesheets now follow the new department.");
     }
@@ -51,7 +60,9 @@ $history = $employee ? hr_all(
        LEFT JOIN departments fd ON fd.department_id = h.from_department_id LEFT JOIN departments td ON td.department_id = h.to_department_id
        LEFT JOIN positions fp ON fp.position_id = h.from_position_id LEFT JOIN positions tp ON tp.position_id = h.to_position_id
        LEFT JOIN users u ON u.user_id = h.changed_by
-      WHERE h.employee_id = ? ORDER BY h.effective_date DESC, h.created_at DESC", [$employeeId]) : [];
+      WHERE h.employee_id = ? ORDER BY h.effective_date DESC, h.created_at DESC",
+    [$employeeId]
+) : [];
 $documents = $employee ? hr_all('SELECT * FROM employee_documents WHERE employee_id = ? ORDER BY uploaded_at DESC', [$employeeId]) : [];
 $canSensitive = $employee && hr_can('employee.sensitive.view', hr_target($employee));
 ?>
@@ -107,7 +118,9 @@ $canSensitive = $employee && hr_can('employee.sensitive.view', hr_target($employ
               ? '<a class="hr-link" target="_blank" rel="noopener" data-native-navigation href="' . hr_e(app_url('/applicants/file.php?employee_doc=' . rawurlencode($doc['doc_id']))) . '">' . hr_e($doc['doc_name']) . '</a>'
               : hr_e($doc['doc_name']) ?></td><td><?= hr_e($doc['doc_type']) ?></td><td><?= hr_date($doc['uploaded_at']) ?></td></tr>
       <?php endforeach; ?>
-      <?php if (!$documents) echo hr_empty(3, 'No documents.'); ?>
+      <?php if (!$documents) {
+          echo hr_empty(3, 'No documents.');
+      } ?>
       </tbody></table></div>
     </section>
     <?php endif; ?>

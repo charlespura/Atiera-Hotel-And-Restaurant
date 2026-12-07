@@ -143,8 +143,10 @@ if (hr_is_post()) {
             $woId = hr_uuid();
             $woNo = erp_tx(static function () use ($woId, $room, $issue, $me) {
                 $no = erp_next_no('WO');
-                hr_exec('INSERT INTO maintenance_orders (wo_id, wo_no, location, department_id, employee_id, type, priority, issue) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-                    [$woId, $no, 'Room ' . $room['room_no'], hotel_department(), $me['employee_id'], 'Repair', in_array(hr_in('priority'), ['Low', 'Medium', 'High', 'Urgent'], true) ? hr_in('priority') : 'Medium', $issue]);
+                hr_exec(
+                    'INSERT INTO maintenance_orders (wo_id, wo_no, location, department_id, employee_id, type, priority, issue) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                    [$woId, $no, 'Room ' . $room['room_no'], hotel_department(), $me['employee_id'], 'Repair', in_array(hr_in('priority'), ['Low', 'Medium', 'High', 'Urgent'], true) ? hr_in('priority') : 'Medium', $issue]
+                );
                 return $no;
             });
             hr_notify_permission('maintenance.manage', null, 'maintenance_orders', $woId, 'Room ' . $room['room_no'] . ' repair ' . $woNo, $issue);
@@ -171,8 +173,10 @@ $tasks = hr_all("SELECT k.*, rm.room_no, rm.floor, rm.housekeeping_status, t.cod
                   WHERE k.task_date = ? AND $scopeSql ORDER BY arrival_today DESC, FIELD(k.status, 'In progress', 'Pending', 'Done', 'Inspected'), rm.room_no", [$date, ...$scopeParams]);
 // Attendants for the picker: the housekeeping department (staffing setting) or every active employee.
 $hkDepartment = erp_setting('staffing_dept_housekeeping');
-$attendants = array_column(hr_all("SELECT employee_id, CONCAT(first_name, ' ', last_name) AS name FROM employees WHERE status IN (1, 2)" . ($hkDepartment !== '' ? ' AND department_id = ?' : '') . ' ORDER BY name',
-    $hkDepartment !== '' ? [$hkDepartment] : []), 'name', 'employee_id');
+$attendants = array_column(hr_all(
+    "SELECT employee_id, CONCAT(first_name, ' ', last_name) AS name FROM employees WHERE status IN (1, 2)" . ($hkDepartment !== '' ? ' AND department_id = ?' : '') . ' ORDER BY name',
+    $hkDepartment !== '' ? [$hkDepartment] : []
+), 'name', 'employee_id');
 $roomOptions = hr_options_map(array_column(hr_all('SELECT room_id, room_no FROM hotel_rooms WHERE is_active = 1 ORDER BY room_no'), 'room_no', 'room_id'), null, true, 'Select room…');
 ?>
 <!DOCTYPE html>
@@ -206,7 +210,9 @@ $roomOptions = hr_options_map(array_column(hr_all('SELECT room_id, room_no FROM 
             <input class="hr-input" name="note" maxlength="255" placeholder="Reason if out of order" aria-label="Reason">
             <button class="ui-action" type="submit">Save</button></form></td></tr>
       <?php endforeach; ?>
-      <?php if (!$rooms) echo hr_empty(4, 'No rooms yet.'); ?>
+      <?php if (!$rooms) {
+          echo hr_empty(4, 'No rooms yet.');
+      } ?>
       </tbody></table></div>
     <?php else: ?>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Room</th><th>Task</th><th>Attendant</th><th>Status</th><th></th></tr></thead><tbody>
@@ -225,7 +231,9 @@ $roomOptions = hr_options_map(array_column(hr_all('SELECT room_id, room_no FROM 
             <?php if ($k['status'] === 'Done' && $canManage): ?><input type="hidden" name="action" value="inspect"><select class="hr-input" name="result" aria-label="Inspection"><?= hr_options_map(['ok' => 'Passed', 'redo' => 'Redo'], 'ok') ?></select><input class="hr-input" name="notes" maxlength="240" placeholder="What to redo" aria-label="Redo notes" style="width:120px"><button class="ui-action ui-action-approve" type="submit">Inspect</button><?php endif; ?>
           </form></td></tr>
       <?php endforeach; ?>
-      <?php if (!$tasks) echo hr_empty(5, $canManage ? 'No tasks for this day. Check-outs create them automatically; the night audit plans stay-over cleaning.' : 'No rooms assigned to you for this day.'); ?>
+      <?php if (!$tasks) {
+          echo hr_empty(5, $canManage ? 'No tasks for this day. Check-outs create them automatically; the night audit plans stay-over cleaning.' : 'No rooms assigned to you for this day.');
+      } ?>
       </tbody></table></div>
     <?php endif; ?>
   </section>

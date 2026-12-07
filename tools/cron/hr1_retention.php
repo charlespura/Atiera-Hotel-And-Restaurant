@@ -1,4 +1,5 @@
 <?php
+
 /**
  * HR1 data retention (Data Privacy Act): deletes applications that were Rejected or Withdrawn
  * more than 1 year ago, their uploaded files, and applicant accounts left with no applications

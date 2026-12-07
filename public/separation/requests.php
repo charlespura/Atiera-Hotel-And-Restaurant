@@ -55,8 +55,10 @@ if (hr_is_post()) {
                 throw new RuntimeException('This employee already has a separation in progress.');
             }
             $id = hr_uuid();
-            hr_exec('INSERT INTO separations (separation_id, employee_id, type, reason, last_day, filed_by) VALUES (?, ?, ?, ?, ?, ?)',
-                [$id, $target['employee_id'], hr_in('type'), hr_in('reason'), $lastDay, $me['user_id']]);
+            hr_exec(
+                'INSERT INTO separations (separation_id, employee_id, type, reason, last_day, filed_by) VALUES (?, ?, ?, ?, ?, ?)',
+                [$id, $target['employee_id'], hr_in('type'), hr_in('reason'), $lastDay, $me['user_id']]
+            );
             hr_flash('success', 'Separation recorded. Approve it to start clearance.');
             hr_redirect(hr_self(['id' => $id]));
         }
@@ -75,8 +77,14 @@ if (hr_is_post()) {
                         hr_exec('INSERT IGNORE INTO clearance_items (separation_id, area) VALUES (?, ?)', [$separation['separation_id'], $area]);
                     }
                 });
-                hr_notify_permission('separation.clearance.sign', $employee['department_id'], 'separations', $separation['separation_id'], 'Clearance to sign',
-                    $employee['full_name'] . ' is leaving on ' . hr_date($separation['last_day']) . '. Sign your area on the Separation page.');
+                hr_notify_permission(
+                    'separation.clearance.sign',
+                    $employee['department_id'],
+                    'separations',
+                    $separation['separation_id'],
+                    'Clearance to sign',
+                    $employee['full_name'] . ' is leaving on ' . hr_date($separation['last_day']) . '. Sign your area on the Separation page.'
+                );
                 hr_flash('success', 'Approved. Clearance items were created for each area.');
                 break;
             case 'reject':
@@ -96,17 +104,21 @@ if (hr_is_post()) {
                     throw new RuntimeException('Logistics cannot clear yet: still issued ' . implode(', ', array_map(static fn ($a) => $a['asset_tag'] . ' ' . $a['name'], $assets))
                         . '. Record the return in LOG1 → Assets (or mark it lost and add a deduction).');
                 }
-                hr_exec("UPDATE clearance_items SET status = 'Cleared', remarks = ?, signed_by = ?, signed_at = NOW() WHERE separation_id = ? AND area = ?",
-                    [hr_in('remarks') ?: null, $me['user_id'], $separation['separation_id'], $area]);
+                hr_exec(
+                    "UPDATE clearance_items SET status = 'Cleared', remarks = ?, signed_by = ?, signed_at = NOW() WHERE separation_id = ? AND area = ?",
+                    [hr_in('remarks') ?: null, $me['user_id'], $separation['separation_id'], $area]
+                );
                 hr_flash('success', "$area clearance signed.");
                 break;
             case 'exit_interview':
                 hr_require('separation.approve');
-                hr_exec('INSERT INTO exit_interviews (separation_id, main_reason, rating_job, rating_manager, rating_pay, would_return, comments) VALUES (?, ?, ?, ?, ?, ?, ?)
+                hr_exec(
+                    'INSERT INTO exit_interviews (separation_id, main_reason, rating_job, rating_manager, rating_pay, would_return, comments) VALUES (?, ?, ?, ?, ?, ?, ?)
                          ON DUPLICATE KEY UPDATE main_reason = VALUES(main_reason), rating_job = VALUES(rating_job), rating_manager = VALUES(rating_manager),
                                                  rating_pay = VALUES(rating_pay), would_return = VALUES(would_return), comments = VALUES(comments)',
                     [$separation['separation_id'], hr_in('main_reason') ?: 'Other', max(1, min(5, (int) hr_in('rating_job'))), max(1, min(5, (int) hr_in('rating_manager'))),
-                     max(1, min(5, (int) hr_in('rating_pay'))), isset($_POST['would_return']) ? 1 : 0, hr_in('comments') ?: null]);
+                     max(1, min(5, (int) hr_in('rating_pay'))), isset($_POST['would_return']) ? 1 : 0, hr_in('comments') ?: null]
+                );
                 hr_flash('success', 'Exit interview saved.');
                 break;
             case 'deductions':
@@ -127,8 +139,14 @@ if (hr_is_post()) {
                 hr4_complete_separation($separation, $employee, $finalPay);
                 if ($finalPay['total'] > 0) {
                     fin_sync_hr_vouchers(); // final pay becomes a FIN payment voucher
-                    hr_notify_permission('disbursement.release', null, 'fin_vouchers', (string) hr_val("SELECT voucher_id FROM fin_vouchers WHERE source_type = 'separations' AND source_id = ?", [$separation['separation_id']]),
-                        'Final pay to release', $employee['full_name'] . ': ' . hr_money($finalPay['total']) . '. Release it in FIN → Payments.');
+                    hr_notify_permission(
+                        'disbursement.release',
+                        null,
+                        'fin_vouchers',
+                        (string) hr_val("SELECT voucher_id FROM fin_vouchers WHERE source_type = 'separations' AND source_id = ?", [$separation['separation_id']]),
+                        'Final pay to release',
+                        $employee['full_name'] . ': ' . hr_money($finalPay['total']) . '. Release it in FIN → Payments.'
+                    );
                 }
                 hr_flash('success', $employee['full_name'] . ' is separated. Final pay ' . hr_money($finalPay['total']) . '. Their account is deactivated, so they can no longer sign in or clock in.');
                 break;
@@ -199,7 +217,10 @@ $list = hr_all(
     <section class="hr-card">
       <div class="hr-card-title">Clearance</div>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Area</th><th>Status</th><th>Signed</th><th></th></tr></thead><tbody>
-      <?php foreach (CLEARANCE_AREAS as $area): $item = $items[$area] ?? null; if (!$item) continue; ?>
+      <?php foreach (CLEARANCE_AREAS as $area): $item = $items[$area] ?? null;
+          if (!$item) {
+              continue;
+          } ?>
         <tr><td data-label="Area"><strong><?= hr_e($area) ?></strong><?= $area === 'HR3' && $hr3Issues && $item['status'] !== 'Cleared' ? '<br><small class="hr-muted">Open in HR3: ' . hr_e(implode(', ', $hr3Issues)) . '</small>' : '' ?>
           <?= $area === 'Logistics' && $openAssets && $item['status'] !== 'Cleared' ? '<br><small class="hr-muted">Still issued: ' . hr_e(implode(', ', array_map(static fn ($a) => $a['asset_tag'] . ' ' . $a['name'], $openAssets))) . '</small>' : '' ?></td>
           <td data-label="Status"><?= hr_badge($item['status']) ?></td>
@@ -252,7 +273,7 @@ $list = hr_all(
       <?php endif; ?>
       <?php if ($separation['status'] === 'Completed' && (float) $separation['final_pay_amount'] > 0): ?>
         <p style="margin:10px 0 0"><?= $separation['final_pay_paid_at'] ? hr_badge('Paid') . ' by FIN on ' . hr_datetime($separation['final_pay_paid_at'])
-            : hr_badge('Pending') . ' waiting for release in FIN → Payments' . ($finalPayVoucher ? ' (' . hr_e($finalPayVoucher['voucher_no']) . ')' : '') ?></p>
+                : hr_badge('Pending') . ' waiting for release in FIN → Payments' . ($finalPayVoucher ? ' (' . hr_e($finalPayVoucher['voucher_no']) . ')' : '') ?></p>
       <?php endif; ?>
       <p class="hr-muted" style="font-size:12px">DOLE requires final pay within 30 days of separation. Taxes on final pay are not computed here.</p>
     </section>
@@ -277,7 +298,9 @@ $list = hr_all(
           <td data-label="Last day"><?= hr_date($s['last_day']) ?></td><td data-label="Clearance"><?= in_array($s['status'], ['Clearance', 'Completed'], true) ? (int) $s['cleared'] . '/' . count(CLEARANCE_AREAS) : '—' ?></td>
           <td data-label="Status"><?= hr_badge($s['status']) ?></td><td data-label=""><a class="ui-action" href="<?= hr_e(hr_self(['id' => $s['separation_id']])) ?>">Open</a></td></tr>
       <?php endforeach; ?>
-      <?php if (!$list) echo hr_empty(6, 'No separations.'); ?>
+      <?php if (!$list) {
+          echo hr_empty(6, 'No separations.');
+      } ?>
       </tbody></table></div>
     </section>
     <?php if ($canApprove): ?>

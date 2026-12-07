@@ -1,4 +1,5 @@
 <?php
+
 error_reporting(E_ALL);
 
 // --------------------------
@@ -7,14 +8,16 @@ error_reporting(E_ALL);
 // The settings of app/Support/db.php (.env through hr_db_config()). A heartbeat keeps its own
 // short connection, closed right after, so it can fail silently without touching the page's hr_db().
 require_once dirname(__DIR__) . '/app/Support/db.php';
-function getDBCredentials($dbType = 'main') {
+function getDBCredentials($dbType = 'main')
+{
     return hr_db_config();
 }
 
 // --------------------------
 // 2. Heartbeat Function
 // --------------------------
-function updateModuleHeartbeat($moduleName){
+function updateModuleHeartbeat($moduleName)
+{
     // Once a minute per module is enough for System Health: no extra connection and write on every page view.
     static $done = [];
     $cacheFile = sys_get_temp_dir() . '/atiera_heartbeat_' . md5(__DIR__ . '|' . $moduleName);
@@ -25,7 +28,9 @@ function updateModuleHeartbeat($moduleName){
     @touch($cacheFile);
     $creds = getDBCredentials('main'); // main DB by default
     $conn = new mysqli($creds['host'], $creds['user'], $creds['pass'], $creds['db']);
-    if($conn->connect_error) return; // fail silently
+    if ($conn->connect_error) {
+        return;
+    } // fail silently
 
     $stmt = $conn->prepare("
         INSERT INTO module_heartbeat (module_name, last_heartbeat)
@@ -43,4 +48,3 @@ function updateModuleHeartbeat($moduleName){
 // --------------------------
 // If you include this file and want to auto-update, you can uncomment:
 // updateModuleHeartbeat('Module Name');
-?>

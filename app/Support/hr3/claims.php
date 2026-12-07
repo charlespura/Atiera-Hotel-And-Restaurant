@@ -1,4 +1,5 @@
 <?php
+
 /**
  * HR3 claims and reimbursement (public/claims/claims.php and viewAssignClaim.php), docs/hr3-processes.md:
  *
@@ -116,8 +117,10 @@ function hr3c_add_expense(string $claimId, ?string $typeId, string $date, string
     if ($errors) {
         return ['ok' => false, 'message' => implode(' ', $errors)];
     }
-    hr_exec('INSERT INTO claim_expenses (expense_id, claim_id, expense_type_id, expense_date, note, amount) VALUES (?, ?, ?, ?, ?, ?)',
-        [uniqid('exp_'), $claimId, $typeId, $date, trim($note), round($amount, 2)]);
+    hr_exec(
+        'INSERT INTO claim_expenses (expense_id, claim_id, expense_type_id, expense_date, note, amount) VALUES (?, ?, ?, ?, ?, ?)',
+        [uniqid('exp_'), $claimId, $typeId, $date, trim($note), round($amount, 2)]
+    );
     return ['ok' => true, 'message' => 'Expense added.'];
 }
 
@@ -134,10 +137,12 @@ function hr3c_add_attachment(string $claimId, array $file, string $description):
         return ['ok' => false, 'message' => $error->getMessage()];
     }
     $name = mb_substr(preg_replace('/[^\pL\pN ._()-]/u', '_', basename((string) ($file['name'] ?? 'receipt'))), 0, 200);
-    hr_exec('INSERT INTO claim_attachments (attachment_id, claim_id, file_name, file_type, file_size, description, file_path, date_added, added_by)
+    hr_exec(
+        'INSERT INTO claim_attachments (attachment_id, claim_id, file_name, file_type, file_size, description, file_path, date_added, added_by)
              VALUES (UUID(), ?, ?, ?, ?, ?, ?, NOW(), ?)',
         [$claimId, $name, (new finfo(FILEINFO_MIME_TYPE))->file(hr3_file_abs($stored, 'claims')) ?: '', (int) $file['size'], mb_substr(trim($description), 0, 255),
-         $stored, $_SESSION['employee_id'] ?? null]);
+         $stored, $_SESSION['employee_id'] ?? null]
+    );
     return ['ok' => true, 'message' => 'Receipt uploaded.'];
 }
 
@@ -175,8 +180,10 @@ function hr3c_submit(string $claimId): array
         return ['ok' => false, 'message' => implode(' ', array_unique($errors))];
     }
     $direct = hr3c_department_endorsers($claim) === 0;
-    hr_exec("UPDATE claims SET status = ?, submitted_at = NOW(), return_note = NULL, updated_at = NOW() WHERE claim_id = ? AND status = 'Initiated'",
-        [$direct ? 'Endorsed' : 'Submitted', $claimId]);
+    hr_exec(
+        "UPDATE claims SET status = ?, submitted_at = NOW(), return_note = NULL, updated_at = NOW() WHERE claim_id = ? AND status = 'Initiated'",
+        [$direct ? 'Endorsed' : 'Submitted', $claimId]
+    );
     hr_audit('claims.claim.submit', ['description' => 'Submitted claim ' . $claim['reference_id'] . ' (' . hr_money($total) . ')', 'details' => ['claim_id' => $claimId, 'total' => $total, 'direct_to_finance' => $direct]]);
     if ($direct) {
         hr3c_notify_final($claimId, $claim, 'submitted');
@@ -191,8 +198,14 @@ function hr3c_submit(string $claimId): array
 function hr3c_notify_final(string $claimId, array $claim, string $how): void
 {
     if (function_exists('hr3_notify_approvers')) {
-        hr3_notify_approvers('claims.approve', null, 'claims', $claimId, 'Claim to approve',
-            $claim['employee_name'] . "'s claim " . $claim['reference_id'] . ($how === 'endorsed' ? ' was endorsed by the department manager' : ' was submitted') . ' and waits for your approval.');
+        hr3_notify_approvers(
+            'claims.approve',
+            null,
+            'claims',
+            $claimId,
+            'Claim to approve',
+            $claim['employee_name'] . "'s claim " . $claim['reference_id'] . ($how === 'endorsed' ? ' was endorsed by the department manager' : ' was submitted') . ' and waits for your approval.'
+        );
     }
 }
 
@@ -246,16 +259,26 @@ function hr3c_decide(string $claimId, string $action, string $note = ''): array
                 return ['ok' => false, 'message' => 'Give the reason.'];
             }
             if ($action === 'return') {
-                hr_exec("UPDATE claims SET status = 'Initiated', return_note = ?, endorsed_by = NULL, endorsed_at = NULL, updated_at = NOW() WHERE claim_id = ? AND status = ?",
-                    [$note, $claimId, $claim['status']]);
+                hr_exec(
+                    "UPDATE claims SET status = 'Initiated', return_note = ?, endorsed_by = NULL, endorsed_at = NULL, updated_at = NOW() WHERE claim_id = ? AND status = ?",
+                    [$note, $claimId, $claim['status']]
+                );
                 if (function_exists('hr3_notify_employee')) {
-                    hr3_notify_employee((string) $claim['employee_id'], 'claims', $claimId, 'Claim returned for changes',
-                        'Your claim ' . $claim['reference_id'] . ' was returned to you: ' . $note . ' Change it and submit it again.', ['action' => true]);
+                    hr3_notify_employee(
+                        (string) $claim['employee_id'],
+                        'claims',
+                        $claimId,
+                        'Claim returned for changes',
+                        'Your claim ' . $claim['reference_id'] . ' was returned to you: ' . $note . ' Change it and submit it again.',
+                        ['action' => true]
+                    );
                 }
                 $message = 'Claim returned to the employee for changes.';
             } else {
-                hr_exec("UPDATE claims SET status = 'Rejected', cancelled_by = ?, cancelled_reason = ?, updated_at = NOW() WHERE claim_id = ? AND status = ?",
-                    [$me, $note, $claimId, $claim['status']]);
+                hr_exec(
+                    "UPDATE claims SET status = 'Rejected', cancelled_by = ?, cancelled_reason = ?, updated_at = NOW() WHERE claim_id = ? AND status = ?",
+                    [$me, $note, $claimId, $claim['status']]
+                );
                 if (function_exists('hr3_claim_decided')) {
                     hr3_claim_decided($claimId, null, $note);
                 }
@@ -288,8 +311,10 @@ function hr3c_cancel(string $claimId, string $reason): array
     if ($reason === '') {
         return ['ok' => false, 'message' => 'Give the reason for cancelling.'];
     }
-    hr_exec("UPDATE claims SET status = 'Cancelled', cancelled_by = ?, cancelled_reason = ?, cancelled_at = NOW(), updated_at = NOW() WHERE claim_id = ? AND status = ?",
-        [$_SESSION['employee_id'] ?? null, $reason, $claimId, $claim['status']]);
+    hr_exec(
+        "UPDATE claims SET status = 'Cancelled', cancelled_by = ?, cancelled_reason = ?, cancelled_at = NOW(), updated_at = NOW() WHERE claim_id = ? AND status = ?",
+        [$_SESSION['employee_id'] ?? null, $reason, $claimId, $claim['status']]
+    );
     if (!hr3c_is_owner($claim) && function_exists('hr3_claim_decided')) {
         hr3_claim_decided($claimId);
     }
@@ -334,8 +359,12 @@ function hr3c_handle_post(string $selfEmployeeId): ?array
     }
     $claimId = (string) ($_POST['claim_id'] ?? ($_SESSION['created_claim_id'] ?? ''));
     if (isset($_POST['create_claim'])) {
-        $result = hr3c_create((string) (($_POST['employee_id'] ?? '') !== '' ? $_POST['employee_id'] : $selfEmployeeId), ($_POST['event_type_id'] ?? '') ?: null,
-            (string) ($_POST['currency_code'] ?? 'PHP'), (string) ($_POST['remarks'] ?? ''));
+        $result = hr3c_create(
+            (string) (($_POST['employee_id'] ?? '') !== '' ? $_POST['employee_id'] : $selfEmployeeId),
+            ($_POST['event_type_id'] ?? '') ?: null,
+            (string) ($_POST['currency_code'] ?? 'PHP'),
+            (string) ($_POST['remarks'] ?? '')
+        );
         if ($result['ok']) {
             $_SESSION['created_claim_id'] = $result['claim_id'];
             $result['redirect'] = 'claims.php?claim_id=' . urlencode($result['claim_id']);
@@ -346,8 +375,13 @@ function hr3c_handle_post(string $selfEmployeeId): ?array
         return hr3c_add_attachment($claimId, (array) ($_FILES['file'] ?? []), (string) ($_POST['description'] ?? ''));
     }
     if (isset($_POST['add_expense'])) {
-        return hr3c_add_expense($claimId, ($_POST['expense_type_id'] ?? '') ?: null, (string) ($_POST['expense_date'] ?? ''), (string) ($_POST['note'] ?? ''),
-            (float) ($_POST['amount'] ?? 0));
+        return hr3c_add_expense(
+            $claimId,
+            ($_POST['expense_type_id'] ?? '') ?: null,
+            (string) ($_POST['expense_date'] ?? ''),
+            (string) ($_POST['note'] ?? ''),
+            (float) ($_POST['amount'] ?? 0)
+        );
     }
     if (isset($_POST['submit_claim'])) {
         return hr3c_submit($claimId);

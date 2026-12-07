@@ -1,4 +1,5 @@
 <?php
+
 /**
  * The "published week" condition of HR3 roster publishing (app/Support/hr3/roster.php), with no other
  * dependency, so ATIERAbot's data tools can use it too.

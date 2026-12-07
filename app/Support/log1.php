@@ -1,4 +1,5 @@
 <?php
+
 /**
  * LOG1 Logistics 1 helpers: stock movements (the ONE place stock changes, weighted average cost),
  * accounting for stock, supplier ratings, pickers, and the HR4 Logistics clearance check.
@@ -58,19 +59,23 @@ function log_stock_move(string $itemId, string $storeroomId, float $qty, ?float 
         $cost = (float) $item['avg_cost'];
     }
     if ($qty > 0) {
-        hr_exec('INSERT INTO inventory_stock (item_id, storeroom_id, qty) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE qty = qty + VALUES(qty)',
-            [$itemId, $storeroomId, $qty]);
+        hr_exec(
+            'INSERT INTO inventory_stock (item_id, storeroom_id, qty) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE qty = qty + VALUES(qty)',
+            [$itemId, $storeroomId, $qty]
+        );
     } else {
         // Taking stock out: the row exists (on hand >= quantity). An INSERT here would trip the
         // "qty >= 0" check on the negative insert value before the duplicate-key update runs.
         hr_exec('UPDATE inventory_stock SET qty = GREATEST(0, qty + ?) WHERE item_id = ? AND storeroom_id = ?', [$qty, $itemId, $storeroomId]);
     }
     $value = fin_round(abs($qty) * $cost);
-    hr_exec('INSERT INTO stock_movements (movement_id, item_id, storeroom_id, type, qty, unit_cost, total_cost, department_id, ref_type, ref_id, ref_no, note, created_by)
+    hr_exec(
+        'INSERT INTO stock_movements (movement_id, item_id, storeroom_id, type, qty, unit_cost, total_cost, department_id, ref_type, ref_id, ref_no, note, created_by)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         [hr_uuid(), $itemId, $storeroomId, $ref['type'] ?? 'Adjustment', $qty, round($cost, 4), $value, $ref['department_id'] ?? null,
          $ref['ref_type'] ?? null, $ref['ref_id'] ?? null, $ref['ref_no'] ?? null, isset($ref['note']) ? mb_substr((string) $ref['note'], 0, 255) : null,
-         $_SESSION['user_id'] ?? null]);
+         $_SESSION['user_id'] ?? null]
+    );
     return $value;
 }
 

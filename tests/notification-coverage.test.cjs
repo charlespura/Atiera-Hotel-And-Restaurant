@@ -26,7 +26,7 @@ test('nobody broadcasts to every admin or manager by role any more: recipients a
     const resign = read('public/ess/resign.php');
     assert.match(resign, /hr_notify_permission\('separation\.approve'/);
     assert.match(resign, /hr_notify_permission\('separation\.clearance\.sign', [^;]*\['scope' => 'department'\]\)/, 'the department head signs clearance');
-    assert.match(read('public/employee/jobHistory.php'), /hr_notify_permission\('employee\.view', \$departmentId, [^;]*\['scope' => 'department'\]\)/s,
+    assert.match(read('public/employee/jobHistory.php'), /hr_notify_permission\(\s*'employee\.view',\s*\$departmentId,\s*[^;]*\['scope' => 'department'\]\s*\)/s,
         'a transfer tells the new department head');
 });
 
@@ -81,10 +81,10 @@ test('onboarding lists read naturally', (t) => {
 
 test('competency ratings reach the employee or the department head; succession stays confidential', () => {
     const competency = read('public/competency/assessments.php');
-    assert.match(competency, /if \(\$isSelf\) \{[\s\S]*?hr_notify_permission\('competency\.assess', [\s\S]*?\['scope' => 'department'\]\)/);
-    assert.match(competency, /hr_notify\('employee', \$employee\['user_id'\], [^;]*'Your competencies were rated'/);
+    assert.match(competency, /if \(\s*\$isSelf\) \{[\s\S]*?hr_notify_permission\(\s*'competency\.assess',\s*[\s\S]*?\['scope' => 'department'\]\s*\)/);
+    assert.match(competency, /hr_notify\(\s*'employee',\s*\$employee\['user_id'\],\s*[^;]*'Your competencies were rated'/);
     const succession = read('public/succession/plans.php');
-    assert.match(succession, /hr_notify_permission\('succession\.plan\.view', \$candidate\['plan_department_id'\], [\s\S]*?\['scope' => 'department', 'alerts' => false, 'action' => false\]\)/);
+    assert.match(succession, /hr_notify_permission\(\s*'succession\.plan\.view',\s*\$candidate\['plan_department_id'\],\s*[\s\S]*?\['scope' => 'department', 'alerts' => false, 'action' => false\]\s*\)/);
     assert.doesNotMatch(succession, /hr_notify\('employee'/, 'the candidate is not told');
 });
 

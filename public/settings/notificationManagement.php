@@ -108,11 +108,15 @@ $where = [];
 $types = '';
 $params = [];
 if (in_array($filters['type'] ?? '', array_column($typeCounts, 'source_table'), true)) {
-    $where[] = 'source_table = ?'; $types .= 's'; $params[] = $filters['type'];
+    $where[] = 'source_table = ?';
+    $types .= 's';
+    $params[] = $filters['type'];
 }
 if (isset($departments[$filters['department'] ?? ''])) {
     [$departmentSql, $departmentParams] = hr_notification_departments_sql([$filters['department']]);
-    $where[] = $departmentSql; $types .= str_repeat('s', count($departmentParams)); array_push($params, ...$departmentParams);
+    $where[] = $departmentSql;
+    $types .= str_repeat('s', count($departmentParams));
+    array_push($params, ...$departmentParams);
 }
 if (in_array($filters['alerts'] ?? '', ['on', 'off'], true)) {
     $where[] = 'is_enabled = ' . ($filters['alerts'] === 'on' ? 1 : 0);
@@ -189,7 +193,11 @@ if (hr_dt_requested()) {
                 . ' aria-label="Turn ' . ($on ? 'off' : 'on') . ' alerts for: ' . $e($n['title']) . '">Turn ' . ($on ? 'off' : 'on') . '</button></form>',
         ];
     };
-    hr_dt_send(hr_dt_query('*', 'notifications', $where ? implode(' AND ', $where) : '', $params,
+    hr_dt_send(hr_dt_query(
+        '*',
+        'notifications',
+        $where ? implode(' AND ', $where) : '',
+        $params,
         [
             ['order' => 'title', 'search' => 'title'],
             ['order' => 'source_table', 'search' => 'message'],
@@ -200,7 +208,11 @@ if (hr_dt_requested()) {
             ['order' => 'is_enabled', 'search' => null],
             ['order' => null, 'search' => null],
         ],
-        'created_at DESC, notification_id DESC', $render, null, $prepare));
+        'created_at DESC, notification_id DESC',
+        $render,
+        null,
+        $prepare
+    ));
 }
 $filteredTotal = (int) (hr_one('SELECT COUNT(*) AS n FROM notifications' . ($where ? ' WHERE ' . implode(' AND ', $where) : ''), $params)['n'] ?? 0);
 

@@ -72,11 +72,15 @@ if (in_array($export, ['csv', 'xlsx'], true)) {
     $rows = array_map(static fn ($r) => [$r['ref_no'], $r['patient_name'], $r['cost_center'], $r['branch_name'], $r['schedule_date'], $r['actual_checkup_date'] ?? '',
         $r['status'], $r['soa_ref'] ?? '', $r['soa_date'] ?? '', $r['soa_amount'] !== null && $r['status'] === DIAG_BILLED ? number_format((float) $r['soa_amount'], 2, '.', '') : '',
         $r['soa_due_date'] ?? ''], $ledger);
-    hr_export_table($ctx, 'Diagnostic Scheduling & SOA Billing Report',
+    hr_export_table(
+        $ctx,
+        'Diagnostic Scheduling & SOA Billing Report',
         ['Ref #', 'Patient name', 'Cost center', 'Diagnostic branch', 'Schedule date', 'Actual check-up', 'Status', 'SOA ref #', 'SOA date', 'Amount (PHP)', 'Due date'],
-        $rows, ['filters' => $filterLabels, 'page' => 'diagnostics/reports.php',
+        $rows,
+        ['filters' => $filterLabels, 'page' => 'diagnostics/reports.php',
                 'subtitle' => 'Total requests ' . (int) $totals['total'] . ' · completed/billed ' . (int) $totals['done'] . ' · unbilled ' . (int) $totals['unbilled']
-                    . ' · total billed PHP ' . number_format((float) $totals['billed'], 2)]);
+                    . ' · total billed PHP ' . number_format((float) $totals['billed'], 2)]
+    );
 }
 $exportUrl = static fn (string $format) => hr_self(array_filter(['from' => $from, 'to' => $to, 'branch' => $branchId, 'department' => $departmentId, 'status' => $status]) + ['export' => $format]);
 ?>
@@ -129,7 +133,9 @@ $exportUrl = static fn (string $format) => hr_self(array_filter(['from' => $from
       <tr><td data-label="<?= $column ?>"><?= hr_e($row['label']) ?></td><td data-label="Requests" class="hr-num"><?= (int) $row['requests'] ?></td>
         <td data-label="Completed" class="hr-num"><?= (int) $row['done'] ?></td><td data-label="Billed total" class="hr-num"><?= number_format((float) $row['billed'], 2) ?></td></tr>
     <?php endforeach; ?>
-    <?php if (!$rows) echo hr_empty(4, 'No requests for these filters.'); ?>
+    <?php if (!$rows) {
+        echo hr_empty(4, 'No requests for these filters.');
+    } ?>
     </tbody></table></div>
   </section>
   <?php endforeach; ?>
@@ -145,7 +151,9 @@ $exportUrl = static fn (string $format) => hr_self(array_filter(['from' => $from
       <td data-label="Status"><?= hr_badge($r['status']) ?></td><td data-label="SOA ref #"><?= hr_e($r['soa_ref'] ?? '-') ?></td><td data-label="SOA date" class="dg-nowrap"><?= hr_e($r['soa_date'] ?? '-') ?></td>
       <td data-label="Amount" class="hr-num"><?= $r['status'] === DIAG_BILLED ? number_format((float) $r['soa_amount'], 2) : '-' ?></td><td data-label="Due date" class="dg-nowrap"><?= hr_e($r['soa_due_date'] ?? '-') ?></td></tr>
   <?php endforeach; ?>
-  <?php if (!$ledger) echo hr_empty(11, 'No requests for these filters.'); ?>
+  <?php if (!$ledger) {
+      echo hr_empty(11, 'No requests for these filters.');
+  } ?>
   </tbody>
   <?php if ($ledger): ?><tfoot><tr><th colspan="9" class="hr-num">Grand total billed:</th><th class="hr-num"><?= hr_money($totals['billed']) ?></th><th></th></tr></tfoot><?php endif; ?>
   </table></div>

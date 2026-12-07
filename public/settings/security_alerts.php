@@ -44,7 +44,7 @@ $highOpen = (int) hr_val("SELECT COUNT(*) FROM security_alerts WHERE severity = 
         $activityUrl = $alert['actor_user_id'] && hr_can('audit.view')
             ? app_url('/rbac/auditTrail.php?actor=' . rawurlencode($alert['actor_user_id']))
             : null;
-    ?>
+        ?>
       <tr>
         <td data-label="When"><?= hr_e(hr_datetime($alert['created_at'])) ?></td>
         <td data-label="Level"><?= hr_badge($alert['severity']) ?></td>
@@ -55,7 +55,9 @@ $highOpen = (int) hr_val("SELECT COUNT(*) FROM security_alerts WHERE severity = 
           <?php else: ?><form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="check"><input type="hidden" name="alert_id" value="<?= hr_e($alert['alert_id']) ?>"><button class="ui-action ui-action-approve" type="submit">Mark as checked</button></form><?php endif; ?></td>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$alerts) echo hr_empty(6, $onlyOpen ? 'No open security alerts.' : 'No security alerts have been recorded.'); ?>
+    <?php if (!$alerts) {
+        echo hr_empty(6, $onlyOpen ? 'No open security alerts.' : 'No security alerts have been recorded.');
+    } ?>
     </tbody>
   </table></div>
 </section>

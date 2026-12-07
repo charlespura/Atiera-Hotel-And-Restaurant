@@ -210,11 +210,14 @@ class HrDataTools
 
     private function profile(): array
     {
-        $rows = $this->rows($this->empConn, "SELECT CONCAT(e.first_name, ' ', e.last_name) AS employee_name,
+        $rows = $this->rows(
+            $this->empConn,
+            "SELECT CONCAT(e.first_name, ' ', e.last_name) AS employee_name,
             d.name AS department, p.title AS position FROM employees e
             LEFT JOIN departments d ON d.department_id = e.department_id
             LEFT JOIN positions p ON p.position_id = e.position_id WHERE e.employee_id = ? AND e.user_id = ? LIMIT 1",
-            [(string) $this->identity['employee_id'], (string) $this->identity['user_id']]);
+            [(string) $this->identity['employee_id'], (string) $this->identity['user_id']]
+        );
         return ['success' => true, 'scope' => 'self', 'profile' => $rows ? array_merge($rows[0], ['role' => (string) ($this->identity['role'] ?? 'Employee')]) : null];
     }
 
@@ -256,9 +259,15 @@ class HrDataTools
             $conditions[] = 'h.holiday_date BETWEEN ? AND ?';
             $params = [$range['start_date'], $range['end_date']];
         }
-        $result = $this->listing($this->mainConn, 'h.holiday_name, h.holiday_date, ht.type_name AS holiday_type, ht.is_paid',
+        $result = $this->listing(
+            $this->mainConn,
+            'h.holiday_name, h.holiday_date, ht.type_name AS holiday_type, ht.is_paid',
             'FROM holidays h JOIN holiday_types ht ON ht.holiday_type_id = h.holiday_type_id',
-            $conditions, $params, 'h.holiday_date, h.holiday_id', $arguments);
+            $conditions,
+            $params,
+            'h.holiday_date, h.holiday_id',
+            $arguments
+        );
         $result['scope'] = 'shared_calendar';
         if ($range !== null) {
             $result['date_range'] = $range;
@@ -307,8 +316,15 @@ class HrDataTools
         }
         if ($mode === 'recent') {
             $conditions[] = 'u.last_login IS NOT NULL';
-            $result = $this->listing($this->mainConn, "CONCAT(e.first_name, ' ', e.last_name) AS employee_name, u.last_login",
-                'FROM users u JOIN ' . $employee . ' ON e.user_id = u.user_id', $conditions, $params, 'u.last_login DESC, e.employee_id', $arguments);
+            $result = $this->listing(
+                $this->mainConn,
+                "CONCAT(e.first_name, ' ', e.last_name) AS employee_name, u.last_login",
+                'FROM users u JOIN ' . $employee . ' ON e.user_id = u.user_id',
+                $conditions,
+                $params,
+                'u.last_login DESC, e.employee_id',
+                $arguments
+            );
         } else {
             $conditions[] = "l.login_status = 'SUCCESS'";
             $from = 'FROM user_logins l JOIN ' . $employee . ' ON e.user_id = l.user_id';
@@ -396,25 +412,31 @@ class HrDataTools
                 $from = 'FROM leave_requests r JOIN ' . $employee . ' ON e.employee_id = r.employee_id JOIN leave_types lt ON lt.leave_type_id = r.leave_type_id';
                 $fields .= 'lt.leave_name, r.start_date, r.end_date, r.total_days, r.status';
                 $order = 'r.created_at DESC, r.leave_request_id';
-                $dateStart = 'r.start_date'; $dateEnd = 'r.end_date'; $statusColumn = 'r.status';
+                $dateStart = 'r.start_date';
+                $dateEnd = 'r.end_date';
+                $statusColumn = 'r.status';
                 break;
             case 'get_shift_requests':
                 $from = 'FROM employee_shift_requests r JOIN ' . $employee . ' ON e.employee_id = r.employee_id LEFT JOIN request_statuses rs ON rs.status_id = r.status_id LEFT JOIN request_types rt ON rt.type_id = r.request_type_id LEFT JOIN shifts s ON s.shift_id = r.shift_id';
                 $fields .= 'r.request_date, rt.type_name AS request_type, rs.status_name AS status, s.shift_code';
                 $order = 'r.created_at DESC, r.request_id';
-                $dateStart = $dateEnd = 'r.request_date'; $statusColumn = 'rs.status_name';
+                $dateStart = $dateEnd = 'r.request_date';
+                $statusColumn = 'rs.status_name';
                 break;
             case 'get_claims':
                 $from = 'FROM claims r JOIN ' . $employee . ' ON e.employee_id = r.employee_id LEFT JOIN claim_event_types ct ON ct.event_type_id = r.event_type_id';
                 $fields .= 'r.reference_id, ct.event_name AS claim_type, r.status, r.created_at';
                 $order = 'r.created_at DESC, r.claim_id';
-                $dateStart = $dateEnd = 'DATE(r.created_at)'; $statusColumn = 'r.status';
+                $dateStart = $dateEnd = 'DATE(r.created_at)';
+                $statusColumn = 'r.status';
                 break;
             case 'get_timesheets':
                 $from = 'FROM timesheet r JOIN ' . $employee . ' ON e.user_id = r.user_id';
                 $fields .= 'r.period_start, r.period_end, r.total_hours, r.break_hours, r.overtime_hours, r.undertime_hours, r.late_minutes, r.status';
                 $order = 'r.period_start DESC, r.timesheet_id';
-                $dateStart = 'r.period_start'; $dateEnd = 'r.period_end'; $statusColumn = 'r.status';
+                $dateStart = 'r.period_start';
+                $dateEnd = 'r.period_end';
+                $statusColumn = 'r.status';
                 break;
             case 'get_attendance_anomalies':
                 // Attendance exceptions (app/Support/hr3/exceptions.php); employee notes and decision notes stay private.

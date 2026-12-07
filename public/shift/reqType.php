@@ -1,4 +1,5 @@
 <?php
+
 /** Compatibility route: shift request types are managed in the shared dropdown editor. */
 require_once __DIR__ . '/../../bootstrap/app.php';
 require_once APP_ROOT . '/app/Support/hr.php';

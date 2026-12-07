@@ -45,18 +45,23 @@ if (hr_is_post()) {
                 $draft = ['package_id' => $package['package_id'], 'package_code' => $package['code'], 'package_name' => $package['name'], 'package_tests' => $package['tests']] + $request;
                 [$file, $signatory] = diag_make_referral($draft);
                 [$to] = diag_recipients($draft);
-                $changed = hr_exec('UPDATE diag_requests SET status = ?, package_id = ?, approved_by = ?, approved_at = NOW(), referral_file = ?, referral_sent_to = ?,
+                $changed = hr_exec(
+                    'UPDATE diag_requests SET status = ?, package_id = ?, approved_by = ?, approved_at = NOW(), referral_file = ?, referral_sent_to = ?,
                                            signatory_name = ?, proposed_date = NULL WHERE request_id = ? AND status = ?',
-                    [DIAG_PENDING, $package['package_id'], $me['user_id'], $file, mb_substr(implode(', ', $to), 0, 255), $signatory['name'], $id, DIAG_FOR_APPROVAL]);
+                    [DIAG_PENDING, $package['package_id'], $me['user_id'], $file, mb_substr(implode(', ', $to), 0, 255), $signatory['name'], $id, DIAG_FOR_APPROVAL]
+                );
                 if (!$changed) {
                     @unlink(hr_private_path($file));
                     throw new RuntimeException($stale);
                 }
                 diag_log($id, 'Approved', $note !== '' ? $note : 'Approved under ' . $package['name'] . '. Referral slip sent to ' . $request['branch_name'] . '.');
                 [$sent, $to, $cc] = diag_email_referral($draft, $file, 'new');
-                diag_notify_patient($request, 'Check-up request approved',
+                diag_notify_patient(
+                    $request,
+                    'Check-up request approved',
                     'Your check-up request ' . $request['ref_no'] . ' was approved under ' . $package['name'] . '. The referral slip was sent to '
-                    . $request['branch_name'] . ' for ' . hr_date($request['schedule_date']) . '. HR will tell you once the clinic confirms.');
+                    . $request['branch_name'] . ' for ' . hr_date($request['schedule_date']) . '. HR will tell you once the clinic confirms.'
+                );
                 hr_audit('diagnostics.request.approve', ['ref_no' => $request['ref_no'], 'package' => $package['name'], 'branch' => $request['branch_name'],
                     'schedule_date' => $request['schedule_date'], 'signatory' => $signatory['name']], $request['user_id']);
                 $_SESSION['diag_receipt'] = ['id' => $id, 'title' => 'Request approved!', 'line' => 'Referral slip generated automatically (' . $package['name'] . ')',
@@ -76,8 +81,12 @@ if (hr_is_post()) {
                     throw new RuntimeException($stale);
                 }
                 diag_log($id, 'Returned', $note);
-                diag_notify_patient($request, 'Check-up request returned',
-                    'Your check-up request ' . $request['ref_no'] . ' was returned: ' . $note . ' Edit and resubmit it, or cancel it.', true);
+                diag_notify_patient(
+                    $request,
+                    'Check-up request returned',
+                    'Your check-up request ' . $request['ref_no'] . ' was returned: ' . $note . ' Edit and resubmit it, or cancel it.',
+                    true
+                );
                 hr_audit('diagnostics.request.return', ['ref_no' => $request['ref_no'], 'remarks' => $note], $request['user_id']);
                 hr_flash('success', 'Request ' . $request['ref_no'] . ' returned to ' . $request['patient_name'] . ' with your remarks.');
                 break;
@@ -88,14 +97,19 @@ if (hr_is_post()) {
                     throw new RuntimeException('Only an approved request waiting for the clinic can be confirmed.');
                 }
                 $note = mb_substr(hr_in('remarks'), 0, 500);
-                if (!hr_exec('UPDATE diag_requests SET status = ?, endorsed_by = ?, endorsed_at = NOW() WHERE request_id = ? AND status = ?',
-                        [DIAG_ENDORSED, $me['user_id'], $id, DIAG_PENDING])) {
+                if (!hr_exec(
+                    'UPDATE diag_requests SET status = ?, endorsed_by = ?, endorsed_at = NOW() WHERE request_id = ? AND status = ?',
+                    [DIAG_ENDORSED, $me['user_id'], $id, DIAG_PENDING]
+                )) {
                     throw new RuntimeException($stale);
                 }
                 diag_log($id, 'Endorsed', $note !== '' ? $note : $request['branch_name'] . ' confirmed the schedule on ' . hr_date($request['schedule_date']) . '.', $note !== '');
-                diag_notify_patient($request, 'Check-up schedule confirmed',
+                diag_notify_patient(
+                    $request,
+                    'Check-up schedule confirmed',
                     'Your check-up on ' . hr_date($request['schedule_date']) . ' at ' . $request['branch_name'] . ' is confirmed (' . $request['ref_no']
-                    . '). Bring a company ID. After the check-up, upload the signed routing slip in ATIERA.');
+                    . '). Bring a company ID. After the check-up, upload the signed routing slip in ATIERA.'
+                );
                 hr_audit('diagnostics.request.endorse', ['ref_no' => $request['ref_no'], 'branch' => $request['branch_name'], 'schedule_date' => $request['schedule_date']], $request['user_id']);
                 hr_flash('success', 'Endorsement confirmed. ' . $request['patient_name'] . ' was notified.');
                 break;
@@ -130,9 +144,12 @@ if (hr_is_post()) {
                     }
                     diag_log($id, 'Rescheduled', 'Rescheduled from ' . $request['schedule_date'] . ' to ' . $newDate . ' & confirmed. Reason: ' . $reason);
                     diag_email_referral($draft, $file, 'date');
-                    diag_notify_patient($request, 'Check-up moved to ' . hr_date($newDate),
+                    diag_notify_patient(
+                        $request,
+                        'Check-up moved to ' . hr_date($newDate),
                         'Your check-up ' . $request['ref_no'] . ' at ' . $request['branch_name'] . ' was moved from ' . hr_date($request['schedule_date']) . ' to '
-                        . hr_date($newDate) . ' and is confirmed. Reason: ' . $reason);
+                        . hr_date($newDate) . ' and is confirmed. Reason: ' . $reason
+                    );
                     hr_flash('success', 'Schedule date updated to ' . $newDate . ' and endorsement confirmed! Notification sent to the patient and HR.');
                 } else {
                     if (!hr_exec('UPDATE diag_requests SET status = ?, proposed_date = ? WHERE request_id = ? AND status = ?', [DIAG_RETURNED, $newDate, $id, DIAG_PENDING])) {
@@ -140,9 +157,13 @@ if (hr_is_post()) {
                     }
                     diag_log($id, 'Returned for new date', 'The clinic proposes ' . $newDate . ' instead of ' . $request['schedule_date'] . '. Reason: ' . $reason
                         . ' Please confirm the new date (or choose another) and resubmit.');
-                    diag_notify_patient($request, 'Please confirm a new check-up date',
+                    diag_notify_patient(
+                        $request,
+                        'Please confirm a new check-up date',
                         'The clinic cannot take you on ' . hr_date($request['schedule_date']) . ' and proposes ' . hr_date($newDate) . ' (' . $reason
-                        . '). Open request ' . $request['ref_no'] . ', confirm the date and resubmit.', true);
+                        . '). Open request ' . $request['ref_no'] . ', confirm the date and resubmit.',
+                        true
+                    );
                     hr_flash('success', 'Request returned to ' . $request['patient_name'] . ' to confirm ' . hr_date($newDate) . '.');
                 }
                 hr_audit('diagnostics.request.reschedule', ['ref_no' => $request['ref_no'], 'from' => $request['schedule_date'], 'to' => $newDate, 'mode' => $mode, 'reason' => $reason], $request['user_id']);
@@ -172,8 +193,10 @@ if (hr_is_post()) {
                           'branch_address' => $branch['address'], 'schedule_date' => $newDate] + $request;
                 [$file, $signatory] = diag_make_referral($draft);
                 [$to] = diag_recipients($draft);
-                if (!hr_exec('UPDATE diag_requests SET branch_id = ?, schedule_date = ?, referral_file = ?, referral_sent_to = ?, signatory_name = ? WHERE request_id = ? AND status = ?',
-                        [$branch['branch_id'], $newDate, $file, mb_substr(implode(', ', $to), 0, 255), $signatory['name'], $id, DIAG_PENDING])) {
+                if (!hr_exec(
+                    'UPDATE diag_requests SET branch_id = ?, schedule_date = ?, referral_file = ?, referral_sent_to = ?, signatory_name = ? WHERE request_id = ? AND status = ?',
+                    [$branch['branch_id'], $newDate, $file, mb_substr(implode(', ', $to), 0, 255), $signatory['name'], $id, DIAG_PENDING]
+                )) {
                     @unlink(hr_private_path($file));
                     throw new RuntimeException($stale);
                 }
@@ -183,8 +206,11 @@ if (hr_is_post()) {
                 diag_log($id, 'Clinic changed', 'Diagnostic center changed from "' . $request['branch_name'] . '" to "' . $branch['name'] . '".'
                     . ($newDate !== $request['schedule_date'] ? ' New date: ' . $newDate . '.' : '') . ' Reason: ' . $reason);
                 [$sent, $to, $cc] = diag_email_referral($draft, $file, 'branch');
-                diag_notify_patient($request, 'Check-up moved to ' . $branch['name'],
-                    'Your check-up ' . $request['ref_no'] . ' was moved to ' . $branch['name'] . ' (' . $branch['address'] . ') on ' . hr_date($newDate) . '. Reason: ' . $reason);
+                diag_notify_patient(
+                    $request,
+                    'Check-up moved to ' . $branch['name'],
+                    'Your check-up ' . $request['ref_no'] . ' was moved to ' . $branch['name'] . ' (' . $branch['address'] . ') on ' . hr_date($newDate) . '. Reason: ' . $reason
+                );
                 hr_audit('diagnostics.request.change_branch', ['ref_no' => $request['ref_no'], 'from' => $request['branch_name'], 'to' => $branch['name'],
                     'schedule_date' => $newDate, 'reason' => $reason], $request['user_id']);
                 $_SESSION['diag_receipt'] = ['id' => $id, 'title' => 'Diagnostic center updated to ' . $branch['name'] . '!',
@@ -222,9 +248,15 @@ if (hr_is_post()) {
                     throw new RuntimeException($stale);
                 }
                 diag_log($id, 'Check-up completed', 'Check-up done on ' . $actual . '. Routing slip uploaded.', false);
-                hr_notify_permission('diagnostic.bill', $request['department_id'], 'diag_requests', $id, 'Check-up completed: SOA needed',
+                hr_notify_permission(
+                    'diagnostic.bill',
+                    $request['department_id'],
+                    'diag_requests',
+                    $id,
+                    'Check-up completed: SOA needed',
                     $request['patient_name'] . ' finished the check-up at ' . $request['branch_name'] . ' on ' . hr_date($actual) . ' (' . $request['ref_no']
-                    . '). Encode the clinic\'s statement of account when it arrives.');
+                    . '). Encode the clinic\'s statement of account when it arrives.'
+                );
                 hr_audit('diagnostics.request.complete', ['ref_no' => $request['ref_no'], 'actual_checkup_date' => $actual]);
                 hr_flash('success', 'Thank you! Your check-up is recorded as completed. HR will handle the clinic\'s billing.');
                 break;
@@ -353,7 +385,9 @@ $canRequest = hr_can('diagnostic.request');
   <?php foreach (DIAG_STEPS as $index => $label):
       $number = $index + 1;
       $state = $number < $step ? 'is-done' : ($number === $step ? ($view['status'] === DIAG_RETURNED ? 'is-returned' : ($view['status'] === DIAG_CANCELLED ? 'is-cancelled' : 'is-current')) : '');
-      if ($number === 5 && $view['status'] === DIAG_BILLED) { $state = 'is-done'; } ?>
+      if ($number === 5 && $view['status'] === DIAG_BILLED) {
+          $state = 'is-done';
+      } ?>
     <li class="dg-step <?= $state ?>"<?= $number === $step ? ' aria-current="step"' : '' ?>>
       <span class="dg-dot"><?= $state === 'is-done' ? '✓' : $number ?></span><span><?= $number ?>. <?= hr_e($label) ?></span>
     </li>
@@ -553,7 +587,9 @@ $canRequest = hr_can('diagnostic.request');
       <td data-label="Status"><?= hr_badge($row['status']) ?></td>
       <td data-label=""><a class="ui-action ui-action-view" href="<?= hr_e($link) ?>">View</a></td></tr>
   <?php endforeach; ?>
-  <?php if (!$rows) echo hr_empty(8, $search !== '' || $status !== '' ? 'No requests match your search.' : ($canRequest ? 'No schedule requests yet. Use "Create schedule request" to book your check-up.' : 'No schedule requests yet.')); ?>
+  <?php if (!$rows) {
+      echo hr_empty(8, $search !== '' || $status !== '' ? 'No requests match your search.' : ($canRequest ? 'No schedule requests yet. Use "Create schedule request" to book your check-up.' : 'No schedule requests yet.'));
+  } ?>
   </tbody></table></div>
 </section>
 <?php endif; ?>

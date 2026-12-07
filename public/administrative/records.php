@@ -66,10 +66,12 @@ if (hr_is_post()) {
             [$path, $name, $size] = records_store('file');
             $id = hr_uuid();
             hr_tx(function () use ($id, $title, $category, $access, $department, $years, $path, $name, $size, $me) {
-                hr_exec('INSERT INTO records_documents (document_id, title, category, description, department_id, access, retention_years, dispose_after, created_by)
+                hr_exec(
+                    'INSERT INTO records_documents (document_id, title, category, description, department_id, access, retention_years, dispose_after, created_by)
                          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
                     [$id, $title, $category, mb_substr(hr_in('description'), 0, 500) ?: null, $department, $access, $years,
-                     $years ? date('Y-m-d', strtotime("+$years years")) : null, $me['user_id']]);
+                     $years ? date('Y-m-d', strtotime("+$years years")) : null, $me['user_id']]
+                );
                 hr_exec('INSERT INTO records_versions (version_id, document_id, version_no, file_path, original_name, file_size, note, uploaded_by, uploaded_by_name)
                          VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?)', [hr_uuid(), $id, $path, $name, $size, 'First version', $me['user_id'], $me['name']]);
             });
@@ -89,9 +91,11 @@ if (hr_is_post()) {
             [$path, $name, $size] = records_store('file');
             $next = (int) $doc['current_version'] + 1;
             hr_tx(function () use ($doc, $next, $path, $name, $size, $me) {
-                hr_exec('INSERT INTO records_versions (version_id, document_id, version_no, file_path, original_name, file_size, note, uploaded_by, uploaded_by_name)
+                hr_exec(
+                    'INSERT INTO records_versions (version_id, document_id, version_no, file_path, original_name, file_size, note, uploaded_by, uploaded_by_name)
                          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                    [hr_uuid(), $doc['document_id'], $next, $path, $name, $size, mb_substr(hr_in('note'), 0, 500) ?: null, $me['user_id'], $me['name']]);
+                    [hr_uuid(), $doc['document_id'], $next, $path, $name, $size, mb_substr(hr_in('note'), 0, 500) ?: null, $me['user_id'], $me['name']]
+                );
                 hr_exec('UPDATE records_documents SET current_version = ? WHERE document_id = ?', [$next, $doc['document_id']]);
             });
             hr_audit('adm.records.version', ['document_id' => $doc['document_id'], 'version' => $next]);
@@ -143,10 +147,12 @@ $q = hr_get('q');
 $recordCategories = hr_configurable_type_values('record_category', hr_get('category') ?: null);
 $category = in_array(hr_get('category'), $recordCategories, true) ? hr_get('category') : '';
 $status = in_array(hr_get('status'), ['Active', 'Archived', 'Disposed'], true) ? hr_get('status') : 'Active';
-$list = hr_all("SELECT d.*, dp.name AS department_name FROM records_documents d LEFT JOIN departments dp ON dp.department_id = d.department_id
+$list = hr_all(
+    "SELECT d.*, dp.name AS department_name FROM records_documents d LEFT JOIN departments dp ON dp.department_id = d.department_id
                  WHERE $where AND d.status = ?" . ($category ? ' AND d.category = ?' : '') . ($q !== '' ? ' AND (d.title LIKE ? OR d.description LIKE ?)' : '') . '
                  ORDER BY d.updated_at DESC',
-    array_merge($params, [$status], $category ? [$category] : [], $q !== '' ? ["%$q%", "%$q%"] : []));
+    array_merge($params, [$status], $category ? [$category] : [], $q !== '' ? ["%$q%", "%$q%"] : [])
+);
 $due = $canManage ? hr_all("SELECT d.document_id, d.title, d.dispose_after FROM records_documents d WHERE d.status <> 'Disposed' AND d.dispose_after <= CURDATE() ORDER BY d.dispose_after") : [];
 $versions = $view ? hr_all('SELECT * FROM records_versions WHERE document_id = ? ORDER BY version_no DESC', [$view['document_id']]) : [];
 $linked = $view ? hr_all("SELECT matter_id, type, title, status FROM legal_matters WHERE document_id = ?", [$view['document_id']]) : [];
@@ -228,7 +234,9 @@ $departments = array_column(hr_all('SELECT department_id, name FROM departments 
           <td data-label="Updated"><?= hr_date($d['updated_at']) ?> · v<?= (int) $d['current_version'] ?></td>
           <td data-label=""><a class="ui-action ui-action-view" href="<?= hr_e(hr_self(['id' => $d['document_id']])) ?>">Open</a></td></tr>
       <?php endforeach; ?>
-      <?php if (!$list) echo hr_empty(5, 'No documents found.'); ?>
+      <?php if (!$list) {
+          echo hr_empty(5, 'No documents found.');
+      } ?>
       </tbody></table></div>
     </section>
   </div>

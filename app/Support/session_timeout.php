@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Sign-out after inactivity: how many minutes, set by the Super Admin on Settings → Session Timeout
  * (public/settings/sessionTimeout.php), stored in system_settings (database/migrations/20261219_session_timeout.sql).

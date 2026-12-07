@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Which notifications the signed-in user may see, open and mark as read: their own. Every notification is
  * personal (recipient_role 'employee', recipient_id = the user). The people who approve or do something are

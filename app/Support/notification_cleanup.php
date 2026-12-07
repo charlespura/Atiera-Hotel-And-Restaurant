@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Old notifications are deleted by the morning job (tools/cron/notification_reminders.php):
  *   read notifications   after 180 days
@@ -46,9 +47,12 @@ function app_notification_cleanup(mysqli $db, ?string $today = null): array
             'discord_log' => 'created_at',
         ];
         foreach ($logs as $table => $dateColumn) {
-            $counts['logs'] += app_notification_cleanup_batches($db,
+            $counts['logs'] += app_notification_cleanup_batches(
+                $db,
                 "DELETE FROM $table WHERE $dateColumn < ? AND notification_id IS NOT NULL
-                   AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.notification_id = $table.notification_id)", $readCutoff);
+                   AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.notification_id = $table.notification_id)",
+                $readCutoff
+            );
         }
     } catch (Throwable $error) {
         error_log('Notification cleanup failed: ' . $error->getMessage());

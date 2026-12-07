@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Passkeys (WebAuthn): sign in with Face ID, Touch ID, Windows Hello, an Android screen lock or a security key.
  * A passkey proves two things at once (this device, and the person's fingerprint, face or PIN on it), so signing in
@@ -59,8 +60,10 @@ function app_passkey_list(mysqli $db, string $userId): array
 function app_passkey_register_options(mysqli $db, array $user): string
 {
     $server = app_passkey_server();
-    $exclude = array_map(static fn ($row) => app_passkey_b64url_decode($row['credential_id']),
-        app_auth_all($db, 'SELECT credential_id FROM user_passkeys WHERE user_id = ?', [$user['user_id']]));
+    $exclude = array_map(
+        static fn ($row) => app_passkey_b64url_decode($row['credential_id']),
+        app_auth_all($db, 'SELECT credential_id FROM user_passkeys WHERE user_id = ?', [$user['user_id']])
+    );
     $args = $server->getCreateArgs($user['user_id'], $user['username'], $user['display_name'], APP_PASSKEY_TIMEOUT, 'required', 'required', null, $exclude);
     $args->publicKey->attestation = 'none';
     $_SESSION['passkey_register'] = ['challenge' => $server->getChallenge()->getBinaryString(), 'user_id' => $user['user_id'], 'at' => time()];
@@ -79,7 +82,9 @@ function app_passkey_register_finish(mysqli $db, string $userId, array $input, s
         app_passkey_b64url_decode((string) ($input['clientDataJSON'] ?? '')),
         app_passkey_b64url_decode((string) ($input['attestationObject'] ?? '')),
         new ByteBuffer($state['challenge']),
-        true, true, false
+        true,
+        true,
+        false
     );
     $passkeyId = bin2hex(random_bytes(16));
     $name = trim(preg_replace('/\s+/', ' ', $name)) ?: app_auth_device_label();
@@ -126,7 +131,10 @@ function app_passkey_login_finish(mysqli $db, array $input): string
         (int) $passkey['sign_count'],
         true
     );
-    app_auth_exec($db, 'UPDATE user_passkeys SET sign_count = ?, last_used_at = NOW() WHERE passkey_id = ?',
-        [(int) ($server->getSignatureCounter() ?? $passkey['sign_count']), $passkey['passkey_id']]);
+    app_auth_exec(
+        $db,
+        'UPDATE user_passkeys SET sign_count = ?, last_used_at = NOW() WHERE passkey_id = ?',
+        [(int) ($server->getSignatureCounter() ?? $passkey['sign_count']), $passkey['passkey_id']]
+    );
     return $passkey['user_id'];
 }

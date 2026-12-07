@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Form token check (CSRF protection) for every request that changes something, on every page.
  *

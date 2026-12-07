@@ -73,7 +73,7 @@
     </style>
 <?php
 require_once __DIR__ . '/../../../app/Support/navigation.php';
- include APP_ROOT . '/resources/views/partials/assets.php'; ?>
+include APP_ROOT . '/resources/views/partials/assets.php'; ?>
 </head>
 <body>
     <canvas id="three-canvas"></canvas>

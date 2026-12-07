@@ -69,8 +69,10 @@ if (hr_is_post() && $account) {
                 hr_exec("UPDATE user_profiles SET $sets WHERE user_id = ?", [...array_values($after), $userId]);
             } else {
                 $columns = array_keys($after);
-                hr_exec('INSERT INTO user_profiles (user_id, `' . implode('`, `', $columns) . '`) VALUES (?' . str_repeat(', ?', count($columns)) . ')',
-                    [$userId, ...array_values($after)]);
+                hr_exec(
+                    'INSERT INTO user_profiles (user_id, `' . implode('`, `', $columns) . '`) VALUES (?' . str_repeat(', ?', count($columns)) . ')',
+                    [$userId, ...array_values($after)]
+                );
             }
             app_audit('user.profile.self_update', [
                 'description' => 'Updated their own profile details',
@@ -302,12 +304,12 @@ $accountsUrl = app_url('/user/userProfile.php');
       <dl class="profile-list">
         <?php
         $row('Full name', $fullName, $hrOnly);
-        if ($employee) {
-            $row('Preferred name', $employee['preferred_name'] ?? '', $requestAction('preferred_name'), $pendingNote('preferred_name'));
-            $row('Date of birth', !empty($employee['dob']) ? hr_date($employee['dob']) . ($age !== null ? ' · ' . $age . ' yrs' : '') : '', $hrOnly);
-            $row('Gender', $employee['gender'] ?? '', $hrOnly);
-        }
-        ?>
+if ($employee) {
+    $row('Preferred name', $employee['preferred_name'] ?? '', $requestAction('preferred_name'), $pendingNote('preferred_name'));
+    $row('Date of birth', !empty($employee['dob']) ? hr_date($employee['dob']) . ($age !== null ? ' · ' . $age . ' yrs' : '') : '', $hrOnly);
+    $row('Gender', $employee['gender'] ?? '', $hrOnly);
+}
+?>
       </dl>
     </section>
 
@@ -315,19 +317,19 @@ $accountsUrl = app_url('/user/userProfile.php');
       <div class="profile-card-head"><div class="hr-card-title" id="contactTitle">Contact</div></div>
       <dl class="profile-list">
         <?php
-        if ($employee) {
-            $row('Mobile number', $phone, $requestAction('phone'), $pendingNote('phone'));
-            $row('Personal email', $employee['personal_email'] ?? '', $requestAction('personal_email'), $pendingNote('personal_email'));
-        } else {
-            $row('Phone', $phone, $selfAction);
-        }
-        $row('Address', $account['address'] ?? '', $selfAction);
-        if ($employee) {
-            $row('Emergency contact', $employee['emergency_contact_name'] ?? '', $requestAction('emergency_contact_name'), $pendingNote('emergency_contact_name'));
-            $row('Relationship', $employee['emergency_contact_relation'] ?? '', $requestAction('emergency_contact_relation'), $pendingNote('emergency_contact_relation'));
-            $row('Emergency number', $employee['emergency_contact_phone'] ?? '', $requestAction('emergency_contact_phone'), $pendingNote('emergency_contact_phone'));
-        }
-        ?>
+if ($employee) {
+    $row('Mobile number', $phone, $requestAction('phone'), $pendingNote('phone'));
+    $row('Personal email', $employee['personal_email'] ?? '', $requestAction('personal_email'), $pendingNote('personal_email'));
+} else {
+    $row('Phone', $phone, $selfAction);
+}
+$row('Address', $account['address'] ?? '', $selfAction);
+if ($employee) {
+    $row('Emergency contact', $employee['emergency_contact_name'] ?? '', $requestAction('emergency_contact_name'), $pendingNote('emergency_contact_name'));
+    $row('Relationship', $employee['emergency_contact_relation'] ?? '', $requestAction('emergency_contact_relation'), $pendingNote('emergency_contact_relation'));
+    $row('Emergency number', $employee['emergency_contact_phone'] ?? '', $requestAction('emergency_contact_phone'), $pendingNote('emergency_contact_phone'));
+}
+?>
       </dl>
     </section>
 
@@ -336,7 +338,7 @@ $accountsUrl = app_url('/user/userProfile.php');
       <div class="profile-card-head"><div class="hr-card-title" id="employmentTitle">Employment</div><small>Kept by HR</small></div>
       <dl class="profile-list">
         <?php
-        $row('Employee code', $employee['employee_code'] ?? '', $hrOnly);
+$row('Employee code', $employee['employee_code'] ?? '', $hrOnly);
         $row('Position', $employee['position_title'] ?? '', $hrOnly);
         $row('Department', $employee['department_name'] ?? '', $hrOnly);
         $row('Employment type', $employee['contract_name'] ?? '', $hrOnly);
@@ -368,12 +370,12 @@ $accountsUrl = app_url('/user/userProfile.php');
       <dl class="profile-list">
         <?php
         $row('Username', $account['username'] ?? '', $adminOnly);
-        $row('Sign-in email', $account['email'] ?? '', $adminOnly);
-        $row('Roles', $account['role_names'] ?? '', $adminOnly);
-        $row('Timezone', $account['timezone'] ?? '', $selfAction);
-        $row('Language', $locales[$account['locale'] ?? ''] ?? ($account['locale'] ?? ''), $selfAction);
-        $row('Member since', !empty($account['created_at']) ? hr_date($account['created_at']) : '', '');
-        ?>
+$row('Sign-in email', $account['email'] ?? '', $adminOnly);
+$row('Roles', $account['role_names'] ?? '', $adminOnly);
+$row('Timezone', $account['timezone'] ?? '', $selfAction);
+$row('Language', $locales[$account['locale'] ?? ''] ?? ($account['locale'] ?? ''), $selfAction);
+$row('Member since', !empty($account['created_at']) ? hr_date($account['created_at']) : '', '');
+?>
       </dl>
     </section>
   </div>

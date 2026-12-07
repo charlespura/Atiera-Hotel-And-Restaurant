@@ -34,8 +34,10 @@ if (hr_is_post()) {
             if ($table && hr_val("SELECT 1 FROM rest_table_bookings WHERE table_id = ? AND status = 'Booked' AND ABS(TIMESTAMPDIFF(MINUTE, reserved_at, ?)) < 120", [$table['table_id'], $at])) {
                 throw new RuntimeException('Table ' . $table['name'] . ' is already booked within 2 hours of that time.');
             }
-            hr_exec('INSERT INTO rest_table_bookings (booking_id, booking_no, outlet_id, table_id, guest_name, phone, party_size, reserved_at, notes, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                [hr_uuid(), erp_next_no('TBL'), $outletId, $table['table_id'] ?? null, $name, mb_substr(hr_in('phone'), 0, 40) ?: null, $party, $at, mb_substr(hr_in('notes'), 0, 255) ?: null, $me['user_id']]);
+            hr_exec(
+                'INSERT INTO rest_table_bookings (booking_id, booking_no, outlet_id, table_id, guest_name, phone, party_size, reserved_at, notes, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                [hr_uuid(), erp_next_no('TBL'), $outletId, $table['table_id'] ?? null, $name, mb_substr(hr_in('phone'), 0, 40) ?: null, $party, $at, mb_substr(hr_in('notes'), 0, 255) ?: null, $me['user_id']]
+            );
             hr_flash('success', "Table booked for $name at " . date('g:i A', strtotime($at)) . '.');
         }
         if (in_array($action, ['confirm', 'decline'], true)) {
@@ -88,8 +90,10 @@ if (hr_is_post()) {
                 $orderId = hr_uuid();
                 erp_tx(static function () use ($b, $tableId, $orderId, $me) {
                     hr_exec("UPDATE rest_table_bookings SET status = 'Seated', table_id = ? WHERE booking_id = ?", [$tableId, $b['booking_id']]);
-                    hr_exec("INSERT INTO rest_orders (order_id, order_no, outlet_id, order_type, table_id, guest_name, covers, server_id, opened_by) VALUES (?, ?, ?, 'Dine-in', ?, ?, ?, ?, ?)",
-                        [$orderId, erp_next_no('ORD'), $b['outlet_id'], $tableId, $b['guest_name'], $b['party_size'], $me['employee_id'], $me['user_id']]);
+                    hr_exec(
+                        "INSERT INTO rest_orders (order_id, order_no, outlet_id, order_type, table_id, guest_name, covers, server_id, opened_by) VALUES (?, ?, ?, 'Dine-in', ?, ?, ?, ?, ?)",
+                        [$orderId, erp_next_no('ORD'), $b['outlet_id'], $tableId, $b['guest_name'], $b['party_size'], $me['employee_id'], $me['user_id']]
+                    );
                 });
                 hr_redirect(app_url('/restaurant/pos.php?outlet=' . rawurlencode($b['outlet_id']) . '&order=' . rawurlencode($orderId)));
             }
@@ -160,12 +164,16 @@ $tableOptions = hr_options_map(array_column(array_map(static fn ($t) => ['id' =>
               <input class="hr-input" name="note" maxlength="255" required placeholder="Note for the guest, e.g. 8:30 PM is free" aria-label="Note for the guest">
               <button class="ui-action ui-action-delete" type="submit">Decline</button></form></td></tr>
       <?php endforeach; ?>
-      <?php if (!$requests) echo hr_empty(4, 'No online requests waiting.'); ?>
+      <?php if (!$requests) {
+          echo hr_empty(4, 'No online requests waiting.');
+      } ?>
       </tbody></table></div>
     <?php elseif ($tab === 'setup'): ?>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Table</th><th class="hr-num">Seats</th><th>Status</th></tr></thead><tbody>
       <?php foreach ($tables as $t): ?><tr><td data-label="Table"><?= hr_e($t['name']) ?></td><td data-label="Seats" class="hr-num"><?= (int) $t['seats'] ?></td><td data-label="Status"><?= hr_badge($t['is_active'] ? 'Active' : 'Inactive') ?></td></tr><?php endforeach; ?>
-      <?php if (!$tables) echo hr_empty(3, 'No tables yet.'); ?></tbody></table></div>
+      <?php if (!$tables) {
+          echo hr_empty(3, 'No tables yet.');
+      } ?></tbody></table></div>
     <?php elseif ($tab === 'new'): ?>
       <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="book"><input type="hidden" name="tab" value="new"><input type="hidden" name="outlet" value="<?= hr_e($outletId) ?>"><input type="hidden" name="day" value="<?= hr_e($day) ?>">
         <label class="hr-field"><span>Guest name</span><input name="guest_name" required maxlength="120"></label>
@@ -188,7 +196,9 @@ $tableOptions = hr_options_map(array_column(array_map(static fn ($t) => ['id' =>
             <?php if (!$b['table_id']): ?><select class="hr-input" name="table_id" aria-label="Table"><?= $tableOptions ?></select><?php endif; ?>
             <button class="ui-action ui-action-approve" name="action" value="seat">Seat</button><button class="ui-action" name="action" value="no_show">No-show</button><button class="ui-action ui-action-delete" name="action" value="cancel">Cancel</button></form><?php endif; ?></td></tr>
       <?php endforeach; ?>
-      <?php if (!$bookings) echo hr_empty(5, 'No table bookings for this day.'); ?>
+      <?php if (!$bookings) {
+          echo hr_empty(5, 'No table bookings for this day.');
+      } ?>
       </tbody></table></div>
     <?php endif; ?>
   </section>

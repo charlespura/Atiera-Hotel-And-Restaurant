@@ -1,4 +1,5 @@
 <?php
+
 /**
  * HR4 Diagnostic Scheduling files, served from private storage after a permission check:
  *   ?id=<request>&f=referral   the referral slip PDF   (the employee, HR approvers and HR billing)

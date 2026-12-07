@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Move HR3 files that are still in public folders into private storage (app/Support/hr3/files.php):
  * leave attachments, claim receipts, clock-in / clock-out photos and face reference photos.

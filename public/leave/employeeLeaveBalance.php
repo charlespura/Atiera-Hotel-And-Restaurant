@@ -95,7 +95,9 @@ $person = $people[$open] ?? null;
   <section class="hr-card">
     <div class="hr-card-title"><span><?= hr_e($person['name']) ?></span><small><?= hr_e($person['department'] ?? '') ?> · <?= $year ?> · <?= hr3_num($person['used']) ?> of <?= hr3_num($person['total']) ?> day(s) used</small></div>
     <div class="ui-table-scroll"><table class="ui-table" data-no-datatable><thead><tr><th>Leave type</th><th>Total days</th><th class="hr-num">Used</th><th class="hr-num">Remaining</th><th></th></tr></thead><tbody>
-    <?php foreach ($person['rows'] as $b): $total = (float) $b['total_days']; $used = (float) $b['used_days']; $left = (float) $b['remaining_days']; ?>
+    <?php foreach ($person['rows'] as $b): $total = (float) $b['total_days'];
+        $used = (float) $b['used_days'];
+        $left = (float) $b['remaining_days']; ?>
       <tr>
         <td data-label="Leave type"><strong><?= hr_e($b['leave_name']) ?></strong>
           <?= (float) $b['carried_over'] > 0 ? '<br><small class="hr-muted">+' . hr3_num((float) $b['carried_over']) . ' carried over</small>' : '' ?>
@@ -135,7 +137,8 @@ $person = $people[$open] ?? null;
       <form method="get" class="hr-inline-form"><label class="hr-muted" for="balanceYear">Year</label>
         <select id="balanceYear" class="hr-input" name="year" onchange="this.form.submit()"><?= hr_options(range($thisYear + 1, $thisYear - 3), $year) ?></select></form></div>
     <div class="ui-table-scroll"><table class="ui-table" data-page-length="25"><thead><tr><th>Employee</th><th class="hr-num">Leave types</th><th class="hr-num">Entitled</th><th>Used</th><th class="hr-num">Remaining</th></tr></thead><tbody>
-    <?php foreach ($people as $id => $p): $left = $p['total'] - $p['used']; $pct = $p['total'] > 0 ? min(100, round($p['used'] / $p['total'] * 100)) : 0; ?>
+    <?php foreach ($people as $id => $p): $left = $p['total'] - $p['used'];
+        $pct = $p['total'] > 0 ? min(100, round($p['used'] / $p['total'] * 100)) : 0; ?>
       <tr>
         <td data-label="Employee"><a class="hr-link" href="<?= hr_e(hr_self(['year' => $year, 'employee' => $id])) ?>"><strong><?= hr_e($p['name']) ?></strong></a>
           <?= $p['over'] ? ' <span class="hr-badge hr-badge-danger" title="Leave types where more days were used than given">' . $p['over'] . ' overdrawn</span>' : '' ?>
@@ -147,7 +150,9 @@ $person = $people[$open] ?? null;
         <td data-label="Remaining" class="hr-num" data-order="<?= $left ?>"><span class="hr-badge <?= $left <= 0 ? 'hr-badge-danger' : 'hr-badge-success' ?>"><?= hr3_num($left) ?> day(s)</span></td>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$people) echo hr_empty(5, "No leave balances for $year."); ?>
+    <?php if (!$people) {
+        echo hr_empty(5, "No leave balances for $year.");
+    } ?>
     </tbody></table></div>
     <?php if ($canManageBalance): ?><p style="margin:12px 0 0"><a class="ui-button ui-button-primary" href="<?= hr_e(app_url('/leave/leaveBalance.php')) ?>">+ Give a leave balance</a></p><?php endif; ?>
   </section>

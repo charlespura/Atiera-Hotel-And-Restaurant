@@ -37,14 +37,27 @@ if (hr_is_post()) {
                           WHERE loan_id = ? AND status = 'Pending'", [$status, $me['user_id'], $note ?: null, $status, $loan['loan_id']]);
                 hr_audit('hr4.loan.' . $action, ['loan_id' => $loan['loan_id'], 'loan_no' => $loan['loan_no'], 'amount' => (float) $loan['principal']], $loan['user_id']);
                 if ($loan['user_id']) {
-                    hr_notify('employee', $loan['user_id'], null, 'employee_loans', $loan['loan_id'], $loan['loan_type'] . ' ' . strtolower($status),
-                        $loan['loan_no'] . ' (' . hr_money($loan['principal']) . ') was ' . strtolower($status) . ($action === 'approve' ? '. Finance will pay it out.' : ": $note"));
+                    hr_notify(
+                        'employee',
+                        $loan['user_id'],
+                        null,
+                        'employee_loans',
+                        $loan['loan_id'],
+                        $loan['loan_type'] . ' ' . strtolower($status),
+                        $loan['loan_no'] . ' (' . hr_money($loan['principal']) . ') was ' . strtolower($status) . ($action === 'approve' ? '. Finance will pay it out.' : ": $note")
+                    );
                 }
                 if ($action === 'approve') {
                     fin_sync_hr_vouchers(); // the FIN payment voucher
                     $voucherId = (string) hr_val("SELECT voucher_id FROM fin_vouchers WHERE source_type = 'employee_loans' AND source_id = ?", [$loan['loan_id']]);
-                    hr_notify_permission('disbursement.release', null, 'fin_vouchers', $voucherId, 'Loan approved: ready to pay out',
-                        $loan['loan_type'] . ' ' . $loan['loan_no'] . ' of ' . hr_money($loan['principal']) . ' to ' . $loan['name'] . '. Release it in FIN → Payments.');
+                    hr_notify_permission(
+                        'disbursement.release',
+                        null,
+                        'fin_vouchers',
+                        $voucherId,
+                        'Loan approved: ready to pay out',
+                        $loan['loan_type'] . ' ' . $loan['loan_no'] . ' of ' . hr_money($loan['principal']) . ' to ' . $loan['name'] . '. Release it in FIN → Payments.'
+                    );
                 }
                 hr_flash('success', $loan['name'] . "'s " . strtolower($loan['loan_type']) . ' ' . strtolower($status) . '.' . ($action === 'approve' ? ' It now waits in FIN → Payments.' : ''));
             }
@@ -56,8 +69,10 @@ if (hr_is_post()) {
             hr_flash('warning', 'Only an approved loan that Finance has not paid out yet can be cancelled.');
         } else {
             hr_require('loan.approve', hr_target($loan));
-            hr_exec("UPDATE employee_loans SET status = 'Cancelled', closed_at = NOW(), review_note = ? WHERE loan_id = ? AND status = 'Approved' AND released_at IS NULL",
-                [$note ?: 'Cancelled by HR before it was paid out.', $loan['loan_id']]);
+            hr_exec(
+                "UPDATE employee_loans SET status = 'Cancelled', closed_at = NOW(), review_note = ? WHERE loan_id = ? AND status = 'Approved' AND released_at IS NULL",
+                [$note ?: 'Cancelled by HR before it was paid out.', $loan['loan_id']]
+            );
             fin_sync_hr_vouchers(); // voids the waiting voucher
             hr_audit('hr4.loan.cancel', ['loan_id' => $loan['loan_id'], 'loan_no' => $loan['loan_no']], $loan['user_id']);
             hr_flash('info', 'Loan ' . $loan['loan_no'] . ' cancelled; its FIN payment voucher was voided.');
@@ -107,13 +122,22 @@ if (hr_is_post()) {
         } else {
             $id = hr_uuid();
             $number = erp_next_no('LN');
-            hr_exec('INSERT INTO employee_loans (loan_id, loan_no, employee_id, loan_type, principal, installment, installments, reference_no, start_date, status, requested_by, reviewed_by, reviewed_at)
+            hr_exec(
+                'INSERT INTO employee_loans (loan_id, loan_no, employee_id, loan_type, principal, installment, installments, reference_no, start_date, status, requested_by, reviewed_by, reviewed_at)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
-                [$id, $number, $employee['employee_id'], $type, round($monthly * $months, 2), round($monthly / 2, 2), $months * 2, $reference, $start, 'Active', $me['user_id'], $me['user_id']]);
+                [$id, $number, $employee['employee_id'], $type, round($monthly * $months, 2), round($monthly / 2, 2), $months * 2, $reference, $start, 'Active', $me['user_id'], $me['user_id']]
+            );
             hr_audit('hr4.loan.add_government', ['loan_id' => $id, 'loan_no' => $number, 'type' => $type, 'monthly' => $monthly, 'months' => $months], $employee['user_id']);
             if ($employee['user_id']) {
-                hr_notify('employee', $employee['user_id'], null, 'employee_loans', $id, $type . ' added to payroll',
-                    'Payroll deducts ' . hr_money($monthly / 2) . ' each payday (' . hr_money($monthly) . ' a month) for loan ' . $reference . ' from ' . hr_date($start) . '.');
+                hr_notify(
+                    'employee',
+                    $employee['user_id'],
+                    null,
+                    'employee_loans',
+                    $id,
+                    $type . ' added to payroll',
+                    'Payroll deducts ' . hr_money($monthly / 2) . ' each payday (' . hr_money($monthly) . ' a month) for loan ' . $reference . ' from ' . hr_date($start) . '.'
+                );
             }
             hr_flash('success', $type . ' ' . $reference . ' added for ' . $employee['full_name'] . ': ' . hr_money($monthly / 2) . ' per payroll.');
         }
@@ -181,7 +205,9 @@ foreach (hr_all("SELECT l.loan_type, l.principal, $paidSql AS paid FROM employee
           </td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$queue) echo hr_empty(6, 'Nothing waiting for you.'); ?>
+      <?php if (!$queue) {
+          echo hr_empty(6, 'Nothing waiting for you.');
+      } ?>
       </tbody></table></div>
     </section>
 
@@ -224,7 +250,9 @@ foreach (hr_all("SELECT l.loan_type, l.principal, $paidSql AS paid FROM employee
           <?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$all) echo hr_empty(8, $show === 'open' ? 'No active loans.' : 'No loans here.'); ?>
+      <?php if (!$all) {
+          echo hr_empty(8, $show === 'open' ? 'No active loans.' : 'No loans here.');
+      } ?>
       </tbody></table></div>
     </section>
   </div>

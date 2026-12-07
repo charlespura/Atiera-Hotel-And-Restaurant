@@ -1,4 +1,5 @@
 <?php
+
 require_once __DIR__ . '/ChatbotAccess.php';
 
 /** Whole-question matching keeps extra names, instructions and ranges on the AI path. */
@@ -9,10 +10,17 @@ final class ChatbotIntents
         // Admins and managers see their team shortcuts first, because only the
         // first three buttons are visible before "More" is opened.
         $items = [];
-        if ($scope === 'all') $items[] = ['label' => 'All attendance', 'question' => 'All attendance today'];
-        if ($scope === 'department') $items[] = ['label' => 'Department attendance', 'question' => 'Department attendance today'];
-        if (in_array($scope, ['all', 'department'], true)) $items[] = ['label' => 'Without shifts', 'question' => 'Employees without shifts today'];
-        array_push($items,
+        if ($scope === 'all') {
+            $items[] = ['label' => 'All attendance', 'question' => 'All attendance today'];
+        }
+        if ($scope === 'department') {
+            $items[] = ['label' => 'Department attendance', 'question' => 'Department attendance today'];
+        }
+        if (in_array($scope, ['all', 'department'], true)) {
+            $items[] = ['label' => 'Without shifts', 'question' => 'Employees without shifts today'];
+        }
+        array_push(
+            $items,
             ['label' => 'My shift', 'question' => 'My shift today'],
             ['label' => 'My attendance', 'question' => 'My attendance today'],
             ['label' => 'Leave balance', 'question' => 'My leave balance'],
@@ -21,7 +29,7 @@ final class ChatbotIntents
             ['label' => 'My timesheet', 'question' => 'My timesheet'],
             ['label' => 'Request leave', 'question' => 'Request leave'],
         );
-        $items[] =['label' => 'Help', 'question' => 'System help'];
+        $items[] = ['label' => 'Help', 'question' => 'System help'];
         return $items;
     }
 
@@ -36,13 +44,23 @@ final class ChatbotIntents
         $items[] = ['label' => 'Export CSV', 'question' => 'Help me generate a CSV report'];
         // Other modules (HR1, HR2, HR4, Administrative), answered from live records by the AI.
         // With RBAC loaded, each button appears only when the user's roles grant its permission.
-        $can = static fn(string $permission, bool $default) => $access !== null && $access->usesRbac() ? $access->has($permission) : $default;
+        $can = static fn (string $permission, bool $default) => $access !== null && $access->usesRbac() ? $access->has($permission) : $default;
         $items[] = ['label' => 'Announcements', 'question' => 'Show current announcements and which ones I still need to acknowledge'];
-        if ($can('payslip.view', true)) $items[] = ['label' => 'My payslips', 'question' => 'List my released payslips'];
-        if ($can('learning.course.enroll', true)) $items[] = ['label' => 'My training', 'question' => 'Show my course enrollments and training sessions'];
-        if ($can('facility.reserve', true)) $items[] = ['label' => 'Facility bookings', 'question' => 'Show facility bookings for this week'];
-        if ($can('recruitment.application.view', $scope === 'all')) $items[] = ['label' => 'Hiring pipeline', 'question' => 'How many job applications are in each stage?'];
-        if ($can('legal.view', $scope === 'all')) $items[] = ['label' => 'Expiring permits', 'question' => 'Which contracts and permits expire within 30 days?'];
+        if ($can('payslip.view', true)) {
+            $items[] = ['label' => 'My payslips', 'question' => 'List my released payslips'];
+        }
+        if ($can('learning.course.enroll', true)) {
+            $items[] = ['label' => 'My training', 'question' => 'Show my course enrollments and training sessions'];
+        }
+        if ($can('facility.reserve', true)) {
+            $items[] = ['label' => 'Facility bookings', 'question' => 'Show facility bookings for this week'];
+        }
+        if ($can('recruitment.application.view', $scope === 'all')) {
+            $items[] = ['label' => 'Hiring pipeline', 'question' => 'How many job applications are in each stage?'];
+        }
+        if ($can('legal.view', $scope === 'all')) {
+            $items[] = ['label' => 'Expiring permits', 'question' => 'Which contracts and permits expire within 30 days?'];
+        }
         if (in_array($scope, ['all', 'department'], true)) {
             $items[] = ['label' => 'Review corrections', 'question' => $scope === 'all' ? 'List attendance correction requests for all accessible employees' : 'List attendance correction requests for my department'];
             $items[] = ['label' => 'Onboarding checklist', 'question' => 'Help me create an onboarding checklist'];
@@ -62,7 +80,9 @@ final class ChatbotIntents
                 'scope' => 'all', 'kind' => 'order_status', 'tool' => 'get_module_records', 'page' => 'pos',
             ];
         }
-        for ($i = 0; $i < 2; $i++) $text = preg_replace('/^(?:please |show me |what is |what\x{2019}s |what\x{27}s |pakita |paki )/u', '', $text) ?? $text;
+        for ($i = 0; $i < 2; $i++) {
+            $text = preg_replace('/^(?:please |show me |what is |what\x{2019}s |what\x{27}s |pakita |paki )/u', '', $text) ?? $text;
+        }
         $aliases = [
             'schedule ko ngayon' => 'my shift today', 'shift ko ngayon' => 'my shift today', 'may pasok ba ako ngayon' => 'my shift today',
             'schedule ko bukas' => 'my shift tomorrow', 'shift ko bukas' => 'my shift tomorrow', 'may pasok ba ako bukas' => 'my shift tomorrow',
@@ -102,7 +122,9 @@ final class ChatbotIntents
         ];
         if (isset($personal[$text])) {
             [$kind, $tool, $page] = $personal[$text];
-            if (isset($personal[$text][3])) $plan['arguments']['status'] = $personal[$text][3];
+            if (isset($personal[$text][3])) {
+                $plan['arguments']['status'] = $personal[$text][3];
+            }
             return $plan + compact('kind', 'tool', 'page');
         }
         if (in_array($text, ['verified acc', 'verified accounts', 'verified account count', 'how many verified accounts'], true)) {
@@ -113,9 +135,15 @@ final class ChatbotIntents
         if (in_array($text, ['department attendance today', 'team attendance today', 'all attendance today', 'employees without shifts today'], true)) {
             $plan['scope'] = $scope;
             $plan['arguments'] = ['start_date' => $today, 'end_date' => $today];
-            if ($scope === 'self') return $plan + ['kind' => 'clarification', 'reply' => 'You can view your own records. Try “My attendance today” or “My shift today”.'];
-            if ($scope === 'all' && in_array($text, ['department attendance today', 'team attendance today'], true)) return $plan + ['kind' => 'clarification', 'reply' => 'Which department do you mean? Use the Attendance page to choose a department; “All attendance today” shows all accessible employees.'];
-            if ($scope === 'department' && $text === 'all attendance today') return $plan + ['kind' => 'clarification', 'reply' => 'Your access covers your department. Try “Department attendance today”.'];
+            if ($scope === 'self') {
+                return $plan + ['kind' => 'clarification', 'reply' => 'You can view your own records. Try “My attendance today” or “My shift today”.'];
+            }
+            if ($scope === 'all' && in_array($text, ['department attendance today', 'team attendance today'], true)) {
+                return $plan + ['kind' => 'clarification', 'reply' => 'Which department do you mean? Use the Attendance page to choose a department; “All attendance today” shows all accessible employees.'];
+            }
+            if ($scope === 'department' && $text === 'all attendance today') {
+                return $plan + ['kind' => 'clarification', 'reply' => 'Your access covers your department. Try “Department attendance today”.'];
+            }
             $noShift = $text === 'employees without shifts today';
             return $plan + ['kind' => $noShift ? 'no_shifts' : 'attendance', 'tool' => $noShift ? 'get_employees_without_shifts' : 'get_attendance', 'page' => $noShift ? 'no_shifts' : 'attendance'];
         }

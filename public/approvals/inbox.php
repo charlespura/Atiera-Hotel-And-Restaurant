@@ -31,15 +31,30 @@ if (hr_is_post()) {
             hr_flash('danger', $error);
         } else {
             $before = hr_one('SELECT backup_user_id, starts_on, ends_on FROM approval_delegations WHERE approver_user_id = ?', [$approver]);
-            hr_exec('INSERT INTO approval_delegations (approver_user_id, backup_user_id, starts_on, ends_on, set_by) VALUES (?, ?, ?, ?, ?)
+            hr_exec(
+                'INSERT INTO approval_delegations (approver_user_id, backup_user_id, starts_on, ends_on, set_by) VALUES (?, ?, ?, ?, ?)
                      ON DUPLICATE KEY UPDATE backup_user_id = VALUES(backup_user_id), starts_on = VALUES(starts_on), ends_on = VALUES(ends_on), set_by = VALUES(set_by)',
-                [$approver, $backup, $from, $to, $me['user_id']]);
-            hr_audit('approvals.backup.set', ['approver_user_id' => $approver, 'backup_user_id' => $backup, 'starts_on' => $from, 'ends_on' => $to], $approver,
-                ['before' => $before ?? [], 'after' => ['backup_user_id' => $backup, 'starts_on' => $from, 'ends_on' => $to]]);
+                [$approver, $backup, $from, $to, $me['user_id']]
+            );
+            hr_audit(
+                'approvals.backup.set',
+                ['approver_user_id' => $approver, 'backup_user_id' => $backup, 'starts_on' => $from, 'ends_on' => $to],
+                $approver,
+                ['before' => $before ?? [], 'after' => ['backup_user_id' => $backup, 'starts_on' => $from, 'ends_on' => $to]]
+            );
             $names = array_column(hr_all("SELECT u.user_id, CONCAT(e.first_name, ' ', e.last_name) AS name FROM users u JOIN employees e ON e.user_id = u.user_id WHERE u.user_id IN (?, ?)", [$approver, $backup]), 'name', 'user_id');
-            hr_notify('employee', $backup, null, 'approval_delegations', $approver, 'You are a backup approver',
+            hr_notify(
+                'employee',
+                $backup,
+                null,
+                'approval_delegations',
+                $approver,
+                'You are a backup approver',
                 ($names[$approver] ?? 'An approver') . ' named you as backup approver' . ($from ? ' from ' . hr_date($from) . ' to ' . hr_date($to) : ' while they are on approved leave')
-                . '. Their approvals appear in My approvals then.', true, false);
+                . '. Their approvals appear in My approvals then.',
+                true,
+                false
+            );
             if ($approver !== $me['user_id']) {
                 hr_notify('employee', $approver, null, 'approval_delegations', $approver, 'Backup approver changed', 'HR set ' . ($names[$backup] ?? 'a colleague') . ' as your backup approver.', true, false);
             }
@@ -129,7 +144,9 @@ $covering = (array) ($_SESSION['covering'] ?? []);
           <td data-label=""><form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="approver_user_id" value="<?= hr_e($d['approver_user_id']) ?>">
             <button class="ui-action ui-action-delete" name="action" value="remove_backup" data-ui-confirm="Remove this backup approver?" data-ui-confirm-accept="Remove">Remove</button></form></td></tr>
       <?php endforeach; ?>
-      <?php if (!$all) echo hr_empty(5, 'No backup approvers yet.'); ?>
+      <?php if (!$all) {
+          echo hr_empty(5, 'No backup approvers yet.');
+      } ?>
       </tbody></table></div>
       <form method="post" class="hr-inline-form" style="margin-top:12px;flex-wrap:wrap"><?= hr_csrf_field() ?><input type="hidden" name="action" value="set_backup">
         <select class="hr-input" name="approver_user_id" required aria-label="Approver"><?= hr_options_map(array_column(approvals_approvers(), 'name', 'user_id'), null, true, 'Approver…') ?></select>

@@ -140,9 +140,9 @@ $rows = hr_all($sql, $params);
 $departments = hr_all('SELECT department_id, name FROM departments');
 
 // Handle PDF/Excel exports
-if(isset($_GET['export'])) {
+if (isset($_GET['export'])) {
     $exportType = $_GET['export'];
-    
+
     // Re-fetch the data with all filters for export
     $exportSql = "
     SELECT 
@@ -157,9 +157,9 @@ if(isset($_GET['export'])) {
     $where
     ORDER BY t.period_start DESC
     ";
-    
+
     $exportRows = hr_all($exportSql, $params);
-    
+
     // Collect active filters for display
     $activeFilters = [
         'employee' => $_GET['employee_name'] ?? '',
@@ -169,7 +169,7 @@ if(isset($_GET['export'])) {
         'from' => isset($_GET['start_date']) && !empty($_GET['start_date']) ? date('M d, Y', strtotime($_GET['start_date'])) : '',
         'to' => isset($_GET['end_date']) && !empty($_GET['end_date']) ? date('M d, Y', strtotime($_GET['end_date'])) : ''
     ];
-    
+
     // One-time password, watermark and export register (Settings > Export protection).
     require_once APP_ROOT . '/app/Support/export.php';
     $hrExport = hr_export_begin('timesheet_report', $exportType === 'excel' ? 'xlsx' : (string) $exportType, 'Timesheet report');
@@ -348,7 +348,9 @@ $periodNote = $startDate && $endDate ? hr_date($startDate) . ' – ' . hr_date($
       <?php endif; ?>
     </tr>
   <?php endforeach; ?>
-  <?php if (!$rows) echo hr_empty($canEdit ? 10 : 8, 'No timesheets for these filters.'); ?>
+  <?php if (!$rows) {
+      echo hr_empty($canEdit ? 10 : 8, 'No timesheets for these filters.');
+  } ?>
   </tbody></table></div>
   <?php if ($accessScope === 'own'): ?><p class="hr-muted" style="margin:12px 0 0">Total hours worked: <strong><?= $fmtHours($totalHoursSum) ?></strong></p><?php endif; ?>
 </section>

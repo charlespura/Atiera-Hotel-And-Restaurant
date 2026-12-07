@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Owner / GM dashboard figures (public/executive/dashboard.php). Money comes from the FIN general ledger
  * (posted entries), so it matches the financial statements; operations come from each department's tables.
@@ -84,8 +85,10 @@ function exec_today(): array
         'open_tables' => (int) hr_val("SELECT COUNT(*) FROM rest_orders WHERE status = 'Open'"),
         'table_bookings' => (int) hr_val("SELECT COUNT(*) FROM rest_table_bookings WHERE status IN ('Requested', 'Booked') AND DATE(reserved_at) = ?", [$today]),
         'trips' => (int) hr_val("SELECT COUNT(*) FROM fleet_trips WHERE status IN ('Approved', 'Dispatched') AND DATE(depart_at) = ?", [$today]),
-        'events_week' => hr_one("SELECT COUNT(*) AS events, COALESCE(SUM(pax), 0) AS guests FROM rest_events WHERE status = 'Confirmed' AND event_date BETWEEN ? AND ?",
-            [$today, date('Y-m-d', strtotime('+7 days'))]),
+        'events_week' => hr_one(
+            "SELECT COUNT(*) AS events, COALESCE(SUM(pax), 0) AS guests FROM rest_events WHERE status = 'Confirmed' AND event_date BETWEEN ? AND ?",
+            [$today, date('Y-m-d', strtotime('+7 days'))]
+        ),
     ];
 }
 
@@ -150,8 +153,10 @@ function exec_trend(string $to, int $days = 30): array
         $stream = $row['account_code'] === '4000' ? 'rooms' : (in_array($row['account_code'], ['4100', '4110'], true) ? 'fnb' : 'other');
         $revenue[$row['day']][$stream] = ($revenue[$row['day']][$stream] ?? 0) + (float) $row['amount'];
     }
-    $nights = array_column(hr_all("SELECT posted_date AS day, COUNT(*) AS n FROM hotel_folio_items WHERE kind = 'Room' AND source = 'Room night' AND posted_date BETWEEN ? AND ? GROUP BY posted_date",
-        [$from, $to]), 'n', 'day');
+    $nights = array_column(hr_all(
+        "SELECT posted_date AS day, COUNT(*) AS n FROM hotel_folio_items WHERE kind = 'Room' AND source = 'Room night' AND posted_date BETWEEN ? AND ? GROUP BY posted_date",
+        [$from, $to]
+    ), 'n', 'day');
     $out = ['labels' => [], 'days' => [], 'rooms' => [], 'fnb' => [], 'other' => [], 'occupancy' => []];
     for ($day = $from; $day <= $to; $day = date('Y-m-d', strtotime("$day +1 day"))) {
         $out['days'][] = $day;

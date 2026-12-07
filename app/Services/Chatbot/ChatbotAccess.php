@@ -27,11 +27,14 @@ final class ChatbotAccess
 
     private function __construct(?array $permissions, array $roles, bool $hasDepartment)
     {
-        $this->roles = array_values(array_filter(array_map(static fn($role) => trim((string) $role), $roles), 'strlen'));
+        $this->roles = array_values(array_filter(array_map(static fn ($role) => trim((string) $role), $roles), 'strlen'));
         $this->hasDepartment = $hasDepartment;
         $this->loaded = $permissions !== null;
-        $this->permissions = array_filter($permissions ?? [],
-            static fn($scope, $name) => is_string($name) && in_array($scope, ['own', 'department', 'all'], true), ARRAY_FILTER_USE_BOTH);
+        $this->permissions = array_filter(
+            $permissions ?? [],
+            static fn ($scope, $name) => is_string($name) && in_array($scope, ['own', 'department', 'all'], true),
+            ARRAY_FILTER_USE_BOTH
+        );
     }
 
     /** From the identity the chatbot endpoint builds (roles + permissions + department). */
@@ -76,10 +79,16 @@ final class ChatbotAccess
         $best = null;
         foreach ($permissions as $permission) {
             $raw = $this->permissions[$permission] ?? null;
-            if ($raw === null) continue;
+            if ($raw === null) {
+                continue;
+            }
             $scope = $raw === 'own' ? 'self' : $raw;
-            if ($scope === 'department' && !$this->hasDepartment) $scope = 'self';
-            if ($best === null || $rank[$scope] > $rank[$best]) $best = $scope;
+            if ($scope === 'department' && !$this->hasDepartment) {
+                $scope = 'self';
+            }
+            if ($best === null || $rank[$scope] > $rank[$best]) {
+                $best = $scope;
+            }
         }
         return $best;
     }
@@ -105,9 +114,13 @@ final class ChatbotAccess
     {
         $leave = $this->granted('leave.approve');
         $schedule = $this->granted('schedule.manage');
-        if ($leave === 'all' && $schedule === 'all') return 'admin';
+        if ($leave === 'all' && $schedule === 'all') {
+            return 'admin';
+        }
         foreach ([$leave, $schedule, $this->granted('attendance.correction.approve')] as $scope) {
-            if (in_array($scope, ['department', 'all'], true) && $this->hasDepartment) return 'manager';
+            if (in_array($scope, ['department', 'all'], true) && $this->hasDepartment) {
+                return 'manager';
+            }
         }
         return 'employee';
     }

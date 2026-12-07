@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Shared ATIERA notification writer.
  * All modules, including the legacy HR3 pages and APIs, write to the same notifications table.

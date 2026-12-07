@@ -1,4 +1,5 @@
 <?php
+
 require_once __DIR__ . '/fixtures/role-permissions.php'; // permissions of the test roles
 require __DIR__ . '/../app/Services/Chatbot/GroqClient.php';
 require __DIR__ . '/../app/Services/Chatbot/KnowledgeRetriever.php';
@@ -14,7 +15,9 @@ foreach (['basePath' => '/AtieraHotelAndRestaurant', 'scope' => 'all'] as $name 
     $property->setValue($tools, $value);
 }
 $check = static function (bool $condition, string $message): void {
-    if (!$condition) throw new LogicException($message);
+    if (!$condition) {
+        throw new LogicException($message);
+    }
 };
 $directory = sys_get_temp_dir() . '/hr3-budget-workflow-' . bin2hex(random_bytes(6));
 mkdir($directory);
@@ -43,12 +46,17 @@ try {
         return ['status' => 200, 'headers' => ['x-ratelimit-remaining-requests' => '999', 'x-ratelimit-remaining-tokens' => '5267'],
             'body' => json_encode(['usage' => $usage, 'choices' => [['message' => $message]]])];
     }, 0, $budget);
-    $assistant = new ChatbotAssistant($client, new KnowledgeRetriever(__DIR__ . '/../resources/chatbot/knowledge'),
-        $tools->definitions(), static function ($name, $arguments) use ($check): array {
+    $assistant = new ChatbotAssistant(
+        $client,
+        new KnowledgeRetriever(__DIR__ . '/../resources/chatbot/knowledge'),
+        $tools->definitions(),
+        static function ($name, $arguments) use ($check): array {
             $check($name === 'get_employee_directory' && $arguments === ['employee_name' => 'Sample Person'], 'The employee name must reach the existing authorized tool unchanged.');
             return ['success' => true, 'scope' => 'all', 'total' => 1, 'returned' => 1, 'offset' => 0, 'truncated' => false,
                 'records' => [['employee_name' => 'Sample Person', 'department' => 'HR', 'position' => 'Administrator']]];
-        }, '/AtieraHotelAndRestaurant');
+        },
+        '/AtieraHotelAndRestaurant'
+    );
     $answer = $assistant->reply('who is Sample Person', [], hr3_test_identity(['role' => 'Admin']));
     $check($answer['provider'] === 'groq' && count($payloads) === 2, 'A first question requiring a lookup must complete both calls.');
     $check($answer['reply'] === 'Sample Person works in the HR department.', 'The grounded answer must reach the caller.');
@@ -73,13 +81,19 @@ try {
         }
         return ['status' => 200, 'body' => json_encode(['usage' => $usage, 'choices' => [['message' => $message]]])];
     }, 0, new ChatbotProviderBudget($directory, 'schedule', ['tpm' => 0]));
-    $scheduleAssistant = new ChatbotAssistant($scheduleClient, new KnowledgeRetriever(__DIR__ . '/../resources/chatbot/knowledge'),
-        $tools->definitions(), static function ($name, $arguments) use ($check): array {
+    $scheduleAssistant = new ChatbotAssistant(
+        $scheduleClient,
+        new KnowledgeRetriever(__DIR__ . '/../resources/chatbot/knowledge'),
+        $tools->definitions(),
+        static function ($name, $arguments) use ($check): array {
             $check($name === 'get_schedules' && $arguments === ['self_only' => true, 'start_date' => '2026-11-17', 'end_date' => '2026-11-19'], 'The schedule lookup must preserve dates and personal scope.');
-            return ['success' => true, 'total' => 3, 'records' => array_map(static fn($day) => [
+            return ['success' => true, 'total' => 3, 'records' => array_map(static fn ($day) => [
                 'date' => '2026-11-' . $day, 'shift_name' => 'Morning', 'start_time' => '08:00', 'end_time' => '17:00',
             ], [17, 18, 19])];
-        }, '/AtieraHotelAndRestaurant', new ChatbotClock(static fn() => new DateTimeImmutable('2026-11-13T09:00:00Z')));
+        },
+        '/AtieraHotelAndRestaurant',
+        new ChatbotClock(static fn () => new DateTimeImmutable('2026-11-13T09:00:00Z'))
+    );
     $scheduleAnswer = $scheduleAssistant->reply('is nov17 18 19have work', [], hr3_test_identity(['role' => 'Employee']));
     $check($scheduleCalls === 2 && $scheduleAnswer['provider'] === 'groq', 'The reported schedule question must complete through AI beyond the old cap.');
     $metrics = $scheduleClient->metrics();
@@ -100,9 +114,13 @@ try {
         $probe->complete($messages, $catalog);
         $otherWorker = $coordinator->acquire(1000);
         // Same-sized changes cannot borrow the previous prompt's token count.
-        if ($change === 'system') $messages[0]['content'] = str_repeat('b', 6000);
-        elseif ($change === 'tools') $catalog[0]['function']['name'] = 'another';
-        else $messages = array_reverse($messages);
+        if ($change === 'system') {
+            $messages[0]['content'] = str_repeat('b', 6000);
+        } elseif ($change === 'tools') {
+            $catalog[0]['function']['name'] = 'another';
+        } else {
+            $messages = array_reverse($messages);
+        }
         try {
             $probe->complete($messages, $catalog);
             throw new LogicException('A changed prompt reused an incompatible token sample.');
@@ -113,6 +131,8 @@ try {
     }
     echo "Chatbot first-question token-budget checks passed.\n";
 } finally {
-    foreach (glob($directory . '/*') as $file) unlink($file);
+    foreach (glob($directory . '/*') as $file) {
+        unlink($file);
+    }
     rmdir($directory);
 }

@@ -1,12 +1,15 @@
 <?php
+
 require __DIR__ . '/../app/Services/Chatbot/ChatbotClock.php';
 
 function check_chatbot_clock(bool $condition, string $description): void
 {
-    if (!$condition) throw new LogicException($description);
+    if (!$condition) {
+        throw new LogicException($description);
+    }
 }
 
-$clock = new ChatbotClock(static fn() => new DateTimeImmutable('2026-11-08T03:52:00Z'));
+$clock = new ChatbotClock(static fn () => new DateTimeImmutable('2026-11-08T03:52:00Z'));
 $context = $clock->context();
 check_chatbot_clock($context['date'] === '2026-11-08', 'The requested local date must come from the injected instant.');
 check_chatbot_clock($context['time'] === '11:52:00' && $context['time_12h'] === '11:52 AM', '03:52 UTC must display as 11:52 AM in Manila.');
@@ -24,13 +27,13 @@ try {
     date_default_timezone_set($originalTimezone);
 }
 
-$beforeMidnight = new ChatbotClock(static fn() => new DateTimeImmutable('2026-11-08T15:59:59Z'));
-$afterMidnight = new ChatbotClock(static fn() => new DateTimeImmutable('2026-11-08T16:00:00Z'));
+$beforeMidnight = new ChatbotClock(static fn () => new DateTimeImmutable('2026-11-08T15:59:59Z'));
+$afterMidnight = new ChatbotClock(static fn () => new DateTimeImmutable('2026-11-08T16:00:00Z'));
 check_chatbot_clock($beforeMidnight->context()['date'] === '2026-11-08', 'The local date before midnight must remain November 8.');
 check_chatbot_clock($afterMidnight->context()['date'] === '2026-11-09' && $afterMidnight->context()['time'] === '00:00:00', 'Midnight must advance the Manila date independently of UTC.');
 
 $mutable = new DateTime('2026-11-08T03:52:00Z');
-$mutableClock = new ChatbotClock(static fn() => $mutable);
+$mutableClock = new ChatbotClock(static fn () => $mutable);
 check_chatbot_clock($mutableClock->context() === $context && $mutable->format('P') === '+00:00', 'Reading the clock must not mutate an injected DateTime.');
 
 foreach ([

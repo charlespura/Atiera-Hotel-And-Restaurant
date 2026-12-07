@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Day picker of the correction form (Time & Attendance → Corrections): the chosen employee's scheduled work days that
  * can still be corrected, with the shift and the recorded times (hr3_correction_days() in app/Support/hr3/exceptions.php).

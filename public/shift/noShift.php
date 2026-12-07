@@ -29,8 +29,14 @@ $employee = hr_get('employee_id');
 [$scopeSql, $scopeParams] = hr_scope_filter('schedule.manage', 'e');
 $where = [$scopeSql];
 $params = $scopeParams;
-if ($department !== '') { $where[] = 'e.department_id = ?'; $params[] = $department; }
-if ($employee !== '') { $where[] = 'e.employee_id = ?'; $params[] = $employee; }
+if ($department !== '') {
+    $where[] = 'e.department_id = ?';
+    $params[] = $department;
+}
+if ($employee !== '') {
+    $where[] = 'e.employee_id = ?';
+    $params[] = $employee;
+}
 
 $people = [];
 $byDate = [];
@@ -45,8 +51,10 @@ if ($error === '') {
     $scheduled = [];
     if ($staff) {
         $ids = array_map('strval', array_column($staff, 'employee_id'));
-        foreach (hr_all('SELECT employee_id, work_date FROM employee_schedules WHERE work_date BETWEEN ? AND ? AND employee_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')',
-            array_merge([$start, $end], $ids)) as $row) {
+        foreach (hr_all(
+            'SELECT employee_id, work_date FROM employee_schedules WHERE work_date BETWEEN ? AND ? AND employee_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')',
+            array_merge([$start, $end], $ids)
+        ) as $row) {
             $scheduled[$row['employee_id']][$row['work_date']] = true;
         }
     }
@@ -110,7 +118,9 @@ $name = static fn (array $p): string => trim($p['first_name'] . ' ' . $p['last_n
         <td data-label="Dates"><?= hr_e(implode(', ', array_map(static fn ($d) => date('M j', strtotime($d)), $p['missing']))) ?></td>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$people) echo hr_empty(5, 'Everyone has a shift or a rest day on these dates.'); ?>
+    <?php if (!$people) {
+        echo hr_empty(5, 'Everyone has a shift or a rest day on these dates.');
+    } ?>
     </tbody></table></div>
   </section>
 
@@ -124,7 +134,9 @@ $name = static fn (array $p): string => trim($p['first_name'] . ' ' . $p['last_n
         <td data-label="Employees" class="hr-num"><?= count($list) ?></td>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$byDate) echo hr_empty(2, 'No missing days.'); ?>
+    <?php if (!$byDate) {
+        echo hr_empty(2, 'No missing days.');
+    } ?>
     </tbody></table></div>
   </aside>
 </div>

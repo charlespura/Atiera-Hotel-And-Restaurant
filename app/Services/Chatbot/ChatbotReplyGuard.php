@@ -1,4 +1,5 @@
 <?php
+
 require_once __DIR__ . '/ChatbotNavigation.php';
 
 /** Enforces server-owned links and current-clock text after AI generation. */
@@ -27,13 +28,21 @@ final class ChatbotReplyGuard
             $candidate = rtrim($raw, ').,;!?*]');
             $suffix = substr($raw, strlen($candidate));
             $parts = parse_url($candidate);
-            if (!is_array($parts)) return '(unavailable link)';
+            if (!is_array($parts)) {
+                return '(unavailable link)';
+            }
             // Any accepted absolute URL is rewritten to a verified local path;
             // a generated hostname is never used as a navigation destination.
             $path = $parts['path'] ?? '';
-            if (isset($parts['query'])) $path .= '?' . $parts['query'];
-            if (isset($parts['fragment'])) $path .= '#' . $parts['fragment'];
-            if (!$this->navigation->allows($path, $this->scope)) return '(unavailable link)';
+            if (isset($parts['query'])) {
+                $path .= '?' . $parts['query'];
+            }
+            if (isset($parts['fragment'])) {
+                $path .= '#' . $parts['fragment'];
+            }
+            if (!$this->navigation->allows($path, $this->scope)) {
+                return '(unavailable link)';
+            }
             foreach ($catalog as $page => $entry) {
                 if (($parts['path'] ?? '') === $entry['url']) {
                     $verified[$path] = ['page' => $page, 'title' => $entry['title'], 'url' => $path];
@@ -62,7 +71,9 @@ final class ChatbotReplyGuard
             $clockClaim = preg_match('~^(?:date(?:\s*(?:&|and)\s*time)?|time(?:\s*(?:&|and)\s*date)?|current\s+(?:date|time)|today[\x{2019}\x{27}]?s?\s+(?:date|time))\s*(?:\([^)]*\))?\s*[:\-]~iu', $plain)
                 || ($hasTime && preg_match('~\b(?:current\s+(?:date|time)|local\s+time|as\s+of|it\s+is|it[\x{2019}\x{27}]s|today\s+is|date\s*(?:&|and)\s*time)\b~iu', $plain))
                 || preg_match('~^(?:\d{4}-\d{2}-\d{2}\s+)?\d{1,2}:\d{2}(?::\d{2})?(?:\s*[ap]\.?m\.?)?(?:\s*\([^)]*\))?\s*$~iu', $plain);
-            if (!$clockClaim) $kept[] = $line;
+            if (!$clockClaim) {
+                $kept[] = $line;
+            }
         }
         return trim(implode("\n", $kept));
     }

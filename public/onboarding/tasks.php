@@ -23,8 +23,10 @@ if (hr_is_post()) {
     if (in_array($action, ['complete', 'reopen'], true)) {
         hr_require('onboarding.task.complete', hr_target($employee));
         if ($action === 'complete') {
-            $completed = hr_exec('UPDATE onboarding_tasks SET completed_at = NOW(), completed_by = ? WHERE task_id = ? AND employee_id = ? AND completed_at IS NULL',
-                [$me['user_id'], hr_in('task_id'), $employeeId]);
+            $completed = hr_exec(
+                'UPDATE onboarding_tasks SET completed_at = NOW(), completed_by = ? WHERE task_id = ? AND employee_id = ? AND completed_at IS NULL',
+                [$me['user_id'], hr_in('task_id'), $employeeId]
+            );
             if ($completed) {
                 hr_notify_onboarding_finished($employeeId); // only when this was the last open task
             }
@@ -38,8 +40,10 @@ if (hr_is_post()) {
             hr_flash('danger', 'Enter a task title.');
         } else {
             $taskId = hr_uuid();
-            hr_exec('INSERT INTO onboarding_tasks (task_id, employee_id, title, owner_area, due_date) VALUES (?, ?, ?, ?, ?)',
-                [$taskId, $employeeId, mb_substr(hr_in('title'), 0, 200), in_array(hr_in('owner_area'), ['HR1', 'HR2', 'HR3', 'HR4', 'IT', 'Department'], true) ? hr_in('owner_area') : 'Department', hr_date_in('due_date')]);
+            hr_exec(
+                'INSERT INTO onboarding_tasks (task_id, employee_id, title, owner_area, due_date) VALUES (?, ?, ?, ?, ?)',
+                [$taskId, $employeeId, mb_substr(hr_in('title'), 0, 200), in_array(hr_in('owner_area'), ['HR1', 'HR2', 'HR3', 'HR4', 'IT', 'Department'], true) ? hr_in('owner_area') : 'Department', hr_date_in('due_date')]
+            );
             hr_notify_onboarding_assigned($employeeId, [$taskId]); // the people who do that area's work
             hr_flash('success', 'Task added.');
         }
@@ -94,7 +98,9 @@ $canComplete = $employee && hr_can('onboarding.task.complete', hr_target($employ
           <?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$tasks) echo hr_empty(5, 'No onboarding tasks for this employee.'); ?>
+      <?php if (!$tasks) {
+          echo hr_empty(5, 'No onboarding tasks for this employee.');
+      } ?>
       </tbody></table></div>
 
       <?php if ($canComplete && hr_scope_at_least('onboarding.task.complete', 'department')): ?>

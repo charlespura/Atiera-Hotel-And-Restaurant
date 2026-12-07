@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Read-only integration checks against an existing local HR3 database.
  * Run explicitly: HR3_CHATBOT_DB_TEST=1 php tests/chatbot-data-tools.php
@@ -57,7 +58,7 @@ try {
 
     $definitions = $tools->definitions();
     // get_module_records needs a dataset; it has its own RBAC checks below.
-    $definitions = array_values(array_filter($definitions, static fn($definition) => $definition['function']['name'] !== HrModuleDataTools::NAME));
+    $definitions = array_values(array_filter($definitions, static fn ($definition) => $definition['function']['name'] !== HrModuleDataTools::NAME));
     foreach ($definitions as $definition) {
         $name = $definition['function']['name'];
         $properties = (array) $definition['function']['parameters']['properties'];
@@ -235,7 +236,9 @@ try {
         $rbac = new HrDataTools($main, $emp, $rbacIdentity, '/AtieraHotelAndRestaurant');
         $module = null;
         foreach ($rbac->definitions() as $definition) {
-            if ($definition['function']['name'] === HrModuleDataTools::NAME) $module = $definition['function'];
+            if ($definition['function']['name'] === HrModuleDataTools::NAME) {
+                $module = $definition['function'];
+            }
         }
         $datasets = $module['parameters']['properties']['dataset']['enum'] ?? [];
         $check($roleName . ' module datasets follow permissions', $module !== null && in_array('announcements', $datasets, true));
@@ -243,23 +246,35 @@ try {
             $result = $rbac->execute(HrModuleDataTools::NAME, ['dataset' => $dataset, 'limit' => 25]);
             $valid = ($result['success'] ?? false) === true && $result['returned'] <= 25 && $result['returned'] === count($result['records']);
             foreach ($result['records'] ?? [] as $record) {
-                if (array_intersect(array_keys($record), $moduleFields)) $valid = false;
+                if (array_intersect(array_keys($record), $moduleFields)) {
+                    $valid = false;
+                }
                 // Own scope may only return my rows; department scope my department's rows.
-                if (isset($record['employee_name']) && $result['scope'] === 'self' && $record['employee_name'] !== $ownName) $valid = false;
-                if (isset($record['employee_name']) && $result['scope'] === 'department' && !in_array($record['employee_name'], $departmentAndOwn, true)) $valid = false;
+                if (isset($record['employee_name']) && $result['scope'] === 'self' && $record['employee_name'] !== $ownName) {
+                    $valid = false;
+                }
+                if (isset($record['employee_name']) && $result['scope'] === 'department' && !in_array($record['employee_name'], $departmentAndOwn, true)) {
+                    $valid = false;
+                }
             }
             // FIN payments: payroll, employee claim and final pay vouchers never show the amount or the employee.
             if ($dataset === 'payments') {
                 foreach ($result['records'] ?? [] as $record) {
-                    if (in_array($record['payee_type'], ['Payroll', 'Employee claim', 'Final pay'], true) && $record['net_amount'] !== null) $valid = false;
-                    if (in_array($record['payee_type'], ['Employee claim', 'Final pay'], true) && $record['payee'] !== 'Employee (hidden)') $valid = false;
+                    if (in_array($record['payee_type'], ['Payroll', 'Employee claim', 'Final pay'], true) && $record['net_amount'] !== null) {
+                        $valid = false;
+                    }
+                    if (in_array($record['payee_type'], ['Employee claim', 'Final pay'], true) && $record['payee'] !== 'Employee (hidden)') {
+                        $valid = false;
+                    }
                 }
             }
             $check($roleName . ' module ' . $dataset . ' reads safely within scope', $valid);
             $mine = $rbac->execute(HrModuleDataTools::NAME, ['dataset' => $dataset, 'self_only' => true]);
             $selfValid = ($mine['success'] ?? false) === true;
             foreach ($mine['records'] ?? [] as $record) {
-                if (isset($record['employee_name']) && $record['employee_name'] !== $ownName) $selfValid = false;
+                if (isset($record['employee_name']) && $record['employee_name'] !== $ownName) {
+                    $selfValid = false;
+                }
             }
             $check($roleName . ' module ' . $dataset . ' self_only stays mine', $selfValid);
         }

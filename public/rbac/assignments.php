@@ -95,12 +95,16 @@ $canSeeAudit = hr_can('audit.view');
         <?php if (!$userRoles): ?><span class="hr-muted">No role (cannot use HR modules)</span><?php endif; ?></div></td>
       <td data-label="Add role"><form method="post" class="hr-inline-form" data-step-up="change user roles"><?= hr_csrf_field() ?><input type="hidden" name="user_id" value="<?= hr_e($u['user_id']) ?>"><input type="hidden" name="action" value="add">
         <select class="hr-input" name="role_id" required><option value="">Role…</option>
-          <?php foreach ($roles as $r): if (in_array($r['role_id'], $userRoles, true) || (in_array($r['name'], RBAC_PROTECTED, true) && !hr_can('rbac.manage'))) continue; ?>
+          <?php foreach ($roles as $r): if (in_array($r['role_id'], $userRoles, true) || (in_array($r['name'], RBAC_PROTECTED, true) && !hr_can('rbac.manage'))) {
+              continue;
+          } ?>
             <option value="<?= hr_e($r['role_id']) ?>"><?= hr_e($r['name']) ?></option><?php endforeach; ?></select>
         <button class="ui-action">Add</button></form></td>
     </tr>
   <?php endforeach; ?>
-  <?php if (!$users) echo hr_empty(4, 'No users match.'); ?>
+  <?php if (!$users) {
+      echo hr_empty(4, 'No users match.');
+  } ?>
   </tbody></table></div>
 </section>
 

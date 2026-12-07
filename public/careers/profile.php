@@ -15,9 +15,11 @@ if (hr_is_post()) {
     $back = hr_self() . '#' . preg_replace('/_.*/', '', $action);
 
     if ($action === 'details') {
-        hr_exec('UPDATE applicants SET phone = ?, dob = ?, gender = ?, address = ? WHERE applicant_id = ?',
+        hr_exec(
+            'UPDATE applicants SET phone = ?, dob = ?, gender = ?, address = ? WHERE applicant_id = ?',
             [mb_substr(hr_in('phone'), 0, 32) ?: null, hr_date_in('dob'), in_array(hr_in('gender'), ['Male', 'Female', 'Prefer not to say'], true) ? hr_in('gender') : null,
-             mb_substr(hr_in('address'), 0, 500) ?: null, $me]);
+             mb_substr(hr_in('address'), 0, 500) ?: null, $me]
+        );
         hr_flash('success', 'Your details were saved.');
         hr_redirect($back);
     }
@@ -34,8 +36,10 @@ if (hr_is_post()) {
             hr_flash('danger', $error->getMessage());
             hr_redirect($back);
         }
-        hr_exec("UPDATE applicants SET {$column}_path = ?, {$column}_name = ?" . ($column === 'resume' ? ', resume_updated_at = NOW()' : '') . ' WHERE applicant_id = ?',
-            [$path, $name, $me]);
+        hr_exec(
+            "UPDATE applicants SET {$column}_path = ?, {$column}_name = ?" . ($column === 'resume' ? ', resume_updated_at = NOW()' : '') . ' WHERE applicant_id = ?',
+            [$path, $name, $me]
+        );
         careers_delete_document($applicant[$column . '_path']);
         hr_flash('success', $column === 'resume' ? 'Resume saved. Quick apply will send this file.' : 'Cover letter file saved.');
         hr_redirect($back);

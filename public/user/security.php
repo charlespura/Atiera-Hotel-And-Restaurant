@@ -63,8 +63,13 @@ if (hr_is_post() && $ready) {
                 $_SESSION['security_recovery_codes'] = app_auth_new_recovery_codes($db, $me);
                 unset($_SESSION['must_setup_2fa']);
                 app_audit('auth.2fa.enabled', ['module' => 'auth', 'target_user_id' => $me, 'description' => 'Turned on two-factor authentication']);
-                app_auth_notify($db, $me, '2fa-on-' . bin2hex(random_bytes(4)), 'Two-factor authentication is on',
-                    'Your account now asks for a code from your authenticator app when you sign in with your password.');
+                app_auth_notify(
+                    $db,
+                    $me,
+                    '2fa-on-' . bin2hex(random_bytes(4)),
+                    'Two-factor authentication is on',
+                    'Your account now asks for a code from your authenticator app when you sign in with your password.'
+                );
                 hr_flash('success', 'Two-factor authentication is on. Save your recovery codes below now: they are shown only once.');
                 break;
             case '2fa_recovery':
@@ -89,8 +94,13 @@ if (hr_is_post() && $ready) {
                 app_auth_exec($db, 'UPDATE users SET two_factor_enabled = 0, two_factor_secret = NULL, two_factor_last_step = NULL WHERE user_id = ?', [$me]);
                 app_auth_exec($db, 'DELETE FROM user_recovery_codes WHERE user_id = ?', [$me]);
                 app_audit('auth.2fa.disabled', ['module' => 'auth', 'target_user_id' => $me, 'description' => 'Turned off two-factor authentication']);
-                app_auth_notify($db, $me, '2fa-off-' . bin2hex(random_bytes(4)), 'Two-factor authentication was turned off',
-                    'Your account no longer asks for an authenticator code. If you did not do this, change your password and turn it back on.');
+                app_auth_notify(
+                    $db,
+                    $me,
+                    '2fa-off-' . bin2hex(random_bytes(4)),
+                    'Two-factor authentication was turned off',
+                    'Your account no longer asks for an authenticator code. If you did not do this, change your password and turn it back on.'
+                );
                 hr_flash('success', 'Two-factor authentication is off.');
                 break;
             case 'passkey_rename':

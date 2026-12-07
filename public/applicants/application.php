@@ -50,10 +50,12 @@ if (hr_is_post()) {
                 }
                 $interviewId = hr_uuid();
                 hr_tx(function () use ($app, $interviewId, $when, $panel, $me) {
-                    hr_exec('INSERT INTO interviews (interview_id, application_id, round, scheduled_at, mode, location_or_link, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                    hr_exec(
+                        'INSERT INTO interviews (interview_id, application_id, round, scheduled_at, mode, location_or_link, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)',
                         [$interviewId, $app['application_id'], in_array(hr_in('round'), ['Initial', 'Technical', 'Final'], true) ? hr_in('round') : 'Initial',
                          $when->format('Y-m-d H:i:00'), in_array(hr_in('mode'), ['Onsite', 'Online', 'Phone'], true) ? hr_in('mode') : 'Onsite',
-                         hr_in('location') ?: null, $me['user_id']]);
+                         hr_in('location') ?: null, $me['user_id']]
+                    );
                     foreach ($panel as $employeeId) {
                         hr_exec('INSERT IGNORE INTO interview_panel (interview_id, employee_id) SELECT ?, employee_id FROM employees WHERE employee_id = ?', [$interviewId, $employeeId]);
                     }
@@ -64,15 +66,24 @@ if (hr_is_post()) {
                     $mode = in_array(hr_in('mode'), ['Onsite', 'Online', 'Phone'], true) ? hr_in('mode') : 'Onsite';
                     $host = $mode === 'Onsite' ? hr_one("SELECT employee_id, CONCAT(first_name, ' ', last_name) AS name FROM employees WHERE employee_id = ?", [$panel[0]]) : null;
                     if ($host && hr_val("SHOW TABLES LIKE 'visitors'")) {
-                        hr_exec("INSERT INTO visitors (visit_id, visitor_name, company, phone, purpose, host_employee_id, host_name, expected_at, source, source_id, registered_by)
+                        hr_exec(
+                            "INSERT INTO visitors (visit_id, visitor_name, company, phone, purpose, host_employee_id, host_name, expected_at, source, source_id, registered_by)
                                  VALUES (?, ?, 'Applicant', ?, ?, ?, ?, ?, 'Interview', ?, ?)",
                             [hr_uuid(), $app['first_name'] . ' ' . $app['last_name'], $app['phone'] ?? null, 'Job interview: ' . $app['posting_title'],
-                             $host['employee_id'], $host['name'], $when->format('Y-m-d H:i:00'), $interviewId, $me['user_id']]);
+                             $host['employee_id'], $host['name'], $when->format('Y-m-d H:i:00'), $interviewId, $me['user_id']]
+                        );
                     }
                 });
                 foreach (hr_all('SELECT e.user_id FROM interview_panel ip JOIN employees e ON e.employee_id = ip.employee_id WHERE ip.interview_id = ? AND e.user_id IS NOT NULL', [$interviewId]) as $row) {
-                    hr_notify('employee', $row['user_id'], null, 'interviews', $interviewId, 'You are on an interview panel',
-                        $app['first_name'] . ' ' . $app['last_name'] . ' (' . $app['posting_title'] . ') on ' . $when->format('M j, g:i A') . '. Open Applicants > Interviews to score.');
+                    hr_notify(
+                        'employee',
+                        $row['user_id'],
+                        null,
+                        'interviews',
+                        $interviewId,
+                        'You are on an interview panel',
+                        $app['first_name'] . ' ' . $app['last_name'] . ' (' . $app['posting_title'] . ') on ' . $when->format('M j, g:i A') . '. Open Applicants > Interviews to score.'
+                    );
                 }
                 hr_flash('success', 'Interview scheduled. The panel was notified, and the applicant sees it on the careers portal.');
                 break;
@@ -112,9 +123,11 @@ if (hr_is_post()) {
                 }
                 $offerId = hr_uuid();
                 hr_tx(function () use ($app, $offerId, $start, $expires, $salary, $me) {
-                    hr_exec('INSERT INTO job_offers (offer_id, application_id, position_id, contract_type_id, salary_amount, start_date, expires_at, notes, created_by)
+                    hr_exec(
+                        'INSERT INTO job_offers (offer_id, application_id, position_id, contract_type_id, salary_amount, start_date, expires_at, notes, created_by)
                              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                        [$offerId, $app['application_id'], hr_in('position_id'), hr_in('contract_type_id'), $salary, $start, $expires, hr_in('notes') ?: null, $me['user_id']]);
+                        [$offerId, $app['application_id'], hr_in('position_id'), hr_in('contract_type_id'), $salary, $start, $expires, hr_in('notes') ?: null, $me['user_id']]
+                    );
                     hr1_move_stage($app, 'Offer', 'Offer prepared: ' . hr_money($salary) . ' / month, start ' . hr_date($start));
                 });
                 hr_notify_permission('recruitment.offer.approve', $app['department_id'], 'job_offers', $offerId, 'Job offer needs approval', 'Offer for ' . $app['first_name'] . ' ' . $app['last_name'] . ' (' . $app['posting_title'] . ').');
@@ -135,9 +148,13 @@ if (hr_is_post()) {
                 if ($action === 'approve_offer') {
                     hr_exec("UPDATE job_offers SET status = 'Sent', approved_by = ?, approved_at = NOW() WHERE offer_id = ?", [$me['user_id'], $offer['offer_id']]);
                     hr1_log_stage($appId, 'Offer', 'Offer', 'Offer approved and sent to the applicant');
-                    hr_send_link_email($app['email'], 'You have a job offer from ATIERA',
+                    hr_send_link_email(
+                        $app['email'],
+                        'You have a job offer from ATIERA',
                         'Congratulations! We would like to offer you the ' . $app['posting_title'] . ' position. Review and answer the offer on the careers portal.',
-                        'View my offer', hr_absolute_url('/careers/my-applications.php?id=' . $appId));
+                        'View my offer',
+                        hr_absolute_url('/careers/my-applications.php?id=' . $appId)
+                    );
                     hr_flash('success', 'Offer approved and sent to the applicant.');
                 } else {
                     hr_exec("UPDATE job_offers SET status = 'Rejected', approved_by = ?, approved_at = NOW() WHERE offer_id = ?", [$me['user_id'], $offer['offer_id']]);
@@ -266,7 +283,9 @@ $employeeName = $app['employee_id'] ? hr_val("SELECT CONCAT(first_name, ' ', las
             <?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$interviews) echo hr_empty(4, 'No interviews yet.'); ?>
+      <?php if (!$interviews) {
+          echo hr_empty(4, 'No interviews yet.');
+      } ?>
       </tbody></table></div>
 
     <?php if (!$closed && hr_can('recruitment.interview.schedule', $target)): ?>
@@ -333,7 +352,10 @@ $employeeName = $app['employee_id'] ? hr_val("SELECT CONCAT(first_name, ' ', las
   <section class="hr-card">
     <div class="hr-card-title">Pre-employment requirements <small>Step 8</small></div>
     <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Requirement</th><th>ID number</th><th>File</th><th>Status</th><th>Review</th></tr></thead><tbody>
-    <?php foreach (CAREERS_REQUIRED_DOCS as $type => $label): $doc = $docs[$type] ?? null; if (!$doc) continue; ?>
+    <?php foreach (CAREERS_REQUIRED_DOCS as $type => $label): $doc = $docs[$type] ?? null;
+        if (!$doc) {
+            continue;
+        } ?>
       <tr>
         <td data-label="Requirement"><?= hr_e($label) ?></td>
         <td data-label="ID number"><?= hr_e(hr_decrypt($doc['id_number']) ?: '—') ?></td>

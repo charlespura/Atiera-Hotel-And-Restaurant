@@ -1,4 +1,5 @@
 <?php
+
 /** Native-page navigation and the former shell's bookmark compatibility. */
 
 /** A browser URL, separate from the project's private filesystem paths. */

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * HR3 availability and staffing, shared by every department that assigns people to work:
  * LOG2 dispatch (drivers), CORE1 housekeeping (room attendants), LOG1 work orders (technicians),
@@ -16,10 +17,12 @@ require_once __DIR__ . '/core1.php';
 /** Approved leave of an employee touching any day from $from to $to (YYYY-MM-DD), or null. */
 function wf_leave(string $employeeId, string $from, ?string $to = null): ?array
 {
-    return hr_one("SELECT l.start_date, l.end_date, l.half_day, COALESCE(t.leave_name, 'Leave') AS leave_type FROM leave_requests l
+    return hr_one(
+        "SELECT l.start_date, l.end_date, l.half_day, COALESCE(t.leave_name, 'Leave') AS leave_type FROM leave_requests l
                     LEFT JOIN leave_types t ON t.leave_type_id = l.leave_type_id
                     WHERE l.employee_id = ? AND l.status = 'Approved' AND l.start_date <= ? AND l.end_date >= ? ORDER BY l.half_day IS NOT NULL LIMIT 1",
-        [$employeeId, $to ?? $from, $from]);
+        [$employeeId, $to ?? $from, $from]
+    );
 }
 
 /** The HR3 shift that overlaps $from–$to (datetimes), or null. Overnight shifts run into the next day. */
@@ -88,7 +91,9 @@ function wf_options(array $people, string $from, string $to, $selected = null, s
     usort($rows, static fn ($a, $b) => [$order[$a[2]['state']], $a[1]] <=> [$order[$b[2]['state']], $b[1]]);
     $html = '<option value="">' . hr_e($blank) . '</option>';
     foreach ($rows as [$id, $name, $check]) {
-        $label = $name . match ($check['state']) { 'on_shift' => ' · on shift ' . $check['shift'], 'half_day' => ' · half-day leave', 'no_shift' => ' · no shift (overtime)', default => ' · ON LEAVE' };
+        $label = $name . match ($check['state']) {
+            'on_shift' => ' · on shift ' . $check['shift'], 'half_day' => ' · half-day leave', 'no_shift' => ' · no shift (overtime)', default => ' · ON LEAVE'
+        };
         $html .= '<option value="' . hr_e($id) . '"' . ((string) $selected === (string) $id ? ' selected' : '') . ($check['state'] === 'on_leave' ? ' disabled' : '') . '>' . hr_e($label) . '</option>';
     }
     return $html;

@@ -50,7 +50,8 @@ $employeeName = trim($employee['first_name'] . ' ' . $employee['last_name']);
 <div class="flex h-full">
 <?php hr_shell_open('Claims and reimbursement', 'claims'); ?>
 
-<?php if (!$lock['open']): hr3c_lock_render($lock); else: ?>
+<?php if (!$lock['open']): hr3c_lock_render($lock);
+else: ?>
 
 <section class="hr-card">
   <div class="hr-card-title"><?= hr_e($employeeName) ?> <small><a class="hr-link" href="<?= hr_e(app_url('/claims/viewAssignClaim.php')) ?>">Back to claims</a></small></div>
@@ -83,7 +84,9 @@ $employeeName = trim($employee['first_name'] . ' ' . $employee['last_name']);
       <td data-label=""><a class="ui-action ui-action-view" href="<?= hr_e(app_url('/claims/claims.php?claim_id=' . urlencode($c['claim_id']))) ?>">Open</a></td>
     </tr>
   <?php endforeach; ?>
-  <?php if (!$claims) echo hr_empty(8, 'This employee has no claims.'); ?>
+  <?php if (!$claims) {
+      echo hr_empty(8, 'This employee has no claims.');
+  } ?>
   </tbody></table></div>
   <p class="hr-muted">Total of all claims: <?= hr3c_amount(array_sum(array_column($claims, 'total_amount'))) ?></p>
 </section>

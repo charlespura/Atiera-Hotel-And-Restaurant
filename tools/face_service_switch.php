@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Asked every few seconds by python/face_service/watch.sh (the helper macOS starts at sign-in, see
  * python/face_service/install-autostart.sh): prints "on" or "off", the ON/OFF switch on Settings → System Health,

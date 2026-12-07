@@ -1,4 +1,5 @@
 <?php
+
 /**
  * HR4 Diagnostic Scheduling: annual physical exam / executive check-up requests.
  *
@@ -75,8 +76,10 @@ function diag_setting(string $key, string $default = ''): string
 
 function diag_save_setting(string $key, string $value, string $description = ''): void
 {
-    hr_exec('INSERT INTO erp_settings (setting_key, value, description) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value)',
-        ['diag_' . $key, mb_substr($value, 0, 255), $description]);
+    hr_exec(
+        'INSERT INTO erp_settings (setting_key, value, description) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value)',
+        ['diag_' . $key, mb_substr($value, 0, 255), $description]
+    );
 }
 
 /** Valid addresses from a comma- or semicolon-separated list. */
@@ -291,8 +294,10 @@ function diag_events(string $requestId): array
 function diag_log(string $requestId, string $action, ?string $note, bool $latest = true): void
 {
     $note = $note !== null ? mb_substr($note, 0, 500) : null;
-    hr_exec('INSERT INTO diag_request_events (event_id, request_id, action, note, actor_id) VALUES (?, ?, ?, ?, ?)',
-        [hr_uuid(), $requestId, $action, $note, $_SESSION['user_id'] ?? null]);
+    hr_exec(
+        'INSERT INTO diag_request_events (event_id, request_id, action, note, actor_id) VALUES (?, ?, ?, ?, ?)',
+        [hr_uuid(), $requestId, $action, $note, $_SESSION['user_id'] ?? null]
+    );
     if ($latest && $note !== null && $note !== '') {
         hr_exec('UPDATE diag_requests SET latest_note = ? WHERE request_id = ?', [$note, $requestId]);
     }
@@ -443,8 +448,11 @@ function diag_email_referral(array $request, string $relative, string $why = 'ne
     }
     if (!$sent) {
         error_log('Diagnostic referral email not sent for ' . $request['ref_no'] . ' to ' . implode(', ', $to));
-        hr_flash('dev', 'Email to ' . (implode(', ', $to) ?: 'the clinic') . ' was not sent' . (hr_is_local() ? ' (local mode)' : '') . '. Open the referral slip instead:',
-            diag_file_url($request, 'referral'));
+        hr_flash(
+            'dev',
+            'Email to ' . (implode(', ', $to) ?: 'the clinic') . ' was not sent' . (hr_is_local() ? ' (local mode)' : '') . '. Open the referral slip instead:',
+            diag_file_url($request, 'referral')
+        );
     }
     return [$sent, $to, $cc];
 }

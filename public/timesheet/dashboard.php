@@ -30,8 +30,10 @@ $quick = dash_quick_actions($overview['approvals']);
 $workforce = $team ? dash_workforce($scope, $department, $days, $withPay) : null;
 $personal = $team ? null : dash_personal();
 
-$employee = hr_one('SELECT e.first_name, e.preferred_name, d.name department FROM employees e LEFT JOIN departments d ON d.department_id = e.department_id WHERE e.employee_id = ?',
-    [(string) ($me['employee_id'] ?? '')]);
+$employee = hr_one(
+    'SELECT e.first_name, e.preferred_name, d.name department FROM employees e LEFT JOIN departments d ON d.department_id = e.department_id WHERE e.employee_id = ?',
+    [(string) ($me['employee_id'] ?? '')]
+);
 $firstName = trim((string) ($employee['preferred_name'] ?? '')) ?: trim((string) ($employee['first_name'] ?? '')) ?: (string) $me['name'];
 $hour = (int) date('G');
 $greeting = $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good evening');
@@ -159,7 +161,8 @@ if ($workforce) {
   </section>
 
   <!-- 3. Department snapshot -->
-  <?php $dashCards = $overview['cards']; include APP_ROOT . '/resources/views/partials/hr-overview.php'; ?>
+  <?php $dashCards = $overview['cards'];
+include APP_ROOT . '/resources/views/partials/hr-overview.php'; ?>
 
 <?php if ($workforce):
     $w = $workforce;
@@ -182,7 +185,7 @@ if ($workforce) {
     $claimTotal = array_sum(array_column($w['claims'], 'count'));
     $foreignClaims = array_sum(array_column($w['claims'], 'foreign'));
     $headMax = max(1, ...array_map('intval', array_column($w['headcount'], 'n') ?: [1]));
-?>
+    ?>
   <!-- 4. Workforce -->
   <section aria-labelledby="dash-team-title">
     <div class="dash-section-head">
@@ -210,13 +213,20 @@ if ($workforce) {
       <?= $kpi('Headcount', 'users', (string) ($people['active'] + $people['on_leave']),
           $people['active'] . ' active · ' . $people['on_leave'] . ' on leave' . ($people['new_this_month'] ? ' · ' . $people['new_this_month'] . ' joined this month' : ''), $employeesUrl) ?>
       <?= $kpi('On leave today', 'plane', (string) $t['on_leave'], $w['pending_leave'] ? $plural($w['pending_leave'], 'leave request') . ' waiting for a decision' : 'No leave requests waiting', $leaveUrl) ?>
-      <?= $kpi('Attendance rate', 'activity', $pct($w['rate']), 'On time ' . $pct($w['on_time_rate']) . ' · ' . $periodLabel
-          . ($w['anomalies']['count'] ? ' · ' . $plural($w['anomalies']['count'], 'open exception') : ''), $anomalyUrl && $w['anomalies']['count'] ? $anomalyUrl : $timeUrl,
-          '<div class="dash-meter" aria-hidden="true"><span class="m-main" style="width:' . (float) ($w['rate'] ?? 0) . '%"></span></div>') ?>
-      <?php $open = $w['open_claims']; $pesoOpen = $open['count'] - $open['foreign']; ?>
+      <?= $kpi(
+          'Attendance rate',
+          'activity',
+          $pct($w['rate']),
+          'On time ' . $pct($w['on_time_rate']) . ' · ' . $periodLabel
+          . ($w['anomalies']['count'] ? ' · ' . $plural($w['anomalies']['count'], 'open exception') : ''),
+          $anomalyUrl && $w['anomalies']['count'] ? $anomalyUrl : $timeUrl,
+          '<div class="dash-meter" aria-hidden="true"><span class="m-main" style="width:' . (float) ($w['rate'] ?? 0) . '%"></span></div>'
+      ) ?>
+      <?php $open = $w['open_claims'];
+    $pesoOpen = $open['count'] - $open['foreign']; ?>
       <?= $kpi('Open claims', 'receipt', (string) $open['count'], !$open['count'] ? 'Nothing waiting for a decision'
-          : implode(' · ', array_filter([$pesoOpen ? hr_money($open['amount']) . ' in ' . $plural($pesoOpen, 'peso claim') : '',
-              $open['foreign'] ? $open['foreign'] . ' in other currencies' : ''])) . ', not yet decided', $claimsUrl) ?>
+        : implode(' · ', array_filter([$pesoOpen ? hr_money($open['amount']) . ' in ' . $plural($pesoOpen, 'peso claim') : '',
+            $open['foreign'] ? $open['foreign'] . ' in other currencies' : ''])) . ', not yet decided', $claimsUrl) ?>
       <?php if ($people['payroll'] !== null): ?>
         <?= $kpi('Monthly basic pay', 'wallet', hr_e(hr_money($people['payroll'])), 'Salaries of active staff in this view', $employeesUrl) ?>
       <?php endif; ?>
@@ -348,8 +358,8 @@ if ($workforce) {
       <div class="hr-card-title"><span id="dash-head-title">Headcount by <?= $w['headcount_by'] ?></span><small>Active and on leave</small></div>
       <?php if ($w['headcount']): ?>
         <?php $bar = static fn (array $row): string => '<div class="hr-bar-row"><span title="' . hr_e($row['label']) . '">' . hr_e(trim($row['label'])) . '</span>'
-            . '<div class="hr-progress" role="img" aria-label="' . hr_e(trim($row['label'])) . ': ' . (int) $row['n'] . '"><span style="width:' . round((int) $row['n'] / $headMax * 100, 1) . '%"></span></div>'
-            . '<span>' . (int) $row['n'] . '</span></div>'; ?>
+          . '<div class="hr-progress" role="img" aria-label="' . hr_e(trim($row['label'])) . ': ' . (int) $row['n'] . '"><span style="width:' . round((int) $row['n'] / $headMax * 100, 1) . '%"></span></div>'
+          . '<span>' . (int) $row['n'] . '</span></div>'; ?>
         <div class="dash-bars">
           <?= implode('', array_map($bar, array_slice($w['headcount'], 0, 8))) ?>
           <?php if (count($w['headcount']) > 8): ?>
@@ -364,7 +374,9 @@ if ($workforce) {
     <section class="hr-card" aria-labelledby="dash-claims-title">
       <div class="hr-card-title"><span id="dash-claims-title">Claims filed</span><?php if ($claimsUrl): ?><a href="<?= hr_e($claimsUrl) ?>">Claims</a><?php else: ?><small><?= ucfirst($periodLabel) ?></small><?php endif; ?></div>
       <?php if ($w['claims']): ?>
-        <?php foreach (['Initiated', 'Submitted', 'Endorsed', 'Approved', 'Paid', 'Rejected', 'Cancelled'] as $status): if (empty($w['claims'][$status])) continue; $row = $w['claims'][$status]; ?>
+        <?php foreach (['Initiated', 'Submitted', 'Endorsed', 'Approved', 'Paid', 'Rejected', 'Cancelled'] as $status): if (empty($w['claims'][$status])) {
+            continue;
+        } $row = $w['claims'][$status]; ?>
           <div class="dash-status-row"><span><?= hr_badge($status) ?></span><span class="hr-num"><?= $row['count'] ?></span><span class="hr-num"><?= hr_money($row['amount']) ?></span></div>
         <?php endforeach; ?>
         <p class="dash-foot"><?= $plural($claimTotal, 'claim') ?> in the <?= $periodLabel ?>.<?= $foreignClaims ? ' Amounts add up peso claims only; ' . $foreignClaims . ' in other currencies are counted, not added.' : '' ?></p>
@@ -385,7 +397,8 @@ if ($workforce) {
       </div>
       <?php if ($w['activity']): ?>
         <ul class="dash-list" id="dash-activity" role="tabpanel" aria-labelledby="dash-activity-title">
-          <?php foreach ($w['activity'] as $item): $icon = ['attendance' => 'log-in', 'leave' => 'plane', 'claim' => 'receipt'][$item['type']]; $tone = ['attendance' => 'success', 'leave' => 'purple', 'claim' => 'warning'][$item['type']]; ?>
+          <?php foreach ($w['activity'] as $item): $icon = ['attendance' => 'log-in', 'leave' => 'plane', 'claim' => 'receipt'][$item['type']];
+              $tone = ['attendance' => 'success', 'leave' => 'purple', 'claim' => 'warning'][$item['type']]; ?>
             <li data-dash-type="<?= $item['type'] ?>">
               <span class="dash-icon tone-<?= $tone ?>" aria-hidden="true" style="width:34px;height:34px;border-radius:50%"><i data-lucide="<?= $icon ?>"></i></span>
               <div class="dash-list-main">
@@ -439,7 +452,7 @@ if ($workforce) {
         return '<div class="dash-kpi' . ($class ? ' ' . $class : '') . '"><div class="dash-kpi-label"><i data-lucide="' . hr_e($icon) . '" aria-hidden="true"></i>' . hr_e($label) . '</div>'
             . '<div class="dash-kpi-value">' . $value . '</div><div class="dash-kpi-note">' . $note . '</div></div>';
     };
-?>
+    ?>
   <!-- 4. Personal view -->
   <section aria-labelledby="dash-me-title">
     <div class="dash-section-head">
@@ -452,15 +465,19 @@ if ($workforce) {
     <?php if (!empty($p['attendance_todo'])): $todoUrl = dash_link('/timeAndattendance/exceptions.php'); ?>
       <div class="hr-alert hr-alert-warning" role="status">Your attendance needs a look:
         <?= hr_e(implode('; ', array_map(static fn (array $x): string => in_array($x['type'], ['late_pattern', 'absence_pattern'], true)
-            ? lcfirst($x['summary']) : hr_date($x['work_date'], 'D, M j') . ' (' . lcfirst($x['summary']) . ')', $p['attendance_todo']))) ?>.
+                ? lcfirst($x['summary']) : hr_date($x['work_date'], 'D, M j') . ' (' . lcfirst($x['summary']) . ')', $p['attendance_todo']))) ?>.
         <?php if ($todoUrl): ?><a href="<?= hr_e($todoUrl) ?>">Fix or explain it</a><?php endif; ?></div>
     <?php endif; ?>
     <div class="dash-kpis">
       <?= $kpi('Present this month', 'calendar-check', $m['present'] . ' <small>of ' . $m['scheduled'] . ' shifts</small>',
           $m['absent'] ? $plural($m['absent'], 'shift') . ' without a clock-in' : ($m['scheduled'] ? 'No missed shifts' : 'No shifts yet this month')) ?>
       <?= $kpi('Late this month', 'alarm-clock', (string) $m['late'], $m['late'] ? $m['late_minutes'] . ' min in total' : 'Always on time', $m['late'] ? 'is-warn' : '') ?>
-      <?= $p['leave_main'] ? $kpi($p['leave_main']['name'] . ' left', 'plane', $num($p['leave_main']['left']) . ' <small>of ' . $num($p['leave_main']['total']) . ' days</small>',
-          $p['leave_sick'] ? $num($p['leave_sick']['left']) . ' days of sick leave left' : 'See all balances below') : '' ?>
+      <?= $p['leave_main'] ? $kpi(
+          $p['leave_main']['name'] . ' left',
+          'plane',
+          $num($p['leave_main']['left']) . ' <small>of ' . $num($p['leave_main']['total']) . ' days</small>',
+          $p['leave_sick'] ? $num($p['leave_sick']['left']) . ' days of sick leave left' : 'See all balances below'
+      ) : '' ?>
       <?= $kpi('Pending requests', 'hourglass', (string) $p['pending'], $p['pending'] ? 'Leave, claims or overtime waiting for a decision' : 'Nothing waiting') ?>
       <?php if ($p['payslip'] && hr_can('payslip.view')): ?>
         <?= $kpi('Last net pay', 'wallet', hr_e(hr_money($p['payslip']['net_pay'])), hr_e($p['payslip']['name'])) ?>
@@ -519,7 +536,8 @@ if ($workforce) {
       <div class="hr-card-title"><span id="dash-req-title">My recent requests</span></div>
       <?php if ($p['requests']): ?>
         <ul class="dash-list">
-          <?php foreach ($p['requests'] as $r): $icon = ['leave' => 'plane', 'claim' => 'receipt', 'overtime' => 'timer', 'correction' => 'pencil-line'][$r['type']]; $href = $requestUrls[$r['type']]; ?>
+          <?php foreach ($p['requests'] as $r): $icon = ['leave' => 'plane', 'claim' => 'receipt', 'overtime' => 'timer', 'correction' => 'pencil-line'][$r['type']];
+              $href = $requestUrls[$r['type']]; ?>
             <li>
               <span class="dash-icon tone-<?= ['leave' => 'purple', 'claim' => 'warning', 'overtime' => 'info', 'correction' => 'info'][$r['type']] ?>" aria-hidden="true" style="width:34px;height:34px;border-radius:50%"><i data-lucide="<?= $icon ?>"></i></span>
               <div class="dash-list-main">

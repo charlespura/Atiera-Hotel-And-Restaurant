@@ -35,15 +35,19 @@ if (hr_is_post()) {
                 $certificate = sprintf('CERT-%s-%05d', $year, ++$n);
             } while (hr_val('SELECT 1 FROM course_enrollments WHERE certificate_no = ?', [$certificate]));
         }
-        hr_exec('UPDATE course_enrollments SET status = ?, score = ?, attempts = attempts + 1, completed_at = ?, certificate_no = ? WHERE enrollment_id = ?',
-            [$passed ? 'Completed' : 'Failed', $score, $passed ? date('Y-m-d H:i:s') : null, $certificate, $enrollment['enrollment_id']]);
+        hr_exec(
+            'UPDATE course_enrollments SET status = ?, score = ?, attempts = attempts + 1, completed_at = ?, certificate_no = ? WHERE enrollment_id = ?',
+            [$passed ? 'Completed' : 'Failed', $score, $passed ? date('Y-m-d H:i:s') : null, $certificate, $enrollment['enrollment_id']]
+        );
         if ($passed) {
             // Integration: finishing every required course completes the HR2 onboarding task.
             $remaining = (int) hr_val("SELECT COUNT(*) FROM courses c LEFT JOIN course_enrollments x ON x.course_id = c.course_id AND x.employee_id = ?
                                         WHERE c.is_mandatory = 1 AND c.status = 'Published' AND (x.status IS NULL OR x.status <> 'Completed')", [$me['employee_id']]);
             if ($remaining === 0) {
-                if (hr_exec("UPDATE onboarding_tasks SET completed_at = NOW(), completed_by = ? WHERE employee_id = ? AND action_url = '/learning/myLearning.php' AND completed_at IS NULL",
-                    [$me['user_id'], $me['employee_id']])) {
+                if (hr_exec(
+                    "UPDATE onboarding_tasks SET completed_at = NOW(), completed_by = ? WHERE employee_id = ? AND action_url = '/learning/myLearning.php' AND completed_at IS NULL",
+                    [$me['user_id'], $me['employee_id']]
+                )) {
                     require_once APP_ROOT . '/app/Support/onboarding_notifications.php';
                     hr_notify_onboarding_finished((string) $me['employee_id']); // only when that was the last open task
                 }
@@ -57,8 +61,10 @@ if (hr_is_post()) {
 
     if ($canManage) {
         if ($action === 'add_lesson' && hr_in('title') !== '' && hr_in('content') !== '') {
-            hr_exec('INSERT INTO course_lessons (lesson_id, course_id, title, content, sort_order) VALUES (?, ?, ?, ?, ?)',
-                [hr_uuid(), $courseId, hr_in('title'), hr_in('content'), (int) hr_in('sort_order')]);
+            hr_exec(
+                'INSERT INTO course_lessons (lesson_id, course_id, title, content, sort_order) VALUES (?, ?, ?, ?, ?)',
+                [hr_uuid(), $courseId, hr_in('title'), hr_in('content'), (int) hr_in('sort_order')]
+            );
             hr_flash('success', 'Lesson added.');
         }
         if ($action === 'add_question') {
@@ -67,8 +73,10 @@ if (hr_is_post()) {
             if (hr_in('question') === '' || count($choices) < 2 || !isset($choices[$correctIndex])) {
                 hr_flash('danger', 'Enter a question, at least two choices (one per line) and the number of the correct choice.');
             } else {
-                hr_exec('INSERT INTO course_questions (question_id, course_id, question, choices, correct_index, sort_order) VALUES (?, ?, ?, ?, ?, ?)',
-                    [hr_uuid(), $courseId, hr_in('question'), json_encode($choices, JSON_UNESCAPED_UNICODE), $correctIndex, count($questions) + 1]);
+                hr_exec(
+                    'INSERT INTO course_questions (question_id, course_id, question, choices, correct_index, sort_order) VALUES (?, ?, ?, ?, ?, ?)',
+                    [hr_uuid(), $courseId, hr_in('question'), json_encode($choices, JSON_UNESCAPED_UNICODE), $correctIndex, count($questions) + 1]
+                );
                 hr_flash('success', 'Question added.');
             }
         }

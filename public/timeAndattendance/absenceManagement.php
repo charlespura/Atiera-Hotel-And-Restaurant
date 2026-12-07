@@ -104,11 +104,26 @@ if ($search !== '') { // name or ID
     $where[] = "(a.employee_id LIKE ? OR CONCAT(e.first_name, ' ', e.last_name) LIKE ?)";
     array_push($params, "%$search%", "%$search%");
 }
-if (hr_get('date_from') !== '') { $where[] = 'a.absence_date >= ?'; $params[] = hr_get('date_from'); }
-if (hr_get('date_to') !== '') { $where[] = 'a.absence_date <= ?'; $params[] = hr_get('date_to'); }
-if (hr_get('status') !== '') { $where[] = 'a.status = ?'; $params[] = hr_get('status'); }
-if (hr_get('absence_type') !== '') { $where[] = 'a.absence_type = ?'; $params[] = hr_get('absence_type'); }
-if (hr_get('auto_detected') !== '') { $where[] = 'a.auto_detected = ?'; $params[] = (int) hr_get('auto_detected'); }
+if (hr_get('date_from') !== '') {
+    $where[] = 'a.absence_date >= ?';
+    $params[] = hr_get('date_from');
+}
+if (hr_get('date_to') !== '') {
+    $where[] = 'a.absence_date <= ?';
+    $params[] = hr_get('date_to');
+}
+if (hr_get('status') !== '') {
+    $where[] = 'a.status = ?';
+    $params[] = hr_get('status');
+}
+if (hr_get('absence_type') !== '') {
+    $where[] = 'a.absence_type = ?';
+    $params[] = hr_get('absence_type');
+}
+if (hr_get('auto_detected') !== '') {
+    $where[] = 'a.auto_detected = ?';
+    $params[] = (int) hr_get('auto_detected');
+}
 if ($accessScope === 'department' && $userDepartmentId) { // managers: their department
     $where[] = 'e.department_id = ?';
     $params[] = $userDepartmentId;
@@ -198,7 +213,9 @@ $showAside = $deciding || $creating || $canDetect || $canManageAbsences;
           <?php endif; ?></div></td><?php endif; ?>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$absences) echo hr_empty($canManageAbsences ? 9 : 8, 'No absence records found.'); ?>
+    <?php if (!$absences) {
+        echo hr_empty($canManageAbsences ? 9 : 8, 'No absence records found.');
+    } ?>
     </tbody></table></div>
   </section>
 

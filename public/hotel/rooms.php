@@ -102,10 +102,15 @@ if (hr_is_post()) {
             $back = ['tab' => 'types'];
         }
     } catch (RuntimeException $error) {
-        if ($action === 'room_save') $formError = $error->getMessage();
-        else hr_flash('danger', $error->getMessage());
+        if ($action === 'room_save') {
+            $formError = $error->getMessage();
+        } else {
+            hr_flash('danger', $error->getMessage());
+        }
     }
-    if ($action !== 'room_save' || $formError === '') hr_redirect(hr_self($back));
+    if ($action !== 'room_save' || $formError === '') {
+        hr_redirect(hr_self($back));
+    }
 }
 
 $tabs = ['board' => ['Room status', null]];
@@ -195,7 +200,9 @@ $roomValues = static fn (array $r): array => ['room_id' => $r['room_id'] ?? '', 
             <td data-label="Rooms" class="hr-num"><?= count(array_filter($rooms, static fn ($r) => $r['type_id'] === $t['type_id'])) ?></td>
             <td data-label=""><a class="ui-action ui-action-edit" href="<?= hr_e(hr_self(['tab' => 'types', 'type' => $t['type_id']])) ?>">Edit</a></td></tr>
         <?php endforeach; ?>
-        <?php if (!$types) echo hr_empty(6, 'No room types yet.'); ?>
+        <?php if (!$types) {
+            echo hr_empty(6, 'No room types yet.');
+        } ?>
         </tbody></table></div>
       </section>
       <section class="hr-card">
@@ -206,7 +213,9 @@ $roomValues = static fn (array $r): array => ['room_id' => $r['room_id'] ?? '', 
             <td data-label="Floor"><?= (int) $r['floor'] ?></td><td data-label="Cleaning"><?= hr_badge($r['housekeeping_status']) ?></td>
             <td data-label=""><button class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" type="button" aria-label="Edit room <?= hr_e($r['room_no']) ?>" title="Edit room <?= hr_e($r['room_no']) ?>"<?= hr_edit_attrs('roomModal', 'Edit room: ' . $r['room_no'], $roomValues($r)) ?>></button></td></tr>
         <?php endforeach; ?>
-        <?php if (!$rooms) echo hr_empty(5, 'No rooms yet.'); ?>
+        <?php if (!$rooms) {
+            echo hr_empty(5, 'No rooms yet.');
+        } ?>
         </tbody></table></div>
       </section>
     </div>
@@ -255,7 +264,9 @@ $roomValues = static fn (array $r): array => ['room_id' => $r['room_id'] ?? '', 
           <td data-label=""><form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="rate_delete"><input type="hidden" name="tab" value="rates"><input type="hidden" name="rate_id" value="<?= hr_e($r['rate_id']) ?>">
             <button class="ui-action ui-action-delete" type="submit" data-ui-confirm="Remove this seasonal rate?" data-ui-confirm-accept="Remove">Remove</button></form></td></tr>
       <?php endforeach; ?>
-      <?php if (!$rates) echo hr_empty(5, 'No seasonal rates. The base rate applies every night.'); ?>
+      <?php if (!$rates) {
+          echo hr_empty(5, 'No seasonal rates. The base rate applies every night.');
+      } ?>
       </tbody></table></div>
     </section>
     <aside class="hr-card">

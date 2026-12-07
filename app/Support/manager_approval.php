@@ -1,4 +1,5 @@
 <?php
+
 /** Manager username + PIN checks for one cashier/front-desk override request. */
 require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
 
@@ -35,8 +36,13 @@ function hr_manager_override_require(string $permission): array
         if ($failures >= 5) {
             hr_exec('UPDATE users SET manager_pin_locked_until = NOW() + INTERVAL 15 MINUTE WHERE user_id = ?', [$managerId]);
             if (function_exists('security_alert_emit')) {
-                security_alert_emit('manager_pin_failing', 'High', $requesterId,
-                    ['summary' => 'Manager PIN blocked after wrong attempts', 'message' => $manager['username'] . ' reached five failed manager PIN checks.', 'manager' => $manager['username'], 'dedupe' => $managerId], $managerId);
+                security_alert_emit(
+                    'manager_pin_failing',
+                    'High',
+                    $requesterId,
+                    ['summary' => 'Manager PIN blocked after wrong attempts', 'message' => $manager['username'] . ' reached five failed manager PIN checks.', 'manager' => $manager['username'], 'dedupe' => $managerId],
+                    $managerId
+                );
             }
         }
         app_audit('security.manager_pin.failed', ['status' => 'failed', 'description' => 'Failed manager override PIN check', 'target_user_id' => $managerId]);

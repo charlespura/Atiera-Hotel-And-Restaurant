@@ -1,4 +1,5 @@
 <?php
+
 /** Prepare authenticated UI documents for the same-document page lifecycle. */
 function app_prepare_page_response(string $html): string
 {
@@ -22,7 +23,9 @@ function app_prepare_page_response(string $html): string
     $routes = [];
     $base = app_navigation_base_path($_SERVER, APP_ROOT);
     foreach (app_navigation_pages() as $module => $pages) {
-        foreach ($pages as $page) $routes[] = $base . '/' . $module . '/' . $page . '.php';
+        foreach ($pages as $page) {
+            $routes[] = $base . '/' . $module . '/' . $page . '.php';
+        }
     }
     // navigation.js reloads a page outside these routes natively. Sending it native now avoids
     // that second load, which ran the page twice and lost its one-time flash messages.
@@ -31,29 +34,45 @@ function app_prepare_page_response(string $html): string
     }
     $assets = require APP_ROOT . '/config/assets.php';
     $shared = static function (string $attributes) use ($assets): bool {
-        if (!preg_match('~\b(?:src|href)\s*=\s*([\'"])(.*?)\1~is', $attributes, $match)) return false;
+        if (!preg_match('~\b(?:src|href)\s*=\s*([\'"])(.*?)\1~is', $attributes, $match)) {
+            return false;
+        }
         $path = (string) parse_url(html_entity_decode($match[2], ENT_QUOTES, 'UTF-8'), PHP_URL_PATH);
         foreach ($assets as $asset) {
-            if (substr($path, -strlen('/' . $asset)) === '/' . $asset) return true;
+            if (substr($path, -strlen('/' . $asset)) === '/' . $asset) {
+                return true;
+            }
         }
         return false;
     };
     $parts = preg_split('~(<!-- hr-persistent-shell:(?:start|end) -->)~', $html, -1, PREG_SPLIT_DELIM_CAPTURE);
     $persistent = false;
     foreach ($parts as &$part) {
-        if ($part === '<!-- hr-persistent-shell:start -->') { $persistent = true; continue; }
-        if ($part === '<!-- hr-persistent-shell:end -->') { $persistent = false; continue; }
-        if ($persistent) continue;
+        if ($part === '<!-- hr-persistent-shell:start -->') {
+            $persistent = true;
+            continue;
+        }
+        if ($part === '<!-- hr-persistent-shell:end -->') {
+            $persistent = false;
+            continue;
+        }
+        if ($persistent) {
+            continue;
+        }
         $part = preg_replace_callback('~<script\b([^>]*)>(.*?)</script\s*>~is', static function ($match) use ($shared) {
             $attributes = $match[1];
-            if ($shared($attributes) || preg_match('~\btype\s*=\s*([\'"])(?!text/javascript\1|application/javascript\1)[^\'"]+\1~i', $attributes)) return $match[0];
+            if ($shared($attributes) || preg_match('~\btype\s*=\s*([\'"])(?!text/javascript\1|application/javascript\1)[^\'"]+\1~i', $attributes)) {
+                return $match[0];
+            }
             $attributes = preg_replace('~\s+type\s*=\s*([\'"]).*?\1~is', '', $attributes);
             $attributes = preg_replace('~\bsrc(\s*=)~i', 'data-hr-src$1', $attributes);
             return '<script type="application/x-hr-page"' . $attributes . '>' . $match[2] . '</script>';
         }, $part);
         $part = preg_replace('~<style\b(?![^>]*data-hr-page-style)~i', '<style data-hr-page-style', $part);
         $part = preg_replace_callback('~<link\b([^>]*)>~is', static function ($match) use ($shared) {
-            if ($shared($match[1]) || !preg_match('~\brel\s*=\s*([\'"])stylesheet\1~i', $match[1])) return $match[0];
+            if ($shared($match[1]) || !preg_match('~\brel\s*=\s*([\'"])stylesheet\1~i', $match[1])) {
+                return $match[0];
+            }
             return '<link data-hr-page-style' . $match[1] . '>';
         }, $part);
     }
@@ -67,9 +86,13 @@ function app_prepare_page_response(string $html): string
 function app_start_page_response(): void
 {
     static $started = false;
-    if ($started) return;
+    if ($started) {
+        return;
+    }
     $started = true;
     define('APP_NATIVE_PAGE_RESPONSE', ($_COOKIE['hr_native_navigation'] ?? '') === '1');
-    if (APP_NATIVE_PAGE_RESPONSE) setcookie('hr_native_navigation', '', time() - 3600, '/');
+    if (APP_NATIVE_PAGE_RESPONSE) {
+        setcookie('hr_native_navigation', '', time() - 3600, '/');
+    }
     ob_start('app_prepare_page_response');
 }

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 require_once __DIR__ . '/GroqRateLimitException.php';
 require_once __DIR__ . '/ChatbotProviderBudget.php';
@@ -48,7 +49,9 @@ final class GroqClient
     public function withFallback(string $model, ?ChatbotProviderBudget $budget = null): self
     {
         $model = trim($model);
-        if ($model === '' || $model === $this->model) return $this;
+        if ($model === '' || $model === $this->model) {
+            return $this;
+        }
         if (strlen($model) > 200 || preg_match('/[\r\n]/', $model)) {
             throw new RuntimeException('The chatbot fallback model is not configured correctly.', 503);
         }
@@ -79,11 +82,15 @@ final class GroqClient
             try {
                 return $this->completeWith($this->model, $this->budget, $messages, $tools, $toolChoice);
             } catch (GroqRateLimitException $error) {
-                if ($this->fallbackModel === '') throw $error;
+                if ($this->fallbackModel === '') {
+                    throw $error;
+                }
                 $primaryWait = $error->retryAfter;
                 $primaryLimit = $error;
             } catch (RuntimeException $error) {
-                if ($this->fallbackModel === '' || !$this->lastFailureRetryable) throw $error;
+                if ($this->fallbackModel === '' || !$this->lastFailureRetryable) {
+                    throw $error;
+                }
             }
         } elseif ($this->fallbackModel === '') {
             throw new GroqRateLimitException($primaryWait, $this->retrySource);
@@ -97,7 +104,9 @@ final class GroqClient
         try {
             return $this->completeWith($this->fallbackModel, $this->fallbackBudget, $messages, $tools, $toolChoice);
         } catch (GroqRateLimitException $error) {
-            if ($error->limitSource === 'provider') $this->fallbackRetryAt = time() + $error->retryAfter;
+            if ($error->limitSource === 'provider') {
+                $this->fallbackRetryAt = time() + $error->retryAfter;
+            }
             throw $primaryWait > 0 && $primaryWait < $error->retryAfter ? new GroqRateLimitException($primaryWait) : $error;
         } catch (RuntimeException $error) {
             // A misconfigured or failing fallback must not hide the primary's retry countdown.
@@ -126,7 +135,7 @@ final class GroqClient
 
         $prompt = [
             'bytes' => strlen(json_encode(['messages' => $payload['messages'], 'tools' => $tools], JSON_THROW_ON_ERROR)),
-            'messages' => array_map(static fn($message): string => hash('sha256', json_encode($message, JSON_THROW_ON_ERROR)), $payload['messages']),
+            'messages' => array_map(static fn ($message): string => hash('sha256', json_encode($message, JSON_THROW_ON_ERROR)), $payload['messages']),
             'tools' => hash('sha256', json_encode($tools, JSON_THROW_ON_ERROR)),
         ];
         $inputEstimate = (int) ceil($prompt['bytes'] / 3) + 200;
@@ -139,7 +148,9 @@ final class GroqClient
         }
         $reservation = $budget !== null ? $budget->acquireCompletion($inputEstimate, $payload['max_completion_tokens']) : null;
         $lease = $reservation['lease'] ?? null;
-        if ($reservation !== null) $payload['max_completion_tokens'] = $reservation['max_completion_tokens'];
+        if ($reservation !== null) {
+            $payload['max_completion_tokens'] = $reservation['max_completion_tokens'];
+        }
         $response = [];
         $actual = null;
         try {
@@ -153,14 +164,18 @@ final class GroqClient
                 $this->metrics['input_tokens'] += $usage['prompt_tokens'];
                 $this->metrics['output_tokens'] += $usage['completion_tokens'];
                 $actual = $usage['prompt_tokens'] + $usage['completion_tokens'];
-                if (($response['status'] ?? 0) === 200) $this->promptSamples[$model] = $prompt + ['tokens' => $usage['prompt_tokens']];
+                if (($response['status'] ?? 0) === 200) {
+                    $this->promptSamples[$model] = $prompt + ['tokens' => $usage['prompt_tokens']];
+                }
             }
         } catch (Throwable $error) {
             // Provider/library exceptions may contain request data or credentials.
             $this->lastFailureRetryable = true;
             throw new RuntimeException('The AI service could not be reached. Please try again shortly.', 502);
         } finally {
-            if ($lease !== null) $budget->release($lease, is_array($response) ? $response : [], $actual);
+            if ($lease !== null) {
+                $budget->release($lease, is_array($response) ? $response : [], $actual);
+            }
         }
         // Outages, timeouts, overload, invalid output and a missing/retired model
         // are the provider's problem; another model may answer. Key errors are not.
@@ -175,7 +190,9 @@ final class GroqClient
         if (!is_int($status) || $status < 100 || $status > 599) {
             throw new RuntimeException('The AI service could not be reached. Please try again shortly.', 502);
         }
-        if ($status === 401 || $status === 403) $this->lastFailureRetryable = false;
+        if ($status === 401 || $status === 403) {
+            $this->lastFailureRetryable = false;
+        }
         if ($status === 401 || $status === 403) {
             throw new RuntimeException('Groq rejected the configured chatbot API key. Ask an administrator to check GROQ_API_CHATBOT and its permissions.', 503);
         }
@@ -313,5 +330,8 @@ final class GroqClient
         return new RuntimeException('The AI service returned an invalid response. Please try again.', 502);
     }
 
-    public function metrics(): array { return $this->metrics; }
+    public function metrics(): array
+    {
+        return $this->metrics;
+    }
 }

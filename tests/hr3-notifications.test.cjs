@@ -82,11 +82,11 @@ test('shift requests go to schedule managers, and decisions to the employee, fro
     assert.match(rules, /\/notifications\.php/);
     assert.equal((rules.match(/hr3_notify_shift_request_submitted\(\$\w+\)/g) || []).length, 2, 'a new request, and a swap once the co-worker accepted');
     assert.match(rules, /hr3_notify_shift_request_decided\(\$requestId, \$approve\)/, 'approved or rejected');
-    assert.match(rules, /hr3_notify_employee\(\(string\) \$swap\['employee_id'\], 'employee_shift_requests'/, 'the co-worker is asked to accept a swap');
+    assert.match(rules, /hr3_notify_employee\(\s*\(\s*string\) \$swap\['employee_id'\],\s*'employee_shift_requests'/, 'the co-worker is asked to accept a swap');
     // The Discord bot commands (public/api/discord/) were not used and had no signature check: removed. Shift requests
     // are filed in Shift → Request Shift; Discord still delivers the notifications.
     assert.ok(!fs.existsSync(path.join(root, 'public/api/discord')), 'no unsigned Discord request endpoint');
-    assert.match(helper, /hr3_notify_approvers\('schedule\.manage', \$info\[1\], 'employee_shift_requests'/);
+    assert.match(helper, /hr3_notify_approvers\(\s*'schedule\.manage',\s*\$info\[1\],\s*'employee_shift_requests'/);
 });
 
 test('approved requests are applied once, when approved', () => {
@@ -144,7 +144,7 @@ test('leave requests go to leave approvers, and decisions and balances to the em
         assert.equal(count(source, /hr3_leave_decided\(/g), decided, `${file}: approvals, rejections and cancellations`);
         assert.equal(count(source, /hr3_notify_leave_balance\(/g), balance, `${file}: balances`);
     }
-    assert.match(helper, /hr3_notify_approvers\('leave\.approve', \$info\[1\], 'leave_requests'/);
+    assert.match(helper, /hr3_notify_approvers\(\s*'leave\.approve',\s*\$info\[1\],\s*'leave_requests'/);
     assert.match(helper, /'actor' => \$actor \?\? hr3_actor\(\), 'alerts' => false/, 'balance messages are bell only');
     assert.match(helper, /function hr3_later\([\s\S]*?register_shutdown_function\(/,
         'requests and decisions are sent at the end of the request, after the balance is updated and the transaction is committed');
@@ -190,11 +190,11 @@ test('submitted claims go to claim approvers, and decisions to the employee, fro
         assert.equal((source.match(/hr3_claim_submitted\(/g) || []).length, submitted, `${file}: submitted claims`);
         assert.equal((source.match(/hr3_claim_decided\(/g) || []).length, decided, `${file}: approvals, rejections, payments and cancellations`);
     }
-    assert.match(helper, /hr3_notify_approvers\('claims\.approve', \$info\[1\], 'claims'/);
-    assert.match(helper, /hr3_notify_approvers\('disbursement\.release', null, 'fin_vouchers'/, 'approved peso claims go to FIN → Payments, like approved payroll');
-    assert.match(helper, /hr3_notify_approvers\('claims\.pay', /, 'other currencies go to whoever marks claims paid');
+    assert.match(helper, /hr3_notify_approvers\(\s*'claims\.approve',\s*\$info\[1\],\s*'claims'/);
+    assert.match(helper, /hr3_notify_approvers\(\s*'disbursement\.release',\s*null,\s*'fin_vouchers'/, 'approved peso claims go to FIN → Payments, like approved payroll');
+    assert.match(helper, /hr3_notify_approvers\(\s*'claims\.pay',\s*/, 'other currencies go to whoever marks claims paid');
     assert.match(helper, /if \(!\$claim \|\| \$claim\['status'\] !== 'Submitted'\) \{\s*return 0;/, 'a draft tells nobody');
-    assert.match(read('app/Support/hr3/claims.php'), /hr3_notify_approvers\('claims\.approve', null, 'claims'/, 'an endorsed claim goes to Finance / Admin');
+    assert.match(read('app/Support/hr3/claims.php'), /hr3_notify_approvers\(\s*'claims\.approve',\s*null,\s*'claims'/, 'an endorsed claim goes to Finance / Admin');
     const fin = read('app/Support/fin.php');
     assert.match(fin, /'Claim paid',/, 'FIN → Payments sends its own message with the payment method');
     assert.doesNotMatch(fin, /hr3_claim_decided|hr3\/notifications/, 'so it does not send a second one');
@@ -234,7 +234,7 @@ test('timesheets: new ones go to timesheet approvers once a day, decisions to th
         'public/timesheet/timesheetSync.php', 'public/api/timesheetApiOnline.php', 'public/settings/syncToCloud.php']) {
         assert.ok(!fs.existsSync(path.join(root, file)), `${file} is removed`);
     }
-    assert.match(helper, /hr3_notify_approvers\('timesheet\.approve', \$departmentId \?: null, 'timesheet', 'waiting:'[\s\S]*?'once' => true/, 'at most once a day per department');
+    assert.match(helper, /hr3_notify_approvers\(\s*'timesheet\.approve',\s*\$departmentId \?: null,\s*'timesheet',\s*'waiting:'[\s\S]*?'once' => true/, 'at most once a day per department');
     assert.match(helper, /if \(!empty\(\$options\['once'\]\) && hr_all\(/, "'once' skips a notification the person already has");
 });
 
@@ -244,7 +244,7 @@ test('attendance exceptions: one message per employee per check, work to the rig
     assert.match(rules, /\$date >= date\('Y-m-d', \$now - 3 \* 86400\)/, 'only the last 3 days are news: the first check after installing stays quiet');
     assert.match(helper, /'alerts' => \$mustAct !== \[\] \|\| \$serious !== \[\]/, 'small issues stay in the bell');
     assert.match(helper, /if \(\$issue\['owner'\] === 'employee' \|\| \$issue\['severity'\] === 'info'/, 'approvers are not told about info items or what the employee fixes');
-    assert.match(helper, /hr3_notify_approvers\('attendance\.correction\.approve', \$departmentId \?: null, 'attendance_exceptions'[\s\S]*?\$owner === 'hr' \? \['scope' => 'all'\]/,
+    assert.match(helper, /hr3_notify_approvers\(\s*'attendance\.correction\.approve',\s*\$departmentId \?: null,\s*'attendance_exceptions'[\s\S]*?\$owner === 'hr' \? \['scope' => 'all'\]/,
         'HR items go to company-wide approvers only');
     assert.match(read('app/Support/notification_scope.php'), /'attendance_exceptions' => \['\/timeAndattendance\/exceptions\.php', '\/timeAndattendance\/time\.php'\]/,
         'everyone opens the Exceptions page (their own scope)');

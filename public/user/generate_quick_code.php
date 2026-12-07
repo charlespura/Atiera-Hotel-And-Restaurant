@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Quick sign-in, step 1, on the browser that wants to sign in (the sign-in page's "Quick sign in").
  * Makes a 6-character code that works for 2 minutes. Someone already signed in enters it on Approve a sign-in
@@ -41,9 +42,12 @@ try {
         $code .= $characters[random_int(0, strlen($characters) - 1)];
     }
     $id = bin2hex(random_bytes(16));
-    app_auth_run($conn, 'INSERT INTO quick_login_codes (id, user_id, code_hash, expires_at, created_at, used, quick_login_token, requester_ip, requester_user_agent)
+    app_auth_run(
+        $conn,
+        'INSERT INTO quick_login_codes (id, user_id, code_hash, expires_at, created_at, used, quick_login_token, requester_ip, requester_user_agent)
                          VALUES (?, NULL, ?, NOW() + INTERVAL 120 SECOND, NOW(), 0, ?, ?, ?)',
-        [$id, hash('sha256', $code), bin2hex(random_bytes(32)), $ip, app_auth_user_agent()]);
+        [$id, hash('sha256', $code), bin2hex(random_bytes(32)), $ip, app_auth_user_agent()]
+    );
 
     echo json_encode(['success' => true, 'code' => $code, 'id' => $id, 'expires_at' => date('c', time() + 120)]);
 } catch (Throwable $error) {

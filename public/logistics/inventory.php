@@ -66,8 +66,10 @@ if (hr_is_post()) {
             $id = hr_uuid();
             $no = erp_tx(static function () use ($id, $departmentId, $me, $storeroom, $purpose, $lines) {
                 $no = erp_next_no('SR');
-                hr_exec('INSERT INTO stock_requests (request_id, request_no, department_id, employee_id, storeroom_id, purpose) VALUES (?, ?, ?, ?, ?, ?)',
-                    [$id, $no, $departmentId, $me['employee_id'], $storeroom['storeroom_id'], $purpose]);
+                hr_exec(
+                    'INSERT INTO stock_requests (request_id, request_no, department_id, employee_id, storeroom_id, purpose) VALUES (?, ?, ?, ?, ?, ?)',
+                    [$id, $no, $departmentId, $me['employee_id'], $storeroom['storeroom_id'], $purpose]
+                );
                 foreach ($lines as $itemId => $qty) {
                     hr_exec('INSERT INTO stock_request_lines (line_id, request_id, item_id, qty_requested) VALUES (?, ?, ?, ?)', [hr_uuid(), $id, $itemId, $qty]);
                 }
@@ -118,8 +120,13 @@ if (hr_is_post()) {
                         if ($qty <= 0) {
                             continue;
                         }
-                        $value = log_stock_move($line['item_id'], $req['storeroom_id'], -$qty, null,
-                            ['type' => 'Issue', 'ref_type' => 'stock_requests', 'ref_id' => $req['request_id'], 'ref_no' => $req['request_no'], 'department_id' => $req['department_id'], 'note' => $req['purpose']]);
+                        $value = log_stock_move(
+                            $line['item_id'],
+                            $req['storeroom_id'],
+                            -$qty,
+                            null,
+                            ['type' => 'Issue', 'ref_type' => 'stock_requests', 'ref_id' => $req['request_id'], 'ref_no' => $req['request_no'], 'department_id' => $req['department_id'], 'note' => $req['purpose']]
+                        );
                         hr_exec('UPDATE stock_request_lines SET qty_issued = qty_issued + ? WHERE line_id = ?', [$qty, $line['line_id']]);
                         $values[] = [$line['category'], $value];
                     }
@@ -128,8 +135,10 @@ if (hr_is_post()) {
                     }
                     log_post_issue('Stock issue', $batch, $req['department_id'], $req['request_no'] . ' issued to ' . $req['department_name'], $values);
                     $open = (int) hr_val('SELECT COUNT(*) FROM stock_request_lines WHERE request_id = ? AND qty_issued + 0.0005 < qty_requested', [$req['request_id']]);
-                    hr_exec('UPDATE stock_requests SET status = ?, reviewed_by = ?, reviewed_at = NOW() WHERE request_id = ?',
-                        [$open && !$close ? 'Partially issued' : 'Issued', $me['user_id'], $req['request_id']]);
+                    hr_exec(
+                        'UPDATE stock_requests SET status = ?, reviewed_by = ?, reviewed_at = NOW() WHERE request_id = ?',
+                        [$open && !$close ? 'Partially issued' : 'Issued', $me['user_id'], $req['request_id']]
+                    );
                     return array_sum(array_column($values, 1));
                 });
                 hr_audit('log1.stock_request.issue', ['request_no' => $req['request_no'], 'value' => $issued]);
@@ -158,8 +167,10 @@ if (hr_is_post()) {
             $values = [$name, in_array(hr_in('category'), LOG_ITEM_CATEGORIES, true) ? hr_in('category') : 'Other', mb_substr(hr_in('unit'), 0, 16) ?: 'pc',
                 max(0, hr_num('reorder_level')), hr_in('is_active') === '0' ? 0 : 1];
             if ($id !== '' && hr_val('SELECT 1 FROM inventory_items WHERE item_id = ?', [$id])) {
-                hr_exec('UPDATE inventory_items SET name = ?, category = ?, unit = ?, reorder_level = ?, is_active = ?' . ($sku !== '' ? ', sku = ?' : '') . ' WHERE item_id = ?',
-                    $sku !== '' ? [...$values, $sku, $id] : [...$values, $id]);
+                hr_exec(
+                    'UPDATE inventory_items SET name = ?, category = ?, unit = ?, reorder_level = ?, is_active = ?' . ($sku !== '' ? ', sku = ?' : '') . ' WHERE item_id = ?',
+                    $sku !== '' ? [...$values, $sku, $id] : [...$values, $id]
+                );
             } else {
                 hr_exec('INSERT INTO inventory_items (name, category, unit, reorder_level, is_active, item_id, sku) VALUES (?, ?, ?, ?, ?, ?, ?)', [...$values, hr_uuid(), $sku ?: erp_next_no('ITM')]);
             }
@@ -220,10 +231,15 @@ if (hr_is_post()) {
             hr_flash('success', $message);
         }
     } catch (RuntimeException $error) {
-        if ($action === 'item_save') $formError = $error->getMessage();
-        else hr_flash('danger', $error->getMessage());
+        if ($action === 'item_save') {
+            $formError = $error->getMessage();
+        } else {
+            hr_flash('danger', $error->getMessage());
+        }
     }
-    if ($action !== 'item_save' || $formError === '') hr_redirect(hr_self($back));
+    if ($action !== 'item_save' || $formError === '') {
+        hr_redirect(hr_self($back));
+    }
 }
 
 $tabs = ['stock' => ['Stock levels', null]];
@@ -291,8 +307,14 @@ $itemValues = static fn (array $i): array => ['item_id' => $i['item_id'] ?? '', 
     }
     $where = ['i.is_active = 1'];
     $params = [];
-    if ($category !== '') { $where[] = 'i.category = ?'; $params[] = $category; }
-    if ($q !== '') { $where[] = '(i.name LIKE ? OR i.sku LIKE ?)'; array_push($params, "%$q%", "%$q%"); }
+    if ($category !== '') {
+        $where[] = 'i.category = ?';
+        $params[] = $category;
+    }
+    if ($q !== '') {
+        $where[] = '(i.name LIKE ? OR i.sku LIKE ?)';
+        array_push($params, "%$q%", "%$q%");
+    }
     $items = hr_all('SELECT * FROM inventory_items i WHERE ' . implode(' AND ', $where) . ' ORDER BY i.category, i.name', $params);
     $lowItems = log_low_stock();
     $totalValue = 0.0; ?>
@@ -307,14 +329,20 @@ $itemValues = static fn (array $i): array => ['item_id' => $i['item_id'] ?? '', 
     <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Item</th>
       <?php foreach ($rooms as $room): ?><th class="hr-num"><?= hr_e($room['name']) ?></th><?php endforeach; ?>
       <th class="hr-num">Total</th><th class="hr-num">Avg. cost</th><th class="hr-num">Value</th></tr></thead><tbody>
-    <?php foreach ($items as $item): $total = array_sum($stock[$item['item_id']] ?? []); $isLow = (float) $item['reorder_level'] > 0 && $total <= (float) $item['reorder_level'];
-        if ($low && !$isLow) continue; $value = $total * (float) $item['avg_cost']; $totalValue += $value; ?>
+    <?php foreach ($items as $item): $total = array_sum($stock[$item['item_id']] ?? []);
+        $isLow = (float) $item['reorder_level'] > 0 && $total <= (float) $item['reorder_level'];
+        if ($low && !$isLow) {
+            continue;
+        } $value = $total * (float) $item['avg_cost'];
+        $totalValue += $value; ?>
       <tr><td data-label="Item"><strong><?= hr_e($item['name']) ?></strong> <?= $total <= 0 ? hr_badge('Out of stock') : ($isLow ? hr_badge('Low stock') : '') ?><br><small class="hr-muted"><?= hr_e($item['sku']) ?> · <?= hr_e($item['category']) ?> · reorder at <?= log_qty($item['reorder_level']) ?> <?= hr_e($item['unit']) ?></small></td>
         <?php foreach ($rooms as $room): ?><td data-label="<?= hr_e($room['name']) ?>" class="hr-num"><?= isset($stock[$item['item_id']][$room['storeroom_id']]) ? log_qty($stock[$item['item_id']][$room['storeroom_id']]) : '—' ?></td><?php endforeach; ?>
         <td data-label="Total" class="hr-num"><strong><?= log_qty($total) ?></strong> <?= hr_e($item['unit']) ?></td>
         <td data-label="Avg. cost" class="hr-num"><?= hr_money($item['avg_cost']) ?></td><td data-label="Value" class="hr-num"><?= hr_money($value) ?></td></tr>
     <?php endforeach; ?>
-    <?php if (!$items) echo hr_empty(count($rooms) + 4, 'No items yet.' . ($canManage ? ' Add them on the Items tab.' : '')); ?>
+    <?php if (!$items) {
+        echo hr_empty(count($rooms) + 4, 'No items yet.' . ($canManage ? ' Add them on the Items tab.' : ''));
+    } ?>
     </tbody><tfoot><tr><th colspan="<?= count($rooms) + 3 ?>">Stock value at average cost</th><th class="hr-num"><?= hr_money($totalValue) ?></th></tr></tfoot></table></div>
   </section>
 
@@ -364,7 +392,9 @@ $itemValues = static fn (array $i): array => ['item_id' => $i['item_id'] ?? '', 
             <td data-label="Department"><?= hr_e($r['department_name']) ?><br><small class="hr-muted"><?= hr_e($r['requester']) ?></small></td>
             <td data-label="Storeroom"><?= hr_e($r['storeroom']) ?></td><td data-label="Purpose"><?= hr_e($r['purpose']) ?></td><td data-label="Status"><?= hr_badge($r['status']) ?></td></tr>
         <?php endforeach; ?>
-        <?php if (!$requests) echo hr_empty(5, 'No requests yet.'); ?>
+        <?php if (!$requests) {
+            echo hr_empty(5, 'No requests yet.');
+        } ?>
         </tbody></table></div>
       <?php endif; ?>
     </section>
@@ -402,7 +432,9 @@ $itemValues = static fn (array $i): array => ['item_id' => $i['item_id'] ?? '', 
           <td data-label="Accounts"><small><?= hr_e($inv) ?> stock → <?= hr_e($exp) ?> when issued</small></td><td data-label="Status"><?= hr_badge($item['is_active'] ? 'Active' : 'Inactive') ?></td>
           <td data-label=""><button class="ui-action ui-action-edit ui-action-icon" data-ui-action="edit" type="button" aria-label="Edit <?= hr_e($item['name']) ?>" title="Edit <?= hr_e($item['name']) ?>"<?= hr_edit_attrs('itemModal', 'Edit item: ' . $item['name'], $itemValues($item)) ?>></button></td></tr>
       <?php endforeach; ?>
-      <?php if (!$items) echo hr_empty(7, 'No items yet.'); ?>
+      <?php if (!$items) {
+          echo hr_empty(7, 'No items yet.');
+      } ?>
       </tbody></table></div>
     </section>
   </div>

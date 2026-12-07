@@ -21,8 +21,10 @@ if (hr_is_post()) {
             hr_flash('danger', 'Choose a badge and write at least a short message (10+ characters).');
         } else {
             $id = hr_uuid();
-            hr_exec('INSERT INTO recognitions (recognition_id, from_employee_id, to_employee_id, badge, message) VALUES (?, ?, ?, ?, ?)',
-                [$id, $me['employee_id'], $to, hr_in('badge'), $message]);
+            hr_exec(
+                'INSERT INTO recognitions (recognition_id, from_employee_id, to_employee_id, badge, message) VALUES (?, ?, ?, ?, ?)',
+                [$id, $me['employee_id'], $to, hr_in('badge'), $message]
+            );
             if ($recipient['user_id']) {
                 hr_notify('employee', $recipient['user_id'], null, 'recognitions', $id, 'You were recognized: ' . hr_in('badge'), $me['name'] . ': ' . $message);
             }

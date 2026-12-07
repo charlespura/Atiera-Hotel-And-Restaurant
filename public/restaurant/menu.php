@@ -114,10 +114,15 @@ if (hr_is_post()) {
             $back = ['tab' => 'outlets'];
         }
     } catch (RuntimeException $error) {
-        if ($action === 'outlet_save') $formError = $error->getMessage();
-        else hr_flash('danger', $error->getMessage());
+        if ($action === 'outlet_save') {
+            $formError = $error->getMessage();
+        } else {
+            hr_flash('danger', $error->getMessage());
+        }
     }
-    if ($action !== 'outlet_save' || $formError === '') hr_redirect(hr_self($back));
+    if ($action !== 'outlet_save' || $formError === '') {
+        hr_redirect(hr_self($back));
+    }
 }
 
 $tabs = ['menu' => ['Menu and recipes', null], 'outlets' => ['Outlets', null]];
@@ -169,8 +174,10 @@ $outletValues = static fn (array $o): array => ['outlet_id' => $o['outlet_id'] ?
     <section class="hr-card">
       <div class="hr-card-title"><span>Menu</span><small><a class="hr-link" href="<?= hr_e(hr_self(['item' => 'new'])) ?>">+ New menu item</a></small></div>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Item</th><th class="hr-num">Price</th><th class="hr-num">Recipe cost</th><th class="hr-num">Food cost</th><th>Status</th><th></th></tr></thead><tbody>
-      <?php $category = null; foreach ($items as $m): [$net] = fin_vat_split((float) $m['price']); $pct = $net > 0 ? (float) $m['cost'] / $net * 100 : 0;
-          if ($m['category'] !== $category): $category = $m['category']; ?><tr><td colspan="6" class="hr-section-title" style="margin:0;padding-top:14px"><?= hr_e($category) ?></td></tr><?php endif; ?>
+      <?php $category = null;
+    foreach ($items as $m): [$net] = fin_vat_split((float) $m['price']);
+        $pct = $net > 0 ? (float) $m['cost'] / $net * 100 : 0;
+        if ($m['category'] !== $category): $category = $m['category']; ?><tr><td colspan="6" class="hr-section-title" style="margin:0;padding-top:14px"><?= hr_e($category) ?></td></tr><?php endif; ?>
         <tr><td data-label="Item"><div class="rest-dish"><?= site_dish_thumb($photos[$m['menu_item_id']] ?? null, $m['name']) ?><span><a class="hr-link" href="<?= hr_e(hr_self(['item' => $m['menu_item_id']])) ?>"><strong><?= hr_e($m['name']) ?></strong></a><br><small class="hr-muted"><?= hr_e($m['code']) ?> · <?= (int) $m['ingredients'] ?> ingredient(s)<?= isset($photos[$m['menu_item_id']]) ? '' : ' · no photo' ?></small></span></div></td>
           <td data-label="Price" class="hr-num"><?= hr_money($m['price']) ?></td><td data-label="Recipe cost" class="hr-num"><?= $m['ingredients'] ? hr_money($m['cost']) : '—' ?></td>
           <td data-label="Food cost" class="hr-num"><?= $m['ingredients'] ? '<span style="' . ($pct > 40 ? 'color:var(--danger, #b42318);font-weight:600' : '') . '">' . round($pct) . '%</span>' : '<span class="hr-muted">No recipe</span>' ?></td>
@@ -178,7 +185,9 @@ $outletValues = static fn (array $o): array => ['outlet_id' => $o['outlet_id'] ?
           <td data-label=""><form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="toggle"><input type="hidden" name="menu_item_id" value="<?= hr_e($m['menu_item_id']) ?>">
             <button class="ui-action" type="submit"><?= $m['is_available'] ? '86 it (sold out)' : 'Make available' ?></button></form></td></tr>
       <?php endforeach; ?>
-      <?php if (!$items) echo hr_empty(6, 'No menu items yet.'); ?>
+      <?php if (!$items) {
+          echo hr_empty(6, 'No menu items yet.');
+      } ?>
       </tbody></table></div>
       <p class="hr-muted">Food cost = recipe cost at current average stock cost ÷ price before VAT. Above 40% is shown in red.</p>
     </section>

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Public guest website (/booking/): guests are NOT staff users. Separate session name, no sidebar, no RBAC,
  * and its own look (public/assets/css/site.css, "Hearth": charcoal and gold like the ATIERA flame, with a
@@ -79,12 +80,18 @@ function booking_customer(): ?array
 function booking_customer_send_verification(array $customer): void
 {
     $token = bin2hex(random_bytes(32));
-    hr_exec('UPDATE booking_customers SET verify_token_hash = ?, verify_expires_at = DATE_ADD(NOW(), INTERVAL 1 DAY) WHERE customer_id = ?',
-        [hash('sha256', $token), $customer['customer_id']]);
+    hr_exec(
+        'UPDATE booking_customers SET verify_token_hash = ?, verify_expires_at = DATE_ADD(NOW(), INTERVAL 1 DAY) WHERE customer_id = ?',
+        [hash('sha256', $token), $customer['customer_id']]
+    );
     $url = hr_absolute_url('/booking/account.php?action=verify&token=' . $token);
-    booking_customer_send_link($customer['email'], 'Verify your ATIERA guest account',
+    booking_customer_send_link(
+        $customer['email'],
+        'Verify your ATIERA guest account',
         'Hi ' . $customer['first_name'] . ', confirm your email address to finish creating your guest account. If you did not create this account, ignore this email.',
-        'Verify email', $url);
+        'Verify email',
+        $url
+    );
 }
 
 /** Send account links; only local development may show a link on screen if mail cannot be sent. */

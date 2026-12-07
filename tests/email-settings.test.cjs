@@ -10,7 +10,7 @@ const web = page.slice(page.indexOf('<!DOCTYPE html>'));
 test('sending waiting emails is a POST with the form token, and the result is a message, not JSON', () => {
     assert.doesNotMatch(page, /\$_GET\['trigger'\]|\?trigger=send/, 'a GET link let any page make an administrator send every waiting email');
     assert.match(page, /\$_SERVER\['REQUEST_METHOD'\] \?\? ''\) === 'POST' && \(\$_POST\['action'\] \?\? ''\) === 'send_pending'\) \{\s*hr_csrf_check\(\);/);
-    assert.match(page, /hr_flash\(\$results\['failed'\] \|\| \$results\['errors'\] \? 'warning' : 'success',/);
+    assert.match(page, /hr_flash\(\s*\$results\['failed'\] \|\| \$results\['errors'\] \? 'warning' : 'success',/);
     assert.match(web, /<input type="hidden" name="action" value="send_pending">/);
     assert.match(web, /<\?= hr_csrf_field\(\) \?>/);
     assert.match(page, /PHP_SAPI !== 'cli' && \(\$_SERVER\['REQUEST_METHOD'\]/, 'the cron job never runs the browser handler');

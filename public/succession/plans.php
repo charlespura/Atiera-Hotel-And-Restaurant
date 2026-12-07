@@ -15,8 +15,10 @@ if (hr_is_post()) {
             if (hr_in('position_id') === '') {
                 throw new RuntimeException('Choose the key position.');
             }
-            hr_exec('INSERT INTO succession_plans (plan_id, position_id, incumbent_employee_id, risk, notes) VALUES (?, ?, ?, ?, ?)',
-                [hr_uuid(), hr_in('position_id'), hr_in('incumbent') ?: null, in_array(hr_in('risk'), ['Low', 'Medium', 'High'], true) ? hr_in('risk') : 'Medium', hr_in('notes') ?: null]);
+            hr_exec(
+                'INSERT INTO succession_plans (plan_id, position_id, incumbent_employee_id, risk, notes) VALUES (?, ?, ?, ?, ?)',
+                [hr_uuid(), hr_in('position_id'), hr_in('incumbent') ?: null, in_array(hr_in('risk'), ['Low', 'Medium', 'High'], true) ? hr_in('risk') : 'Medium', hr_in('notes') ?: null]
+            );
             hr_flash('success', 'Succession plan created.');
         }
         if ($action === 'add_candidate') {
@@ -24,9 +26,11 @@ if (hr_is_post()) {
                 throw new RuntimeException('Choose a candidate.');
             }
             $readiness = in_array(hr_in('readiness'), ['Ready now', '1-2 years', '3+ years'], true) ? hr_in('readiness') : '1-2 years';
-            hr_exec('INSERT INTO succession_candidates (plan_id, employee_id, readiness, development_plan) VALUES (?, ?, ?, ?)
+            hr_exec(
+                'INSERT INTO succession_candidates (plan_id, employee_id, readiness, development_plan) VALUES (?, ?, ?, ?)
                      ON DUPLICATE KEY UPDATE readiness = VALUES(readiness), development_plan = VALUES(development_plan)',
-                [$planId, hr_in('employee_id'), $readiness, hr_in('development_plan') ?: null]);
+                [$planId, hr_in('employee_id'), $readiness, hr_in('development_plan') ?: null]
+            );
             // Succession plans are confidential: the candidate is not told. The head of the department that owns the
             // key position is (department-scope succession.plan.view: the same people who can open this plan).
             $candidate = hr_one("SELECT CONCAT(e.first_name, ' ', e.last_name) AS name, p.title AS position_title,
@@ -35,9 +39,15 @@ if (hr_is_post()) {
                                    LEFT JOIN employees inc ON inc.employee_id = sp.incumbent_employee_id
                                   WHERE e.employee_id = ?", [$planId, hr_in('employee_id')]);
             if ($candidate) {
-                hr_notify_permission('succession.plan.view', $candidate['plan_department_id'], 'succession_plans', $planId, 'Successor named',
+                hr_notify_permission(
+                    'succession.plan.view',
+                    $candidate['plan_department_id'],
+                    'succession_plans',
+                    $planId,
+                    'Successor named',
                     $candidate['name'] . ' is a successor for ' . $candidate['position_title'] . " (readiness: $readiness). See the development plan in HR2 Succession.",
-                    ['scope' => 'department', 'alerts' => false, 'action' => false]);
+                    ['scope' => 'department', 'alerts' => false, 'action' => false]
+                );
             }
             hr_flash('success', 'Candidate saved.');
         }
@@ -109,7 +119,9 @@ foreach ($plans as $plan) {
             <?php if ($canManage): ?><td data-label=""><form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="plan_id" value="<?= hr_e($plan['plan_id']) ?>"><input type="hidden" name="employee_id" value="<?= hr_e($c['employee_id']) ?>"><button class="ui-action ui-action-delete" name="action" value="remove_candidate">Remove</button></form></td><?php endif; ?>
           </tr>
         <?php endforeach; ?>
-        <?php if (!$candidates[$plan['plan_id']]) echo hr_empty(5, 'No candidates yet.'); ?>
+        <?php if (!$candidates[$plan['plan_id']]) {
+            echo hr_empty(5, 'No candidates yet.');
+        } ?>
         </tbody></table></div>
         <?php if ($canManage): ?>
           <form method="post" class="hr-form-row" style="margin-top:12px"><?= hr_csrf_field() ?><input type="hidden" name="plan_id" value="<?= hr_e($plan['plan_id']) ?>"><input type="hidden" name="action" value="add_candidate">

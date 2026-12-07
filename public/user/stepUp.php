@@ -1,4 +1,5 @@
 <?php
+
 require_once __DIR__ . '/../../bootstrap/app.php';
 require_once APP_ROOT . '/app/Support/hr.php';
 require_once APP_ROOT . '/app/Support/step_up.php';

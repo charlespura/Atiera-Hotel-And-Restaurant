@@ -60,7 +60,9 @@ $postings = hr_all("SELECT jp.posting_id, jp.title, jp.status FROM job_postings 
 <section class="hr-card">
   <div class="hr-card-title">Pipeline <small><?= count($rows) ?> application(s) · steps 3–7: screen, interview, offer, hire</small></div>
   <div class="hr-board">
-    <?php foreach ($byStage as $stage => $items): if (!$showClosed && in_array($stage, ['Hired', 'Rejected', 'Withdrawn'], true)) continue; ?>
+    <?php foreach ($byStage as $stage => $items): if (!$showClosed && in_array($stage, ['Hired', 'Rejected', 'Withdrawn'], true)) {
+        continue;
+    } ?>
       <div class="hr-column">
         <div class="hr-column-title"><span><?= hr_e($stage) ?></span><span><?= count($items) ?></span></div>
         <?php foreach ($items as $item): $flags = json_decode((string) $item['answers'], true)['knockout_flags'] ?? []; ?>

@@ -35,8 +35,12 @@ if (hr_is_post()) {
                 $changed[$reports[$key][0]] = ['from' => HR_EXPORT_LEVELS[$before], 'to' => HR_EXPORT_LEVELS[$level]];
             }
             if ($changed) {
-                hr_audit('export.settings.update', ['changes' => $changed], null,
-                    ['description' => 'Changed export protection for ' . implode(', ', array_keys($changed))]);
+                hr_audit(
+                    'export.settings.update',
+                    ['changes' => $changed],
+                    null,
+                    ['description' => 'Changed export protection for ' . implode(', ', array_keys($changed))]
+                );
                 hr_flash('success', 'Export protection saved for ' . count($changed) . ' report(s).');
             } else {
                 hr_flash('info', 'Nothing changed.');
@@ -48,8 +52,12 @@ if (hr_is_post()) {
             if ($rows && $rows[0]['password_encrypted']) {
                 $revealed = ['id' => $rows[0]['export_id'], 'label' => $rows[0]['report_label'], 'by' => $rows[0]['exported_by_name'],
                     'password' => hr_decrypt($rows[0]['password_encrypted'])];
-                hr_audit('export.password.view', ['export_id' => $rows[0]['export_id']], null,
-                    ['description' => 'Looked up the password of ' . $rows[0]['export_id'] . ' (' . $rows[0]['report_label'] . ', exported by ' . $rows[0]['exported_by_name'] . ')']);
+                hr_audit(
+                    'export.password.view',
+                    ['export_id' => $rows[0]['export_id']],
+                    null,
+                    ['description' => 'Looked up the password of ' . $rows[0]['export_id'] . ' (' . $rows[0]['report_label'] . ', exported by ' . $rows[0]['exported_by_name'] . ')']
+                );
             }
         }
     } catch (Throwable $error) {
@@ -156,7 +164,9 @@ $levelTone = ['none' => 'neutral', 'password' => 'info', 'confirm' => 'purple'];
             </td>
           </tr>
         <?php endforeach; ?>
-        <?php if (!$recent) echo hr_empty(7, 'No exports yet.'); ?>
+        <?php if (!$recent) {
+            echo hr_empty(7, 'No exports yet.');
+        } ?>
         </tbody></table></div>
       </section>
     <?php hr_shell_close(); ?>

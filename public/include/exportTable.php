@@ -1,4 +1,5 @@
 <?php
+
 /**
  * PDF / Excel export of a table on screen (buttons added by public/assets/js/table-export.js).
  * The browser sends the rows the person is looking at; protection, watermark, register and

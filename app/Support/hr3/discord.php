@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Linking an employee's Discord account (shift reminders and schedule messages by DM).
  *
@@ -90,9 +91,11 @@ function hr3_discord_complete(string $employeeId, string $state, string $code): 
     $discriminator = (string) ($user['body']['discriminator'] ?? '');
     $fullUsername = $discriminator !== '' && $discriminator !== '0' ? $username . '#' . $discriminator : $username;
 
-    hr_exec('INSERT INTO employee_discord (employee_id, discord_id, username) VALUES (?, ?, ?)
+    hr_exec(
+        'INSERT INTO employee_discord (employee_id, discord_id, username) VALUES (?, ?, ?)
              ON DUPLICATE KEY UPDATE discord_id = VALUES(discord_id), username = VALUES(username), updated_at = NOW()',
-        [$employeeId, $discordId, $fullUsername]);
+        [$employeeId, $discordId, $fullUsername]
+    );
     hr_audit('hr3.discord.link', ['employee_id' => $employeeId], null, ['description' => 'Linked a Discord account (' . $fullUsername . ')']);
 
     // Welcome DM from the bot; linking still counts if it fails.

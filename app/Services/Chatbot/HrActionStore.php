@@ -24,7 +24,9 @@ final class MysqlHrActionStore implements HrActionStore
         try {
             if ($parameters) {
                 $types = '';
-                foreach ($parameters as $value) $types .= is_int($value) ? 'i' : (is_float($value) ? 'd' : 's');
+                foreach ($parameters as $value) {
+                    $types .= is_int($value) ? 'i' : (is_float($value) ? 'd' : 's');
+                }
                 $statement->bind_param($types, ...$parameters);
             }
             $statement->execute();
@@ -39,15 +41,21 @@ final class MysqlHrActionStore implements HrActionStore
     {
         // Employee locks share the transaction used for schedule/leave writes (one connection, one database).
         $statement = $this->statement($this->main, $sql, $parameters);
-        try { return $statement->get_result()->fetch_all(MYSQLI_ASSOC); }
-        finally { $statement->close(); }
+        try {
+            return $statement->get_result()->fetch_all(MYSQLI_ASSOC);
+        } finally {
+            $statement->close();
+        }
     }
 
     public function write(string $sql, array $parameters = []): int
     {
         $statement = $this->statement($this->main, $sql, $parameters);
-        try { return $statement->affected_rows; }
-        finally { $statement->close(); }
+        try {
+            return $statement->affected_rows;
+        } finally {
+            $statement->close();
+        }
     }
 
     /** The generated ID from the most recent INSERT on this store's connection. */

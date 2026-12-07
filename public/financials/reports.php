@@ -94,14 +94,21 @@ function report_period_form(string $tab, string $from, string $to, bool $range =
   <?php if (hr_can('disbursement.release') || hr_can('disbursement.approve')): ?><p><a class="hr-link" href="<?= hr_e(app_url('/financials/payables.php')) ?>">Go to payments</a></p><?php endif; ?>
 
 <?php elseif ($tab === 'trial'):
-    $rows = report_balances(null, $to); $dr = 0.0; $cr = 0.0; ?>
+    $rows = report_balances(null, $to);
+    $dr = 0.0;
+    $cr = 0.0; ?>
   <?= report_period_form('trial', $from, $to, false) ?>
   <div class="ui-table-scroll"><table class="ui-table" data-no-datatable><thead><tr><th>Account</th><th>Type</th><th class="hr-num">Debit</th><th class="hr-num">Credit</th></tr></thead><tbody>
-  <?php foreach ($rows as $r): $b = (float) $r['debit'] - (float) $r['credit']; if (abs($b) < 0.005) continue; $b > 0 ? $dr += $b : $cr -= $b; ?>
+  <?php foreach ($rows as $r): $b = (float) $r['debit'] - (float) $r['credit'];
+      if (abs($b) < 0.005) {
+          continue;
+      } $b > 0 ? $dr += $b : $cr -= $b; ?>
     <tr><td data-label="Account"><?= hr_e($r['account_code'] . ' ' . $r['name']) ?></td><td data-label="Type"><?= hr_e($r['type']) ?></td>
       <td data-label="Debit" class="hr-num"><?= $b > 0 ? hr_money($b) : '' ?></td><td data-label="Credit" class="hr-num"><?= $b < 0 ? hr_money(-$b) : '' ?></td></tr>
   <?php endforeach; ?>
-  <?php if (!$rows) echo hr_empty(4, 'No posted entries yet.'); ?>
+  <?php if (!$rows) {
+      echo hr_empty(4, 'No posted entries yet.');
+  } ?>
   </tbody><tfoot><tr><th colspan="2">Total <?= abs($dr - $cr) < 0.01 ? hr_badge('Matched') : '<span class="hr-badge hr-badge-danger">Not balanced</span>' ?></th><th class="hr-num"><?= hr_money($dr) ?></th><th class="hr-num"><?= hr_money($cr) ?></th></tr></tfoot></table></div>
   <p class="hr-muted">As of <?= hr_date($to) ?>. Debits always equal credits because every entry is checked when it is posted.</p>
 
@@ -131,15 +138,21 @@ function report_period_form(string $tab, string $from, string $to, bool $range =
   <div class="hr-grid hr-grid-2">
     <div class="ui-table-scroll"><table class="ui-table" data-no-datatable><tbody>
       <tr><td colspan="2" class="hr-section-title" style="margin:0">Assets</td></tr>
-      <?php foreach ($rows as $r): if ($r['type'] !== 'Asset' || abs(report_natural($r)) < 0.005) continue; ?><tr><td><?= hr_e($r['account_code'] . ' ' . $r['name']) ?></td><td class="hr-num"><?= hr_money(report_natural($r)) ?></td></tr><?php endforeach; ?>
+      <?php foreach ($rows as $r): if ($r['type'] !== 'Asset' || abs(report_natural($r)) < 0.005) {
+          continue;
+      } ?><tr><td><?= hr_e($r['account_code'] . ' ' . $r['name']) ?></td><td class="hr-num"><?= hr_money(report_natural($r)) ?></td></tr><?php endforeach; ?>
       <tr><th>Total assets</th><th class="hr-num"><?= hr_money($sum('Asset')) ?></th></tr>
     </tbody></table></div>
     <div class="ui-table-scroll"><table class="ui-table" data-no-datatable><tbody>
       <tr><td colspan="2" class="hr-section-title" style="margin:0">Liabilities</td></tr>
-      <?php foreach ($rows as $r): if ($r['type'] !== 'Liability' || abs(report_natural($r)) < 0.005) continue; ?><tr><td><?= hr_e($r['account_code'] . ' ' . $r['name']) ?></td><td class="hr-num"><?= hr_money(report_natural($r)) ?></td></tr><?php endforeach; ?>
+      <?php foreach ($rows as $r): if ($r['type'] !== 'Liability' || abs(report_natural($r)) < 0.005) {
+          continue;
+      } ?><tr><td><?= hr_e($r['account_code'] . ' ' . $r['name']) ?></td><td class="hr-num"><?= hr_money(report_natural($r)) ?></td></tr><?php endforeach; ?>
       <tr><th>Total liabilities</th><th class="hr-num"><?= hr_money($sum('Liability')) ?></th></tr>
       <tr><td colspan="2" class="hr-section-title" style="margin:0;padding-top:14px">Equity</td></tr>
-      <?php foreach ($rows as $r): if ($r['type'] !== 'Equity' || abs(report_natural($r)) < 0.005) continue; ?><tr><td><?= hr_e($r['account_code'] . ' ' . $r['name']) ?></td><td class="hr-num"><?= hr_money(report_natural($r)) ?></td></tr><?php endforeach; ?>
+      <?php foreach ($rows as $r): if ($r['type'] !== 'Equity' || abs(report_natural($r)) < 0.005) {
+          continue;
+      } ?><tr><td><?= hr_e($r['account_code'] . ' ' . $r['name']) ?></td><td class="hr-num"><?= hr_money(report_natural($r)) ?></td></tr><?php endforeach; ?>
       <tr><td>Earnings to date (revenue − expenses)</td><td class="hr-num"><?= hr_money($earnings) ?></td></tr>
       <tr><th>Total liabilities and equity</th><th class="hr-num"><?= hr_money($sum('Liability') + $sum('Equity') + $earnings) ?></th></tr>
     </tbody></table></div>
@@ -168,16 +181,23 @@ function report_period_form(string $tab, string $from, string $to, bool $range =
     <div class="hr-section-title" style="margin-top:8px"><?= hr_e($title) ?></div>
     <div class="ui-table-scroll"><table class="ui-table" data-no-datatable><thead><tr><th>Name</th><?php foreach ($cols as $label): ?><th class="hr-num"><?= hr_e($label) ?></th><?php endforeach; ?></tr></thead><tbody>
     <?php foreach ($data as $name => $row): ?><tr><td data-label="Name"><?= hr_e($name) ?></td><?php foreach ($cols as $key => $label): ?><td data-label="<?= hr_e($label) ?>" class="hr-num"><?= isset($row[$key]) ? hr_money($row[$key]) : '—' ?></td><?php endforeach; ?></tr><?php endforeach; ?>
-    <?php if (!$data) echo hr_empty(7, 'Nothing outstanding.'); ?>
+    <?php if (!$data) {
+        echo hr_empty(7, 'Nothing outstanding.');
+    } ?>
     </tbody></table></div>
   <?php endforeach; ?>
 
 <?php else:
     $vat = report_balances($from, $to);
-    $input = 0.0; $output = 0.0;
+    $input = 0.0;
+    $output = 0.0;
     foreach ($vat as $r) {
-        if ($r['account_code'] === '1300') { $input = (float) $r['debit'] - (float) $r['credit']; }
-        if ($r['account_code'] === '2200') { $output = (float) $r['credit'] - (float) $r['debit']; }
+        if ($r['account_code'] === '1300') {
+            $input = (float) $r['debit'] - (float) $r['credit'];
+        }
+        if ($r['account_code'] === '2200') {
+            $output = (float) $r['credit'] - (float) $r['debit'];
+        }
     }
     $ewt = hr_all("SELECT s.name, s.tin, COUNT(*) AS payments, SUM(b.net_amount) AS base, SUM(b.ewt_amount) AS withheld
                      FROM fin_vouchers v JOIN fin_bills b ON b.bill_id = v.source_id AND v.source_type = 'fin_bills' JOIN suppliers s ON s.supplier_id = b.supplier_id
@@ -192,7 +212,9 @@ function report_period_form(string $tab, string $from, string $to, bool $range =
   <div class="ui-table-scroll"><table class="ui-table" data-no-datatable><thead><tr><th>Supplier</th><th>TIN</th><th class="hr-num">Payments</th><th class="hr-num">Income payment</th><th class="hr-num">Tax withheld</th></tr></thead><tbody>
   <?php foreach ($ewt as $e): ?><tr><td data-label="Supplier"><?= hr_e($e['name']) ?></td><td data-label="TIN"><?= hr_e($e['tin'] ?? 'Missing') ?></td><td data-label="Payments" class="hr-num"><?= (int) $e['payments'] ?></td>
     <td data-label="Income payment" class="hr-num"><?= hr_money($e['base']) ?></td><td data-label="Tax withheld" class="hr-num"><?= hr_money($e['withheld']) ?></td></tr><?php endforeach; ?>
-  <?php if (!$ewt) echo hr_empty(5, 'No tax withheld in this period.'); ?>
+  <?php if (!$ewt) {
+      echo hr_empty(5, 'No tax withheld in this period.');
+  } ?>
   </tbody><tfoot><tr><th colspan="4">Total withheld</th><th class="hr-num"><?= hr_money(array_sum(array_column($ewt, 'withheld'))) ?></th></tr></tfoot></table></div>
 <?php endif; ?>
 </section>

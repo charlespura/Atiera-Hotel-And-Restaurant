@@ -1,4 +1,5 @@
 <?php
+
 /**
  * My profile rules (public/user/profile.php, public/ess/profileRequests.php).
  *
@@ -83,10 +84,18 @@ function profile_request_submit(array $me, string $field, string $value, string 
         return ['info', 'That is already the value on your record.'];
     }
     $id = hr_uuid();
-    hr_exec('INSERT INTO ess_change_requests (request_id, employee_id, field_name, old_value, new_value, reason) VALUES (?, ?, ?, ?, ?, ?)',
-        [$id, $me['employee_id'], $field, $old, mb_substr($value, 0, 254), trim($reason) !== '' ? mb_substr(trim($reason), 0, 500) : null]);
-    hr_notify_permission('ess.request.approve', $me['department_id'], 'ess_change_requests', $id, 'Profile change request',
-        $me['name'] . ' wants to update their ' . strtolower(profile_request_label($field)) . '.');
+    hr_exec(
+        'INSERT INTO ess_change_requests (request_id, employee_id, field_name, old_value, new_value, reason) VALUES (?, ?, ?, ?, ?, ?)',
+        [$id, $me['employee_id'], $field, $old, mb_substr($value, 0, 254), trim($reason) !== '' ? mb_substr(trim($reason), 0, 500) : null]
+    );
+    hr_notify_permission(
+        'ess.request.approve',
+        $me['department_id'],
+        'ess_change_requests',
+        $id,
+        'Profile change request',
+        $me['name'] . ' wants to update their ' . strtolower(profile_request_label($field)) . '.'
+    );
     return ['success', 'Request sent for approval.'];
 }
 

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * CORE2 Digital room service and QR table ordering (docs/qr-ordering.md).
  *
@@ -200,19 +201,29 @@ function qr_place_order(array $target, array $lines, string $guestName, string $
     $id = hr_uuid();
     $totals = qr_totals($lines, $type);
     erp_tx(static function () use ($id, $target, $type, $lines, $guestName, $note, $reservationId, $totals) {
-        hr_exec('INSERT INTO rest_qr_orders (qr_order_id, ref_no, outlet_id, order_type, table_id, room_id, reservation_id, guest_name, note, subtotal, guest_token)
+        hr_exec(
+            'INSERT INTO rest_qr_orders (qr_order_id, ref_no, outlet_id, order_type, table_id, room_id, reservation_id, guest_name, note, subtotal, guest_token)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [$id, erp_next_no('QRO'), $target['outlet']['outlet_id'], $type, $target['table_id'] ?? null, $target['room_id'] ?? null,
              $type === 'Room service' ? $reservationId : null, mb_substr(trim($guestName), 0, 120) ?: null, mb_substr(trim($note), 0, 255) ?: null,
-             $totals['subtotal'], qr_new_key()]);
+             $totals['subtotal'], qr_new_key()]
+        );
         foreach ($lines as $l) {
-            hr_exec('INSERT INTO rest_qr_order_lines (line_id, qr_order_id, menu_item_id, name, kind, qty, unit_price, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-                [hr_uuid(), $id, $l['menu_item_id'], $l['name'], $l['kind'], $l['qty'], $l['unit_price'], $l['notes']]);
+            hr_exec(
+                'INSERT INTO rest_qr_order_lines (line_id, qr_order_id, menu_item_id, name, kind, qty, unit_price, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                [hr_uuid(), $id, $l['menu_item_id'], $l['name'], $l['kind'], $l['qty'], $l['unit_price'], $l['notes']]
+            );
         }
     });
     $order = hr_one('SELECT * FROM rest_qr_orders WHERE qr_order_id = ?', [$id]);
-    hr_notify_permission('pos.use', null, 'rest_qr_orders', $id, 'New QR order · ' . $target['label'],
-        $order['ref_no'] . ' · ' . $target['outlet']['name'] . ' · ' . count($lines) . ' dish(es) · ' . hr_money($totals['total']) . '. Accept it in Restaurant → QR orders.');
+    hr_notify_permission(
+        'pos.use',
+        null,
+        'rest_qr_orders',
+        $id,
+        'New QR order · ' . $target['label'],
+        $order['ref_no'] . ' · ' . $target['outlet']['name'] . ' · ' . count($lines) . ' dish(es) · ' . hr_money($totals['total']) . '. Accept it in Restaurant → QR orders.'
+    );
     hr_audit('core2.qr_order.place', ['ref_no' => $order['ref_no'], 'where' => $target['label'], 'subtotal' => $totals['subtotal']]);
     return $order;
 }
@@ -251,8 +262,10 @@ function qr_accept(string $qrOrderId, array $me, int $covers = 1): string
             if (!$stay || $stay['reservation_id'] !== $q['reservation_id']) {
                 throw new RuntimeException('The guest is no longer checked in to that room. Reject the order with a note.');
             }
-            $orderId = hr_val("SELECT order_id FROM rest_orders WHERE reservation_id = ? AND outlet_id = ? AND order_type = 'Room service' AND status = 'Open' ORDER BY opened_at LIMIT 1 FOR UPDATE",
-                [$q['reservation_id'], $q['outlet_id']]);
+            $orderId = hr_val(
+                "SELECT order_id FROM rest_orders WHERE reservation_id = ? AND outlet_id = ? AND order_type = 'Room service' AND status = 'Open' ORDER BY opened_at LIMIT 1 FOR UPDATE",
+                [$q['reservation_id'], $q['outlet_id']]
+            );
         } else {
             $orderId = hr_val("SELECT order_id FROM rest_orders WHERE table_id = ? AND status = 'Open' LIMIT 1 FOR UPDATE", [$q['table_id']]);
         }
@@ -262,14 +275,18 @@ function qr_accept(string $qrOrderId, array $me, int $covers = 1): string
             if ($q['order_type'] === 'Room service') {
                 $guest = (string) hr_val("SELECT CONCAT(g.first_name, ' ', g.last_name) FROM hotel_reservations r JOIN hotel_guests g ON g.guest_id = r.guest_id WHERE r.reservation_id = ?", [$q['reservation_id']]);
             }
-            hr_exec("INSERT INTO rest_orders (order_id, order_no, outlet_id, order_type, source, table_id, reservation_id, guest_name, covers, server_id, opened_by)
+            hr_exec(
+                "INSERT INTO rest_orders (order_id, order_no, outlet_id, order_type, source, table_id, reservation_id, guest_name, covers, server_id, opened_by)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 [$orderId, erp_next_no('ORD'), $q['outlet_id'], $q['order_type'], $kiosk ? 'Kiosk' : 'QR', $q['table_id'], $q['order_type'] === 'Room service' ? $q['reservation_id'] : null,
-                 $guest ?: null, max(1, min(60, $covers)), $me['employee_id'] ?? null, $me['user_id']]);
+                 $guest ?: null, max(1, min(60, $covers)), $me['employee_id'] ?? null, $me['user_id']]
+            );
         }
         foreach (qr_order_lines($q['qr_order_id']) as $l) {
-            hr_exec('INSERT INTO rest_order_lines (line_id, order_id, qr_order_id, menu_item_id, name, kind, qty, unit_price, notes, sent_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
-                [hr_uuid(), $orderId, $q['qr_order_id'], $l['menu_item_id'], $l['name'], $l['kind'], $l['qty'], $l['unit_price'], $l['notes']]);
+            hr_exec(
+                'INSERT INTO rest_order_lines (line_id, order_id, qr_order_id, menu_item_id, name, kind, qty, unit_price, notes, sent_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
+                [hr_uuid(), $orderId, $q['qr_order_id'], $l['menu_item_id'], $l['name'], $l['kind'], $l['qty'], $l['unit_price'], $l['notes']]
+            );
         }
         rest_recalc($orderId);
         hr_exec("UPDATE rest_qr_orders SET status = 'Accepted', order_id = ?, handled_by = ?, handled_at = NOW() WHERE qr_order_id = ?", [$orderId, $me['user_id'], $q['qr_order_id']]);
@@ -285,8 +302,10 @@ function qr_reject(string $qrOrderId, array $me, string $reason): void
         throw new RuntimeException('Write a short reason the guest will read.');
     }
     $q = hr_one('SELECT ref_no FROM rest_qr_orders WHERE qr_order_id = ?', [$qrOrderId]);
-    if (!$q || !hr_exec("UPDATE rest_qr_orders SET status = 'Rejected', reject_reason = ?, handled_by = ?, handled_at = NOW() WHERE qr_order_id = ? AND status = 'Pending'",
-        [$reason, $me['user_id'], $qrOrderId])) {
+    if (!$q || !hr_exec(
+        "UPDATE rest_qr_orders SET status = 'Rejected', reject_reason = ?, handled_by = ?, handled_at = NOW() WHERE qr_order_id = ? AND status = 'Pending'",
+        [$reason, $me['user_id'], $qrOrderId]
+    )) {
         throw new RuntimeException('This QR order was already handled.');
     }
     hr_audit('core2.qr_order.reject', ['ref_no' => $q['ref_no'], 'reason' => $reason]);

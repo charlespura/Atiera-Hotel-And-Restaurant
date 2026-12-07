@@ -29,12 +29,21 @@ if (hr_is_post()) {
                     if ($action === 'approve') {
                         profile_request_apply($request);
                     }
-                    hr_exec('UPDATE ess_change_requests SET status = ?, reviewed_by = ?, reviewed_at = NOW() WHERE request_id = ?',
-                        [$action === 'approve' ? 'Approved' : 'Rejected', $me['user_id'], $request['request_id']]);
+                    hr_exec(
+                        'UPDATE ess_change_requests SET status = ?, reviewed_by = ?, reviewed_at = NOW() WHERE request_id = ?',
+                        [$action === 'approve' ? 'Approved' : 'Rejected', $me['user_id'], $request['request_id']]
+                    );
                 });
                 if ($request['user_id']) {
-                    hr_notify('employee', $request['user_id'], null, 'ess_change_requests', $request['request_id'], 'Profile change ' . ($action === 'approve' ? 'approved' : 'rejected'),
-                        profile_request_label($request['field_name']) . ' change was ' . ($action === 'approve' ? 'approved' : 'rejected') . '.');
+                    hr_notify(
+                        'employee',
+                        $request['user_id'],
+                        null,
+                        'ess_change_requests',
+                        $request['request_id'],
+                        'Profile change ' . ($action === 'approve' ? 'approved' : 'rejected'),
+                        profile_request_label($request['field_name']) . ' change was ' . ($action === 'approve' ? 'approved' : 'rejected') . '.'
+                    );
                 }
                 hr_flash('success', 'Request ' . ($action === 'approve' ? 'approved and applied.' : 'rejected.'));
             }
@@ -81,7 +90,9 @@ $employee = hr_employee($me['employee_id']);
       <?php foreach ($mine as $r): ?>
         <tr><td data-label="Detail"><?= hr_e(profile_request_label($r['field_name'])) ?></td><td data-label="New value"><?= hr_e($r['new_value']) ?></td><td data-label="Requested"><?= hr_date($r['created_at']) ?></td><td data-label="Status"><?= hr_badge($r['status']) ?></td></tr>
       <?php endforeach; ?>
-      <?php if (!$mine) echo hr_empty(4, 'No requests yet.'); ?>
+      <?php if (!$mine) {
+          echo hr_empty(4, 'No requests yet.');
+      } ?>
       </tbody></table></div>
     </section>
   </div>

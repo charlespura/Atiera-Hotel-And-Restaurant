@@ -112,7 +112,9 @@ $mapPoint = $editing ?: ($locations[0] ?? ['latitude' => 14.5995, 'longitude' =>
         </td>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$locations) echo hr_empty(6, 'No office locations yet.'); ?>
+    <?php if (!$locations) {
+        echo hr_empty(6, 'No office locations yet.');
+    } ?>
     </tbody></table></div>
   </section>
 
@@ -167,7 +169,9 @@ $mapPoint = $editing ?: ($locations[0] ?? ['latitude' => 14.5995, 'longitude' =>
         <?php endif; ?></td>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$kioskDevices) echo hr_empty(5, 'No kiosks registered: clock-in works on any device.'); ?>
+    <?php if (!$kioskDevices) {
+        echo hr_empty(5, 'No kiosks registered: clock-in works on any device.');
+    } ?>
     </tbody></table></div>
   </section>
 
@@ -189,7 +193,9 @@ $mapPoint = $editing ?: ($locations[0] ?? ['latitude' => 14.5995, 'longitude' =>
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
   const marker = L.marker(start).addTo(map);
   const circle = L.circle(start, { radius: <?= (int) ($mapPoint['allowed_radius'] ?? 100) ?> }).addTo(map);
-  <?php foreach ($locations as $l): if ($editing && (int) $editing['id'] === (int) $l['id']) continue; ?>
+  <?php foreach ($locations as $l): if ($editing && (int) $editing['id'] === (int) $l['id']) {
+      continue;
+  } ?>
   L.circle([<?= (float) $l['latitude'] ?>, <?= (float) $l['longitude'] ?>], { radius: <?= (int) $l['allowed_radius'] ?>, color: '#94a3b8' }).addTo(map).bindTooltip(<?= json_encode((string) $l['office_name']) ?>);
   <?php endforeach; ?>
   const lat = document.getElementById('lat'), lng = document.getElementById('lng'), radius = document.getElementById('radius');

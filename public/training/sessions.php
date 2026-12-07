@@ -95,14 +95,18 @@ if (hr_is_post()) {
             $reservationId = null;
             if ($facility) {
                 $reservationId = hr_uuid();
-                hr_exec('INSERT INTO facility_reservations (reservation_id, facility_id, employee_id, purpose, start_at, end_at, attendees, status, requested_by, reviewed_by, reviewed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                hr_exec(
+                    'INSERT INTO facility_reservations (reservation_id, facility_id, employee_id, purpose, start_at, end_at, attendees, status, requested_by, reviewed_by, reviewed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                     [$reservationId, $facility['facility_id'], $me['employee_id'], mb_substr('Training: ' . hr_in('title'), 0, 255), $startsAt, $endsAt, $capacity,
-                     $approved ? 'Approved' : 'Pending', $me['user_id'], $approved ? $me['user_id'] : null, $approved ? date('Y-m-d H:i:s') : null]);
+                     $approved ? 'Approved' : 'Pending', $me['user_id'], $approved ? $me['user_id'] : null, $approved ? date('Y-m-d H:i:s') : null]
+                );
             }
-            hr_exec('INSERT INTO training_sessions (session_id, title, description, trainer, location, starts_at, ends_at, capacity, created_by, facility_id, facility_reservation_id, department_id, estimated_cost, budget_override_reason)
+            hr_exec(
+                'INSERT INTO training_sessions (session_id, title, description, trainer, location, starts_at, ends_at, capacity, created_by, facility_id, facility_reservation_id, department_id, estimated_cost, budget_override_reason)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                 [$id, hr_in('title'), hr_in('description') ?: null, hr_in('trainer') ?: null, hr_in('location') ?: ($facility['name'] ?? null), $startsAt, $endsAt, $capacity, $me['user_id'],
-                 $facility['facility_id'] ?? null, $reservationId, $department ?: null, $cost, $check['ok'] ? null : $reason]);
+                 $facility['facility_id'] ?? null, $reservationId, $department ?: null, $cost, $check['ok'] ? null : $reason]
+            );
             if ($cost > 0 && $department !== '') {
                 fin_budget_record('training_sessions', $id, 'Committed', (int) substr($startsAt, 0, 4), $department, ['5800' => $cost]);
                 if (!$check['ok']) {
@@ -187,7 +191,9 @@ if (hr_is_post()) {
 $participants = $session ? hr_all(
     "SELECT p.*, CONCAT(e.first_name, ' ', e.last_name) AS name, d.name AS department_name FROM training_participants p
        JOIN employees e ON e.employee_id = p.employee_id LEFT JOIN departments d ON d.department_id = e.department_id
-      WHERE p.session_id = ? ORDER BY name", [$session['session_id']]) : [];
+      WHERE p.session_id = ? ORDER BY name",
+    [$session['session_id']]
+) : [];
 $conflicts = $session ? training_shift_conflicts($session, array_column($participants, 'employee_id')) : [];
 $sessions = hr_all(
     "SELECT s.*, (SELECT COUNT(*) FROM training_participants p WHERE p.session_id = s.session_id) AS participants,
@@ -228,7 +234,9 @@ $sessions = hr_all(
         <?php if ($canManage): ?><td data-label=""><button class="ui-action" data-ui-action="delete" form="remove-<?= hr_e($p['employee_id']) ?>">Remove</button></td><?php endif; ?>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$participants) echo hr_empty(5, 'No participants yet.'); ?>
+    <?php if (!$participants) {
+        echo hr_empty(5, 'No participants yet.');
+    } ?>
     </tbody></table></div>
     <?php if ($participants && hr_can('training.attendance.mark') && $session['status'] !== 'Cancelled'): ?><button class="ui-button ui-button-primary" type="submit">Save attendance</button><?php endif; ?>
   </form>
@@ -255,7 +263,9 @@ $sessions = hr_all(
       <td data-label="Status"><?= hr_badge($s['status']) ?></td>
     </tr>
   <?php endforeach; ?>
-  <?php if (!$sessions) echo hr_empty(5, 'No training sessions yet.'); ?>
+  <?php if (!$sessions) {
+      echo hr_empty(5, 'No training sessions yet.');
+  } ?>
   </tbody></table></div>
 <?php endif; ?>
 </section>

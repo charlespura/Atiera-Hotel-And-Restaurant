@@ -26,11 +26,15 @@ if (hr_is_post()) {
         } elseif ($department !== '' && !hr_val('SELECT 1 FROM departments WHERE department_id = ?', [$department])) {
             hr_flash('danger', 'Choose a department, or everyone.');
         } else {
-            hr_exec('INSERT INTO leave_blackouts (name, start_date, end_date, department_id, created_by) VALUES (?, ?, ?, ?, ?)',
-                [$name, $start, $end, $department !== '' ? $department : null, $_SESSION['user_id'] ?? null]);
-            $pending = (int) hr_val("SELECT COUNT(*) FROM leave_requests lr JOIN employees e ON e.employee_id = lr.employee_id
+            hr_exec(
+                'INSERT INTO leave_blackouts (name, start_date, end_date, department_id, created_by) VALUES (?, ?, ?, ?, ?)',
+                [$name, $start, $end, $department !== '' ? $department : null, $_SESSION['user_id'] ?? null]
+            );
+            $pending = (int) hr_val(
+                "SELECT COUNT(*) FROM leave_requests lr JOIN employees e ON e.employee_id = lr.employee_id
                                      WHERE lr.status = 'Pending' AND lr.start_date <= ? AND lr.end_date >= ?" . ($department !== '' ? ' AND e.department_id = ?' : ''),
-                $department !== '' ? [$end, $start, $department] : [$end, $start]);
+                $department !== '' ? [$end, $start, $department] : [$end, $start]
+            );
             hr_audit('leave.blackout.add', ['name' => $name, 'start' => $start, 'end' => $end, 'department_id' => $department], null, ['description' => "Added the leave blackout $name"]);
             hr_flash('success', "Blackout added: $name." . ($pending ? " $pending pending request(s) fall on these dates: their approvers see a warning." : ''));
         }
@@ -76,7 +80,9 @@ $types = hr_all('SELECT leave_type_id, leave_name, ignores_blackout FROM leave_t
           <td data-label=""><form method="post" class="hr-inline-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="blackout_id" value="<?= (int) $b['blackout_id'] ?>">
             <button class="ui-action ui-action-delete" type="submit" data-ui-confirm="Remove this blackout?" data-ui-confirm-accept="Remove">Remove</button></form></td></tr>
       <?php endforeach; ?>
-      <?php if (!$rows) echo hr_empty(4, 'No blackout dates. Add the hotel\'s peak dates on the right.'); ?>
+      <?php if (!$rows) {
+          echo hr_empty(4, 'No blackout dates. Add the hotel\'s peak dates on the right.');
+      } ?>
       </tbody></table></div>
     </section>
 

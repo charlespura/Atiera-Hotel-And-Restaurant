@@ -9,14 +9,18 @@ $message = "";
 $messageType = "";
 
 // Function to generate UUID (v4)
-function generate_uuid() {
+function generate_uuid()
+{
     return sprintf(
         '%04x%04x-%04x-%04x-%04x-%04x%04x%04x',
-        mt_rand(0, 0xffff), mt_rand(0, 0xffff),
+        mt_rand(0, 0xffff),
+        mt_rand(0, 0xffff),
         mt_rand(0, 0xffff),
         mt_rand(0, 0x0fff) | 0x4000,
         mt_rand(0, 0x3fff) | 0x8000,
-        mt_rand(0, 0xffff), mt_rand(0, 0xffff), mt_rand(0, 0xffff)
+        mt_rand(0, 0xffff),
+        mt_rand(0, 0xffff),
+        mt_rand(0, 0xffff)
     );
 }
 
@@ -87,7 +91,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
 $roles = hr_all("SELECT * FROM roles ORDER BY created_at DESC");
 ?>
 
-<?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
+<?php if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+} ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -107,7 +113,7 @@ $roles = hr_all("SELECT * FROM roles ORDER BY created_at DESC");
 
 
 <!-- Alert Message -->
-<?php if($message): ?>
+<?php if ($message): ?>
 <div class="hr-alert <?php echo $messageType === 'success' ? 'hr-alert-success' : 'hr-alert-danger'; ?>">
     <?php echo htmlspecialchars($message); ?>
 </div>

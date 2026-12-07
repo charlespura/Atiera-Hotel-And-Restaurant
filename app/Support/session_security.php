@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Session cookie settings for every page, applied before any session starts (bootstrap/paths.php loads this file,
  * and almost every entry point loads paths.php first):

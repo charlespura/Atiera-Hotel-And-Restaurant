@@ -1,4 +1,5 @@
 <?php
+
 /** Download a password-protected export (from the "Export ready" page). Only its creator, for 24 hours. */
 require_once __DIR__ . '/../../bootstrap/app.php';
 require_once APP_ROOT . '/app/Support/export.php';

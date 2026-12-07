@@ -58,17 +58,28 @@ if (hr_is_post()) {
         $no = erp_tx(static function () use ($id, $first, $last, $email, $phone, $type, $arrival, $departure, $guests, $quote) {
             $guestId = hotel_guest_upsert($first, $last, $email, $phone);
             $no = erp_next_no('RES');
-            hr_exec("INSERT INTO hotel_reservations (reservation_id, res_no, guest_id, type_id, arrival, departure, adults, rate, stay_total, source, status, special_requests)
+            hr_exec(
+                "INSERT INTO hotel_reservations (reservation_id, res_no, guest_id, type_id, arrival, departure, adults, rate, stay_total, source, status, special_requests)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Online', 'Request', ?)",
-                [$id, $no, $guestId, $type['type_id'], $arrival, $departure, $guests, $quote['rate'], $quote['total'], mb_substr(hr_in('special_requests'), 0, 500) ?: null]);
+                [$id, $no, $guestId, $type['type_id'], $arrival, $departure, $guests, $quote['rate'], $quote['total'], mb_substr(hr_in('special_requests'), 0, 500) ?: null]
+            );
             return $no;
         });
-        hr_notify_permission('reservation.manage', null, 'hotel_reservations', $id, 'Online booking request ' . $no,
-            "$first $last asks for " . $type['name'] . ' from ' . hr_date($arrival, 'M j') . ' to ' . hr_date($departure, 'M j') . ' (' . hr_money($quote['total']) . ').');
+        hr_notify_permission(
+            'reservation.manage',
+            null,
+            'hotel_reservations',
+            $id,
+            'Online booking request ' . $no,
+            "$first $last asks for " . $type['name'] . ' from ' . hr_date($arrival, 'M j') . ' to ' . hr_date($departure, 'M j') . ' (' . hr_money($quote['total']) . ').'
+        );
         if (!hr_is_local()) {
-            hr_send_mail($email, "We received your booking request $no",
+            hr_send_mail(
+                $email,
+                "We received your booking request $no",
                 '<p>Dear ' . hr_e($first) . ',</p><p>Thank you. We received your request for a ' . hr_e($type['name']) . ' from ' . hr_date($arrival) . ' to ' . hr_date($departure)
-                . ' (' . hr_money($quote['total']) . ', VAT included). Our front desk will confirm it and send the deposit details.</p><p>Reference: <strong>' . hr_e($no) . '</strong></p><p>ATIERA Hotel &amp; Restaurant</p>');
+                . ' (' . hr_money($quote['total']) . ', VAT included). Our front desk will confirm it and send the deposit details.</p><p>Reference: <strong>' . hr_e($no) . '</strong></p><p>ATIERA Hotel &amp; Restaurant</p>'
+            );
         }
         $_SESSION['booking_done'] = ['no' => $no, 'room' => $type['name'], 'arrival' => $arrival, 'departure' => $departure, 'total' => $quote['total'], 'email' => $email];
         hr_redirect(hr_self(['done' => 1]));
@@ -114,15 +125,26 @@ if (hr_is_post()) {
         }
         $id = hr_uuid();
         $no = erp_next_no('TBL');
-        hr_exec("INSERT INTO rest_table_bookings (booking_id, booking_no, outlet_id, guest_name, phone, email, party_size, reserved_at, status, source, notes)
+        hr_exec(
+            "INSERT INTO rest_table_bookings (booking_id, booking_no, outlet_id, guest_name, phone, email, party_size, reserved_at, status, source, notes)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Requested', 'Online', ?)",
-            [$id, $no, $outlet['outlet_id'], $name, $phone, $email, $party, $at, mb_substr(hr_in('notes'), 0, 255) ?: null]);
-        hr_notify_permission('table.manage', null, 'rest_table_bookings', $id, 'Online table request ' . $no,
-            "$name, $party guest(s), " . date('D M j, g:i A', strtotime($at)) . ' at ' . $outlet['name'] . '.');
+            [$id, $no, $outlet['outlet_id'], $name, $phone, $email, $party, $at, mb_substr(hr_in('notes'), 0, 255) ?: null]
+        );
+        hr_notify_permission(
+            'table.manage',
+            null,
+            'rest_table_bookings',
+            $id,
+            'Online table request ' . $no,
+            "$name, $party guest(s), " . date('D M j, g:i A', strtotime($at)) . ' at ' . $outlet['name'] . '.'
+        );
         if (!hr_is_local()) {
-            hr_send_mail($email, "We received your table request $no",
+            hr_send_mail(
+                $email,
+                "We received your table request $no",
                 '<p>Dear ' . hr_e($name) . ',</p><p>Thank you. We received your request for a table for ' . $party . ' at ' . hr_e($outlet['name']) . ' on '
-                . date('l, F j \a\t g:i A', strtotime($at)) . '. We will confirm it by email.</p><p>Reference: <strong>' . hr_e($no) . '</strong></p><p>ATIERA Hotel &amp; Restaurant</p>');
+                . date('l, F j \a\t g:i A', strtotime($at)) . '. We will confirm it by email.</p><p>Reference: <strong>' . hr_e($no) . '</strong></p><p>ATIERA Hotel &amp; Restaurant</p>'
+            );
         }
         $_SESSION['table_done'] = ['no' => $no, 'outlet' => $outlet['name'], 'at' => $at, 'party' => $party, 'email' => $email];
         hr_redirect(hr_self(['table_done' => 1]));
@@ -243,16 +265,21 @@ $titles = ['done' => 'Request sent', 'table_done' => 'Table request sent', 'stat
     <p class="site-actions"><a class="ui-button ui-button-secondary site-btn" href="<?= hr_e($customer ? app_url('/booking/account.php') : hr_self(['status' => 1])) ?>">Check my booking</a><a class="ui-button ui-button-primary site-btn" href="<?= hr_e(hr_self()) ?>#stay">See our rooms</a><?php if (!$customer): ?><a class="ui-button ui-button-secondary site-btn" href="<?= hr_e(app_url('/booking/account.php?tab=register')) ?>">Create account to track bookings</a><?php endif; ?></p>
   </section>
 
-<?php elseif ($view === 'status'): $lookup = $_SESSION['booking_lookup'] ?? null; unset($_SESSION['booking_lookup']); ?>
+<?php elseif ($view === 'status'): $lookup = $_SESSION['booking_lookup'] ?? null;
+    unset($_SESSION['booking_lookup']); ?>
   <section class="site-wrap site-panel site-narrow">
     <p class="site-eyebrow">My booking</p>
     <h1>Check a room or table request</h1>
     <?php if ($lookup && $lookup['kind'] === 'room'): ?>
       <div class="site-result"><strong><?= hr_e($lookup['ref']) ?></strong> · <?= hr_e($lookup['type_name']) ?><br><?= hr_date($lookup['arrival'], 'D, M j') ?> to <?= hr_date($lookup['departure'], 'D, M j, Y') ?> · <?= $peso($lookup['stay_total']) ?>
-        <span class="site-chip <?= in_array($lookup['status'], ['Cancelled', 'No-show'], true) ? 'site-chip-off' : 'site-chip-ok' ?>"><?= hr_e(match ($lookup['status']) { 'Request' => 'Waiting for confirmation', 'Confirmed' => 'Confirmed', 'Checked in' => 'In house', 'Checked out' => 'Completed', default => $lookup['status'] }) ?></span></div>
+        <span class="site-chip <?= in_array($lookup['status'], ['Cancelled', 'No-show'], true) ? 'site-chip-off' : 'site-chip-ok' ?>"><?= hr_e(match ($lookup['status']) {
+            'Request' => 'Waiting for confirmation', 'Confirmed' => 'Confirmed', 'Checked in' => 'In house', 'Checked out' => 'Completed', default => $lookup['status']
+        }) ?></span></div>
     <?php elseif ($lookup && $lookup['kind'] === 'table'): ?>
       <div class="site-result"><strong><?= hr_e($lookup['ref']) ?></strong> · <?= hr_e($lookup['outlet_name']) ?><br><?= date('D, M j, Y · g:i A', strtotime($lookup['reserved_at'])) ?> · <?= (int) $lookup['party_size'] ?> guest(s)
-        <span class="site-chip <?= in_array($lookup['status'], ['Cancelled', 'No-show'], true) ? 'site-chip-off' : 'site-chip-ok' ?>"><?= hr_e(match ($lookup['status']) { 'Requested' => 'Waiting for the restaurant', 'Booked' => 'Confirmed', 'Seated' => 'Completed', 'Cancelled' => 'Not available', default => $lookup['status'] }) ?></span>
+        <span class="site-chip <?= in_array($lookup['status'], ['Cancelled', 'No-show'], true) ? 'site-chip-off' : 'site-chip-ok' ?>"><?= hr_e(match ($lookup['status']) {
+            'Requested' => 'Waiting for the restaurant', 'Booked' => 'Confirmed', 'Seated' => 'Completed', 'Cancelled' => 'Not available', default => $lookup['status']
+        }) ?></span>
         <?php if ($lookup['status'] === 'Cancelled' && $lookup['review_note']): ?><br><small><?= hr_e($lookup['review_note']) ?></small><?php endif; ?></div>
     <?php elseif ($lookup === false): ?><div class="hr-alert hr-alert-warning">We could not find a booking with that reference and email.</div><?php endif; ?>
     <form method="post" class="site-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="lookup">
@@ -418,7 +445,8 @@ $titles = ['done' => 'Request sent', 'table_done' => 'Table request sent', 'stat
           <h3>Reserve a table</h3>
           <?php if (!$bookable): ?>
             <p class="site-muted">Online table requests are closed right now. Please call us at <?= hr_e($info['phone']) ?>.</p>
-          <?php else: $selected = $tableForm['outlet_id'] ?? $bookable[0]['outlet_id']; $selectedOutlet = array_values(array_filter($bookable, static fn ($o) => $o['outlet_id'] === $selected))[0] ?? $bookable[0]; ?>
+          <?php else: $selected = $tableForm['outlet_id'] ?? $bookable[0]['outlet_id'];
+              $selectedOutlet = array_values(array_filter($bookable, static fn ($o) => $o['outlet_id'] === $selected))[0] ?? $bookable[0]; ?>
             <form method="post" class="site-form" data-table-form><?= hr_csrf_field() ?><input type="hidden" name="action" value="table">
               <label class="site-field"><span>Restaurant</span><select name="outlet_id" required data-outlet>
                 <?php foreach ($bookable as $o): ?><option value="<?= hr_e($o['outlet_id']) ?>" data-slots="<?= hr_e(json_encode(site_table_slots($o))) ?>" <?= $o['outlet_id'] === $selectedOutlet['outlet_id'] ? 'selected' : '' ?>><?= hr_e($o['name']) ?></option><?php endforeach; ?>

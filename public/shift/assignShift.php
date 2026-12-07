@@ -50,8 +50,10 @@ function roster_week(string $department, string $position, string $monday): arra
         return $out;
     }
     $in = implode(',', array_fill(0, count($ids), '?'));
-    foreach (hr_all("SELECT employee_id, work_date, shift_id, status, rest_day_work, notes FROM employee_schedules WHERE employee_id IN ($in) AND work_date BETWEEN ? AND ?",
-        array_merge($ids, [$days[0], $days[6]])) as $row) {
+    foreach (hr_all(
+        "SELECT employee_id, work_date, shift_id, status, rest_day_work, notes FROM employee_schedules WHERE employee_id IN ($in) AND work_date BETWEEN ? AND ?",
+        array_merge($ids, [$days[0], $days[6]])
+    ) as $row) {
         $value = $row['status'] === 'rest_day' ? 'rest' : ($row['status'] === 'scheduled' ? (string) $row['shift_id'] : '');
         $out['cells'][$row['employee_id']][$row['work_date']] = $value;
         $out['notes'][$row['employee_id']][$row['work_date']] = (string) $row['notes'];
@@ -59,8 +61,10 @@ function roster_week(string $department, string $position, string $monday): arra
             $out['restWork'][$row['employee_id']][$row['work_date']] = true;
         }
     }
-    foreach (hr_all("SELECT employee_id, start_date, end_date FROM leave_requests WHERE status = 'Approved' AND half_day IS NULL AND employee_id IN ($in) AND start_date <= ? AND end_date >= ?",
-        array_merge($ids, [$days[6], $days[0]])) as $row) {
+    foreach (hr_all(
+        "SELECT employee_id, start_date, end_date FROM leave_requests WHERE status = 'Approved' AND half_day IS NULL AND employee_id IN ($in) AND start_date <= ? AND end_date >= ?",
+        array_merge($ids, [$days[6], $days[0]])
+    ) as $row) {
         foreach ($days as $d) {
             if ($d >= $row['start_date'] && $d <= $row['end_date']) {
                 $out['leave'][$row['employee_id']][$d] = true;
@@ -404,12 +408,13 @@ if ($isManager) {
     <?php foreach (['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as $wd): ?><th><?= $wd ?></th><?php endforeach; ?></tr></thead><tbody>
     <?php
       $cells = array_merge(array_fill(0, (int) date('w', strtotime($monthStart)), null), array_map(static fn ($i) => date('Y-m-d', strtotime("$monthStart +$i days")), range(0, (int) date('t', strtotime($monthStart)) - 1)));
-      foreach (array_chunk(array_pad($cells, (int) ceil(count($cells) / 7) * 7, null), 7) as $row): ?>
+foreach (array_chunk(array_pad($cells, (int) ceil(count($cells) / 7) * 7, null), 7) as $row): ?>
       <tr>
       <?php foreach ($row as $d): ?>
         <td style="vertical-align:top;min-width:110px<?= $d === date('Y-m-d') ? ';background:var(--accent-soft)' : '' ?>">
         <?php if ($d !== null):
-            $s = $mine[$d] ?? null; $h = $monthHolidays[$d] ?? null; ?>
+            $s = $mine[$d] ?? null;
+            $h = $monthHolidays[$d] ?? null; ?>
           <strong><?= (int) date('j', strtotime($d)) ?></strong><br>
           <?php if (!empty($myLeave[$d])): ?><span class="hr-badge hr-badge-info">On leave</span>
           <?php elseif ($h && !(int) $h['is_paid']): ?><span class="hr-badge hr-badge-neutral"><?= hr_e($h['holiday_name']) ?> (unpaid)</span>

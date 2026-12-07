@@ -100,41 +100,50 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && in_array($_POST['face_se
 // ----------- Helper functions -----------
 
 // Disk usage (safe for shared hosting)
-function getDiskPercent() {
+function getDiskPercent()
+{
     return round(100 - (disk_free_space(__DIR__) / disk_total_space(__DIR__) * 100), 2);
 }
 
 // Convert PHP memory limit to bytes
-function memoryLimitBytes() {
+function memoryLimitBytes()
+{
     $val = ini_get('memory_limit');
-    $last = strtolower($val[strlen($val)-1]);
+    $last = strtolower($val[strlen($val) - 1]);
     $val = (int)$val;
-    switch($last){
+    switch ($last) {
         case 'g': $val *= 1024;
+            // no break
         case 'm': $val *= 1024;
+            // no break
         case 'k': $val *= 1024;
     }
     return $val;
 }
 
 // PHP memory usage as % of memory limit
-function getMemoryPercent() {
+function getMemoryPercent()
+{
     return round((memory_get_usage(true) / memoryLimitBytes()) * 100, 2);
 }
 
 // DB credentials come from .env through hr_db_config() in app/Support/db.php. The checks below open
 // their own connection on purpose: they test that the database answers right now.
 // 'main' and 'employee' are the same database (atiera_db); both names are kept for the status page.
-function getDBCredentials($dbType) {
-    if (!in_array($dbType, ['main', 'employee'], true)) return null;
+function getDBCredentials($dbType)
+{
+    if (!in_array($dbType, ['main', 'employee'], true)) {
+        return null;
+    }
     return hr_db_config();
 }
 
 // Database connection check
-function checkDatabase($dbType) {
+function checkDatabase($dbType)
+{
     $creds = getDBCredentials($dbType);
-    $conn = @new mysqli($creds['host'],$creds['user'],$creds['pass'],$creds['db']);
-    if($conn->connect_error){
+    $conn = @new mysqli($creds['host'], $creds['user'], $creds['pass'], $creds['db']);
+    if ($conn->connect_error) {
         return "Connection Failed ({$dbType} DB): ".$conn->connect_error;
     }
     $conn->close();
@@ -143,20 +152,28 @@ function checkDatabase($dbType) {
 
 // Departments: installed or not, and last change (Settings → System status has the details).
 // This replaced the old heartbeat list, which called a module "Offline" when nobody had opened its page for an hour.
-function getDepartmentStatus() {
+function getDepartmentStatus()
+{
     $creds = getDBCredentials('main');
-    $conn = @new mysqli($creds['host'],$creds['user'],$creds['pass'],$creds['db']);
-    if($conn->connect_error) return [];
+    $conn = @new mysqli($creds['host'], $creds['user'], $creds['pass'], $creds['db']);
+    if ($conn->connect_error) {
+        return [];
+    }
     $departments = app_system_department_status($conn);
     $conn->close();
     return $departments;
 }
 
 // Alerts based on thresholds
-function getAlerts($diskPercent,$memPercent){
+function getAlerts($diskPercent, $memPercent)
+{
     $alerts = [];
-    if($diskPercent > 90) $alerts[] = "Disk usage is high: {$diskPercent}%";
-    if($memPercent > 85) $alerts[] = "PHP memory usage high: {$memPercent}%";
+    if ($diskPercent > 90) {
+        $alerts[] = "Disk usage is high: {$diskPercent}%";
+    }
+    if ($memPercent > 85) {
+        $alerts[] = "PHP memory usage high: {$memPercent}%";
+    }
     return $alerts;
 }
 
@@ -182,10 +199,12 @@ foreach ($cronJobs as $jobKey => $job) {
 }
 $face        = hr3_face_service_state(hr_db_try());
 $faceAlerts  = in_array($face['state'], ['no_helper', 'not_set_up'], true) ? ['Face recognition: ' . $face['text']] : [];
-$alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['messages'], $cronAlerts, $faceAlerts);
+$alerts      = array_merge(getAlerts($diskPercent, $memPercent), $backupHealth['messages'], $cronAlerts, $faceAlerts);
 ?>
 
-<?php if (session_status() === PHP_SESSION_NONE) { session_start(); } ?>
+<?php if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+} ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -253,7 +272,7 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
                      style="width: <?php echo $diskPercent; ?>%"></div>
               </div>
             </div>
-            <p class="text-sm text-gray-600 font-medium">Total: <?php echo round(disk_total_space(__DIR__) / (1024*1024*1024), 2); ?> GB</p>
+            <p class="text-sm text-gray-600 font-medium">Total: <?php echo round(disk_total_space(__DIR__) / (1024 * 1024 * 1024), 2); ?> GB</p>
           </div>
 
           <!-- Memory Usage Card -->
@@ -303,10 +322,10 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
             $backupTone = ['ok' => ['bg-emerald-500', 'bg-green-100 text-green-800 border border-green-200', 'Protected'],
                            'warning' => ['bg-amber-500', 'bg-yellow-100 text-yellow-800 border border-yellow-200', 'Needs attention'],
                            'off' => ['bg-gray-400', 'bg-gray-100 text-gray-700 border border-gray-200', 'Not set up']][$backupHealth['state']];
-            $lastBackup = $backupStatus['backup'] ?? null;
-            $lastTest = $backupStatus['restore_test'] ?? null;
-            $newestBackup = $backupFiles[0] ?? null;
-          ?>
+$lastBackup = $backupStatus['backup'] ?? null;
+$lastTest = $backupStatus['restore_test'] ?? null;
+$newestBackup = $backupFiles[0] ?? null;
+?>
           <div class="bg-gradient-to-br from-indigo-50 to-indigo-100 rounded-2xl p-6 shadow-lg border border-indigo-200 hover:shadow-xl transition-shadow duration-300">
             <div class="flex items-center justify-between mb-5">
               <div class="p-3.5 <?php echo $backupTone[0]; ?> rounded-xl shadow-sm">
@@ -326,7 +345,8 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
             <?php foreach ($backupHealth['messages'] as $message): ?>
               <p class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mb-2"><?php echo htmlspecialchars($message); ?></p>
             <?php endforeach; ?>
-            <?php if (!empty($_SESSION['backup_flash'])): [$flashOk, $flashText] = $_SESSION['backup_flash']; unset($_SESSION['backup_flash']); ?>
+            <?php if (!empty($_SESSION['backup_flash'])): [$flashOk, $flashText] = $_SESSION['backup_flash'];
+                unset($_SESSION['backup_flash']); ?>
               <p class="hr-alert <?php echo $flashOk ? 'hr-alert-success' : 'hr-alert-danger'; ?>" role="status"><?php echo htmlspecialchars($flashText); ?></p>
             <?php endif; ?>
             <form method="post" class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3">
@@ -342,10 +362,10 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
         <!-- Face recognition ON/OFF (app/Support/face_service.php, python/face_service/watch.sh) -->
         <?php
           $faceTone = ['running' => ['hr-badge-success', '🟢 Running'], 'starting' => ['hr-badge-info', '🟡 Starting'],
-                       'stopping' => ['hr-badge-warning', '🟡 Turning off'], 'off' => ['hr-badge-neutral', '🔴 Off'],
-                       'no_helper' => ['hr-badge-danger', '🔴 Not running'], 'not_set_up' => ['hr-badge-danger', '🔴 Not set up']][$face['state']];
-          $faceCanSwitch = hr_can('system.settings.manage');
-        ?>
+                           'stopping' => ['hr-badge-warning', '🟡 Turning off'], 'off' => ['hr-badge-neutral', '🔴 Off'],
+                           'no_helper' => ['hr-badge-danger', '🔴 Not running'], 'not_set_up' => ['hr-badge-danger', '🔴 Not set up']][$face['state']];
+$faceCanSwitch = hr_can('system.settings.manage');
+?>
         <section id="face-service" class="bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl p-4 md:p-6 shadow-sm border border-gray-200 mb-8">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div class="flex items-start gap-3">
@@ -372,7 +392,8 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
               <?php endif; ?>
             </div>
           </div>
-          <?php if (!empty($_SESSION['face_flash'])): [$flashOk, $flashText] = $_SESSION['face_flash']; unset($_SESSION['face_flash']); ?>
+          <?php if (!empty($_SESSION['face_flash'])): [$flashOk, $flashText] = $_SESSION['face_flash'];
+              unset($_SESSION['face_flash']); ?>
             <p class="hr-alert <?php echo $flashOk ? 'hr-alert-success' : 'hr-alert-danger'; ?> mt-4" role="status"><?php echo hr_e($flashText); ?></p>
           <?php endif; ?>
           <?php if (!$face['helper']): ?>
@@ -389,15 +410,16 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
 
         <!-- Scheduled jobs (app/Support/cron_status.php): last run of each tools/cron job; Run now for the Super Admin -->
         <?php
-          $cronBadge = ['ok' => 'hr-badge-success', 'running' => 'hr-badge-info', 'late' => 'hr-badge-warning',
-                        'failed' => 'hr-badge-danger', 'never' => 'hr-badge-neutral'];
-        ?>
+              $cronBadge = ['ok' => 'hr-badge-success', 'running' => 'hr-badge-info', 'late' => 'hr-badge-warning',
+                            'failed' => 'hr-badge-danger', 'never' => 'hr-badge-neutral'];
+?>
         <section id="scheduled-jobs" class="bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl p-4 md:p-6 shadow-sm border border-gray-200 mb-8">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
             <h2 class="hr-card-title sm:mb-0">Scheduled jobs</h2>
             <p class="text-xs text-gray-500">Set them up in the server's cron (README → Installation). "Late" means a job has not run on time: cron is probably off.</p>
           </div>
-          <?php if (!empty($_SESSION['cron_flash'])): [$flashOk, $flashText] = $_SESSION['cron_flash']; unset($_SESSION['cron_flash']); ?>
+          <?php if (!empty($_SESSION['cron_flash'])): [$flashOk, $flashText] = $_SESSION['cron_flash'];
+              unset($_SESSION['cron_flash']); ?>
             <p class="hr-alert <?php echo $flashOk ? 'hr-alert-success' : 'hr-alert-danger'; ?> mb-4" role="status"><?php echo htmlspecialchars($flashText); ?></p>
           <?php endif; ?>
           <div class="overflow-x-auto">
@@ -414,10 +436,10 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
               </thead>
               <tbody>
                 <?php foreach ($cronJobs as $jobKey => $job):
-                  $entry = $cronStatus[$jobKey] ?? null;
-                  $health = cron_job_health($job, $entry);
-                  $lastAt = !empty($entry['finished_at']) ? (int) strtotime((string) $entry['finished_at']) : null;
-                ?>
+                    $entry = $cronStatus[$jobKey] ?? null;
+                    $health = cron_job_health($job, $entry);
+                    $lastAt = !empty($entry['finished_at']) ? (int) strtotime((string) $entry['finished_at']) : null;
+                    ?>
                 <tr>
                   <td>
                     <div class="font-medium text-gray-800"><?php echo htmlspecialchars($job['label']); ?></div>
@@ -467,7 +489,7 @@ $alerts      = array_merge(getAlerts($diskPercent,$memPercent), $backupHealth['m
             </div>
 
             <div id="modules" class="space-y-4">
-              <?php foreach($departments as $department): $isReady = $department['state'] === 'ready'; ?>
+              <?php foreach ($departments as $department): $isReady = $department['state'] === 'ready'; ?>
               <div class="hr-card flex flex-col sm:flex-row sm:items-center sm:justify-between <?php echo $isReady ? 'border-green-200' : 'border-amber-200'; ?>">
                 <div class="flex items-center mb-2 sm:mb-0">
                   <div class="hr-alert mr-4 <?php echo $isReady ? 'hr-alert-success' : 'hr-alert-warning'; ?>">

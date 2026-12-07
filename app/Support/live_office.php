@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Live Office: the 3D floor on public/executive/liveOffice.php, where every employee is a small
  * person who acts out what they really do in the system.
@@ -242,12 +243,14 @@ function lo_staff(): array
  */
 function lo_online_users(): array
 {
-    $rows = hr_all("SELECT actor_user_id FROM user_audit_logs
+    $rows = hr_all(
+        "SELECT actor_user_id FROM user_audit_logs
         WHERE created_at >= ? AND actor_user_id IS NOT NULL
         GROUP BY actor_user_id
         HAVING MAX(CASE WHEN COALESCE(action_group, '') = 'logout' THEN created_at END) IS NULL
             OR MAX(CASE WHEN COALESCE(action_group, '') <> 'logout' THEN created_at END) > MAX(CASE WHEN COALESCE(action_group, '') = 'logout' THEN created_at END)",
-        [date('Y-m-d H:i:s', time() - 900)]);
+        [date('Y-m-d H:i:s', time() - 900)]
+    );
     $online = array_fill_keys(array_column($rows, 'actor_user_id'), true);
     foreach (lo_presence_rows() as $row) {
         $online[$row['user_id']] = true;
@@ -349,9 +352,11 @@ function lo_events(string $cursor, array $staffByUser, int $limit = 40, bool $pa
 {
     $lastCursor = $cursor;
     if ($past) {
-        $rows = array_reverse(hr_all('SELECT audit_id, actor_user_id, actor_name, actor_role, action, action_group, module, status, created_at
+        $rows = array_reverse(hr_all(
+            'SELECT audit_id, actor_user_id, actor_name, actor_role, action, action_group, module, status, created_at
             FROM user_audit_logs WHERE created_at >= ? ORDER BY created_at DESC, audit_id DESC LIMIT ' . $limit,
-            [date('Y-m-d 00:00:00')]));
+            [date('Y-m-d 00:00:00')]
+        ));
     } else {
         [$at, $id] = array_pad(explode('|', $cursor, 2), 2, '');
         if (!preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $at)) {
@@ -400,9 +405,11 @@ function lo_events(string $cursor, array $staffByUser, int $limit = 40, bool $pa
 function lo_today_counts(): array
 {
     $counts = [];
-    foreach (hr_all("SELECT e.employee_id, COUNT(*) AS n FROM user_audit_logs l JOIN employees e ON e.user_id = l.actor_user_id
+    foreach (hr_all(
+        "SELECT e.employee_id, COUNT(*) AS n FROM user_audit_logs l JOIN employees e ON e.user_id = l.actor_user_id
         WHERE l.created_at >= ? AND l.module NOT IN ('auth', 'security') AND l.action NOT LIKE '%keepalive%' GROUP BY e.employee_id",
-        [date('Y-m-d 00:00:00')]) as $row) {
+        [date('Y-m-d 00:00:00')]
+    ) as $row) {
         $counts[$row['employee_id']] = (int) $row['n'];
     }
     return $counts;

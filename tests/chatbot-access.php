@@ -1,11 +1,17 @@
 <?php
+
 /** ChatbotAccess: the chatbot follows the system RBAC (no database needed). */
 require __DIR__ . '/../app/Services/Chatbot/ChatbotAccess.php';
 require __DIR__ . '/../app/Services/Chatbot/ChatbotIntents.php';
 
 $checks = 0;
-$check = static function (bool $pass, string $message) use (&$checks): void { $checks++; if (!$pass) throw new LogicException($message); };
-$identity = static fn(array $roles, ?array $permissions, ?string $department = 'dept-1') =>
+$check = static function (bool $pass, string $message) use (&$checks): void {
+    $checks++;
+    if (!$pass) {
+        throw new LogicException($message);
+    }
+};
+$identity = static fn (array $roles, ?array $permissions, ?string $department = 'dept-1') =>
     ['user_id' => 'u', 'employee_id' => 'e', 'department_id' => $department, 'role' => $roles[0], 'roles' => $roles, 'permissions' => $permissions];
 
 // Super Admin (RBAC): every permission at "all".
@@ -40,7 +46,7 @@ $check(ChatbotAccess::fromSession($session)->overall() === 'all', 'Widget must r
 $check(ChatbotAccess::fromSession(['roles' => 'Manager', 'department_id' => 'd'])->overall() === 'self', 'An old role word in the session grants nothing.');
 
 // Shortcut buttons for other modules appear only with the permission.
-$labels = static fn(array $items) => array_column($items, 'label');
+$labels = static fn (array $items) => array_column($items, 'label');
 $check(!in_array('Hiring pipeline', $labels(ChatbotIntents::workflowShortcuts('all', $payroll)), true), 'No hiring button without recruitment access.');
 $check(in_array('Hiring pipeline', $labels(ChatbotIntents::workflowShortcuts('self', $recruiter)), true), 'Recruiter gets the hiring button.');
 $check(in_array('Announcements', $labels(ChatbotIntents::workflowShortcuts('self', $recruiter)), true), 'Everyone gets announcements.');

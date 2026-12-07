@@ -18,7 +18,8 @@ $message = '';
 $messageType = '';
 
 // Validation functions
-function validateEmployeeCode($code) {
+function validateEmployeeCode($code)
+{
     $errors = [];
     if (empty($code)) {
         $errors[] = "Employee code is required.";
@@ -33,7 +34,8 @@ function validateEmployeeCode($code) {
     return $errors;
 }
 
-function validateName($name, $fieldName, $required = true) {
+function validateName($name, $fieldName, $required = true)
+{
     $errors = [];
     if ($required && empty($name)) {
         $errors[] = ucfirst(str_replace('_', ' ', $fieldName)) . " is required.";
@@ -45,7 +47,8 @@ function validateName($name, $fieldName, $required = true) {
     return $errors;
 }
 
-function validateEmail($email) {
+function validateEmail($email)
+{
     $errors = [];
     if (!empty($email)) {
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -57,7 +60,8 @@ function validateEmail($email) {
     return $errors;
 }
 
-function validatePhone($phone) {
+function validatePhone($phone)
+{
     $errors = [];
     if (empty($phone)) {
         $errors[] = "Phone number is required.";
@@ -67,7 +71,8 @@ function validatePhone($phone) {
     return $errors;
 }
 
-function validateDate($date, $fieldName, $required = true) {
+function validateDate($date, $fieldName, $required = true)
+{
     $errors = [];
     if ($required && empty($date)) {
         $errors[] = ucfirst(str_replace('_', ' ', $fieldName)) . " is required.";
@@ -80,7 +85,8 @@ function validateDate($date, $fieldName, $required = true) {
     return $errors;
 }
 
-function validateAge($dob) {
+function validateAge($dob)
+{
     $errors = [];
     if (!empty($dob)) {
         $dobDate = new DateTime($dob);
@@ -96,7 +102,8 @@ function validateAge($dob) {
     return $errors;
 }
 
-function validateSalary($amount, $currency) {
+function validateSalary($amount, $currency)
+{
     $errors = [];
     if (!empty($amount)) {
         if (!is_numeric($amount) || $amount < 0) {
@@ -112,7 +119,8 @@ function validateSalary($amount, $currency) {
     return $errors;
 }
 
-function validateSelect($value, $fieldName, $required = true) {
+function validateSelect($value, $fieldName, $required = true)
+{
     $errors = [];
     if ($required && (empty($value) || $value == '')) {
         $errors[] = "Please select " . $fieldName . ".";
@@ -806,7 +814,7 @@ $statuses = hr_all("SELECT status_id, name FROM employee_statuses ORDER BY statu
                     <select name="department_id" id="department_id" class="hr-input ui-input" required>
                         <option value="">Select Department</option>
                         <?php
-                        foreach($departments as $d): ?>
+                        foreach ($departments as $d): ?>
                             <option value="<?php echo $d['department_id']; ?>"
                                 <?= (isset($formData['department_id']) && $formData['department_id'] == $d['department_id']) ? 'selected' : '' ?>>
                                 <?php echo htmlspecialchars($d['name']); ?>
@@ -822,7 +830,7 @@ $statuses = hr_all("SELECT status_id, name FROM employee_statuses ORDER BY statu
                     <select name="position_id" id="position_id" class="hr-input ui-input" required>
                         <option value="">Select Position</option>
                         <?php
-                        foreach($positions as $p): ?>
+                        foreach ($positions as $p): ?>
                             <?php $positionScope = hr_employee_position_department_scope($p); ?>
                             <option value="<?php echo htmlspecialchars($p['position_id'], ENT_QUOTES, 'UTF-8'); ?>"
                                 data-department-id="<?= htmlspecialchars($positionScope ?? '', ENT_QUOTES, 'UTF-8') ?>"
@@ -840,7 +848,7 @@ $statuses = hr_all("SELECT status_id, name FROM employee_statuses ORDER BY statu
                     <select name="contract_type_id" id="contract_type_id" class="hr-input ui-input">
                         <option value="">Select Contract Type</option>
                         <?php
-                        foreach($contracts as $c): ?>
+                        foreach ($contracts as $c): ?>
                             <option value="<?php echo $c['contract_type_id']; ?>"
                                 <?= (isset($formData['contract_type_id']) && $formData['contract_type_id'] == $c['contract_type_id']) ? 'selected' : '' ?>>
                                 <?php echo htmlspecialchars($c['name']); ?>
@@ -856,7 +864,7 @@ $statuses = hr_all("SELECT status_id, name FROM employee_statuses ORDER BY statu
                     <select name="status" id="status" class="hr-input ui-input" required>
                         <option value="">Select Status</option>
                         <?php
-                        foreach($statuses as $s): ?>
+                        foreach ($statuses as $s): ?>
                             <option value="<?php echo $s['status_id']; ?>"
                                 <?= (isset($formData['status']) && $formData['status'] == $s['status_id']) ? 'selected' : '' ?>>
                                 <?php echo htmlspecialchars($s['name']); ?>

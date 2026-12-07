@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Proves `php database/seeds/20261214_operations_seed.php --remove` leaves nothing of the seed behind.
  * The seed lists every row it adds in seed_marks and drops that table on --remove, so keep a copy first:
@@ -33,17 +34,23 @@ foreach (hr_all('SELECT DISTINCT table_name FROM seed_marks_check') as $row) {
         continue;
     }
     $count = (int) hr_val("SELECT COUNT(*) FROM `$table` x JOIN seed_marks_check m ON m.table_name = ? AND m.row_id = x.`$key`", [$table]);
-    if ($count) $left[$table] = $count;
+    if ($count) {
+        $left[$table] = $count;
+    }
 }
 // Rows the seed finds by its own markers instead of seed_marks.
 foreach (['rest_orders' => "SELECT COUNT(*) FROM rest_orders WHERE outlet_id = 'ops-outlet'",
           'users (demo.gm)' => "SELECT COUNT(*) FROM users WHERE username = 'demo.gm'",
           'seed_marks' => "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'seed_marks'"] as $what => $sql) {
     $count = (int) hr_val($sql);
-    if ($count) $left[$what] = $count;
+    if ($count) {
+        $left[$what] = $count;
+    }
 }
 hr_exec('DROP TABLE IF EXISTS seed_marks_check');
 
-foreach ($left as $what => $count) echo "left: $what $count\n";
+foreach ($left as $what => $count) {
+    echo "left: $what $count\n";
+}
 echo $left ? "The operations seed left rows behind.\n" : "Nothing of the operations seed is left.\n";
 exit($left ? 1 : 0);

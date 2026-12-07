@@ -56,13 +56,21 @@ if (hr_is_post()) {
             hr_flash('success', 'Required levels saved for this position.');
         }
     } catch (mysqli_sql_exception $error) {
-        if ($action === 'save_competency') $formError = 'A competency with that name already exists.';
-        else hr_flash('danger', 'A competency with that name already exists.');
+        if ($action === 'save_competency') {
+            $formError = 'A competency with that name already exists.';
+        } else {
+            hr_flash('danger', 'A competency with that name already exists.');
+        }
     } catch (RuntimeException $error) {
-        if ($action === 'save_competency') $formError = $error->getMessage();
-        else hr_flash('danger', $error->getMessage());
+        if ($action === 'save_competency') {
+            $formError = $error->getMessage();
+        } else {
+            hr_flash('danger', $error->getMessage());
+        }
     }
-    if ($action !== 'save_competency' || $formError === '') hr_redirect(hr_self(['position' => $positionId]));
+    if ($action !== 'save_competency' || $formError === '') {
+        hr_redirect(hr_self(['position' => $positionId]));
+    }
 }
 
 $competencies = hr_all("SELECT c.*, (SELECT COUNT(*) FROM position_competencies pc WHERE pc.competency_id = c.competency_id) AS positions

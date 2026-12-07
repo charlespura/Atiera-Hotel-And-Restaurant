@@ -147,7 +147,8 @@ $quick = [
 <div class="flex h-full">
 <?php hr_shell_open('Claims and reimbursement', 'claims'); ?>
 
-<?php if (!$lock['open']): hr3c_lock_render($lock); else: ?>
+<?php if (!$lock['open']): hr3c_lock_render($lock);
+else: ?>
 
 <?php if ($metrics !== null): ?>
 <div class="hr-grid hr-grid-4">
@@ -175,13 +176,15 @@ $quick = [
     <?php if ($departments): ?>
       <label class="hr-field"><span>Department</span><select name="department_id"><?= hr_options_map(array_column($departments, 'name', 'department_id'), $filters['department_id'], true, 'All departments') ?></select></label>
     <?php endif; ?>
-    <label class="hr-field"><span>Event<?php if (hr_scope_at_least('claims.approve', 'department')): ?> · <a class="hr-link" href="<?= hr_e(app_url('/settings/configurableTypes.php?group=claim_event_type')) ?>">Manage types</a><?php endif; ?></span><select name="event_type"><?php $names = array_column($eventTypes, 'event_name'); echo hr_options_map(array_combine($names, $names) ?: [], $filters['event_type'], true, 'All events'); ?></select></label>
+    <label class="hr-field"><span>Event<?php if (hr_scope_at_least('claims.approve', 'department')): ?> · <a class="hr-link" href="<?= hr_e(app_url('/settings/configurableTypes.php?group=claim_event_type')) ?>">Manage types</a><?php endif; ?></span><select name="event_type"><?php $names = array_column($eventTypes, 'event_name');
+echo hr_options_map(array_combine($names, $names) ?: [], $filters['event_type'], true, 'All events'); ?></select></label>
     <label class="hr-field"><span>Status</span><select name="status"><?= hr_options_map(array_combine($statuses, $statuses), $filters['status'], true, 'All statuses') ?></select></label>
     <label class="hr-field"><span>From</span><input type="date" name="from_date" value="<?= hr_e($filters['from_date']) ?>"></label>
     <label class="hr-field"><span>To</span><input type="date" name="to_date" value="<?= hr_e($filters['to_date']) ?>"></label>
     <label class="hr-field"><span>Amount</span><select name="amount_range"><?= hr_options_map($amountRanges, $filters['amount_range'], true, 'Any amount') ?></select></label>
     <label class="hr-field"><span>Claim age</span><select name="claim_age"><?= hr_options_map($claimAges, $filters['claim_age'], true, 'Any age') ?></select></label>
-    <label class="hr-field"><span>Currency</span><select name="currency"><?php $codes = array_column($currencies, 'currency_code'); echo hr_options_map(array_combine($codes, $codes) ?: [], $filters['currency'], true, 'All currencies'); ?></select></label>
+    <label class="hr-field"><span>Currency</span><select name="currency"><?php $codes = array_column($currencies, 'currency_code');
+echo hr_options_map(array_combine($codes, $codes) ?: [], $filters['currency'], true, 'All currencies'); ?></select></label>
     <label class="hr-check"><input type="checkbox" name="current_only" value="1"<?= $filters['current_only'] ? ' checked' : '' ?>> Current employees only</label>
     <button class="ui-button ui-button-primary" type="submit">Filter</button>
   </form>
@@ -207,7 +210,9 @@ $quick = [
       <td data-label=""><a class="ui-action ui-action-view" href="<?= hr_e(app_url('/claims/employee_claims_detail.php?employee_id=' . urlencode($emp['employee_id']))) ?>">View claims</a></td>
     </tr>
   <?php endforeach; ?>
-  <?php if (!$employees) echo hr_empty(11, 'No claims match these filters.'); ?>
+  <?php if (!$employees) {
+      echo hr_empty(11, 'No claims match these filters.');
+  } ?>
   </tbody></table></div>
   <?php if ($metrics !== null): ?>
     <p class="hr-muted">Total amount in scope: <?= hr3c_amount($metrics['amount']) ?> · average per claim: <?= hr3c_amount($metrics['average']) ?></p>

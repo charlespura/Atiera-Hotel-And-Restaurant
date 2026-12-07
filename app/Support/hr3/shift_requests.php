@@ -1,4 +1,5 @@
 <?php
+
 /**
  * HR3 shift requests (public/shift/reqShift.php), on top of the schedule rules in app/Support/hr3/time.php:
  *
@@ -166,15 +167,23 @@ function hr3sr_file(array $in): array
     }
 
     $id = bin2hex(random_bytes(16));
-    hr_exec("INSERT INTO employee_shift_requests (request_id, employee_id, shift_id, swap_employee_id, peer_status, request_date, other_date, request_type_id, status_id, notes, filed_by)
+    hr_exec(
+        "INSERT INTO employee_shift_requests (request_id, employee_id, shift_id, swap_employee_id, peer_status, request_date, other_date, request_type_id, status_id, notes, filed_by)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         [$id, $employee['employee_id'], $row['shift_id'], $row['swap_employee_id'], $type === 'swap' ? 'Pending' : null, $date, $row['other_date'],
-         $typeRow['type_id'], hr3sr_status_id('pending'), trim((string) ($in['notes'] ?? '')), $_SESSION['user_id'] ?? null]);
+         $typeRow['type_id'], hr3sr_status_id('pending'), trim((string) ($in['notes'] ?? '')), $_SESSION['user_id'] ?? null]
+    );
     hr_audit('shift.request.file', ['description' => 'Filed a ' . str_replace('_', ' ', $type) . ' request for ' . $employee['name'] . ' on ' . $date, 'details' => ['request_id' => $id] + $row]);
 
     if ($type === 'swap') {
-        hr3_notify_employee((string) $swap['employee_id'], 'employee_shift_requests', $id, 'Shift swap request',
-            $employee['name'] . ' asks to swap shifts with you on ' . hr_date($date) . '. Accept or decline it in Shift → Request Shift.', ['action' => true]);
+        hr3_notify_employee(
+            (string) $swap['employee_id'],
+            'employee_shift_requests',
+            $id,
+            'Shift swap request',
+            $employee['name'] . ' asks to swap shifts with you on ' . hr_date($date) . '. Accept or decline it in Shift → Request Shift.',
+            ['action' => true]
+        );
         return ['ok' => true, 'message' => 'Swap request sent. ' . $swap['name'] . ' accepts it first, then your manager approves it.', 'request_id' => $id, 'status' => 'pending'];
     }
     if (!$own) {
@@ -198,11 +207,18 @@ function hr3sr_peer(string $requestId, bool $accept): array
     if ($r['status_name'] !== 'pending' || $r['peer_status'] !== 'Pending') {
         return ['ok' => false, 'message' => 'This swap was already answered.'];
     }
-    hr_exec("UPDATE employee_shift_requests SET peer_status = ?, peer_at = NOW()" . ($accept ? '' : ', status_id = ?') . " WHERE request_id = ? AND peer_status = 'Pending'",
-        $accept ? ['Accepted', $requestId] : ['Declined', hr3sr_status_id('rejected'), $requestId]);
+    hr_exec(
+        "UPDATE employee_shift_requests SET peer_status = ?, peer_at = NOW()" . ($accept ? '' : ', status_id = ?') . " WHERE request_id = ? AND peer_status = 'Pending'",
+        $accept ? ['Accepted', $requestId] : ['Declined', hr3sr_status_id('rejected'), $requestId]
+    );
     $peer = hr3_person((string) $r['swap_employee_id']);
-    hr3_notify_employee((string) $r['employee_id'], 'employee_shift_requests', $requestId, $accept ? 'Swap accepted' : 'Swap declined',
-        ($peer['name'] ?? 'Your co-worker') . ($accept ? ' accepted' : ' declined') . ' the shift swap on ' . hr_date((string) $r['request_date']) . '.' . ($accept ? ' It now waits for your manager.' : ''));
+    hr3_notify_employee(
+        (string) $r['employee_id'],
+        'employee_shift_requests',
+        $requestId,
+        $accept ? 'Swap accepted' : 'Swap declined',
+        ($peer['name'] ?? 'Your co-worker') . ($accept ? ' accepted' : ' declined') . ' the shift swap on ' . hr_date((string) $r['request_date']) . '.' . ($accept ? ' It now waits for your manager.' : '')
+    );
     if ($accept && function_exists('hr3_notify_shift_request_submitted')) {
         hr3_notify_shift_request_submitted($requestId);
     }

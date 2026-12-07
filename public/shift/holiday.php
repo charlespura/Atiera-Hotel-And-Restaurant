@@ -36,10 +36,12 @@ if (hr_is_post()) {
             if (!checkdate((int) substr($next, 5, 2), (int) substr($next, 8, 2), $fromYear + 1)) {
                 continue; // February 29
             }
-            $copied += hr_exec("INSERT INTO holidays (holiday_id, holiday_type_id, holiday_name, holiday_date, description, is_recurring_yearly, status, created_by)
+            $copied += hr_exec(
+                "INSERT INTO holidays (holiday_id, holiday_type_id, holiday_name, holiday_date, description, is_recurring_yearly, status, created_by)
                                 SELECT UUID(), ?, ?, ?, ?, 1, 'Active', ? FROM DUAL
                                  WHERE NOT EXISTS (SELECT 1 FROM holidays WHERE holiday_name = ? AND YEAR(holiday_date) = ?)",
-                [$h['holiday_type_id'], $h['holiday_name'], $next, $h['description'], $userId, $h['holiday_name'], $fromYear + 1]);
+                [$h['holiday_type_id'], $h['holiday_name'], $next, $h['description'], $userId, $h['holiday_name'], $fromYear + 1]
+            );
         }
         app_audit('schedule.holiday.copy', ['description' => "Copied $copied recurring holiday(s) from $fromYear to " . ($fromYear + 1)]);
         hr_flash('success', "$copied holiday(s) copied to " . ($fromYear + 1) . '. Add the holidays that move every year (Holy Week, the Eids, Chinese New Year, National Heroes Day) from the proclamation.');
@@ -203,7 +205,9 @@ $swatch = static fn (string $color): string => '<span aria-hidden="true" style="
           </div><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$holidays) echo hr_empty(7, "No holidays in $year" . ($month ? ' for ' . date('F', mktime(0, 0, 0, $month, 1)) : '') . '.'); ?>
+      <?php if (!$holidays) {
+          echo hr_empty(7, "No holidays in $year" . ($month ? ' for ' . date('F', mktime(0, 0, 0, $month, 1)) : '') . '.');
+      } ?>
       </tbody></table></div>
     <?php else: ?>
       <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Type</th><th>Pay rule</th><th>Paid</th><th class="hr-num">Holidays</th><th></th></tr></thead><tbody>
@@ -221,7 +225,9 @@ $swatch = static fn (string $color): string => '<span aria-hidden="true" style="
           </div><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$types) echo hr_empty(5, 'No holiday types yet.'); ?>
+      <?php if (!$types) {
+          echo hr_empty(5, 'No holiday types yet.');
+      } ?>
       </tbody></table></div>
     <?php endif; ?>
   </section>
@@ -250,7 +256,8 @@ $swatch = static fn (string $color): string => '<span aria-hidden="true" style="
   <label class="hr-check"><input type="checkbox" name="is_paid" value="1" <?= (int) $t['is_paid'] ? 'checked' : '' ?>> <span>Paid holiday</span></label>
   <?= hr_edit_modal_footer(hr_self(['tab' => 'types']), 'Save holiday type') ?>
 </form>
-<?php hr_edit_modal_close(); elseif ($canEdit): $h = $editing ?: $holidayDefaults; ?>
+<?php hr_edit_modal_close();
+elseif ($canEdit): $h = $editing ?: $holidayDefaults; ?>
 <?php hr_edit_modal_open('holidayModal', $editing ? 'Edit holiday: ' . $editing['holiday_name'] : 'Add holiday', $editing !== null); ?>
 <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="save_holiday"><input type="hidden" name="holiday_id" value="<?= hr_e($h['holiday_id'] ?? '') ?>">
   <label class="hr-field"><span>Holiday name</span><input name="holiday_name" required maxlength="200" value="<?= hr_e($h['holiday_name'] ?? '') ?>"></label>

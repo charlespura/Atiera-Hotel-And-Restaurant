@@ -90,17 +90,27 @@ if (hr_is_post()) {
             $total = fin_round(array_sum(array_map(static fn ($l) => $l[3] * $l[4], $lines)));
             $number = erp_tx(static function () use ($id, $departmentId, $me, $purpose, $total, $lines) {
                 $number = erp_next_no('PR');
-                hr_exec('INSERT INTO purchase_requests (pr_id, pr_no, department_id, employee_id, purpose, needed_by, estimated_total, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-                    [$id, $number, $departmentId, $me['employee_id'], $purpose, hr_date_in('needed_by'), $total, $me['user_id']]);
+                hr_exec(
+                    'INSERT INTO purchase_requests (pr_id, pr_no, department_id, employee_id, purpose, needed_by, estimated_total, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                    [$id, $number, $departmentId, $me['employee_id'], $purpose, hr_date_in('needed_by'), $total, $me['user_id']]
+                );
                 foreach ($lines as $l) {
-                    hr_exec('INSERT INTO purchase_request_lines (line_id, pr_id, item_id, description, unit, qty, est_unit_cost, account_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-                        [hr_uuid(), $id, ...$l]);
+                    hr_exec(
+                        'INSERT INTO purchase_request_lines (line_id, pr_id, item_id, description, unit, qty, est_unit_cost, account_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                        [hr_uuid(), $id, ...$l]
+                    );
                 }
                 return $number;
             });
             hr_audit('log1.pr.create', ['pr_no' => $number, 'total' => $total]);
-            hr_notify_permission('purchase.approve', $departmentId, 'purchase_requests', $id, 'Purchase request to approve',
-                $me['name'] . " requested $number (" . hr_money($total) . "): $purpose.");
+            hr_notify_permission(
+                'purchase.approve',
+                $departmentId,
+                'purchase_requests',
+                $id,
+                'Purchase request to approve',
+                $me['name'] . " requested $number (" . hr_money($total) . "): $purpose."
+            );
             hr_flash('success', "$number sent to your department head for approval.");
             hr_redirect(hr_self(['id' => $id]));
         }
@@ -123,19 +133,34 @@ if (hr_is_post()) {
                 throw new RuntimeException('Write why the request is rejected.');
             }
             $status = $action === 'approve' ? 'Budget check' : 'Rejected';
-            hr_exec("UPDATE purchase_requests SET status = ?, manager_by = ?, manager_at = NOW(), review_note = ? WHERE pr_id = ? AND status = 'Pending'",
-                [$status, $me['user_id'], $note ?: null, $pr['pr_id']]);
+            hr_exec(
+                "UPDATE purchase_requests SET status = ?, manager_by = ?, manager_at = NOW(), review_note = ? WHERE pr_id = ? AND status = 'Pending'",
+                [$status, $me['user_id'], $note ?: null, $pr['pr_id']]
+            );
             hr_audit('log1.pr.' . $action, ['pr_no' => $pr['pr_no'], 'note' => $note]);
             if ($action === 'approve') {
-                hr_notify_permission('budget.check', null, 'purchase_requests', $pr['pr_id'], 'Budget check needed',
-                    $pr['pr_no'] . ' (' . $pr['department_name'] . ', ' . hr_money($pr['estimated_total']) . ') was approved by the department head.');
+                hr_notify_permission(
+                    'budget.check',
+                    null,
+                    'purchase_requests',
+                    $pr['pr_id'],
+                    'Budget check needed',
+                    $pr['pr_no'] . ' (' . $pr['department_name'] . ', ' . hr_money($pr['estimated_total']) . ') was approved by the department head.'
+                );
                 hr_flash('success', $pr['pr_no'] . ' approved. Finance will check the budget next.');
             } else {
                 hr_flash('info', $pr['pr_no'] . ' rejected.');
             }
             if ($pr['requester_user_id']) {
-                hr_notify('employee', $pr['requester_user_id'], null, 'purchase_requests', $pr['pr_id'], $pr['pr_no'] . ($action === 'approve' ? ' approved by your department head' : ' rejected'),
-                    $action === 'approve' ? 'It is now with Finance for the budget check.' : "Reason: $note");
+                hr_notify(
+                    'employee',
+                    $pr['requester_user_id'],
+                    null,
+                    'purchase_requests',
+                    $pr['pr_id'],
+                    $pr['pr_no'] . ($action === 'approve' ? ' approved by your department head' : ' rejected'),
+                    $action === 'approve' ? 'It is now with Finance for the budget check.' : "Reason: $note"
+                );
             }
         }
 
@@ -174,16 +199,24 @@ if (hr_is_post()) {
                     }
                 }
                 erp_tx(static function () use ($pr, $me, $note, $override, $check, $need, $year) {
-                    hr_exec("UPDATE purchase_requests SET status = 'Approved', budget_by = ?, budget_at = NOW(), over_budget = ?, review_note = COALESCE(?, review_note) WHERE pr_id = ? AND status = 'Budget check'",
-                        [$me['user_id'], $override ? 1 : 0, $note ?: null, $pr['pr_id']]);
+                    hr_exec(
+                        "UPDATE purchase_requests SET status = 'Approved', budget_by = ?, budget_at = NOW(), over_budget = ?, review_note = COALESCE(?, review_note) WHERE pr_id = ? AND status = 'Budget check'",
+                        [$me['user_id'], $override ? 1 : 0, $note ?: null, $pr['pr_id']]
+                    );
                     fin_budget_record('purchase_requests', $pr['pr_id'], 'Committed', $year, $pr['department_id'], $need);
                     if ($override) {
                         fin_budget_override('purchase_requests', $pr['pr_id'], $pr['department_id'], $check, $note);
                     }
                 });
                 hr_audit('log1.pr.budget_approve', ['pr_no' => $pr['pr_no'], 'over_budget' => $override]);
-                hr_notify_permission('purchase.order', null, 'purchase_requests', $pr['pr_id'], 'Purchase request ready to order',
-                    $pr['pr_no'] . ' (' . $pr['department_name'] . ') passed the budget check. Get quotations and create the PO.');
+                hr_notify_permission(
+                    'purchase.order',
+                    null,
+                    'purchase_requests',
+                    $pr['pr_id'],
+                    'Purchase request ready to order',
+                    $pr['pr_no'] . ' (' . $pr['department_name'] . ') passed the budget check. Get quotations and create the PO.'
+                );
                 if ($pr['requester_user_id']) {
                     hr_notify('employee', $pr['requester_user_id'], null, 'purchase_requests', $pr['pr_id'], $pr['pr_no'] . ' approved', 'Procurement will now get quotations and order it.');
                 }
@@ -235,7 +268,10 @@ if (hr_can('purchase.order')) {
 }
 $tab = (hr_get('new') !== '' || hr_get('prefill') === 'low') && hr_can('purchase.request') ? 'new' : erp_current_tab($tabs);
 [$where, $params] = match ($tab) {
-    'approve' => (static function () { [$w, $p] = erp_scope_where('purchase.approve', 'pr'); return ["pr.status = 'Pending' AND $w", $p]; })(),
+    'approve' => (static function () {
+        [$w, $p] = erp_scope_where('purchase.approve', 'pr');
+        return ["pr.status = 'Pending' AND $w", $p];
+    })(),
     'budget' => ["pr.status = 'Budget check'", []],
     'ready' => ["pr.status = 'Approved'", []],
     'all' => ['1 = 1', []],
@@ -271,7 +307,8 @@ $itemOptions = static fn ($selected = null) => log_item_options($selected, true,
 <div class="flex h-full">
 <?php hr_shell_open('Purchase Requests | ' . $tabs[$tab][0], 'log1_requests'); ?>
 
-<?php if ($view): $lines = pr_lines($view['pr_id']); $check = $checks[$view['pr_id']] ?? null;
+<?php if ($view): $lines = pr_lines($view['pr_id']);
+    $check = $checks[$view['pr_id']] ?? null;
     $po = hr_one("SELECT po_id, po_no, status FROM purchase_orders WHERE pr_id = ? AND status <> 'Cancelled' ORDER BY created_at DESC LIMIT 1", [$view['pr_id']]);
     $names = array_column(hr_all('SELECT user_id, username FROM users WHERE user_id IN (?, ?)', [(string) $view['manager_by'], (string) $view['budget_by']]), 'username', 'user_id'); ?>
   <p><a class="hr-link" href="<?= hr_e(hr_self()) ?>">← Purchase requests</a></p>
@@ -328,7 +365,8 @@ $itemOptions = static fn ($selected = null) => log_item_options($selected, true,
         <div class="hr-card-title">Status</div>
         <p class="hr-muted"><?= hr_e(match ($view['status']) {
             'Pending' => 'Waiting for the department head.', 'Budget check' => 'Waiting for the Finance budget check.', 'Approved' => 'Approved. Procurement will order it.',
-            'Ordered' => 'Ordered from the supplier.', 'Rejected' => 'Rejected.', default => 'Cancelled.' }) ?></p>
+            'Ordered' => 'Ordered from the supplier.', 'Rejected' => 'Rejected.', default => 'Cancelled.'
+        }) ?></p>
       <?php endif; ?>
       <?php if (in_array($view['status'], ['Pending', 'Budget check', 'Approved'], true) && (pr_is_mine($view, $me) || hr_can('purchase.approve', hr_target($view)))): ?>
         <form method="post" style="margin-top:12px"><?= hr_csrf_field() ?><input type="hidden" name="pr_id" value="<?= hr_e($view['pr_id']) ?>">
@@ -339,7 +377,10 @@ $itemOptions = static fn ($selected = null) => log_item_options($selected, true,
   </div>
 
 <?php else: ?>
-  <?php if ($showForm): $rows = $prefill ?: array_fill(0, 5, []); while (count($rows) < 5) { $rows[] = []; } ?>
+  <?php if ($showForm): $rows = $prefill ?: array_fill(0, 5, []);
+      while (count($rows) < 5) {
+          $rows[] = [];
+      } ?>
   <section class="hr-card">
     <div class="hr-card-title">New purchase request <small><a class="hr-link" href="<?= hr_e(hr_self()) ?>">Close</a></small></div>
     <?php if ($prefill): ?><div class="hr-alert hr-alert-info">Prefilled with the <?= count($prefill) ?> low-stock item(s). Adjust the quantities, then send.</div><?php endif; ?>
@@ -386,7 +427,9 @@ $itemOptions = static fn ($selected = null) => log_item_options($selected, true,
           <?php if ($tab === 'budget'): ?><td data-label="Budget"><?= hr_badge($c && $c['ok'] ? 'Within budget' : 'Over budget') ?><?= $c && !$c['ok'] ? '<br><small class="hr-muted">' . hr_e(fin_budget_summary($c)) . '</small>' : '' ?></td><?php endif; ?>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$requests) echo hr_empty($tab === 'budget' ? 6 : 5, $tab === 'list' ? 'No purchase requests yet.' : 'Nothing waiting here.'); ?>
+      <?php if (!$requests) {
+          echo hr_empty($tab === 'budget' ? 6 : 5, $tab === 'list' ? 'No purchase requests yet.' : 'Nothing waiting here.');
+      } ?>
       </tbody></table></div>
     </section>
   </div>

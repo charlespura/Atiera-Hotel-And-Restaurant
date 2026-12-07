@@ -42,8 +42,12 @@ if (hr_is_post()) {
                 hr_exec('INSERT INTO erp_settings (setting_key, value) VALUES (?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value)', [$key, $value]);
             }
         });
-        hr_audit('system.approval_rules.update', ['description' => 'Changed payment and manager approval limits', 'details' => []], null,
-            ['before' => $before, 'after' => $after]);
+        hr_audit(
+            'system.approval_rules.update',
+            ['description' => 'Changed payment and manager approval limits', 'details' => []],
+            null,
+            ['before' => $before, 'after' => $after]
+        );
         hr_flash('success', 'Payment and manager approval limits saved.');
     } catch (RuntimeException $error) {
         hr_flash('danger', $error->getMessage());
@@ -97,7 +101,9 @@ if (hr_is_post()) {
             <h3><?= hr_e($groupTitle) ?></h3>
             <p><?= hr_e($groupText) ?></p>
             <div class="al-fields">
-              <?php foreach ($rules as $key => $rule): if ($rule['group'] !== $groupKey) continue; $isMoney = $rule['unit'] === '₱'; ?>
+              <?php foreach ($rules as $key => $rule): if ($rule['group'] !== $groupKey) {
+                  continue;
+              } $isMoney = $rule['unit'] === '₱'; ?>
                 <label class="al-field">
                   <span><?= hr_e($rule['short']) ?></span>
                   <span class="al-input">

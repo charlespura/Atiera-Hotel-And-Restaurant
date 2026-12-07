@@ -9,8 +9,10 @@ if (hr_is_post()) {
     hr_csrf_check();
     hr_require('recruitment.interview.feedback');
     $interviewId = hr_in('interview_id');
-    $seat = hr_one("SELECT ip.*, i.status FROM interview_panel ip JOIN interviews i ON i.interview_id = ip.interview_id WHERE ip.interview_id = ? AND ip.employee_id = ?",
-        [$interviewId, $me['employee_id']]);
+    $seat = hr_one(
+        "SELECT ip.*, i.status FROM interview_panel ip JOIN interviews i ON i.interview_id = ip.interview_id WHERE ip.interview_id = ? AND ip.employee_id = ?",
+        [$interviewId, $me['employee_id']]
+    );
     $score = (int) hr_in('score');
     if (!$seat) {
         hr_flash('danger', 'You are not on this interview panel.');
@@ -19,8 +21,10 @@ if (hr_is_post()) {
     } elseif ($score < 1 || $score > 5 || !in_array(hr_in('recommendation'), ['Hire', 'Hold', 'Reject'], true)) {
         hr_flash('danger', 'Give a score from 1 to 5 and a recommendation.');
     } else {
-        hr_exec('UPDATE interview_panel SET score = ?, recommendation = ?, comments = ?, submitted_at = NOW() WHERE interview_id = ? AND employee_id = ?',
-            [$score, hr_in('recommendation'), hr_in('comments') ?: null, $interviewId, $me['employee_id']]);
+        hr_exec(
+            'UPDATE interview_panel SET score = ?, recommendation = ?, comments = ?, submitted_at = NOW() WHERE interview_id = ? AND employee_id = ?',
+            [$score, hr_in('recommendation'), hr_in('comments') ?: null, $interviewId, $me['employee_id']]
+        );
         $pending = (int) hr_val('SELECT COUNT(*) FROM interview_panel WHERE interview_id = ? AND submitted_at IS NULL', [$interviewId]);
         if ($pending === 0) {
             hr_exec("UPDATE interviews SET status = 'Done' WHERE interview_id = ? AND status = 'Scheduled'", [$interviewId]);
@@ -109,7 +113,9 @@ if (hr_can('recruitment.interview.schedule')) {
       <td data-label="Status"><?= hr_badge($row['status']) ?></td>
     </tr>
   <?php endforeach; ?>
-  <?php if (!$all) echo hr_empty(6, 'No interviews in this period.'); ?>
+  <?php if (!$all) {
+      echo hr_empty(6, 'No interviews in this period.');
+  } ?>
   </tbody></table></div>
 </section>
 <?php endif; ?>
