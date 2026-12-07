@@ -1,6 +1,8 @@
 <?php
 /**
- * The database for every department (atiera_db). Settings come from config/database/connection.php, which reads .env.
+ * The database for every department (atiera_db). This file is the only place that reads the database settings from .env:
+ *   APP_ENV=local  -> LOCAL_DB_HOST / _USER / _PASS / _NAME
+ *   anything else  -> PROD_DB_HOST  / _USER / _PASS / _NAME
  *
  *   hr_db()                     the one shared mysqli connection of this request (opened on first use)
  *   hr_db_try()                 the same connection, or null if the database is down (for checks that carry on)
@@ -20,13 +22,18 @@
  * without the page shell in app/Support/hr.php.
  */
 require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
-require_once APP_ROOT . '/app/Support/env.php';
+require_once __DIR__ . '/env.php';
 
-/** The database settings from .env (config/database/connection.php): ['host', 'user', 'pass', 'db']. */
+/** The database settings from .env: ['host', 'user', 'pass', 'db']. */
 function hr_db_config(): array
 {
-    $hr3DbConfigOnly = true;
-    return require APP_ROOT . '/config/database/connection.php';
+    $prefix = app_is_local_env() ? 'LOCAL_DB_' : 'PROD_DB_';
+    return [
+        'host' => app_env($prefix . 'HOST', 'localhost'),
+        'user' => app_env($prefix . 'USER', ''),
+        'pass' => app_env($prefix . 'PASS', ''),
+        'db'   => app_env($prefix . 'NAME', 'atiera_db'),
+    ];
 }
 
 /**

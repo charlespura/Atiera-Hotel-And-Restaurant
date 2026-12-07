@@ -22,14 +22,14 @@ test('filesystem and storage helpers resolve from the project root regardless of
         echo json_encode([
             'root' => APP_ROOT,
             'empty' => app_path(),
-            'database' => app_path('/config/database/connection.php'),
+            'database' => app_path('/app/Support/db.php'),
             'storage' => app_storage_path(),
             'report' => app_storage_path('/reports/example.pdf')
         ]);
     `);
     assert.deepEqual(result, {
         root, empty: root,
-        database: path.join(root, 'config/database/connection.php'),
+        database: path.join(root, 'app/Support/db.php'),
         storage: path.join(root, 'storage'),
         report: path.join(root, 'storage/reports/example.pdf')
     });
@@ -66,7 +66,7 @@ test('the asset manifest resolves every dependency and loads compiled styles bef
 test('shared views, support code and configuration have a single canonical location', () => {
     const canonical = [
         'bootstrap/app.php', 'bootstrap/paths.php', 'config/assets.php',
-        'config/database/connection.php', 'app/Support/db.php',
+        'app/Support/db.php',
         'app/Support/login_security.php', 'app/Support/session_security.php',
         'app/Support/navigation.php',
         'app/Middleware/ensure-active-user.php',

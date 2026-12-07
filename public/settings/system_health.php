@@ -122,7 +122,7 @@ function getMemoryPercent() {
     return round((memory_get_usage(true) / memoryLimitBytes()) * 100, 2);
 }
 
-// DB credentials come from .env through config/database/connection.php (hr_db_config()). The checks below open
+// DB credentials come from .env through hr_db_config() in app/Support/db.php. The checks below open
 // their own connection on purpose: they test that the database answers right now.
 // 'main' and 'employee' are the same database (atiera_db); both names are kept for the status page.
 function getDBCredentials($dbType) {

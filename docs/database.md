@@ -27,7 +27,7 @@ PROD_DB_NAME=atiera_db
 
 `LOCAL_*` applies when `APP_ENV=local`, `PROD_*` otherwise. The old `LOCAL_MAIN_DB_*`, `LOCAL_EMP_DB_*`, `PROD_MAIN_DB_*` and `PROD_EMP_DB_*` keys are no longer read.
 
-[config/database/connection.php](../config/database/connection.php) is the only place that reads these settings. No code names a database: every query uses plain table names (`users`, `employees`, `diag_requests`…), so the database can be called anything, for example a hosting panel's `u123_atiera`.
+`hr_db_config()` in [app/Support/db.php](../app/Support/db.php) is the only place that reads these settings. No code names a database: every query uses plain table names (`users`, `employees`, `diag_requests`…), so the database can be called anything, for example a hosting panel's `u123_atiera`.
 
 ## How code reaches the database
 
