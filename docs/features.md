@@ -444,7 +444,7 @@ The `sampleSync/` todo experiments, `api/fullApi.php` (whole tables without logi
 - Responsive layout with mobile navigation.
 - Persistent-sidebar navigation with existing PHP URLs, browser history, disposable page scripts and native fallback.
 - Theme synchronization through `assets/js/theme.js` and the shared asset manifest.
-- Application support code under `app/Support/` and connection configuration under `config/database/`.
+- Application support code, including the database connection and its `.env` settings, under `app/Support/`.
 - Shared views under `resources/views/`; source CSS under `resources/css/` and browser assets under `assets/`.
 - One database (`atiera_db`, [database.md](database.md)) with its schema snapshot at `database/schema/atiera_db.sql`; runtime caches and exports under `storage/`.
 - Notification system with in-app, email, and Discord delivery paths.

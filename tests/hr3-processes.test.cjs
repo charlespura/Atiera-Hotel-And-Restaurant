@@ -180,9 +180,7 @@ test('process gaps: unscheduled staff in payroll, worked shift times, Manila tim
     assert.match(hr4, /WHERE \(employee_id = \? OR \(employee_id IS NULL AND user_id = \?\)\) AND status = 'Approved' AND period_start BETWEEN/, 'payroll reads timesheets by employee');
     assert.match(read('app/Support/face_attendance.php'), /INSERT INTO attendance \(attendance_id, schedule_id, user_id, employee_id,/);
     assert.match(read('public/shift/addShift.php'), /This shift was already worked, so its times cannot change/);
-    for (const file of ['config/database/connection.php', 'app/Support/db.php']) {
-        assert.match(read(file), /SET time_zone = '\+08:00'/, file);
-    }
+    assert.match(read('app/Support/db.php'), /SET time_zone = '\+08:00'/, 'app/Support/db.php');
     assert.match(read('public/timesheet/timesheet.php'), /\$_GET\['start_date'\] = date\('Y-m-d', strtotime\('-31 days'\)\)/, 'the timesheet page shows 31 days by default');
     assert.match(read('public/timeAndattendance/time.php'), /\$dtWhere = 's\.work_date BETWEEN \? AND \?'/, 'the attendance list is limited to a date range (and paged by the server)');
     assert.match(read('public/timeAndattendance/time.php'), /attendance_insights_cached\('insights'/, 'the insights are cached');

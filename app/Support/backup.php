@@ -26,6 +26,7 @@
  */
 require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
 require_once __DIR__ . '/env.php';
+require_once __DIR__ . '/db.php';
 
 date_default_timezone_set('Asia/Manila'); // file names and times in Manila time, like the rest of the system
 
@@ -48,11 +49,10 @@ function backup_dir(string $sub = ''): string
     return app_storage_path('backups' . ($sub === '' ? '' : '/' . $sub));
 }
 
-/** Database settings from config/database/connection.php: host, user, pass, db. */
+/** Database settings from .env (hr_db_config()): host, user, pass, db. */
 function backup_config(): array
 {
-    $hr3DbConfigOnly = true;
-    return require APP_ROOT . '/config/database/connection.php';
+    return hr_db_config();
 }
 
 /** A connection with the session settings every dump and restore uses. $database '' = no default database. */

@@ -19,14 +19,14 @@ function basePath(server) {
 test('public files and private source use separate filesystem roots', () => {
     const result = JSON.parse(execFileSync(php, ['-r', `
         require getenv('HR3_TEST_ROOT') . '/bootstrap/paths.php';
-        echo json_encode([app_public_path(), app_public_path('/assets/css/app.css'), app_path('config/database/connection.php')]);
+        echo json_encode([app_public_path(), app_public_path('/assets/css/app.css'), app_path('app/Support/db.php')]);
     `], { encoding: 'utf8', env: { ...process.env, HR3_TEST_ROOT: root } }));
-    assert.deepEqual(result, [publicRoot, path.join(publicRoot, 'assets/css/app.css'), path.join(root, 'config/database/connection.php')]);
+    assert.deepEqual(result, [publicRoot, path.join(publicRoot, 'assets/css/app.css'), path.join(root, 'app/Support/db.php')]);
     for (const directory of ['app', 'bootstrap', 'resources', 'storage', 'database', 'lib', 'vendor', 'tests', 'tools']) {
         assert.ok(fs.statSync(path.join(root, directory)).isDirectory(), directory);
         assert.equal(fs.existsSync(path.join(publicRoot, directory)), false, `${directory} must remain private`);
     }
-    for (const file of ['config/database/connection.php', 'HRSuperadmin/config.php', 'hr3/config.php', 'shift/vendor/autoload.php', 'settings/cron_email_notifications.php']) {
+    for (const file of ['app/Support/db.php', 'HRSuperadmin/config.php', 'hr3/config.php', 'shift/vendor/autoload.php', 'settings/cron_email_notifications.php']) {
         assert.equal(fs.existsSync(path.join(publicRoot, file)), false, file);
     }
 });
@@ -80,7 +80,7 @@ test('Apache serves public assets, preserves authentication and blocks private f
         assert.ok((await response.arrayBuffer()).byteLength > 0, route);
     }
     for (const route of ['/.env', '/.git/config', '/composer.json', '/package-lock.json', '/firebase-admin-key.json',
-        '/vision-api-sa.json', '/app/Support/navigation.php', '/bootstrap/paths.php', '/config/database/connection.php',
+        '/vision-api-sa.json', '/app/Support/navigation.php', '/bootstrap/paths.php', '/app/Support/db.php',
         '/config/assets.php', '/config/heartbeatApi.php/extra', '/config/heartbeat.php.bak', '/database/schema/atiera_db.sql',
         '/storage/reports/', '/resources/views/auth/login.php', '/tests/public-root.test.cjs', '/tools/cron/email_notifications.php',
         '/vendor/autoload.php', '/lib/shift/vendor/autoload.php', '/shift/vendor/autoload.php', '/HRSuperadmin/config.php',
