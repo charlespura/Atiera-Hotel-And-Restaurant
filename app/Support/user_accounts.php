@@ -104,6 +104,41 @@ function ua_is_super_admin(): bool
     return in_array('Super Admin', (array) ($_SESSION['role_list'] ?? []), true);
 }
 
+/**
+ * Why this person may not do $action ('edit', 'invite', 'otp', 'disable', 'enable', 'delete') to the account
+ * $targetId, or null when they may. Pure, so tests run it without a database; ua_manage_block_reason() feeds it.
+ *  - Nobody deletes, resets or turns off their own account here (an admin could lock everyone out by mistake).
+ *  - Only a Super Admin acts on an account that holds Admin or Super Admin: the same rule as giving those roles
+ *    (UA_SUPER_ONLY_ROLES, public/rbac/assignments.php), so an Admin cannot lock out, reset or delete the people above them.
+ */
+function ua_account_block_reason(string $action, string $targetId, array $targetRoleNames, string $myId, bool $iAmSuperAdmin): ?string
+{
+    $self = $targetId !== '' && $targetId === $myId;
+    if ($self) {
+        if ($action === 'delete') {
+            return 'You cannot delete your own account.';
+        }
+        // Editing your own name, phone or photo is fine; a new password goes through Change password.
+        return $action === 'edit' ? null : 'Use Change password or Sign-in & security for your own account.';
+    }
+    if (!$iAmSuperAdmin && array_intersect($targetRoleNames, UA_SUPER_ONLY_ROLES)) {
+        return 'Only a Super Admin can change an Admin or Super Admin account.';
+    }
+    return null;
+}
+
+/** Role names of one account. */
+function ua_user_role_names(string $userId): array
+{
+    return array_column(hr_all('SELECT r.name FROM user_roles ur JOIN roles r ON r.role_id = ur.role_id WHERE ur.user_id = ?', [$userId]), 'name');
+}
+
+/** ua_account_block_reason() for the signed-in person. */
+function ua_manage_block_reason(string $action, string $targetId): ?string
+{
+    return ua_account_block_reason($action, $targetId, ua_user_role_names($targetId), (string) ($_SESSION['user_id'] ?? ''), ua_is_super_admin());
+}
+
 /** Roles that control accounts, settings or money: those with security.2fa.required, plus a few named ones. */
 function ua_sensitive_role_names(): array
 {
@@ -268,7 +303,11 @@ function ua_create_account(array $input): array
         foreach ($roleIds as $roleId) {
             hr_exec('INSERT INTO user_roles (user_id, role_id, assigned_by) VALUES (?, ?, ?)', [$userId, $roleId, $creator]);
         }
-        hr_exec('UPDATE employees SET user_id = ? WHERE employee_id = ? AND user_id IS NULL', [$userId, $employee['employee_id']]);
+        // Two people may create an account for the same employee at once: both pass the check above, but only
+        // one can link it. The other is undone whole, so no login is left without an employee.
+        if (hr_exec('UPDATE employees SET user_id = ? WHERE employee_id = ? AND user_id IS NULL', [$userId, $employee['employee_id']]) !== 1) {
+            throw new RuntimeException(trim($employee['first_name'] . ' ' . $employee['last_name']) . ' already has an account.');
+        }
     });
 
     $roleNames = array_map(static fn (string $id): string => $roles[$id]['name'], $roleIds);
