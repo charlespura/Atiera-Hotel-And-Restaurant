@@ -6,7 +6,7 @@ The system uses PHP pages with shared application code, views and assets. Worksp
 
 | Location | Responsibility |
 | --- | --- |
-| `app/Http/Controllers/` | Implementations behind the public login, logout, chat-history, configuration, help, error and legacy navigation URLs, and behind modules already split into controller, service and view (`Payroll/`, `Leave/`, `Claims/`, `Employee/`, `Overtime/`, `Shift/`, `Timesheet/`, `TimeAttendance/`, `TimeCheck/`, `Recruitment/`, `Applicants/`, `Onboarding/`, `Recognition/`, `Performance/`, `Learning/`, `Training/`, `Competency/`, `Succession/`, `Benefits/`, `Compensation/`, `Loans/`, `Separation/`, `Staffing/`, `Analytics/`; see [Modules split into controller, service and view](#modules-split-into-controller-service-and-view)). |
+| `app/Http/Controllers/` | Implementations behind the public login, logout, chat-history, configuration, help, error and legacy navigation URLs, and behind modules already split into controller, service and view (`Payroll/`, `Leave/`, `Claims/`, `Employee/`, `Overtime/`, `Shift/`, `Timesheet/`, `TimeAttendance/`, `TimeCheck/`, `Recruitment/`, `Applicants/`, `Onboarding/`, `Recognition/`, `Performance/`, `Learning/`, `Training/`, `Competency/`, `Succession/`, `Benefits/`, `Compensation/`, `Loans/`, `Separation/`, `Staffing/`, `Analytics/`, `Fleet/`; see [Modules split into controller, service and view](#modules-split-into-controller-service-and-view)). |
 | `app/Payroll/` | HR4 payroll rules as namespaced classes (`Atiera\Payroll`): payroll runs, rates, remittance reports and service charge. |
 | `app/Leave/` | HR3 leave pages' data and rules (`Atiera\Leave`): requests, blackouts, the calendar, balances and leave types, over the leave rules in `app/Support/hr3/leave.php`. |
 | `app/Claims/` | HR3 claims pages' data (`Atiera\Claims`): claims by employee, one claim with its expenses and receipts, budgets, and claim expense types. The claim rules stay in `app/Support/hr3/claims.php`. |
@@ -30,6 +30,7 @@ The system uses PHP pages with shared application code, views and assets. Worksp
 | `app/Separation/` | HR4 separation (`Atiera\Separation`): recording and approving a separation, who signs each clearance area (HR3 and Logistics check for open items), the exit interview, final pay deductions, completing it (final pay becomes a FIN voucher), and separation types. Final pay itself stays in `app/Support/hr4.php`. |
 | `app/Staffing/` | HR3 staffing planner (`Atiera\Staffing`): the planner settings, and assigning free employees through the HR3 schedule rules. Needs and free employees stay in `app/Support/workforce.php`. |
 | `app/Analytics/` | HR analytics (`Atiera\Analytics`): the overview figures and charts, for one department or the company. |
+| `app/Fleet/` | LOG2 fleet (`Atiera\Fleet`): trip requests through approval, dispatch and finish (fuel and odometer), and the vehicle and driver register, maintenance hand-off to LOG1 and fuel purchases posted to FIN. |
 | `app/Exceptions/` | `ValidationException`: a rule refused the action; its message is what the person sees. |
 | `app/Middleware/` | Existing active-account check used by the protected-page bootstrap. |
 | `app/Services/Mail/` | Account and device verification email helpers. |
@@ -111,6 +112,7 @@ The existing `hr_*` and department helpers (`app/Support/`) stay as they are; se
 | HR4 Separation | `separation/requests.php`, `types.php` | `app/Http/Controllers/Separation/` | `app/Separation/SeparationService.php`, `TypeService.php` | `resources/views/separation/` |
 | HR3 Staffing | `staffing/planner.php` | `app/Http/Controllers/Staffing/` | `app/Staffing/PlannerService.php` | `resources/views/staffing/` |
 | HR Analytics | `analytics/overview.php` | `app/Http/Controllers/Analytics/` | `app/Analytics/OverviewService.php` | `resources/views/analytics/` |
+| LOG2 Fleet | `fleet/trips.php`, `fleet/vehicles.php`, `fleet/costs.php` | `app/Http/Controllers/Fleet/` | `app/Fleet/TripService.php`, `app/Fleet/VehicleService.php` | `resources/views/fleet/` |
 
 The former shell redirects valid saved bookmarks to their native PHP page. It does not render an iframe. `app/Support/navigation.php` validates destinations against explicit UI-page lists, preserves filters and anchors, and removes obsolete `embed` parameters. Invalid destinations fall back to the dashboard; legacy POST requests receive HTTP 405 instead of silently discarding the submitted body.
 

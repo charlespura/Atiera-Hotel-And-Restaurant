@@ -53,8 +53,24 @@ final class OverviewService
                             WHERE pp.status = 'Released'$e GROUP BY pp.period_id ORDER BY pp.end_date DESC LIMIT 6", $p);
         $payroll = array_reverse($payroll);
 
-        return compact('headcount', 'newHires', 'separated', 'turnover', 'openPostings', 'stageCounts', 'timeToHire', 'acceptance', 'byDept',
-            'attendance30', 'anomalies30', 'late30', 'leave30', 'completion', 'mandatoryGap', 'payroll');
+        return compact(
+            'headcount',
+            'newHires',
+            'separated',
+            'turnover',
+            'openPostings',
+            'stageCounts',
+            'timeToHire',
+            'acceptance',
+            'byDept',
+            'attendance30',
+            'anomalies30',
+            'late30',
+            'leave30',
+            'completion',
+            'mandatoryGap',
+            'payroll'
+        );
     }
 
     /** The three charts: application stages, headcount by department and released gross pay. */
