@@ -9,7 +9,8 @@ const test = require('node:test');
 const root = path.resolve(__dirname, '..');
 const xampp = '/Applications/XAMPP/bin/php';
 const php = process.env.PHP_BINARY || (fs.existsSync(xampp) ? xampp : 'php');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+// A page under public/ is read with its controller, services and views (tests/support/page-source.cjs).
+const { readSource: read } = require('./support/page-source.cjs');
 
 test('the bell endpoint counts every unread notification and frees the session before its queries', () => {
     const endpoint = read('public/include/getNotifications.php');

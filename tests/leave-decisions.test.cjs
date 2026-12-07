@@ -7,7 +7,8 @@ const test = require('node:test');
 const { readPage } = require('./support/page-source.cjs');
 
 const root = path.resolve(__dirname, '..');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+// A page under public/ is read with its controller, services and views (tests/support/page-source.cjs).
+const { readSource: read } = require('./support/page-source.cjs');
 const fn = (source, name) => {
     const start = source.indexOf(`function ${name}(`);
     assert.ok(start >= 0, `${name} exists`);

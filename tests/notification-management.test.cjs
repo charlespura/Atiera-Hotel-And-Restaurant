@@ -6,7 +6,8 @@ const path = require('node:path');
 const test = require('node:test');
 
 const root = path.resolve(__dirname, '..');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+// A page under public/ is read with its controller, services and views (tests/support/page-source.cjs).
+const { readSource: read } = require('./support/page-source.cjs');
 const page = read('public/settings/notificationManagement.php');
 
 test('alert switches need an administrator and the form token, and one switch changes one notification', () => {

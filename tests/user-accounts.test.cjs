@@ -5,7 +5,8 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const root = path.resolve(__dirname, '..');
-const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+// A page under public/ is read with its controller, services and views (tests/support/page-source.cjs).
+const { readSource: read } = require('./support/page-source.cjs');
 
 function suggest(code, title) {
     const script = `require ${JSON.stringify(path.join(root, 'bootstrap/paths.php'))}; require APP_ROOT . '/app/Support/user_accounts.php';`

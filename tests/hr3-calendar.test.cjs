@@ -5,7 +5,8 @@ const test = require('node:test');
 const { execFileSync } = require('node:child_process');
 
 const root = path.resolve(__dirname, '..');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+// A page under public/ is read with its controller, services and views (tests/support/page-source.cjs).
+const { readSource: read } = require('./support/page-source.cjs');
 
 test('the private calendar link needs its secret, shows published weeks only and can be reset', () => {
     const helper = read('app/Support/hr3/calendar.php');

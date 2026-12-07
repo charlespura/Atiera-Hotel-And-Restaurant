@@ -26,4 +26,9 @@ function readPage(page) {
     return pageFiles(page.replace(/^public\//, '')).map(read).join('\n');
 }
 
-module.exports = { pageFiles, readPage };
+/** A file of the repository; a page under public/ is read with everything it is made of (readPage()). */
+function readSource(file) {
+    return file.startsWith('public/') ? readPage(file) : read(file);
+}
+
+module.exports = { pageFiles, readPage, readSource };
