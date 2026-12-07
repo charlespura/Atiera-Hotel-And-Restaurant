@@ -1,5 +1,5 @@
 # Administrative department guide (ADM): facilities, records, legal, visitors
-Source: /administrative/facilities.php
+Source: /adm/administrative/facilities.php
 
 This guide explains how the Administrative pages work. It describes the system's workflow only and does not set company policy. Current bookings, documents, permits and visitors come from live system data. Each page shows only what the signed-in person's role allows.
 
@@ -9,7 +9,7 @@ Every employee can book facilities, read documents shared with all staff, and pr
 
 ## Booking a room, hall, equipment or vehicle / mag-book ng kwarto, function hall, van
 
-1. Open Administrative → Facilities (/administrative/facilities.php).
+1. Open Administrative → Facilities (/adm/administrative/facilities.php).
 2. Choose the facility, the date, the start and end time, the number of people (optional) and the purpose.
 3. Submit. The booking is Pending until the Administrative office approves or rejects it. A rejected booking shows the reviewer's note.
 4. The system refuses a time that overlaps an approved booking of the same facility, and the number of people cannot be more than the facility's capacity.
@@ -21,7 +21,7 @@ Facility types are Room, Hall, Equipment and Vehicle. The Administrative office 
 
 ## Documents and records / mga dokumento, records, archive
 
-1. Open Administrative → Documents and records (/administrative/records.php).
+1. Open Administrative → Documents and records (/adm/administrative/records.php).
 2. Each document has a title, a category (Policy, Contract, Permit, Memo, Form, Report, Employee file, Other), an owning department and an access level.
 3. Access levels: "All staff" is visible to every employee, "Department" is visible to that department's manager, and "Restricted" is visible only to the Administrative office and administrators.
 4. The Administrative office uploads documents and new versions (with a note on what changed), archives or reactivates them, and disposes of them after the retention period ("Keep for (years)").
@@ -29,7 +29,7 @@ Facility types are Room, Hall, Equipment and Vehicle. The Administrative office 
 
 ## Legal: contracts, permits, licenses and cases / kontrata, permit, lisensya, kaso
 
-1. Open Administrative → Legal (/administrative/legal.php).
+1. Open Administrative → Legal (/adm/administrative/legal.php).
 2. Each item is a Contract, Permit or Case, with the other party or agency, a reference number, the department, a start or filing date and an end, expiry or deadline date.
 3. Open items that expire or are due within 30 days are flagged, so permits such as the business permit, sanitary permit and fire safety inspection certificate can be renewed on time.
 4. A "next action" and "next action date" record what must happen next. Notes keep the history, and items can be closed or reopened.
@@ -37,7 +37,7 @@ Facility types are Room, Hall, Equipment and Vehicle. The Administrative office 
 
 ## Visitors / bisita, guest, supplier, delivery
 
-1. To expect a guest, supplier or delivery, open Administrative → Visitors (/administrative/visitors.php) and pre-register the visitor's name, company (optional), purpose and expected time. You are recorded as the host.
+1. To expect a guest, supplier or delivery, open Administrative → Visitors (/adm/administrative/visitors.php) and pre-register the visitor's name, company (optional), purpose and expected time. You are recorded as the host.
 2. When the visitor arrives, the front desk checks them in and gives a badge. You get a notification that your visitor has arrived. Walk-in visitors can be checked in directly by the front desk.
 3. Only the type of ID shown is recorded, never the ID number. The front desk checks visitors out when they leave.
 4. Visit statuses are Expected, Inside, Left and Cancelled. You can cancel a visit you registered while it is still Expected.

@@ -1,5 +1,5 @@
 # Time and Attendance guide
-Source: /timeAndattendance/time.php
+Source: /hr3/time-attendance/time.php
 
 ## Attendance logs, anomalies, and reports
 

@@ -1,5 +1,5 @@
 /*
- * Face Recognition kiosk: public/timeCheck/clockinPython.php (the main clock-in / clock-out page).
+ * Face Recognition kiosk: public/hr3/time-check/clockin-python.php (the main clock-in / clock-out page).
  *
  * Same steps as the old clockin.php: location check, clock, weather, camera, live check, Clock In / Clock Out.
  * What is different:
@@ -8,7 +8,7 @@
  *  - the face is checked as fast as the computer allows, so a blink (100-300 ms) is not missed;
  *  - "eyes closed" is measured against this person's own open-eye score, so narrow eyes and glasses work;
  *  - three frames are kept (main: eyes open looking at the camera, blink, turned head) and sent to
- *    verifyPython.php, where the Python service checks them again with the same model, because a browser
+ *    verify-python.php, where the Python service checks them again with the same model, because a browser
  *    can be tricked;
  *  - the answer is shown on a card over the camera without reloading, then the page is ready for the next person.
  * Keys: Enter clocks in/out (or closes the result card), Escape closes the card. Add ?debug=1 for the eye numbers.

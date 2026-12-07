@@ -374,7 +374,7 @@ a.hr-tile:hover { border-color: var(--accent); }
   .cj-quick-list dd { margin-bottom: 6px; }
 }
 
-/* Guest website photos in staff pages (CORE1 Rooms and Website, CORE2 outlets): app/Support/site.php */
+/* Guest website photos in staff pages (CORE1 Rooms and Website, CORE2 outlets): app/Support/core1/site.php */
 .site-photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin: 8px 0 12px; }
 .site-photo-item { margin: 0; display: grid; gap: 6px; padding: 8px; border: 1px solid var(--color-border, rgba(127, 127, 127, 0.25)); border-radius: 12px; }
 .site-photo-item img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; }
@@ -392,7 +392,7 @@ a.hr-tile:hover { border-color: var(--accent); }
 .rest-dish-preview { display: flex; align-items: center; gap: 12px; margin: 4px 0 8px; }
 .rest-dish-preview img { width: 120px; height: 90px; object-fit: cover; border-radius: 10px; }
 
-/* HR4 Diagnostic Scheduling (public/diagnostics/): request header, 5-step tracker, details grid, action panels */
+/* HR4 Diagnostic Scheduling (public/hr4/diagnostics/): request header, 5-step tracker, details grid, action panels */
 .dg-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .dg-title { margin: 0 0 6px; font-size: 18px; font-weight: 600; color: var(--text); }
 .dg-title span { color: var(--accent); }

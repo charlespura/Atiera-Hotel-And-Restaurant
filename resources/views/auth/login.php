@@ -95,7 +95,7 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
 <link rel="icon" href="picture/logo2.png">
 
 <?php
-require_once __DIR__ . '/../../../app/Support/navigation.php';
+require_once __DIR__ . '/../../../app/Support/system/navigation.php';
 include_once APP_ROOT . '/resources/views/partials/assets.php'; ?>
 <link rel="stylesheet" href="assets/css/auth.css?v=<?= filemtime(app_public_path('assets/css/auth.css')) ?>">
 </head>
@@ -207,7 +207,7 @@ include_once APP_ROOT . '/resources/views/partials/assets.php'; ?>
       </div>
     </div>
     <div class="w-full flex justify-end">
-  <a href="<?= app_url() ?>/user/forgotPassword.php"
+  <a href="<?= app_url() ?>/shared/user/forgot-password.php"
      class="auth-text-link">
     Forgot password?
   </a>
@@ -224,9 +224,9 @@ include_once APP_ROOT . '/resources/views/partials/assets.php'; ?>
   <input type="checkbox" id="terms" name="terms" required checked>
   <label for="terms" class="text-sm text-slate-600 dark:text-slate-400">
     By Logging in you agree to the 
-    <a href="<?= app_url() ?>/user/privacyPolicy.php" target="_blank" class="text-blue-600 underline">Privacy Policy</a>
+    <a href="<?= app_url() ?>/shared/user/privacy-policy.php" target="_blank" class="text-blue-600 underline">Privacy Policy</a>
     and 
-    <a href="<?= app_url() ?>/user/terms.php" target="_blank" class="text-blue-600 underline">Terms & Conditions</a>.
+    <a href="<?= app_url() ?>/shared/user/terms.php" target="_blank" class="text-blue-600 underline">Terms & Conditions</a>.
   </label>
 </div>
 
@@ -278,7 +278,7 @@ document.querySelector("form").addEventListener("submit", function () {
 
 <p class="auth-footer">
     © 2026 ATIERA BSIT 4101 CLUSTER 1
-    <span class="auth-footer-links"><a href="<?= app_url() ?>/timeCheck/clockinPython.php">Face recognition</a></span>
+    <span class="auth-footer-links"><a href="<?= app_url() ?>/hr3/time-check/clockin-python.php">Face recognition</a></span>
 </p>
 
 </form>
@@ -622,7 +622,7 @@ function closeModal() {
 // --- BUTTON CLICK (generate code) ---
 btn.addEventListener('click', async () => {
     try {
-        const res = await fetch('user/generate_quick_code.php', { method: 'POST' });
+        const res = await fetch('shared/user/generate-quick-code.php', { method: 'POST' });
         const data = await res.json();
 
         if (!data.success) {
@@ -658,7 +658,7 @@ btn.addEventListener('click', async () => {
         if (pollTimer) clearInterval(pollTimer);
         
         pollTimer = setInterval(async () => {
-            const check = await fetch(`user/check_code_status.php?id=${encodeURIComponent(codeId)}`);
+            const check = await fetch(`shared/user/check-code-status.php?id=${encodeURIComponent(codeId)}`);
             const status = await check.json();
 
             if (status.denied) {
@@ -673,7 +673,7 @@ btn.addEventListener('click', async () => {
                 clearInterval(pollTimer);
 
                 if (status.token) {
-                    window.location.href = `<?= app_url() ?>/user/quick_login_redirect.php?token=${status.token}`;
+                    window.location.href = `<?= app_url() ?>/shared/user/quick-login-redirect.php?token=${status.token}`;
                 } else {
                     window.location.href = status.redirect.startsWith('/')
                         ? window.location.origin + status.redirect
@@ -774,7 +774,7 @@ function renderQr(payload) {
 
 qrBtn.addEventListener('click', async () => {
   try {
-    const res = await fetch('user/generate_qr_login.php', { method: 'POST' });
+    const res = await fetch('shared/user/generate-qr-login.php', { method: 'POST' });
     const text = await res.text();
     let data = null;
     try { data = JSON.parse(text); } catch { data = { success: false, message: text || 'Invalid server response' }; }
@@ -805,7 +805,7 @@ qrBtn.addEventListener('click', async () => {
     // Poll approval
     if (qrPollTimer) clearInterval(qrPollTimer);
     qrPollTimer = setInterval(async () => {
-      const check = await fetch(`user/check_qr_login_status.php?id=${encodeURIComponent(data.id)}`);
+      const check = await fetch(`shared/user/check-qr-login-status.php?id=${encodeURIComponent(data.id)}`);
       const status = await check.json();
       if (status && status.denied) {
         clearInterval(qrCountdownTimer);
@@ -818,7 +818,7 @@ qrBtn.addEventListener('click', async () => {
       if (status && status.approved && status.token) {
         clearInterval(qrCountdownTimer);
         clearInterval(qrPollTimer);
-        window.location.href = `<?= app_url() ?>/user/qr_login_redirect.php?token=${encodeURIComponent(status.token)}`;
+        window.location.href = `<?= app_url() ?>/shared/user/qr-login-redirect.php?token=${encodeURIComponent(status.token)}`;
       }
     }, 2000);
 
@@ -1061,7 +1061,7 @@ document.addEventListener('DOMContentLoaded', () => {
     label.textContent = 'Waiting for your passkey…';
     alertBox.classList.add('hidden');
     try {
-      const result = await AtieraPasskeys.signIn('user/passkey_login.php', tokenInput ? tokenInput.value : '');
+      const result = await AtieraPasskeys.signIn('shared/user/passkey-login.php', tokenInput ? tokenInput.value : '');
       label.textContent = 'Signing you in…';
       window.location.href = result.redirect;
     } catch (error) {

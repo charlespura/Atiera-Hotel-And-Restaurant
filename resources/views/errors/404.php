@@ -72,7 +72,7 @@
 
     </style>
 <?php
-require_once __DIR__ . '/../../../app/Support/navigation.php';
+require_once __DIR__ . '/../../../app/Support/system/navigation.php';
 include APP_ROOT . '/resources/views/partials/assets.php'; ?>
 </head>
 <body>
@@ -83,7 +83,7 @@ include APP_ROOT . '/resources/views/partials/assets.php'; ?>
         <div class="message">Lost in the Digital Void.</div>
         <div class="btn-container">
             <!-- Note: The anchor tag now points to a safe relative path -->
-          <a href="<?= app_url() ?>/timesheet/dashboard.php" class="ui-button ui-button-primary">Return to Safety</a>
+          <a href="<?= app_url() ?>/hr3/timesheet/dashboard.php" class="ui-button ui-button-primary">Return to Safety</a>
         </div>
     </div>
 

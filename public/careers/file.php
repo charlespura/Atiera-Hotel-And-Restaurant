@@ -5,7 +5,7 @@
  *   ?saved=resume|cover                         the resume / cover letter saved on My profile
  *   ?application=ID&file=resume|cover           what was sent with one of their applications
  */
-require_once __DIR__ . '/../../app/Support/careers.php';
+require_once __DIR__ . '/../../app/Support/hr1/careers.php';
 
 $applicant = careers_require_login();
 $file = hr_get('saved') !== '' ? hr_get('saved') : hr_get('file');

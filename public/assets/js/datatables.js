@@ -7,7 +7,7 @@
  * - Opt a table out with data-no-datatable (on the table or a parent).
  * - Per-table settings use DataTables' own attributes: data-page-length="25",
  *   data-order='[[2,"desc"]]', and data-orderable="false" on a <th>.
- * - Server-side lists: data-dt-server="/path/to/endpoint.php" (JSON from app/Support/datatables.php)
+ * - Server-side lists: data-dt-server="/path/to/endpoint.php" (JSON from app/Support/system/datatables.php)
  *   and optional data-dt-form="#filters" whose fields are sent with every request.
  * - A "No records" row (one cell spanning the table) becomes the table's empty message.
  * - When page JavaScript rewrites the rows of an automatic table, the DataTable follows.

@@ -1,11 +1,11 @@
 <?php
 require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
-require_once APP_ROOT . '/app/Support/navigation.php';
+require_once APP_ROOT . '/app/Support/system/navigation.php';
 require_once APP_ROOT . '/app/Services/Chatbot/ChatbotNavigation.php';
 require_once APP_ROOT . '/app/Services/Chatbot/ChatbotIntents.php';
 require_once APP_ROOT . '/app/Services/Chatbot/ChatbotAccess.php';
-require_once APP_ROOT . '/app/Support/rbac.php';
-// Error display follows APP_DEBUG (app_apply_error_settings() in app/Support/env.php); this widget must not turn it on.
+require_once APP_ROOT . '/app/Support/system/rbac.php';
+// Error display follows APP_DEBUG (app_apply_error_settings() in app/Support/system/env.php); this widget must not turn it on.
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -24,7 +24,7 @@ $chatbotAccess = ChatbotAccess::fromSession($_SESSION);
 $chatbotScope = $chatbotAccess->overall();
 $chatbotVerifiedLinks = (new ChatbotNavigation($chatbotBasePath))->links($chatbotScope);
 $chatbotShortcuts = array_merge(ChatbotIntents::shortcuts($chatbotScope), ChatbotIntents::workflowShortcuts($chatbotScope, $chatbotAccess));
-$helpPath = $chatbotBasePath . '/include/systemHelp.php';
+$helpPath = $chatbotBasePath . '/include/system-help.php';
 $chatbotLogoUrl = $chatbotBasePath . '/picture/logo2.png';
 $chatbotRoleLabel = $chatbotAccess->label(hr_display_role($chatbotAccess->roles() ?: ['Employee']));
 
@@ -2039,7 +2039,7 @@ function parseChatHistory(message) {
 }
 
 function saveHistory(sender, message) {
-    fetch(`${chatbotBasePath}/save_chat_history.php`, {
+    fetch(`${chatbotBasePath}/save-chat-history.php`, {
         method: "POST",
         headers: {"Content-Type": "application/x-www-form-urlencoded"},
         body: "sender=" + encodeURIComponent(sender) + "&message=" + encodeURIComponent(message),
@@ -2050,7 +2050,7 @@ function saveHistory(sender, message) {
 async function loadChatHistory() {
     const initialCount = chatContent.children.length;
     try {
-        const res = await fetch(`${chatbotBasePath}/get_chat_history.php`);
+        const res = await fetch(`${chatbotBasePath}/get-chat-history.php`);
         const history = await res.json();
         // A fast shortcut click while history loads must keep its new message.
         if (chatRequestState.sending || chatContent.children.length !== initialCount) return;

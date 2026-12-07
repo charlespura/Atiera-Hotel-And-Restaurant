@@ -9,7 +9,7 @@ require_once APP_ROOT . '/config/keyboard-shortcuts.php';
 
 function renderShortcutsModal(): void
 {
-    require_once APP_ROOT . '/app/Support/page_access.php';
+    require_once APP_ROOT . '/app/Support/system/page-access.php';
     $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 
     $jumps = array_values(array_filter(keyboard_shortcut_jumps(), static fn (array $jump): bool => hr_url_allowed($jump['url'])));

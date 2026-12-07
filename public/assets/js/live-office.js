@@ -1,8 +1,8 @@
 /**
- * Live Office: a 3D floor of the whole hotel and restaurant (public/executive/liveOffice.php).
+ * Live Office: a 3D floor of the whole hotel and restaurant (/shared/executive/live-office.php).
  *
  * Every employee is a small low-poly person. Real work comes from the audit trail through
- * executive/liveOfficeFeed.php (scenes built in app/Support/live_office.php) and is marked LIVE.
+ * shared/executive/live-office-feed.php (scenes built in app/Support/shared/live-office.php) and is marked LIVE.
  * Demo mode plays sample workflows of every department so the floor is busy even with little
  * real activity; those scenes are marked DEMO. A real event always interrupts a demo scene.
  * VIEWING: the feed also says which page each person has open. After 12 seconds on another department's
@@ -1780,7 +1780,7 @@ async function liveLoop() {
   liveRunning = false;
 }
 
-/* ----- Viewing: the page each person has open (user_presence, app/Support/presence.php) ----- */
+/* ----- Viewing: the page each person has open (user_presence, app/Support/shared/presence.php) ----- */
 const VIEW_SETTLE = 12; // seconds a page must be open before the person walks to its room
 let viewRuns = 0;
 const visitSpots = {}; // zone => standing spots for people looking at that department's pages

@@ -1,5 +1,5 @@
 # Logistics 1 and Financials guide (LOG1, FIN): purchasing, storerooms, assets, payments, budgets
-Source: /logistics/requests.php
+Source: /log1/logistics/requests.php
 
 This guide explains how the Logistics 1 and Financials pages work. It describes the system's workflow only and does not set company policy. Current requests, stock, budgets and payments come from live system data. Each page shows only what the signed-in person's role allows.
 
@@ -9,7 +9,7 @@ Every employee can report a broken item and see assets issued to them. Departmen
 
 ## Requesting a purchase / bumili, purchase request, PR
 
-1. Open LOG1 → Purchase Requests (/logistics/requests.php) and choose New purchase request.
+1. Open LOG1 → Purchase Requests (/log1/logistics/requests.php) and choose New purchase request.
 2. Add each item: pick a stock item, or describe a service or equipment, with the quantity and an estimated unit cost.
 3. Send it. The department head approves it, then Finance checks the department's budget.
 4. Within budget, the request is approved and Procurement orders it. Over budget, it is blocked; only a Finance Manager can approve it over budget, with a written reason.
@@ -27,13 +27,13 @@ The storekeeper opens the purchase order (LOG1 → Purchase Orders → To receiv
 
 ## Requesting items from the storeroom / kumuha ng supplies, amenities, issue slip
 
-1. Open LOG1 → Inventory → Requests (/logistics/inventory.php).
+1. Open LOG1 → Inventory → Requests (/log1/logistics/inventory.php).
 2. Choose the storeroom, the purpose and the items with quantities, then send.
 3. The storekeeper issues what is available. The value is charged to your department's budget.
 
 ## Reporting a broken item / sira, repair, aircon, maintenance, work order
 
-1. Open LOG1 → Assets & Maintenance (/logistics/assets.php).
+1. Open LOG1 → Assets & Maintenance (/log1/logistics/assets.php).
 2. Under Report a problem, choose the asset if you know it, or write the location (for example the room number), describe the problem and choose the priority.
 3. Maintenance assigns a technician, may use spare parts from the storeroom, and marks the work order done. You are notified when it is fixed.
 
@@ -41,11 +41,11 @@ Assets such as uniforms and tools can be issued to an employee. They must be ret
 
 ## Payments / bayad, voucher, release payroll, claim payment
 
-Supplier bills are recorded in FIN → Payables (/financials/payables.php) only when the invoice matches the purchase order and the delivery (3-way match). The Finance Manager approves the payment voucher and the cashier releases it; withholding tax (EWT) is deducted. Approved payroll from HR4, approved claims from HR3 and the final pay of employees who left come to the same payment list already approved; the cashier releases them. Employees see their payslips after payroll is released, and a claim shows Paid after it is paid.
+Supplier bills are recorded in FIN → Payables (/fin/financials/payables.php) only when the invoice matches the purchase order and the delivery (3-way match). The Finance Manager approves the payment voucher and the cashier releases it; withholding tax (EWT) is deducted. Approved payroll from HR4, approved claims from HR3 and the final pay of employees who left come to the same payment list already approved; the cashier releases them. Employees see their payslips after payroll is released, and a claim shows Paid after it is paid.
 
 ## Budgets / budget, over budget, may budget pa ba
 
-FIN → Budgets (/financials/budgets.php) shows each department's yearly budget per account, what is committed (approved requests and open purchase orders), what is spent (bills, payroll, claims) and what is left. Department heads see their own department. Manpower requests in HR1 are also checked against the salaries budget.
+FIN → Budgets (/fin/financials/budgets.php) shows each department's yearly budget per account, what is committed (approved requests and open purchase orders), what is spent (bills, payroll, claims) and what is left. Department heads see their own department. Manpower requests in HR1 are also checked against the salaries budget.
 
 ## Receivables and reports / invoice, official receipt, financial statements
 

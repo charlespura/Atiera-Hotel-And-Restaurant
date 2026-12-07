@@ -11,8 +11,8 @@
  *   My booking: look up a room (RES-…) or table (TBL-…) request with the reference and email.
  * Spam protection: a hidden honeypot field and a per-session rate limit on every form.
  */
-require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
-require_once __DIR__ . '/../../app/Support/booking.php';
+require_once __DIR__ . '/../../app/Support/system/audit-request.php'; // audit trail
+require_once __DIR__ . '/../../app/Support/core1/booking.php';
 
 $today = date('Y-m-d');
 $arrival = hr_date_in('arrival') ?: date('Y-m-d', strtotime('+1 day'));

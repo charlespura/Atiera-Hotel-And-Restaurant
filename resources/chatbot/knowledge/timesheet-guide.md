@@ -1,5 +1,5 @@
 # Timesheet reports
-Source: /timesheet/timesheetReport.php
+Source: /hr3/timesheet/timesheet-report.php
 
 ## Reviewing and exporting timesheet reports
 

@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../../../app/Support/navigation.php';
+require_once __DIR__ . '/../../../app/Support/system/navigation.php';
 
 require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
 require_once APP_ROOT . '/bootstrap/app.php';
@@ -88,9 +88,9 @@ $sidebarIcon = static function ($name) {
     return '<svg' . $themeAttributes . ' width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ($paths[$name] ?? $paths['home']) . '</svg>';
 };
 
-$dashboardPath = '/timesheet/dashboard.php';
+$dashboardPath = '/hr3/timesheet/dashboard.php';
 
-// Show a module link when the user has ANY of the listed permissions (app/Support/rbac.php).
+// Show a module link when the user has ANY of the listed permissions (app/Support/system/rbac.php).
 $canSee = static function (string ...$permissions): bool {
     foreach ($permissions as $permission) {
         if (hr_can($permission)) {
@@ -108,105 +108,105 @@ $canManage = static function (string $permission): bool {
 // HR3 in the order of its flow: plan and publish the roster → clock in → leave and requests → close the cut-off
 // (→ HR4 payroll), with claims beside it (→ FIN payments). The Staffing Planner is the first Shift & Schedule tab.
 $hr3Links = [
-    ['Shift & Schedule', '/shift/assignShift.php', 'calendar', '/shift/|/staffing/', true],
-    ['Time & Attendance', '/timeAndattendance/time.php', 'clock', '/timeAndattendance/|/timeCheck/', true],
-    ['Leave Management', '/leave/assignLeave.php', 'leave', '/leave/', true],
-    ['Timesheet & Cut-off', '/timesheet/timesheet.php', 'file', '/timesheet/timesheet|/timesheet/cutoff', true],
-    ['Claims & Reimbursement', '/claims/viewAssignClaim.php', 'wallet', '/claims/', true],
+    ['Shift & Schedule', '/hr3/shift/assign-shift.php', 'calendar', '/hr3/shift/|/hr3/staffing/', true],
+    ['Time & Attendance', '/hr3/time-attendance/time.php', 'clock', '/hr3/time-attendance/|/hr3/time-check/', true],
+    ['Leave Management', '/hr3/leave/assign-leave.php', 'leave', '/hr3/leave/', true],
+    ['Timesheet & Cut-off', '/hr3/timesheet/timesheet.php', 'file', '/hr3/timesheet/timesheet|/hr3/timesheet/cutoff', true],
+    ['Claims & Reimbursement', '/hr3/claims/view-assign-claim.php', 'wallet', '/hr3/claims/', true],
 ];
 $sidebarSections = [
     'Workspace' => [
-        ['Dashboard', $dashboardPath, 'home', '/timesheet/dashboard.php|/timesheet/employee_dashboard.php', true],
-        ['GM Dashboard', '/executive/dashboard.php', 'chart', '/executive/dashboard.php', $canSee('executive.dashboard.view')],
-        ['Live Office', '/executive/liveOffice.php', 'building', '/executive/liveOffice.php', $canSee('executive.dashboard.view')],
-        ['Announcements', '/announcements/board.php', 'megaphone', '/announcements/', true],
-        ['My Approvals', '/approvals/inbox.php', 'inbox', '/approvals/', (bool) array_intersect_key($_SESSION['permissions'] ?? [], array_flip(HR_APPROVAL_PERMISSIONS))],
-        ['Employee', '/employee/employee.php', 'users', '/employee/', $canManage('employee.view')],
+        ['Dashboard', $dashboardPath, 'home', '/hr3/timesheet/dashboard.php|/hr3/timesheet/employee_dashboard.php', true],
+        ['GM Dashboard', '/shared/executive/dashboard.php', 'chart', '/shared/executive/dashboard.php', $canSee('executive.dashboard.view')],
+        ['Live Office', '/shared/executive/live-office.php', 'building', '/shared/executive/live-office.php', $canSee('executive.dashboard.view')],
+        ['Announcements', '/shared/announcements/board.php', 'megaphone', '/shared/announcements/', true],
+        ['My Approvals', '/shared/approvals/inbox.php', 'inbox', '/shared/approvals/', (bool) array_intersect_key($_SESSION['permissions'] ?? [], array_flip(HR_APPROVAL_PERMISSIONS))],
+        ['Employee', '/shared/employee/employee.php', 'users', '/shared/employee/', $canManage('employee.view')],
     ],
     'HR1 · Talent Acquisition' => [
-        ['Recruitment', '/recruitment/requisitions.php', 'briefcase', '/recruitment/', $canSee('recruitment.requisition.create', 'recruitment.requisition.approve', 'recruitment.job.manage')],
-        ['Applicants', '/applicants/pipeline.php', 'user-search', '/applicants/', $canSee('recruitment.application.view')],
-        ['Onboarding', '/onboarding/tasks.php', 'list-check', '/onboarding/', $canManage('onboarding.task.view')],
-        ['Performance', $canSee('performance.review', 'performance.manage') ? '/performance/appraisals.php' : ($canSee('probation.review.submit', 'probation.review.approve') ? '/performance/probation.php' : '/performance/myAppraisal.php'),
-            'award', '/performance/', $canSee('performance.review', 'performance.manage', 'performance.self', 'probation.review.submit', 'probation.review.approve')],
-        ['Recognition', '/recognition/wall.php', 'star', '/recognition/', $canSee('recognition.post')],
+        ['Recruitment', '/hr1/recruitment/requisitions.php', 'briefcase', '/hr1/recruitment/', $canSee('recruitment.requisition.create', 'recruitment.requisition.approve', 'recruitment.job.manage')],
+        ['Applicants', '/hr1/applicants/pipeline.php', 'user-search', '/hr1/applicants/', $canSee('recruitment.application.view')],
+        ['Onboarding', '/hr1/onboarding/tasks.php', 'list-check', '/hr1/onboarding/', $canManage('onboarding.task.view')],
+        ['Performance', $canSee('performance.review', 'performance.manage') ? '/hr1/performance/appraisals.php' : ($canSee('probation.review.submit', 'probation.review.approve') ? '/hr1/performance/probation.php' : '/hr1/performance/my-appraisal.php'),
+            'award', '/hr1/performance/', $canSee('performance.review', 'performance.manage', 'performance.self', 'probation.review.submit', 'probation.review.approve')],
+        ['Recognition', '/hr1/recognition/wall.php', 'star', '/hr1/recognition/', $canSee('recognition.post')],
     ],
     'HR2 · Talent Development' => [
-        ['Competencies', '/competency/library.php', 'target', '/competency/', $canSee('competency.assess', 'competency.manage')],
-        ['Learning', '/learning/courses.php', 'book', '/learning/', $canSee('learning.course.enroll', 'learning.course.manage')],
-        ['Training', '/training/sessions.php', 'graduation', '/training/', $canSee('training.session.manage', 'training.attendance.mark')],
-        ['Succession', '/succession/plans.php', 'trending', '/succession/', $canSee('succession.plan.view')],
-        ['Self-Service', '/ess/home.php', 'id-card', '/ess/|/benefits/myBenefits.php|/loans/myLoans.php|/performance/myAppraisal.php|/employee/governmentIds.php', $canSee('ess.profile.update')],
+        ['Competencies', '/hr2/competency/library.php', 'target', '/hr2/competency/', $canSee('competency.assess', 'competency.manage')],
+        ['Learning', '/hr2/learning/courses.php', 'book', '/hr2/learning/', $canSee('learning.course.enroll', 'learning.course.manage')],
+        ['Training', '/hr2/training/sessions.php', 'graduation', '/hr2/training/', $canSee('training.session.manage', 'training.attendance.mark')],
+        ['Succession', '/hr2/succession/plans.php', 'trending', '/hr2/succession/', $canSee('succession.plan.view')],
+        ['Self-Service', '/hr2/ess/home.php', 'id-card', '/hr2/ess/|/hr4/benefits/my-benefits.php|/hr4/loans/my-loans.php|/hr1/performance/my-appraisal.php|/shared/employee/government-ids.php', $canSee('ess.profile.update')],
     ],
     'HR3 · Workforce' => [
         $hr3Links[0], $hr3Links[1], $hr3Links[2],
-        ['Overtime & OB', '/overtime/requests.php', 'timer', '/overtime/', $canSee('overtime.request', 'overtime.approve', 'ob.request', 'ob.approve')],
+        ['Overtime & OB', '/hr3/overtime/requests.php', 'timer', '/hr3/overtime/', $canSee('overtime.request', 'overtime.approve', 'ob.request', 'ob.approve')],
         $hr3Links[3], $hr3Links[4],
     ],
     'HR4 · Compensation and HCM' => [
-        ['Payroll', '/payroll/periods.php', 'coins', '/payroll/', $canSee('payroll.run', 'payroll.approve', 'payroll.release')],
-        ['Loans & Advances', '/loans/requests.php', 'hand-coins', '/loans/requests.php', $canSee('loan.approve', 'loan.manage')],
-        ['Compensation', '/compensation/grades.php', 'percent', '/compensation/', $canSee('compensation.manage', 'compensation.approve')],
-        ['Benefits', '/benefits/plans.php', 'heart', '/benefits/plans.php', $canSee('benefits.manage')],
-        ['Diagnostic Scheduling', '/diagnostics/requests.php', 'stethoscope', '/diagnostics/', $canSee('diagnostic.request', 'diagnostic.approve', 'diagnostic.setup', 'diagnostic.bill')],
-        ['Separation', '/separation/requests.php', 'door', '/separation/', $canSee('separation.clearance.sign', 'separation.approve')],
-        ['HR Analytics', '/analytics/overview.php', 'pie', '/analytics/', $canSee('analytics.view')],
+        ['Payroll', '/hr4/payroll/periods.php', 'coins', '/hr4/payroll/', $canSee('payroll.run', 'payroll.approve', 'payroll.release')],
+        ['Loans & Advances', '/hr4/loans/requests.php', 'hand-coins', '/hr4/loans/requests.php', $canSee('loan.approve', 'loan.manage')],
+        ['Compensation', '/hr4/compensation/grades.php', 'percent', '/hr4/compensation/', $canSee('compensation.manage', 'compensation.approve')],
+        ['Benefits', '/hr4/benefits/plans.php', 'heart', '/hr4/benefits/plans.php', $canSee('benefits.manage')],
+        ['Diagnostic Scheduling', '/hr4/diagnostics/requests.php', 'stethoscope', '/hr4/diagnostics/', $canSee('diagnostic.request', 'diagnostic.approve', 'diagnostic.setup', 'diagnostic.bill')],
+        ['Separation', '/hr4/separation/requests.php', 'door', '/hr4/separation/', $canSee('separation.clearance.sign', 'separation.approve')],
+        ['HR Analytics', '/hr4/analytics/overview.php', 'pie', '/hr4/analytics/', $canSee('analytics.view')],
     ],
     'ADM · Administrative' => [
-        ['Facilities', '/administrative/facilities.php', 'building-2', '/administrative/facilities.php', $canSee('facility.reserve', 'facility.manage')],
-        ['Documents & Records', '/administrative/records.php', 'archive', '/administrative/records.php', $canSee('records.view', 'records.manage')],
-        ['Legal', '/administrative/legal.php', 'scale', '/administrative/legal.php', $canSee('legal.view', 'legal.manage')],
-        ['Visitors', '/administrative/visitors.php', 'badge', '/administrative/visitors.php', $canSee('visitor.register', 'visitor.manage')],
+        ['Facilities', '/adm/administrative/facilities.php', 'building-2', '/adm/administrative/facilities.php', $canSee('facility.reserve', 'facility.manage')],
+        ['Documents & Records', '/adm/administrative/records.php', 'archive', '/adm/administrative/records.php', $canSee('records.view', 'records.manage')],
+        ['Legal', '/adm/administrative/legal.php', 'scale', '/adm/administrative/legal.php', $canSee('legal.view', 'legal.manage')],
+        ['Visitors', '/adm/administrative/visitors.php', 'badge', '/adm/administrative/visitors.php', $canSee('visitor.register', 'visitor.manage')],
     ],
     'CORE1 · Hotel' => [
-        ['Front Desk', '/hotel/frontdesk.php', 'bell', '/hotel/frontdesk.php', $canSee('frontdesk.manage')],
-        ['Reservations', '/hotel/reservations.php', 'calendar-check', '/hotel/reservations.php', $canSee('reservation.manage')],
-        ['Rooms & Rates', '/hotel/rooms.php', 'bed', '/hotel/rooms.php', $canSee('room.view', 'room.manage')],
-        ['Housekeeping', '/hotel/housekeeping.php', 'sparkles', '/hotel/housekeeping.php', $canSee('housekeeping.view', 'housekeeping.manage')],
-        ['Guests & Feedback', '/hotel/guests.php', 'user-search', '/hotel/guests.php', $canSee('guest.manage')],
-        ['Website', '/hotel/website.php', 'globe', '/hotel/website.php', $canSee('room.manage')],
+        ['Front Desk', '/core1/hotel/frontdesk.php', 'bell', '/core1/hotel/frontdesk.php', $canSee('frontdesk.manage')],
+        ['Reservations', '/core1/hotel/reservations.php', 'calendar-check', '/core1/hotel/reservations.php', $canSee('reservation.manage')],
+        ['Rooms & Rates', '/core1/hotel/rooms.php', 'bed', '/core1/hotel/rooms.php', $canSee('room.view', 'room.manage')],
+        ['Housekeeping', '/core1/hotel/housekeeping.php', 'sparkles', '/core1/hotel/housekeeping.php', $canSee('housekeeping.view', 'housekeeping.manage')],
+        ['Guests & Feedback', '/core1/hotel/guests.php', 'user-search', '/core1/hotel/guests.php', $canSee('guest.manage')],
+        ['Website', '/core1/hotel/website.php', 'globe', '/core1/hotel/website.php', $canSee('room.manage')],
     ],
     'CORE2 · Restaurant' => [
-        ['POS', '/restaurant/pos.php', 'pos', '/restaurant/pos.php', $canSee('pos.use', 'pos.supervise')],
-        ['Kitchen Display', '/restaurant/kitchen.php', 'chef', '/restaurant/kitchen.php', $canSee('kitchen.view')],
-        ['QR Orders', '/restaurant/qr.php', 'qr', '/restaurant/qr.php', $canSee('pos.use', 'table.manage', 'pos.supervise')],
-        ['Tables', '/restaurant/tables.php', 'table', '/restaurant/tables.php', $canSee('table.manage')],
-        ['Menu & Recipes', '/restaurant/menu.php', 'utensils', '/restaurant/menu.php', $canSee('menu.manage')],
-        ['Banquets & Events', '/restaurant/banquets.php', 'party', '/restaurant/banquets.php', $canSee('banquet.manage')],
+        ['POS', '/core2/restaurant/pos.php', 'pos', '/core2/restaurant/pos.php', $canSee('pos.use', 'pos.supervise')],
+        ['Kitchen Display', '/core2/restaurant/kitchen.php', 'chef', '/core2/restaurant/kitchen.php', $canSee('kitchen.view')],
+        ['QR Orders', '/core2/restaurant/qr.php', 'qr', '/core2/restaurant/qr.php', $canSee('pos.use', 'table.manage', 'pos.supervise')],
+        ['Tables', '/core2/restaurant/tables.php', 'table', '/core2/restaurant/tables.php', $canSee('table.manage')],
+        ['Menu & Recipes', '/core2/restaurant/menu.php', 'utensils', '/core2/restaurant/menu.php', $canSee('menu.manage')],
+        ['Banquets & Events', '/core2/restaurant/banquets.php', 'party', '/core2/restaurant/banquets.php', $canSee('banquet.manage')],
     ],
     'LOG1 · Logistics 1' => [
-        ['Purchase Requests', '/logistics/requests.php', 'cart', '/logistics/requests.php', $canSee('purchase.request', 'purchase.approve', 'budget.check', 'purchase.order')],
-        ['Purchase Orders', '/logistics/orders.php', 'file-check', '/logistics/orders.php', $canSee('purchase.order', 'purchase.po.approve', 'inventory.manage', 'logistics.documents.view', 'payables.manage')],
-        ['Suppliers', '/logistics/suppliers.php', 'store', '/logistics/suppliers.php', $canSee('supplier.manage', 'purchase.order', 'payables.manage', 'logistics.documents.view')],
-        ['Inventory', '/logistics/inventory.php', 'package', '/logistics/inventory.php', $canSee('inventory.view', 'inventory.request', 'inventory.manage')],
-        ['Assets & Maintenance', '/logistics/assets.php', 'wrench', '/logistics/assets.php', $canSee('asset.view', 'asset.manage', 'maintenance.request', 'maintenance.manage')],
-        ['Documents', '/logistics/documents.php', 'folder', '/logistics/documents.php', $canSee('logistics.documents.view')],
+        ['Purchase Requests', '/log1/logistics/requests.php', 'cart', '/log1/logistics/requests.php', $canSee('purchase.request', 'purchase.approve', 'budget.check', 'purchase.order')],
+        ['Purchase Orders', '/log1/logistics/orders.php', 'file-check', '/log1/logistics/orders.php', $canSee('purchase.order', 'purchase.po.approve', 'inventory.manage', 'logistics.documents.view', 'payables.manage')],
+        ['Suppliers', '/log1/logistics/suppliers.php', 'store', '/log1/logistics/suppliers.php', $canSee('supplier.manage', 'purchase.order', 'payables.manage', 'logistics.documents.view')],
+        ['Inventory', '/log1/logistics/inventory.php', 'package', '/log1/logistics/inventory.php', $canSee('inventory.view', 'inventory.request', 'inventory.manage')],
+        ['Assets & Maintenance', '/log1/logistics/assets.php', 'wrench', '/log1/logistics/assets.php', $canSee('asset.view', 'asset.manage', 'maintenance.request', 'maintenance.manage')],
+        ['Documents', '/log1/logistics/documents.php', 'folder', '/log1/logistics/documents.php', $canSee('logistics.documents.view')],
     ],
     'LOG2 · Fleet' => [
-        ['Trips', '/fleet/trips.php', 'route', '/fleet/trips.php', $canSee('trip.request', 'trip.dispatch', 'trip.drive')],
-        ['Vehicles & Drivers', '/fleet/vehicles.php', 'car', '/fleet/vehicles.php', $canSee('vehicle.manage')],
-        ['Fuel & Costs', '/fleet/costs.php', 'fuel', '/fleet/costs.php', $canSee('fuel.manage', 'fleet.reports')],
+        ['Trips', '/log2/fleet/trips.php', 'route', '/log2/fleet/trips.php', $canSee('trip.request', 'trip.dispatch', 'trip.drive')],
+        ['Vehicles & Drivers', '/log2/fleet/vehicles.php', 'car', '/log2/fleet/vehicles.php', $canSee('vehicle.manage')],
+        ['Fuel & Costs', '/log2/fleet/costs.php', 'fuel', '/log2/fleet/costs.php', $canSee('fuel.manage', 'fleet.reports')],
     ],
     'FIN · Financials' => [
-        ['Payables & Payments', '/financials/payables.php', 'banknote', '/financials/payables.php', $canSee('payables.manage', 'disbursement.approve', 'disbursement.release')],
-        ['Receivables', '/financials/receivables.php', 'receipt', '/financials/receivables.php', $canSee('receivables.manage')],
-        ['General Ledger', '/financials/ledger.php', 'ledger', '/financials/ledger.php', $canSee('ledger.view', 'ledger.post')],
-        ['Budgets', '/financials/budgets.php', 'piggy', '/financials/budgets.php', $canSee('budget.view', 'budget.manage')],
-        ['Financial Reports', '/financials/reports.php', 'landmark', '/financials/reports.php', $canSee('fin.reports.view')],
-        ['Government Remittances', '/payroll/remittances.php?module=fin', 'send', '/payroll/remittances.php', $canSee('fin.reports.view') && !$canSee('payroll.run', 'payroll.approve')],
+        ['Payables & Payments', '/fin/financials/payables.php', 'banknote', '/fin/financials/payables.php', $canSee('payables.manage', 'disbursement.approve', 'disbursement.release')],
+        ['Receivables', '/fin/financials/receivables.php', 'receipt', '/fin/financials/receivables.php', $canSee('receivables.manage')],
+        ['General Ledger', '/fin/financials/ledger.php', 'ledger', '/fin/financials/ledger.php', $canSee('ledger.view', 'ledger.post')],
+        ['Budgets', '/fin/financials/budgets.php', 'piggy', '/fin/financials/budgets.php', $canSee('budget.view', 'budget.manage')],
+        ['Financial Reports', '/fin/financials/reports.php', 'landmark', '/fin/financials/reports.php', $canSee('fin.reports.view')],
+        ['Government Remittances', '/hr4/payroll/remittances.php?module=fin', 'send', '/hr4/payroll/remittances.php', $canSee('fin.reports.view') && !$canSee('payroll.run', 'payroll.approve')],
     ],
     'Administration' => [
-        ['User Management', '/user/userProfile.php', 'user-plus', '/user/userProfile.php|/user/createUser.php|/user/userLog.php|/user/roleType.php', hr_scope_at_least('user.manage', 'all')],
-        ['Roles & Permissions', '/rbac/roles.php', 'shield', '/rbac/roles.php|/rbac/matrix.php|/rbac/assignments.php', $canSee('role.assign', 'rbac.manage')],
-        ['Audit Trail', '/rbac/auditTrail.php', 'history', '/rbac/auditTrail.php', $canSee('audit.view')],
+        ['User Management', '/shared/user/user-profile.php', 'user-plus', '/shared/user/user-profile.php|/shared/user/create-user.php|/shared/user/user-log.php|/shared/user/role-type.php', hr_scope_at_least('user.manage', 'all')],
+        ['Roles & Permissions', '/shared/rbac/roles.php', 'shield', '/shared/rbac/roles.php|/shared/rbac/matrix.php|/shared/rbac/assignments.php', $canSee('role.assign', 'rbac.manage')],
+        ['Audit Trail', '/shared/rbac/audit-trail.php', 'history', '/shared/rbac/audit-trail.php', $canSee('audit.view')],
     ],
 ];
 // Hide links whose landing page is not built yet, then hide empty headings. A link whose landing page is a
-// module tab this person cannot open goes to the first tab they can open (hr_module_landing in app/Support/hr.php).
+// module tab this person cannot open goes to the first tab they can open (hr_module_landing in app/Support/system/hr.php).
 foreach ($sidebarSections as $heading => $links) {
     $links = array_values(array_filter(
         $links,
-        static fn (array $link): bool => $link[4] && is_file(app_public_path((string) parse_url($link[1], PHP_URL_PATH)))
+        static fn (array $link): bool => $link[4] && app_page_exists((string) $link[1])
     ));
     foreach ($links as $index => $link) {
         $links[$index][1] = hr_module_landing($link[1]);

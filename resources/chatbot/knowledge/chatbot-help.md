@@ -1,5 +1,5 @@
 # ATIERAbot help
-Source: /include/systemHelp.php
+Source: /include/system-help.php
 
 ## What ATIERAbot covers
 

@@ -1,6 +1,6 @@
 /*
  * Form token (CSRF) for every same-site request that changes something. The server side is
- * app/Support/csrf_guard.php: it refuses a POST from a signed-in session without the token.
+ * app/Support/system/csrf-guard.php: it refuses a POST from a signed-in session without the token.
  *
  * Loaded first on every page, without defer (resources/views/partials/assets.php, config/assets.php), so:
  *  - forms: a hidden "_token" field is added when a POST form is submitted, also by form.submit();

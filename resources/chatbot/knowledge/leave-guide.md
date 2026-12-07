@@ -1,5 +1,5 @@
 # Leave Management guide
-Source: /leave/assignLeave.php
+Source: /hr3/leave/assign-leave.php
 
 ## Leave requests and balances
 

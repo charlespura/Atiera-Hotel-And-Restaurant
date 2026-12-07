@@ -3,8 +3,8 @@
  * Public guest feedback after check-out. The link (?t=token) is given at check-out; it works once per stay.
  * Ratings appear in CORE1 → Guests → Feedback and on the guest's profile.
  */
-require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
-require_once __DIR__ . '/../../app/Support/booking.php';
+require_once __DIR__ . '/../../app/Support/system/audit-request.php'; // audit trail
+require_once __DIR__ . '/../../app/Support/core1/booking.php';
 
 $token = preg_replace('/[^a-f0-9]/', '', hr_in('t'));
 $stay = strlen($token) === 32 ? hr_one("SELECT r.reservation_id, r.res_no, r.guest_id, r.arrival, r.departure, g.first_name, t.name AS type_name,

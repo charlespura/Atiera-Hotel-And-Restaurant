@@ -4,14 +4,14 @@
  *   ?k=<qr_key>              the table's or room's QR code: menu and cart. A room first asks for the
  *                            checked-in guest's last name (checked against the CORE1 stay), once per visit.
  *   ?k=<qr_key>&o=<token>    status of one order: Received → Preparing → Ready / On the way → Served.
- * The order waits in CORE2 → QR orders until a server accepts it (app/Support/qr_ordering.php). Nothing is paid
+ * The order waits in CORE2 → QR orders until a server accepts it (app/Support/core2/qr-ordering.php). Nothing is paid
  * here: the bill is settled with the server, or charged to the room at check-out.
  * Spam protection: form token, a hidden honeypot field, per-session rate limits, and at most a few orders
  * waiting per table or room.
  */
-require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
-require_once __DIR__ . '/../../app/Support/booking.php';
-require_once __DIR__ . '/../../app/Support/qr_ordering.php';
+require_once __DIR__ . '/../../app/Support/system/audit-request.php'; // audit trail
+require_once __DIR__ . '/../../app/Support/core1/booking.php';
+require_once __DIR__ . '/../../app/Support/core2/qr-ordering.php';
 
 $key = qr_clean_key(hr_in('k'));
 $target = $key !== '' ? qr_target($key) : null;

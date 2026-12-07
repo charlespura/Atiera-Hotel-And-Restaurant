@@ -368,7 +368,7 @@
       if (event.target.closest && event.target.closest('[data-ui-modal]')) scheduleDialogs();
     });
   });
-  // Edit modals (hr_edit_attrs() and hr_edit_modal_open() in app/Support/hr.php). A link or button
+  // Edit modals (hr_edit_attrs() and hr_edit_modal_open() in app/Support/system/hr.php). A link or button
   // with data-edit-modal fills that modal's form from data-edit-values and opens it without loading
   // the page; a link's ?edit= address still works on its own (new tab, failed save). Values are keyed
   // by field name. Optional keys: __lock (fields that cannot change: inputs become read-only, selects

@@ -1,5 +1,5 @@
 # Shift and Schedule guide
-Source: /shift/viewShift.php
+Source: /hr3/shift/view-shift.php
 
 ## Reviewing schedules and shift requests
 

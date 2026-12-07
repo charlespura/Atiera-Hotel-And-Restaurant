@@ -1,6 +1,6 @@
 <?php
 /**
- * Dashboard: department snapshot. Expects $dashCards from dash_overview() (app/Support/dashboard.php): one figure per
+ * Dashboard: department snapshot. Expects $dashCards from dash_overview() (app/Support/shared/dashboard.php): one figure per
  * card for every department the person has a permission in; counts follow the permission scope.
  * Compact rows retain every figure while controls filter by department or search text.
  */

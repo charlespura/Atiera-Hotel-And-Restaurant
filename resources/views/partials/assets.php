@@ -1,7 +1,7 @@
 <?php
 
 require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
-require_once APP_ROOT . '/app/Support/navigation.php';
+require_once APP_ROOT . '/app/Support/system/navigation.php';
 /**
  * Shared presentation assets. Include once inside <head>, before page styles.
  * The script runs immediately to apply the saved theme before the first paint.
@@ -42,9 +42,9 @@ echo '<meta name="apple-mobile-web-app-title" content="ATIERA">' . "\n";
 echo '<link rel="manifest" href="' . htmlspecialchars($_hrPwaManifestUrl, ENT_QUOTES, 'UTF-8') . '">' . "\n";
 echo '<link rel="apple-touch-icon" href="' . htmlspecialchars($_hrPwaIconUrl, ENT_QUOTES, 'UTF-8') . '">' . "\n";
 echo '<script src="' . htmlspecialchars($_hrPwaScriptUrl, ENT_QUOTES, 'UTF-8') . '" defer></script>' . "\n";
-// This session's form token, which assets/js/csrf.js adds to every POST (app/Support/csrf_guard.php checks it).
+// This session's form token, which assets/js/csrf.js adds to every POST (app/Support/system/csrf-guard.php checks it).
 if (session_status() === PHP_SESSION_ACTIVE) {
-    require_once APP_ROOT . '/app/Support/form_token.php';
+    require_once APP_ROOT . '/app/Support/system/form-token.php';
     echo '<meta name="csrf-token" content="' . htmlspecialchars(app_form_token(), ENT_QUOTES, 'UTF-8') . '">' . "\n";
 }
 

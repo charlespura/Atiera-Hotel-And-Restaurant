@@ -1,7 +1,7 @@
 <?php
 /** Local, read-only product walkthrough. Safe to render before authentication. */
 require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
-require_once APP_ROOT . '/app/Support/navigation.php';
+require_once APP_ROOT . '/app/Support/system/navigation.php';
 $demoBase = app_navigation_base_path($_SERVER, APP_ROOT);
 $demoEscape = static function ($value) {
     return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');

@@ -11,7 +11,7 @@
   var busy = false;
 
   function request(action, payload) {
-    return fetch(basePath + '/user/stepUp.php', {
+    return fetch(basePath + '/shared/user/step-up.php', {
       method: 'POST', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token, 'Accept': 'application/json' },
       body: JSON.stringify(Object.assign({ action: action }, payload || {}))

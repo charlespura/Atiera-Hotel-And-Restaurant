@@ -1,6 +1,6 @@
 <?php
-require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
-require_once __DIR__ . '/../../app/Support/careers.php';
+require_once __DIR__ . '/../../app/Support/system/audit-request.php'; // audit trail
+require_once __DIR__ . '/../../app/Support/hr1/careers.php';
 
 $all = careers_open_postings();
 $q = mb_substr(hr_get('q'), 0, 80);

@@ -118,12 +118,12 @@
     // Sign out after the idle timeout (set by the Super Admin, data-idle-minutes on the sidebar; 15 by default)
     // without activity in any ATIERA tab, with a one-minute warning first. Tabs share the last activity and the
     // last ping through localStorage, so working in one tab keeps the others open.
-    // The server has its own timer (bootstrap/app.php) that only moves when a page loads or user/keepalive.php is
+    // The server has its own timer (bootstrap/app.php) that only moves when a page loads or shared/user/keepalive.php is
     // called. So that it never runs out before this one: activity pings at most every 4 minutes, and once the last
     // ping is half the timeout old and there was activity since, the interval below pings too. Each ping answers
     // with this person's current limit (idle_seconds), so a changed setting reaches tabs that are already open.
     const logoutUrl = new URL(sidebar.dataset.logoutUrl || '../logout.php', window.location.href).href;
-    const keepaliveUrl = new URL('user/keepalive.php', logoutUrl).href;
+    const keepaliveUrl = new URL('shared/user/keepalive.php', logoutUrl).href;
     const clampMinutes = value => Math.min(60, Math.max(5, Number(value) || 15));
     let IDLE_MS = clampMinutes(sidebar.dataset.idleMinutes) * 60 * 1000;
     const WARN_MS = 60 * 1000, PING_MS = 4 * 60 * 1000, KEY = 'atiera:lastActivity', PING_KEY = 'atiera:lastPing';
@@ -182,7 +182,7 @@
             if (signingOut) return;
             signingOut = true;
             setTimeout(() => { signingOut = false; }, 10000); // the sign-out did not leave this page (offline): try again
-            // Sign-out is a POST with the form token (assets/js/csrf.js, app/Support/csrf_guard.php).
+            // Sign-out is a POST with the form token (assets/js/csrf.js, app/Support/system/csrf-guard.php).
             if (window.HR3Csrf) window.HR3Csrf.post(logoutUrl, { timeout: '1' });
             else window.location.href = logoutUrl;
         } else if (idle >= IDLE_MS - WARN_MS) {

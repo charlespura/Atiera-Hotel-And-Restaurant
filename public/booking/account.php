@@ -1,7 +1,7 @@
 <?php
 /** Optional guest account: verified email login and a private view of matching room and table requests. */
-require_once __DIR__ . '/../../app/Support/audit_request.php';
-require_once __DIR__ . '/../../app/Support/booking.php';
+require_once __DIR__ . '/../../app/Support/system/audit-request.php';
+require_once __DIR__ . '/../../app/Support/core1/booking.php';
 header('Cache-Control: no-store, private');
 header('Referrer-Policy: same-origin');
 

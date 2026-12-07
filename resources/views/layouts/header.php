@@ -1,12 +1,12 @@
 <?php
-require_once __DIR__ . '/../../../app/Support/navigation.php';
+require_once __DIR__ . '/../../../app/Support/system/navigation.php';
 
 require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-require_once APP_ROOT . '/app/Support/db.php';
+require_once APP_ROOT . '/app/Support/system/db.php';
 $conn = $empConn = $mainConn = hr_db(); // the one shared connection; $conn for pages that still use it
 
 $fullName = "Guest";
@@ -48,7 +48,7 @@ if (!empty($_SESSION['user_id'])) {
                 $profileImage = ltrim($userRow['reference_image'], '/');
                 // Private face photos are served only through the permission-checked file endpoint.
                 if (strncmp($profileImage, 'private:', 8) === 0) {
-                    $profileImage = 'include/hr3File.php?kind=face&id=' . rawurlencode((string) $_SESSION['user_id']);
+                    $profileImage = 'include/hr3-file.php?kind=face&id=' . rawurlencode((string) $_SESSION['user_id']);
                 }
                 foreach (['AtieraHotelAndRestaurant/', 'AtieraHr3/'] as $legacyPrefix) {
                     if (strpos($profileImage, $legacyPrefix) === 0) {
@@ -95,14 +95,14 @@ if (!empty($_SESSION['user_id'])) {
 // Include keyboard shortcuts helper
 require_once APP_ROOT . '/resources/views/partials/keyboard-shortcuts.php';
 
-// PDF / Excel buttons above this page's tables (app/Support/export.php, assets/js/table-export.js).
+// PDF / Excel buttons above this page's tables (app/Support/system/export.php, assets/js/table-export.js).
 $hrExportReport = null;
-if (!empty($_SESSION['user_id']) && is_file(APP_ROOT . '/app/Support/export.php')) {
-    require_once APP_ROOT . '/app/Support/export.php';
+if (!empty($_SESSION['user_id']) && is_file(APP_ROOT . '/app/Support/system/export.php')) {
+    require_once APP_ROOT . '/app/Support/system/export.php';
     $hrExportReport = hr_export_report_for_page(app_audit_page());
 }
 if ($hrExportReport): ?>
-<div hidden id="hr-export-config" data-endpoint="<?= htmlspecialchars(app_url('/include/exportTable.php'), ENT_QUOTES) ?>"
+<div hidden id="hr-export-config" data-endpoint="<?= htmlspecialchars(app_url('/include/export-table.php'), ENT_QUOTES) ?>"
      data-token="<?= htmlspecialchars(hr_export_token(), ENT_QUOTES) ?>" data-level="<?= htmlspecialchars(hr_export_level($hrExportReport[0]), ENT_QUOTES) ?>"></div>
 <?php endif;
 unset($hrExportReport); ?>
@@ -158,10 +158,10 @@ unset($hrExportReport); ?>
   <div class="flex items-center gap-1 sm:gap-2">
 
     <!-- Clock: Philippine time from the server, so it matches clock-ins and the audit trail on any device.
-         Opens today's details (public/include/clockInfo.php). -->
+         Opens today's details (public/include/clock-info.php). -->
     <div class="relative" id="clockContainer">
       <button type="button" id="clockButton" class="account-clock" aria-controls="clockPanel" aria-expanded="false"
-              data-server-ms="<?= (int) round(microtime(true) * 1000) ?>" data-info-url="<?= htmlspecialchars(app_url('/include/clockInfo.php'), ENT_QUOTES) ?>"
+              data-server-ms="<?= (int) round(microtime(true) * 1000) ?>" data-info-url="<?= htmlspecialchars(app_url('/include/clock-info.php'), ENT_QUOTES) ?>"
               aria-label="Philippine time. Show today's shift and payroll dates">
         <time id="clock" class="account-clock-time"></time>
         <span id="clockDate" class="account-clock-date" aria-hidden="true"></span>
@@ -244,7 +244,7 @@ unset($hrExportReport); ?>
               <i data-lucide="bell-ring" class="w-3 h-3 sm:w-4 sm:h-4 notification-action-icon"></i>
               <span id="notifAlertsLabel" class="hidden sm:inline">Turn on pop-up alerts</span>
             </button>
-            <a href="<?= app_url() ?>/settings/viewNotification.php" class="notification-footer-action">
+            <a href="<?= app_url() ?>/shared/settings/view-notification.php" class="notification-footer-action">
               <span class="hidden sm:inline">View all</span>
               <span class="sm:hidden">All</span>
               <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 sm:w-4 sm:h-4 notification-action-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -300,7 +300,7 @@ unset($hrExportReport); ?>
           
           <!-- Menu Items -->
           <div class="py-1">
-            <a href="<?= app_url() ?>/user/profile.php"
+            <a href="<?= app_url() ?>/shared/user/profile.php"
                class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
               <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
                 <i data-lucide="user" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
@@ -311,7 +311,7 @@ unset($hrExportReport); ?>
               </div>
             </a>
 
-            <a href="<?= app_url() ?>/include/systemHelp.php#guides"
+            <a href="<?= app_url() ?>/include/system-help.php#guides"
                class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
               <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
                 <i data-lucide="circle-help" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
@@ -322,7 +322,7 @@ unset($hrExportReport); ?>
               </div>
             </a>
             
-            <a href="<?= app_url() ?>/user/changePassword.php"
+            <a href="<?= app_url() ?>/shared/user/change-password.php"
                class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
               <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
                 <i data-lucide="lock" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
@@ -333,7 +333,7 @@ unset($hrExportReport); ?>
               </div>
             </a>
             
-            <a href="<?= app_url() ?>/user/security.php"
+            <a href="<?= app_url() ?>/shared/user/security.php"
                class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
               <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
                 <i data-lucide="shield-check" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
@@ -344,7 +344,7 @@ unset($hrExportReport); ?>
               </div>
             </a>
 
-            <a href="<?= app_url() ?>/user/quick_signin.php"
+            <a href="<?= app_url() ?>/shared/user/quick-signin.php"
                class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
               <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
                 <i data-lucide="log-in" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
@@ -355,7 +355,7 @@ unset($hrExportReport); ?>
               </div>
             </a>
             
-            <a href="<?= app_url() ?>/settings/notificationPreferences.php"
+            <a href="<?= app_url() ?>/shared/settings/notification-preferences.php"
                class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
               <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
                 <i data-lucide="bell" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
@@ -366,7 +366,7 @@ unset($hrExportReport); ?>
               </div>
             </a>
             
-            <a href="<?= app_url() ?>/user/setting.php"
+            <a href="<?= app_url() ?>/shared/user/setting.php"
                class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors group">
               <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-100 flex-shrink-0">
                 <i data-lucide="settings" class="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 group-hover:text-indigo-600"></i>
@@ -564,7 +564,7 @@ unset($hrExportReport); ?>
 <script>
 // Header clock: Philippine time from the server, so every device shows the time the system records.
 // The page gets the server's time when it loads (data-server-ms); the offset to this device's clock is kept,
-// and opening the panel refreshes it from public/include/clockInfo.php.
+// and opening the panel refreshes it from public/include/clock-info.php.
 const hrClock = (() => {
   const button = document.getElementById('clockButton');
   const zone = 'Asia/Manila';
@@ -592,7 +592,7 @@ const hrClock = (() => {
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
   let offset = 0;          // server time minus device time, in ms
-  let info = null;         // the last clockInfo.php answer
+  let info = null;         // the last clock-info.php answer
   let minuteTimer = null;
   let secondTimer = null;
 
@@ -734,7 +734,7 @@ function updateFullscreenButton() {
 
 async function saveFullscreenPreference(active) {
   try {
-    await fetch('<?= app_url() ?>/include/updateFullscreenPref.php', {
+    await fetch('<?= app_url() ?>/include/update-fullscreen-pref.php', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ fullscreen: active ? 1 : 0 })
@@ -852,7 +852,7 @@ const emptyState = document.getElementById('emptyState');
 
 // Notification titles and messages include text people typed (reasons, guest comments), so they are
 // only ever set with textContent, never as HTML. Icon, tone and department tag come from the server
-// (hr_notification_meta() in app/Support/notification_meta.php).
+// (hr_notification_meta() in app/Support/shared/notification-meta.php).
 const NOTIF_TONES = ['info', 'success', 'warning', 'danger', 'purple', 'accent', 'neutral'];
 
 function notifNode(tag, className, text) {
@@ -886,7 +886,7 @@ function notifTimeAgo(dateString) {
 }
 
 function openNotificationLink(notif) {
-  // The server picks the page for this viewer (getNotifications.php: hr_notification_link()),
+  // The server picks the page for this viewer (get-notifications.php: hr_notification_link()),
   // so a click never leads to a page their role cannot open.
   if (!notif.link) return;
   const redirectUrl = `<?= app_url() ?>${notif.link}`;
@@ -1017,7 +1017,7 @@ let notifLastLoad = 0;
 async function loadNotifications() {
   notifLastLoad = Date.now();
   try {
-    const res = await fetch('<?= app_url() ?>/include/getNotifications.php');
+    const res = await fetch('<?= app_url() ?>/include/get-notifications.php');
     const response = await res.json();
     if (!response || !Array.isArray(response.items)) return; // server error: keep what the bell already shows
     const data = response.items;
@@ -1094,7 +1094,7 @@ async function markAsRead(id) {
   try {
     // keepalive: a click marks it read and opens its page at once; the request still finishes if that
     // page replaces this one, so the notification does not stay "New".
-    const res = await fetch('<?= app_url() ?>/include/markAsRead.php', {
+    const res = await fetch('<?= app_url() ?>/include/mark-as-read.php', {
       method: 'POST',
       headers: {'Content-Type': 'application/x-www-form-urlencoded'},
       body: `id=${encodeURIComponent(id)}`,
@@ -1111,7 +1111,7 @@ async function markAsRead(id) {
 
 window.markAllAsRead = async function() {
   try {
-    const res = await fetch('<?= app_url() ?>/include/markAllAsRead.php', {
+    const res = await fetch('<?= app_url() ?>/include/mark-all-as-read.php', {
       method: 'POST',
       headers: {'Content-Type': 'application/x-www-form-urlencoded'}
     });

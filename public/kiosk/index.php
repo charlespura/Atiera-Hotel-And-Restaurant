@@ -5,8 +5,8 @@
  * the key. Guests order food (pay at the counter) or request a room (confirmed at the front desk), by touch or
  * with the AI helper. The page is drawn by assets/js/kiosk.js from api.php.
  */
-require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
-require_once __DIR__ . '/../../app/Support/guest_kiosk.php';
+require_once __DIR__ . '/../../app/Support/system/audit-request.php'; // audit trail
+require_once __DIR__ . '/../../app/Support/core1/guest-kiosk.php';
 
 $asset = static function (string $path): string {
     $file = APP_PUBLIC_ROOT . '/' . $path;

@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../../../app/Support/navigation.php';
+require_once __DIR__ . '/../../../app/Support/system/navigation.php';
 
 // This file only renders UI + JS
 // search logic handled by search.php

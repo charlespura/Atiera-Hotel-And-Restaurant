@@ -1,5 +1,5 @@
 # Claims and Reimbursement guide
-Source: /claims/claims.php
+Source: /hr3/claims/claims.php
 
 ## Submitting and tracking claims
 

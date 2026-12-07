@@ -1,0 +1,40 @@
+<?php
+/**
+ * hr2/ess/payslips.php, drawn by app/Http/Controllers/Hr2/Ess/PayslipsController.php.
+ *
+ * Values from the controller: $list, $me, $payslip.
+ */
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head><?php hr_head($payslip ? 'Payslip ' . $payslip['period_name'] : 'My payslips'); ?></head>
+<body class="h-screen overflow-hidden">
+<div class="flex h-full">
+<?php hr_shell_open($payslip && $payslip['employee_id'] !== $me['employee_id'] ? 'Payroll' : 'Self-Service', $payslip && $payslip['employee_id'] !== $me['employee_id'] ? 'payroll' : 'ess'); ?>
+
+<?php if ($payslip): ?>
+  <p class="hr-no-print"><a class="hr-link" href="<?= hr_e($payslip['employee_id'] === $me['employee_id'] ? hr_self() : app_url('/hr4/payroll/periods.php?id=' . rawurlencode($payslip['period_id']))) ?>">← Back</a>
+    · <button class="ui-action" type="button" onclick="window.print()">Print / save as PDF</button>
+    <?= $payslip['period_status'] !== 'Released' ? hr_badge('Draft') . ' <span class="hr-muted">preview: not released to the employee yet</span>' : '' ?></p>
+  <?= hr4_payslip_html($payslip) ?>
+<?php else: ?>
+  <section class="hr-card">
+    <div class="hr-card-title">My payslips <small>Released by Finance after HR approval</small></div>
+    <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Period</th><th>Pay date</th><th>Gross</th><th>Deductions</th><th>Net pay</th><th></th></tr></thead><tbody>
+    <?php foreach ($list as $p): ?>
+      <tr><td data-label="Period"><?= hr_e($p['name']) ?></td><td data-label="Pay date"><?= hr_date($p['pay_date']) ?></td>
+        <td data-label="Gross" class="hr-num"><?= hr_money($p['gross_pay']) ?></td><td data-label="Deductions" class="hr-num"><?= hr_money($p['total_deductions']) ?></td>
+        <td data-label="Net" class="hr-num"><strong><?= hr_money($p['net_pay']) ?></strong></td>
+        <td data-label=""><a class="ui-action" href="<?= hr_e(hr_self(['id' => $p['payslip_id']])) ?>">View</a></td></tr>
+    <?php endforeach; ?>
+    <?php if (!$list) {
+        echo hr_empty(6, 'No payslips released yet.');
+    } ?>
+    </tbody></table></div>
+  </section>
+<?php endif; ?>
+
+<?php hr_shell_close(); ?>
+</div>
+</body>
+</html>

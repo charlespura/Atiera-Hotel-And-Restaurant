@@ -3,8 +3,8 @@
  * My profile: details, saved resume, saved cover letter and saved screening answers.
  * Everything saved here is filled in on new applications and powers Quick apply.
  */
-require_once __DIR__ . '/../../app/Support/audit_request.php'; // audit trail
-require_once __DIR__ . '/../../app/Support/careers.php';
+require_once __DIR__ . '/../../app/Support/system/audit-request.php'; // audit trail
+require_once __DIR__ . '/../../app/Support/hr1/careers.php';
 
 $applicant = careers_require_login();
 $me = $applicant['applicant_id'];
