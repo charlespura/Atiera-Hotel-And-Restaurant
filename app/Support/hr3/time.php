@@ -5,7 +5,7 @@
  * Every page and kiosk calls these, so a rule changes in one place (docs/hr3-processes.md).
  *
  *   Clock          accepted from attendance_early_minutes before the shift start until the shift end; clock-out
- *                  until attendance_clock_out_hours after the end (app/Support/face_attendance.php fa_decide()).
+ *                  until attendance_clock_out_hours after the end (app/Support/hr3/face-attendance.php fa_decide()).
  *   A worked day   paid time is the part inside the shift: arriving early is not overtime.
  *                  late       = minutes from the shift start, when the clock-in is past the grace minutes
  *                  undertime  = minutes left before the shift end (+ break time over the allowed break)
@@ -22,7 +22,7 @@
  *                  row, is rest-day work (premium in payroll). Approved leave, past days with attendance,
  *                  locked payroll and too little rest between shifts are refused.
  */
-require_once dirname(__DIR__) . '/hr.php';
+require_once dirname(__DIR__) . '/system/hr.php';
 
 /** Raise when the timesheet arithmetic changes: Pending timesheets made by an older version are recomputed. */
 const HR3_TS_VERSION = 2;

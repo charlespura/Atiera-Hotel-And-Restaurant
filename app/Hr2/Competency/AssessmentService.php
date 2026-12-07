@@ -1,0 +1,114 @@
+<?php
+
+namespace Atiera\Hr2\Competency;
+
+/**
+ * HR2 Competency assessments: an employee rates themselves (Self), their manager or HR adds the official rating,
+ * and the gap report lists people below what their position needs.
+ */
+final class AssessmentService
+{
+    /**
+     * Saves the ratings in $levels (competency id => 1..5; others are skipped) as one assessment of $employee by
+     * $me, and tells the other side: a self-assessment goes to the department head, an official rating to the
+     * employee (with the competencies below what their position needs). Returns how many ratings were saved.
+     */
+    public function rate(string $employeeId, array $employee, array $me, string $assessorType, array $levels, string $notes): int
+    {
+        $isSelf = $assessorType === 'Self';
+        $saved = 0;
+        $rated = [];
+        hr_tx(function () use ($employeeId, $assessorType, $me, $levels, $notes, &$saved, &$rated) {
+            foreach ($levels as $competencyId => $level) {
+                $level = (int) $level;
+                if ($level >= 1 && $level <= 5 && hr_val('SELECT 1 FROM competencies WHERE competency_id = ?', [(string) $competencyId])) {
+                    hr_exec(
+                        'INSERT INTO competency_assessments (assessment_id, employee_id, competency_id, level, assessor_type, assessed_by, notes) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                        [hr_uuid(), $employeeId, (string) $competencyId, $level, $assessorType, $me['employee_id'], mb_substr($notes, 0, 500) ?: null]
+                    );
+                    $rated[(string) $competencyId] = $level;
+                    $saved++;
+                }
+            }
+        });
+        if (!$saved) {
+            return 0;
+        }
+        $ratings = $saved === 1 ? '1 competency' : "$saved competencies";
+        if ($isSelf) {
+            // The department head adds the official rating.
+            hr_notify_permission(
+                'competency.assess',
+                $employee['department_id'],
+                'competency_assessments',
+                $employeeId,
+                'Self-assessment submitted',
+                $employee['full_name'] . " rated themselves on $ratings. Add your rating to complete the assessment.",
+                ['scope' => 'department']
+            );
+        } elseif ($employee['user_id']) {
+            // The employee hears the result, and which ratings are below what their position needs.
+            $below = [];
+            $required = 0; // rated competencies that this position requires
+            foreach (hr_all('SELECT c.competency_id, c.name, pc.required_level FROM competencies c
+                               JOIN position_competencies pc ON pc.competency_id = c.competency_id AND pc.position_id = ?', [(string) $employee['position_id']]) as $row) {
+                if (isset($rated[$row['competency_id']])) {
+                    $required++;
+                    if ($rated[$row['competency_id']] < (int) $row['required_level']) {
+                        $below[] = $row['name'];
+                    }
+                }
+            }
+            hr_notify(
+                'employee',
+                $employee['user_id'],
+                $employee['department_id'],
+                'competency_assessments',
+                $employeeId,
+                'Your competencies were rated',
+                ($assessorType === 'HR' ? 'HR' : 'Your manager') . " rated $ratings."
+                . ($below ? ' Below what your position needs: ' . implode(', ', array_slice($below, 0, 4)) . (count($below) > 4 ? ' and ' . (count($below) - 4) . ' more' : '') . '. Ask about training in HR2 Learning.' : ($required ? ' All meet what your position needs.' : ''))
+            );
+        }
+        return $saved;
+    }
+
+    /** Latest rating per competency and assessor type: [competency_id => ['self' => row, 'official' => row]]. */
+    public function latest(string $employeeId): array
+    {
+        $latest = [];
+        foreach (hr_all('SELECT competency_id, assessor_type, level, assessed_at FROM competency_assessments WHERE employee_id = ? ORDER BY assessed_at', [$employeeId]) as $row) {
+            $latest[$row['competency_id']][$row['assessor_type'] === 'Self' ? 'self' : 'official'] = $row;
+        }
+        return $latest;
+    }
+
+    /** Every competency with the level the position requires (required ones first). */
+    public function competenciesFor(?string $positionId): array
+    {
+        return hr_all(
+            "SELECT c.competency_id, c.name, c.category, pc.required_level FROM competencies c
+               LEFT JOIN position_competencies pc ON pc.competency_id = c.competency_id AND pc.position_id = ?
+               LEFT JOIN hr_configurable_types t ON t.group_key = 'competency_category' AND t.name = c.category
+              ORDER BY pc.required_level IS NULL, COALESCE(t.sort_order, 9999), c.category, c.name",
+            [(string) $positionId]
+        );
+    }
+
+    /** Employees in the viewer's competency.assess scope whose latest official (or self) rating is below the position requirement. */
+    public function gapReport(): array
+    {
+        [$where, $params] = hr_scope_filter('competency.assess');
+        return hr_all(
+            "SELECT e.employee_id, CONCAT(e.first_name, ' ', e.last_name) AS name, p.title AS position_title,
+                    COUNT(pc.competency_id) AS required,
+                    SUM(COALESCE((SELECT ca.level FROM competency_assessments ca WHERE ca.employee_id = e.employee_id AND ca.competency_id = pc.competency_id
+                                  ORDER BY ca.assessor_type = 'Self', ca.assessed_at DESC LIMIT 1), 0) < pc.required_level) AS gaps
+               FROM employees e JOIN position_competencies pc ON pc.position_id = e.position_id
+               LEFT JOIN positions p ON p.position_id = e.position_id
+              WHERE $where AND e.status IN (1, 2)
+              GROUP BY e.employee_id HAVING gaps > 0 ORDER BY gaps DESC, name",
+            $params
+        );
+    }
+}

@@ -55,29 +55,29 @@ function hr3_cutoff_checklist(string $start, string $end, ?string $departmentId 
     $items = [
         'exceptions' => ['Attendance exceptions to decide', $count("SELECT COUNT(*) FROM attendance_exceptions x JOIN employees e ON e.employee_id = x.employee_id
                           WHERE x.work_date BETWEEN ? AND ? AND x.status IN ('Open', 'Explained') AND x.severity <> 'info'", [$start, $end]), true,
-            '/timeAndattendance/exceptions.php', 'Missing clock-outs, absences, overtime not approved…'],
+            '/hr3/time-attendance/exceptions.php', 'Missing clock-outs, absences, overtime not approved…'],
         'corrections' => ['Attendance corrections waiting', $count("SELECT COUNT(*) FROM attendance_corrections c JOIN employees e ON e.employee_id = c.employee_id
-                          WHERE c.work_date BETWEEN ? AND ? AND c.status = 'Pending'", [$start, $end]), true, '/timeAndattendance/corrections.php', ''],
+                          WHERE c.work_date BETWEEN ? AND ? AND c.status = 'Pending'", [$start, $end]), true, '/hr3/time-attendance/corrections.php', ''],
         'leave' => ['Leave requests waiting', $count("SELECT COUNT(*) FROM leave_requests l JOIN employees e ON e.employee_id = l.employee_id
-                          WHERE l.status = 'Pending' AND l.start_date <= ? AND l.end_date >= ?", [$end, $start]), true, '/leave/assignLeave.php', ''],
+                          WHERE l.status = 'Pending' AND l.start_date <= ? AND l.end_date >= ?", [$end, $start]), true, '/hr3/leave/assign-leave.php', ''],
         'overtime' => ['Overtime requests waiting', $count("SELECT COUNT(*) FROM overtime_requests o JOIN employees e ON e.employee_id = o.employee_id
-                          WHERE o.status = 'Pending' AND o.work_date BETWEEN ? AND ?", [$start, $end]), true, '/overtime/requests.php', ''],
+                          WHERE o.status = 'Pending' AND o.work_date BETWEEN ? AND ?", [$start, $end]), true, '/hr3/overtime/requests.php', ''],
         'ob' => ['Official business waiting', $count("SELECT COUNT(*) FROM ob_requests o JOIN employees e ON e.employee_id = o.employee_id
-                          WHERE o.status = 'Pending' AND o.work_date BETWEEN ? AND ?", [$start, $end]), true, '/overtime/officialBusiness.php', ''],
+                          WHERE o.status = 'Pending' AND o.work_date BETWEEN ? AND ?", [$start, $end]), true, '/hr3/overtime/official-business.php', ''],
         'shift_requests' => ['Shift requests waiting', $count("SELECT COUNT(*) FROM employee_shift_requests r JOIN employees e ON e.employee_id = r.employee_id
                           JOIN request_statuses s ON s.status_id = r.status_id WHERE s.status_name = 'pending' AND r.request_date BETWEEN ? AND ?", [$start, $end]), true,
-            '/shift/reqShift.php', ''],
+            '/hr3/shift/req-shift.php', ''],
         'timesheets' => ['Timesheets not approved', $count("SELECT COUNT(*) FROM timesheet t JOIN employees e ON e.user_id = t.user_id
-                          WHERE t.status = 'Pending' AND t.period_start BETWEEN ? AND ?", [$start, $end]), true, '/timesheet/timesheet15day.php',
+                          WHERE t.status = 'Pending' AND t.period_start BETWEEN ? AND ?", [$start, $end]), true, '/hr3/timesheet/timesheet15day.php',
             'Pending timesheets are not paid.'],
         'no_schedule' => ['Active staff with no schedule in the period', $count(
             "SELECT COUNT(*) FROM employees e WHERE e.status IN (1, 2)
                           AND (e.hire_date IS NULL OR e.hire_date <= ?) AND NOT EXISTS (SELECT 1 FROM employee_schedules es WHERE es.employee_id = e.employee_id AND es.work_date BETWEEN ? AND ?)",
             [$end, $start, $end]
-        ), false, '/shift/noShift.php', 'Payroll pays them the monthly salary and asks the approver to confirm.'],
+        ), false, '/hr3/shift/no-shift.php', 'Payroll pays them the monthly salary and asks the approver to confirm.'],
         'info' => ['Small items (left a few minutes early)', $count("SELECT COUNT(*) FROM attendance_exceptions x JOIN employees e ON e.employee_id = x.employee_id
                           WHERE x.work_date BETWEEN ? AND ? AND x.status IN ('Open', 'Explained') AND x.severity = 'info'", [$start, $end]), false,
-            '/timeAndattendance/exceptions.php', 'For information: they do not stop the cut-off.'],
+            '/hr3/time-attendance/exceptions.php', 'For information: they do not stop the cut-off.'],
     ];
     $out = [];
     foreach ($items as $key => [$label, $n, $blocking, $link, $hint]) {

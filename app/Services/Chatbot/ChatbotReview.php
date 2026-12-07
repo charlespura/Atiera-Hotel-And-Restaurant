@@ -168,12 +168,12 @@ final class ChatbotReview
     }
 }
 
-/** The chatbot_review_items table. Every query goes through the prepared helpers of app/Support/db.php. */
+/** The chatbot_review_items table. Every query goes through the prepared helpers of app/Support/system/db.php. */
 final class ChatbotReviewStore
 {
     public function __construct()
     {
-        require_once dirname(__DIR__, 3) . '/app/Support/db.php';
+        require_once dirname(__DIR__, 3) . '/app/Support/system/db.php';
     }
 
     /** Whether the migration has been imported. */

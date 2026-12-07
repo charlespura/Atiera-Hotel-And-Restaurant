@@ -1,6 +1,6 @@
 <?php
 
-require_once __DIR__ . '/../app/Support/navigation.php';
+require_once __DIR__ . '/../app/Support/system/navigation.php';
 
 /**
  * Keyboard shortcuts for every department. The pages come from the sidebar
@@ -33,9 +33,9 @@ function keyboard_shortcut_sections(): array
 function keyboard_shortcut_jumps(): array
 {
     return [
-        ['title' => 'Dashboard', 'description' => 'Open your dashboard', 'key' => 'D', 'url' => app_url('/timesheet/dashboard.php')],
-        ['title' => 'My Approvals', 'description' => 'Requests waiting for you', 'key' => 'I', 'url' => app_url('/approvals/inbox.php')],
-        ['title' => 'Notifications', 'description' => 'Your notifications', 'key' => 'N', 'url' => app_url('/settings/viewNotification.php')],
-        ['title' => 'My Profile', 'description' => 'Your account and security', 'key' => 'P', 'url' => app_url('/user/profile.php')],
+        ['title' => 'Dashboard', 'description' => 'Open your dashboard', 'key' => 'D', 'url' => app_url('/hr3/timesheet/dashboard.php')],
+        ['title' => 'My Approvals', 'description' => 'Requests waiting for you', 'key' => 'I', 'url' => app_url('/shared/approvals/inbox.php')],
+        ['title' => 'Notifications', 'description' => 'Your notifications', 'key' => 'N', 'url' => app_url('/shared/settings/view-notification.php')],
+        ['title' => 'My Profile', 'description' => 'Your account and security', 'key' => 'P', 'url' => app_url('/shared/user/profile.php')],
     ];
 }

@@ -275,7 +275,7 @@ function hr3_leave_coverage(array $leave): array
                 $off[$date][$other['employee_id']] = true;
             }
         }
-        require_once dirname(__DIR__) . '/workforce.php';
+        require_once dirname(__DIR__) . '/hr3/workforce.php';
         $area = null;
         foreach (wf_staffing_areas() as $key => $definition) {
             if (erp_setting($definition[1]) === $department) {

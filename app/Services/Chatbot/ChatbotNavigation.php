@@ -1,6 +1,6 @@
 <?php
 
-require_once dirname(__DIR__, 2) . '/Support/hr_pages.php';
+require_once dirname(__DIR__, 2) . '/Support/system/hr-pages.php';
 
 /** Fixed, existing UI destinations that may be offered by the chatbot. */
 final class ChatbotNavigation
@@ -30,28 +30,28 @@ final class ChatbotNavigation
     {
         $staff = in_array($scope, ['all', 'department'], true);
         $pages = [
-            'dashboard' => ['Dashboard', '/timesheet/dashboard.php'],
-            'claims' => ['Claims', $staff ? '/claims/claims.php' : '/claims/employee_claims_list.php'],
-            'timesheet' => ['Timesheet Report', '/timesheet/timesheetReport.php'],
-            'leave' => ['Leave Requests', '/leave/leave.php'],
-            'assign_leave' => [$staff ? 'Assign Leave' : 'Request Leave', '/leave/assignLeave.php'],
-            'leave_balance' => [$staff ? 'Employee Leave Balance' : 'My Leave Balance', $staff ? '/leave/employeeLeaveBalance.php' : '/leave/leaveBalance.php'],
-            'schedule' => ['Shift Schedule Report', '/shift/shiftSchedulereport.php'],
-            'shift_requests' => ['Shift Requests', '/shift/reqShift.php'],
-            'profile' => ['My Profile', '/user/userProfile.php'],
-            'employees' => ['Employees', '/employee/employee.php'],
-            'departments' => ['Departments', '/employee/departmentType.php'],
-            'positions' => ['Positions', '/employee/positionType.php'],
-            'attendance' => ['Attendance', '/timeAndattendance/time.php'],
-            'anomalies' => ['Attendance Exceptions', '/timeAndattendance/exceptions.php'],
-            'absence' => ['Absence Management', '/timeAndattendance/absenceManagement.php'],
-            'holidays' => ['Holidays', '/shift/holiday.php'],
-            'help' => ['System Help', '/include/systemHelp.php'],
+            'dashboard' => ['Dashboard', '/hr3/timesheet/dashboard.php'],
+            'claims' => ['Claims', $staff ? '/hr3/claims/claims.php' : '/hr3/claims/employee-claims-list.php'],
+            'timesheet' => ['Timesheet Report', '/hr3/timesheet/timesheet-report.php'],
+            'leave' => ['Leave Requests', '/hr3/leave/leave.php'],
+            'assign_leave' => [$staff ? 'Assign Leave' : 'Request Leave', '/hr3/leave/assign-leave.php'],
+            'leave_balance' => [$staff ? 'Employee Leave Balance' : 'My Leave Balance', $staff ? '/hr3/leave/employee-leave-balance.php' : '/hr3/leave/leave-balance.php'],
+            'schedule' => ['Shift Schedule Report', '/hr3/shift/shift-schedulereport.php'],
+            'shift_requests' => ['Shift Requests', '/hr3/shift/req-shift.php'],
+            'profile' => ['My Profile', '/shared/user/user-profile.php'],
+            'employees' => ['Employees', '/shared/employee/employee.php'],
+            'departments' => ['Departments', '/shared/employee/department-type.php'],
+            'positions' => ['Positions', '/shared/employee/position-type.php'],
+            'attendance' => ['Attendance', '/hr3/time-attendance/time.php'],
+            'anomalies' => ['Attendance Exceptions', '/hr3/time-attendance/exceptions.php'],
+            'absence' => ['Absence Management', '/hr3/time-attendance/absence-management.php'],
+            'holidays' => ['Holidays', '/hr3/shift/holiday.php'],
+            'help' => ['System Help', '/include/system-help.php'],
         ];
         // Match the existing shift navigation: this report is for HR/management.
         if ($staff) {
-            $pages['no_shifts'] = ['No Shift Employees', '/shift/noShift.php'];
-            $pages['shift_calendar'] = ['View Shift', '/shift/viewShift.php'];
+            $pages['no_shifts'] = ['No Shift Employees', '/hr3/shift/no-shift.php'];
+            $pages['shift_calendar'] = ['View Shift', '/hr3/shift/view-shift.php'];
         }
         // HR1 / HR2 / HR4 pages: offered only to people whose role grants the page's permission.
         foreach (hr_module_pages() as $page => [$title, , $path, $permission]) {
@@ -62,12 +62,15 @@ final class ChatbotNavigation
         // The public careers portal is open to everyone (applicants apply there).
         $pages['careers'] = ['Careers portal (open jobs)', '/careers/index.php'];
 
+        // Pages drawn by public/router.php have no file: they are listed in this installation's app/Http/routes.php.
+        $routesFile = dirname($this->root) . '/app/Http/routes.php';
+        $routes = is_file($routesFile) ? (array) require $routesFile : [];
         $links = [];
         foreach ($pages as $page => [$title, $path]) {
             $file = realpath($this->root . $path);
-            // A registered route must resolve to that actual file, never a symlink
+            // A registered route must be a routed page or resolve to that actual file, never a symlink
             // outside the installation or an invented route from model output.
-            if ($file !== false && $file === $this->root . $path && is_file($file)) {
+            if (isset($routes[ltrim($path, '/')]) || ($file !== false && $file === $this->root . $path && is_file($file))) {
                 $links[$page] = ['title' => $title, 'url' => $this->basePath . $path];
             }
         }

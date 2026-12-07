@@ -1,8 +1,8 @@
 <?php
 
 /**
- * HR3 schedule as a calendar (.ics): the Download ICS file button (shift/download_calendar.php) and the private
- * calendar link that Google Calendar or a phone subscribes to (shift/calendar_feed.php).
+ * HR3 schedule as a calendar (.ics): the Download ICS file button (hr3/shift/download-calendar.php) and the private
+ * calendar link that Google Calendar or a phone subscribes to (hr3/shift/calendar-feed.php).
  *
  * The private link carries a random secret (calendar_feed_tokens, database/migrations/20261224_calendar_feed.sql)
  * because Google and phones cannot sign in. It shows only the employee's published weeks, never drafts, and the
@@ -128,7 +128,7 @@ function hr3_calendar_feed_url(string $employeeId, bool $reset = false): ?string
         hr_exec('INSERT INTO calendar_feed_tokens (employee_id, token) VALUES (?, ?)
                  ON DUPLICATE KEY UPDATE token = VALUES(token), created_at = NOW(), last_used_at = NULL', [$employeeId, $token]);
     }
-    return hr_absolute_url('/shift/calendar_feed.php?t=' . rawurlencode((string) $token));
+    return hr_absolute_url('/hr3/shift/calendar-feed.php?t=' . rawurlencode((string) $token));
 }
 
 /** The active employee whose private link this is, or null. */

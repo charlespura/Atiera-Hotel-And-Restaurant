@@ -1,7 +1,7 @@
 <?php
 
 /**
- * HR3 claims and reimbursement (public/claims/claims.php and viewAssignClaim.php), docs/hr3-processes.md:
+ * HR3 claims and reimbursement (/hr3/claims/claims.php and view-assign-claim.php), docs/hr3-processes.md:
  *
  *   Initiated (draft)  the employee adds expenses and receipts. Only drafts can change.
  *   Submitted          locked. Needs at least one expense, an amount above zero, receipts for expense types that
@@ -349,7 +349,7 @@ function hr3c_actions(array $claim): array
 }
 
 /**
- * The claim forms of public/claims/claims.php (and the old copy in viewAssignClaim.php): one handler, so both pages
+ * The claim forms of /hr3/claims/claims.php (and the old copy in view-assign-claim.php): one handler, so both pages
  * follow the same rules. Returns ['ok', 'message', 'claim_id'?, 'redirect'?] or null when the POST is not a claim action.
  */
 function hr3c_handle_post(string $selfEmployeeId): ?array

@@ -27,7 +27,7 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 // --- SECURITY 3: Inactivity timeout ---
-require_once APP_ROOT . '/app/Support/session_timeout.php';
+require_once APP_ROOT . '/app/Support/system/session-timeout.php';
 if (app_idle_expired()) { // Settings → Session Timeout; the audit entry is written as on every page
     header('Location: ../index.php?timeout=' . app_idle_end_session());
     exit;
@@ -35,7 +35,7 @@ if (app_idle_expired()) { // Settings → Session Timeout; the audit entry is wr
 $_SESSION['last_activity'] = time(); // update activity
 
 // --- Optional: user details ---
-require_once APP_ROOT . '/app/Support/rbac.php';
+require_once APP_ROOT . '/app/Support/system/rbac.php';
 $loggedInUserId = $_SESSION['employee_id'] ?? null;
 $loggedInUserName = $_SESSION['user_name'] ?? 'Guest';
 

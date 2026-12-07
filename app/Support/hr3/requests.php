@@ -1,10 +1,10 @@
 <?php
 
 /**
- * Shared helpers for HR3 time requests: overtime (public/overtime/requests.php) and
- * official business (public/overtime/officialBusiness.php).
+ * Shared helpers for HR3 time requests: overtime (/hr3/overtime/requests.php) and
+ * official business (/hr3/overtime/official-business.php).
  */
-require_once dirname(__DIR__) . '/hr.php';
+require_once dirname(__DIR__) . '/system/hr.php';
 
 const HR3_REQUEST_MAX_DAYS_BACK = 7;
 const HR3_REQUEST_MAX_DAYS_AHEAD = 60;

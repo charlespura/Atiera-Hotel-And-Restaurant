@@ -518,7 +518,7 @@ final class HrWorkflowTools
                     $d['employee_name'] . ' asks to correct attendance on ' . hr3n_day($d['work_date']) . ': ' . hr3_correction_text($d['clock_in'], $d['clock_out']) . '.' . hr3n_note('Reason', $d['reason']),
                     ['actor' => $d['requested_by']]
                 );
-                app_audit('attendance.correction.file', ['module' => 'timeAndattendance','target_user_id' => $d['employee_user_id'],'description' => 'Filed an attendance correction for ' . $d['work_date'],
+                app_audit('attendance.correction.file', ['module' => 'time-attendance','target_user_id' => $d['employee_user_id'],'description' => 'Filed an attendance correction for ' . $d['work_date'],
                     'details' => ['correction_id' => $id,'employee_id' => $d['employee_id'],'clock_in' => $d['clock_in'],'clock_out' => $d['clock_out']]]);
                 return "\nCorrection ID: {$id}";
             case 'prepare_correction_review':

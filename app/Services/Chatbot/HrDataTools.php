@@ -392,7 +392,7 @@ class HrDataTools
             case 'get_schedules':
                 $from = 'FROM employee_schedules r JOIN ' . $employee . ' ON e.employee_id = r.employee_id LEFT JOIN shifts s ON s.shift_id = r.shift_id';
                 if ($this->scope === 'self') {
-                    require_once dirname(__DIR__, 2) . '/Support/hr3/roster_sql.php';
+                    require_once dirname(__DIR__, 2) . '/Support/hr3/roster-sql.php';
                     $conditions[] = hr3_roster_published_sql('r'); // staff see a week once the manager publishes it
                 }
                 $fields .= 'r.work_date, r.status, s.shift_code, s.name AS shift_name, s.start_time, s.end_time';

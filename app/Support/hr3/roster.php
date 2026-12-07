@@ -17,7 +17,7 @@
  */
 require_once __DIR__ . '/time.php';
 require_once __DIR__ . '/notifications.php';
-require_once __DIR__ . '/roster_sql.php'; // hr3_roster_published_sql()
+require_once __DIR__ . '/roster-sql.php'; // hr3_roster_published_sql()
 
 /** Monday of the week of $date. */
 function hr3_week_start(string $date): string
@@ -117,7 +117,7 @@ function hr3_roster_week(string $departmentId, string $monday): array
     }
     $out['people'] = array_values($people);
     // Staffing planner areas run by this department: days with fewer people scheduled than needed.
-    require_once dirname(__DIR__) . '/workforce.php';
+    require_once dirname(__DIR__) . '/hr3/workforce.php';
     $areas = array_filter(wf_staffing_areas(), static fn (array $area): bool => erp_setting($area[1]) === $departmentId);
     if ($areas) {
         foreach (wf_staffing(7, $monday) as $date => $day) {
@@ -182,7 +182,7 @@ function hr3_roster_publish(string $departmentId, string $monday): array
 }
 
 /**
- * The department a shift report (shift/pdfreport.php, shift/exportpdf.php) may show: schedule.manage with company-wide
+ * The department a shift report (hr3/shift/pdfreport.php, hr3/shift/exportpdf.php) may show: schedule.manage with company-wide
  * scope picks any department (or '' for every department); department scope always gets its own department.
  * Callers check schedule.manage first.
  */

@@ -1,21 +1,21 @@
 <?php
 
 /**
- * Sign out (public/logout.php). Ends this session in the session list, stops "Remember me" on this browser
+ * Sign out (/logout.php). Ends this session in the session list, stops "Remember me" on this browser
  * (signing out means "don't sign me in automatically here"; the idle timeout, a POST with timeout=1, keeps it),
  * and keeps the browser trusted so the next password sign-in does not need an email code.
- * app/Support/login_security.php has the rules.
+ * app/Support/system/login-security.php has the rules.
  *
- * Only a POST with the form token signs out (app/Support/csrf_guard.php checks it before this file runs), so
+ * Only a POST with the form token signs out (app/Support/system/csrf-guard.php checks it before this file runs), so
  * another website cannot sign someone out with a link. The Sign out buttons post through assets/js/csrf.js
  * (data-hr-post); opening logout.php from a link shows a "Sign out?" button instead.
  */
 require_once dirname(__DIR__, 4) . '/bootstrap/paths.php';
-require_once APP_ROOT . '/app/Support/audit.php';
-require_once APP_ROOT . '/app/Support/login_security.php';
-require_once APP_ROOT . '/app/Support/csrf_guard.php';
-require_once APP_ROOT . '/app/Support/form_token.php';
-require_once APP_ROOT . '/app/Support/presence.php';
+require_once APP_ROOT . '/app/Support/system/audit.php';
+require_once APP_ROOT . '/app/Support/system/login-security.php';
+require_once APP_ROOT . '/app/Support/system/csrf-guard.php';
+require_once APP_ROOT . '/app/Support/system/form-token.php';
+require_once APP_ROOT . '/app/Support/shared/presence.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -41,7 +41,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     exit;
 }
 
-require_once APP_ROOT . '/app/Support/db.php';
+require_once APP_ROOT . '/app/Support/system/db.php';
 $conn = hr_db();
 
 // Audit trail: written while the session still says who is signing out.

@@ -8,11 +8,11 @@ header("Content-Type: application/json");
 /* ---------------------------------------
    DB CONNECTIONS
 ---------------------------------------- */
-require_once APP_ROOT . '/app/Support/db.php';
+require_once APP_ROOT . '/app/Support/system/db.php';
 $empConn = $shiftConn = hr_db();
 
 // Signed out from another browser, by "Wasn't me" or a password change: empties the session, so the check below refuses it.
-require_once APP_ROOT . '/app/Support/login_security.php';
+require_once APP_ROOT . '/app/Support/system/login-security.php';
 app_auth_session_still_valid();
 $employeeId = $_SESSION['employee_id'] ?? null;
 if (!$employeeId) {

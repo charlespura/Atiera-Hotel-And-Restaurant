@@ -1,7 +1,7 @@
 <?php
 
 require_once dirname(__DIR__, 4) . '/bootstrap/paths.php';
-require_once APP_ROOT . '/app/Support/navigation.php';
+require_once APP_ROOT . '/app/Support/system/navigation.php';
 
 ob_start();
 header('Content-Type: application/json; charset=utf-8');
@@ -62,9 +62,9 @@ if (session_status() === PHP_SESSION_NONE) {
 if (empty($_SESSION['user_id']) || empty($_SESSION['employee_id'])) {
     app_chatbot_json(['success' => false, 'error' => 'Please log in to use the chatbot.'], 401);
 }
-// The Super Admin's idle timeout (app/Support/session_timeout.php), the same rule as every page. A timed-out
+// The Super Admin's idle timeout (app/Support/system/session-timeout.php), the same rule as every page. A timed-out
 // session is ended here, so a chatbot message cannot bring it back by refreshing last_activity below.
-require_once APP_ROOT . '/app/Support/session_timeout.php';
+require_once APP_ROOT . '/app/Support/system/session-timeout.php';
 if (app_idle_expired()) {
     app_idle_end_session();
     app_chatbot_json(['success' => false, 'error' => 'Your session has expired. Please log in again.'], 401);
@@ -146,7 +146,7 @@ try {
     }
     $model = trim((string) ($_ENV['GROQ_CHATBOT_MODEL'] ?? getenv('GROQ_CHATBOT_MODEL') ?: 'openai/gpt-oss-120b'));
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-    require_once APP_ROOT . '/app/Support/db.php';
+    require_once APP_ROOT . '/app/Support/system/db.php';
     $mainConn = $empConn = hr_db();
     ini_set('display_errors', '0');
 
@@ -158,9 +158,9 @@ try {
     if (!$user || !(int) $user['is_active']) {
         app_chatbot_json(['success' => false, 'error' => 'Your account is unavailable. Please log in again.'], 401);
     }
-    // Signed out from another browser, by "Wasn't me" or a password change (app/Support/login_security.php).
+    // Signed out from another browser, by "Wasn't me" or a password change (app/Support/system/login-security.php).
     // Checked here, with the first database query, so cheap guards above still run before any database work.
-    require_once APP_ROOT . '/app/Support/login_security.php';
+    require_once APP_ROOT . '/app/Support/system/login-security.php';
     if (app_auth_ready($mainConn) && app_auth_one(
         $mainConn,
         'SELECT 1 AS x FROM user_sessions WHERE session_hash = ? AND (ended_at IS NOT NULL OR user_id <> ?)',
@@ -178,7 +178,7 @@ try {
     }
     // Same RBAC as every page: roles -> permissions with own/department/all scope,
     // read fresh from the database so role changes apply on the next message.
-    require_once APP_ROOT . '/app/Support/rbac.php';
+    require_once APP_ROOT . '/app/Support/system/rbac.php';
     require_once APP_ROOT . '/app/Services/Chatbot/ChatbotAccess.php';
     $permissions = null;
     try {

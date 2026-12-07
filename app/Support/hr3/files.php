@@ -3,14 +3,14 @@
 /**
  * HR3 private files: leave attachments (medical certificates), claim receipts, clock-in / clock-out photos and
  * the face reference photos of the kiosk. They live under storage/private/hr (outside public/, so no address opens
- * them) and are shown only through public/include/hr3File.php after a permission check.
+ * them) and are shown only through public/include/hr3-file.php after a permission check.
  *
  *   Stored value   'private:<folder>/<year>/<32 hex>.<ext>' (faces: 'private:faces/<32 hex>.<ext>', one folder,
  *                  because the Python face service reads that folder only).
  *   Old values     paths into public/ from before (uploads/..., claims/uploads/..., absolute kiosk photo paths)
- *                  are still found and served the same way; tools/hr3_private_files.php moves them.
+ *                  are still found and served the same way; tools/hr3-private-files.php moves them.
  */
-require_once dirname(__DIR__) . '/hr.php';
+require_once dirname(__DIR__) . '/system/hr.php';
 
 // Moved old files may also be Word documents (old leave and claim uploads allowed them).
 const HR3_FILE_PATTERN = '~^(leave|claims|attendance)/\d{4}/[a-f0-9]{32}\.(pdf|jpe?g|png|docx?)$|^faces/[a-f0-9]{32}\.(jpe?g|png|webp)$~';
@@ -27,11 +27,11 @@ function hr3_legacy_dirs(): array
     $p = APP_PUBLIC_ROOT;
     return [
         'leave' => [$p . '/uploads/leave_attachments'],
-        'claims' => [$p . '/claims/uploads'],
-        'attendance' => [$p . '/timeCheck/AtieraHr3/uploads/attenance/clock_in', $p . '/timeCheck/AtieraHr3/uploads/attenance/clock_out',
+        'claims' => [$p . '/hr3/claims/uploads'],
+        'attendance' => [$p . '/hr3/time-check/AtieraHr3/uploads/attenance/clock_in', $p . '/hr3/time-check/AtieraHr3/uploads/attenance/clock_out',
             $p . '/uploads/attenance/clock_in', $p . '/uploads/attenance/clock_out', $p . '/uploads/attendance/clock_in', $p . '/uploads/attendance/clock_out',
-            $p . '/timeCheck/uploads/attendance/clock_in', $p . '/timeCheck/uploads/attendance/clock_out'],
-        'faces' => [$p . '/uploads/reference_image', $p . '/timeCheck/uploads/reference_image'],
+            $p . '/hr3/time-check/uploads/attendance/clock_in', $p . '/hr3/time-check/uploads/attendance/clock_out'],
+        'faces' => [$p . '/uploads/reference_image', $p . '/hr3/time-check/uploads/reference_image'],
     ];
 }
 
@@ -140,7 +140,7 @@ function hr3_delete_stored(?string $stored, string $kind): void
 /** The address that shows a stored file to whoever may see it. */
 function hr3_file_url(string $kind, string $id): string
 {
-    return app_url('/include/hr3File.php?kind=' . rawurlencode($kind) . '&id=' . rawurlencode($id));
+    return app_url('/include/hr3-file.php?kind=' . rawurlencode($kind) . '&id=' . rawurlencode($id));
 }
 
 /** Stream a file (call only after the permission check). Images and PDFs open in the browser. */

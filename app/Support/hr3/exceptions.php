@@ -22,7 +22,7 @@
  *
  * A single late arrival is not an exception: payroll already deducts it, and repeated lates become a pattern.
  * Status: Open → (the employee explains: Explained) → Resolved or Dismissed, with the resolution, who and when.
- * The check runs at clock-out, every night (tools/cron/attendance_exceptions.php), after an attendance correction
+ * The check runs at clock-out, every night (tools/cron/attendance-exceptions.php), after an attendance correction
  * and when the Exceptions page opens. An open exception whose cause is gone closes itself ("fixed"); one a person
  * decided is never reopened. Dates in a closed cut-off or an approved payroll are final and not checked again.
  *
@@ -724,7 +724,7 @@ function hr3_correction_window(bool $forOther): array
 /**
  * The employee's scheduled work days that can still be corrected (in the window, cut-off open), newest first, with
  * the shift and the recorded times: [date, label, shift, clock_in, clock_out, in (H:i to show), out, recorded (text), pending].
- * The day picker of the form (correctionDays.php) and the page use it.
+ * The day picker of the form (correction-days.php) and the page use it.
  */
 function hr3_correction_days(string $employeeId, bool $forOther): array
 {
@@ -867,7 +867,7 @@ function hr3_correction_file(array $in): array
         [$id, $person['employee_id'], $schedule['schedule_id'], $date, $clockIn, $clockOut, $current['clock_in'] ?? null, $current['clock_out'] ?? null, $reason,
          $reasonType, $source, $exceptionId ?: null, $actorUser, $actorUser]
     );
-    // The security alert rules (app/Support/security_alerts.php) count these.
+    // The security alert rules (app/Support/system/security-alerts.php) count these.
     hr_audit(
         'attendance.correction.file',
         ['correction_id' => $id, 'employee_id' => $person['employee_id'], 'work_date' => $date, 'source' => $source,

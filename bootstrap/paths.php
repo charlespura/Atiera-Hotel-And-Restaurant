@@ -3,9 +3,9 @@
 /**
  * Filesystem paths only: safe to load from views, commands, APIs and exports.
  * It is also the first file almost every entry point loads, so it applies the session cookie settings
- * (app/Support/session_security.php) before any session starts.
+ * (app/Support/system/session-security.php) before any session starts.
  */
-require_once dirname(__DIR__) . '/app/Support/session_security.php';
+require_once dirname(__DIR__) . '/app/Support/system/session-security.php';
 if (!defined('APP_ROOT')) {
     define('APP_ROOT', dirname(__DIR__));
 }
@@ -20,8 +20,8 @@ if (!defined('HR3_PUBLIC_ROOT')) {
     define('HR3_PUBLIC_ROOT', APP_PUBLIC_ROOT);
 }
 
-// The app's namespaced classes load on first use, with no Composer step: Atiera\Payroll\PayrollPeriodService is
-// app/Payroll/PayrollPeriodService.php (docs/architecture.md, "Modules split into controller, service and view").
+// The app's namespaced classes load on first use, with no Composer step: Atiera\Hr4\Payroll\PayrollPeriodService is
+// app/Hr4/Payroll/PayrollPeriodService.php (docs/architecture.md, "Modules split into controller, service and view").
 spl_autoload_register(static function (string $class): void {
     if (str_starts_with($class, 'Atiera\\')) {
         $file = APP_ROOT . '/app/' . str_replace('\\', '/', substr($class, strlen('Atiera\\'))) . '.php';
@@ -30,6 +30,95 @@ spl_autoload_register(static function (string $class): void {
         }
     }
 });
+
+/**
+ * Every module folder sits inside its department's folder, the same way in all four places:
+ *   public/hr3/leave/            the page addresses
+ *   app/Http/Controllers/Hr3/Leave/  the controllers
+ *   app/Hr3/Leave/               the services (namespace Atiera\Hr3\Leave)
+ *   resources/views/hr3/leave/   the views
+ * department folder => its module folders under public/. "shared" holds the modules every department uses.
+ */
+function app_department_modules(): array
+{
+    return [
+        'hr1' => ['recruitment', 'applicants', 'onboarding', 'performance', 'recognition'],
+        'hr2' => ['competency', 'learning', 'training', 'succession', 'ess'],
+        'hr3' => ['shift', 'staffing', 'time-attendance', 'time-check', 'leave', 'overtime', 'timesheet', 'claims'],
+        'hr4' => ['payroll', 'loans', 'compensation', 'benefits', 'diagnostics', 'separation', 'analytics'],
+        'adm' => ['administrative'],
+        'core1' => ['hotel'],
+        'core2' => ['restaurant'],
+        'log1' => ['logistics'],
+        'log2' => ['fleet'],
+        'fin' => ['financials'],
+        'shared' => ['employee', 'announcements', 'approvals', 'executive', 'rbac', 'settings', 'user'],
+    ];
+}
+
+/** The department folder of a module folder ("leave" => "hr3"), or null when the module is not in one. */
+function app_module_department(string $module): ?string
+{
+    static $map = null;
+    if ($map === null) {
+        $map = [];
+        foreach (app_department_modules() as $department => $modules) {
+            foreach ($modules as $name) {
+                $map[$name] = $department;
+            }
+        }
+        // Folder names from before the kebab-case rename (old bookmarks): app/Http/redirects.php sends them on.
+        $map += ['timeAndattendance' => 'hr3', 'timeCheck' => 'hr3'];
+    }
+    return $map[$module] ?? null;
+}
+
+/**
+ * An old page path from before the department folders ("/leave/x.php" or "leave/x.php") in its new place
+ * ("/hr3/leave/x.php"). Any other path comes back unchanged.
+ */
+function app_department_path(string $path): string
+{
+    if (preg_match('~^(/?)([A-Za-z]+)(/.*)$~', $path, $m) && ($department = app_module_department($m[2])) !== null) {
+        return $m[1] . $department . '/' . $m[2] . $m[3];
+    }
+    return $path;
+}
+
+/** Page address under the site => its controller under app/Http/Controllers/ (app/Http/routes.php). */
+function app_routes(): array
+{
+    static $routes = null;
+    return $routes ??= require APP_ROOT . '/app/Http/routes.php';
+}
+
+/**
+ * Does the page at $path ("/hr3/leave/assign-leave.php" or without the first slash, no ?query) exist? Either a routed
+ * page (app/Http/routes.php) or a real file under public/.
+ */
+function app_page_exists(string $path): bool
+{
+    $path = ltrim((string) parse_url($path, PHP_URL_PATH), '/');
+    return $path !== '' && (isset(app_routes()[$path]) || is_file(APP_PUBLIC_ROOT . '/' . $path));
+}
+
+/**
+ * The page this request runs, as its path under public/ ("hr3/leave/assign-leave.php", "index.php"), or '' when it is
+ * not a page under public/ (command line). Routed pages have no file: public/router.php names them in APP_ROUTE.
+ * The audit trail, the page gate, the form token check and the sign-in checks all use this one answer.
+ */
+function app_current_page(): string
+{
+    if (defined('APP_ROUTE')) {
+        return APP_ROUTE;
+    }
+    $public = realpath(APP_PUBLIC_ROOT);
+    $file = realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? ''));
+    if (!$public || !$file || strpos($file, $public . DIRECTORY_SEPARATOR) !== 0) {
+        return '';
+    }
+    return str_replace(DIRECTORY_SEPARATOR, '/', substr($file, strlen($public) + 1));
+}
 
 function app_path($relative = '')
 {

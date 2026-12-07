@@ -10,15 +10,15 @@
  *        2FA on  → the authenticator code (or a recovery code) on every password sign-in;
  *        2FA off → a 6-digit email code, only on a browser this account has not trusted yet.
  *      Wrong codes count toward the account lock, and an email code stops working after 5 wrong tries.
- *   3. app_auth_complete_login() (app/Support/login_security.php): new session ID, session list, trusted browser,
+ *   3. app_auth_complete_login() (app/Support/system/login-security.php): new session ID, session list, trusted browser,
  *      "new sign-in" alert.
  * Remember me signs in from its cookie, on the trusted browser it was given to, without these steps.
- * Passkeys, Quick sign-in and QR sign-in have their own endpoints in public/user/.
+ * Passkeys, Quick sign-in and QR sign-in have their own endpoints in public/shared/user/.
  */
 require_once dirname(__DIR__, 4) . '/bootstrap/paths.php';
-require_once APP_ROOT . '/app/Support/env.php';
-require_once APP_ROOT . '/app/Support/form_token.php';
-require_once APP_ROOT . '/app/Support/login_security.php';
+require_once APP_ROOT . '/app/Support/system/env.php';
+require_once APP_ROOT . '/app/Support/system/form-token.php';
+require_once APP_ROOT . '/app/Support/system/login-security.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -28,7 +28,7 @@ app_auth_security_headers();
 header('Cache-Control: no-store');
 
 $isLocal = app_is_local_env();
-require_once APP_ROOT . '/app/Support/db.php';
+require_once APP_ROOT . '/app/Support/system/db.php';
 $mainConn = $conn = hr_db();
 
 $errors = [];          // shown on the sign-in form
@@ -45,7 +45,7 @@ if (!$authReady) {
 
 // Already signed in: straight to the dashboard (a session ended elsewhere is signed out there and comes back here).
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && !empty($_SESSION['user_id']) && !empty($_SESSION['employee_id'])) {
-    header('Location: ' . app_url('/timesheet/dashboard.php'), true, 302);
+    header('Location: ' . app_url('/hr3/timesheet/dashboard.php'), true, 302);
     exit;
 }
 
@@ -124,7 +124,7 @@ try {
                 $token = bin2hex(random_bytes(32));
                 app_auth_exec($mainConn, 'UPDATE users SET verification_token = ?, verification_expires = NOW() + INTERVAL 24 HOUR WHERE user_id = ?', [hash('sha256', $token), $userId]); // only the hash is kept
                 // The address comes from BASE_URL in .env, never from the request's Host header (app_app_origin()).
-                $verification_link = app_app_origin() . app_url('/user/verify-email.php?token=' . urlencode($token));
+                $verification_link = app_app_origin() . app_url('/shared/user/verify-email.php?token=' . urlencode($token));
                 sendVerificationEmail($user['email'], $user['username'], $verification_link);
                 app_auth_run(
                     $mainConn,
