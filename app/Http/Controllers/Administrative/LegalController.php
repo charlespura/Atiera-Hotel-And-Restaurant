@@ -35,10 +35,14 @@ if (hr_is_post()) {
     if ($action === 'save') {
         $id = hr_in('matter_id');
         try {
-            [$id, $message] = $legal->save($id, ['type' => hr_in('type'), 'title' => hr_in('title'), 'counterparty' => hr_in('counterparty'), 'reference_no' => hr_in('reference_no'),
+            [$id, $message] = $legal->save(
+                $id,
+                ['type' => hr_in('type'), 'title' => hr_in('title'), 'counterparty' => hr_in('counterparty'), 'reference_no' => hr_in('reference_no'),
                 'department_id' => hr_in('department_id'), 'start_date' => hr_date_in('start_date'), 'end_date' => hr_date_in('end_date'), 'amount' => hr_in('amount'),
                 'next_action' => hr_in('next_action'), 'next_action_date' => hr_date_in('next_action_date'), 'document_id' => hr_in('document_id'), 'supplier_id' => hr_in('supplier_id')],
-                trim((string) ($_POST['note'] ?? '')), $me);
+                trim((string) ($_POST['note'] ?? '')),
+                $me
+            );
         } catch (ValidationException $error) {
             hr_flash('danger', $error->getMessage());
             hr_redirect(hr_self($id !== '' ? ['edit' => $id] : []));
