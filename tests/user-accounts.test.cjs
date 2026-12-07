@@ -53,3 +53,40 @@ test('terminated employees lose their account', () => {
     }
     assert.match(read('app/Support/hr4.php'), /UPDATE users SET is_active = 0 WHERE user_id = \?/, 'separation still turns it off');
 });
+
+function accountBlock(action, targetId, targetRoles, myId, iAmSuperAdmin) {
+    const script = `require ${JSON.stringify(path.join(root, 'bootstrap/paths.php'))}; require APP_ROOT . '/app/Support/user_accounts.php';`
+        + `echo json_encode(ua_account_block_reason($argv[1], $argv[2], json_decode($argv[3], true), $argv[4], $argv[5] === '1'));`;
+    return JSON.parse(execFileSync('php', ['-r', script, action, targetId, JSON.stringify(targetRoles), myId, iAmSuperAdmin ? '1' : '0'], { encoding: 'utf8' }));
+}
+
+test('only a Super Admin edits, resets, turns off or deletes an Admin or Super Admin account', () => {
+    for (const action of ['edit', 'invite', 'otp', 'disable', 'enable', 'delete']) {
+        for (const roles of [['Super Admin'], ['Admin', 'Employee']]) {
+            assert.equal(accountBlock(action, 'target', roles, 'me', false), 'Only a Super Admin can change an Admin or Super Admin account.', `Admin ${action} ${roles}`);
+            assert.equal(accountBlock(action, 'target', roles, 'me', true), null, `Super Admin ${action} ${roles}`);
+        }
+        assert.equal(accountBlock(action, 'target', ['Manager', 'Employee'], 'me', false), null, `Admin ${action} on a normal account`);
+    }
+});
+
+test('nobody deletes, resets or turns off their own account; editing your own details still works', () => {
+    assert.equal(accountBlock('delete', 'me', ['Super Admin'], 'me', true), 'You cannot delete your own account.');
+    for (const action of ['otp', 'disable', 'enable', 'invite']) {
+        assert.equal(accountBlock(action, 'me', ['Admin'], 'me', false), 'Use Change password or Sign-in & security for your own account.', action);
+    }
+    assert.equal(accountBlock('edit', 'me', ['Admin'], 'me', false), null);
+});
+
+test('every account action on User Profile asks the rule on the server', () => {
+    const page = read('public/user/userProfile.php');
+    assert.match(page, /ua_manage_block_reason\(\$uaAction, \$targetId\)/, 'invite, one-time password, turn off/on');
+    assert.match(page, /ua_manage_block_reason\('delete', \$deleteId\)/, 'delete');
+    assert.match(page, /ua_manage_block_reason\('edit', \$user_id\)/, 'edit');
+    assert.ok(page.indexOf("ua_manage_block_reason('delete'") < page.indexOf('DELETE FROM users WHERE'), 'checked before anything is deleted');
+});
+
+test('two people creating an account for the same employee leave no extra login', () => {
+    assert.match(read('app/Support/user_accounts.php'),
+        /if \(hr_exec\('UPDATE employees SET user_id = \? WHERE employee_id = \? AND user_id IS NULL', \[\$userId, \$employee\['employee_id'\]\]\) !== 1\) \{\s*throw new RuntimeException/);
+});
