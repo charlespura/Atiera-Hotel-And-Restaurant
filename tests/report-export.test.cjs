@@ -3,6 +3,8 @@ const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
+// A page under public/ is read with its controller, services and views (tests/support/page-source.cjs).
+const { readPage } = require('./support/page-source.cjs');
 
 const root = path.resolve(__dirname, '..');
 const xamppPhp = '/Applications/XAMPP/xamppfiles/bin/php';
@@ -80,7 +82,7 @@ test('no report uses the old fixed shared passwords anymore', () => {
 });
 
 test('Timesheet exports only through the locked table export (no separate report buttons)', () => {
-    const page = fs.readFileSync(path.join(root, 'public/timesheet/timesheet.php'), 'utf8');
+    const page = readPage('timesheet/timesheet.php');
     assert.match(page, /hr_export_begin\('timesheet_report'/, 'the report is protected like every other export');
     assert.doesNotMatch(page, /aria-label="Timesheet report"/, 'the duplicate report buttons stay removed');
 });
