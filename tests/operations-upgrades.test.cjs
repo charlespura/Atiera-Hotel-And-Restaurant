@@ -37,7 +37,7 @@ test('every new page signs the user in, checks access before doing anything, and
         }
         assert.doesNotMatch(source, /\$_(GET|POST)\[[^\]]+\]\s*\.\s*['"]?\s*(FROM|WHERE)/i, `${page} never puts request values into SQL`);
     }
-    const inbox = read('public/approvals/inbox.php');
+    const inbox = readPage('approvals/inbox.php');
     assert.match(inbox, /if \(\$approver !== \$me\['user_id'\] && !\$canManage\) \{\s*hr_forbidden\(\);/, 'only HR sets someone else\'s backup');
 });
 
