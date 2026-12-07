@@ -1,0 +1,11 @@
+{
+  "description": "PHP CS Fixer, kept apart from the app's own packages so its dependencies never touch them (see https://cs.symfony.com/doc/installation.html).",
+  "require": {
+    "friendsofphp/php-cs-fixer": "^3.64"
+  },
+  "config": {
+    "platform": {
+      "php": "8.2"
+    }
+  }
+}

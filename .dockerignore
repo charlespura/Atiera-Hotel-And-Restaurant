@@ -5,6 +5,7 @@ vision-api-sa.json
 
 # Rebuilt inside the image.
 vendor/
+tools/php-cs-fixer/
 node_modules/
 
 .git/
