@@ -76,26 +76,31 @@ test('Ref #, patient name, age, package tier, tracker step and email lists follo
 
 test('the request page enforces the process: no self-approval, remarks to return, owner-only completion, date order', () => {
     const page = read('public/diagnostics/requests.php');
-    const approve = page.slice(page.indexOf("case 'approve':"), page.indexOf("case 'return':"));
-    assert.match(approve, /hr_require\('diagnostic\.approve', \$target\)/);
+    // The controller checks who may act; the service (app/Diagnostics/RequestService.php) holds each step's rules.
+    const controller = fs.readFileSync(path.join(root, 'app/Http/Controllers/Diagnostics/RequestsController.php'), 'utf8');
+    const service = fs.readFileSync(path.join(root, 'app/Diagnostics/RequestService.php'), 'utf8');
+    const step = name => service.slice(service.indexOf(`public function ${name}(`), service.indexOf('public function', service.indexOf(`public function ${name}(`) + 1));
+    const action = name => controller.slice(controller.indexOf(`case '${name}':`), controller.indexOf('break;', controller.indexOf(`case '${name}':`)));
+    assert.match(action('approve'), /hr_require\('diagnostic\.approve', \$target\)/);
+    const approve = step('approve');
     assert.match(approve, /diag_is_mine\(\$request\)/, 'nobody approves their own check-up');
     assert.match(approve, /diag_make_referral\(/, 'approval makes the referral slip');
     assert.match(approve, /diag_email_referral\(\$draft, \$file, 'new'\)/, 'approval emails the clinic');
-    const returned = page.slice(page.indexOf("case 'return':"), page.indexOf("case 'confirm':"));
-    assert.match(returned, /Add remarks/, 'a return needs remarks');
-    for (const action of ['confirm', 'reschedule', 'change_branch']) {
-        const block = page.slice(page.indexOf(`case '${action}':`));
-        assert.match(block.slice(0, 400), /hr_require\('diagnostic\.approve', \$target\)/, `${action} is an HR action`);
-        assert.match(block.slice(0, 600), /DIAG_PENDING/, `${action} works only while the clinic has not confirmed`);
+    assert.match(step('returnToEmployee'), /Add remarks/, 'a return needs remarks');
+    for (const [name, method] of [['confirm', 'confirm'], ['reschedule', 'reschedule'], ['change_branch', 'changeBranch']]) {
+        assert.match(action(name), /hr_require\('diagnostic\.approve', \$target\)/, `${name} is an HR action`);
+        assert.match(step(method).slice(0, 400), /DIAG_PENDING/, `${name} works only while the clinic has not confirmed`);
     }
-    const complete = page.slice(page.indexOf("case 'complete':"), page.indexOf("case 'bill':"));
-    assert.match(complete, /!diag_is_mine\(\$request\)/, 'only the employee completes their own check-up');
-    assert.match(complete, /hr_store_upload\(\$_FILES\['routing_slip'\] \?\? null, 'diagnostics', DIAG_ROUTING_TYPES/, 'the routing slip goes to private storage');
-    const bill = page.slice(page.indexOf("case 'bill':"), page.indexOf('default:'));
-    assert.match(bill, /hr_require\('diagnostic\.bill', \$target\)/);
-    assert.match(bill, /\$due < \$soaDate/, 'the due date cannot be before the SOA date');
+    assert.match(step('complete'), /!diag_is_mine\(\$request\)/, 'only the employee completes their own check-up');
+    assert.match(action('complete'), /\$_FILES\['routing_slip'\] \?\? null/);
+    assert.match(step('complete'), /hr_store_upload\(\$upload, 'diagnostics', DIAG_ROUTING_TYPES/, 'the routing slip goes to private storage');
+    assert.match(action('bill'), /hr_require\('diagnostic\.bill', \$target\)/);
+    assert.match(step('bill'), /\$due < \$soaDate/, 'the due date cannot be before the SOA date');
     // Every status change is conditional on the status it expects, so two people cannot both act on it.
     for (const match of page.matchAll(/hr_exec\('UPDATE diag_requests SET[\s\S]*?\);/g)) {
+        if (match[0].includes('SET ref_no = ?')) {
+            continue; // numbering the row just inserted, in the same transaction
+        }
         assert.match(match[0], /AND status = \?/, 'status updates check the current status: ' + match[0].slice(0, 80));
     }
     const form = read('public/diagnostics/new.php');
