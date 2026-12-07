@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
+const { readPage } = require('./support/page-source.cjs');
 
 const root = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
@@ -14,7 +15,7 @@ const fn = (source, name) => {
 };
 
 test('the Leave page decides and cancels only through POST forms with the page token', () => {
-    const page = read('public/leave/assignLeave.php');
+    const page = readPage('leave/assignLeave.php');
     assert.doesNotMatch(page, /\$_GET\['action'\]|\$_GET\['delete_id'\]/, 'a link, a refresh or another website could approve or delete');
     assert.doesNotMatch(page, /href="\?action=|delete_id=" \+ id/, 'no approve, reject or delete links');
     assert.match(page, /if \(hr_is_post\(\)\) \{\s*hr_csrf_check\(\);/, 'every change is a POST checked against the session token');
@@ -25,8 +26,8 @@ test('the Leave page decides and cancels only through POST forms with the page t
 
 test('the Leave page changes a request only while it is pending, with the balance in the same transaction', () => {
     // The page calls the leave rules (app/Support/hr3/leave.php); they hold the transaction and the checks.
-    const page = read('public/leave/assignLeave.php');
-    assert.match(page, /hr3_leave_decide\(\$id, \$action === 'approve' \? 'Approved' : 'Rejected',/);
+    const page = readPage('leave/assignLeave.php');
+    assert.match(page, /hr3_leave_decide\(\$id, \$approve \? 'Approved' : 'Rejected',/);
     assert.match(page, /hr3_leave_cancel\(\$id,/, 'the old delete cancels: requests stay for the record');
     assert.doesNotMatch(page, /DELETE FROM leave_requests/, 'leave is never deleted');
     const rules = read('app/Support/hr3/leave.php');

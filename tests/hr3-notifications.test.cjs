@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const test = require('node:test');
+const { readPage } = require('./support/page-source.cjs');
 
 const root = path.resolve(__dirname, '..');
 const xampp = '/Applications/XAMPP/bin/php';
@@ -131,18 +132,21 @@ test('leave requests go to leave approvers, and decisions and balances to the em
         // The Leave page files, decides and cancels through app/Support/hr3/leave.php, which notifies.
         'public/leave/assignLeave.php': [0, 0, 0],
         'app/Support/hr3/leave.php': [1, 2, 0],
-        'public/leave/leaveBalance.php': [0, 0, 2],
-        'public/leave/employeeLeaveBalance.php': [0, 0, 1],
+        // Both balance pages give and change balances through app/Leave/LeaveBalanceService.php.
+        'app/Leave/LeaveBalanceService.php': [0, 0, 3],
         'app/Services/Chatbot/HrActionTools.php': [0, 1, 0],
         'app/Services/Chatbot/HrWorkflowTools.php': [1, 1, 0],
     };
     const count = (source, pattern) => (source.match(pattern) || []).length;
     for (const [file, [requested, decided, balance]] of Object.entries(calls)) {
-        const source = read(file);
+        const source = file.startsWith('public/') ? readPage(file) : read(file);
         assert.match(source, /\/notifications\.php|hr3\/leave\.php/, `${file} loads the helper (directly or through the leave rules)`);
         assert.equal(count(source, /hr3_leave_requested\(/g), requested, `${file}: new requests`);
         assert.equal(count(source, /hr3_leave_decided\(/g), decided, `${file}: approvals, rejections and cancellations`);
         assert.equal(count(source, /hr3_notify_leave_balance\(/g), balance, `${file}: balances`);
+    }
+    for (const page of ['leave/leaveBalance.php', 'leave/employeeLeaveBalance.php']) {
+        assert.match(readPage(page), /new LeaveBalanceService\(\)/, `${page} changes balances through the service`);
     }
     assert.match(helper, /hr3_notify_approvers\(\s*'leave\.approve',\s*\$info\[1\],\s*'leave_requests'/);
     assert.match(helper, /'actor' => \$actor \?\? hr3_actor\(\), 'alerts' => false/, 'balance messages are bell only');

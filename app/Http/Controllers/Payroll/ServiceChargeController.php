@@ -10,7 +10,6 @@
 use Atiera\Payroll\ServiceChargeService;
 
 require_once APP_ROOT . '/app/Support/hr4.php';
-require_once APP_ROOT . '/app/Payroll/ServiceChargeService.php';
 hr_require_any('payroll.run', 'payroll.approve');
 
 $serviceCharge = new ServiceChargeService();

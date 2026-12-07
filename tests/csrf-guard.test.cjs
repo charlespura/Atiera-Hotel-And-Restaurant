@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
+const { readPage } = require('./support/page-source.cjs');
 
 const root = path.resolve(__dirname, '..');
 const xamppCgi = '/Applications/XAMPP/xamppfiles/bin/php-cgi';
@@ -168,9 +169,9 @@ test('no page deletes or disconnects from a link (GET) any more', () => {
     for (const page of ['employee/positionType.php', 'employee/departmentType.php', 'user/userProfile.php', 'user/roleType.php',
         'timeCheck/setOfficeLocation.php', 'leave/leaveType.php', 'leave/employeeLeaveBalance.php',
         'claims/expensesType.php', 'settings/configurableTypes.php', 'user/setting.php']) {
-        assert.match(fs.readFileSync(path.join(root, 'public', page), 'utf8'), postsDelete, page);
+        assert.match(readPage(page), postsDelete, page);
     }
-    assert.match(fs.readFileSync(path.join(root, 'public/leave/employeeLeaveBalance.php'), 'utf8'),
+    assert.match(readPage('leave/employeeLeaveBalance.php'),
         /if \(hr_is_post\(\)\) \{\s*hr_csrf_check\(\);[\s\S]*\$action === 'delete'/, 'leave balances are deleted only by POST');
     assert.match(fs.readFileSync(path.join(root, 'public/employee/employee.php'), 'utf8'), /HR3Csrf\.post\("deleteEmployee\.php"/);
 });

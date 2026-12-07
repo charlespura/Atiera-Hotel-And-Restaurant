@@ -9,7 +9,6 @@
 use Atiera\Payroll\PayrollRateService;
 
 require_once APP_ROOT . '/app/Support/hr4.php';
-require_once APP_ROOT . '/app/Payroll/PayrollRateService.php';
 hr_require_any('payroll.run', 'payroll.approve');
 
 $rates = new PayrollRateService();

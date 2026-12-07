@@ -6,8 +6,10 @@ The system uses PHP pages with shared application code, views and assets. Worksp
 
 | Location | Responsibility |
 | --- | --- |
-| `app/Http/Controllers/` | Implementations behind the public login, logout, chat-history, configuration, help, error and legacy navigation URLs, and behind modules already split into controller, service and view (`Payroll/`; see [Modules split into controller, service and view](#modules-split-into-controller-service-and-view)). |
+| `app/Http/Controllers/` | Implementations behind the public login, logout, chat-history, configuration, help, error and legacy navigation URLs, and behind modules already split into controller, service and view (`Payroll/`, `Leave/`; see [Modules split into controller, service and view](#modules-split-into-controller-service-and-view)). |
 | `app/Payroll/` | HR4 payroll rules as namespaced classes (`Atiera\Payroll`): payroll runs, rates, remittance reports and service charge. |
+| `app/Leave/` | HR3 leave pages' data and rules (`Atiera\Leave`): requests, blackouts, the calendar, balances and leave types, over the leave rules in `app/Support/hr3/leave.php`. |
+| `app/Exceptions/` | `ValidationException`: a rule refused the action; its message is what the person sees. |
 | `app/Middleware/` | Existing active-account check used by the protected-page bootstrap. |
 | `app/Services/Mail/` | Account and device verification email helpers. |
 | `app/Support/` | Shared authentication, navigation, page-response preparation, JSON/database response and employee-sync helpers. |
@@ -58,7 +60,7 @@ Feature pages are moving, one module at a time, from one file that does everythi
 | --- | --- | --- |
 | Public page | `public/<module>/<page>.php` | Keeps the URL and signs the user in (`bootstrap/app.php`), then loads the controller. Nothing else. |
 | Controller | `app/Http/Controllers/<Module>/<Page>Controller.php` | Permission checks, form token, reading the request, flash messages and redirects; gathers what the page shows and loads the view. |
-| Service | `app/<Module>/*Service.php` (namespace `Atiera\<Module>`) | The rules and the database: what may happen, what is saved, the audit trail and notifications. Refusals throw `RuntimeException` with the message the person sees. No request or HTML. |
+| Service | `app/<Module>/*Service.php` (namespace `Atiera\<Module>`) | The rules and the database: what may happen, what is saved, the audit trail and notifications. Refusals throw `Atiera\Exceptions\ValidationException` with the message the person sees (database errors stay errors; Payroll, split first, still throws `RuntimeException`). Classes load by name: `Atiera\Leave\LeaveTypeService` is `app/Leave/LeaveTypeService.php` (`bootstrap/paths.php`). No request or HTML. |
 | View | `resources/views/<module>/<page>.php` | Only the HTML. It receives ready values (listed in the comment at its top) and never queries the database. |
 
 The existing `hr_*` and department helpers (`app/Support/`) stay as they are; services call them.
@@ -66,6 +68,7 @@ The existing `hr_*` and department helpers (`app/Support/`) stay as they are; se
 | Module | Public pages | Controllers | Services | Views |
 | --- | --- | --- | --- | --- |
 | HR4 Payroll | `payroll/periods.php`, `contributions.php`, `remittances.php`, `serviceCharge.php` | `app/Http/Controllers/Payroll/` | `app/Payroll/PayrollPeriodService.php`, `PayrollRateService.php`, `RemittanceService.php`, `ServiceChargeService.php` | `resources/views/payroll/` |
+| HR3 Leave | `leave/assignLeave.php`, `blackouts.php`, `calendar.php`, `leaveBalance.php`, `employeeLeaveBalance.php`, `leaveType.php` | `app/Http/Controllers/Leave/` | `app/Leave/LeaveRequestService.php`, `LeaveBlackoutService.php`, `LeaveCalendarService.php`, `LeaveBalanceService.php`, `LeaveTypeService.php` | `resources/views/leave/` |
 
 The former shell redirects valid saved bookmarks to their native PHP page. It does not render an iframe. `app/Support/navigation.php` validates destinations against explicit UI-page lists, preserves filters and anchors, and removes obsolete `embed` parameters. Invalid destinations fall back to the dashboard; legacy POST requests receive HTTP 405 instead of silently discarding the submitted body.
 

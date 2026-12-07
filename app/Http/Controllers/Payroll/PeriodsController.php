@@ -10,7 +10,6 @@ use Atiera\Payroll\PayrollPeriodService;
 
 require_once APP_ROOT . '/app/Support/hr4.php';
 require_once APP_ROOT . '/app/Support/fin.php'; // approved payroll is paid in FIN → Payments
-require_once APP_ROOT . '/app/Payroll/PayrollPeriodService.php';
 hr_require_any('payroll.run', 'payroll.approve', 'payroll.release');
 
 $payroll = new PayrollPeriodService();
