@@ -79,7 +79,7 @@ test('every place that changes a schedule tells the employee once per week', () 
 
 test('shift requests go to schedule managers, and decisions to the employee, from every channel', () => {
     // The page uses the shift request rules; they notify: new requests, a swap the co-worker accepted, and decisions.
-    assert.match(read('public/shift/reqShift.php'), /require_once __DIR__ \. '\/\.\.\/\.\.\/app\/Support\/hr3\/shift_requests\.php';/);
+    assert.match(read('public/shift/reqShift.php'), /require_once APP_ROOT \. '\/app\/Support\/hr3\/shift_requests\.php';/);
     const rules = read('app/Support/hr3/shift_requests.php');
     assert.match(rules, /\/notifications\.php/);
     assert.equal((rules.match(/hr3_notify_shift_request_submitted\(\$\w+\)/g) || []).length, 2, 'a new request, and a swap once the co-worker accepted');

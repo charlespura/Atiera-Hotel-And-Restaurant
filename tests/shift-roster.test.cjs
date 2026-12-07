@@ -30,7 +30,7 @@ test('the old AJAX save endpoints are gone: the roster page saves cells itself',
 
 test('locked cells (approved leave, unpaid holidays) and unchanged cells are never saved', () => {
     const page = read('public/shift/assignShift.php');
-    assert.match(page, /function roster_locked\(/);
-    assert.match(page, /roster_locked\(\$week, \$employeeId, \$date\)\s*\|\| \$value === \(string\) \(\$week\['cells'\]\[\$employeeId\]\[\$date\] \?\? ''\)\) \{\s*continue;/);
+    assert.match(page, /public static function locked\(/);
+    assert.match(page, /self::locked\(\$week, \$employeeId, \$date\)\s*\|\| \$value === \(string\) \(\$week\['cells'\]\[\$employeeId\]\[\$date\] \?\? ''\)\) \{\s*continue;/);
     assert.doesNotMatch(page, /<script/, 'no page script: the grid is a plain form');
 });

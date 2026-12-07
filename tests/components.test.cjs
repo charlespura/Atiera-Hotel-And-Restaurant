@@ -3,6 +3,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+// A page under public/ is read with its controller, services and views (tests/support/page-source.cjs).
+const { readPage } = require('./support/page-source.cjs');
 
 const script = fs.readFileSync(path.join(__dirname, '../public/assets/js/components.js'), 'utf8');
 
@@ -477,7 +479,7 @@ test('delete dialogs start on Cancel and Escape uses the existing close callback
 });
 
 test('holidays are added, changed and deleted through POST forms with the token and the shared confirm dialog', () => {
-    const holiday = fs.readFileSync(path.join(__dirname, '../public/shift/holiday.php'), 'utf8');
+    const holiday = readPage('shift/holiday.php');
     assert.match(holiday, /if \(hr_is_post\(\)\) \{\s*hr_csrf_check\(\);/);
     assert.doesNotMatch(holiday, /<script/, 'no page script: forms and the shared confirm dialog');
     for (const action of ['delete_holiday', 'delete_type', 'copy_recurring']) {
