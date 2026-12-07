@@ -39,9 +39,9 @@ test('a faked Host header cannot change the address in emailed links', (t) => {
     const configured = origin(t, { APP_ENV: 'production', BASE_URL: 'https://hotel.example.com/ignored/path' }, 'evil.test');
     if (configured === null) return;
     assert.equal(configured, 'https://hotel.example.com', 'BASE_URL wins; its path is dropped because app_url() adds the folder');
-    assert.equal(origin(t, { APP_ENV: 'production' }, 'evil.test'), 'https://hr3.atierahotelandrestaurant.com',
-        'production without BASE_URL uses the known site address, not the request');
-    assert.equal(origin(t, { APP_ENV: 'production', BASE_URL: 'javascript:alert(1)' }, 'evil.test'), 'https://hr3.atierahotelandrestaurant.com',
+    assert.equal(origin(t, { APP_ENV: 'production' }, 'evil.test'), 'http://localhost',
+        'production without BASE_URL uses a harmless placeholder, never the request or a real domain');
+    assert.equal(origin(t, { APP_ENV: 'production', BASE_URL: 'javascript:alert(1)' }, 'evil.test'), 'http://localhost',
         'an invalid BASE_URL is not used');
     assert.equal(origin(t, { APP_ENV: 'production', BASE_URL: 'https://evil.test@hotel.example.com:8443' }, 'evil.test'), 'https://hotel.example.com:8443',
         'only the scheme, host and port of BASE_URL are used');
