@@ -6,7 +6,7 @@ The system uses PHP pages with shared application code, views and assets. Worksp
 
 | Location | Responsibility |
 | --- | --- |
-| `app/Http/Controllers/` | Implementations behind the public login, logout, chat-history, configuration, help, error and legacy navigation URLs, and behind modules already split into controller, service and view (`Payroll/`, `Leave/`, `Claims/`, `Employee/`, `Overtime/`, `Shift/`, `Timesheet/`, `TimeAttendance/`, `TimeCheck/`, `Recruitment/`, `Applicants/`, `Onboarding/`, `Recognition/`, `Performance/`, `Learning/`, `Training/`, `Competency/`, `Succession/`, `Benefits/`, `Compensation/`, `Loans/`, `Separation/`, `Staffing/`, `Analytics/`, `Fleet/`, `Administrative/`; see [Modules split into controller, service and view](#modules-split-into-controller-service-and-view)). |
+| `app/Http/Controllers/` | Implementations behind the public login, logout, chat-history, configuration, help, error and legacy navigation URLs, and behind modules already split into controller, service and view (`Payroll/`, `Leave/`, `Claims/`, `Employee/`, `Overtime/`, `Shift/`, `Timesheet/`, `TimeAttendance/`, `TimeCheck/`, `Recruitment/`, `Applicants/`, `Onboarding/`, `Recognition/`, `Performance/`, `Learning/`, `Training/`, `Competency/`, `Succession/`, `Benefits/`, `Compensation/`, `Loans/`, `Separation/`, `Staffing/`, `Analytics/`, `Fleet/`, `Administrative/`, `Hotel/`; see [Modules split into controller, service and view](#modules-split-into-controller-service-and-view)). |
 | `app/Payroll/` | HR4 payroll rules as namespaced classes (`Atiera\Payroll`): payroll runs, rates, remittance reports and service charge. |
 | `app/Leave/` | HR3 leave pages' data and rules (`Atiera\Leave`): requests, blackouts, the calendar, balances and leave types, over the leave rules in `app/Support/hr3/leave.php`. |
 | `app/Claims/` | HR3 claims pages' data (`Atiera\Claims`): claims by employee, one claim with its expenses and receipts, budgets, and claim expense types. The claim rules stay in `app/Support/hr3/claims.php`. |
@@ -32,6 +32,7 @@ The system uses PHP pages with shared application code, views and assets. Worksp
 | `app/Analytics/` | HR analytics (`Atiera\Analytics`): the overview figures and charts, for one department or the company. |
 | `app/Fleet/` | LOG2 fleet (`Atiera\Fleet`): trip requests through approval, dispatch and finish (fuel and odometer), and the vehicle and driver register, maintenance hand-off to LOG1 and fuel purchases posted to FIN. |
 | `app/Administrative/` | ADM (`Atiera\Administrative`): facility bookings and the facility list, legal items and their notes, the records register (versions, archiving, disposal) and visitors (pre-registration, walk-ins, check-in and out). |
+| `app/Hotel/` | CORE1 hotel (`Atiera\Hotel`): room types, rooms and seasonal rates, the website details, guest profiles and feedback, reservations (with the overbooking guard), the front desk (check-in, folio, city ledger, check-out, night audit) and housekeeping. The posting helpers stay in `app/Support/core1.php`. |
 | `app/Exceptions/` | `ValidationException`: a rule refused the action; its message is what the person sees. |
 | `app/Middleware/` | Existing active-account check used by the protected-page bootstrap. |
 | `app/Services/Mail/` | Account and device verification email helpers. |
@@ -115,6 +116,7 @@ The existing `hr_*` and department helpers (`app/Support/`) stay as they are; se
 | HR Analytics | `analytics/overview.php` | `app/Http/Controllers/Analytics/` | `app/Analytics/OverviewService.php` | `resources/views/analytics/` |
 | LOG2 Fleet | `fleet/trips.php`, `fleet/vehicles.php`, `fleet/costs.php` | `app/Http/Controllers/Fleet/` | `app/Fleet/TripService.php`, `app/Fleet/VehicleService.php` | `resources/views/fleet/` |
 | ADM Administrative | `administrative/facilities.php`, `administrative/legal.php`, `administrative/records.php`, `administrative/visitors.php` | `app/Http/Controllers/Administrative/` | `app/Administrative/FacilityService.php`, `LegalService.php`, `RecordService.php`, `VisitorService.php` | `resources/views/administrative/` |
+| CORE1 Hotel | `hotel/rooms.php`, `hotel/website.php`, `hotel/guests.php`, `hotel/reservations.php`, `hotel/frontdesk.php`, `hotel/housekeeping.php` | `app/Http/Controllers/Hotel/` | `app/Hotel/RoomService.php`, `WebsiteService.php`, `GuestService.php`, `ReservationService.php`, `FrontDeskService.php`, `HousekeepingService.php` | `resources/views/hotel/` |
 
 The former shell redirects valid saved bookmarks to their native PHP page. It does not render an iframe. `app/Support/navigation.php` validates destinations against explicit UI-page lists, preserves filters and anchors, and removes obsolete `embed` parameters. Invalid destinations fall back to the dashboard; legacy POST requests receive HTTP 405 instead of silently discarding the submitted body.
 
