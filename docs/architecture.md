@@ -6,14 +6,15 @@ The system uses PHP pages with shared application code, views and assets. Worksp
 
 | Location | Responsibility |
 | --- | --- |
-| `app/Http/Controllers/` | Implementations behind the public login, logout, chat-history, configuration, help, error and legacy navigation URLs. |
+| `app/Http/Controllers/` | Implementations behind the public login, logout, chat-history, configuration, help, error and legacy navigation URLs, and behind modules already split into controller, service and view (`Payroll/`; see [Modules split into controller, service and view](#modules-split-into-controller-service-and-view)). |
+| `app/Payroll/` | HR4 payroll rules as namespaced classes (`Atiera\Payroll`): payroll runs, rates, remittance reports and service charge. |
 | `app/Middleware/` | Existing active-account check used by the protected-page bootstrap. |
 | `app/Services/Mail/` | Account and device verification email helpers. |
 | `app/Support/` | Shared authentication, navigation, page-response preparation, JSON/database response and employee-sync helpers. |
 | `app/Support/hr3/` | The HR3 department (time and attendance, leave, shifts, timesheets, claims), kept in its own folder like the other departments' modules (`hr1.php`, `core1.php`, `fin.php`, …). Shared core helpers use the `app_` / `APP_` prefix; only HR3's own functions keep `hr3_`. |
 | `bootstrap/` | Filesystem paths and protected-page initialization. |
 | `config/` | Shared asset manifest, keyboard shortcuts, connection configuration and private implementations for the three existing heartbeat endpoints. |
-| `resources/views/` | Authentication, error and help templates; layout fragments; reusable components and partials. |
+| `resources/views/` | Authentication, error and help templates; module pages (`payroll/`); layout fragments; reusable components and partials. |
 | `resources/css/` | Editable Tailwind source. |
 | `public/assets/css/` | Browser stylesheets, including generated Tailwind and shared theme/component styles. |
 | `public/assets/js/` | Browser controllers for themes, navigation and components. |
@@ -48,6 +49,23 @@ Files directly inside `public/` that represent existing URLs are small adapters.
 | `app-shell.php` | `app/Http/Controllers/LegacyShellController.php` |
 | `fullscreen.php` | `app/Http/Controllers/LegacyFullscreenController.php` |
 | `chatbot.php` | `resources/views/components/chatbot.php` |
+
+## Modules split into controller, service and view
+
+Feature pages are moving, one module at a time, from one file that does everything to three parts. The public URL does not change, and neither does what the page does or shows: before a module moves, its pages are recorded for every role and every button, and the recording must match afterwards.
+
+| Part | Location | Does |
+| --- | --- | --- |
+| Public page | `public/<module>/<page>.php` | Keeps the URL and signs the user in (`bootstrap/app.php`), then loads the controller. Nothing else. |
+| Controller | `app/Http/Controllers/<Module>/<Page>Controller.php` | Permission checks, form token, reading the request, flash messages and redirects; gathers what the page shows and loads the view. |
+| Service | `app/<Module>/*Service.php` (namespace `Atiera\<Module>`) | The rules and the database: what may happen, what is saved, the audit trail and notifications. Refusals throw `RuntimeException` with the message the person sees. No request or HTML. |
+| View | `resources/views/<module>/<page>.php` | Only the HTML. It receives ready values (listed in the comment at its top) and never queries the database. |
+
+The existing `hr_*` and department helpers (`app/Support/`) stay as they are; services call them.
+
+| Module | Public pages | Controllers | Services | Views |
+| --- | --- | --- | --- | --- |
+| HR4 Payroll | `payroll/periods.php`, `contributions.php`, `remittances.php`, `serviceCharge.php` | `app/Http/Controllers/Payroll/` | `app/Payroll/PayrollPeriodService.php`, `PayrollRateService.php`, `RemittanceService.php`, `ServiceChargeService.php` | `resources/views/payroll/` |
 
 The former shell redirects valid saved bookmarks to their native PHP page. It does not render an iframe. `app/Support/navigation.php` validates destinations against explicit UI-page lists, preserves filters and anchors, and removes obsolete `embed` parameters. Invalid destinations fall back to the dashboard; legacy POST requests receive HTTP 405 instead of silently discarding the submitted body.
 

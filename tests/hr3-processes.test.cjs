@@ -176,7 +176,8 @@ test('security and clean-up: no unused outside connections, no SQL built from in
 test('process gaps: unscheduled staff in payroll, worked shift times, Manila time, lighter pages', () => {
     const hr4 = read('app/Support/hr4.php');
     assert.match(hr4, /const HR4_NO_HR3_RECORD = /);
-    assert.match(read('public/payroll/periods.php'), /if \(\$unscheduled && empty\(\$_POST\['confirm_unscheduled'\]\)\)/, 'approval needs the confirmation');
+    assert.match(read('app/Payroll/PayrollPeriodService.php'), /if \(\$unscheduled && !\$confirmedUnscheduled\)/, 'approval needs the confirmation');
+    assert.match(read('app/Http/Controllers/Payroll/PeriodsController.php'), /->approve\(\$period, \$me\['user_id'\], !empty\(\$_POST\['confirm_unscheduled'\]\)/, 'the confirmation comes from the form');
     assert.match(hr4, /WHERE \(employee_id = \? OR \(employee_id IS NULL AND user_id = \?\)\) AND status = 'Approved' AND period_start BETWEEN/, 'payroll reads timesheets by employee');
     assert.match(read('app/Support/face_attendance.php'), /INSERT INTO attendance \(attendance_id, schedule_id, user_id, employee_id,/);
     assert.match(read('public/shift/addShift.php'), /This shift was already worked, so its times cannot change/);

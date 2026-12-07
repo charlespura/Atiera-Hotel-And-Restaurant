@@ -158,7 +158,7 @@ test('every place that changes or shows attendance uses the shared rules', () =>
     assert.match(read('app/Support/hr3/notifications.php'), /if \(hr3n_week_published\(\$employeeId, \$monday\)\) \{/, 'draft weeks send no change messages');
     assert.match(read('app/Support/hr3/leave.php'), /empty\(\$type\['ignores_blackout'\]\)/, 'blackout dates refuse planned leave only');
     assert.match(read('public/leave/assignLeave.php'), /hr3_leave_coverage\(\$r\)/, 'the approver sees coverage before deciding');
-    assert.match(read('public/payroll/periods.php'), /hr3_cutoff_payroll_status\(/, 'payroll shows whether HR3 closed the cut-off');
+    assert.match(read('app/Http/Controllers/Payroll/PeriodsController.php'), /hr3_cutoff_payroll_status\(/, 'payroll shows whether HR3 closed the cut-off');
     assert.match(read('public/overtime/requests.php'), /hr3_clocked_overtime\(/, 'overtime approvers see the clocked overtime');
     assert.match(read('app/Support/hr1.php'), /FROM attendance_exceptions WHERE employee_id = \? AND work_date >= \? AND severity <> 'info'/, 'probation reviews count real exceptions only');
     const cron = read('tools/cron/attendance_exceptions.php');

@@ -74,8 +74,14 @@ expect_navigation(app_resolve_legacy_page('/user/profile.php', $root, '//attacke
 // Inspect PHP tokens, without executing modules or opening their connections.
 foreach (app_navigation_pages() as $module => $pages) {
     foreach ($pages as $page) {
+        // A page that only keeps the URL (public/payroll/*.php) draws its document through its controller's view.
+        $source = file_get_contents($root . '/public/' . $module . '/' . $page . '.php');
+        if (preg_match("~'(/app/Http/Controllers/[\\w/]+\\.php)'~", $source, $controller)
+            && preg_match("~'(/resources/views/[\\w/-]+\\.php)'~", (string) file_get_contents($root . $controller[1]), $view)) {
+            $source = file_get_contents($root . $view[1]);
+        }
         $inlineHtml = '';
-        foreach (token_get_all(file_get_contents($root . '/public/' . $module . '/' . $page . '.php')) as $token) {
+        foreach (token_get_all($source) as $token) {
             if (is_array($token) && $token[0] === T_INLINE_HTML) {
                 $inlineHtml .= $token[1];
             }
