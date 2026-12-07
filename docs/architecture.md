@@ -6,7 +6,7 @@ The system uses PHP pages with shared application code, views and assets. Worksp
 
 | Location | Responsibility |
 | --- | --- |
-| `app/Http/Controllers/` | Implementations behind the public login, logout, chat-history, configuration, help, error and legacy navigation URLs, and behind modules already split into controller, service and view (`Payroll/`, `Leave/`, `Claims/`, `Employee/`, `Overtime/`, `Shift/`, `Timesheet/`, `TimeAttendance/`, `TimeCheck/`, `Recruitment/`, `Applicants/`, `Onboarding/`, `Recognition/`; see [Modules split into controller, service and view](#modules-split-into-controller-service-and-view)). |
+| `app/Http/Controllers/` | Implementations behind the public login, logout, chat-history, configuration, help, error and legacy navigation URLs, and behind modules already split into controller, service and view (`Payroll/`, `Leave/`, `Claims/`, `Employee/`, `Overtime/`, `Shift/`, `Timesheet/`, `TimeAttendance/`, `TimeCheck/`, `Recruitment/`, `Applicants/`, `Onboarding/`, `Recognition/`, `Performance/`; see [Modules split into controller, service and view](#modules-split-into-controller-service-and-view)). |
 | `app/Payroll/` | HR4 payroll rules as namespaced classes (`Atiera\Payroll`): payroll runs, rates, remittance reports and service charge. |
 | `app/Leave/` | HR3 leave pages' data and rules (`Atiera\Leave`): requests, blackouts, the calendar, balances and leave types, over the leave rules in `app/Support/hr3/leave.php`. |
 | `app/Claims/` | HR3 claims pages' data (`Atiera\Claims`): claims by employee, one claim with its expenses and receipts, budgets, and claim expense types. The claim rules stay in `app/Support/hr3/claims.php`. |
@@ -19,6 +19,7 @@ The system uses PHP pages with shared application code, views and assets. Worksp
 | `app/Recruitment/` | HR1 recruitment (`Atiera\Recruitment`): manpower requests, job postings, the applicant pipeline and offers lists, interview scorecards and one application's stages, interviews, offer and documents. Hiring and the stage log stay in `app/Support/hr1.php`. |
 | `app/Onboarding/` | HR1 onboarding (`Atiera\Onboarding`): the pre-employment requirements list, new hires' task checklists and the onboarding templates. Document review stays in `app/Support/hr1.php` and the task notifications in `app/Support/onboarding_notifications.php`. |
 | `app/Recognition/` | HR1 recognition wall (`Atiera\Recognition`): posting a recognition, hiding posts, the wall and the most recognized people. |
+| `app/Performance/` | HR1 performance (`Atiera\Performance`): appraisal cycles, KPI goals, the manager's rating and HR approval, the employee's self-review and acknowledgment, and probation reviews with regularization. Scores, labels and attendance summaries stay in `app/Support/hr1.php`. |
 | `app/Exceptions/` | `ValidationException`: a rule refused the action; its message is what the person sees. |
 | `app/Middleware/` | Existing active-account check used by the protected-page bootstrap. |
 | `app/Services/Mail/` | Account and device verification email helpers. |
@@ -89,6 +90,7 @@ The existing `hr_*` and department helpers (`app/Support/`) stay as they are; se
 | HR1 Recruitment | `recruitment/requisitions.php`, `postings.php`; `applicants/application.php`, `interviews.php`, `offers.php`, `pipeline.php` (the private file download stays a single file) | `app/Http/Controllers/Recruitment/`, `app/Http/Controllers/Applicants/` | `app/Recruitment/RequisitionService.php`, `PostingService.php`, `ApplicationService.php`, `InterviewService.php`, `PipelineService.php` | `resources/views/recruitment/`, `resources/views/applicants/` |
 | HR1 Onboarding | `onboarding/requirements.php`, `tasks.php`, `templates.php` | `app/Http/Controllers/Onboarding/` | `app/Onboarding/RequirementService.php`, `TaskService.php`, `TemplateService.php` | `resources/views/onboarding/` |
 | HR1 Recognition | `recognition/wall.php` | `app/Http/Controllers/Recognition/` | `app/Recognition/RecognitionService.php` | `resources/views/recognition/` |
+| HR1 Performance | `performance/appraisals.php`, `myAppraisal.php`, `probation.php` | `app/Http/Controllers/Performance/` | `app/Performance/AppraisalService.php`, `SelfReviewService.php`, `ProbationService.php` | `resources/views/performance/` |
 
 The former shell redirects valid saved bookmarks to their native PHP page. It does not render an iframe. `app/Support/navigation.php` validates destinations against explicit UI-page lists, preserves filters and anchors, and removes obsolete `embed` parameters. Invalid destinations fall back to the dashboard; legacy POST requests receive HTTP 405 instead of silently discarding the submitted body.
 
