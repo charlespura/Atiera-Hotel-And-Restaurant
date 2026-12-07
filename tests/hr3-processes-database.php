@@ -91,12 +91,12 @@ try {
     }
 
     $mon = date('Y-m-d', strtotime('monday next week +14 days')); // a future Monday: never in a locked payroll
+    if (substr($mon, 0, 4) !== substr(date('Y-m-d', strtotime("$mon +6 days")), 0, 4)) {
+        $mon = date('Y-m-d', strtotime('monday next week +21 days')); // keep the whole week in one leave year
+    }
+    // Made after $mon is final: an arrow function copies $mon when it is created.
     $day = static fn (int $n) => date('Y-m-d', strtotime("$mon +$n days"));
     $year = (int) substr($mon, 0, 4);
-    if ((int) substr($day(6), 0, 4) !== $year) {
-        $mon = date('Y-m-d', strtotime('monday next week +21 days'));
-        $year = (int) substr($mon, 0, 4);
-    }
     hr_exec("INSERT INTO employee_leave_balance (employee_id, leave_type_id, year, total_days, used_days) VALUES (?, ?, ?, 3, 0)", [$emp, $vl, $year]);
 
     $emp1 = ['employee.view' => 'own', 'leave.request' => 'own', 'schedule.request' => 'own', 'claims.submit' => 'own'];
