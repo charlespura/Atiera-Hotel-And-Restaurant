@@ -41,6 +41,8 @@ function cron_jobs(): array
             'does' => 'Onboarding reminders; deletes old notifications', 'max_age' => 26 * 3600, 'run_now' => true],
         'approval_escalations' => ['label' => 'Approval escalations', 'when' => 'Every morning',
             'does' => 'Approvals waiting more than 3 days go to the company-wide approvers', 'max_age' => 26 * 3600, 'run_now' => true],
+        'lost_found_expiry' => ['label' => 'Lost & Found hold dates', 'when' => 'Every morning',
+            'does' => 'Unclaimed found items past their hold date go to the disposal approvers', 'max_age' => 26 * 3600, 'run_now' => true],
         'discord_notifications' => ['label' => 'Discord messages', 'when' => 'Every minute',
             'does' => 'Sends new notifications as Discord DMs', 'max_age' => 10 * 60, 'run_now' => false],
     ];
