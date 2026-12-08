@@ -153,6 +153,10 @@ function approval_sources(): array
             "SELECT r.reservation_id AS id, NULL AS employee_id, NULL AS department_id, NULL AS requester, CONCAT(g.first_name, ' ', g.last_name) AS who,
                     CONCAT(r.res_no, ' · ', DATE_FORMAT(r.arrival, '%b %e'), ' – ', DATE_FORMAT(r.departure, '%b %e')) AS what, r.stay_total AS amount, r.created_at AS since
                FROM hotel_reservations r JOIN hotel_guests g ON g.guest_id = r.guest_id WHERE r.status = 'Request'"],
+        'lost_found_disposals' => ['Lost & Found disposals', 'lostfound.dispose', 'lost_items',
+            "SELECT i.item_id AS id, NULL AS employee_id, NULL AS department_id, i.disposal_proposed_by AS requester, i.tag_no AS who,
+                    CONCAT(i.category, ' · ', LEFT(i.description, 60), ' · ', COALESCE(i.disposal_reason, '')) AS what, i.cash_amount AS amount, i.disposal_proposed_at AS since
+               FROM lost_items i WHERE i.status = 'For disposal'"],
         'table_requests' => ['Table requests', 'table.manage', 'rest_table_bookings',
             "SELECT b.booking_id AS id, NULL AS employee_id, NULL AS department_id, NULL AS requester, b.guest_name AS who,
                     CONCAT(b.booking_no, ' · ', b.party_size, ' guests · ', DATE_FORMAT(b.reserved_at, '%b %e %l:%i %p')) AS what, NULL AS amount, b.created_at AS since
@@ -229,6 +233,9 @@ function approvals_link(string $source): ?string
         'suppliers' => '/log1/logistics/suppliers.php',
         'rest_events' => '/core2/restaurant/banquets.php',
     ][$source] ?? null;
+    if ($source === 'lost_items' && hr_can('lostfound.dispose')) {
+        return app_url('/core1/hotel/lost-found.php?tab=disposal');
+    }
     if ($decide && hr_notification_page_allowed($decide)) {
         return app_url($decide);
     }

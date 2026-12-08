@@ -92,6 +92,8 @@ function hr_notification_targets(string $source, bool $own): array
         'fin_journal' => ['/fin/financials/ledger.php'],
         'hotel_reservations' => ['/core1/hotel/reservations.php'],
         'hotel_hk_tasks' => ['/core1/hotel/housekeeping.php'],
+        'lost_items' => ['/core1/hotel/lost-found.php'],
+        'lost_inquiries' => ['/core1/hotel/lost-found.php'],
         'hotel_feedback' => ['/core1/hotel/guests.php'],
         'rest_orders' => ['/log1/logistics/inventory.php', '/core2/restaurant/pos.php'],
         'fleet_trips' => ['/log2/fleet/trips.php'],
@@ -153,6 +155,7 @@ function hr_notification_page_allowed(string $path): bool
         '/shared/settings/security-alerts.php' => ['security.alerts.receive'],
         '/core1/hotel/reservations.php' => ['reservation.manage'],
         '/core1/hotel/housekeeping.php' => ['housekeeping.view', 'housekeeping.manage'],
+        '/core1/hotel/lost-found.php' => ['lostfound.report', 'lostfound.manage', 'lostfound.dispose'],
         '/core1/hotel/guests.php' => ['guest.manage'],
         '/core2/restaurant/pos.php' => ['pos.use', 'pos.supervise'],
         '/log2/fleet/trips.php' => ['trip.request', 'trip.dispatch', 'trip.drive'],
@@ -217,6 +220,10 @@ function hr_notification_link(array $notification): ?string
             // A diagnostic check-up notification opens that request.
             if ($source === 'diag_requests' && preg_match('/^[0-9a-f-]{36}$/i', $sourceId)) {
                 $path .= '?id=' . rawurlencode($sourceId);
+            }
+            // Lost & Found opens the item or the guest inquiry.
+            if (in_array($source, ['lost_items', 'lost_inquiries'], true) && preg_match('/^[0-9a-f-]{36}$/i', $sourceId)) {
+                $path .= ($source === 'lost_items' ? '?item=' : '?inquiry=') . rawurlencode($sourceId);
             }
             return $path;
         }

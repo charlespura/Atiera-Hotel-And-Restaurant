@@ -89,6 +89,8 @@ function hr_notification_meta_map(): array
         // CORE1 Hotel, CORE2 Restaurant, LOG2 Fleet
         'hotel_reservations' => ['CORE1 · Reservations', 'bed-double', 'info'],
         'hotel_hk_tasks' => ['CORE1 · Housekeeping', 'sparkles', 'info'],
+        'lost_items' => ['CORE1 · Lost & Found', 'search', 'info'],
+        'lost_inquiries' => ['CORE1 · Lost & Found', 'search', 'info'],
         'hotel_feedback' => ['CORE1 · Guests', 'star', 'warning'],
         'rest_orders' => ['CORE2 · Restaurant', 'utensils', 'warning'],
         'rest_table_bookings' => ['CORE2 · Restaurant', 'calendar-check', 'info'],
