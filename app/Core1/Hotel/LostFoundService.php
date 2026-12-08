@@ -271,8 +271,15 @@ final class LostFoundService
             return $tag;
         });
         $item = $this->find($id);
-        hr_notify_permission('lostfound.manage', null, 'lost_items', $id, 'Found item to receive: ' . $tag,
-            $category . ' found at ' . self::placeLabel($item) . '. Bring it to the Lost & Found desk.', ['alerts' => $behavior === 'valuable' || $behavior === 'cash']);
+        hr_notify_permission(
+            'lostfound.manage',
+            null,
+            'lost_items',
+            $id,
+            'Found item to receive: ' . $tag,
+            $category . ' found at ' . self::placeLabel($item) . '. Bring it to the Lost & Found desk.',
+            ['alerts' => $behavior === 'valuable' || $behavior === 'cash']
+        );
         return $item;
     }
 
@@ -312,8 +319,15 @@ final class LostFoundService
                 . ($receipt ? ', ' . hr_money($cash) . ' to FIN, receipt ' . $receipt : '') . '. Kept until ' . hr_date($hold) . '.', $me['user_id']);
         });
         if ($item['behavior'] === 'cash') {
-            hr_notify_permission('ledger.post', null, 'lost_items', $item['item_id'], 'Found cash turned over: ' . $item['tag_no'],
-                hr_money($cash) . ' (receipt ' . $receipt . ') is held for its owner until ' . hr_date($hold) . '.', ['action' => false, 'alerts' => false]);
+            hr_notify_permission(
+                'ledger.post',
+                null,
+                'lost_items',
+                $item['item_id'],
+                'Found cash turned over: ' . $item['tag_no'],
+                hr_money($cash) . ' (receipt ' . $receipt . ') is held for its owner until ' . hr_date($hold) . '.',
+                ['action' => false, 'alerts' => false]
+            );
         }
     }
 
@@ -423,8 +437,10 @@ final class LostFoundService
         }
         $code = self::newClaimCode();
         erp_tx(function () use ($item, $inquiry, $me, $code) {
-            hr_exec("UPDATE lost_items SET status = 'Matched', inquiry_id = ?, claim_code_hash = ? WHERE item_id = ? AND status = 'In storage'",
-                [$inquiry['inquiry_id'], self::claimCodeHash($item['item_id'], $code), $item['item_id']]);
+            hr_exec(
+                "UPDATE lost_items SET status = 'Matched', inquiry_id = ?, claim_code_hash = ? WHERE item_id = ? AND status = 'In storage'",
+                [$inquiry['inquiry_id'], self::claimCodeHash($item['item_id'], $code), $item['item_id']]
+            );
             hr_exec("UPDATE lost_inquiries SET status = 'Matched', item_id = ? WHERE inquiry_id = ?", [$item['item_id'], $inquiry['inquiry_id']]);
             $this->event($item['item_id'], 'Matched', 'Owner: ' . $inquiry['guest_name'] . ' (' . $inquiry['ref_no'] . ').', $me['user_id']);
         });
@@ -560,11 +576,20 @@ final class LostFoundService
             throw new ValidationException('Say why the item should be disposed of before its hold date.');
         }
         $reason = $byJob ? 'Not claimed by ' . hr_date($item['hold_until']) . '.' : mb_substr(trim($reason), 0, 255);
-        hr_exec("UPDATE lost_items SET status = 'For disposal', disposal_reason = ?, disposal_proposed_by = ?, disposal_proposed_at = NOW() WHERE item_id = ? AND status = 'In storage'",
-            [$reason, $me['user_id'] ?? null, $item['item_id']]);
+        hr_exec(
+            "UPDATE lost_items SET status = 'For disposal', disposal_reason = ?, disposal_proposed_by = ?, disposal_proposed_at = NOW() WHERE item_id = ? AND status = 'In storage'",
+            [$reason, $me['user_id'] ?? null, $item['item_id']]
+        );
         $this->event($item['item_id'], 'For disposal', $reason, $me['user_id'] ?? null);
-        hr_notify_permission('lostfound.dispose', null, 'lost_items', $item['item_id'], 'Disposal to approve: ' . $item['tag_no'],
-            $item['category'] . ': ' . mb_substr($item['description'], 0, 120) . '. ' . $reason, ['once' => $byJob]);
+        hr_notify_permission(
+            'lostfound.dispose',
+            null,
+            'lost_items',
+            $item['item_id'],
+            'Disposal to approve: ' . $item['tag_no'],
+            $item['category'] . ': ' . mb_substr($item['description'], 0, 120) . '. ' . $reason,
+            ['once' => $byJob]
+        );
     }
 
     /**
@@ -579,8 +604,10 @@ final class LostFoundService
         }
         if ($keep) {
             $hold = date('Y-m-d', strtotime('+' . self::KEEP_MORE_DAYS . ' days'));
-            hr_exec("UPDATE lost_items SET status = 'In storage', hold_until = ?, disposal_reason = NULL, disposal_proposed_by = NULL, disposal_proposed_at = NULL WHERE item_id = ?",
-                [$hold, $item['item_id']]);
+            hr_exec(
+                "UPDATE lost_items SET status = 'In storage', hold_until = ?, disposal_reason = NULL, disposal_proposed_by = NULL, disposal_proposed_at = NULL WHERE item_id = ?",
+                [$hold, $item['item_id']]
+            );
             $this->event($item['item_id'], 'Kept longer', 'Kept until ' . hr_date($hold) . ($note !== '' ? ': ' . mb_substr($note, 0, 300) : '.'), $me['user_id']);
             return 'kept until ' . hr_date($hold);
         }
@@ -591,8 +618,10 @@ final class LostFoundService
             throw new ValidationException('Enter the witness: another person who sees the item disposed of.');
         }
         erp_tx(function () use ($item, $me, $method, $witness, $note) {
-            hr_exec("UPDATE lost_items SET status = 'Disposed', disposal_method = ?, disposal_witness = ?, disposed_by = ?, disposed_at = NOW() WHERE item_id = ? AND status = 'For disposal'",
-                [$method, $witness, $me['user_id'], $item['item_id']]);
+            hr_exec(
+                "UPDATE lost_items SET status = 'Disposed', disposal_method = ?, disposal_witness = ?, disposed_by = ?, disposed_at = NOW() WHERE item_id = ? AND status = 'For disposal'",
+                [$method, $witness, $me['user_id'], $item['item_id']]
+            );
             $this->event($item['item_id'], 'Disposed', $method . ', witness ' . $witness . ($note !== '' ? '. ' . mb_substr($note, 0, 300) : '.'), $me['user_id']);
         });
         if ($method === 'Give to finder') {

@@ -99,9 +99,13 @@ if (hr_is_post()) {
         }
         if ($action === 'release') {
             hr_require('lostfound.manage');
-            $note = $lostFound->release($item, $me, ['method' => hr_in('method'), 'claim_code' => hr_in('claim_code'), 'claimant_name' => hr_in('claimant_name'),
+            $note = $lostFound->release(
+                $item,
+                $me,
+                ['method' => hr_in('method'), 'claim_code' => hr_in('claim_code'), 'claimant_name' => hr_in('claimant_name'),
                 'claimant_id_type' => hr_in('claimant_id_type'), 'ship_address' => hr_in('ship_address'), 'courier' => hr_in('courier'), 'tracking_no' => hr_in('tracking_no')],
-                $_FILES['authorization'] ?? null);
+                $_FILES['authorization'] ?? null
+            );
             hr_flash('success', $item['tag_no'] . ': ' . $note);
         }
         if ($action === 'propose_disposal') {

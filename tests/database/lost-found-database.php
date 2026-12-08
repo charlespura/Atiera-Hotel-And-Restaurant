@@ -156,8 +156,10 @@ try {
     $inquiries[] = $web['inquiry_id'];
     $check(($lf->guestStatus(strtolower($web['ref_no']), 'web.guest@EXAMPLE.com')['status'] ?? null) === 'Open', 'the guest sees the status with reference and email');
     $check($lf->guestStatus($web['ref_no'], 'other@example.com') === null, 'a wrong email shows nothing');
-    $check($refuses(fn () => $lf->createInquiry(['guest_name' => 'X', 'email' => '', 'phone' => '0917', 'res_no' => '', 'category' => '', 'description' => 'x', 'lost_place' => '', 'lost_on' => ''], 'Guest website', null)),
-        'the website needs an email address');
+    $check(
+        $refuses(fn () => $lf->createInquiry(['guest_name' => 'X', 'email' => '', 'phone' => '0917', 'res_no' => '', 'category' => '', 'description' => 'x', 'lost_place' => '', 'lost_on' => ''], 'Guest website', null)),
+        'the website needs an email address'
+    );
     $as('demo.housekeeping');
     $lf->closeInquiry($lf->findInquiry($web['inquiry_id']), hr_me(), 'Test');
     $check($lf->findInquiry($web['inquiry_id'])['status'] === 'Not found', 'the desk closes an inquiry as not found');
