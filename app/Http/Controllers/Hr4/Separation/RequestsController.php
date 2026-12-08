@@ -10,7 +10,7 @@
 use Atiera\Hr4\Separation\SeparationService;
 
 require_once APP_ROOT . '/app/Support/hr4/hr4.php';
-require_once APP_ROOT . '/app/Support/log1/log1.php'; // Logistics clearance (issued assets) and FIN final pay
+require_once APP_ROOT . '/app/Log1/log1.php'; // Logistics clearance (issued assets) and FIN final pay
 hr_require_any('separation.clearance.sign', 'separation.approve');
 
 const CLEARANCE_AREAS = SeparationService::AREAS;

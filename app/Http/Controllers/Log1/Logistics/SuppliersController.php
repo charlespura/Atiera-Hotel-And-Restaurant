@@ -13,7 +13,7 @@
 
 use Atiera\Log1\Logistics\SupplierService;
 
-require_once APP_ROOT . '/app/Support/log1/log1.php';
+require_once APP_ROOT . '/app/Log1/log1.php';
 hr_require_any('supplier.manage', 'purchase.order', 'payables.manage', 'logistics.documents.view');
 
 const SUPPLIER_STATUSES = SupplierService::STATUSES;

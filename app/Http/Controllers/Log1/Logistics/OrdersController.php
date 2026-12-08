@@ -15,7 +15,7 @@
 
 use Atiera\Log1\Logistics\OrderService;
 
-require_once APP_ROOT . '/app/Support/log1/log1.php';
+require_once APP_ROOT . '/app/Log1/log1.php';
 hr_require_any('purchase.order', 'purchase.po.approve', 'inventory.manage', 'logistics.documents.view', 'payables.manage');
 
 $me = hr_me();

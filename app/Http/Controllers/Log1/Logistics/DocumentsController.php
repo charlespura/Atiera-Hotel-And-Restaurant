@@ -12,7 +12,7 @@
 
 use Atiera\Log1\Logistics\DocumentService;
 
-require_once APP_ROOT . '/app/Support/log1/log1.php';
+require_once APP_ROOT . '/app/Log1/log1.php';
 hr_require('logistics.documents.view');
 
 const LOG_DOC_TYPES = DocumentService::TYPES;

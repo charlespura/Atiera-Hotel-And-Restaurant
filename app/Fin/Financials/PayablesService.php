@@ -10,7 +10,7 @@ use RuntimeException;
  * ones twice, never by their preparer) and released. HR payments (payroll, claims, final pay) arrive approved.
  *   bill:    Dr 2010 GRNI (or the expense) + Dr 1300 Input VAT   Cr 2000 Accounts payable
  *   payment: Dr 2000 / salaries / reimbursements   Cr cash or bank   Cr 2150 EWT
- * Needs app/Support/log1/log1.php, which the controller loads.
+ * Needs app/Log1/log1.php, which the controller loads.
  */
 final class PayablesService
 {

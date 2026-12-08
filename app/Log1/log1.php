@@ -5,7 +5,7 @@
  * accounting for stock, supplier ratings, pickers, and the HR4 Logistics clearance check.
  * Money always goes through fin_post() in app/Support/fin/fin.php.
  */
-require_once dirname(__DIR__) . '/fin/fin.php';
+require_once dirname(__DIR__) . '/Support/fin/fin.php';
 
 const LOG_ITEM_CATEGORIES = ['Food', 'Beverage', 'Guest amenities', 'Housekeeping supplies', 'Linen', 'Engineering parts', 'Office supplies', 'Other'];
 

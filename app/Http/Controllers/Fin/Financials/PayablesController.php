@@ -16,7 +16,7 @@
 
 use Atiera\Fin\Financials\PayablesService;
 
-require_once APP_ROOT . '/app/Support/log1/log1.php';
+require_once APP_ROOT . '/app/Log1/log1.php';
 hr_require_any('payables.manage', 'disbursement.approve', 'disbursement.release');
 
 $me = hr_me();

@@ -12,7 +12,7 @@
  *   city ledger     Dr 1110 AR city ledger     Cr 1100                    (+ a FIN invoice to the company)
  *   discount        Dr 4000 + 2200             Cr 1100
  */
-require_once dirname(__DIR__) . '/log1/log1.php';
+require_once dirname(__DIR__, 2) . '/Log1/log1.php';
 
 const HOTEL_SOURCES = ['Walk-in', 'Phone', 'Email', 'Online', 'Travel agency', 'Corporate'];
 const HOTEL_PAY_METHODS = ['Cash', 'Card', 'E-wallet', 'Bank transfer'];

@@ -10,7 +10,7 @@
  *   Labor cost payrolls of the period (gross without the service charge share, plus the employer share) ÷ total revenue
  */
 require_once dirname(__DIR__) . '/fin/fin.php';
-require_once dirname(__DIR__) . '/log1/log1.php';
+require_once dirname(__DIR__, 2) . '/Log1/log1.php';
 require_once dirname(__DIR__) . '/shared/approvals.php';
 
 /** Revenue by stream from the ledger between two dates: rooms, fnb, banquets, other, total (without VAT). */

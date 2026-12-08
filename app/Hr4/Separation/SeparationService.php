@@ -7,7 +7,7 @@ use Atiera\Exceptions\ValidationException;
 /**
  * HR4 Separation: record and approve a separation, sign each clearance area (HR3 and Logistics check for open
  * items first), the exit interview, final pay deductions, and completing it (final pay becomes a FIN payment
- * voucher; the account is deactivated). Needs app/Support/hr4/hr4.php and app/Support/log1/log1.php, which the
+ * voucher; the account is deactivated). Needs app/Support/hr4/hr4.php and app/Log1/log1.php, which the
  * controller loads.
  */
 final class SeparationService
