@@ -170,7 +170,8 @@ function booking_close(): void
         . ($info['phone'] !== '' ? '<a href="tel:' . hr_e(preg_replace('/[^0-9+]/', '', $info['phone'])) . '">' . hr_e($info['phone']) . '</a><br>' : '')
         . ($info['email'] !== '' ? '<a href="mailto:' . hr_e($info['email']) . '">' . hr_e($info['email']) . '</a>' : '') . '</p></div>';
     echo '<div><h2>Stay</h2><p>Check-in ' . hr_e($time($info['checkin'])) . ' · Check-out ' . hr_e($time($info['checkout'])) . '</p>'
-        . '<p>Bookings are requests: nothing is charged online. We confirm by email and ask for a deposit of ' . $info['deposit_nights'] . ' night(s).</p></div>';
+        . '<p>Bookings are requests: nothing is charged online. We confirm by email and ask for a deposit of ' . $info['deposit_nights'] . ' night(s).</p>'
+        . '<p><a href="' . hr_e(app_url('/booking/lost-found.php')) . '">Lost something? Tell us</a></p></div>';
     echo '</div><div class="site-wrap site-footer-base"><span>© ' . date('Y') . ' ATIÉRA Hotel &amp; Restaurant</span>'
         . '<span>Your details are handled under the Data Privacy Act of 2012 (RA 10173).</span></div></footer>';
 }
