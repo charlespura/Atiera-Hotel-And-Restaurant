@@ -85,7 +85,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** Think of these as spare keys to the hotel. They need private storage. Error messages should help users without showing the contents of the office drawer.
 - **What to do:** Move secrets to private server configuration. Have the owner replace exposed keys. Stop logging login codes and tokens. Log safe error details privately; show users a short useful message.
 - **Done when:** Source and logs contain no real secret values or login codes. Missing settings show a safe message. Errors do not reveal database commands, keys, or private paths. Replacement keys are never copied into this document.
-- **Where in code:** `hr3/time-check/verify.php:17–18`; `shared/user/create-user.php:24–25`; `app/Http/Controllers/Auth/LoginController.php:43,306–308,348,363–364,404`; `app/Middleware/ensure-active-user.php:3–4`.
+- **Where in code:** `hr3/time-check/verify.php:17–18`; `shared/user/create-user.php:24–25`; `app/Http/Controllers/Auth/LoginController.php:43,306–308,348,363–364,404`; `app/Http/Middleware/ensure-active-user.php:3–4`.
 
 ### B05. Make extra login verification work honestly in the demo
 
@@ -115,7 +115,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** It is like a recipe missing ingredients. Your current copy may work while a teammate's fresh installation fails.
 - **What to do:** Prepare a complete setup and ordered update files using fake demo data. Include both databases, required lookup values, existing claim-total rules, and the QR setup. Add appropriate rules against duplicate attendance/balances after checking existing data. Protect attendance history when a schedule is cancelled or deleted.
 - **Done when:** A teammate builds a fresh test database from the provided files. Main workflows use valid tables/fields. Duplicate submissions do not create duplicate records. Cancelling a schedule with attendance cannot silently erase the attendance.
-- **Where in code:** Compare `database/schema/atiera_db.sql:95–103,385–409,594–613,890–908,1048–1071` with `hr3/time-attendance/anomaly_checker.php:112–117`, `api/claimsApi.php:224–226`, `hr3/leave/assign-leave.php:370–382`, `hr3/timesheet/timesheet_action.php:51`, and `shared/user/create-user.php:129–135`. QR: `docs/qr_login_schema.sql:4–19`. History deletion: `database/schema/atiera_db.sql:70–74`.
+- **Where in code:** Compare `database/schema/atiera_db.sql:95–103,385–409,594–613,890–908,1048–1071` with `hr3/time-attendance/anomaly_checker.php:112–117`, `api/claimsApi.php:224–226`, `hr3/leave/assign-leave.php:370–382`, `hr3/timesheet/timesheet_action.php:51`, and `shared/user/create-user.php:129–135`. QR: `database/schema/qr_login_schema.sql:4–19`. History deletion: `database/schema/atiera_db.sql:70–74`.
 
 ### B08. Let employees clock out correctly, including night shifts
 

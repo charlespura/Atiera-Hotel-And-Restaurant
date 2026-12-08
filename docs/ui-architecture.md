@@ -119,7 +119,7 @@ Add `module-nav` to a module navigation container to share tab styling and activ
 npm run build:css
 npm test
 php -l index.php
-php -l app/Http/Controllers/LegacyShellController.php
+php -l app/Http/Controllers/Legacy/LegacyShellController.php
 php tests/navigation-offline.php
 ```
 

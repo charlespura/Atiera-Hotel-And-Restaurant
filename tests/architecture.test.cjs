@@ -70,7 +70,7 @@ test('shared views, support code and configuration have a single canonical locat
         'app/Support/system/db.php',
         'app/Support/system/login-security.php', 'app/Support/system/session-security.php',
         'app/Support/system/navigation.php',
-        'app/Middleware/ensure-active-user.php',
+        'app/Http/Middleware/ensure-active-user.php',
         'app/Services/Mail/account-verification.php', 'app/Services/Mail/device-verification.php',
         'resources/views/layouts/header.php', 'resources/views/layouts/sidebar.php',
         'resources/views/components/connection-status.php', 'resources/views/components/chatbot.php',
@@ -93,8 +93,8 @@ test('existing public entrypoints remain thin adapters to the organized controll
         'not-found.php': 'Errors/NotFoundController.php',
         'get-chat-history.php': 'Chat/GetHistoryController.php',
         'save-chat-history.php': 'Chat/SaveHistoryController.php',
-        'app-shell.php': 'LegacyShellController.php',
-        'fullscreen.php': 'LegacyFullscreenController.php'
+        'app-shell.php': 'Legacy/LegacyShellController.php',
+        'fullscreen.php': 'Legacy/LegacyFullscreenController.php'
     };
     for (const [entrypoint, controller] of Object.entries(routes)) {
         // index.php stays a real file (the bare site address); the others are routed (app/Http/routes.php, public/router.php).

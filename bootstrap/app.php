@@ -25,7 +25,7 @@ if (app_idle_expired()) {
 $_SESSION['last_activity'] = time();
 unset($appLoginUrl);
 
-require_once APP_ROOT . '/app/Middleware/ensure-active-user.php';
+require_once APP_ROOT . '/app/Http/Middleware/ensure-active-user.php';
 
 // Sign-in security (app/Support/system/login-security.php): a session that was signed out from another browser, by
 // "Wasn't me" or by a password change ends here; people whose role requires 2FA can only open its setup page

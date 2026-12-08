@@ -183,8 +183,8 @@ return [
     // Site pages outside the departments (no sign-in by the router: each controller checks what it needs)
     'logout.php' => 'Auth/LogoutController.php',
     'not-found.php' => 'Errors/NotFoundController.php',
-    'app-shell.php' => 'LegacyShellController.php',
-    'fullscreen.php' => 'LegacyFullscreenController.php',
+    'app-shell.php' => 'Legacy/LegacyShellController.php',
+    'fullscreen.php' => 'Legacy/LegacyFullscreenController.php',
     'skill-and-technology.php' => 'Help/TechnologyController.php',
     'chatbot.php' => 'Chat/ChatbotPageController.php',
     'get-chat-history.php' => 'Chat/GetHistoryController.php',

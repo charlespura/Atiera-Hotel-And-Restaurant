@@ -877,7 +877,7 @@ No module in the current HR1–HR4 lists covers this. Put it in HR4 Core HCM.
 5. **Certificate of Employment.**
 6. **Close the record:**
    - Set `employees.status = 4` (Terminated) and `end_date`.
-   - Set `users.is_active = 0`. This blocks HR3 clock-in, because [ensure-active-user.php](../app/Middleware/ensure-active-user.php) already checks `is_active`.
+   - Set `users.is_active = 0`. This blocks HR3 clock-in, because [ensure-active-user.php](../app/Http/Middleware/ensure-active-user.php) already checks `is_active`.
 
 Tables: `separations`, `clearance_items`, `exit_interviews`.
 

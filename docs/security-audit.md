@@ -551,7 +551,7 @@ These parts are solid and are a good model for fixing the rest:
 - **Safe file uploads in the new modules.** `hr_store_upload()` checks the extension and the real file type, uses a random name and stores outside `public/`. `hr_send_private_file()` serves files only after a permission check, with `nosniff` and `no-store`.
 - **Encryption at rest.** Government ID and bank numbers use AES-256-GCM with the key in `.env` ([app/Support/system/crypto.php](../app/Support/system/crypto.php)), and only the last 4 digits are shown.
 - **Passwords** are hashed with `password_hash()`. Device codes and recovery codes are hashed too, and tokens come from `random_bytes()`.
-- **Sessions** time out after 15 minutes of inactivity, and deactivated users are signed out on their next request ([app/Middleware/ensure-active-user.php](../app/Middleware/ensure-active-user.php)).
+- **Sessions** time out after 15 minutes of inactivity, and deactivated users are signed out on their next request ([app/Http/Middleware/ensure-active-user.php](../app/Http/Middleware/ensure-active-user.php)).
 - **Login protection exists:** lockout, reCAPTCHA, Google Authenticator 2FA, recovery codes, device verification and login logs. Once the C3 bypass is removed, these work as intended.
 - **The careers portal** changes the session ID at login and sets secure cookie flags.
 - **Docker** serves only `public/` as the document root.

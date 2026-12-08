@@ -45,7 +45,7 @@ The system uses PHP pages with shared application code, views and assets. Worksp
 | `app/Shared/Settings/` | System settings pages (`Atiera\Shared\Settings`): payment and manager approval limits, the session timeout, security alerts, each person's notification preferences, the configurable dropdown types, the notification alert switches and the email delivery log. |
 | `app/Shared/User/` | Account pages (`Atiera\Shared\User`): export protection (per-report passwords and looking one up), personal settings (two-factor status, the linked Discord account), my profile, changing your password, the user account list (edit, delete) and creating accounts (one or many). The access rules stay in `app/Support/shared/user-accounts.php` and the sign-in rules in `app/Support/system/login-security.php`. |
 | `app/Exceptions/` | `ValidationException`: a rule refused the action; its message is what the person sees. |
-| `app/Middleware/` | Existing active-account check used by the protected-page bootstrap. |
+| `app/Http/Middleware/` | Existing active-account check used by the protected-page bootstrap. |
 | `app/Services/Mail/` | Account and device verification email helpers. |
 | `app/Support/` | Shared authentication, navigation, page-response preparation, JSON/database response and employee-sync helpers. |
 | `app/Support/hr3/` | The HR3 department (time and attendance, leave, shifts, timesheets, claims), kept in its own folder like the other departments' modules (`hr1.php`, `core1.php`, `fin.php`, …). Shared core helpers use the `app_` / `APP_` prefix; only HR3's own functions keep `hr3_`. |
@@ -83,8 +83,8 @@ Files directly inside `public/` that represent existing URLs are small adapters.
 | `save-chat-history.php` | `app/Http/Controllers/Chat/SaveHistoryController.php` |
 | `not-found.php` | `app/Http/Controllers/Errors/NotFoundController.php` and `resources/views/errors/404.php` |
 | `skill-and-technology.php` | `app/Http/Controllers/Help/TechnologyController.php` and `resources/views/help/technology.php` |
-| `app-shell.php` | `app/Http/Controllers/LegacyShellController.php` |
-| `fullscreen.php` | `app/Http/Controllers/LegacyFullscreenController.php` |
+| `app-shell.php` | `app/Http/Controllers/Legacy/LegacyShellController.php` |
+| `fullscreen.php` | `app/Http/Controllers/Legacy/LegacyFullscreenController.php` |
 | `chatbot.php` | `resources/views/components/chatbot.php` |
 
 ## Department folders
@@ -243,7 +243,7 @@ Existing AJAX action handlers still own their requests and responses; partial na
 
 `app_path()`, `app_public_path()` and `app_storage_path()` only construct filesystem paths. They do not create directories or generate browser URLs. Use the existing public URLs for links and fetch calls.
 
-Protected native feature pages require `bootstrap/app.php` before request handlers or HTML output. It loads paths and navigation support, starts the session, checks the user and employee identifiers, applies the existing 15-minute inactivity limit, and loads `app/Middleware/ensure-active-user.php`. Page-specific permissions remain in their feature handlers.
+Protected native feature pages require `bootstrap/app.php` before request handlers or HTML output. It loads paths and navigation support, starts the session, checks the user and employee identifiers, applies the existing 15-minute inactivity limit, and loads `app/Http/Middleware/ensure-active-user.php`. Page-specific permissions remain in their feature handlers.
 
 For a feature handler located inside `public/shared/user/` or another public module:
 
