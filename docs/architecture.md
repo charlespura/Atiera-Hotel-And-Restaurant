@@ -46,9 +46,9 @@ The system uses PHP pages with shared application code, views and assets. Worksp
 | `app/Shared/User/` | Account pages (`Atiera\Shared\User`): export protection (per-report passwords and looking one up), personal settings (two-factor status, the linked Discord account), my profile, changing your password, the user account list (edit, delete) and creating accounts (one or many). The access rules stay in `app/Shared/User/user-accounts.php` and the sign-in rules in `app/System/login-security.php`. |
 | `app/Exceptions/` | `ValidationException`: a rule refused the action; its message is what the person sees. |
 | `app/Http/Middleware/` | Existing active-account check used by the protected-page bootstrap. |
-| `app/Services/Mail/` | Account and device verification email helpers. |
-| `app/Support/` | Shared authentication, navigation, page-response preparation, JSON/database response and employee-sync helpers. |
-| `app/Support/hr3/` | The HR3 department (time and attendance, leave, shifts, timesheets, claims), kept in its own folder like the other departments' modules (`hr1.php`, `core1.php`, `fin.php`, …). Shared core helpers use the `app_` / `APP_` prefix; only HR3's own functions keep `hr3_`. |
+| `app/Services/` | Services with no department and no namespace: the ATIERAbot chatbot (`Chatbot/`), the guest kiosk assistant (`Kiosk/`) and the account and device verification emails (`Mail/`). |
+| `app/System/` | The core every department uses: database, sign-in and session security, CSRF and form tokens, RBAC and page access, navigation, audit trail, exports, backups, cron status. Shared core helpers use the `app_` / `APP_` (or `hr_`) prefix. |
+| `app/<Dept>/*.php` and `app/<Dept>/<Module>/*.php` (lowercase) | A department's function helpers sit next to its classes: helpers used by the whole department at the department folder (`app/Hr3/time.php`, `app/Hr4/hr4.php`, `app/Fin/fin.php`), helpers of one module in that module's folder (`app/Hr3/Shift/roster.php`). HR3's own functions keep the `hr3_` prefix. See [folder-map.md](folder-map.md). |
 | `bootstrap/` | Filesystem paths and protected-page initialization. |
 | `config/` | Shared asset manifest, keyboard shortcuts, connection configuration and private implementations for the three existing heartbeat endpoints. |
 | `resources/views/` | Authentication, error and help templates; module pages (`payroll/`); layout fragments; reusable components and partials. |
@@ -61,7 +61,7 @@ The system uses PHP pages with shared application code, views and assets. Worksp
 | `storage/reports/` | Temporary CSV, Excel, ZIP and report artifacts. |
 | `lib/` | Bundled PHP dependencies outside Composer, currently the Google Authenticator library. |
 | `vendor/` | Composer-installed PHP dependencies. |
-| `tests/` | Offline regression checks and isolated presentation fixtures. |
+| `tests/` | `unit/` (the `npm test` suite), `php/` (offline PHP checks CI runs), `database/` (checks against a real database), `browser/` (Chrome and end-to-end checks), plus shared `support/`, `fixtures/` and `test.env`. |
 | `tools/diagnostics/` | Developer diagnostics moved out of the public root. These may send email or contact external services. |
 | `docs/` | Project and UI documentation. `docs/archive/` holds the old unreferenced PHP prototype as a text artifact. |
 

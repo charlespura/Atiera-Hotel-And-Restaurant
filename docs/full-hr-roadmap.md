@@ -135,7 +135,7 @@ public/
   analytics/      HR4  HR analytics
   rbac/           SYS  roles and permissions admin (replaces shared/user/role-type.php)
 app/
-  Support/system/rbac.php                       hr_can(), hr_scope(), hr_require()
+  System/rbac.php                               hr_can(), hr_scope(), hr_require()
   Services/Recruitment/HireService.php   converts an accepted offer into an employee
   Services/Payroll/PayrollCalculator.php
 database/migrations/
