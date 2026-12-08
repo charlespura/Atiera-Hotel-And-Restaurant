@@ -77,6 +77,7 @@ function hr_module_pages(): array
         'reservations' => ['Hotel reservations and online booking requests', ['reservation', 'booking', 'availability', 'room booking', 'deposit'], '/core1/hotel/reservations.php', 'reservation.manage'],
         'rooms' => ['Rooms and rates', ['room status', 'room rate', 'room type', 'occupancy'], '/core1/hotel/rooms.php', 'room.view'],
         'housekeeping' => ['Housekeeping', ['housekeeping', 'room cleaning', 'dirty room', 'out of order', 'inspection'], '/core1/hotel/housekeeping.php', 'housekeeping.view'],
+        'lost_found' => ['Lost & Found: report a found item, guest inquiries', ['lost and found', 'lost item', 'found item', 'naiwan', 'nawala', 'left behind', 'forgotten item', 'claim item'], '/core1/hotel/lost-found.php', 'lostfound.report'],
         'website' => ['Guest website: hotel details and photos', ['website', 'landing page', 'booking page', 'photos', 'hotel address', 'contact details'], '/core1/hotel/website.php', 'room.manage'],
         'guests' => ['Guests and feedback', ['guest', 'guest profile', 'vip', 'blacklist', 'feedback', 'rating'], '/core1/hotel/guests.php', 'guest.manage'],
         // CORE2: Restaurant

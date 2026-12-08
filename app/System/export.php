@@ -94,6 +94,7 @@ function hr_export_reports(): array
         'frontdesk' => ['Arrivals, in-house guests and departures', 'CORE1', 'password', ['core1/hotel/frontdesk.php']],
         'rooms' => ['Room status and rates', 'CORE1', 'none', ['core1/hotel/rooms.php']],
         'housekeeping' => ['Housekeeping tasks', 'CORE1', 'none', ['core1/hotel/housekeeping.php']],
+        'lost_found' => ['Lost & Found items and guest inquiries', 'CORE1', 'password', ['core1/hotel/lost-found.php']],
         'guests' => ['Guest list and feedback', 'CORE1', 'password', ['core1/hotel/guests.php']],
         'restaurant_sales' => ['Restaurant orders and sales', 'CORE2', 'none', ['core2/restaurant/pos.php']],
         'menu' => ['Menu, prices and food cost', 'CORE2', 'none', ['core2/restaurant/menu.php']],

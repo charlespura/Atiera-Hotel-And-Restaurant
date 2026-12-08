@@ -223,15 +223,15 @@ function hr_datetime(?string $value): string
 const HR_BADGE_TONES = [
     'success' => ['Approved', 'Active', 'Verified', 'Completed', 'Hired', 'Accepted', 'Released', 'Published', 'Cleared', 'Present', 'Ready now', 'Done', 'Regularize', 'Hire', 'Ready', 'Acknowledged', 'Inside',
                   'Accredited', 'Received', 'Paid', 'Posted', 'Matched', 'In use', 'Within budget', 'Good', 'Billed / Closed', 'Confirmed', 'Checked in', 'Checked out', 'Clean', 'Inspected',
-                  'Available', 'Served', 'Seated', 'Charged to room', 'Resolved', 'Fixed'],
+                  'Available', 'Served', 'Seated', 'Charged to room', 'Resolved', 'Fixed', 'Claimed', 'Shipped'],
     'warning' => ['Pending', 'Submitted', 'Due', 'Pending Approval', 'Screening', 'Scheduled', 'Computed', 'Clearance', 'Enrolled', 'Invited', 'Assessment', 'Hold', 'Medium', '1-2 years', 'Required', 'Conflict', 'Expected', 'Filed late', 'Self-review', 'Manager review',
                   'Budget check', 'Pending approval', 'Partially received', 'Partially issued', 'Partially paid', 'Unpaid', 'In progress', 'Under repair', 'Low stock', 'Fair', 'Dirty',
-                  'For Approval', 'Requested', 'Reopened', 'No PO', 'Preparing', 'Inquiry', 'Under maintenance'],
+                  'For Approval', 'Requested', 'Reopened', 'No PO', 'Preparing', 'Inquiry', 'Under maintenance', 'Reported', 'For disposal'],
     'danger'  => ['Rejected', 'Declined', 'Terminated', 'Failed', 'Absent', 'Cancelled', 'Expired', 'No-show', 'Withdrawn', 'Returned', 'High', 'Reject', 'Do not regularize', 'Overdue',
                   'Blacklisted', 'Urgent', 'Over budget', 'Out of stock', 'Poor', 'Lost', 'Out of order', 'Out of service'],
     'info'    => ['New', 'Shortlisted', 'Interview', 'Offer', 'Sent', 'Open', 'Draft', 'Low', '3+ years', 'Goal setting', 'Issued', 'Ordered', 'In storage', 'Repair', 'Preventive',
                   'Approved - Pending Confirmation', 'Confirmed / Endorsed', 'Initiated', 'Endorsed', 'Dispatched', 'On trip', 'Booked', 'Explained'],
-    'purple'  => ['Filled', 'Closed', 'Waived', 'Archived', 'Left', 'Disposed', 'Inactive', 'Void', 'Dismissed', 'Stopped'],
+    'purple'  => ['Filled', 'Closed', 'Waived', 'Archived', 'Left', 'Disposed', 'Inactive', 'Void', 'Dismissed', 'Stopped', 'Not found'],
 ];
 
 const HR_BADGE_LABELS = [
@@ -425,6 +425,7 @@ function hr_configurable_type_groups(): array
         'competency_category' => ['label' => 'Competency categories', 'permission' => 'competency.manage', 'uses' => [['competencies', 'category']]],
         'customer_type' => ['label' => 'Customer types', 'permission' => 'receivables.manage', 'uses' => [['fin_customers', 'type']]],
         'announcement_category' => ['label' => 'Announcement types', 'permission' => 'announcement.manage', 'uses' => [['announcements', 'category']]],
+        'lost_item_category' => ['label' => 'Lost & Found item categories', 'permission' => 'lostfound.manage', 'uses' => [['lost_items', 'category'], ['lost_inquiries', 'category']], 'behaviors' => ['standard' => 'Standard (shelf)', 'valuable' => 'Valuable (safe, seal number, two people)', 'cash' => 'Cash (turned over to FIN)', 'perishable' => 'Perishable (kept 1 day)']],
         'housekeeping_task' => ['label' => 'Housekeeping task types', 'permission' => 'housekeeping.manage', 'uses' => [['hotel_hk_tasks', 'kind']], 'behaviors' => ['standard' => 'Standard cleaning task', 'deep_clean' => 'Deep clean (marks room dirty)', 'turndown' => 'Turndown (does not mark room clean)']],
         'shift_request_type' => [
             'label' => 'Shift request types', 'permission' => 'schedule.manage', 'minimum_scope' => 'department',
@@ -1058,6 +1059,7 @@ function hr_module_tabs_config(): array
             ['/core1/hotel/reservations.php', 'Reservations', 'calendar-check', ['reservation.manage']],
             ['/core1/hotel/rooms.php', 'Rooms and rates', 'bed-double', ['room.view', 'room.manage']],
             ['/core1/hotel/housekeeping.php', 'Housekeeping', 'sparkles', ['housekeeping.view', 'housekeeping.manage']],
+            ['/core1/hotel/lost-found.php', 'Lost & Found', 'search', ['lostfound.report', 'lostfound.manage', 'lostfound.dispose']],
             ['/core1/hotel/guests.php', 'Guests and feedback', 'users', ['guest.manage']],
             ['/core1/hotel/website.php', 'Website', 'globe', ['room.manage']],
             ['/booking/index.php', 'Guest website', 'external-link', ['reservation.manage', 'room.manage'], true],
@@ -1120,6 +1122,14 @@ function hr_module_tabs_config(): array
             [$tabUrl('/core1/hotel/housekeeping.php?tab=tasks', ['date' => hr_get('date')]), static fn (): string => hr_can('housekeeping.manage') ? 'Tasks' : 'My rooms', 'sparkles', ['housekeeping.view', 'housekeeping.manage']],
             [$tabUrl('/core1/hotel/housekeeping.php?tab=rooms', ['date' => hr_get('date')]), 'Room status', 'bed-double', ['housekeeping.manage']],
             [$tabUrl('/core1/hotel/housekeeping.php?tab=plan', ['date' => hr_get('date')]), 'Plan a task', 'file-plus', ['housekeeping.manage']],
+        ]],
+        'core1_lostfound' => ['Lost & Found', [
+            ['/core1/hotel/lost-found.php?tab=storage', 'Found items', 'package', ['lostfound.manage']],
+            ['/core1/hotel/lost-found.php?tab=inquiries', 'Guest inquiries', 'message-square', ['lostfound.manage']],
+            ['/core1/hotel/lost-found.php?tab=disposal', 'Disposals', 'trash-2', ['lostfound.dispose']],
+            ['/core1/hotel/lost-found.php?tab=history', 'History', 'history', ['lostfound.manage']],
+            ['/core1/hotel/lost-found.php?tab=mine', 'My reports', 'list', ['lostfound.report']],
+            ['/core1/hotel/lost-found.php?tab=report', 'Report a found item', 'file-plus', ['lostfound.report']],
         ]],
         'core1_guests' => ['Guests & Feedback', [
             ['/core1/hotel/guests.php?tab=guests', 'Guests', 'users', ['guest.manage']],

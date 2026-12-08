@@ -111,6 +111,7 @@ return [
     'core1/hotel/frontdesk.php' => 'Core1/Hotel/FrontdeskController.php',
     'core1/hotel/guests.php' => 'Core1/Hotel/GuestsController.php',
     'core1/hotel/housekeeping.php' => 'Core1/Hotel/HousekeepingController.php',
+    'core1/hotel/lost-found.php' => 'Core1/Hotel/LostFoundController.php',
     'core1/hotel/reservations.php' => 'Core1/Hotel/ReservationsController.php',
     'core1/hotel/rooms.php' => 'Core1/Hotel/RoomsController.php',
     'core1/hotel/website.php' => 'Core1/Hotel/WebsiteController.php',
