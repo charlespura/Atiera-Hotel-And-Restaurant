@@ -23,7 +23,7 @@ if (empty($_SESSION['user_id'])) {
 }
 
 require_once __DIR__ . '/../../app/Support/system/db.php';
-require_once __DIR__ . '/../../app/Support/hr3/face-attendance.php';
+require_once dirname(__DIR__, 2) . '/app/Hr3/TimeCheck/face-attendance.php';
 
 $tz = new DateTimeZone('Asia/Manila');
 $now = new DateTimeImmutable('now', $tz);

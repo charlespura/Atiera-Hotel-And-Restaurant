@@ -6,7 +6,7 @@ require_once APP_ROOT . '/app/Support/system/backup.php';
 require_once APP_ROOT . '/app/Support/system/form-token.php';
 require_once APP_ROOT . '/app/Support/system/audit.php';
 require_once APP_ROOT . '/app/Support/system/cron-status.php';
-require_once APP_ROOT . '/app/Support/hr3/face-service.php';
+require_once APP_ROOT . '/app/Hr3/TimeCheck/face-service.php';
 
 error_reporting(E_ALL);
 date_default_timezone_set('Asia/Manila');
@@ -75,7 +75,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['cron_run']
     exit;
 }
 
-// Face recognition ON/OFF (app/Support/hr3/face-service.php): only a setting. The helper macOS runs in the background
+// Face recognition ON/OFF (app/Hr3/TimeCheck/face-service.php): only a setting. The helper macOS runs in the background
 // (python/face_service/watch.sh) starts or stops Python within a few seconds; this page never runs a program.
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && in_array($_POST['face_service'] ?? '', ['on', 'off'], true)) {
     $turnOn = $_POST['face_service'] === 'on';
@@ -359,7 +359,7 @@ $newestBackup = $backupFiles[0] ?? null;
           </div>
         </div>
 
-        <!-- Face recognition ON/OFF (app/Support/hr3/face-service.php, python/face_service/watch.sh) -->
+        <!-- Face recognition ON/OFF (app/Hr3/TimeCheck/face-service.php, python/face_service/watch.sh) -->
         <?php
           $faceTone = ['running' => ['hr-badge-success', '🟢 Running'], 'starting' => ['hr-badge-info', '🟡 Starting'],
                            'stopping' => ['hr-badge-warning', '🟡 Turning off'], 'off' => ['hr-badge-neutral', '🔴 Off'],

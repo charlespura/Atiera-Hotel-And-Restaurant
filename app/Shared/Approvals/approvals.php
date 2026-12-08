@@ -35,7 +35,7 @@ function approval_sources(): array
         'ob' => ['Official business', 'ob.approve', 'ob_requests',
             "SELECT o.request_id AS id, $emp, CONCAT(DATE_FORMAT(o.work_date, '%b %e'), ' · ', o.destination) AS what, NULL AS amount, o.created_at AS since
                FROM ob_requests o JOIN employees e ON e.employee_id = o.employee_id WHERE o.status = 'Pending'"],
-        // Claims (app/Support/hr3/claims.php): the department manager endorses, then Finance / Admin approves.
+        // Claims (app/Hr3/Claims/claims.php): the department manager endorses, then Finance / Admin approves.
         'claims' => ['Claims to endorse', 'claims.approve', 'claims',
             "SELECT c.claim_id AS id, $emp, CONCAT('Claim ', c.reference_id) AS what, c.total_amount AS amount, COALESCE(c.submitted_at, c.created_at) AS since
                FROM claims c JOIN employees e ON e.employee_id = c.employee_id WHERE c.status = 'Submitted'"],
@@ -46,7 +46,7 @@ function approval_sources(): array
         'timesheets' => ['Timesheets', 'timesheet.approve', 'timesheet',
             "SELECT t.timesheet_id AS id, $emp, CONCAT('Timesheet ', DATE_FORMAT(t.period_start, '%b %e'), ' · ', ROUND(t.total_hours, 1), ' h') AS what, NULL AS amount, t.created_at AS since
                FROM timesheet t JOIN employees e ON e.user_id = t.user_id WHERE t.status = 'Pending'"],
-        // Attendance (app/Support/hr3/exceptions.php): corrections, and exceptions waiting for the manager (their own
+        // Attendance (app/Hr3/TimeAttendance/exceptions.php): corrections, and exceptions waiting for the manager (their own
         // items, and an employee's item once they explained it) or for HR (company-wide approvers only).
         'attendance_corrections' => ['Attendance corrections', 'attendance.correction.approve', 'attendance_corrections',
             "SELECT c.correction_id AS id, e.employee_id, e.department_id, c.requested_by AS requester, $name AS who,

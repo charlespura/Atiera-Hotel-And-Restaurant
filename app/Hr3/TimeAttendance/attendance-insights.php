@@ -4,7 +4,7 @@
  * HR3 Attendance log helpers (/hr3/time-attendance/time.php): the attendance insights, predictions and live
  * presence by department, worked out from the last 60 days of attendance and kept in the session for 10 minutes.
  */
-require_once __DIR__ . '/time.php'; // hr3_rules()
+require_once dirname(__DIR__) . '/time.php'; // hr3_rules()
 
 /** Late = clocked in more than the grace minutes after the shift start: the same setting as face clock-in
  *  (attendance_grace_minutes on Attendance Rules, hr3_rules()), not a fixed 15 minutes. */

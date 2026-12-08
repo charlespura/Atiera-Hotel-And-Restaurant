@@ -3,11 +3,11 @@
 /**
  * HR3 Shift schedule report (PDF), linked from ATIERAbot. schedule.view or schedule.manage: each person sees the
  * schedules in their scope (own, department or all); people who do not schedule see published weeks only
- * (app/Support/hr3/roster-sql.php). Export protection applies (app/Support/system/export.php).
+ * (app/Hr3/Shift/roster-sql.php). Export protection applies (app/Support/system/export.php).
  */
 require_once __DIR__ . '/../../../bootstrap/app.php'; // sign-in, form token, permissions, audit trail and page access
 require_once APP_ROOT . '/app/Support/system/hr.php';
-require_once APP_ROOT . '/app/Support/hr3/roster-sql.php';
+require_once APP_ROOT . '/app/Hr3/Shift/roster-sql.php';
 hr_require_any('schedule.view', 'schedule.manage');
 require_once APP_ROOT . '/vendor/autoload.php';
 

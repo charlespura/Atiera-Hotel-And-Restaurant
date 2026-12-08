@@ -1,8 +1,8 @@
 <?php
 
 require_once __DIR__ . '/ChatbotAccess.php';
-require_once dirname(__DIR__, 2) . '/Support/hr3/notifications.php'; // HR3 notifications (no database triggers)
-require_once dirname(__DIR__, 2) . '/Support/hr3/exceptions.php'; // Canonical attendance correction decisions and side effects
+require_once dirname(__DIR__, 2) . '/Hr3/notifications.php'; // HR3 notifications (no database triggers)
+require_once dirname(__DIR__, 2) . '/Hr3/TimeAttendance/exceptions.php'; // Canonical attendance correction decisions and side effects
 
 /** Employee submissions, review queues and exports behind the same preview flow. */
 final class HrWorkflowTools

@@ -6,11 +6,11 @@ use DateTimeImmutable;
 
 /**
  * HR3 Roster: the week grid of one department and position for schedule managers, and "My schedule" (published weeks
- * only, app/Support/hr3/roster.php) for everyone else. Each cell is saved through hr3_schedule_save()
- * (app/Support/hr3/time.php: no shift on approved leave, none on a day with a clock-in or approved payroll, rest
+ * only, app/Hr3/Shift/roster.php) for everyone else. Each cell is saved through hr3_schedule_save()
+ * (app/Hr3/time.php: no shift on approved leave, none on a day with a clock-in or approved payroll, rest
  * between shifts, past days only by HR, rest-day work marked for payroll), and the employee is told once per week.
  *
- * Needs app/Support/hr3/time.php, app/Support/hr3/notifications.php and app/Support/hr3/roster.php.
+ * Needs app/Hr3/time.php, app/Hr3/notifications.php and app/Hr3/Shift/roster.php.
  */
 final class RosterService
 {

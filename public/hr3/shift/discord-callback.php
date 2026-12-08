@@ -2,12 +2,12 @@
 
 /**
  * Where Discord sends people back after "Connect with Discord" (Roster, Settings). Links the Discord account to the
- * signed-in employee when the one-time token matches (app/Support/hr3/discord.php), then returns to the page the
+ * signed-in employee when the one-time token matches (app/Hr3/Shift/discord.php), then returns to the page the
  * link was on.
  */
 require_once __DIR__ . '/../../../bootstrap/app.php'; // sign-in, form token, permissions, audit trail and page access
 require_once APP_ROOT . '/app/Support/system/hr.php';
-require_once APP_ROOT . '/app/Support/hr3/discord.php';
+require_once APP_ROOT . '/app/Hr3/Shift/discord.php';
 
 $back = (string) ($_SESSION['discord_oauth_back'] ?? '/hr3/shift/assign-shift.php');
 unset($_SESSION['discord_oauth_back']);

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Shows one private HR3 file (app/Support/hr3/files.php) to someone allowed to see it:
+ * Shows one private HR3 file (app/Hr3/files.php) to someone allowed to see it:
  *   kind=leave&id=<leave_request_id>     the employee, or leave approvers / viewers of their department (or all)
  *   kind=claim&id=<attachment_id>        whoever may see the claim (hr3c_can_view())
  *   kind=clock_in|clock_out&id=<attendance_id>   the employee, or attendance viewers of their department (or all)
@@ -9,8 +9,8 @@
  * Anything else, or no permission: 404 (the same answer, so nobody learns which files exist).
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once APP_ROOT . '/app/Support/hr3/files.php';
-require_once APP_ROOT . '/app/Support/hr3/claims.php';
+require_once APP_ROOT . '/app/Hr3/files.php';
+require_once APP_ROOT . '/app/Hr3/Claims/claims.php';
 
 $kind = (string) ($_GET['kind'] ?? '');
 $id = (string) ($_GET['id'] ?? '');

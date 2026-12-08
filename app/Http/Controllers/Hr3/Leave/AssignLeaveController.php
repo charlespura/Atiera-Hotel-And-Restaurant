@@ -2,7 +2,7 @@
 
 /**
  * HR3 Leave requests (/hr3/leave/assign-leave.php through public/router.php, which signs the user in first): file leave, decide it and
- * cancel it. Every rule is in app/Support/hr3/leave.php (docs/hr3-processes.md), reached through
+ * cancel it. Every rule is in app/Hr3/Leave/leave.php (docs/hr3-processes.md), reached through
  * app/Hr3/Leave/LeaveRequestService.php; this page only collects the input and shows the result
  * (resources/views/hr3/leave/assign-leave.php).
  *   leave.request:  file your own leave. It goes to your approver. You may cancel it while it is pending, or
@@ -16,7 +16,7 @@
 
 use Atiera\Hr3\Leave\LeaveRequestService;
 
-require_once APP_ROOT . '/app/Support/hr3/leave.php';
+require_once APP_ROOT . '/app/Hr3/Leave/leave.php';
 require_once APP_ROOT . '/app/Fin/fin.php'; // erp_tabs(), erp_stat()
 require_once APP_ROOT . '/config/heartbeat.php';
 hr_require_any('leave.request', 'leave.approve');

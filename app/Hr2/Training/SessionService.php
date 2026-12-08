@@ -13,7 +13,7 @@ use DateTime;
  *        and committed (over budget needs budget.override and a reason); the trainer's bill recorded in FIN
  *        Payables for this session turns the commitment into spending.
  *   HR3  participants on approved leave that day are not added; shift clashes are shown.
- * Needs app/Support/hr3/workforce.php (hr.php + FIN budget helpers + HR3 leave check), which the controller loads.
+ * Needs app/Hr3/Staffing/workforce.php (hr.php + FIN budget helpers + HR3 leave check), which the controller loads.
  */
 final class SessionService
 {

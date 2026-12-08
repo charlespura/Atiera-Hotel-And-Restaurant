@@ -1,4 +1,4 @@
--- HR3 notifications now come from PHP (app/Support/hr3/notifications.php, rules in docs/hr3-notifications.md)
+-- HR3 notifications now come from PHP (app/Hr3/notifications.php, rules in docs/hr3-notifications.md)
 -- instead of database triggers. The triggers were never saved in this project (a fresh install had no HR3
 -- notifications), wrote one notification per database row (a week of shifts made 10 or more), could not tell
 -- who acted (admins were told about their own changes) and sent everything to every admin.

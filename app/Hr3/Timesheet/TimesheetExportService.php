@@ -9,7 +9,7 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
  * The timesheet list as a protected download (one-time password, watermark and export register: Settings > Export
  * protection, app/Support/system/export.php): pdf on long bond paper, excel or csv.
  *
- * Needs vendor/autoload.php and app/Support/hr3/timesheet-export.php (generateTimesheetHTML(), generateTimesheetExcel()).
+ * Needs vendor/autoload.php and app/Hr3/Timesheet/timesheet-export.php (generateTimesheetHTML(), generateTimesheetExcel()).
  */
 final class TimesheetExportService
 {

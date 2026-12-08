@@ -17,8 +17,8 @@ use Atiera\Hr3\TimeAttendance\AbsenceService;
 
 require_once APP_ROOT . '/app/Support/system/hr.php';
 require_once APP_ROOT . '/app/Fin/fin.php'; // erp_stat()
-require_once APP_ROOT . '/app/Support/hr3/exceptions.php'; // hr3_absence_decide()
-require_once APP_ROOT . '/app/Support/hr3/time.php'; // hr3_detect_absences(), hr3_locked()
+require_once APP_ROOT . '/app/Hr3/TimeAttendance/exceptions.php'; // hr3_absence_decide()
+require_once APP_ROOT . '/app/Hr3/time.php'; // hr3_detect_absences(), hr3_locked()
 
 $accessScope = hr_view_scope('attendance.view'); // 'all', 'department' or 'own'
 $userDepartmentId = (string) ($_SESSION['department_id'] ?? '');
@@ -33,7 +33,7 @@ if (hr_is_post()) {
     $back = array_intersect_key($_GET, array_flip(AbsenceService::FILTERS));
 
     /* Decide an absence: one rule for this page and Attendance → Exceptions (hr3_absence_decide() in
-       app/Support/hr3/exceptions.php): unexcused (deducted in the next payroll), excused (no deduction, with a reason)
+       app/Hr3/TimeAttendance/exceptions.php): unexcused (deducted in the next payroll), excused (no deduction, with a reason)
        or covered by leave (a leave request is filed and approved, so the balance is used). Absences already deducted,
        or on dates whose cut-off or payroll is closed, are final. The amount is worked out by payroll. */
     if ($action === 'decide') {

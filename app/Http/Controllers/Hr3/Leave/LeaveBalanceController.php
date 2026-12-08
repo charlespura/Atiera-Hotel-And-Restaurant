@@ -8,12 +8,12 @@
  *   leave.balance.manage (all): start the next leave year (yearly credits) and close a leave year (carry-over up to
  *                         each type's limit, unused Service Incentive Leave converted to cash in the next payroll).
  * Each employee's balances are listed and changed in Staff balances (employee-leave-balance.php). Rules:
- * app/Hr3/Leave/LeaveBalanceService.php and app/Support/hr3/leave.php; page: resources/views/hr3/leave/leave-balance.php.
+ * app/Hr3/Leave/LeaveBalanceService.php and app/Hr3/Leave/leave.php; page: resources/views/hr3/leave/leave-balance.php.
  */
 
 use Atiera\Hr3\Leave\LeaveBalanceService;
 
-require_once APP_ROOT . '/app/Support/hr3/leave.php';
+require_once APP_ROOT . '/app/Hr3/Leave/leave.php';
 hr_require_any('leave.view', 'leave.request', 'leave.balance.manage');
 
 $leaveBalances = new LeaveBalanceService();

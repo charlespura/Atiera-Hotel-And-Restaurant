@@ -730,7 +730,7 @@ How a clock-in works:
 2. `verify-python.php` sends them to the service with the list of reference photos.
 3. The service finds the one face in each frame and measures the eyes and the head angle. It checks that the eyes are open, then closed, that the head turned, and that all three frames show the same person.
 4. It compares the main frame's fingerprint with every employee's. The best match must reach the threshold and clearly beat the next person.
-5. PHP then applies the clock-in rules from `app/Support/hr3/face-attendance.php` ([docs/hr3-processes.md](docs/hr3-processes.md)): clock-in from 30 minutes before the shift until it ends (late minutes are recorded), clock-out also after the end of a shift and the next morning of an overnight shift.
+5. PHP then applies the clock-in rules from `app/Hr3/TimeCheck/face-attendance.php` ([docs/hr3-processes.md](docs/hr3-processes.md)): clock-in from 30 minutes before the shift until it ends (late minutes are recorded), clock-out also after the end of a shift and the next morning of an overnight shift.
 
 Reference photos are turned into fingerprints once and saved in `python/face_service/data/` (not in git); a changed photo is read again. The live check stops printed photos and photo swaps. A video replayed on a phone screen could still pass, and a dedicated anti-spoofing model would be the next step for that.
 

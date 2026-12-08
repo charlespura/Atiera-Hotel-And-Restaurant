@@ -4,7 +4,7 @@
  * HR3 Attendance corrections (/hr3/time-attendance/corrections.php through public/router.php, which signs the user in first). The lists
  * are in app/Hr3/TimeAttendance/CorrectionService.php; the page is resources/views/hr3/time-attendance/corrections.php.
  * Every change to a recorded clock time goes through here, with the rules in
- * app/Support/hr3/exceptions.php (hr3_correction_file / _approve / _reject).
+ * app/Hr3/TimeAttendance/exceptions.php (hr3_correction_file / _approve / _reject).
  *   File a correction     the employee picks one of their scheduled days in the open cut-off (up to
  *                         attendance_correction_days back), the right times and a reason; it waits (Pending) for the
  *                         approver and shows in My Approvals.
@@ -19,7 +19,7 @@
 
 use Atiera\Hr3\TimeAttendance\CorrectionService;
 
-require_once APP_ROOT . '/app/Support/hr3/exceptions.php';
+require_once APP_ROOT . '/app/Hr3/TimeAttendance/exceptions.php';
 hr_require_any('attendance.correction.request', 'attendance.correction.approve');
 
 $me = hr_me();

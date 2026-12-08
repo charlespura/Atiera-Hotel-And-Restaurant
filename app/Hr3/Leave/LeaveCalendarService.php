@@ -6,7 +6,7 @@ namespace Atiera\Hr3\Leave;
  * HR3 Leave calendar: who is off each day of a month, the blackout dates and holidays, and how many people a
  * department has, so an approver sees coverage before deciding.
  *
- * Needs app/Support/hr3/leave.php.
+ * Needs app/Hr3/Leave/leave.php.
  */
 final class LeaveCalendarService
 {

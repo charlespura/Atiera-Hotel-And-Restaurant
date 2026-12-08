@@ -3,7 +3,7 @@
 /**
  * HR3 Claim expense types (/hr3/claims/expenses-type.php through public/router.php, which signs the user in first; claims.approve,
  * department scope to view; all departments to change): the kinds of expense a claim line can be, with the most
- * allowed per line and whether a receipt is required. The claim rules (app/Support/hr3/claims.php) check both when a
+ * allowed per line and whether a receipt is required. The claim rules (app/Hr3/Claims/claims.php) check both when a
  * claim is submitted. Deleting a type used in claims switches it off. Rules: app/Hr3/Claims/ExpenseTypeService.php;
  * page: resources/views/hr3/claims/expenses-type.php.
  */

@@ -4,11 +4,11 @@
  * HR3 "My schedule" as a calendar file (.ics), the Download ICS file button of hr3/shift/assign-shift.php.
  * Your own month, or the month of an employee whose schedules you may see (schedule.view for their department or all).
  * Staff get published weeks only, as on the page; people who manage the employee's schedule also get draft weeks.
- * The calendar itself is built by hr3_calendar_ics() (app/Support/hr3/calendar.php), as for the private calendar link.
+ * The calendar itself is built by hr3_calendar_ics() (app/Hr3/Shift/calendar.php), as for the private calendar link.
  */
 require_once __DIR__ . '/../../../bootstrap/app.php'; // sign-in, permissions, audit trail and page access
 require_once APP_ROOT . '/app/Support/system/hr.php';
-require_once APP_ROOT . '/app/Support/hr3/calendar.php';
+require_once APP_ROOT . '/app/Hr3/Shift/calendar.php';
 
 $employeeId = (string) ($_GET['employee_id'] ?? $_SESSION['employee_id']);
 $owner = hr_one('SELECT employee_id, department_id FROM employees WHERE employee_id = ?', [$employeeId]);

@@ -5,10 +5,10 @@ namespace Atiera\Hr3\Leave;
 use Atiera\Exceptions\ValidationException;
 
 /**
- * HR3 Leave balances: one per employee, leave type and year (app/Support/hr3/leave.php). A balance that days were
+ * HR3 Leave balances: one per employee, leave type and year (app/Hr3/Leave/leave.php). A balance that days were
  * taken from, or whose year is closed, is history: it is never deleted and its total never drops below the days used.
  *
- * Needs app/Support/hr3/leave.php.
+ * Needs app/Hr3/Leave/leave.php.
  */
 final class LeaveBalanceService
 {

@@ -26,12 +26,12 @@ test('the Leave page decides and cancels only through POST forms with the page t
 });
 
 test('the Leave page changes a request only while it is pending, with the balance in the same transaction', () => {
-    // The page calls the leave rules (app/Support/hr3/leave.php); they hold the transaction and the checks.
+    // The page calls the leave rules (app/Hr3/Leave/leave.php); they hold the transaction and the checks.
     const page = readPage('hr3/leave/assign-leave.php');
     assert.match(page, /hr3_leave_decide\(\$id, \$approve \? 'Approved' : 'Rejected',/);
     assert.match(page, /hr3_leave_cancel\(\$id,/, 'the old delete cancels: requests stay for the record');
     assert.doesNotMatch(page, /DELETE FROM leave_requests/, 'leave is never deleted');
-    const rules = read('app/Support/hr3/leave.php');
+    const rules = read('app/Hr3/Leave/leave.php');
     const decide = fn(rules, 'hr3_leave_decide');
     assert.match(decide, /hr3_can_decide\('leave\.approve', \$employee\)/, 'only the approver of the department, never your own leave');
     assert.match(decide, /SELECT \* FROM leave_requests WHERE leave_request_id = \? FOR UPDATE/);

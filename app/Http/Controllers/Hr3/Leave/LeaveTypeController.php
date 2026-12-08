@@ -3,7 +3,7 @@
 /**
  * HR3 Leave types (/hr3/leave/leave-type.php through public/router.php, which signs the user in first; leave.approve, department scope, can
  * look). Only HR (leave.balance.manage for all departments) adds, changes or deletes them. Each type's rules are read
- * by app/Support/hr3/leave.php:
+ * by app/Hr3/Leave/leave.php:
  *   balance_rule  yearly (needs a yearly balance), per_event (each time up to the days; maternity, paternity) or
  *                 none (leave without pay); count_rule work_days or calendar_days; months of service needed; most
  *                 times per employee; carry-over limit; attachment needed above N days; file N days ahead;
@@ -15,7 +15,7 @@
 use Atiera\Exceptions\ValidationException;
 use Atiera\Hr3\Leave\LeaveTypeService;
 
-require_once APP_ROOT . '/app/Support/hr3/leave.php';
+require_once APP_ROOT . '/app/Hr3/Leave/leave.php';
 if (!hr_scope_at_least('leave.approve', 'department')) {
     hr_forbidden();
 }

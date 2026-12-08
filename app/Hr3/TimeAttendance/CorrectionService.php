@@ -4,9 +4,9 @@ namespace Atiera\Hr3\TimeAttendance;
 
 /**
  * HR3 Attendance corrections: the lists of the Corrections page. Filing, approving, rejecting and cancelling a
- * correction are hr3_correction_file / _approve / _reject / _cancel in app/Support/hr3/exceptions.php.
+ * correction are hr3_correction_file / _approve / _reject / _cancel in app/Hr3/TimeAttendance/exceptions.php.
  *
- * Needs app/Support/hr3/exceptions.php.
+ * Needs app/Hr3/TimeAttendance/exceptions.php.
  */
 final class CorrectionService
 {

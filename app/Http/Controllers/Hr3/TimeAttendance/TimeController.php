@@ -16,10 +16,10 @@ require_once APP_ROOT . '/app/Fin/fin.php'; // erp_stat()
 require_once APP_ROOT . '/config/heartbeat.php';
 updateModuleHeartbeat('Time & Attendance');
 
-// Clock-in / clock-out photos are private files (app/Support/hr3/files.php), shown through include/hr3-file.php.
-require_once APP_ROOT . '/app/Support/hr3/files.php';
-require_once APP_ROOT . '/app/Support/hr3/time.php';
-require_once APP_ROOT . '/app/Support/hr3/attendance-insights.php'; // insights, predictions, presence, formatHoursWorked()
+// Clock-in / clock-out photos are private files (app/Hr3/files.php), shown through include/hr3-file.php.
+require_once APP_ROOT . '/app/Hr3/files.php';
+require_once APP_ROOT . '/app/Hr3/time.php';
+require_once APP_ROOT . '/app/Hr3/TimeAttendance/attendance-insights.php'; // insights, predictions, presence, formatHoursWorked()
 
 date_default_timezone_set('Asia/Manila');
 

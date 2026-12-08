@@ -31,8 +31,8 @@
  * also enter one for someone else (HR entry, approved at once). Approving changes the attendance, sends the timesheet
  * back to Pending and checks the day again. See "Attendance corrections" below.
  */
-require_once __DIR__ . '/time.php';
-require_once __DIR__ . '/notifications.php';
+require_once dirname(__DIR__) . '/time.php';
+require_once dirname(__DIR__) . '/notifications.php';
 
 const HR3_EXCEPTION_DAY_TYPES = ['absent', 'missing_clock_out', 'early_out', 'unapproved_overtime', 'worked_on_leave', 'weak_face_match'];
 const HR3_EXCEPTION_PATTERN_TYPES = ['late_pattern', 'absence_pattern'];
@@ -599,7 +599,7 @@ function hr3_absence_decide(string $absenceId, string $decision, string $reason 
         hr_exec("UPDATE absences SET status = 'Excused', absence_type = 'Excused', reason = ?, reviewed_by = ?, reviewed_at = NOW() WHERE absence_id = ?", [$reason, $by, $absenceId]);
         $out = ['ok' => true, 'message' => 'Excused: no deduction.', 'final' => true];
     } elseif ($decision === 'leave') {
-        require_once __DIR__ . '/leave.php';
+        require_once dirname(__DIR__) . '/Leave/leave.php';
         $filed = hr3_leave_file(['employee_id' => $absence['employee_id'], 'leave_type_id' => $leaveTypeId, 'start_date' => $absence['absence_date'],
             'end_date' => $absence['absence_date'], 'half_day' => (float) $absence['days'] === 0.5 ? 'AM' : null,
             'reason' => $reason !== '' ? $reason : 'Filed for an absence'], null, true);

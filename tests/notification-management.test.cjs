@@ -61,7 +61,7 @@ test('turning a department off also covers new notifications: every notification
     assert.match(page, /INSERT INTO notification_department_status \(department, is_enabled, updated_by\)/);
     assert.match(page, /UPDATE notifications SET is_enabled = \? WHERE \$departmentSql/, 'turning a department off also covers its existing notifications');
     assert.match(read('app/Support/system/hr.php'), /app_notification_write\(hr_db\(\), \$role,/, 'hr_notify() uses the writer');
-    assert.match(read('app/Support/hr3/notifications.php'), /return app_notification_write\(/, 'hr3_notify() uses the writer');
+    assert.match(read('app/Hr3/notifications.php'), /return app_notification_write\(/, 'hr3_notify() uses the writer');
 
     const insertsElsewhere = [];
     const walk = dir => {

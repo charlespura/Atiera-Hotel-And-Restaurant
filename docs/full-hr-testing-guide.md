@@ -326,7 +326,7 @@ It runs about ten seconds. It adds two months (from the 1st of last month to yes
 | HR2 → HR1 | Finishing required courses completes the onboarding task | [hr2/learning/course.php](../public/hr2/learning/course.php) |
 | HR3 → HR2 | Training sessions are checked against HR3 shifts; people on approved leave are not added | [hr2/training/sessions.php](../public/hr2/training/sessions.php) |
 | HR2 → ADM, FIN | A session books its room in ADM Facilities and commits its cost to the FIN training budget | same |
-| HR3 → LOG2, CORE1, LOG1 | Drivers, room attendants and technicians on approved leave cannot be assigned | [app/Support/hr3/workforce.php](../app/Support/hr3/workforce.php) |
+| HR3 → LOG2, CORE1, LOG1 | Drivers, room attendants and technicians on approved leave cannot be assigned | [app/Hr3/Staffing/workforce.php](../app/Hr3/Staffing/workforce.php) |
 | CORE1, CORE2 → HR3 | The staffing planner turns occupancy and banquets into shifts to fill | [hr3/staffing/planner.php](../public/hr3/staffing/planner.php) |
 | HR3 → HR4 | Approved timesheets, attendance (night diff, holidays) and unpaid leave go into payroll | [app/Hr4/hr4.php](../app/Hr4/hr4.php) `hr4_compute_period()` |
 | HR4 → HR4 | Approved salary adjustments and active HMO enrollments go into payroll | same |

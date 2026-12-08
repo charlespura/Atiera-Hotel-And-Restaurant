@@ -1,4 +1,4 @@
-// HR3 notifications sent from PHP (app/Support/hr3/notifications.php) instead of database triggers.
+// HR3 notifications sent from PHP (app/Hr3/notifications.php) instead of database triggers.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -11,7 +11,7 @@ const xampp = '/Applications/XAMPP/bin/php';
 const php = process.env.PHP_BINARY || (fs.existsSync(xampp) ? xampp : 'php');
 // A page under public/ is read with its controller, services and views (tests/support/page-source.cjs).
 const { readSource: read } = require('./support/page-source.cjs');
-const helper = read('app/Support/hr3/notifications.php');
+const helper = read('app/Hr3/notifications.php');
 const migration = read('database/migrations/20261202_hr3_notifications_in_php.sql');
 
 function runPhp(t, code) {
@@ -40,7 +40,7 @@ test('the helper is self-contained and a failing notification never breaks the a
 
 test('messages read naturally', (t) => {
     const out = runPhp(t, `
-        require getenv('HR_TEST_ROOT') . '/app/Support/hr3/notifications.php';
+        require getenv('HR_TEST_ROOT') . '/app/Hr3/notifications.php';
         echo json_encode([
             hr3n_week_summary('2027-01-04', ['2027-01-04' => 'Morning', '2027-01-05' => 'Morning', '2027-01-06' => 'Morning', '2027-01-08' => 'Night']),
             hr3n_week_summary('2027-01-04', []),
@@ -62,10 +62,10 @@ test('messages read naturally', (t) => {
 
 test('every place that changes a schedule tells the employee once per week', () => {
     const writers = {
-        // Auto-balance, the staffing planner, approved shift requests (app/Support/hr3/shift-requests.php) and ATIERAbot.
+        // Auto-balance, the staffing planner, approved shift requests (app/Hr3/Shift/shift-requests.php) and ATIERAbot.
         // The roster grid (hr3/shift/assign-shift.php) is checked in tests/shift-roster.test.cjs.
         'public/hr3/shift/shift-auto-balance.php': 1,
-        'public/hr3/staffing/planner.php': 1, 'app/Support/hr3/shift-requests.php': 1, 'app/Services/Chatbot/HrActionTools.php': 1,
+        'public/hr3/staffing/planner.php': 1, 'app/Hr3/Shift/shift-requests.php': 1, 'app/Services/Chatbot/HrActionTools.php': 1,
     };
     assert.ok(!fs.existsSync(path.join(root, 'public/hr3/shift/autoBalance.php')), 'the old unused auto-balance copy (no login check) is gone');
     for (const [file, calls] of Object.entries(writers)) {
@@ -79,8 +79,8 @@ test('every place that changes a schedule tells the employee once per week', () 
 
 test('shift requests go to schedule managers, and decisions to the employee, from every channel', () => {
     // The page uses the shift request rules; they notify: new requests, a swap the co-worker accepted, and decisions.
-    assert.match(read('public/hr3/shift/req-shift.php'), /require_once APP_ROOT \. '\/app\/Support\/hr3\/shift-requests\.php';/);
-    const rules = read('app/Support/hr3/shift-requests.php');
+    assert.match(read('public/hr3/shift/req-shift.php'), /require_once APP_ROOT \. '\/app\/Hr3\/Shift\/shift-requests\.php';/);
+    const rules = read('app/Hr3/Shift/shift-requests.php');
     assert.match(rules, /\/notifications\.php/);
     assert.equal((rules.match(/hr3_notify_shift_request_submitted\(\$\w+\)/g) || []).length, 2, 'a new request, and a swap once the co-worker accepted');
     assert.match(rules, /hr3_notify_shift_request_decided\(\$requestId, \$approve\)/, 'approved or rejected');
@@ -95,14 +95,14 @@ test('approved requests are applied once, when approved', () => {
     const page = read('public/hr3/shift/req-shift.php');
     assert.doesNotMatch(page, /Sync all approved requests/, 'opening the page re-applied every approved request');
     assert.doesNotMatch(page, /INSERT INTO employee_schedules|DELETE FROM employee_schedules/, 'the page never writes schedules itself');
-    const rules = read('app/Support/hr3/shift-requests.php');
+    const rules = read('app/Hr3/Shift/shift-requests.php');
     assert.equal((rules.match(/hr3sr_apply\(\$changes\)/g) || []).length, 1, 'only an approval applies a request, once, after the status changed');
     assert.match(rules, /function hr3sr_type[\s\S]*?str_replace\(' ', '_', strtolower\(trim\(\$name\)\)\)/, 'the database spells it "half day"');
 });
 
 test('leave messages read naturally', (t) => {
     const out = runPhp(t, `
-        require getenv('HR_TEST_ROOT') . '/app/Support/hr3/notifications.php';
+        require getenv('HR_TEST_ROOT') . '/app/Hr3/notifications.php';
         $leave = ['leave_name' => 'Vacation Leave', 'start_date' => '2026-12-01', 'end_date' => '2026-12-03', 'total_days' => '3.00', 'days_left' => '12.00'];
         echo json_encode([
             hr3n_leave_text($leave),
@@ -130,9 +130,9 @@ test('leave messages read naturally', (t) => {
 test('leave requests go to leave approvers, and decisions and balances to the employee, from every channel', () => {
     const calls = {
         // file: [requests filed, decisions, balances given or changed]
-        // The Leave page files, decides and cancels through app/Support/hr3/leave.php, which notifies.
+        // The Leave page files, decides and cancels through app/Hr3/Leave/leave.php, which notifies.
         'public/hr3/leave/assign-leave.php': [0, 0, 0],
-        'app/Support/hr3/leave.php': [1, 2, 0],
+        'app/Hr3/Leave/leave.php': [1, 2, 0],
         // Both balance pages give and change balances through app/Hr3/Leave/LeaveBalanceService.php.
         'app/Hr3/Leave/LeaveBalanceService.php': [0, 0, 3],
         'app/Services/Chatbot/HrActionTools.php': [0, 1, 0],
@@ -141,7 +141,7 @@ test('leave requests go to leave approvers, and decisions and balances to the em
     const count = (source, pattern) => (source.match(pattern) || []).length;
     for (const [file, [requested, decided, balance]] of Object.entries(calls)) {
         const source = file.startsWith('public/') ? readPage(file) : read(file);
-        assert.match(source, /\/notifications\.php|hr3\/leave\.php/, `${file} loads the helper (directly or through the leave rules)`);
+        assert.match(source, /\/notifications\.php|Leave\/leave\.php/, `${file} loads the helper (directly or through the leave rules)`);
         assert.equal(count(source, /hr3_leave_requested\(/g), requested, `${file}: new requests`);
         assert.equal(count(source, /hr3_leave_decided\(/g), decided, `${file}: approvals, rejections and cancellations`);
         assert.equal(count(source, /hr3_notify_leave_balance\(/g), balance, `${file}: balances`);
@@ -157,7 +157,7 @@ test('leave requests go to leave approvers, and decisions and balances to the em
 
 test('claim messages read naturally', (t) => {
     const out = runPhp(t, `
-        require getenv('HR_TEST_ROOT') . '/app/Support/hr3/notifications.php';
+        require getenv('HR_TEST_ROOT') . '/app/Hr3/notifications.php';
         $claim = ['reference_id' => '20261128093012', 'total_amount' => '1250.00', 'currency_code' => 'PHP', 'event_name' => 'Transportation'];
         echo json_encode([
             hr3n_claim_text($claim),
@@ -185,9 +185,9 @@ test('claim messages read naturally', (t) => {
 test('submitted claims go to claim approvers, and decisions to the employee, from every channel', () => {
     const calls = {
         // file: [submitted, decided]
-        // The claim page uses app/Support/hr3/claims.php: submitted (to the department), approved, rejected, cancelled.
+        // The claim page uses app/Hr3/Claims/claims.php: submitted (to the department), approved, rejected, cancelled.
         'public/hr3/claims/claims.php': [0, 0],
-        'app/Support/hr3/claims.php': [1, 3],
+        'app/Hr3/Claims/claims.php': [1, 3],
     };
     for (const [file, [submitted, decided]] of Object.entries(calls)) {
         const source = read(file);
@@ -199,7 +199,7 @@ test('submitted claims go to claim approvers, and decisions to the employee, fro
     assert.match(helper, /hr3_notify_approvers\(\s*'disbursement\.release',\s*null,\s*'fin_vouchers'/, 'approved peso claims go to FIN → Payments, like approved payroll');
     assert.match(helper, /hr3_notify_approvers\(\s*'claims\.pay',\s*/, 'other currencies go to whoever marks claims paid');
     assert.match(helper, /if \(!\$claim \|\| \$claim\['status'\] !== 'Submitted'\) \{\s*return 0;/, 'a draft tells nobody');
-    assert.match(read('app/Support/hr3/claims.php'), /hr3_notify_approvers\(\s*'claims\.approve',\s*null,\s*'claims'/, 'an endorsed claim goes to Finance / Admin');
+    assert.match(read('app/Hr3/Claims/claims.php'), /hr3_notify_approvers\(\s*'claims\.approve',\s*null,\s*'claims'/, 'an endorsed claim goes to Finance / Admin');
     const fin = read('app/Fin/fin.php');
     assert.match(fin, /'Claim paid',/, 'FIN → Payments sends its own message with the payment method');
     assert.doesNotMatch(fin, /hr3_claim_decided|hr3\/notifications/, 'so it does not send a second one');
@@ -207,7 +207,7 @@ test('submitted claims go to claim approvers, and decisions to the employee, fro
 
 test('timesheet and attendance messages read naturally', (t) => {
     const out = runPhp(t, `
-        require getenv('HR_TEST_ROOT') . '/app/Support/hr3/notifications.php';
+        require getenv('HR_TEST_ROOT') . '/app/Hr3/notifications.php';
         echo json_encode([
             hr3n_list(['A']), hr3n_list(['A', 'B', 'C']), hr3n_list(['A', 'B', 'C', 'D', 'E', 'F'], 4),
             hr3n_hours('8.50'), hr3n_hours(1), hr3n_dates('2027-03-01', '2027-03-03'), hr3n_dates('2027-03-30', '2027-04-02'),
@@ -244,7 +244,7 @@ test('timesheets: new ones go to timesheet approvers once a day, decisions to th
 });
 
 test('attendance exceptions: one message per employee per check, work to the right approvers, only fresh news', () => {
-    const rules = read('app/Support/hr3/exceptions.php');
+    const rules = read('app/Hr3/TimeAttendance/exceptions.php');
     assert.equal((rules.match(/hr3_attendance_exceptions_found\(\$tell\);/g) || []).length, 1, 'one call after the whole check');
     assert.match(rules, /\$date >= date\('Y-m-d', \$now - 3 \* 86400\)/, 'only the last 3 days are news: the first check after installing stays quiet');
     assert.match(helper, /'alerts' => \$mustAct !== \[\] \|\| \$serious !== \[\]/, 'small issues stay in the bell');

@@ -5,7 +5,7 @@
  * Every page and kiosk calls these, so a rule changes in one place (docs/hr3-processes.md).
  *
  *   Clock          accepted from attendance_early_minutes before the shift start until the shift end; clock-out
- *                  until attendance_clock_out_hours after the end (app/Support/hr3/face-attendance.php fa_decide()).
+ *                  until attendance_clock_out_hours after the end (app/Hr3/TimeCheck/face-attendance.php fa_decide()).
  *   A worked day   paid time is the part inside the shift: arriving early is not overtime.
  *                  late       = minutes from the shift start, when the clock-in is past the grace minutes
  *                  undertime  = minutes left before the shift end (+ break time over the allowed break)
@@ -22,7 +22,7 @@
  *                  row, is rest-day work (premium in payroll). Approved leave, past days with attendance,
  *                  locked payroll and too little rest between shifts are refused.
  */
-require_once dirname(__DIR__) . '/system/hr.php';
+require_once dirname(__DIR__) . '/Support/system/hr.php';
 
 /** Raise when the timesheet arithmetic changes: Pending timesheets made by an older version are recomputed. */
 const HR3_TS_VERSION = 2;
@@ -131,7 +131,7 @@ function hr3_rest_hours(array $earlier, array $later): float
  * ==================================================================== */
 
 /**
- * True when the date's HR3 records are final: HR closed its timesheet cut-off (app/Support/hr3/cutoff.php), or an
+ * True when the date's HR3 records are final: HR closed its timesheet cut-off (app/Hr3/Timesheet/cutoff.php), or an
  * approved or released regular payroll covers it.
  */
 function hr3_locked(string $date): bool
@@ -471,7 +471,7 @@ function hr3_timesheet_reopen(string $userId, string $workDate): bool
  * Set the clock-in and/or clock-out of an employee's scheduled work day: an approved attendance correction, an
  * approver entering a missing clock-out, or HR's manual entry. $clockIn / $clockOut: 'Y-m-d H:i:s', or null to keep
  * what is recorded. The timesheet goes back to Pending and is recalculated, an absence not yet deducted goes away
- * (they worked), and the day's attendance exceptions are checked again (app/Support/hr3/exceptions.php).
+ * (they worked), and the day's attendance exceptions are checked again (app/Hr3/TimeAttendance/exceptions.php).
  * Returns ['ok' => bool, 'error' => ?string, 'before' => [clock_in, clock_out], 'after' => [clock_in, clock_out]].
  */
 function hr3_attendance_set(string $employeeId, string $workDate, ?string $clockIn, ?string $clockOut, string $remarks): array
@@ -494,7 +494,7 @@ function hr3_attendance_set(string $employeeId, string $workDate, ?string $clock
     if (!$in) {
         return $fail('Enter the clock-in time.');
     }
-    require_once __DIR__ . '/exceptions.php';
+    require_once __DIR__ . '/TimeAttendance/exceptions.php';
     $problem = hr3_attendance_check($schedule, $in, $out);
     if ($problem) {
         return $fail($problem);

@@ -12,8 +12,8 @@
 
 use Atiera\Hr3\Staffing\PlannerService;
 
-require_once APP_ROOT . '/app/Support/hr3/workforce.php';
-require_once APP_ROOT . '/app/Support/hr3/notifications.php'; // HR3 notifications (no database triggers)
+require_once APP_ROOT . '/app/Hr3/Staffing/workforce.php';
+require_once APP_ROOT . '/app/Hr3/notifications.php'; // HR3 notifications (no database triggers)
 hr_require('schedule.manage');
 
 $me = hr_me();

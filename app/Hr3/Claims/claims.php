@@ -14,9 +14,9 @@
  *   Returned           an approver sends a Submitted or Endorsed claim back to draft with a note.
  *   Rejected / Cancelled  final, with the reason. The employee cancels a draft or a submitted claim.
  */
-require_once __DIR__ . '/time.php';
-require_once __DIR__ . '/notifications.php'; // requests and decisions notify the people involved
-require_once __DIR__ . '/files.php'; // attachments are private files
+require_once dirname(__DIR__) . '/time.php';
+require_once dirname(__DIR__) . '/notifications.php'; // requests and decisions notify the people involved
+require_once dirname(__DIR__) . '/files.php'; // attachments are private files
 
 const HR3C_EDITABLE = ['Initiated'];
 
@@ -124,7 +124,7 @@ function hr3c_add_expense(string $claimId, ?string $typeId, string $date, string
     return ['ok' => true, 'message' => 'Expense added.'];
 }
 
-/** Add a receipt to a draft: PDF, JPG or PNG up to 5 MB, stored privately (app/Support/hr3/files.php). */
+/** Add a receipt to a draft: PDF, JPG or PNG up to 5 MB, stored privately (app/Hr3/files.php). */
 function hr3c_add_attachment(string $claimId, array $file, string $description): array
 {
     $claim = hr3c_claim($claimId);

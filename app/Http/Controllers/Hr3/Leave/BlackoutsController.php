@@ -8,7 +8,7 @@
 use Atiera\Exceptions\ValidationException;
 use Atiera\Hr3\Leave\LeaveBlackoutService;
 
-require_once APP_ROOT . '/app/Support/hr3/leave.php';
+require_once APP_ROOT . '/app/Hr3/Leave/leave.php';
 if (hr_scope('leave.approve') !== 'all') {
     hr_forbidden('Only HR sets blackout dates.');
 }

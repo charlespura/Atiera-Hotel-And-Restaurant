@@ -14,7 +14,7 @@
 
 use Atiera\Log1\Logistics\AssetService;
 
-require_once APP_ROOT . '/app/Support/hr3/workforce.php'; // LOG1 helpers + HR3 leave and shift check for technicians
+require_once APP_ROOT . '/app/Hr3/Staffing/workforce.php'; // LOG1 helpers + HR3 leave and shift check for technicians
 hr_require_any('asset.view', 'asset.manage', 'maintenance.request', 'maintenance.manage');
 
 const ASSET_STATUSES = AssetService::STATUSES;

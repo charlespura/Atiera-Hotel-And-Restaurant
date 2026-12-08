@@ -1,7 +1,7 @@
 <?php
 
 /**
- * HR3 shift requests (/hr3/shift/req-shift.php), on top of the schedule rules in app/Support/hr3/time.php:
+ * HR3 shift requests (/hr3/shift/req-shift.php), on top of the schedule rules in app/Hr3/time.php:
  *
  *   day_off      change of rest day: be off on request_date and work other_date instead (same week), on shift_id.
  *                To be absent without working another day, file leave instead.
@@ -14,8 +14,8 @@
  * own). Approving: schedule.manage for the employee's department or all, never your own, only Pending, and every
  * schedule change passes hr3_schedule_check() first (all or nothing). Requests are cancelled, never deleted.
  */
-require_once __DIR__ . '/time.php';
-require_once __DIR__ . '/notifications.php'; // requests and decisions notify the people involved
+require_once dirname(__DIR__) . '/time.php';
+require_once dirname(__DIR__) . '/notifications.php'; // requests and decisions notify the people involved
 
 const HR3SR_MAX_DAYS_AHEAD = 60;
 

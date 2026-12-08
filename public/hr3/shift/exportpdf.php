@@ -2,12 +2,12 @@
 
 /**
  * HR3 Shift report as a PDF (the Download PDF button of hr3/shift/pdfreport.php). Same rules as that page: schedule.manage,
- * department scope only for its own department (app/Support/hr3/roster.php). Export protection applies
+ * department scope only for its own department (app/Hr3/Shift/roster.php). Export protection applies
  * (app/Support/system/export.php).
  */
 require_once __DIR__ . '/../../../bootstrap/app.php'; // sign-in, form token, permissions, audit trail and page access
 require_once APP_ROOT . '/app/Support/system/hr.php';
-require_once APP_ROOT . '/app/Support/hr3/roster.php';
+require_once APP_ROOT . '/app/Hr3/Shift/roster.php';
 if (!hr_scope_at_least('schedule.manage', 'department')) {
     hr_forbidden();
 }

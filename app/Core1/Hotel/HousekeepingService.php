@@ -8,7 +8,7 @@ use RuntimeException;
  * CORE1 Housekeeping: cleaning tasks (assign, start, finish, inspect or send back), planning tasks, room status
  * (out of order rooms stop being sold) and reporting a problem in a room as a LOG1 maintenance work order.
  * Room status: check-out → Dirty → cleaned (Clean) → inspected (Inspected, ready to sell).
- * Needs app/Support/hr3/workforce.php (CORE1 helpers, HR3 leave and shift check), which the controller loads.
+ * Needs app/Hr3/Staffing/workforce.php (CORE1 helpers, HR3 leave and shift check), which the controller loads.
  */
 final class HousekeepingService
 {

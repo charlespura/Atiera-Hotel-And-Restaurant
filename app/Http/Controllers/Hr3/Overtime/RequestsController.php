@@ -12,7 +12,7 @@
 use Atiera\Exceptions\ValidationException;
 use Atiera\Hr3\Overtime\OvertimeRequestService;
 
-require_once APP_ROOT . '/app/Support/hr3/requests.php';
+require_once APP_ROOT . '/app/Hr3/requests.php';
 hr_require_any('overtime.request', 'overtime.approve');
 
 const OT_MAX_DAYS_BACK = OvertimeRequestService::MAX_DAYS_BACK;

@@ -5,7 +5,7 @@ namespace Atiera\Hr3\Shift;
 use Atiera\Exceptions\ValidationException;
 
 /**
- * HR3 Shift auto-balance: a real rotation, checked by the HR3 schedule rules (app/Support/hr3/time.php).
+ * HR3 Shift auto-balance: a real rotation, checked by the HR3 schedule rules (app/Hr3/time.php).
  *   * every employee gets one rest day a week, staggered so each day keeps about the same number of people;
  *   * each week everyone moves forward one shift (morning -> afternoon -> night), so the chosen shifts get an even
  *     share of the people and nobody changes shift in the middle of a week;
@@ -13,7 +13,7 @@ use Atiera\Exceptions\ValidationException;
  *   * approved leave, days with a clock-in, approved payroll and (unless $replace) days that are already scheduled are
  *     left as they are. Demo and inactive shifts are not offered.
  *
- * Needs app/Support/hr3/time.php and app/Support/hr3/notifications.php (schedule change messages).
+ * Needs app/Hr3/time.php and app/Hr3/notifications.php (schedule change messages).
  */
 final class AutoBalanceService
 {

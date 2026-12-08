@@ -5,7 +5,7 @@ namespace Atiera\Hr3\Claims;
 /**
  * HR3 Claims pages' data: one claim with its expenses and receipts, the lists of claims by employee, and the choices
  * the forms offer. The claim rules (create, expenses, submit, endorse, approve, return, reject, cancel) are in
- * app/Support/hr3/claims.php; this class only reads.
+ * app/Hr3/Claims/claims.php; this class only reads.
  */
 final class ClaimService
 {

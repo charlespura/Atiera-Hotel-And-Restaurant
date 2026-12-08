@@ -26,7 +26,7 @@ function runPhp(t, code) {
 
 test('attendance exceptions compare a day with its schedule, and each goes to the person who acts first', t => {
     const out = runPhp(t, `
-        require getenv('HR_TEST_ROOT') . '/app/Support/hr3/exceptions.php';
+        require getenv('HR_TEST_ROOT') . '/app/Hr3/TimeAttendance/exceptions.php';
         $rules = ['grace' => 5, 'ot_min' => 30, 'clock_out_hours' => 6, 'face_below' => 50, 'ot_needs_approval' => true, 'late_pattern' => 3, 'absence_pattern' => 2];
         $day = ['work_date' => '2027-01-04', 'start_time' => '08:00:00', 'end_time' => '17:00:00', 'is_overnight' => 0, 'shift_name' => 'Day',
                 'clock_in' => '2027-01-04 08:00:00', 'clock_out' => '2027-01-04 17:00:00', 'clock_in_match' => 80, 'clock_out_match' => 82];
@@ -144,21 +144,21 @@ test('the HR3 sidebar and tabs follow the flow; CCTV and the old anomaly check a
 });
 
 test('every place that changes or shows attendance uses the shared rules', () => {
-    const face = read('app/Support/hr3/face-attendance.php');
+    const face = read('app/Hr3/TimeCheck/face-attendance.php');
     assert.match(face, /clock_in_match/, 'the kiosk saves the face match at clock-in');
     assert.match(face, /clock_out_match = \?/, 'and at clock-out');
     assert.match(face, /hr3_exceptions_scan\(\(string\) \$open\['work_date'\]/, 'the day is checked at clock-out');
     assert.match(face, /File an attendance correction/, 'a missed clock-out points to Corrections');
     assert.match(read('public/hr3/time-check/verify-python.php'), /fa_record\([\s\S]*?\$check\['confidence'\]/);
-    assert.match(read('app/Support/hr3/time.php'), /\|\| hr3_cutoff_closed_on\(\$date\)/, 'a closed cut-off locks HR3 records like an approved payroll');
-    assert.match(read('app/Support/hr3/time.php'), /if \(hr3_locked\(\$date\)\) \{\s*continue; \/\/ the cut-off or payroll is closed/, 'no new absences on closed dates');
-    assert.match(read('app/Support/hr3/requests.php'), /return hr3_locked\(\$date\);/, 'overtime and official business follow the cut-off too');
-    assert.match(read('app/Support/hr3/time.php'), /DELETE FROM absences WHERE schedule_id = \? AND payroll_period_id IS NULL/, 'adding attendance removes an absence not yet deducted');
+    assert.match(read('app/Hr3/time.php'), /\|\| hr3_cutoff_closed_on\(\$date\)/, 'a closed cut-off locks HR3 records like an approved payroll');
+    assert.match(read('app/Hr3/time.php'), /if \(hr3_locked\(\$date\)\) \{\s*continue; \/\/ the cut-off or payroll is closed/, 'no new absences on closed dates');
+    assert.match(read('app/Hr3/requests.php'), /return hr3_locked\(\$date\);/, 'overtime and official business follow the cut-off too');
+    assert.match(read('app/Hr3/time.php'), /DELETE FROM absences WHERE schedule_id = \? AND payroll_period_id IS NULL/, 'adding attendance removes an absence not yet deducted');
     for (const file of ['app/Shared/dashboard.php', 'app/Hr2/Ess/HomeService.php', 'public/hr3/shift/assign-shift.php', 'app/Services/Chatbot/HrDataTools.php']) {
         assert.match(read(file), /hr3_roster_published_sql\(/, `${file}: staff see only published weeks`);
     }
-    assert.match(read('app/Support/hr3/notifications.php'), /if \(hr3n_week_published\(\$employeeId, \$monday\)\) \{/, 'draft weeks send no change messages');
-    assert.match(read('app/Support/hr3/leave.php'), /empty\(\$type\['ignores_blackout'\]\)/, 'blackout dates refuse planned leave only');
+    assert.match(read('app/Hr3/notifications.php'), /if \(hr3n_week_published\(\$employeeId, \$monday\)\) \{/, 'draft weeks send no change messages');
+    assert.match(read('app/Hr3/Leave/leave.php'), /empty\(\$type\['ignores_blackout'\]\)/, 'blackout dates refuse planned leave only');
     assert.match(readPage('hr3/leave/assign-leave.php'), /coverageWarnings\(\$request\)[\s\S]*hr3_leave_coverage\(/, 'the approver sees coverage before deciding');
     assert.match(read('app/Http/Controllers/Hr4/Payroll/PeriodsController.php'), /hr3_cutoff_payroll_status\(/, 'payroll shows whether HR3 closed the cut-off');
     assert.match(read('public/hr3/overtime/requests.php'), /hr3_clocked_overtime\(/, 'overtime approvers see the clocked overtime');
@@ -182,7 +182,7 @@ test('the migration is safe to import twice', () => {
 
 test('attendance corrections: typed times land on the right days, night shifts included', t => {
     const out = runPhp(t, `
-        require getenv('HR_TEST_ROOT') . '/app/Support/hr3/exceptions.php';
+        require getenv('HR_TEST_ROOT') . '/app/Hr3/TimeAttendance/exceptions.php';
         require_once getenv('HR_TEST_ROOT') . '/app/Support/system/security-alerts.php';
         $day = ['work_date' => '2027-01-04', 'start_time' => '08:00:00', 'end_time' => '17:00:00', 'is_overnight' => 0];
         $night = ['work_date' => '2027-01-04', 'start_time' => '23:00:00', 'end_time' => '07:00:00', 'is_overnight' => 1];
@@ -223,7 +223,7 @@ test('attendance corrections: one table, one set of rules, every page uses them'
     assert.match(sql, /ADD INDEX IF NOT EXISTS source_filed/, 'safe to import twice');
     assert.match(read('README.md'), /20270101_attendance_corrections_one_table\.sql/, 'the install list names it');
 
-    const rules = read('app/Support/hr3/exceptions.php');
+    const rules = read('app/Hr3/TimeAttendance/exceptions.php');
     assert.match(rules, /if \(\$forOther\) \{\s*\$approved = hr3_correction_approve\(\$id\);/, 'an HR entry is approved at once');
     assert.match(rules, /You can't approve your own correction/);
     assert.match(rules, /hr_scope\('attendance\.correction\.approve'\) !== 'all'/, 'only HR enters corrections for others');

@@ -18,7 +18,7 @@ if (PHP_SAPI !== 'cli' && !defined('APP_CRON_WEB_RUN')) {
 }
 require_once dirname(__DIR__, 2) . '/app/Support/system/cron-status.php';
 cron_status_begin('attendance_exceptions'); // last run and result for Settings → Monitoring & maintenance
-require_once dirname(__DIR__, 2) . '/app/Support/hr3/exceptions.php';
+require_once dirname(__DIR__, 2) . '/app/Hr3/TimeAttendance/exceptions.php';
 
 $valid = static fn ($d): bool => is_string($d) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && strtotime($d) !== false;
 $from = $valid($argv[1] ?? null) ? $argv[1] : date('Y-m-d', strtotime('-3 days'));

@@ -8,16 +8,16 @@
  *                         place check it also sends users.reference_image, so new or changed photos are read
  *   POST ?action=verify   {"frames": {"main", "blink", "move"}}: the Python service checks the live face and
  *                         finds the employee on this computer, no cloud (python/face_service); then this file
- *                         clocks them in or out (app/Support/hr3/face-attendance.php, private photos)
+ *                         clocks them in or out (app/Hr3/TimeCheck/face-attendance.php, private photos)
  *
- * No sign-in; instead the place is checked (app/Support/hr3/kiosk.php): a registered kiosk once any is registered,
+ * No sign-in; instead the place is checked (app/Hr3/TimeCheck/kiosk.php): a registered kiosk once any is registered,
  * the office network when attendance_office_ips is set, and a location from geo-location.php less than 15 minutes old.
  */
 require_once __DIR__ . '/../../../app/Support/system/audit-request.php'; // audit trail and form token check
 session_start();
 require_once __DIR__ . '/../../../app/Support/system/db.php';
-require_once __DIR__ . '/../../../app/Support/hr3/face-service.php';
-require_once __DIR__ . '/../../../app/Support/hr3/face-attendance.php';
+require_once dirname(__DIR__, 3) . '/app/Hr3/TimeCheck/face-service.php';
+require_once dirname(__DIR__, 3) . '/app/Hr3/TimeCheck/face-attendance.php';
 
 date_default_timezone_set('Asia/Manila');
 header('Content-Type: application/json; charset=utf-8');
@@ -25,7 +25,7 @@ header('Cache-Control: no-store');
 
 const FP_MAX_BODY = 4000000;        // three camera frames are about 0.3 MB
 const FP_ATTEMPTS_PER_MINUTE = 10;  // per browser session: stops someone trying photo after photo
-const FP_PHOTO_DIR = ''; // photos are private files now (app/Support/hr3/files.php); fa_record() ignores this
+const FP_PHOTO_DIR = ''; // photos are private files now (app/Hr3/files.php); fa_record() ignores this
 
 function fp_reply(array $body, int $status = 200): void
 {
@@ -75,8 +75,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     fp_reply(['ok' => false, 'message' => 'Use POST.'], 405);
 }
 $action = (string) ($_GET['action'] ?? '');
-// Registered kiosk, office network and a recent location (app/Support/hr3/kiosk.php): a location alone can be faked.
-require_once __DIR__ . '/../../../app/Support/hr3/kiosk.php';
+// Registered kiosk, office network and a recent location (app/Hr3/TimeCheck/kiosk.php): a location alone can be faked.
+require_once dirname(__DIR__, 3) . '/app/Hr3/TimeCheck/kiosk.php';
 $placeProblem = kiosk_problem($_SESSION);
 $geoAllowed = $placeProblem === null;
 
@@ -89,7 +89,7 @@ if ($action === 'status') {
     if ($problem !== '') {
         fp_reply(['ok' => true, 'service' => 'not_set_up', 'message' => $problem]);
     }
-    // Turned off on Settings → System Health (app/Support/hr3/face-service.php).
+    // Turned off on Settings → System Health (app/Hr3/TimeCheck/face-service.php).
     if (!hr3_face_service_enabled(hr_db_try())) {
         fp_reply(['ok' => true, 'service' => 'disabled']);
     }

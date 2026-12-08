@@ -1,6 +1,6 @@
 -- =====================================================================
--- HR3 process fixes (docs/hr3-processes.md). The rules live in app/Support/hr3/time.php (clock, timesheets,
--- absences, schedules), app/Support/hr3/leave.php (leave) and app/Support/hr3/claims.php (claims).
+-- HR3 process fixes (docs/hr3-processes.md). The rules live in app/Hr3/time.php (clock, timesheets,
+-- absences, schedules), app/Hr3/Leave/leave.php (leave) and app/Hr3/Claims/claims.php (claims).
 --   Shifts      A 07:00-15:00, B 15:00-23:00, C 23:00-07:00: one 24-hour rotation of 8-hour shifts with a
 --               paid 20-minute meal break (shortened meal in a hotel that runs non-stop). New D (office day,
 --               08:00-17:00, one unpaid lunch hour) for the old schedules that had no shift at all.

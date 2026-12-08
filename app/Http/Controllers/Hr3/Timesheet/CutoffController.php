@@ -2,7 +2,7 @@
 
 /**
  * HR3 → HR4 hand-off (/hr3/timesheet/cutoff.php through public/router.php, which signs the user in first): the cut-off checklist and closing.
- * The rules are in app/Support/hr3/cutoff.php; the page is resources/views/hr3/timesheet/cutoff.php.
+ * The rules are in app/Hr3/Timesheet/cutoff.php; the page is resources/views/hr3/timesheet/cutoff.php.
  *   Managers (timesheet.approve, department) see their department's open items so they can clear them.
  *   HR (timesheet.approve, everyone) closes the period once it has ended; its HR3 records are then final and
  *   payroll is told. Payroll officers (payroll.run) see the status.
@@ -10,7 +10,7 @@
 
 use Atiera\Hr3\Timesheet\CutoffService;
 
-require_once APP_ROOT . '/app/Support/hr3/cutoff.php';
+require_once APP_ROOT . '/app/Hr3/Timesheet/cutoff.php';
 if (!hr_scope_at_least('timesheet.approve', 'department') && !hr_can('payroll.run')) {
     hr_forbidden();
 }

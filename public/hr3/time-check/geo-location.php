@@ -1,13 +1,13 @@
 <?php
 
 /**
- * Location step of the clock-in kiosk (app/Support/hr3/kiosk.php). The browser sends its position and its accuracy;
+ * Location step of the clock-in kiosk (app/Hr3/TimeCheck/kiosk.php). The browser sends its position and its accuracy;
  * it is accepted inside an office radius when the accuracy is believable, and stays valid for KIOSK_GEO_MINUTES
  * (not the whole browser session). Registered kiosks and the office network are checked by verify-python.php too.
  */
 require_once __DIR__ . '/../../../app/Support/system/audit-request.php'; // audit trail
 session_start();
-require_once __DIR__ . '/../../../app/Support/hr3/kiosk.php';
+require_once dirname(__DIR__, 3) . '/app/Hr3/TimeCheck/kiosk.php';
 
 header('Content-Type: application/json');
 

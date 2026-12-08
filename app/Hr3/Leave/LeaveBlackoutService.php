@@ -8,7 +8,7 @@ use Atiera\Exceptions\ValidationException;
  * HR3 Leave blackout dates: peak dates when planned leave cannot be filed, for the whole hotel or one department
  * (for example Christmas to New Year, Holy Week, a big banquet). Leave types marked "can be filed on blackout
  * dates" (sick, maternity, paternity, bereavement, special leave for women) still can. A request filed before a
- * blackout was added only shows the approver a warning (app/Support/hr3/leave.php).
+ * blackout was added only shows the approver a warning (app/Hr3/Leave/leave.php).
  */
 final class LeaveBlackoutService
 {

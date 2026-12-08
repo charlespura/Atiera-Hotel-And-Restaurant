@@ -1,5 +1,5 @@
 // HR3 process rules (docs/hr3-processes.md): the arithmetic of a worked day, pay periods, and that every page
-// uses the shared rules in app/Support/hr3/*.php instead of its own copy. Database checks: tests/hr3-processes-database.php.
+// uses the shared rules in app/Hr3/**/*.php instead of its own copy. Database checks: tests/hr3-processes-database.php.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -25,7 +25,7 @@ function runPhp(t, code) {
 
 test('a worked day: paid time inside the shift, late and undertime separate, overtime after the shift', t => {
     const out = runPhp(t, `
-        require getenv('HR_TEST_ROOT') . '/app/Support/hr3/time.php';
+        require getenv('HR_TEST_ROOT') . '/app/Hr3/time.php';
         $rules = ['grace' => 5, 'ot_min' => 30];
         $office = ['work_date' => '2027-01-04', 'start_time' => '08:00:00', 'end_time' => '17:00:00', 'break_minutes' => 60, 'is_overnight' => 0];
         $hotel = ['work_date' => '2027-01-04', 'start_time' => '07:00:00', 'end_time' => '15:00:00', 'break_minutes' => 20, 'is_overnight' => 0];
@@ -67,7 +67,7 @@ test('a worked day: paid time inside the shift, late and undertime separate, ove
 
 test('pay periods and rest between shifts', t => {
     const out = runPhp(t, `
-        require getenv('HR_TEST_ROOT') . '/app/Support/hr3/time.php';
+        require getenv('HR_TEST_ROOT') . '/app/Hr3/time.php';
         echo json_encode([
             hr3_half_month('2027-01-15'), hr3_half_month('2027-01-16'), hr3_half_month('2027-01-31'), hr3_half_month('2028-02-20'),
             hr3_rest_hours(hr3_window('2027-01-04', '23:00:00', '07:00:00', true), hr3_window('2027-01-05', '07:00:00', '15:00:00')),
@@ -90,9 +90,9 @@ test('every HR3 page uses the shared rules', () => {
         'public/hr3/leave/leave-balance.php': /hr3_leave_year_close\(/,
         'public/hr3/time-attendance/cronjob-absence.php': /hr3_detect_absences\(/,
         'public/hr3/time-attendance/absence-management.php': /hr3_absence_decide\(/,
-        'app/Support/hr3/exceptions.php': /hr3_leave_file\(/,
+        'app/Hr3/TimeAttendance/exceptions.php': /hr3_leave_file\(/,
         'public/hr3/time-attendance/correction-days.php': /hr3_correction_days\(/,
-        'app/Support/hr3/time.php': /hr3_timesheet_reopen\(\(string\) \$person\['user_id'\], \$workDate\)/,
+        'app/Hr3/time.php': /hr3_timesheet_reopen\(\(string\) \$person\['user_id'\], \$workDate\)/,
         'public/hr3/time-attendance/exceptions.php': /hr3_exception_resolve\(/,
         'public/hr3/time-attendance/corrections.php': /hr3_correction_approve\(/,
         'public/hr3/shift/assign-shift.php': /hr3_schedule_save\(/,
@@ -161,7 +161,7 @@ test('security and clean-up: no unused outside connections, no SQL built from in
     assert.match(read('public/hr3/shift/download-calendar.php'), /hr_can\('schedule\.view', hr_target\(\$owner\)\)/, 'only your own calendar or one in your scope');
 
     // Medical certificates, receipts, clock-in photos and face photos: private, shown only after a permission check.
-    const files = read('app/Support/hr3/files.php');
+    const files = read('app/Hr3/files.php');
     assert.match(files, /hr_private_path\('faces'\)/);
     const page = read('public/include/hr3-file.php');
     for (const kind of ["case 'leave'", "case 'claim'", "case 'clock_in'", "case 'face'"]) {
@@ -181,7 +181,7 @@ test('process gaps: unscheduled staff in payroll, worked shift times, Manila tim
     assert.match(read('app/Hr4/Payroll/PayrollPeriodService.php'), /if \(\$unscheduled && !\$confirmedUnscheduled\)/, 'approval needs the confirmation');
     assert.match(read('app/Http/Controllers/Hr4/Payroll/PeriodsController.php'), /->approve\(\$period, \$me\['user_id'\], !empty\(\$_POST\['confirm_unscheduled'\]\)/, 'the confirmation comes from the form');
     assert.match(hr4, /WHERE \(employee_id = \? OR \(employee_id IS NULL AND user_id = \?\)\) AND status = 'Approved' AND period_start BETWEEN/, 'payroll reads timesheets by employee');
-    assert.match(read('app/Support/hr3/face-attendance.php'), /INSERT INTO attendance \(attendance_id, schedule_id, user_id, employee_id,/);
+    assert.match(read('app/Hr3/TimeCheck/face-attendance.php'), /INSERT INTO attendance \(attendance_id, schedule_id, user_id, employee_id,/);
     assert.match(read('public/hr3/shift/add-shift.php'), /This shift was already worked, so its times cannot change/);
     assert.match(read('app/Support/system/db.php'), /SET time_zone = '\+08:00'/, 'app/Support/system/db.php');
     assert.match(read('public/hr3/timesheet/timesheet.php'), /\$_GET\['start_date'\] = date\('Y-m-d', strtotime\('-31 days'\)\)/, 'the timesheet page shows 31 days by default');
@@ -218,7 +218,7 @@ test('the claims lock opens only with the password, and wrong passwords are limi
             return 1;
         }
         function app_audit($action, $options = []) { return true; }
-        require getenv('HR_TEST_ROOT') . '/app/Support/hr3/claims-lock.php';
+        require getenv('HR_TEST_ROOT') . '/app/Hr3/Claims/claims-lock.php';
         $_SESSION['user_id'] = 'u1';
         // An NFC session from before the change does not open the lock.
         $_SESSION['nfc_token'] = 'x'; $_SESSION['nfc_verified_at'] = time();

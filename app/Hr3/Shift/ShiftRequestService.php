@@ -4,10 +4,10 @@ namespace Atiera\Hr3\Shift;
 
 /**
  * HR3 Shift requests: the lists and one request, with who may see it. Filing, deciding, the co-worker's answer to a
- * swap and cancelling follow the rules in app/Support/hr3/shift-requests.php (hr3sr_file(), hr3sr_decide(),
+ * swap and cancelling follow the rules in app/Hr3/Shift/shift-requests.php (hr3sr_file(), hr3sr_decide(),
  * hr3sr_peer(), hr3sr_cancel()). Requests are cancelled while pending, never deleted.
  *
- * Needs app/Support/hr3/shift-requests.php.
+ * Needs app/Hr3/Shift/shift-requests.php.
  */
 final class ShiftRequestService
 {

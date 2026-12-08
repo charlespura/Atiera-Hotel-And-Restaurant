@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, '..');
 const { readSource: read } = require('./support/page-source.cjs');
 
 test('the private calendar link needs its secret, shows published weeks only and can be reset', () => {
-    const helper = read('app/Support/hr3/calendar.php');
+    const helper = read('app/Hr3/Shift/calendar.php');
     assert.match(helper, /bin2hex\(random_bytes\(24\)\)/, 'a random 48-character secret');
     assert.match(helper, /preg_match\('\/\^\[a-f0-9\]\{48\}\$\/', \$token\)/, 'anything else is refused before the database');
     assert.match(helper, /WHERE f\.token = \? AND e\.status IN \(1, 2\)/, 'active employees only');
@@ -43,7 +43,7 @@ test('the calendar file escapes notes, ends overnight shifts the next day and hi
         echo hr3_calendar_ics('E1', '2026-12-01', '2026-12-31');`;
     let ics;
     try {
-        ics = execFileSync('php', ['-r', script, path.join(root, 'app/Support/hr3/calendar.php')], { encoding: 'utf8' });
+        ics = execFileSync('php', ['-r', script, path.join(root, 'app/Hr3/Shift/calendar.php')], { encoding: 'utf8' });
     } catch (error) {
         if (error.code === 'ENOENT') return; // no PHP on this machine
         throw error;

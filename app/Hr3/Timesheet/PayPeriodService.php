@@ -9,7 +9,7 @@ use Mpdf\Mpdf;
  * one period's employees, and approving or rejecting every Pending timesheet of a period that the approver may decide
  * (hr3_timesheet_decide(): their department or all for HR, never their own, never on a date whose payroll is approved).
  *
- * Needs app/Support/hr3/time.php, app/Support/hr3/notifications.php and vendor/autoload.php (the PDF).
+ * Needs app/Hr3/time.php, app/Hr3/notifications.php and vendor/autoload.php (the PDF).
  */
 final class PayPeriodService
 {

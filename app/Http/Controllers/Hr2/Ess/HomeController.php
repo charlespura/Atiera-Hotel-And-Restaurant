@@ -10,7 +10,7 @@
 use Atiera\Hr2\Ess\HomeService;
 
 require_once APP_ROOT . '/app/Support/system/hr.php';
-require_once APP_ROOT . '/app/Support/hr3/roster-sql.php'; // only published weeks
+require_once APP_ROOT . '/app/Hr3/Shift/roster-sql.php'; // only published weeks
 hr_require('ess.profile.update');
 
 $me = hr_me();

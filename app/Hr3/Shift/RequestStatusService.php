@@ -5,7 +5,7 @@ namespace Atiera\Hr3\Shift;
 use Atiera\Exceptions\ValidationException;
 
 /**
- * HR3 Shift request statuses. The shift request rules (app/Support/hr3/shift-requests.php) look up pending,
+ * HR3 Shift request statuses. The shift request rules (app/Hr3/Shift/shift-requests.php) look up pending,
  * approved, rejected and cancelled by name, so those four are built in: their description and active flag can
  * change, never their name, and they are never deleted. A status used by a shift request is kept for the record.
  */

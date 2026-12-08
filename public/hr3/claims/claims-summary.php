@@ -20,10 +20,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET' && hr_scope('claims.approve') !== 'all'
 
 require_once __DIR__ . '/../../../app/Support/system/db.php';
 
-// Same lock as the Budget summary page (claims-view.php, app/Support/hr3/claims-lock.php): budgets are amounts, so
+// Same lock as the Budget summary page (claims-view.php, app/Hr3/Claims/claims-lock.php): budgets are amounts, so
 // they are read or changed only after the person checked their password in the last five minutes and chose
 // "Show amounts". The check itself happens on the claims pages, never here (no password is taken).
-require_once __DIR__ . '/../../../app/Support/hr3/claims-lock.php';
+require_once dirname(__DIR__, 3) . '/app/Hr3/Claims/claims-lock.php';
 unset($_POST['verify_password']);
 if (!hr3c_lock()['open'] || !hr3c_amounts_revealed()) {
     http_response_code(423);

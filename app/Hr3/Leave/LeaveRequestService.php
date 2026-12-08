@@ -4,11 +4,11 @@ namespace Atiera\Hr3\Leave;
 
 /**
  * HR3 Leave requests: the lists, one request, and who may see or cancel it. Filing, deciding and cancelling
- * follow the leave rules in app/Support/hr3/leave.php (docs/hr3-processes.md): hr3_leave_file(),
+ * follow the leave rules in app/Hr3/Leave/leave.php (docs/hr3-processes.md): hr3_leave_file(),
  * hr3_leave_decide() and hr3_leave_cancel() check the balance, the approver's scope and the status in one
  * transaction. Requests are never deleted.
  *
- * Needs app/Support/hr3/leave.php.
+ * Needs app/Hr3/Leave/leave.php.
  */
 final class LeaveRequestService
 {

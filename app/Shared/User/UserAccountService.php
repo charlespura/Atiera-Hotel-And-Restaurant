@@ -39,7 +39,7 @@ final class UserAccountService
     {
         $imageUploadError = '';
         if ($photo !== null && $photo['error'] !== UPLOAD_ERR_NO_FILE) {
-            require_once APP_ROOT . '/app/Support/hr3/files.php';
+            require_once APP_ROOT . '/app/Hr3/files.php';
             try {
                 $referenceImage = hr3_store_face($photo);
                 $previous = hr_val('SELECT reference_image FROM users WHERE user_id = ?', [$userId]);

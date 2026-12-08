@@ -25,7 +25,7 @@ The kiosk is a hybrid: the AI helps the guest, and the system makes the decision
 | Database | [database/migrations/20261222_kiosk.sql](../database/migrations/20261222_kiosk.sql) |
 | Tests | [tests/guest-kiosk.test.cjs](../tests/guest-kiosk.test.cjs) |
 
-This is not the staff **clock-in kiosk** of Time & Attendance (`app/Support/hr3/kiosk.php`, table `kiosk_devices`). The two are separate.
+This is not the staff **clock-in kiosk** of Time & Attendance (`app/Hr3/TimeCheck/kiosk.php`, table `kiosk_devices`). The two are separate.
 
 ## Set it up
 

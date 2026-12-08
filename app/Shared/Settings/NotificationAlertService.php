@@ -138,7 +138,7 @@ final class NotificationAlertService
         }
         foreach ($bySource['employee_schedules'] ?? [] as $id) {
             if (preg_match('/^week:([^:]+):/', (string) $id, $match)) {
-                $employeeOf["employee_schedules|$id"] = $match[1]; // one message per employee and week (app/Support/hr3/notifications.php)
+                $employeeOf["employee_schedules|$id"] = $match[1]; // one message per employee and week (app/Hr3/notifications.php)
             }
         }
         $timesheetUsers = [];

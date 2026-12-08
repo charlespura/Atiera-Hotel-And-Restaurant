@@ -26,7 +26,7 @@ function runPhp(t, code) {
 }
 
 test('people on approved leave cannot be given work in other departments; a missing shift only warns', () => {
-    const workforce = read('app/Support/hr3/workforce.php');
+    const workforce = read('app/Hr3/Staffing/workforce.php');
     assert.match(workforce, /l\.status = 'Approved'/, 'only approved leave counts');
     assert.match(workforce, /if \(\$leave && !\$leave\['half_day'\]\) \{\s*return \['block' =>/, 'whole-day leave blocks the assignment');
     assert.match(workforce, /'state' => 'no_shift'/, 'no HR3 shift is a warning (overtime), not a block');
@@ -39,7 +39,7 @@ test('people on approved leave cannot be given work in other departments; a miss
     };
     for (const [file, what] of Object.entries(assignments)) {
         const source = read(file);
-        assert.match(source, /app\/Support\/hr3\/workforce\.php/, `${file} loads the HR3 availability helper`);
+        assert.match(source, /app\/Hr3\/Staffing\/workforce\.php/, `${file} loads the HR3 availability helper`);
         assert.match(source, /wf_check\(/, `${what} checks HR3 leave and shifts`);
         assert.match(source, /\['block'\]/, `${what} refuses people on approved leave`);
     }
@@ -81,7 +81,7 @@ test('the HR3 staffing planner needs schedule.manage, protects its forms and lim
     assert.match(planner, /wf_free_employees\(\$department, \$date\)/, 'assignments are re-checked against who is free on the server');
     assert.match(planner, /\$date < date\('Y-m-d'\)/, 'past days cannot be filled');
     assert.doesNotMatch(planner, /INSERT INTO [^;]*employee_schedules[^;]*SELECT/, 'the planner never creates shifts on its own');
-    const workforce = read('app/Support/hr3/workforce.php');
+    const workforce = read('app/Hr3/Staffing/workforce.php');
     assert.match(workforce, /FROM hotel_reservations/, 'needs come from CORE1 reservations');
     assert.match(workforce, /FROM rest_events WHERE status = 'Confirmed'/, 'and confirmed CORE2 banquets');
     const migration = read('database/migrations/20261128_department_links.sql');

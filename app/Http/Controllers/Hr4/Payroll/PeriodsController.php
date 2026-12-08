@@ -16,12 +16,12 @@ $payroll = new PayrollPeriodService();
 $me = hr_me();
 $period = hr_in('id') !== '' ? $payroll->find(hr_in('id')) : null;
 
-// The HR3 → HR4 hand-off: has HR closed the attendance cut-off for these dates? (app/Support/hr3/cutoff.php)
+// The HR3 → HR4 hand-off: has HR closed the attendance cut-off for these dates? (app/Hr3/Timesheet/cutoff.php)
 $hr3CutoffClosed = true;
 $hr3CutoffTone = '';
 $hr3CutoffText = '';
 if ($period && $period['run_type'] === PayrollPeriodService::REGULAR) {
-    require_once APP_ROOT . '/app/Support/hr3/cutoff.php';
+    require_once APP_ROOT . '/app/Hr3/Timesheet/cutoff.php';
     [$hr3CutoffTone, $hr3CutoffText] = hr3_cutoff_payroll_status($period['start_date'], $period['end_date']);
     $hr3CutoffClosed = $hr3CutoffTone === 'success';
 }

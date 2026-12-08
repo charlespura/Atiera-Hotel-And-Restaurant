@@ -14,8 +14,8 @@
  */
 require_once dirname(__DIR__) . '/Support/system/hr.php';
 require_once __DIR__ . '/Notifications/notification-scope.php'; // hr_notification_page_allowed()
-require_once dirname(__DIR__) . '/Support/hr3/roster-sql.php'; // staff see only published weeks
-require_once dirname(__DIR__) . '/Support/hr3/time.php'; // hr3_rules(): the attendance grace minutes
+require_once dirname(__DIR__) . '/Hr3/Shift/roster-sql.php'; // staff see only published weeks
+require_once dirname(__DIR__) . '/Hr3/time.php'; // hr3_rules(): the attendance grace minutes
 
 /** Grace minutes before a clock-in is late (Attendance Rules → attendance_grace_minutes, default 5). */
 function dash_late_grace_minutes(): int
@@ -714,7 +714,7 @@ function dash_workforce(string $scope, string $department, int $days, bool $with
     $openClaims = hr_one("SELECT COUNT(*) n, COALESCE(SUM(CASE WHEN c.currency_code = 'PHP' OR c.currency_code IS NULL THEN c.total_amount END), 0) amount,
                                  COALESCE(SUM(c.currency_code IS NOT NULL AND c.currency_code <> 'PHP'), 0) foreign_n
                             FROM claims c JOIN employees e ON e.employee_id = c.employee_id WHERE c.status IN ('Initiated', 'Submitted', 'Endorsed') AND $w", $p);
-    // Open attendance exceptions (app/Support/hr3/exceptions.php): not "info"; serious = weak face match, absence pattern.
+    // Open attendance exceptions (app/Hr3/TimeAttendance/exceptions.php): not "info"; serious = weak face match, absence pattern.
     try {
         $anomalies = hr_one("SELECT COUNT(*) n, COALESCE(SUM(x.severity = 'serious'), 0) critical FROM attendance_exceptions x JOIN employees e ON e.employee_id = x.employee_id
                               WHERE x.work_date >= ? AND x.status IN ('Open', 'Explained') AND x.severity <> 'info' AND $w", [$from, ...$p]);
@@ -893,7 +893,7 @@ function dash_personal(): array
     } catch (Throwable $error) {
         dash_skip('overtime', $error);
     }
-    // Attendance corrections, and open attendance exceptions the employee should fix or explain (app/Support/hr3/exceptions.php).
+    // Attendance corrections, and open attendance exceptions the employee should fix or explain (app/Hr3/TimeAttendance/exceptions.php).
     $attendanceTodo = [];
     try {
         foreach (hr_all('SELECT created_at at, work_date, clock_in, clock_out, status FROM attendance_corrections WHERE employee_id = ? ORDER BY created_at DESC LIMIT 5', [$empId]) as $row) {

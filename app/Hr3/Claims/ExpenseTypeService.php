@@ -6,7 +6,7 @@ use Atiera\Exceptions\ValidationException;
 
 /**
  * HR3 Claim expense types: the kinds of expense a claim line can be, with the most allowed per line and whether a
- * receipt is required (app/Support/hr3/claims.php checks both). A type used in claims is switched off, not deleted.
+ * receipt is required (app/Hr3/Claims/claims.php checks both). A type used in claims is switched off, not deleted.
  */
 final class ExpenseTypeService
 {

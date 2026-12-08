@@ -14,7 +14,7 @@
 
 use Atiera\Core1\Hotel\HousekeepingService;
 
-require_once APP_ROOT . '/app/Support/hr3/workforce.php'; // CORE1 helpers + HR3 leave and shift check
+require_once APP_ROOT . '/app/Hr3/Staffing/workforce.php'; // CORE1 helpers + HR3 leave and shift check
 hr_require_any('housekeeping.view', 'housekeeping.manage');
 
 $me = hr_me();

@@ -1,4 +1,4 @@
--- Claim notifications now come from PHP (app/Support/hr3/notifications.php, rules in docs/hr3-notifications.md)
+-- Claim notifications now come from PHP (app/Hr3/notifications.php, rules in docs/hr3-notifications.md)
 -- instead of database triggers. The triggers told every admin and manager about each draft as soon as it was
 -- created, told the employee about their own claim, and told every admin about each decision.
 -- Import it after updating the code: until then the triggers and the code both send claim notifications.

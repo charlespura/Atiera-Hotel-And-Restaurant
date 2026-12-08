@@ -52,7 +52,7 @@ test('kiosk orders use the QR queue and the POS, and nothing is paid at the kios
     const sql = read('database/migrations/20261222_kiosk.sql');
     assert.match(sql, /CREATE TABLE IF NOT EXISTS guest_kiosks/);
     assert.doesNotMatch(sql, /kiosk_devices/, 'the staff clock-in kiosk table is left alone');
-    assert.match(read('app/Support/hr3/kiosk.php'), /Where clock-in may happen/, 'the clock-in kiosk helper is unchanged');
+    assert.match(read('app/Hr3/TimeCheck/kiosk.php'), /Where clock-in may happen/, 'the clock-in kiosk helper is unchanged');
 });
 
 test('only staff who manage QR codes manage kiosks', () => {

@@ -10,8 +10,8 @@ use Atiera\Exceptions\ValidationException;
 use Atiera\Hr3\Shift\AutoBalanceService;
 
 require_once APP_ROOT . '/app/Support/system/hr.php';
-require_once APP_ROOT . '/app/Support/hr3/notifications.php'; // schedule change messages
-require_once APP_ROOT . '/app/Support/hr3/time.php';
+require_once APP_ROOT . '/app/Hr3/notifications.php'; // schedule change messages
+require_once APP_ROOT . '/app/Hr3/time.php';
 if (!hr_scope_at_least('schedule.manage', 'department')) {
     hr_forbidden();
 }

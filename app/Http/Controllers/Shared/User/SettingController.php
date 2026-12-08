@@ -82,8 +82,8 @@ $discord_data = $accountSettings->discordAccount((string) $employee_id);
 $connected = !empty($discord_data['discord_id']);
 $discord_username = $discord_data['username'] ?? '';
 
-// Discord OAuth link: a one-time token, not the employee id (app/Support/hr3/discord.php).
-require_once APP_ROOT . '/app/Support/hr3/discord.php';
+// Discord OAuth link: a one-time token, not the employee id (app/Hr3/Shift/discord.php).
+require_once APP_ROOT . '/app/Hr3/Shift/discord.php';
 $client_id = hr3_discord_setting('DISCORD_CLIENT_ID');
 $discord_link = hr3_discord_link('/shared/user/setting.php');
 

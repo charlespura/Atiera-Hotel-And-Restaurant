@@ -2,13 +2,13 @@
 
 /**
  * Day picker of the correction form (Time & Attendance → Corrections): the chosen employee's scheduled work days that
- * can still be corrected, with the shift and the recorded times (hr3_correction_days() in app/Support/hr3/exceptions.php).
+ * can still be corrected, with the shift and the recorded times (hr3_correction_days() in app/Hr3/TimeAttendance/exceptions.php).
  *   ?employee_id=…  someone else: HR only (attendance.correction.approve, all), never yourself
  *   no employee_id  yourself (attendance.correction.request)
  * Answers JSON: {"days": [{date, label, shift, clock_in, clock_out, in, out, pending}]} or {"error": "…"}.
  */
 require_once __DIR__ . '/../../../bootstrap/app.php';
-require_once APP_ROOT . '/app/Support/hr3/exceptions.php';
+require_once APP_ROOT . '/app/Hr3/TimeAttendance/exceptions.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');

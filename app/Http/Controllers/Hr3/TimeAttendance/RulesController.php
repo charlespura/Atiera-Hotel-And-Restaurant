@@ -10,7 +10,7 @@
 
 use Atiera\Hr3\TimeAttendance\RulesService;
 
-require_once APP_ROOT . '/app/Support/hr3/roster.php';
+require_once APP_ROOT . '/app/Hr3/Shift/roster.php';
 hr_require('attendance.correction.approve');
 if (hr_scope('attendance.correction.approve') !== 'all') {
     hr_forbidden('Only HR changes the attendance rules.');

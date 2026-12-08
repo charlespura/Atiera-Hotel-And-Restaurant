@@ -15,8 +15,8 @@
  * Employees with no department always see their schedule. The clock-in kiosk uses the schedule whether or not it
  * is published, so a forgotten publish never stops anyone from clocking in.
  */
-require_once __DIR__ . '/time.php';
-require_once __DIR__ . '/notifications.php';
+require_once dirname(__DIR__) . '/time.php';
+require_once dirname(__DIR__) . '/notifications.php';
 require_once __DIR__ . '/roster-sql.php'; // hr3_roster_published_sql()
 
 /** Monday of the week of $date. */
@@ -117,7 +117,7 @@ function hr3_roster_week(string $departmentId, string $monday): array
     }
     $out['people'] = array_values($people);
     // Staffing planner areas run by this department: days with fewer people scheduled than needed.
-    require_once dirname(__DIR__) . '/hr3/workforce.php';
+    require_once dirname(__DIR__) . '/Staffing/workforce.php';
     $areas = array_filter(wf_staffing_areas(), static fn (array $area): bool => erp_setting($area[1]) === $departmentId);
     if ($areas) {
         foreach (wf_staffing(7, $monday) as $date => $day) {

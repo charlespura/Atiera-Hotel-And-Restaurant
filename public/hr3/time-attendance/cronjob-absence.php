@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Absence detection (the rule is hr3_detect_absences() in app/Support/hr3/time.php):
+ * Absence detection (the rule is hr3_detect_absences() in app/Hr3/time.php):
  *   - a scheduled shift that has ENDED with no clock-in is an absence (a night shift is not absent at noon);
  *   - approved whole-day leave or official business covers it; a holiday is recorded but excused (no deduction);
  *     half-day leave leaves half a day; leave approved later (sick leave filed on return) excuses it then.
@@ -25,7 +25,7 @@ if (!$cli) {
     require_once __DIR__ . '/../../../app/Support/system/page-access.php';
     hr_enforce_page_access();
 }
-require_once __DIR__ . '/../../../app/Support/hr3/time.php';
+require_once dirname(__DIR__, 3) . '/app/Hr3/time.php';
 
 function absence_reply(array $data, int $status = 200): void
 {

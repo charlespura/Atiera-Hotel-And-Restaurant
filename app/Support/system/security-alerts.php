@@ -170,7 +170,7 @@ function security_alert_cutoff(string $date): ?array
 }
 
 /**
- * Many attendance corrections (app/Support/hr3/exceptions.php, hr3_correction_file()): one employee filing more than
+ * Many attendance corrections (app/Hr3/TimeAttendance/exceptions.php, hr3_correction_file()): one employee filing more than
  * SECURITY_ALERT_CORRECTION_LIMIT in one cut-off, or one approver entering more than that for other people in 7 days.
  */
 const SECURITY_ALERT_CORRECTION_LIMIT = 5;

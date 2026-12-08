@@ -4,10 +4,10 @@ namespace Atiera\Hr3\Timesheet;
 
 /**
  * HR3 Timesheets: the filtered list, and approving or rejecting Pending timesheets. Timesheets are made from
- * attendance and approved leave by the shared HR3 rules (hr3_timesheet_sync(), app/Support/hr3/time.php); a
+ * attendance and approved leave by the shared HR3 rules (hr3_timesheet_sync(), app/Hr3/time.php); a
  * decision follows hr3_timesheet_decide(): never your own, only Pending, never on a date whose payroll is approved.
  *
- * Needs app/Support/hr3/time.php and app/Support/hr3/notifications.php.
+ * Needs app/Hr3/time.php and app/Hr3/notifications.php.
  */
 final class TimesheetService
 {

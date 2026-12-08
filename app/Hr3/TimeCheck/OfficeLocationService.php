@@ -8,7 +8,7 @@ use Atiera\Exceptions\ValidationException;
  * HR3 Office locations and the clock-in network: where clock-in may happen. An office location is a point and an
  * allowed radius in meters (clock-in checked by location, geo-location.php, is accepted inside one of them); the
  * office network is a list of IP addresses or CIDR ranges (empty = any network). Kiosk devices are in
- * app/Support/hr3/kiosk.php.
+ * app/Hr3/TimeCheck/kiosk.php.
  */
 final class OfficeLocationService
 {

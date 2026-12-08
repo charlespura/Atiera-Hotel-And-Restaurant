@@ -1,4 +1,4 @@
--- Leave notifications now come from PHP (app/Support/hr3/notifications.php, rules in docs/hr3-notifications.md)
+-- Leave notifications now come from PHP (app/Hr3/notifications.php, rules in docs/hr3-notifications.md)
 -- instead of database triggers, like Shift & Schedule in 20261202_hr3_notifications_in_php.sql.
 -- Import it after updating the code: until then the old triggers and the code both send leave notifications.
 -- Safe to run more than once.

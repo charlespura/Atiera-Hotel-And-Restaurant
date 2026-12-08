@@ -152,10 +152,10 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - `hr3/shift/status-type.php`
 - `hr3/shift/holiday.php`
 - `hr3/shift/download-calendar.php` (My schedule as a calendar file: published weeks only, as on the page)
-- `hr3/shift/calendar-feed.php` (the private calendar link for Google Calendar and phones, no sign-in: a random secret per employee, published weeks only, reset on My schedule; `app/Support/hr3/calendar.php`)
+- `hr3/shift/calendar-feed.php` (the private calendar link for Google Calendar and phones, no sign-in: a random secret per employee, published weeks only, reset on My schedule; `app/Hr3/Shift/calendar.php`)
 - `hr3/shift/pdfreport.php` (shift report of one position's week, for schedule managers; print or PDF)
 - `hr3/shift/exportpdf.php` (that report as a PDF)
-- `hr3/shift/discord-callback.php` (Connect with Discord: links the signed-in employee, `app/Support/hr3/discord.php`)
+- `hr3/shift/discord-callback.php` (Connect with Discord: links the signed-in employee, `app/Hr3/Shift/discord.php`)
 
 ### Features
 - Assign shifts by employee, department, role, and week.
@@ -235,7 +235,7 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - `hr3/claims/employee-claims-detail.php`
 - `hr3/claims/eventType.php`
 - `hr3/claims/expenses-type.php`
-- `app/Support/hr3/claims.php` (the claim rules) and `app/Support/hr3/claims-lock.php` (the password / NFC check and hidden amounts)
+- `app/Hr3/Claims/claims.php` (the claim rules) and `app/Hr3/Claims/claims-lock.php` (the password / NFC check and hidden amounts)
 
 ### Features
 - Employee claims list and detail views.

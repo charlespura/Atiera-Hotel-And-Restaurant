@@ -2,7 +2,7 @@
 
 /**
  * HR3 Publish roster (/hr3/shift/publish.php through public/router.php, which signs the user in first). The publishing rules are in
- * app/Support/hr3/roster.php; the page is resources/views/hr3/shift/publish.php.
+ * app/Hr3/Shift/roster.php; the page is resources/views/hr3/shift/publish.php.
  * A department's week is a draft until the manager publishes it. Before publishing, the page shows who has no
  * schedule, the planner's staffing gaps and leave; publishing sends each employee their week. Changes after that tell the employee at once. schedule.manage: department managers
  * publish their department, HR any department.
@@ -10,7 +10,7 @@
 
 use Atiera\Hr3\Shift\RosterService;
 
-require_once APP_ROOT . '/app/Support/hr3/roster.php';
+require_once APP_ROOT . '/app/Hr3/Shift/roster.php';
 if (!hr_scope_at_least('schedule.manage', 'department')) {
     hr_forbidden();
 }

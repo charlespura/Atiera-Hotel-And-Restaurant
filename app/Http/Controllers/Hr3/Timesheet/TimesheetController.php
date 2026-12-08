@@ -5,7 +5,7 @@
  * app/Hr3/Timesheet/TimesheetService.php, the downloads in app/Hr3/Timesheet/TimesheetExportService.php; the page is
  * resources/views/hr3/timesheet/timesheet.php.
  * One timesheet per worked (or leave) day, made from attendance and approved leave by the shared HR3 rules
- * (hr3_timesheet_sync(), app/Support/hr3/time.php). Everyone sees their own; timesheet.approve
+ * (hr3_timesheet_sync(), app/Hr3/time.php). Everyone sees their own; timesheet.approve
  * (department or all) reviews and approves or rejects Pending timesheets, one or many (hr3_timesheet_decide():
  * never your own, only Pending, never on a date whose payroll is approved).
  * Without dates the list shows the last 31 days. ?id= highlights one timesheet (by timesheet or schedule id).
@@ -21,7 +21,7 @@ require_once APP_ROOT . '/config/heartbeat.php';
 updateModuleHeartbeat('TimeSheet');
 
 require_once APP_ROOT . '/vendor/autoload.php';
-require_once APP_ROOT . '/app/Support/hr3/timesheet-export.php'; // generateTimesheetHTML(), generateTimesheetExcel()
+require_once APP_ROOT . '/app/Hr3/Timesheet/timesheet-export.php'; // generateTimesheetHTML(), generateTimesheetExcel()
 
 if (!isset($_SESSION['user_id'])) {
     header('Location: ' . app_url('/index.php'));
@@ -36,11 +36,11 @@ $canEdit = $accessScope !== 'own';
 
 date_default_timezone_set('Asia/Manila');
 
-require_once APP_ROOT . '/app/Support/hr3/notifications.php'; // HR3 notifications (no database triggers)
+require_once APP_ROOT . '/app/Hr3/notifications.php'; // HR3 notifications (no database triggers)
 
-// Timesheets are made from attendance and approved leave by the shared HR3 rules (app/Support/hr3/time.php):
+// Timesheets are made from attendance and approved leave by the shared HR3 rules (app/Hr3/time.php):
 // late, undertime and overtime against the shift, and only Pending timesheets are ever recalculated.
-require_once APP_ROOT . '/app/Support/hr3/time.php';
+require_once APP_ROOT . '/app/Hr3/time.php';
 $timesheetsSince = (string) hr_val('SELECT NOW()'); // database time on the connection that makes the timesheets (hr_db())
 try {
     hr3_timesheet_sync($accessScope === 'own' ? ['user_id' => (string) $userId] : []);

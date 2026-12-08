@@ -13,7 +13,7 @@
 use Atiera\Exceptions\ValidationException;
 use Atiera\Hr3\Leave\LeaveBalanceService;
 
-require_once APP_ROOT . '/app/Support/hr3/leave.php';
+require_once APP_ROOT . '/app/Hr3/Leave/leave.php';
 require_once APP_ROOT . '/app/Fin/fin.php'; // erp_stat()
 if (!hr_scope_at_least('leave.view', 'department')) {
     hr_forbidden();

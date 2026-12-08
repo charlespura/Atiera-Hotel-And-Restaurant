@@ -4,9 +4,9 @@ namespace Atiera\Hr3\TimeAttendance;
 
 /**
  * HR3 Attendance exceptions: the inbox of attendance problems, compared with the schedule. The detection and the
- * decisions are in app/Support/hr3/exceptions.php; this class runs a check for a date range and reads the list.
+ * decisions are in app/Hr3/TimeAttendance/exceptions.php; this class runs a check for a date range and reads the list.
  *
- * Needs app/Support/hr3/exceptions.php.
+ * Needs app/Hr3/TimeAttendance/exceptions.php.
  */
 final class ExceptionService
 {

@@ -11,7 +11,7 @@
  * DISCORD_REDIRECT_URI, DISCORD_CLIENT_SECRET and DISCORD_BOT_TOKEN only from .env (the old default redirect
  * pointed at a domain that is no longer owned). The redirect must match one listed in the Discord developer portal.
  */
-require_once dirname(__DIR__) . '/system/env.php';
+require_once dirname(__DIR__, 2) . '/Support/system/env.php';
 
 function hr3_discord_setting(string $key): string
 {

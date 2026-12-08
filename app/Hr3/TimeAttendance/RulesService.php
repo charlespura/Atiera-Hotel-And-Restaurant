@@ -6,7 +6,7 @@ namespace Atiera\Hr3\TimeAttendance;
  * HR3 Attendance rules: the HR3 settings HR changes in one place. They are the same payroll_settings keys payroll
  * reads, so a change is used at once by the kiosk, timesheets, exceptions, leave and payroll.
  *
- * Needs app/Support/hr3/roster.php (hr3_week_start(), hr3_roster_publish_from()).
+ * Needs app/Hr3/Shift/roster.php (hr3_week_start(), hr3_roster_publish_from()).
  */
 final class RulesService
 {

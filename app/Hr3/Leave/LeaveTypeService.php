@@ -5,10 +5,10 @@ namespace Atiera\Hr3\Leave;
 use Atiera\Exceptions\ValidationException;
 
 /**
- * HR3 Leave types and their rules, as app/Support/hr3/leave.php reads them. A type with leave requests or used
+ * HR3 Leave types and their rules, as app/Hr3/Leave/leave.php reads them. A type with leave requests or used
  * balances is kept for the record.
  *
- * Needs app/Support/hr3/leave.php.
+ * Needs app/Hr3/Leave/leave.php.
  */
 final class LeaveTypeService
 {

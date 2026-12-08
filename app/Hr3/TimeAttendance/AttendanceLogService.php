@@ -7,7 +7,7 @@ namespace Atiera\Hr3\TimeAttendance;
  * (server-side DataTables, app/Support/system/datatables.php), today's figures and the employee's own attendance.
  * Clock times are fixed in Corrections (hr3_correction_file()), not here.
  *
- * Needs app/Support/hr3/time.php, app/Support/hr3/files.php and app/Support/system/datatables.php.
+ * Needs app/Hr3/time.php, app/Hr3/files.php and app/Support/system/datatables.php.
  */
 final class AttendanceLogService
 {

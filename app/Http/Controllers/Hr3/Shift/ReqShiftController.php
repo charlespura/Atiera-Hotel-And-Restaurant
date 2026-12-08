@@ -2,7 +2,7 @@
 
 /**
  * HR3 Shift requests (/hr3/shift/req-shift.php through public/router.php, which signs the user in first). schedule.request, own scope. The
- * rules live in app/Support/hr3/shift-requests.php, the lists in app/Hr3/Shift/ShiftRequestService.php; the page is
+ * rules live in app/Hr3/Shift/shift-requests.php, the lists in app/Hr3/Shift/ShiftRequestService.php; the page is
  * resources/views/hr3/shift/req-shift.php.
  *   Change of rest day, swap with a co-worker (the co-worker accepts first, then the manager), extra shift.
  *   An employee files for themselves; an approver (schedule.manage, department or all) files for someone in their
@@ -13,7 +13,7 @@
 use Atiera\Hr3\Shift\ShiftRequestService;
 
 require_once APP_ROOT . '/app/Support/system/hr.php';
-require_once APP_ROOT . '/app/Support/hr3/shift-requests.php';
+require_once APP_ROOT . '/app/Hr3/Shift/shift-requests.php';
 require_once APP_ROOT . '/app/Fin/fin.php'; // erp_tabs(), erp_stat()
 hr_require_any('schedule.request', 'schedule.manage');
 

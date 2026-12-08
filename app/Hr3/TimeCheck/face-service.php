@@ -12,7 +12,7 @@
  * FACE_SERVICE_TOKEN from .env in the X-Face-Token header. The URL is refused unless it is a loopback
  * address, so staff photos and the token never go to another machine by a mistyped setting.
  */
-require_once dirname(__DIR__) . '/system/env.php';
+require_once dirname(__DIR__, 2) . '/Support/system/env.php';
 
 function hr3_face_service_url(): string
 {
@@ -83,11 +83,11 @@ function hr3_face_service_call(string $method, string $path, ?array $body = null
 
 /**
  * Everyone with a reference photo (users.reference_image). The photos are private files in storage/private/hr/faces
- * (app/Support/hr3/files.php); the service decides itself which are new or changed, and reads only that folder.
+ * (app/Hr3/files.php); the service decides itself which are new or changed, and reads only that folder.
  */
 function hr3_face_reference_users(mysqli $db): array
 {
-    require_once dirname(__DIR__) . '/hr3/files.php';
+    require_once dirname(__DIR__) . '/files.php';
     $users = [];
     $result = $db->query("SELECT user_id, reference_image FROM users WHERE reference_image IS NOT NULL AND reference_image <> ''");
     while ($result && ($row = $result->fetch_assoc())) {

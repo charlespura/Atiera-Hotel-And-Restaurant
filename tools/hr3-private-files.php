@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Move HR3 files that are still in public folders into private storage (app/Support/hr3/files.php):
+ * Move HR3 files that are still in public folders into private storage (app/Hr3/files.php):
  * leave attachments, claim receipts, clock-in / clock-out photos and face reference photos.
  * Each file is copied, checked, written to the database as 'private:...', then the public copy is deleted.
  * Database rows whose file no longer exists are reported and left as they are (the pages show "no file").
@@ -14,7 +14,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 putenv('HR3_AUDIT_DISABLED=1');
-require_once dirname(__DIR__) . '/app/Support/hr3/files.php';
+require_once dirname(__DIR__) . '/app/Hr3/files.php';
 
 $apply = in_array('--apply', $argv, true);
 $targets = [

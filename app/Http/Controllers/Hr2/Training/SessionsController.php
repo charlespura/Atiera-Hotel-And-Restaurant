@@ -9,7 +9,7 @@
 use Atiera\Exceptions\ValidationException;
 use Atiera\Hr2\Training\SessionService;
 
-require_once APP_ROOT . '/app/Support/hr3/workforce.php'; // hr.php + FIN budget helpers + HR3 leave check
+require_once APP_ROOT . '/app/Hr3/Staffing/workforce.php'; // hr.php + FIN budget helpers + HR3 leave check
 hr_require_any('training.session.manage', 'training.attendance.mark');
 
 $me = hr_me();

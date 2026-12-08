@@ -9,7 +9,7 @@ use Atiera\Exceptions\ValidationException;
  * Employees file overtime before working it (or within HR3_REQUEST_MAX_DAYS_BACK days after, marked "filed late");
  * nobody decides their own request, and a request can no longer change once payroll for its date is approved.
  *
- * Needs app/Support/hr3/requests.php.
+ * Needs app/Hr3/requests.php.
  */
 final class OvertimeRequestService
 {

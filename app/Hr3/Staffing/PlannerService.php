@@ -6,8 +6,8 @@ use Atiera\Exceptions\ValidationException;
 
 /**
  * HR3 Staffing planner: staff needed vs staff scheduled for the next days, from CORE1 occupancy and arrivals
- * and CORE2 banquets (app/Support/hr3/workforce.php, which the controller loads). Assigning writes the HR3
- * schedule through its rules (app/Support/hr3/time.php) and tells each employee.
+ * and CORE2 banquets (app/Hr3/Staffing/workforce.php, which the controller loads). Assigning writes the HR3
+ * schedule through its rules (app/Hr3/time.php) and tells each employee.
  */
 final class PlannerService
 {
@@ -47,7 +47,7 @@ final class PlannerService
         $free = array_column(wf_free_employees($department, $date), 'name', 'employee_id');
         $assigned = [];
         $refused = [];
-        require_once APP_ROOT . '/app/Support/hr3/time.php';
+        require_once APP_ROOT . '/app/Hr3/time.php';
         foreach ($ids as $employeeId) {
             if (!isset($free[$employeeId])) {
                 continue; // scheduled meanwhile, on leave, or not in this department

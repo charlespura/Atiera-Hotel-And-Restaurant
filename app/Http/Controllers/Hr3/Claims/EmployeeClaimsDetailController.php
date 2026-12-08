@@ -4,7 +4,7 @@
  * HR3 One employee's claims (/hr3/claims/employee-claims-detail.php?employee_id=, which signs the user in
  * first), opened from Claims to review / My claims. Only for someone whose claims.view scope covers the employee.
  * Each claim opens in claims.php. Opens after a password check; amounts stay hidden until the password is entered
- * again (app/Support/hr3/claims-lock.php).
+ * again (app/Hr3/Claims/claims-lock.php).
  * Data: app/Hr3/Claims/ClaimService.php; page: resources/views/hr3/claims/employee-claims-detail.php.
  */
 
@@ -12,7 +12,7 @@ use Atiera\Hr3\Claims\ClaimService;
 
 require_once APP_ROOT . '/app/Support/system/hr.php';
 require_once APP_ROOT . '/app/Fin/fin.php'; // erp_stat()
-require_once APP_ROOT . '/app/Support/hr3/claims-lock.php';
+require_once APP_ROOT . '/app/Hr3/Claims/claims-lock.php';
 
 $employee_id = hr_get('employee_id');
 if ($employee_id === '') {

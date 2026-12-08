@@ -1,5 +1,5 @@
 -- =====================================================================
--- HR3 private calendar link (app/Support/hr3/calendar.php). Safe to import more than once.
+-- HR3 private calendar link (app/Hr3/Shift/calendar.php). Safe to import more than once.
 --
 -- "Add to Google Calendar" and "Sync to device" on My schedule subscribe to shift/calendar_feed.php?t=<token>.
 -- Google and phones cannot sign in, so the link carries this random secret instead. It shows the employee's

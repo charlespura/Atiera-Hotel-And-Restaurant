@@ -27,10 +27,10 @@ $userId = $_SESSION['user_id'] ?? null;
 
 date_default_timezone_set('Asia/Manila');
 
-require_once APP_ROOT . '/app/Support/hr3/notifications.php'; // HR3 notifications (no database triggers)
+require_once APP_ROOT . '/app/Hr3/notifications.php'; // HR3 notifications (no database triggers)
 
-// Timesheets come from the shared HR3 rules (app/Support/hr3/time.php); only Pending ones are recalculated.
-require_once APP_ROOT . '/app/Support/hr3/time.php';
+// Timesheets come from the shared HR3 rules (app/Hr3/time.php); only Pending ones are recalculated.
+require_once APP_ROOT . '/app/Hr3/time.php';
 $timesheetsSince = (string) hr_val('SELECT NOW()'); // database time on the connection that makes the timesheets (hr_db())
 try {
     hr3_timesheet_sync($accessScope === 'own' ? ['user_id' => (string) $userId] : []);

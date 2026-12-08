@@ -10,7 +10,7 @@ use Atiera\Exceptions\ValidationException;
  * (hr3_absences_cover_ob()), and payroll does not deduct late or undertime covered by OB. Attendance records
  * stay exactly as clocked.
  *
- * Needs app/Support/hr3/requests.php.
+ * Needs app/Hr3/requests.php.
  */
 final class OfficialBusinessService
 {
@@ -123,7 +123,7 @@ final class OfficialBusinessService
             [$status, $me['user_id'], $note ?: null, $request['request_id']]
         );
         if ($action === 'approve') {
-            require_once APP_ROOT . '/app/Support/hr3/time.php';
+            require_once APP_ROOT . '/app/Hr3/time.php';
             hr3_absences_cover_ob($request['request_id']); // an absence already recorded that day is excused
         }
         hr_audit('hr3.ob.' . $action, ['request_id' => $request['request_id'], 'employee_id' => $request['employee_id'],

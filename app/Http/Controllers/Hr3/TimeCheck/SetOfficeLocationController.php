@@ -3,10 +3,10 @@
 /**
  * HR3 Office location and kiosks (/hr3/time-check/set-office-location.php through public/router.php, which signs the user in first;
  * administrators): where clock-in may happen. The rules are in app/Hr3/TimeCheck/OfficeLocationService.php and
- * app/Support/hr3/kiosk.php; the page is resources/views/hr3/time-check/set-office-location.php.
+ * app/Hr3/TimeCheck/kiosk.php; the page is resources/views/hr3/time-check/set-office-location.php.
  *   - Office locations: a point and an allowed radius in meters. Clock-in checked by location (geo-location.php)
  *     is accepted inside one of them (office_locations).
- *   - Kiosk devices: once one browser is registered, clock-in works only on registered kiosks (app/Support/hr3/kiosk.php).
+ *   - Kiosk devices: once one browser is registered, clock-in works only on registered kiosks (app/Hr3/TimeCheck/kiosk.php).
  *   - Office network: clock-in only from these IP addresses or CIDR ranges (empty = any network).
  */
 
@@ -14,7 +14,7 @@ use Atiera\Exceptions\ValidationException;
 use Atiera\Hr3\TimeCheck\OfficeLocationService;
 
 require_once APP_ROOT . '/app/Support/system/hr.php';
-require_once APP_ROOT . '/app/Support/hr3/kiosk.php';
+require_once APP_ROOT . '/app/Hr3/TimeCheck/kiosk.php';
 
 $offices = new OfficeLocationService();
 

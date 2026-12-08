@@ -11,7 +11,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 require_once dirname(__DIR__) . '/app/Support/system/db.php';
-require_once dirname(__DIR__) . '/app/Support/hr3/face-service.php';
+require_once dirname(__DIR__) . '/app/Hr3/TimeCheck/face-service.php';
 
 $db = hr_db_try();
 if (!$db) {

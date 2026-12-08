@@ -3,7 +3,7 @@
 namespace Atiera\Hr3\Timesheet;
 
 /**
- * HR3 → HR4 hand-off page data. The checklist, closing and reopening rules are in app/Support/hr3/cutoff.php
+ * HR3 → HR4 hand-off page data. The checklist, closing and reopening rules are in app/Hr3/Timesheet/cutoff.php
  * (hr3_cutoff_checklist(), hr3_cutoff_close(), hr3_cutoff_reopen()).
  */
 final class CutoffService

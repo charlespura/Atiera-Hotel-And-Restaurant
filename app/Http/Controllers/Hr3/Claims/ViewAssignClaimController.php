@@ -3,8 +3,8 @@
 /**
  * HR3 Claims to review / My claims (/hr3/claims/view-assign-claim.php through public/router.php, which signs the user in first): claims grouped by employee, in the viewer's claims.approve scope (everyone,
  * their department, or only their own). Each row opens the employee's claims (employee-claims-detail.php), and each
- * claim opens in claims.php, where the decisions are made (app/Support/hr3/claims.php). Opens after a password
- * check; amounts stay hidden until the password is entered again (app/Support/hr3/claims-lock.php).
+ * claim opens in claims.php, where the decisions are made (app/Hr3/Claims/claims.php). Opens after a password
+ * check; amounts stay hidden until the password is entered again (app/Hr3/Claims/claims-lock.php).
  * Data: app/Hr3/Claims/ClaimService.php; page: resources/views/hr3/claims/view-assign-claim.php.
  */
 
@@ -12,7 +12,7 @@ use Atiera\Hr3\Claims\ClaimService;
 
 require_once APP_ROOT . '/app/Support/system/hr.php';
 require_once APP_ROOT . '/app/Fin/fin.php'; // erp_stat()
-require_once APP_ROOT . '/app/Support/hr3/claims-lock.php';
+require_once APP_ROOT . '/app/Hr3/Claims/claims-lock.php';
 
 if (isset($_GET['reset']) && $_GET['reset'] == 1) {
     unset($_SESSION['created_claim_id']);

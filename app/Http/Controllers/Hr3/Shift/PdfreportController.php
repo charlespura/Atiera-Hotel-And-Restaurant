@@ -4,10 +4,10 @@
  * HR3 Shift report (/hr3/shift/pdfreport.php through public/router.php, which signs the user in first; the page is
  * resources/views/hr3/shift/pdfreport.php): one position's week, ready to print or download as a PDF (hr3/shift/exportpdf.php). Opened from the
  * Roster's "PDF" link. schedule.manage only: department scope sees its own department, company-wide scope any
- * department (app/Support/hr3/roster.php, hr3_shift_report()).
+ * department (app/Hr3/Shift/roster.php, hr3_shift_report()).
  */
 require_once APP_ROOT . '/app/Support/system/hr.php';
-require_once APP_ROOT . '/app/Support/hr3/roster.php';
+require_once APP_ROOT . '/app/Hr3/Shift/roster.php';
 if (!hr_scope_at_least('schedule.manage', 'department')) {
     hr_forbidden();
 }

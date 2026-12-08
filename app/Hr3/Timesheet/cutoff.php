@@ -14,8 +14,8 @@
  *               and payroll is told it can compute.
  *   Reopen      HR can reopen it with a reason until the payroll for those dates is approved.
  */
-require_once __DIR__ . '/time.php';
-require_once __DIR__ . '/exceptions.php';
+require_once dirname(__DIR__) . '/time.php';
+require_once dirname(__DIR__) . '/TimeAttendance/exceptions.php';
 
 /** The period of $date and the $count periods before it: [[start, end], ...], newest first. */
 function hr3_cutoff_periods(int $count = 6, ?string $date = null): array

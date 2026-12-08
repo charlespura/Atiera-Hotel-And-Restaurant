@@ -14,7 +14,7 @@
 use Atiera\Exceptions\ValidationException;
 use Atiera\Hr3\Overtime\OfficialBusinessService;
 
-require_once APP_ROOT . '/app/Support/hr3/requests.php';
+require_once APP_ROOT . '/app/Hr3/requests.php';
 hr_require_any('ob.request', 'ob.approve');
 
 $me = hr_me();

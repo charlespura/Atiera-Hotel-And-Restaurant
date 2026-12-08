@@ -2,10 +2,10 @@
 
 /**
  * HR3 File a claim (/hr3/claims/claims.php through public/router.php, which signs the user in first): create a claim (draft), add its expenses and receipts, submit it, and, for approvers, endorse,
- * approve, return or reject it. Every rule is in app/Support/hr3/claims.php (hr3c_handle_post()): only drafts
+ * approve, return or reject it. Every rule is in app/Hr3/Claims/claims.php (hr3c_handle_post()): only drafts
  * change, submitting checks the expenses and receipts, the department manager endorses, Finance / Admin approves
  * (never their own claim or one they endorsed), FIN pays. The page opens after a password check and hides
- * amounts until the password is entered again (app/Support/hr3/claims-lock.php).
+ * amounts until the password is entered again (app/Hr3/Claims/claims-lock.php).
  *
  * The claim being worked on: ?claim_id= (or the one just created, kept in the session); ?reset=1 starts a new one.
  * Data: app/Hr3/Claims/ClaimService.php; page: resources/views/hr3/claims/claims.php.
@@ -14,8 +14,8 @@
 use Atiera\Hr3\Claims\ClaimService;
 
 require_once APP_ROOT . '/app/Support/system/hr.php';
-require_once APP_ROOT . '/app/Support/hr3/claims.php';
-require_once APP_ROOT . '/app/Support/hr3/claims-lock.php';
+require_once APP_ROOT . '/app/Hr3/Claims/claims.php';
+require_once APP_ROOT . '/app/Hr3/Claims/claims-lock.php';
 
 if (isset($_GET['reset']) && $_GET['reset'] == 1) {
     unset($_SESSION['created_claim_id']);

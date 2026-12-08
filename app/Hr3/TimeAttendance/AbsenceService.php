@@ -8,9 +8,9 @@ use Throwable;
 /**
  * HR3 Absences: the absences found by the detection (hr3_detect_absences(), also run hourly by
  * cronjob-absence.php) and the ones HR records by hand, with the list and today's figures for the page.
- * Deciding an absence is hr3_absence_decide() (app/Support/hr3/exceptions.php), shared with Exceptions.
+ * Deciding an absence is hr3_absence_decide() (app/Hr3/TimeAttendance/exceptions.php), shared with Exceptions.
  *
- * Needs app/Support/hr3/exceptions.php and app/Support/hr3/time.php.
+ * Needs app/Hr3/TimeAttendance/exceptions.php and app/Hr3/time.php.
  */
 final class AbsenceService
 {

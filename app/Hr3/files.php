@@ -10,7 +10,7 @@
  *   Old values     paths into public/ from before (uploads/..., claims/uploads/..., absolute kiosk photo paths)
  *                  are still found and served the same way; tools/hr3-private-files.php moves them.
  */
-require_once dirname(__DIR__) . '/system/hr.php';
+require_once dirname(__DIR__) . '/Support/system/hr.php';
 
 // Moved old files may also be Word documents (old leave and claim uploads allowed them).
 const HR3_FILE_PATTERN = '~^(leave|claims|attendance)/\d{4}/[a-f0-9]{32}\.(pdf|jpe?g|png|docx?)$|^faces/[a-f0-9]{32}\.(jpe?g|png|webp)$~';

@@ -218,7 +218,7 @@ function hr4_compute_period(string $periodId): array
             $holidays[$row['holiday_date']] ??= 'special';
         }
     }
-    require_once dirname(__DIR__) . '/Support/hr3/time.php';
+    require_once dirname(__DIR__) . '/Hr3/time.php';
 
     $employees = hr_all(
         'SELECT employee_id, user_id, salary_amount, hire_date, end_date FROM employees

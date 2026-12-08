@@ -2,7 +2,7 @@
 
 /**
  * HR3 Attendance exceptions (/hr3/time-attendance/exceptions.php through public/router.php, which signs the user in first). The list and
- * the check are in app/Hr3/TimeAttendance/ExceptionService.php, the rules in app/Support/hr3/exceptions.php; the page
+ * the check are in app/Hr3/TimeAttendance/ExceptionService.php, the rules in app/Hr3/TimeAttendance/exceptions.php; the page
  * is resources/views/hr3/time-attendance/exceptions.php. One inbox for attendance problems, compared with the schedule:
  *   Employees   see their own, file a correction / overtime / official business from it, or explain it.
  *   Managers    decide their department's items (attendance.correction.approve, department), never their own.
@@ -12,7 +12,7 @@
 
 use Atiera\Hr3\TimeAttendance\ExceptionService;
 
-require_once APP_ROOT . '/app/Support/hr3/exceptions.php';
+require_once APP_ROOT . '/app/Hr3/TimeAttendance/exceptions.php';
 hr_require('attendance.view');
 
 $me = hr_me();

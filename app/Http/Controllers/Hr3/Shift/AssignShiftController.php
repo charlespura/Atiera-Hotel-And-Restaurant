@@ -8,19 +8,19 @@
  *     once per week. Quick fill gives one value to the ticked employees on the ticked days; Copy previous week
  *     repeats last week. Approved whole-day leave and unpaid holidays are locked. Department managers see their own
  *     department only.
- *   Everyone else: their own month, published weeks only (app/Support/hr3/roster.php), with calendar export and a
- *     private calendar link for Google Calendar or a phone (app/Support/hr3/calendar.php); Reset link makes a new one.
+ *   Everyone else: their own month, published weeks only (app/Hr3/Shift/roster.php), with calendar export and a
+ *     private calendar link for Google Calendar or a phone (app/Hr3/Shift/calendar.php); Reset link makes a new one.
  */
 
 use Atiera\Hr3\Shift\RosterService;
 
 require_once APP_ROOT . '/app/Support/system/hr.php';
 require_once APP_ROOT . '/app/Fin/fin.php'; // erp_stat()
-require_once APP_ROOT . '/app/Support/hr3/time.php';
-require_once APP_ROOT . '/app/Support/hr3/notifications.php'; // schedule change messages
-require_once APP_ROOT . '/app/Support/hr3/roster.php';
-require_once APP_ROOT . '/app/Support/hr3/calendar.php'; // calendar file and private calendar link
-require_once APP_ROOT . '/app/Support/hr3/discord.php'; // Connect with Discord
+require_once APP_ROOT . '/app/Hr3/time.php';
+require_once APP_ROOT . '/app/Hr3/notifications.php'; // schedule change messages
+require_once APP_ROOT . '/app/Hr3/Shift/roster.php';
+require_once APP_ROOT . '/app/Hr3/Shift/calendar.php'; // calendar file and private calendar link
+require_once APP_ROOT . '/app/Hr3/Shift/discord.php'; // Connect with Discord
 require_once APP_ROOT . '/config/heartbeat.php';
 hr_require_any('schedule.view', 'schedule.manage');
 updateModuleHeartbeat('Shift and Schedule');
@@ -148,7 +148,7 @@ if ($isManager) {
     $month = max(1, min(12, (int) hr_get('month', date('m'))));
     $monthStart = sprintf('%04d-%02d-01', $year, $month);
     $monthEnd = date('Y-m-t', strtotime($monthStart));
-    // Staff see only published weeks (app/Support/hr3/roster.php); a draft week shows a note instead.
+    // Staff see only published weeks (app/Hr3/Shift/roster.php); a draft week shows a note instead.
     $draftWeeks = hr3_roster_draft_weeks($me, $monthStart, $monthEnd);
     $mine = $roster->mySchedule($me, $monthStart, $monthEnd);
     $myLeave = $roster->myLeave($me, $monthStart, $monthEnd);

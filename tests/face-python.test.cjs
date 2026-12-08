@@ -1,5 +1,5 @@
-// Face Recognition (Python): hr3/time-check/clockin-python.php, hr3/time-check/verify-python.php, app/Support/hr3/face-attendance.php,
-// app/Support/hr3/face-service.php and the Python service in python/face_service (its own tests run here too when its .venv exists).
+// Face Recognition (Python): hr3/time-check/clockin-python.php, hr3/time-check/verify-python.php, app/Hr3/TimeCheck/face-attendance.php,
+// app/Hr3/TimeCheck/face-service.php and the Python service in python/face_service (its own tests run here too when its .venv exists).
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -99,7 +99,7 @@ test('the kiosk layout: mirrored camera with a face oval, result card, keyboard 
     assert.match(js, /requestFullscreen/);
     const endpoint = read('public/hr3/time-check/verify-python.php');
     assert.match(endpoint, /'time' => \$result\['time'\] \?\? null/);
-    assert.match(read('app/Support/hr3/face-attendance.php'), /'hours' => fa_hours_text\(\$hours\)/);
+    assert.match(read('app/Hr3/TimeCheck/face-attendance.php'), /'hours' => fa_hours_text\(\$hours\)/);
 });
 
 test('the kiosk page keeps the old steps and sends three frames to verify-python.php', () => {
@@ -125,7 +125,7 @@ test('the kiosk page keeps the old steps and sends three frames to verify-python
 
 test('the clock in / out rules of the kiosk', t => {
     const out = runPhp(t, `
-        require getenv('HR_TEST_ROOT') . '/app/Support/hr3/face-attendance.php';
+        require getenv('HR_TEST_ROOT') . '/app/Hr3/TimeCheck/face-attendance.php';
         $tz = new DateTimeZone('Asia/Manila');
         $at = fn($s) => new DateTimeImmutable($s, $tz);
         $day = ['schedule_id' => 'S1', 'work_date' => '2026-11-30', 'shift_name' => 'Day', 'start_time' => '08:00:00', 'end_time' => '17:00:00', 'is_overnight' => 0];
@@ -162,14 +162,14 @@ test('the clock in / out rules of the kiosk', t => {
     assert.equal(out.settings[0], 'clock_in', 'the payroll settings change the window');
     assert.equal(out.hours, '9h 00m');
 
-    const record = read('app/Support/hr3/face-attendance.php');
+    const record = read('app/Hr3/TimeCheck/face-attendance.php');
     assert.match(record, /\$photo = hr3_store_photo\(\$jpeg\);/, 'the camera photo is a private file');
     assert.doesNotMatch(record, /file_put_contents\(\$photo/);
 });
 
 test('PHP only talks to a service on this computer, with the token', t => {
     const out = runPhp(t, `
-        require getenv('HR_TEST_ROOT') . '/app/Support/hr3/face-service.php';
+        require getenv('HR_TEST_ROOT') . '/app/Hr3/TimeCheck/face-service.php';
         echo json_encode(array_map('hr3_face_service_url_is_local', [
             'http://127.0.0.1:5001', 'http://localhost:5001', 'http://[::1]:5001',
             'https://127.0.0.1:5001', 'http://example.com:5001', 'http://127.0.0.1.example.com', 'http://user:pw@127.0.0.1:5001',
@@ -177,7 +177,7 @@ test('PHP only talks to a service on this computer, with the token', t => {
     `);
     if (!out) return;
     assert.deepEqual(out, [true, true, true, false, false, false, false]);
-    const client = read('app/Support/hr3/face-service.php');
+    const client = read('app/Hr3/TimeCheck/face-service.php');
     assert.match(client, /'X-Face-Token: ' \. app_env\('FACE_SERVICE_TOKEN'/);
     assert.match(client, /CURLOPT_PROXY => ''/, 'never through a proxy');
 });
@@ -202,7 +202,7 @@ test('verify-python.php: POST only, the location check first, and a non-local se
     assert.match(endpoint, /app_audit\('timeCheck\.face_python\.'/, 'clock-ins and refusals go to the audit trail');
     assert.doesNotMatch(endpoint, /AtieraHr3\/uploads/, 'no photo in a public folder');
     assert.match(endpoint, /\$placeProblem = kiosk_problem\(\$_SESSION\);/, 'registered kiosk, office network and a recent location');
-    const kiosk = read('app/Support/hr3/kiosk.php');
+    const kiosk = read('app/Hr3/TimeCheck/kiosk.php');
     assert.match(kiosk, /\$_SERVER\['REMOTE_ADDR'\]/, 'the office network check does not trust forwarded headers');
     assert.match(kiosk, /\(int\) \(\$session\['geo_checked_at'\] \?\? 0\) < time\(\) - KIOSK_GEO_MINUTES \* 60/, 'a location check expires');
     assert.match(kiosk, /hash\('sha256', \$token\)/, 'only the hash of the kiosk secret is stored');
@@ -229,7 +229,7 @@ test('the Python service: settings, ignore rules and its own tests', t => {
 });
 
 test('face recognition ON/OFF: a setting on System Health, a helper starts and stops Python, the web never runs it', t => {
-    const service = read('app/Support/hr3/face-service.php');
+    const service = read('app/Hr3/TimeCheck/face-service.php');
     assert.match(service, /const HR3_FACE_SWITCH_KEY = 'face_service_enabled'/);
     assert.match(service, /function hr3_face_service_enabled\(\?mysqli \$db\): bool\s*\{\s*return hr3_face_setting_get\(\$db, HR3_FACE_SWITCH_KEY\) !== '0';/,
         'ON when never set, so the service starts after a fresh install');
@@ -238,7 +238,7 @@ test('face recognition ON/OFF: a setting on System Health, a helper starts and s
     assert.match(health, /\$_POST\['face_service'\][\s\S]*hr_can\('system\.settings\.manage'\)[\s\S]*hr3_face_service_set_enabled[\s\S]*app_audit\('system\.face_service\./,
         'only the Super Admin flips the switch, and it is in the audit trail');
     assert.match(health, /id="face-service"/);
-    for (const file of ['public/shared/settings/system-health.php', 'app/Support/hr3/face-service.php', 'public/hr3/time-check/verify-python.php']) {
+    for (const file of ['public/shared/settings/system-health.php', 'app/Hr3/TimeCheck/face-service.php', 'public/hr3/time-check/verify-python.php']) {
         assert.doesNotMatch(read(file), /\b(exec|shell_exec|system|passthru|proc_open|popen)\s*\(/, file + ' must not start programs');
     }
 
