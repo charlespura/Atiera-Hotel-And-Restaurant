@@ -6,7 +6,7 @@ use Atiera\Exceptions\ValidationException;
 
 /**
  * CORE1 Rooms and rates: room types with their base rate (VAT included), rooms, seasonal rates, and the department
- * that earns room revenue in FIN. Needs app/Support/core1/site.php (CORE1 helpers), which the controller loads.
+ * that earns room revenue in FIN. Needs app/Core1/Hotel/site.php (CORE1 helpers), which the controller loads.
  */
 final class RoomService
 {

@@ -5,7 +5,7 @@
  * and its own look (public/assets/css/site.css, "Hearth": charcoal and gold like the ATIERA flame, with a
  * warm ivory light version). Only the shared theme script is loaded from the staff app.
  */
-require_once dirname(__DIR__) . '/core1/site.php';
+require_once __DIR__ . '/site.php';
 if (session_status() === PHP_SESSION_NONE) {
     session_name('ATIERA_BOOKING');
     session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off']);
@@ -18,7 +18,7 @@ function booking_rate_limited(string $key, int $max = 5, int $seconds = 600): bo
     // Per browser session (the visitor's own count) and per IP address in the database (app/Support/system/rate-limit.php):
     // a script that drops its cookie gets a new session every time, but not a new address. Many guests can share
     // one address (hotel Wi-Fi), so the address may make four times as many attempts.
-    require_once dirname(__DIR__) . '/system/rate-limit.php';
+    require_once dirname(__DIR__, 2) . '/Support/system/rate-limit.php';
     $now = time();
     $hits = array_filter($_SESSION['rate'][$key] ?? [], static fn ($t) => $t > $now - $seconds);
     $hits[] = $now;

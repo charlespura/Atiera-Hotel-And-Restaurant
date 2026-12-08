@@ -15,7 +15,7 @@
 
 use Atiera\Core2\Restaurant\QrService;
 
-require_once APP_ROOT . '/app/Support/core1/guest-kiosk.php'; // loads qr-ordering.php
+require_once APP_ROOT . '/app/Core1/Hotel/guest-kiosk.php'; // loads qr-ordering.php
 hr_require_any('pos.use', 'table.manage', 'pos.supervise');
 
 $me = hr_me();

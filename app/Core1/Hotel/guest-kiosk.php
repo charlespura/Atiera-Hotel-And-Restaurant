@@ -24,7 +24,7 @@ if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
     session_set_cookie_params(['lifetime' => 0, 'httponly' => true, 'samesite' => 'Strict', 'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off']);
     session_start();
 }
-require_once dirname(__DIR__) . '/core1/booking.php'; // booking_mobile_normalize(), booking_rate_limited()
+require_once __DIR__ . '/booking.php'; // booking_mobile_normalize(), booking_rate_limited()
 
 const GUEST_KIOSK_MAX_PENDING = 25;     // food orders from one kiosk waiting for staff at the same time
 const GUEST_KIOSK_MAX_NIGHTS = 30;

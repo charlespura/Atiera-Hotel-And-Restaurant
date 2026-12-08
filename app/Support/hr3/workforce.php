@@ -12,7 +12,7 @@
  * The staffing planner turns CORE1 occupancy and arrivals and CORE2 banquets into staff needed per day for
  * Housekeeping, Front Office and Food & Beverage, and compares it with the HR3 schedule.
  */
-require_once dirname(__DIR__) . '/core1/core1.php';
+require_once dirname(__DIR__, 2) . '/Core1/core1.php';
 
 /** Approved leave of an employee touching any day from $from to $to (YYYY-MM-DD), or null. */
 function wf_leave(string $employeeId, string $from, ?string $to = null): ?array

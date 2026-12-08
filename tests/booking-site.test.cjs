@@ -39,7 +39,7 @@ test('every guest form is protected: form token, bot trap, rate limit, no staff 
 });
 
 test('uploaded photos are re-encoded and only registered photos are served', () => {
-    const site = read('app/Support/core1/site.php');
+    const site = read('app/Core1/Hotel/site.php');
     assert.match(site, /hr_store_upload\(\$upload, 'site', \['jpg', 'jpeg', 'png'\]/, 'only JPG and PNG uploads, through the shared upload checks');
     assert.match(site, /imagejpeg\(\$image, hr_private_path\(\$target\), 82\)/, 'every upload is re-encoded, which drops camera data such as GPS');
     assert.match(site, /\$size\[0\] < 800 \|\| \$size\[1\] < 500/, 'tiny images are refused');
@@ -59,7 +59,7 @@ test('table times run from opening to an hour before closing, in half hours', (t
     const out = runPhp(t, `
         define('APP_ROOT', getenv('HR_TEST_ROOT'));
         require APP_ROOT . '/bootstrap/paths.php';
-        require APP_ROOT . '/app/Support/core1/site.php';
+        require APP_ROOT . '/app/Core1/Hotel/site.php';
         $main = ['opens_at' => '06:30:00', 'closes_at' => '22:00:00'];
         $bar = ['opens_at' => '10:15:00', 'closes_at' => '23:59:00'];
         $allDay = ['opens_at' => '00:00:00', 'closes_at' => '23:59:00'];
@@ -97,7 +97,7 @@ test('staff review online table requests in CORE2 and edit the website in CORE1'
 });
 
 test('the guest website loads nothing from other sites and ships its own fonts and photos', () => {
-    const sources = ['public/booking/index.php', 'app/Support/core1/booking.php', 'public/assets/css/site.css', 'public/assets/js/site.js'].map(read).join('\n');
+    const sources = ['public/booking/index.php', 'app/Core1/Hotel/booking.php', 'public/assets/css/site.css', 'public/assets/js/site.js'].map(read).join('\n');
     assert.doesNotMatch(sources, /fonts\.googleapis|fonts\.gstatic|unsplash\.com|cdn\./, 'no third-party requests when a guest opens the page');
     for (const font of ['fraunces.woff2', 'fraunces-italic.woff2', 'manrope.woff2']) {
         assert.ok(fs.existsSync(path.join(root, 'public/assets/site/fonts', font)), `${font} is self-hosted`);
@@ -127,7 +127,7 @@ test('guest mobile numbers accept Philippine and international formats and are s
     const out = runPhp(t, `
         define('APP_ROOT', getenv('HR_TEST_ROOT'));
         require APP_ROOT . '/bootstrap/paths.php';
-        require APP_ROOT . '/app/Support/core1/booking.php';
+        require APP_ROOT . '/app/Core1/Hotel/booking.php';
         $cases = ['09171234567', '+639171234567', '+63 917-123-4567', '(0917) 123 4567', '+14155550123', '+447911123456',
                   '+12345678901', '+0917123456', '0917123456', '091712345678', '+63917123456', '+6328123456', '+1234567', 'abc', ''];
         echo json_encode(array_map('booking_mobile_normalize', array_combine($cases, $cases)));`);

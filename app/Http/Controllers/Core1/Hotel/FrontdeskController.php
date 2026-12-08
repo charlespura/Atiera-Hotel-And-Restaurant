@@ -4,7 +4,7 @@
  * CORE1 Front desk: arrivals, in-house guests and departures, the guest folio, and the night audit.
  *   frontdesk.manage
  * Check-in needs a clean (or inspected) room that is free; deposits are applied to the stay. Each folio
- * line posts to FIN (see app/Support/core1/core1.php). Check-out posts any room nights not charged yet, needs a
+ * line posts to FIN (see app/Core1/core1.php). Check-out posts any room nights not charged yet, needs a
  * zero balance (paid, or moved to the company's city-ledger account as a FIN invoice), sends the room to
  * housekeeping and gives the guest a feedback link. The night audit posts tonight's room charges for every
  * in-house guest and plans tomorrow's stay-over cleaning.
@@ -15,7 +15,7 @@
 use Atiera\Core1\Hotel\FrontDeskService;
 use Atiera\Core1\Hotel\GuestService;
 
-require_once APP_ROOT . '/app/Support/core1/core1.php';
+require_once APP_ROOT . '/app/Core1/core1.php';
 require_once APP_ROOT . '/app/Support/system/manager-approval.php';
 hr_require('frontdesk.manage');
 

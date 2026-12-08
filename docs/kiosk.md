@@ -19,7 +19,7 @@ The kiosk is a hybrid: the AI helps the guest, and the system makes the decision
 | Kiosk screen (no login) | [public/kiosk/index.php](../public/kiosk/index.php), [kiosk.js](../public/assets/js/kiosk.js), [kiosk.css](../public/assets/css/kiosk.css) |
 | Kiosk endpoint (JSON) | [public/kiosk/api.php](../public/kiosk/api.php) |
 | Order status on the guest's phone | [public/kiosk/status.php](../public/kiosk/status.php) |
-| Helpers: cart, orders, rooms | [app/Support/core1/guest-kiosk.php](../app/Support/core1/guest-kiosk.php) |
+| Helpers: cart, orders, rooms | [app/Core1/Hotel/guest-kiosk.php](../app/Core1/Hotel/guest-kiosk.php) |
 | AI helper | [app/Services/Kiosk/KioskAssistant.php](../app/Services/Kiosk/KioskAssistant.php) |
 | Staff page | Restaurant → QR orders → **Kiosks** ([/core2/restaurant/qr.php](../public/core2/restaurant/qr.php)) |
 | Database | [database/migrations/20261222_kiosk.sql](../database/migrations/20261222_kiosk.sql) |

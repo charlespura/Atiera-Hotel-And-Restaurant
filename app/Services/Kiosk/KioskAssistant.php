@@ -7,7 +7,7 @@ declare(strict_types=1);
  * few tools: change the cart, choose dine-in or take-out, check free rooms and pre-fill the room form.
  *
  * It never sends an order or a room request: the guest taps Send on the normal screen, and the server checks
- * the dishes, prices and free rooms again (app/Support/core1/guest-kiosk.php). Dishes are named by short codes (M1, M2, …)
+ * the dishes, prices and free rooms again (app/Core1/Hotel/guest-kiosk.php). Dishes are named by short codes (M1, M2, …)
  * from the menu given in the prompt, so the model cannot invent a dish or a price.
  */
 final class KioskAssistant

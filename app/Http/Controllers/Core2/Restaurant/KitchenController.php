@@ -10,7 +10,7 @@
 
 use Atiera\Core2\Restaurant\KitchenService;
 
-require_once APP_ROOT . '/app/Support/core1/site.php'; // CORE2 helpers + dish photos
+require_once APP_ROOT . '/app/Core1/Hotel/site.php'; // CORE2 helpers + dish photos
 hr_require('kitchen.view');
 
 $outletId = hr_in('outlet');

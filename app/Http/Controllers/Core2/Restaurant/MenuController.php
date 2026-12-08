@@ -13,7 +13,7 @@
 
 use Atiera\Core2\Restaurant\MenuService;
 
-require_once APP_ROOT . '/app/Support/core1/site.php'; // CORE2 helpers + website photos
+require_once APP_ROOT . '/app/Core1/Hotel/site.php'; // CORE2 helpers + website photos
 hr_require('menu.manage');
 
 $menuService = new MenuService();

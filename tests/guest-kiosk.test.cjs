@@ -38,7 +38,7 @@ test('the kiosk endpoint needs a registered kiosk and its own form token, never 
 });
 
 test('kiosk orders use the QR queue and the POS, and nothing is paid at the kiosk', () => {
-    const helper = read('app/Support/core1/guest-kiosk.php');
+    const helper = read('app/Core1/Hotel/guest-kiosk.php');
     assert.match(helper, /qr_cart_lines\(/, 'dishes and prices are checked against today\'s menu');
     assert.match(helper, /INSERT INTO rest_qr_orders \(qr_order_id, ref_no, outlet_id, order_type, kiosk_id/, 'orders wait for staff in the QR queue');
     assert.match(helper, /qr_outlet_open\(\$outlet\)/, 'orders are refused outside opening hours');
@@ -65,7 +65,7 @@ test('the AI helper can only change the cart and the room form, and its text is 
     const out = runPhp(t, `
         define('APP_ROOT', getenv('HR_TEST_ROOT'));
         require APP_ROOT . '/bootstrap/paths.php';
-        require APP_ROOT . '/app/Support/core1/guest-kiosk.php';
+        require APP_ROOT . '/app/Core1/Hotel/guest-kiosk.php';
         require APP_ROOT . '/app/Services/Chatbot/GroqClient.php';
         require APP_ROOT . '/app/Services/Kiosk/KioskAssistant.php';
         $stay = [];

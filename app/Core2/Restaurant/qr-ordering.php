@@ -14,7 +14,7 @@
  * A QR code holds only a random key (32 hex characters). It says nothing about the table or room by itself, and
  * a new key (QR codes tab) makes the printed code stop working.
  */
-require_once dirname(__DIR__, 2) . '/Support/core1/site.php'; // outlets' opening hours; loads core2.php
+require_once dirname(__DIR__, 2) . '/Core1/Hotel/site.php'; // outlets' opening hours; loads core2.php
 
 const QR_MAX_DISHES = 30;        // different dishes in one QR order
 const QR_MAX_QTY = 20;           // of one dish

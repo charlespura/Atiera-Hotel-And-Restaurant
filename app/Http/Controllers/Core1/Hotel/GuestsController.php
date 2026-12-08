@@ -11,7 +11,7 @@
 
 use Atiera\Core1\Hotel\GuestService;
 
-require_once APP_ROOT . '/app/Support/core1/core1.php';
+require_once APP_ROOT . '/app/Core1/core1.php';
 hr_require('guest.manage');
 
 $guestService = new GuestService();

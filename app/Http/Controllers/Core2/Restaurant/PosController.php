@@ -15,7 +15,7 @@
 
 use Atiera\Core2\Restaurant\PosService;
 
-require_once APP_ROOT . '/app/Support/core1/site.php'; // CORE2 helpers + dish photos
+require_once APP_ROOT . '/app/Core1/Hotel/site.php'; // CORE2 helpers + dish photos
 require_once APP_ROOT . '/app/Support/system/manager-approval.php';
 hr_require_any('pos.use', 'pos.supervise');
 

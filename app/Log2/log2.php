@@ -5,7 +5,7 @@
  * document expiry, and fuel posting (Dr 5600 Transportation and fuel for the department, Cr cash; also counted
  * as actual spending against the department's FIN budget). Guest transfers add their fee to the CORE1 folio.
  */
-require_once dirname(__DIR__) . '/Support/core1/core1.php';
+require_once dirname(__DIR__) . '/Core1/core1.php';
 
 function fleet_trip(string $id): ?array
 {

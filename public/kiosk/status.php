@@ -4,7 +4,7 @@
  * (?o=<guest_token>, a random secret) after the order is sent: Received → Preparing → Ready → Served.
  */
 require_once __DIR__ . '/../../app/Support/system/audit-request.php'; // audit trail
-require_once __DIR__ . '/../../app/Support/core1/booking.php';
+require_once dirname(__DIR__, 2) . '/app/Core1/Hotel/booking.php';
 require_once dirname(__DIR__, 2) . '/app/Core2/Restaurant/qr-ordering.php';
 
 $token = qr_clean_key(hr_in('o'));

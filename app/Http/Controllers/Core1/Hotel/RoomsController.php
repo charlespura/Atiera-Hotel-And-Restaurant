@@ -11,7 +11,7 @@
 
 use Atiera\Core1\Hotel\RoomService;
 
-require_once APP_ROOT . '/app/Support/core1/site.php'; // CORE1 helpers + website photos
+require_once APP_ROOT . '/app/Core1/Hotel/site.php'; // CORE1 helpers + website photos
 hr_require_any('room.view', 'room.manage');
 
 $canManage = hr_can('room.manage');

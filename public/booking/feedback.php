@@ -4,7 +4,7 @@
  * Ratings appear in CORE1 → Guests → Feedback and on the guest's profile.
  */
 require_once __DIR__ . '/../../app/Support/system/audit-request.php'; // audit trail
-require_once __DIR__ . '/../../app/Support/core1/booking.php';
+require_once dirname(__DIR__, 2) . '/app/Core1/Hotel/booking.php';
 
 $token = preg_replace('/[^a-f0-9]/', '', hr_in('t'));
 $stay = strlen($token) === 32 ? hr_one("SELECT r.reservation_id, r.res_no, r.guest_id, r.arrival, r.departure, g.first_name, t.name AS type_name,

@@ -8,8 +8,8 @@ use RuntimeException;
  * CORE1 Reservations: new reservations, confirming or declining online requests, room assignment, changes,
  * deposits (Dr cash, Cr 2300 Guest deposits), cancellations and no-shows (the deposit is refunded, or kept as a
  * fee: Dr 2300, Cr 4900 Other income). A room type is never sold beyond its rooms that are not out of order: each
- * change locks the room type or room first (the overbooking guard in app/Support/core1/core1.php).
- * Needs app/Support/core1/core1.php, which the controller loads. Refusals are RuntimeException, as the core1.php
+ * change locks the room type or room first (the overbooking guard in app/Core1/core1.php).
+ * Needs app/Core1/core1.php, which the controller loads. Refusals are RuntimeException, as the core1.php
  * helpers throw them.
  */
 final class ReservationService

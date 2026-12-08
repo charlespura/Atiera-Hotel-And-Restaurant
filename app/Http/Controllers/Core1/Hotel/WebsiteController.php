@@ -12,7 +12,7 @@
 
 use Atiera\Core1\Hotel\WebsiteService;
 
-require_once APP_ROOT . '/app/Support/core1/site.php';
+require_once APP_ROOT . '/app/Core1/Hotel/site.php';
 hr_require('room.manage');
 
 $website = new WebsiteService();

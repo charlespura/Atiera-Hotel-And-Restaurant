@@ -51,13 +51,13 @@ test('the public booking pages need no login but check the form token, rate-limi
     assert.match(booking, /name="website"/, 'the booking form has a honeypot field');
     assert.match(booking, /'Request'/, 'online bookings are requests that the front desk confirms');
     assert.doesNotMatch(booking, /Confirmed', 'Online/, 'online bookings are never confirmed automatically');
-    assert.match(read('app/Support/core1/booking.php'), /session_name\('ATIERA_BOOKING'\)/, 'guests get their own session, separate from staff');
+    assert.match(read('app/Core1/Hotel/booking.php'), /session_name\('ATIERA_BOOKING'\)/, 'guests get their own session, separate from staff');
 });
 
 test('every permission used by CORE1, CORE2 and LOG2 exists in a migration', () => {
     const migrations = fs.readdirSync(path.join(root, 'database/migrations')).map(f => read(`database/migrations/${f}`)).join('\n');
     const used = new Set();
-    const sources = [...pages.map(p => `public/${p}`), 'app/Support/core1/core1.php', 'app/Core2/core2.php', 'app/Log2/log2.php', 'public/booking/index.php',
+    const sources = [...pages.map(p => `public/${p}`), 'app/Core1/core1.php', 'app/Core2/core2.php', 'app/Log2/log2.php', 'public/booking/index.php',
         'public/booking/feedback.php', 'public/booking/order.php', 'app/Core2/Restaurant/qr-ordering.php', 'resources/views/layouts/navigation.php', 'app/Support/system/hr.php', 'resources/views/partials/hr-overview.php', 'app/Support/shared/dashboard.php'];
     for (const file of sources) {
         for (const match of read(file).matchAll(/\b(?:hr_require|hr_require_any|hr_can|hr_can_any|hr_scope|\$canSee|hr_notify_permission|erp_department_for|erp_scope_where)\(([^)]*)\)/g)) {

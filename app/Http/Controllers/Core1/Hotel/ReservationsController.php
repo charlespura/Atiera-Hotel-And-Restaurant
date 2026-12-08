@@ -14,7 +14,7 @@
 use Atiera\Core1\Hotel\GuestService;
 use Atiera\Core1\Hotel\ReservationService;
 
-require_once APP_ROOT . '/app/Support/core1/core1.php';
+require_once APP_ROOT . '/app/Core1/core1.php';
 hr_require('reservation.manage');
 
 $me = hr_me();
