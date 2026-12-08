@@ -7,7 +7,7 @@ use RuntimeException;
 /**
  * CORE2 Point of sale: open orders (dine-in, take-out, room service), add dishes and send them to the kitchen,
  * discounts and voids (a manager approves with their PIN), and closing the bill (rest_close_sale in
- * app/Support/core2/core2.php posts revenue and cost of sales to FIN and takes the recipe out of LOG1 stock).
+ * app/Core2/core2.php posts revenue and cost of sales to FIN and takes the recipe out of LOG1 stock).
  * Actions that need a manager take $managerApproval: a callable that returns the approving manager or throws.
  */
 final class PosService

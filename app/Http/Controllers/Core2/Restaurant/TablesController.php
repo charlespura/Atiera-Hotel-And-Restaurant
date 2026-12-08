@@ -12,7 +12,7 @@
 
 use Atiera\Core2\Restaurant\TableService;
 
-require_once APP_ROOT . '/app/Support/core2/core2.php';
+require_once APP_ROOT . '/app/Core2/core2.php';
 hr_require('table.manage');
 
 $me = hr_me();

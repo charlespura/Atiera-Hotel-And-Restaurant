@@ -5,7 +5,7 @@ namespace Atiera\Core2\Restaurant;
 use RuntimeException;
 
 /**
- * CORE2 QR orders and kiosks: accept or reject guests' QR orders (app/Support/core2/qr-ordering.php adds the dishes to
+ * CORE2 QR orders and kiosks: accept or reject guests' QR orders (app/Core2/Restaurant/qr-ordering.php adds the dishes to
  * the POS order), new QR codes for tables and rooms, the self-service kiosks and their links, and the switches
  * that turn QR ordering, the kiosks and the kiosk AI helper on or off.
  */

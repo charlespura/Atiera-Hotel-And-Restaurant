@@ -46,7 +46,7 @@ test('kiosk orders use the QR queue and the POS, and nothing is paid at the kios
     assert.match(helper, /hotel_available\(\$type\['type_id'\], \$arrival, \$departure\) < 1/, 'a room is checked again before the request is saved');
     assert.match(helper, /'Kiosk', 'Request'/, 'room requests wait for the front desk');
     assert.doesNotMatch(helper, /rest_close_sale|fin_post|hotel_folio_post/, 'the kiosk never bills by itself');
-    const qr = read('app/Support/core2/qr-ordering.php');
+    const qr = read('app/Core2/Restaurant/qr-ordering.php');
     assert.match(qr, /\$kiosk = \$q\['table_id'\] === null && \$q\['room_id'\] === null;/, 'a kiosk order opens its own POS bill');
     assert.match(qr, /\$kiosk \? 'Kiosk' : 'QR'/, 'the bill is marked as a kiosk order');
     const sql = read('database/migrations/20261222_kiosk.sql');

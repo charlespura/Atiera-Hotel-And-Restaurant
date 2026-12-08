@@ -11,8 +11,8 @@
  * Menu prices include VAT. A storeroom that runs short never blocks a sale: what is missing is noted on the
  * order and the storekeeper is told, so the count can be corrected.
  */
-require_once dirname(__DIR__) . '/core1/core1.php';
-require_once dirname(__DIR__) . '/hr4/service-charge.php';
+require_once dirname(__DIR__) . '/Support/core1/core1.php';
+require_once dirname(__DIR__) . '/Support/hr4/service-charge.php';
 
 const REST_PAY_METHODS = ['Cash', 'Card', 'E-wallet'];
 const REST_ORDER_TYPES = ['Dine-in', 'Take-out', 'Room service'];

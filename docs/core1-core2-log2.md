@@ -3,7 +3,7 @@
 Built on 2026-11-28, after [LOG1 and FIN](log1-fin.md). Like every other department, they live in this system with their own sidebar sections, roles and permissions, and they share the login, employee list, audit trail, notifications, search, exports and dashboard. They connect through shared tables and helper functions, not APIs:
 
 - [app/Support/core1/core1.php](../app/Support/core1/core1.php): rates and availability, the guest folio (`hotel_folio_post()` writes every folio line and its journal entry), room nights, deposits, housekeeping tasks, occupancy forecast.
-- [app/Support/core2/core2.php](../app/Support/core2/core2.php): order totals and `rest_close_sale()` (revenue, recipe stock and cost of sales in one step), banquet hall clash check.
+- [app/Core2/core2.php](../app/Core2/core2.php): order totals and `rest_close_sale()` (revenue, recipe stock and cost of sales in one step), banquet hall clash check.
 - [app/Log2/log2.php](../app/Log2/log2.php): vehicle and driver clash checks, registration, insurance and license checks, fuel posting.
 - [app/Support/core1/booking.php](../app/Support/core1/booking.php) and [app/Support/core1/site.php](../app/Support/core1/site.php): the guest website (its own session, no staff login) and its photos and hotel details. See [booking-site.md](booking-site.md).
 

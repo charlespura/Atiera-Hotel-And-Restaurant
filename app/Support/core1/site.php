@@ -10,7 +10,7 @@
  * staff. Uploads are kept in private storage, re-encoded as JPEG (which drops camera data such as GPS) and served
  * by /booking/photo.php.
  */
-require_once dirname(__DIR__) . '/core2/core2.php';
+require_once dirname(__DIR__, 2) . '/Core2/core2.php';
 
 const SITE_PHOTO_MAX = 8;               // photos per room type, outlet or landing-page slot
 const SITE_PHOTO_SLOTS = ['hero' => 'Landing page (first three are shown)', 'events' => 'Events section'];

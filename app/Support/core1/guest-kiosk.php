@@ -16,7 +16,7 @@
  * rooms and pre-fill the room form. Sending an order or a room request is always the guest's own tap, and every
  * price, dish and free room is checked again here on the server.
  */
-require_once dirname(__DIR__) . '/core2/qr-ordering.php';
+require_once dirname(__DIR__, 2) . '/Core2/Restaurant/qr-ordering.php';
 if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
     // Its own session, apart from staff and the guest website. A kiosk runs all day, so the session lasts 12 hours.
     ini_set('session.gc_maxlifetime', '43200');

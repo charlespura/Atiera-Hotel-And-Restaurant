@@ -57,8 +57,8 @@ test('the public booking pages need no login but check the form token, rate-limi
 test('every permission used by CORE1, CORE2 and LOG2 exists in a migration', () => {
     const migrations = fs.readdirSync(path.join(root, 'database/migrations')).map(f => read(`database/migrations/${f}`)).join('\n');
     const used = new Set();
-    const sources = [...pages.map(p => `public/${p}`), 'app/Support/core1/core1.php', 'app/Support/core2/core2.php', 'app/Log2/log2.php', 'public/booking/index.php',
-        'public/booking/feedback.php', 'public/booking/order.php', 'app/Support/core2/qr-ordering.php', 'resources/views/layouts/navigation.php', 'app/Support/system/hr.php', 'resources/views/partials/hr-overview.php', 'app/Support/shared/dashboard.php'];
+    const sources = [...pages.map(p => `public/${p}`), 'app/Support/core1/core1.php', 'app/Core2/core2.php', 'app/Log2/log2.php', 'public/booking/index.php',
+        'public/booking/feedback.php', 'public/booking/order.php', 'app/Core2/Restaurant/qr-ordering.php', 'resources/views/layouts/navigation.php', 'app/Support/system/hr.php', 'resources/views/partials/hr-overview.php', 'app/Support/shared/dashboard.php'];
     for (const file of sources) {
         for (const match of read(file).matchAll(/\b(?:hr_require|hr_require_any|hr_can|hr_can_any|hr_scope|\$canSee|hr_notify_permission|erp_department_for|erp_scope_where)\(([^)]*)\)/g)) {
             for (const name of match[1].matchAll(/'([a-z]+(?:\.[a-z]+)+)'/g)) used.add(name[1]);
@@ -73,7 +73,7 @@ test('stays are counted in nights, order types stay fixed and trip types use con
     const out = runPhp(t, `
         define('APP_ROOT', getenv('HR_TEST_ROOT'));
         require APP_ROOT . '/bootstrap/paths.php';
-        require APP_ROOT . '/app/Support/core2/core2.php';
+        require APP_ROOT . '/app/Core2/core2.php';
         require APP_ROOT . '/app/Log2/log2.php';
         echo json_encode([
             'nights' => [hotel_nights('2026-12-30', '2027-01-02'), hotel_nights('2026-03-07', '2026-03-09'), hotel_nights('2026-05-05', '2026-05-05')],
@@ -122,5 +122,5 @@ test('vehicles moved from ADM Facilities to LOG2 and halls are shared with banqu
     const migration = read('database/migrations/20261128_core1_core2_log2.sql');
     assert.match(migration, /INSERT IGNORE INTO fleet_vehicles[\s\S]+FROM facilities WHERE type = 'Vehicle'/, 'existing vehicles are copied to the fleet');
     assert.match(read('public/core2/restaurant/banquets.php'), /INSERT INTO facility_reservations/, 'a confirmed banquet books the hall in ADM Facilities');
-    assert.match(read('app/Support/core2/core2.php'), /FROM facility_reservations r WHERE r\.facility_id = \? AND r\.status = 'Approved'/, 'banquets check the same ADM bookings for clashes');
+    assert.match(read('app/Core2/core2.php'), /FROM facility_reservations r WHERE r\.facility_id = \? AND r\.status = 'Approved'/, 'banquets check the same ADM bookings for clashes');
 });

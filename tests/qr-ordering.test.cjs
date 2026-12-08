@@ -36,7 +36,7 @@ test('the guest ordering page needs no login but is protected against abuse', ()
 });
 
 test('QR orders only reach the kitchen after staff accept them, and use the normal POS bill', () => {
-    const helper = read('app/Support/core2/qr-ordering.php');
+    const helper = read('app/Core2/Restaurant/qr-ordering.php');
     assert.match(helper, /bin2hex\(random_bytes\(16\)\)/, 'QR keys and status links are random secrets');
     assert.match(helper, /WHERE is_available = 1 AND menu_item_id IN/, 'only available dishes, at today\'s menu price');
     assert.match(helper, /QR_MAX_PENDING/, 'a table or room cannot pile up waiting orders');
@@ -61,7 +61,7 @@ test('keys, last names, opening hours and totals', (t) => {
     const out = runPhp(t, `
         define('APP_ROOT', getenv('HR_TEST_ROOT'));
         require APP_ROOT . '/bootstrap/paths.php';
-        require APP_ROOT . '/app/Support/core2/qr-ordering.php';
+        require APP_ROOT . '/app/Core2/Restaurant/qr-ordering.php';
         $o = fn ($a, $b) => ['opens_at' => $a, 'closes_at' => $b];
         echo json_encode([
             'key' => [strlen(qr_new_key()), qr_clean_key('ABCDEF0123456789abcdef0123456789'), qr_clean_key('../etc/passwd'), qr_clean_key('abc')],

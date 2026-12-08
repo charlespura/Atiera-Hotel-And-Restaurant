@@ -5,7 +5,7 @@
  *   pos.use:       open orders (dine-in at a table, take-out, room service), add dishes, send them to the
  *                  kitchen, mark them served, and close the bill: cash (with change), card, e-wallet, or charge
  *                  to an in-house guest's room (CORE1 folio). Closing posts revenue and cost of sales to FIN and
- *                  takes the recipe ingredients out of the outlet's LOG1 storeroom (app/Support/core2/core2.php).
+ *                  takes the recipe ingredients out of the outlet's LOG1 storeroom (app/Core2/core2.php).
  *   pos.supervise: discounts, voiding dishes already sent and whole orders (with a reason), sales report.
  * Guests' QR orders (core2/restaurant/qr.php) are added to the same bills once a server accepts them; their dishes
  * are marked "QR" and the bill shows "QR order" when the guest's order opened it.

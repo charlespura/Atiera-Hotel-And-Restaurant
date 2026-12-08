@@ -13,7 +13,7 @@
 
 use Atiera\Core2\Restaurant\BanquetService;
 
-require_once APP_ROOT . '/app/Support/core2/core2.php';
+require_once APP_ROOT . '/app/Core2/core2.php';
 hr_require('banquet.manage');
 
 $me = hr_me();

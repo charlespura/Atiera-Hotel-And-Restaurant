@@ -5,7 +5,7 @@
  */
 require_once __DIR__ . '/../../app/Support/system/audit-request.php'; // audit trail
 require_once __DIR__ . '/../../app/Support/core1/booking.php';
-require_once __DIR__ . '/../../app/Support/core2/qr-ordering.php';
+require_once dirname(__DIR__, 2) . '/app/Core2/Restaurant/qr-ordering.php';
 
 $token = qr_clean_key(hr_in('o'));
 $order = $token !== '' ? hr_one("SELECT q.*, o.name AS outlet FROM rest_qr_orders q JOIN rest_outlets o ON o.outlet_id = q.outlet_id

@@ -51,7 +51,7 @@ flowchart LR
 | CORE1 → LOG1 | Housekeeping sends room problems as work orders and requests amenities. | [core1/hotel/housekeeping.php](../public/core1/hotel/housekeeping.php) |
 | CORE2 → LOG1 | Each sale takes its recipe ingredients from the outlet's storeroom. | `rest_close_sale()` |
 | LOG2 ↔ LOG1 | Vehicles can be LOG1 assets, repairs are LOG1 work orders, supplier pickups link to purchase orders. | [log1/logistics/assets.php](../public/log1/logistics/assets.php) |
-| CORE2 ↔ ADM | Banquets and staff bookings share the ADM hall list, so a hall is never double-booked. | `app/Support/core2/core2.php` |
+| CORE2 ↔ ADM | Banquets and staff bookings share the ADM hall list, so a hall is never double-booked. | `app/Core2/core2.php` |
 | LOG1 → FIN | Purchase requests go through the department budget check; supplier bills are matched to the PO and receiving (3-way match). | [log1/logistics/requests.php](../public/log1/logistics/requests.php), [fin/financials/payables.php](../public/fin/financials/payables.php) |
 | CORE1, CORE2, LOG2 → FIN | Every charge, payment, sale, deposit and fuel purchase posts its journal entry; city-ledger and banquet invoices are collected in Receivables. | `fin_post()` |
 | LOG1 → HR4 | Clearance is refused while an asset or uniform is still issued to the employee. | [hr4/separation/requests.php](../public/hr4/separation/requests.php) |
