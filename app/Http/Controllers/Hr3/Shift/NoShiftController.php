@@ -10,7 +10,7 @@
 use Atiera\Hr3\Shift\NoShiftService;
 
 require_once APP_ROOT . '/app/Support/system/hr.php';
-require_once APP_ROOT . '/app/Support/fin/fin.php'; // erp_stat()
+require_once APP_ROOT . '/app/Fin/fin.php'; // erp_stat()
 require_once APP_ROOT . '/config/heartbeat.php';
 if (!hr_scope_at_least('schedule.manage', 'department')) {
     hr_forbidden();

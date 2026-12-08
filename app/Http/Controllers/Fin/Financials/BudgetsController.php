@@ -13,7 +13,7 @@
 
 use Atiera\Fin\Financials\BudgetService;
 
-require_once APP_ROOT . '/app/Support/fin/fin.php';
+require_once APP_ROOT . '/app/Fin/fin.php';
 hr_require_any('budget.view', 'budget.manage');
 
 $me = hr_me();

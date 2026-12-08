@@ -14,7 +14,7 @@ use Atiera\Hr3\Shift\ShiftRequestService;
 
 require_once APP_ROOT . '/app/Support/system/hr.php';
 require_once APP_ROOT . '/app/Support/hr3/shift-requests.php';
-require_once APP_ROOT . '/app/Support/fin/fin.php'; // erp_tabs(), erp_stat()
+require_once APP_ROOT . '/app/Fin/fin.php'; // erp_tabs(), erp_stat()
 hr_require_any('schedule.request', 'schedule.manage');
 
 $requests = new ShiftRequestService();

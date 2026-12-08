@@ -15,7 +15,7 @@
 use Atiera\Hr3\Shift\RosterService;
 
 require_once APP_ROOT . '/app/Support/system/hr.php';
-require_once APP_ROOT . '/app/Support/fin/fin.php'; // erp_stat()
+require_once APP_ROOT . '/app/Fin/fin.php'; // erp_stat()
 require_once APP_ROOT . '/app/Support/hr3/time.php';
 require_once APP_ROOT . '/app/Support/hr3/notifications.php'; // schedule change messages
 require_once APP_ROOT . '/app/Support/hr3/roster.php';

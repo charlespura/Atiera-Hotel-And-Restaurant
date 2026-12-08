@@ -17,7 +17,7 @@
 use Atiera\Hr3\Leave\LeaveRequestService;
 
 require_once APP_ROOT . '/app/Support/hr3/leave.php';
-require_once APP_ROOT . '/app/Support/fin/fin.php'; // erp_tabs(), erp_stat()
+require_once APP_ROOT . '/app/Fin/fin.php'; // erp_tabs(), erp_stat()
 require_once APP_ROOT . '/config/heartbeat.php';
 hr_require_any('leave.request', 'leave.approve');
 updateModuleHeartbeat('Leave Management');

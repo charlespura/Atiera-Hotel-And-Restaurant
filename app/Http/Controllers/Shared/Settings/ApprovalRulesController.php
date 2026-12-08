@@ -8,7 +8,7 @@
 
 use Atiera\Shared\Settings\ApprovalRuleService;
 
-require_once APP_ROOT . '/app/Support/fin/fin.php';
+require_once APP_ROOT . '/app/Fin/fin.php';
 hr_require('system.settings.manage');
 
 $rules = ApprovalRuleService::RULES;

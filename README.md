@@ -297,7 +297,7 @@ Sidebar section **LOG1 · Logistics**. The process and the accounting behind eac
 
 ### FIN Financials (6 modules)
 
-Sidebar section **FIN · Financials**. Every amount is posted by one shared function (`fin_post()` in [app/Support/fin/fin.php](app/Support/fin/fin.php)), so the books always match the modules.
+Sidebar section **FIN · Financials**. Every amount is posted by one shared function (`fin_post()` in [app/Fin/fin.php](app/Fin/fin.php)), so the books always match the modules.
 
 | # | Module | What it does | Main users |
 | --- | --- | --- | --- |

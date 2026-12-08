@@ -13,7 +13,7 @@
 use Atiera\Hr3\Timesheet\PayPeriodService;
 
 require_once APP_ROOT . '/app/Support/system/hr.php';
-require_once APP_ROOT . '/app/Support/fin/fin.php'; // erp_stat()
+require_once APP_ROOT . '/app/Fin/fin.php'; // erp_stat()
 require_once APP_ROOT . '/vendor/autoload.php';
 
 if (!isset($_SESSION['user_id'])) {

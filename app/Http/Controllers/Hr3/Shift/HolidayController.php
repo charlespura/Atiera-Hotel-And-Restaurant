@@ -16,7 +16,7 @@ use Atiera\Exceptions\ValidationException;
 use Atiera\Hr3\Shift\HolidayService;
 
 require_once APP_ROOT . '/app/Support/system/hr.php';
-require_once APP_ROOT . '/app/Support/fin/fin.php'; // erp_tabs(), erp_stat()
+require_once APP_ROOT . '/app/Fin/fin.php'; // erp_tabs(), erp_stat()
 if (!hr_scope_at_least('schedule.manage', 'department')) {
     hr_forbidden();
 }

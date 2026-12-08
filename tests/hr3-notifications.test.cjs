@@ -200,7 +200,7 @@ test('submitted claims go to claim approvers, and decisions to the employee, fro
     assert.match(helper, /hr3_notify_approvers\(\s*'claims\.pay',\s*/, 'other currencies go to whoever marks claims paid');
     assert.match(helper, /if \(!\$claim \|\| \$claim\['status'\] !== 'Submitted'\) \{\s*return 0;/, 'a draft tells nobody');
     assert.match(read('app/Support/hr3/claims.php'), /hr3_notify_approvers\(\s*'claims\.approve',\s*null,\s*'claims'/, 'an endorsed claim goes to Finance / Admin');
-    const fin = read('app/Support/fin/fin.php');
+    const fin = read('app/Fin/fin.php');
     assert.match(fin, /'Claim paid',/, 'FIN → Payments sends its own message with the payment method');
     assert.doesNotMatch(fin, /hr3_claim_decided|hr3\/notifications/, 'so it does not send a second one');
 });

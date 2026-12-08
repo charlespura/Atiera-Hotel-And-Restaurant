@@ -43,7 +43,7 @@ test('every LOG1 and FIN page signs the user in, checks a permission and protect
 test('every permission used by LOG1 and FIN exists in a migration', () => {
     const migrations = fs.readdirSync(path.join(root, 'database/migrations')).map(f => read(`database/migrations/${f}`)).join('\n');
     const used = new Set();
-    const sources = [...pages.map(p => `public/${p}`), 'app/Support/fin/fin.php', 'app/Log1/log1.php', 'resources/views/layouts/navigation.php', 'app/Support/system/hr.php'];
+    const sources = [...pages.map(p => `public/${p}`), 'app/Fin/fin.php', 'app/Log1/log1.php', 'resources/views/layouts/navigation.php', 'app/Support/system/hr.php'];
     for (const file of sources) {
         for (const match of read(file).matchAll(/\b(?:hr_require|hr_require_any|hr_can|hr_can_any|hr_scope|\$canSee|hr_notify_permission|erp_department_for|erp_scope_where)\(([^)]*)\)/g)) {
             for (const name of match[1].matchAll(/'([a-z]+(?:\.[a-z]+)+)'/g)) used.add(name[1]);

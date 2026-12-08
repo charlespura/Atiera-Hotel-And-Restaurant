@@ -16,7 +16,7 @@ use Atiera\Exceptions\ValidationException;
 use Atiera\Hr3\TimeAttendance\AbsenceService;
 
 require_once APP_ROOT . '/app/Support/system/hr.php';
-require_once APP_ROOT . '/app/Support/fin/fin.php'; // erp_stat()
+require_once APP_ROOT . '/app/Fin/fin.php'; // erp_stat()
 require_once APP_ROOT . '/app/Support/hr3/exceptions.php'; // hr3_absence_decide()
 require_once APP_ROOT . '/app/Support/hr3/time.php'; // hr3_detect_absences(), hr3_locked()
 

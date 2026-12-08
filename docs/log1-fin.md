@@ -2,7 +2,7 @@
 
 Built on 2026-11-27. Both departments live in this system, like HR1–HR4 and ADM: their own sidebar sections, roles and permissions, and the same login, employee list, audit trail, notifications, global search, exports and dashboard. They connect to HR and ADM through the shared database and two helper files, not through APIs:
 
-- [app/Support/fin/fin.php](../app/Support/fin/fin.php): `fin_post()` writes every journal entry, `fin_budget_*()` checks and records budget use, `fin_sync_hr_vouchers()` turns approved HR payments into payment vouchers, and `fin_release_voucher()` pays them.
+- [app/Fin/fin.php](../app/Fin/fin.php): `fin_post()` writes every journal entry, `fin_budget_*()` checks and records budget use, `fin_sync_hr_vouchers()` turns approved HR payments into payment vouchers, and `fin_release_voucher()` pays them.
 - [app/Log1/log1.php](../app/Log1/log1.php): `log_stock_move()` is the only place stock changes (weighted average cost); `log_post_issue()` posts stock taken out; `log_po_commit()` keeps a PO's budget commitment right.
 
 Tables, roles, permissions, the chart of accounts and the settings are in [20261127_logistics1_financials.sql](../database/migrations/20261127_logistics1_financials.sql).

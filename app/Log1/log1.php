@@ -3,9 +3,9 @@
 /**
  * LOG1 Logistics 1 helpers: stock movements (the ONE place stock changes, weighted average cost),
  * accounting for stock, supplier ratings, pickers, and the HR4 Logistics clearance check.
- * Money always goes through fin_post() in app/Support/fin/fin.php.
+ * Money always goes through fin_post() in app/Fin/fin.php.
  */
-require_once dirname(__DIR__) . '/Support/fin/fin.php';
+require_once dirname(__DIR__) . '/Fin/fin.php';
 
 const LOG_ITEM_CATEGORIES = ['Food', 'Beverage', 'Guest amenities', 'Housekeeping supplies', 'Linen', 'Engineering parts', 'Office supplies', 'Other'];
 

@@ -13,7 +13,7 @@
 
 use Atiera\Fin\Financials\ReceivablesService;
 
-require_once APP_ROOT . '/app/Support/fin/fin.php';
+require_once APP_ROOT . '/app/Fin/fin.php';
 hr_require('receivables.manage');
 
 const FIN_COLLECTION_METHODS = ReceivablesService::COLLECTION_METHODS;

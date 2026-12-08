@@ -13,7 +13,7 @@
  *            Amounts are rounded down to the centavo; the remainder waits for the next payroll.
  *   Book     FIN debits 2170 for the shares when it releases the payroll (they are not salary expense).
  */
-require_once dirname(__DIR__) . '/fin/fin.php';
+require_once dirname(__DIR__, 2) . '/Fin/fin.php';
 
 function sc_rate(): float
 {

@@ -11,7 +11,7 @@
 use Atiera\Hr3\Claims\ClaimService;
 
 require_once APP_ROOT . '/app/Support/system/hr.php';
-require_once APP_ROOT . '/app/Support/fin/fin.php'; // erp_stat()
+require_once APP_ROOT . '/app/Fin/fin.php'; // erp_stat()
 require_once APP_ROOT . '/app/Support/hr3/claims-lock.php';
 
 if (isset($_GET['reset']) && $_GET['reset'] == 1) {

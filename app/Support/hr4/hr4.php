@@ -669,7 +669,7 @@ function hr4_complete_separation(array $separation, array $employee, array $fina
     // (otherwise FIN posts it when it releases the final pay).
     $loanSettled = round((float) ($finalPay['loan_deduction'] ?? 0), 2);
     if ((float) $finalPay['total'] <= 0 && $loanSettled > 0) {
-        require_once dirname(__DIR__) . '/fin/fin.php';
+        require_once dirname(__DIR__, 2) . '/Fin/fin.php';
         fin_post(
             'Final pay',
             $separation['separation_id'],

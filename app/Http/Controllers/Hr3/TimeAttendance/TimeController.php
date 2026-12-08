@@ -12,7 +12,7 @@
 use Atiera\Hr3\TimeAttendance\AttendanceLogService;
 
 require_once APP_ROOT . '/app/Support/system/hr.php';
-require_once APP_ROOT . '/app/Support/fin/fin.php'; // erp_stat()
+require_once APP_ROOT . '/app/Fin/fin.php'; // erp_stat()
 require_once APP_ROOT . '/config/heartbeat.php';
 updateModuleHeartbeat('Time & Attendance');
 

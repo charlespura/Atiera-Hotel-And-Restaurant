@@ -31,7 +31,7 @@ final class ApprovalRuleService
 
     public function __construct()
     {
-        require_once APP_ROOT . '/app/Support/fin/fin.php';
+        require_once APP_ROOT . '/app/Fin/fin.php';
     }
 
     /**

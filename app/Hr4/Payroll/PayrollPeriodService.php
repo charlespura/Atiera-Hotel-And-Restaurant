@@ -13,7 +13,7 @@ use RuntimeException;
  * Every rule that refuses an action throws RuntimeException with the message the person sees. Permission checks
  * (who may press which button) stay in the controller, app/Http/Controllers/Hr4/Payroll/PeriodsController.php.
  *
- * Needs app/Support/hr4/hr4.php and app/Support/fin/fin.php.
+ * Needs app/Support/hr4/hr4.php and app/Fin/fin.php.
  */
 final class PayrollPeriodService
 {

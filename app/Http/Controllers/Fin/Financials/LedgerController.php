@@ -14,7 +14,7 @@
 
 use Atiera\Fin\Financials\LedgerService;
 
-require_once APP_ROOT . '/app/Support/fin/fin.php';
+require_once APP_ROOT . '/app/Fin/fin.php';
 hr_require_any('ledger.view', 'ledger.post');
 
 $me = hr_me();

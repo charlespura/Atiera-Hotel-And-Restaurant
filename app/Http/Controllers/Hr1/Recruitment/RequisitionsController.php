@@ -9,7 +9,7 @@
 use Atiera\Exceptions\ValidationException;
 use Atiera\Hr1\Recruitment\RequisitionService;
 
-require_once APP_ROOT . '/app/Support/fin/fin.php'; // FIN budget check on approval (5100 Salaries and wages)
+require_once APP_ROOT . '/app/Fin/fin.php'; // FIN budget check on approval (5100 Salaries and wages)
 hr_require_any('recruitment.requisition.create', 'recruitment.requisition.approve');
 
 $me = hr_me();

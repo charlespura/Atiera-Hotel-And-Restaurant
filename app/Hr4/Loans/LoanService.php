@@ -11,7 +11,7 @@ use Atiera\Exceptions\ValidationException;
  *                                   becomes a FIN payment voucher (Finance pays it out)
  *   Payroll officer (loan.manage)   enters government loans from the agency's billing, sees every loan,
  *                                   stops deductions with a note
- * Nobody approves their own loan. Needs app/Support/hr4/loans.php and app/Support/fin/fin.php, which the controllers load.
+ * Nobody approves their own loan. Needs app/Support/hr4/loans.php and app/Fin/fin.php, which the controllers load.
  */
 final class LoanService
 {
@@ -30,7 +30,7 @@ final class LoanService
             throw new ValidationException($error);
         }
         $id = hr_uuid();
-        require_once APP_ROOT . '/app/Support/fin/fin.php';
+        require_once APP_ROOT . '/app/Fin/fin.php';
         $number = erp_next_no('LN');
         hr_exec(
             'INSERT INTO employee_loans (loan_id, loan_no, employee_id, loan_type, principal, installment, installments, reason, status, requested_by)

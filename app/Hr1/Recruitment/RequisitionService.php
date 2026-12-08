@@ -9,7 +9,7 @@ use Atiera\Exceptions\ValidationException;
  * approves or rejects it. Approval checks the FIN salaries budget (5100 Salaries and wages); going over it needs
  * budget.override, a written reason and a confirmed identity.
  *
- * Needs app/Support/fin/fin.php.
+ * Needs app/Fin/fin.php.
  */
 final class RequisitionService
 {

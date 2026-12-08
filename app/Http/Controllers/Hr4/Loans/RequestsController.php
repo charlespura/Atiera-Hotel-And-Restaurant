@@ -14,7 +14,7 @@ use Atiera\Exceptions\ValidationException;
 use Atiera\Hr4\Loans\LoanService;
 
 require_once APP_ROOT . '/app/Support/hr4/loans.php';
-require_once APP_ROOT . '/app/Support/fin/fin.php';
+require_once APP_ROOT . '/app/Fin/fin.php';
 hr_require_any('loan.approve', 'loan.manage');
 
 $me = hr_me();

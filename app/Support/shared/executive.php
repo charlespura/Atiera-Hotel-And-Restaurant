@@ -9,7 +9,7 @@
  *   RevPAR     revenue of those room nights without VAT ÷ (active rooms × days)
  *   Labor cost payrolls of the period (gross without the service charge share, plus the employer share) ÷ total revenue
  */
-require_once dirname(__DIR__) . '/fin/fin.php';
+require_once dirname(__DIR__, 2) . '/Fin/fin.php';
 require_once dirname(__DIR__, 2) . '/Log1/log1.php';
 require_once dirname(__DIR__) . '/shared/approvals.php';
 
