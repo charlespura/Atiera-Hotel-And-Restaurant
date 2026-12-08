@@ -18,6 +18,10 @@ Front desk staff create reservations in CORE1 → Reservations (/core1/hotel/res
 
 CORE1 → Housekeeping (/core1/hotel/housekeeping.php) lists the rooms to clean each day. Room attendants see only the rooms assigned to them and mark them Done. A supervisor inspects the room; after inspection it is ready for the next guest. Rooms with a problem can be set out of order (they are not sold) and the problem is sent to maintenance (LOG1 work order).
 
+## Lost and found / naiwan, nawala, nakapulot ng gamit
+
+CORE1 → Lost & Found (/core1/hotel/lost-found.php). Any employee who finds an item logs it under "Report a found item" (where, when, a photo) and gets a tag number, then brings it to the Lost & Found desk (Housekeeping office). The desk receives it into storage: valuables in the safe with a seal number and a second person, cash to the FIN cashier with a receipt. A guest who lost something asks the front desk or uses "Lost something?" on the guest website and gets a reference number. When the desk matches an item to the guest, the guest gets a claim code by email; they pick it up with the code and an ID (someone else needs an authorization letter), or it is sent by courier, cash on delivery. Items nobody claims are kept 180 days (food and drinks 1 day), then an approver decides the disposal with a witness.
+
 ## Restaurant orders and billing / order, bill, charge to room, POS
 
 CORE2 → POS (/core2/restaurant/pos.php): seat a table or open a take-out or room-service order, add dishes, and send them to the kitchen. The kitchen marks dishes ready on the kitchen display. The bill is paid by cash, card or e-wallet, or charged to an in-house guest's room. Discounts and voids need a supervisor and a reason. Each sale takes the recipe ingredients out of the storeroom automatically.
