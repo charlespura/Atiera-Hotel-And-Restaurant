@@ -425,6 +425,14 @@ function dash_overview(): array
             $todo('CORE1', 'Rooms to inspect', (int) $row['inspect'], 'Cleaned today, waiting for inspection', '/core1/hotel/housekeeping.php', 'sparkles', 'info');
             $todo('CORE1', 'Dirty rooms', (int) $row['dirty'], 'Assign a room attendant', '/core1/hotel/housekeeping.php', 'bed-double', 'warning');
         }
+        if (hr_can('lostfound.manage')) {
+            $row = hr_one("SELECT (SELECT COUNT(*) FROM lost_items WHERE status IN ('In storage', 'Matched')) stored,
+                                  (SELECT COUNT(*) FROM lost_items WHERE status = 'Reported') to_receive,
+                                  (SELECT COUNT(*) FROM lost_inquiries WHERE status = 'Open') inquiries");
+            $card('CORE1', 'Lost & Found', (int) $row['stored'], 'items in storage · ' . (int) $row['inquiries'] . ' guest inquiries open', '/core1/hotel/lost-found.php', 'search', 'info');
+            $todo('CORE1', 'Found items to receive', (int) $row['to_receive'], 'Logged by staff, not yet at the desk', '/core1/hotel/lost-found.php?tab=storage', 'package', 'warning');
+            $todo('CORE1', 'Guests looking for an item', (int) $row['inquiries'], 'Match or close their inquiry', '/core1/hotel/lost-found.php?tab=inquiries', 'message-square', 'info');
+        }
         if (hr_can('schedule.manage') && hr_val('SELECT 1 FROM hotel_rooms LIMIT 1')) {
             // CORE1/CORE2 → HR3: plan staff for the busiest nights and the banquets coming up.
             $forecast = hotel_forecast(7);

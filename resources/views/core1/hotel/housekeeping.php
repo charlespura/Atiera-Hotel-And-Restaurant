@@ -54,6 +54,7 @@
           <td data-label=""><form method="post" class="hr-inline-form" style="flex-wrap:wrap"><?= hr_csrf_field() ?><input type="hidden" name="task_id" value="<?= hr_e($k['task_id']) ?>">
             <?php if ($k['status'] === 'Pending' && ($mine || $canManage)): ?><button class="ui-action" name="action" value="start">Start</button><?php endif; ?>
             <?php if (in_array($k['status'], ['Pending', 'In progress'], true) && ($mine || $canManage)): ?><input class="hr-input" name="notes" maxlength="255" placeholder="Notes" aria-label="Notes" style="width:120px"><button class="ui-action ui-action-approve" name="action" value="done">Done</button><?php endif; ?>
+            <?php if (in_array($k['status'], ['In progress', 'Done'], true) && ($mine || $canManage) && hr_can('lostfound.report')): ?><a class="ui-action" href="<?= hr_e(app_url('/core1/hotel/lost-found.php?tab=report&room_id=' . rawurlencode($k['room_id']))) ?>" title="Log an item left in this room (Lost &amp; Found)">Found item</a><?php endif; ?>
             <?php if ($k['status'] === 'Done' && $canManage): ?><input type="hidden" name="action" value="inspect"><select class="hr-input" name="result" aria-label="Inspection"><?= hr_options_map(['ok' => 'Passed', 'redo' => 'Redo'], 'ok') ?></select><input class="hr-input" name="notes" maxlength="240" placeholder="What to redo" aria-label="Redo notes" style="width:120px"><button class="ui-action ui-action-approve" type="submit">Inspect</button><?php endif; ?>
           </form></td></tr>
       <?php endforeach; ?>
@@ -71,6 +72,7 @@
       <label class="hr-field"><span>Problem</span><textarea name="issue" rows="2" maxlength="500" required placeholder="Leaking faucet, TV not working…"></textarea></label>
       <label class="hr-field"><span>Priority</span><select name="priority"><?= hr_options(['Low', 'Medium', 'High', 'Urgent'], 'Medium') ?></select></label>
       <button class="ui-button ui-button-secondary" type="submit">Send to maintenance (LOG1)</button></form>
+    <?php if (hr_can('lostfound.report')): ?><p style="margin-top:16px"><a class="hr-link" href="<?= hr_e(app_url('/core1/hotel/lost-found.php?tab=report&area=Room')) ?>">Found something a guest left? Log it in Lost &amp; Found</a></p><?php endif; ?>
     <?php if (hr_can('inventory.request')): ?><p style="margin-top:16px"><a class="hr-link" href="<?= hr_e(app_url('/log1/logistics/inventory.php?tab=requests')) ?>">Request amenities and linen from the storeroom (LOG1)</a></p><?php endif; ?>
   </aside>
   <?php endif; ?>
