@@ -852,7 +852,7 @@ const emptyState = document.getElementById('emptyState');
 
 // Notification titles and messages include text people typed (reasons, guest comments), so they are
 // only ever set with textContent, never as HTML. Icon, tone and department tag come from the server
-// (hr_notification_meta() in app/Support/shared/notification-meta.php).
+// (hr_notification_meta() in app/Shared/Notifications/notification-meta.php).
 const NOTIF_TONES = ['info', 'success', 'warning', 'danger', 'purple', 'accent', 'neutral'];
 
 function notifNode(tag, className, text) {

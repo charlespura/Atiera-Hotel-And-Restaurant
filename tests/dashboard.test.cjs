@@ -1,4 +1,4 @@
-// Home dashboard (public/hr3/timesheet/dashboard.php, app/Support/shared/dashboard.php): page guard, safe SQL, permissions,
+// Home dashboard (public/hr3/timesheet/dashboard.php, app/Shared/dashboard.php): page guard, safe SQL, permissions,
 // and the attendance rules that can be checked without a database. tests/dashboard-database.php checks the figures
 // against the demo data (CI database job).
 const assert = require('node:assert/strict');
@@ -13,7 +13,7 @@ const php = process.env.PHP_BINARY || (fs.existsSync(xampp) ? xampp : 'php');
 // A page under public/ is read with its controller, services and views (tests/support/page-source.cjs).
 const { readSource: read } = require('./support/page-source.cjs');
 const page = read('public/hr3/timesheet/dashboard.php');
-const support = read('app/Support/shared/dashboard.php');
+const support = read('app/Shared/dashboard.php');
 const snapshot = read('resources/views/partials/hr-overview.php');
 
 function runPhp(t, code) {
@@ -28,7 +28,7 @@ function runPhp(t, code) {
 const boot = `
     define('APP_ROOT', getenv('HR_TEST_ROOT'));
     require APP_ROOT . '/bootstrap/paths.php';
-    require APP_ROOT . '/app/Support/shared/dashboard.php';
+    require APP_ROOT . '/app/Shared/dashboard.php';
 `;
 
 test('the dashboard signs the user in and never puts request values into SQL', () => {
@@ -152,7 +152,7 @@ test('the dashboard view follows attendance.view scope, and pay follows employee
 
 test('department tests that scan the dashboard cards read the new support file', () => {
     assert.match(support, /'\/hr3\/staffing\/planner\.php'/, 'the staffing card opens the planner');
-    assert.ok(read('tests/department-links.test.cjs').includes("read('app/Support/shared/dashboard.php')"));
-    assert.ok(read('tests/core-log2.test.cjs').includes("'app/Support/shared/dashboard.php'"));
-    assert.ok(read('tests/diagnostics.test.cjs').includes("'app/Support/shared/dashboard.php'"));
+    assert.ok(read('tests/department-links.test.cjs').includes("read('app/Shared/dashboard.php')"));
+    assert.ok(read('tests/core-log2.test.cjs').includes("'app/Shared/dashboard.php'"));
+    assert.ok(read('tests/diagnostics.test.cjs').includes("'app/Shared/dashboard.php'"));
 });

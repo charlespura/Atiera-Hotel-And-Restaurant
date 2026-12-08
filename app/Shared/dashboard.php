@@ -5,17 +5,17 @@
  *
  *  - dash_overview():  the department cards (figures) and the to-dos for "Needs your attention". Each one is shown
  *                      only when the person has its permission, and counts follow the permission scope.
- *                      Approvals come from the My approvals inbox (app/Support/shared/approvals.php), so nothing is counted twice.
+ *                      Approvals come from the My approvals inbox (app/Shared/Approvals/approvals.php), so nothing is counted twice.
  *  - dash_workforce(): HR3 attendance, leave and claims for a team (department scope) or the company (all scope).
  *  - dash_my_day(), dash_personal(): the signed-in person's own shift, clock-in, leave and requests.
  *
  * Late means the first clock-in is more than dash_late_grace_minutes() after the shift starts: the grace setting
  * on Attendance Rules (attendance_grace_minutes), the same rule as face clock-in and Time & Attendance. "Today" comes from PHP (Asia/Manila), not the database clock.
  */
-require_once dirname(__DIR__) . '/system/hr.php';
-require_once dirname(__DIR__) . '/shared/notification-scope.php'; // hr_notification_page_allowed()
-require_once dirname(__DIR__) . '/hr3/roster-sql.php'; // staff see only published weeks
-require_once dirname(__DIR__) . '/hr3/time.php'; // hr3_rules(): the attendance grace minutes
+require_once dirname(__DIR__) . '/Support/system/hr.php';
+require_once __DIR__ . '/Notifications/notification-scope.php'; // hr_notification_page_allowed()
+require_once dirname(__DIR__) . '/Support/hr3/roster-sql.php'; // staff see only published weeks
+require_once dirname(__DIR__) . '/Support/hr3/time.php'; // hr3_rules(): the attendance grace minutes
 
 /** Grace minutes before a clock-in is late (Attendance Rules → attendance_grace_minutes, default 5). */
 function dash_late_grace_minutes(): int
@@ -186,10 +186,10 @@ function dash_overview(): array
     if (empty($_SESSION['permissions'])) {
         return $result; // RBAC not installed: no department cards
     }
-    require_once dirname(__DIR__, 2) . '/Hr1/hr1.php';
-    require_once dirname(__DIR__, 2) . '/Log1/log1.php';  // LOG1 and FIN
-    require_once dirname(__DIR__, 2) . '/Core2/core2.php'; // CORE1 and CORE2
-    require_once dirname(__DIR__, 2) . '/Log2/log2.php';  // LOG2
+    require_once dirname(__DIR__) . '/Hr1/hr1.php';
+    require_once dirname(__DIR__) . '/Log1/log1.php';  // LOG1 and FIN
+    require_once dirname(__DIR__) . '/Core2/core2.php'; // CORE1 and CORE2
+    require_once dirname(__DIR__) . '/Log2/log2.php';  // LOG2
 
     $me = hr_me();
     $dept = (string) ($me['department_id'] ?? '');
@@ -213,7 +213,7 @@ function dash_overview(): array
     // My approvals: every request waiting for this person's decision, all departments (one row per kind).
     if (array_intersect_key($_SESSION['permissions'], array_flip(HR_APPROVAL_PERMISSIONS))) {
         try {
-            require_once dirname(__DIR__) . '/shared/approvals.php';
+            require_once __DIR__ . '/Approvals/approvals.php';
             $limit = approvals_escalation_days();
             foreach (approvals_for_me(1) as $group) {
                 $age = approvals_age($group['items'][0]['since'] ?? null);

@@ -15,7 +15,7 @@
  * No dependencies besides notification-meta.php: the older HR3 pages and the cron jobs include it.
  * Missing tables (an install that has not imported the migration yet) mean "everything on".
  */
-require_once dirname(__DIR__) . '/shared/notification-meta.php';
+require_once __DIR__ . '/notification-meta.php';
 
 /** Channel name => column in both preference tables. */
 const APP_NOTIFICATION_CHANNELS = ['bell' => 'is_in_app_enabled', 'email' => 'is_email_enabled', 'discord' => 'is_discord_enabled'];

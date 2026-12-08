@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Where each signed-in person is in the system right now, for the Live Office (app/Support/shared/live-office.php).
+ * Where each signed-in person is in the system right now, for the Live Office (app/Shared/Executive/live-office.php).
  *
  * Every staff page draws the shared sidebar (resources/views/layouts/sidebar.php), which calls hr_presence_touch().
  * It keeps ONE row per person in user_presence (database/migrations/20261215_live_office_presence.sql): the page

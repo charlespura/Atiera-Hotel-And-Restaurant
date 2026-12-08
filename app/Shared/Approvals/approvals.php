@@ -5,15 +5,15 @@
  * (/shared/approvals/inbox.php, the dashboard card, the GM dashboard and tools/cron/approval-escalations.php).
  *
  * Each source is one kind of request: the permission that decides it, the notification source table (it gives
- * the department label and the page that opens, app/Support/shared/notification-scope.php) and a query returning
+ * the department label and the page that opens, app/Shared/Notifications/notification-scope.php) and a query returning
  *   id, employee_id, department_id, requester (user id), who, what, amount, since
  * The inbox only lists and links: the decision is made on the module's own page, with its own rules.
  * Scope follows RBAC (hr_scope_filter): department approvers see their department, company-wide approvers all.
  * Nobody sees their own requests. Backup approvers get the approver's permissions (rbac.php), so the same
  * query shows what they cover.
  */
-require_once dirname(__DIR__) . '/system/hr.php';
-require_once dirname(__DIR__) . '/shared/notification-scope.php';
+require_once dirname(__DIR__, 2) . '/Support/system/hr.php';
+require_once dirname(__DIR__) . '/Notifications/notification-scope.php';
 
 /** key => [label, permission, notification source, SQL]. */
 function approval_sources(): array

@@ -2,7 +2,7 @@
 
 require_once __DIR__ . '/../../app/Support/system/audit-request.php'; // audit trail
 // Bell notifications for the signed-in user. Which rows are visible is decided in one place,
-// app/Support/shared/notification-scope.php (their own, minus departments they turned the bell off for, but never
+// app/Shared/Notifications/notification-scope.php (their own, minus departments they turned the bell off for, but never
 // work waiting for them), and so is the page each notification opens (hr_notification_link()).
 //
 // GET limit=20 (1–100), before=<notification_id> (the next page, older than that one), department=HR3,
@@ -13,7 +13,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 header('Content-Type: application/json');
 require_once __DIR__ . '/../../bootstrap/paths.php';
-require_once APP_ROOT . '/app/Support/shared/notification-scope.php';
+require_once APP_ROOT . '/app/Shared/Notifications/notification-scope.php';
 
 // Signed out from another browser, by "Wasn't me" or a password change: empties the session, so the check below refuses it.
 require_once __DIR__ . '/../../app/Support/system/login-security.php';

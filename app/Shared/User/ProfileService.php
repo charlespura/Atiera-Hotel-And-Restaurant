@@ -4,13 +4,13 @@ namespace Atiera\Shared\User;
 
 /**
  * My profile: the signed-in person's own account and the details they may edit themselves (address, timezone,
- * language, and phone when no employee record holds it). Which detail is whose: app/Support/shared/profile.php.
+ * language, and phone when no employee record holds it). Which detail is whose: app/Shared/User/profile.php.
  */
 final class ProfileService
 {
     public function __construct(private string $userId)
     {
-        require_once APP_ROOT . '/app/Support/shared/profile.php';
+        require_once APP_ROOT . '/app/Shared/User/profile.php';
     }
 
     /** The account with its profile and role names, or null. */

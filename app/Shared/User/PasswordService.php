@@ -33,7 +33,7 @@ final class PasswordService
         $newHash = password_hash($newPassword, PASSWORD_BCRYPT);
         try {
             hr_exec('UPDATE users SET password_hash = ? WHERE user_id = ?', [$newHash, $userId]);
-            // A one-time password from HR (app/Support/shared/user-accounts.php) is now replaced by their own.
+            // A one-time password from HR (app/Shared/User/user-accounts.php) is now replaced by their own.
             if (!empty($_SESSION['must_change_password'])) {
                 hr_exec('UPDATE users SET must_change_password = 0, temp_password_expires = NULL WHERE user_id = ?', [$userId]);
                 unset($_SESSION['must_change_password']);

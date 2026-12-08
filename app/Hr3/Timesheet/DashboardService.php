@@ -3,7 +3,7 @@
 namespace Atiera\Hr3\Timesheet;
 
 /**
- * Dashboard page data that is not in app/Support/shared/dashboard.php: the department filter and the greeting.
+ * Dashboard page data that is not in app/Shared/dashboard.php: the department filter and the greeting.
  */
 final class DashboardService
 {

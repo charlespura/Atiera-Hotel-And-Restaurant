@@ -58,7 +58,7 @@ test('every permission used by CORE1, CORE2 and LOG2 exists in a migration', () 
     const migrations = fs.readdirSync(path.join(root, 'database/migrations')).map(f => read(`database/migrations/${f}`)).join('\n');
     const used = new Set();
     const sources = [...pages.map(p => `public/${p}`), 'app/Core1/core1.php', 'app/Core2/core2.php', 'app/Log2/log2.php', 'public/booking/index.php',
-        'public/booking/feedback.php', 'public/booking/order.php', 'app/Core2/Restaurant/qr-ordering.php', 'resources/views/layouts/navigation.php', 'app/Support/system/hr.php', 'resources/views/partials/hr-overview.php', 'app/Support/shared/dashboard.php'];
+        'public/booking/feedback.php', 'public/booking/order.php', 'app/Core2/Restaurant/qr-ordering.php', 'resources/views/layouts/navigation.php', 'app/Support/system/hr.php', 'resources/views/partials/hr-overview.php', 'app/Shared/dashboard.php'];
     for (const file of sources) {
         for (const match of read(file).matchAll(/\b(?:hr_require|hr_require_any|hr_can|hr_can_any|hr_scope|\$canSee|hr_notify_permission|erp_department_for|erp_scope_where)\(([^)]*)\)/g)) {
             for (const name of match[1].matchAll(/'([a-z]+(?:\.[a-z]+)+)'/g)) used.add(name[1]);

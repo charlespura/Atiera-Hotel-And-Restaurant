@@ -3,9 +3,9 @@
 /**
  * Live Office: a 3D floor of all ten departments where every employee is a small person acting out
  * their work. Real actions come from the audit trail (LIVE), people stand in the room of the page they
- * have open (VIEWING, app/Support/shared/presence.php), sample workflows fill the floor when it is quiet
+ * have open (VIEWING, app/Shared/Executive/presence.php), sample workflows fill the floor when it is quiet
  * (DEMO, can be switched off). Story mode follows one process across departments with captions. Scene: public/assets/js/live-office.js, data:
- * app/Support/shared/live-office.php through shared/executive/live-office-feed.php.
+ * app/Shared/Executive/live-office.php through shared/executive/live-office-feed.php.
  * For the General Manager, Admin and Super Admin (executive.dashboard.view). View only.
  *
  * Layout: the floor card (toolbar, 3D stage, department legend) and the activity panel beside it.
@@ -13,7 +13,7 @@
  * (/shared/executive/live-office.php through public/router.php, which signs the user in first.) The page is resources/views/shared/executive/live-office.php.
  */
 require_once APP_ROOT . '/app/Support/system/hr.php';
-require_once APP_ROOT . '/app/Support/shared/live-office.php';
+require_once APP_ROOT . '/app/Shared/Executive/live-office.php';
 hr_require('executive.dashboard.view');
 
 $loConfig = [

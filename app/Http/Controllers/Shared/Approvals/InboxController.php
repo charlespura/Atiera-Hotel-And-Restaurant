@@ -1,7 +1,7 @@
 <?php
 
 /**
- * My approvals: everything waiting for my decision, from every department (app/Support/shared/approvals.php).
+ * My approvals: everything waiting for my decision, from every department (app/Shared/Approvals/approvals.php).
  * Each item opens the page where it is decided. Also: my backup approver, and (HR3 Admin) everyone's backups.
  * (/shared/approvals/inbox.php through public/router.php, which signs the user in first.)
  * The backup approver rules are in app/Shared/Approvals/ApprovalService.php; the page is resources/views/shared/approvals/inbox.php.
@@ -9,7 +9,7 @@
 
 use Atiera\Shared\Approvals\ApprovalService;
 
-require_once APP_ROOT . '/app/Support/shared/approvals.php';
+require_once APP_ROOT . '/app/Shared/Approvals/approvals.php';
 
 $me = hr_me();
 $canManage = hr_can('approval.delegate.manage');

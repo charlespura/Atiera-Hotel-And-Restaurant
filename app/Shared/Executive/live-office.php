@@ -9,7 +9,7 @@
  *  - What they do: new rows in the audit trail (user_audit_logs, app/Support/system/audit.php). Each action
  *    is turned into a short scene with lo_scene(): which zone the person walks to, which spot there,
  *    the animation, the words in the speech bubble and, for hand-offs, the zone the folder goes to.
- *  - Where they are looking: the page each person has open now (user_presence, app/Support/shared/presence.php).
+ *  - Where they are looking: the page each person has open now (user_presence, app/Shared/Executive/presence.php).
  *    After 12 seconds on another department's page the person walks to that room (VIEWING, not logged).
  *  - Demo mode (in public/assets/js/live-office.js) plays sample workflows of every department when
  *    there is little real activity. The page always marks scenes as LIVE, VIEWING or DEMO.

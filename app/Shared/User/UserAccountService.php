@@ -7,13 +7,13 @@ use Throwable;
 /**
  * User accounts (administrators): the account list, editing an account's profile and clock-in face photo, and
  * deleting an account. Who may act on which account, invites, one-time passwords and turning accounts off:
- * app/Support/shared/user-accounts.php.
+ * app/Shared/User/user-accounts.php.
  */
 final class UserAccountService
 {
     public function __construct()
     {
-        require_once APP_ROOT . '/app/Support/shared/user-accounts.php';
+        require_once APP_ROOT . '/app/Shared/User/user-accounts.php';
     }
 
     public function username(string $userId): string
@@ -54,8 +54,8 @@ final class UserAccountService
             SET first_name=?, last_name=?, phone=?, address=?, timezone=?, locale=?
             WHERE user_id=?
         ', [$fields['first_name'], $fields['last_name'], $fields['phone'], $fields['address'], $fields['timezone'], $fields['locale'], $userId]);
-        // One phone number: the linked employee record follows the account (app/Support/shared/profile.php).
-        require_once APP_ROOT . '/app/Support/shared/profile.php';
+        // One phone number: the linked employee record follows the account (app/Shared/User/profile.php).
+        require_once APP_ROOT . '/app/Shared/User/profile.php';
         profile_sync_phone_from_account($userId, $fields['phone']);
 
         return $imageUploadError;

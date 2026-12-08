@@ -8,9 +8,9 @@
  *
  * What the bell shows on top of that follows the person's Bell switches (hr_notification_bell_filter()).
  */
-require_once dirname(__DIR__) . '/system/rbac.php';
-require_once dirname(__DIR__) . '/shared/notification-meta.php';
-require_once dirname(__DIR__) . '/shared/notification-preferences.php';
+require_once dirname(__DIR__, 2) . '/Support/system/rbac.php';
+require_once __DIR__ . '/notification-meta.php';
+require_once __DIR__ . '/notification-preferences.php';
 
 /** [SQL condition, bind types, params] for the notifications addressed to the current user. */
 function hr_notification_scope(mysqli $mainConn): array
@@ -191,7 +191,7 @@ function hr_notification_page_allowed(string $path): bool
         }
         return false;
     }
-    require_once dirname(__DIR__) . '/system/page-access.php';
+    require_once dirname(__DIR__, 2) . '/Support/system/page-access.php';
     $rule = hr_page_access_rules()[ltrim($path, '/')] ?? null;
     if ($rule === null) {
         return true;

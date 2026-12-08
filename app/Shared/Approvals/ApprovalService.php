@@ -6,7 +6,7 @@ use RuntimeException;
 
 /**
  * Backup approvers: who decides an approver's requests while they are away (between two dates, or while
- * they are on approved leave). What waits for a decision comes from app/Support/shared/approvals.php.
+ * they are on approved leave). What waits for a decision comes from app/Shared/Approvals/approvals.php.
  */
 final class ApprovalService
 {

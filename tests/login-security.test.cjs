@@ -191,7 +191,7 @@ test('both password-reset pages sign out other sessions, and reset links are sto
     assert.match(forgot, /\$tokenHash = hash\('sha256', \$token\)/);
     assert.match(forgot, /\$token = hash\('sha256', \(string\) \$token\)/);
     assert.match(read('public/shared/user/verify-email.php'), /hash\('sha256', \(string\) \$token\)/);
-    assert.match(read('app/Support/shared/user-accounts.php'), /INSERT INTO password_resets .*hash\('sha256', \$token\)/, 'account invites keep only the hash');
+    assert.match(read('app/Shared/User/user-accounts.php'), /INSERT INTO password_resets .*hash\('sha256', \$token\)/, 'account invites keep only the hash');
     assert.match(read('app/Http/Controllers/Auth/LoginController.php'), /verification_token = \?.*hash\('sha256', \$token\)/);
     assert.match(read('app/Hr1/hr1.php'), /INSERT INTO password_resets .*hash\('sha256', \$token\)/);
     assert.match(read('public/shared/user/reset-password.php'), /FROM password_resets WHERE token=\?", \[hash\('sha256'/);

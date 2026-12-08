@@ -1,6 +1,6 @@
 # My approvals, backup approvers and escalation
 
-Migration: `database/migrations/20261213_approvals_inbox.sql` · Code: [app/Support/shared/approvals.php](../app/Support/shared/approvals.php) · Page: **Workspace → My Approvals** ([shared/approvals/inbox.php](../public/shared/approvals/inbox.php)) · Job: [tools/cron/approval-escalations.php](../tools/cron/approval-escalations.php)
+Migration: `database/migrations/20261213_approvals_inbox.sql` · Code: [app/Shared/Approvals/approvals.php](../app/Shared/Approvals/approvals.php) · Page: **Workspace → My Approvals** ([shared/approvals/inbox.php](../public/shared/approvals/inbox.php)) · Job: [tools/cron/approval-escalations.php](../tools/cron/approval-escalations.php)
 
 ## The inbox
 

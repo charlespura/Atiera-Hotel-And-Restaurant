@@ -98,7 +98,7 @@ function hr_notification_meta_map(): array
         // Sign-in & security (app/Support/system/login-security.php): new sign-ins, 2FA and passkey changes
         'account_security' => ['ATIERA · Security', 'shield-alert', 'danger'],
         'security_alerts' => ['ATIERA · Security', 'shield-alert', 'danger'],
-        // My approvals (app/Support/shared/approvals.php): escalations and backup approver changes
+        // My approvals (app/Shared/Approvals/approvals.php): escalations and backup approver changes
         'approval_escalations' => ['ATIERA · Approvals', 'inbox', 'warning'],
         'approval_delegations' => ['ATIERA · Approvals', 'user-check', 'info'],
     ];

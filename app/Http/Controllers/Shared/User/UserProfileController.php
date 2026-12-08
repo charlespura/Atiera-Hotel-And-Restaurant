@@ -3,7 +3,7 @@
 /**
  * User accounts: every account, with invite, one-time password, turn off / on, edit and delete for user admins
  * (department managers only view). (/shared/user/user-profile.php through public/router.php, which signs the user in first.)
- * The queries are in app/Shared/User/UserAccountService.php and the access rules in app/Support/shared/user-accounts.php;
+ * The queries are in app/Shared/User/UserAccountService.php and the access rules in app/Shared/User/user-accounts.php;
  * the page is resources/views/shared/user/user-profile.php.
  */
 
@@ -29,7 +29,7 @@ if (!$canManageUsers && (($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST[
 }
 
 // ================== Account access: invite, one-time password, turn off/on ==================
-// app/Support/shared/user-accounts.php. A new one-time password and turning an account off ask the admin to confirm it's them.
+// app/Shared/User/user-accounts.php. A new one-time password and turning an account off ask the admin to confirm it's them.
 // ua_manage_block_reason(): nobody resets, turns off or deletes their own account here, and only a Super Admin
 // acts on an Admin or Super Admin account. Every action below asks it on the server; hidden buttons are only a convenience.
 $accounts = new UserAccountService();

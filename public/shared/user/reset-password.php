@@ -41,7 +41,7 @@ if ($linkValid && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
         hr_exec("UPDATE users SET password_hash=? WHERE user_id=?", [$hash, (string) $user_id]);
         // The link was emailed, so the address is proven; a one-time password from HR is replaced too
-        // (account invites: app/Support/shared/user-accounts.php).
+        // (account invites: app/Shared/User/user-accounts.php).
         try {
             hr_exec("UPDATE users SET is_verified = 1, must_change_password = 0, temp_password_expires = NULL WHERE user_id = ?", [(string) $user_id]);
         } catch (Throwable $columnError) {

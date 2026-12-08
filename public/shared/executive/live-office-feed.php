@@ -2,7 +2,7 @@
 
 /**
  * Live Office feed (JSON) for public/shared/executive/live-office.php, polled every few seconds.
- *   ?cursor=<created_at|audit_id>  new scenes after the cursor (app/Support/shared/live-office.php)
+ *   ?cursor=<created_at|audit_id>  new scenes after the cursor (app/Shared/Executive/live-office.php)
  *   no cursor                      who is in the office today, the latest activity and a fresh cursor
  * Both answers carry "viewing": the page each person has open now (lo_viewing(), from user_presence).
  * Same permission as the GM dashboard (executive.dashboard.view). Read only.
@@ -19,7 +19,7 @@ if ($loLastActivity !== null) {
     $_SESSION['last_activity'] = $loLastActivity;
 }
 require_once APP_ROOT . '/app/Support/system/hr.php';
-require_once APP_ROOT . '/app/Support/shared/live-office.php';
+require_once APP_ROOT . '/app/Shared/Executive/live-office.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');

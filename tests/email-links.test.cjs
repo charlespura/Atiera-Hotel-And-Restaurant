@@ -69,8 +69,8 @@ test('no emailed link is built from the Host header', () => {
     }
     assert.match(read('public/shared/user/forgot-password.php'), /\$resetLink = app_app_origin\(\) \. app_url\('\/shared\/user\/forgot-password\.php\?token=/);
     // New accounts get an invite link built from BASE_URL (hr_absolute_url → app_app_origin()).
-    assert.match(read('app/Support/shared/user-accounts.php'), /\$url = hr_absolute_url\('\/shared\/user\/reset-password\.php\?token=' \. \$token/);
-    assert.doesNotMatch(read('app/Support/shared/user-accounts.php'), /HTTP_HOST/);
+    assert.match(read('app/Shared/User/user-accounts.php'), /\$url = hr_absolute_url\('\/shared\/user\/reset-password\.php\?token=' \. \$token/);
+    assert.doesNotMatch(read('app/Shared/User/user-accounts.php'), /HTTP_HOST/);
     assert.match(read('app/Http/Controllers/Auth/LoginController.php'), /\$verification_link = app_app_origin\(\) \. app_url\('\/shared\/user\/verify-email\.php\?token=/);
     assert.match(read('app/Support/system/hr.php'), /return app_app_origin\(\) \. app_url\(\$path\);/);
 });

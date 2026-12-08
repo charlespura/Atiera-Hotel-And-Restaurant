@@ -2,7 +2,7 @@
 
 // Offline: a bell notification never links to a page the viewer's role cannot open.
 require __DIR__ . '/../bootstrap/paths.php';
-require __DIR__ . '/../app/Support/shared/notification-scope.php';
+require dirname(__DIR__) . '/app/Shared/Notifications/notification-scope.php';
 
 $checks = 0;
 $check = static function (bool $pass, string $message) use (&$checks): void {

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Owner / GM dashboard: all ten departments on one screen (figures from app/Support/shared/executive.php).
+ * Owner / GM dashboard: all ten departments on one screen (figures from app/Shared/Executive/executive.php).
  * View only. For the General Manager, Admin and Super Admin (executive.dashboard.view).
  * The month filter scopes the tiles; a running month counts up to today and is compared with the same
  * days of the month before. The two charts show the 30 days up to the end of the chosen period (up to yesterday in a running month).

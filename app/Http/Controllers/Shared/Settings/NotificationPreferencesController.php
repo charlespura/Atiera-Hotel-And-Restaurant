@@ -5,7 +5,7 @@
  *   Everything      Bell / Email / Discord for all notifications (notification_preferences, one row per person)
  *   By department   Bell / Email / Discord per department (notification_department_preferences)
  * A channel is on when both switches are on. Work waiting for the person (requests to approve, tasks assigned
- * to them) always shows in the bell; email and Discord follow the switches. Rules: app/Support/shared/notification-preferences.php.
+ * to them) always shows in the bell; email and Discord follow the switches. Rules: app/Shared/Notifications/notification-preferences.php.
  * (/shared/settings/notification-preferences.php through public/router.php, which signs the user in first.)
  * The reads and the save are in app/Shared/Settings/NotificationPreferenceService.php; the page is resources/views/shared/settings/notification-preferences.php.
  */
@@ -13,7 +13,7 @@
 use Atiera\Shared\Settings\NotificationPreferenceService;
 
 require_once APP_ROOT . '/app/Support/system/hr.php'; // form token and flash messages
-require_once APP_ROOT . '/app/Support/shared/notification-preferences.php';
+require_once APP_ROOT . '/app/Shared/Notifications/notification-preferences.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();

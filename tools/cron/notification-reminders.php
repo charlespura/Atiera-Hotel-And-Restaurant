@@ -31,7 +31,7 @@ foreach ($args as $arg) {
 }
 
 require_once dirname(__DIR__, 2) . '/app/Hr1/Onboarding/onboarding-notifications.php';
-require_once dirname(__DIR__, 2) . '/app/Support/shared/notification-cleanup.php';
+require_once dirname(__DIR__, 2) . '/app/Shared/Notifications/notification-cleanup.php';
 
 $reminded = hr_send_onboarding_reminders($today);
 echo '[' . date('Y-m-d H:i:s') . "] Onboarding reminders sent to $reminded people.\n";

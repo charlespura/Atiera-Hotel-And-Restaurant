@@ -1,5 +1,5 @@
 // Settings → Notification Management (public/shared/settings/notification-management.php) and the department alert switches
-// (database/migrations/20261206_notification_upgrade.sql, applied by app/Support/shared/notification-writer.php).
+// (database/migrations/20261206_notification_upgrade.sql, applied by app/Shared/Notifications/notification-writer.php).
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -23,7 +23,7 @@ test('alert switches need an administrator and the form token, and one switch ch
 test('rows are labelled for people: no table names or raw IDs, and every notification type has a name', () => {
     assert.doesNotMatch(page, /<th[^>]*>(Source Table|Source ID|ID)<\/th>/);
     const labels = page.slice(page.indexOf('public const TYPES = ['), page.indexOf('];', page.indexOf('public const TYPES = [')));
-    const scope = read('app/Support/shared/notification-scope.php');
+    const scope = read('app/Shared/Notifications/notification-scope.php');
     const targets = scope.slice(scope.indexOf('function hr_notification_targets'), scope.indexOf('function hr_notification_page_allowed'));
     const sources = [...targets.matchAll(/^\s*'([a-z_]+)' =>/gm)].map(match => match[1]);
     assert.ok(sources.length > 20, 'found the notification sources');
@@ -54,9 +54,9 @@ test('turning a department off also covers new notifications: every notification
     assert.match(read('database/migrations/20261203_leave_notifications_in_php.sql'), /DROP TRIGGER IF EXISTS notifications_role_alerts;/,
         'databases that imported the earlier version of 20261201 lose the trigger through a new migration');
 
-    const writer = read('app/Support/shared/notification-writer.php');
+    const writer = read('app/Shared/Notifications/notification-writer.php');
     assert.match(writer, /\$isEnabled = \$alerts && app_notification_department_alerts_enabled\(/, 'alerts off when the department is off');
-    const prefs = read('app/Support/shared/notification-preferences.php');
+    const prefs = read('app/Shared/Notifications/notification-preferences.php');
     assert.match(prefs, /\$on = array_fill_keys\(array_keys\(hr_notification_departments\(\)\), true\);/, 'a department without a saved switch keeps alerts on');
     assert.match(page, /INSERT INTO notification_department_status \(department, is_enabled, updated_by\)/);
     assert.match(page, /UPDATE notifications SET is_enabled = \? WHERE \$departmentSql/, 'turning a department off also covers its existing notifications');
@@ -69,7 +69,7 @@ test('turning a department off also covers new notifications: every notification
             const file = path.join(dir, entry.name);
             if (entry.isDirectory()) {
                 if (!['vendor', 'node_modules', 'uploads'].includes(entry.name)) walk(file);
-            } else if (file.endsWith('.php') && file !== path.join('app', 'Support', 'shared', 'notification-writer.php')
+            } else if (file.endsWith('.php') && file !== path.join('app', 'Shared', 'Notifications', 'notification-writer.php')
                 && /INSERT\s+INTO[\s\S]{0,60}?\bnotifications\s*\(/i.test(read(file))) {
                 insertsElsewhere.push(file);
             }

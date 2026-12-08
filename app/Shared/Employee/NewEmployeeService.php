@@ -8,7 +8,7 @@ use RuntimeException;
 
 /**
  * Add Employee: checks the form (code, names, email, phone, dates, department and position, employment type, status,
- * salary) and adds the employee, with an optional sign-in account (app/Support/shared/user-accounts.php).
+ * salary) and adds the employee, with an optional sign-in account (app/Shared/User/user-accounts.php).
  */
 final class NewEmployeeService
 {
@@ -143,7 +143,7 @@ final class NewEmployeeService
             (float) $formData['salary_amount'],
         ]);
             $message = "Employee added successfully!";
-            // Optional sign-in account (app/Support/shared/user-accounts.php): the Employee role only; more roles in Create account.
+            // Optional sign-in account (app/Shared/User/user-accounts.php): the Employee role only; more roles in Create account.
             if ($createAccount && ua_creator_scope() !== null && ($employeeRoleId = hr_val("SELECT role_id FROM roles WHERE name = 'Employee'"))) {
                 try {
                     $account = ua_create_account([

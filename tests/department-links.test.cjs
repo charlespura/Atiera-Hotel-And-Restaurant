@@ -105,7 +105,7 @@ test('the staffing planner is in the sidebar, the module tabs, the bookmarks and
     assert.ok(out.search, 'search and chatbot link');
     assert.match(read('resources/views/layouts/navigation.php'), /\['Shift & Schedule', '\/hr3\/shift\/assign-shift\.php', 'calendar', '\/hr3\/shift\/\|\/hr3\/staffing\/'/,
         'the planner opens under Shift & Schedule in the sidebar');
-    assert.match(read('app/Support/shared/dashboard.php'), /'\/hr3\/staffing\/planner\.php'/, 'the dashboard staffing card opens the planner');
+    assert.match(read('app/Shared/dashboard.php'), /'\/hr3\/staffing\/planner\.php'/, 'the dashboard staffing card opens the planner');
 });
 
 test('ATIERAbot reads the five new departments with business amounts only, inside the token budget', (t) => {

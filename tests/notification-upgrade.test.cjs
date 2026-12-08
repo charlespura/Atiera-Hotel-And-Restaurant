@@ -63,7 +63,7 @@ test('the migration adds indexes, the work flag and the department tables, and t
     assert.match(migration, /n\.is_read, 0, 1, n\.created_at/, 'copies keep read state and date, are bell only and open the work page');
     assert.match(migration, /START TRANSACTION;[\s\S]*DELETE FROM notifications WHERE recipient_role IN \('admin', 'manager'\);\s*COMMIT;/);
     // Department codes in the migration match the code.
-    const result = spawnSync(php, ['-r', `require getenv('HR_TEST_ROOT') . '/app/Support/shared/notification-meta.php'; echo json_encode(array_keys(hr_notification_departments()));`],
+    const result = spawnSync(php, ['-r', `require getenv('HR_TEST_ROOT') . '/app/Shared/Notifications/notification-meta.php'; echo json_encode(array_keys(hr_notification_departments()));`],
         { encoding: 'utf8', env: { ...process.env, HR_TEST_ROOT: root } });
     if (!(result.error && result.error.code === 'ENOENT')) {
         assert.equal(result.status, 0, result.stderr);
@@ -72,7 +72,7 @@ test('the migration adds indexes, the work flag and the department tables, and t
 });
 
 test('the writer saves only personal notifications, with the department switch and the work flag', () => {
-    const writer = read('app/Support/shared/notification-writer.php');
+    const writer = read('app/Shared/Notifications/notification-writer.php');
     assert.match(writer, /if \(\$recipientRole !== 'employee' \|\| \$recipientId === null \|\| \$recipientId === ''\)/);
     assert.match(writer, /\(recipient_role, recipient_id, department_id, source_table, source_id, title, message, is_enabled, needs_action\)/);
     assert.match(writer, /if \(\$error->getCode\(\) !== 1054\)/, 'before the migration it still saves, without the flag');
@@ -82,7 +82,7 @@ test('the writer saves only personal notifications, with the department switch a
 });
 
 test('the bell hides departments the person turned off, but never work waiting for them', () => {
-    const scope = read('app/Support/shared/notification-scope.php');
+    const scope = read('app/Shared/Notifications/notification-scope.php');
     assert.match(scope, /return \["\(recipient_role = 'employee' AND recipient_id = \?\)", 's', \[\$userId\]\];/, 'only their own notifications');
     assert.doesNotMatch(scope, /recipient_role = 'admin'|recipient_role = 'manager'/, 'no shared rows any more');
     assert.match(scope, /\$work = hr_notification_has_action_column\(\$mainConn\) \? 'needs_action = 1 OR ' : '';/);
@@ -99,7 +99,7 @@ test('email looks back one day like Discord, sends only personal notifications a
 });
 
 test('the morning job deletes read notifications after 180 days and unread after a year, never on a test run', () => {
-    const cleanup = read('app/Support/shared/notification-cleanup.php');
+    const cleanup = read('app/Shared/Notifications/notification-cleanup.php');
     assert.match(cleanup, /const APP_NOTIFICATION_KEEP_READ_DAYS = 180;/);
     assert.match(cleanup, /const APP_NOTIFICATION_KEEP_UNREAD_DAYS = 365;/);
     assert.match(cleanup, /DELETE FROM notifications WHERE is_read = 1 AND created_at < \?/);

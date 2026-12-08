@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, '..');
 const { readSource: read } = require('./support/page-source.cjs');
 
 function suggest(code, title) {
-    const script = `require ${JSON.stringify(path.join(root, 'bootstrap/paths.php'))}; require APP_ROOT . '/app/Support/shared/user-accounts.php';`
+    const script = `require ${JSON.stringify(path.join(root, 'bootstrap/paths.php'))}; require APP_ROOT . '/app/Shared/User/user-accounts.php';`
         + `echo json_encode(ua_suggested_roles($argv[1], $argv[2]));`;
     return JSON.parse(execFileSync('php', ['-r', script, code, title], { encoding: 'utf8' }));
 }
@@ -31,7 +31,7 @@ test('accounts start with an invite or a one-time password; nobody types a passw
     const page = read('public/shared/user/create-user.php');
     assert.doesNotMatch(page, /name="password"/, 'no password field on the create page');
     assert.match(page, /hr_step_up_require\('create a user account'\)/);
-    const accounts = read('app/Support/shared/user-accounts.php');
+    const accounts = read('app/Shared/User/user-accounts.php');
     assert.match(accounts, /const UA_INVITE_HOURS = 48;/);
     assert.match(accounts, /must_change_password = 1, is_verified = 1/);
     assert.match(accounts, /Only a Super Admin can give this role\./);
@@ -56,7 +56,7 @@ test('terminated employees lose their account', () => {
 });
 
 function accountBlock(action, targetId, targetRoles, myId, iAmSuperAdmin) {
-    const script = `require ${JSON.stringify(path.join(root, 'bootstrap/paths.php'))}; require APP_ROOT . '/app/Support/shared/user-accounts.php';`
+    const script = `require ${JSON.stringify(path.join(root, 'bootstrap/paths.php'))}; require APP_ROOT . '/app/Shared/User/user-accounts.php';`
         + `echo json_encode(ua_account_block_reason($argv[1], $argv[2], json_decode($argv[3], true), $argv[4], $argv[5] === '1'));`;
     return JSON.parse(execFileSync('php', ['-r', script, action, targetId, JSON.stringify(targetRoles), myId, iAmSuperAdmin ? '1' : '0'], { encoding: 'utf8' }));
 }
@@ -88,6 +88,6 @@ test('every account action on User Profile asks the rule on the server', () => {
 });
 
 test('two people creating an account for the same employee leave no extra login', () => {
-    assert.match(read('app/Support/shared/user-accounts.php'),
+    assert.match(read('app/Shared/User/user-accounts.php'),
         /if \(hr_exec\('UPDATE employees SET user_id = \? WHERE employee_id = \? AND user_id IS NULL', \[\$userId, \$employee\['employee_id'\]\]\) !== 1\) \{\s*throw new RuntimeException/);
 });

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Database checks for the Live Office "viewing" (app/Support/shared/presence.php, lo_viewing() in app/Support/shared/live-office.php).
+ * Database checks for the Live Office "viewing" (app/Shared/Executive/presence.php, lo_viewing() in app/Shared/Executive/live-office.php).
  * Everything runs in one transaction that is rolled back, so it leaves nothing behind. CI runs it after the demo data
  * is loaded; locally use a copy of the database, never the live one:
  *
@@ -13,8 +13,8 @@ if (PHP_SAPI !== 'cli' || getenv('HR3_OPERATIONS_DB_TEST') !== '1') {
 }
 putenv('HR3_AUDIT_DISABLED=1');
 require_once dirname(__DIR__) . '/app/Support/system/hr.php';
-require_once dirname(__DIR__) . '/app/Support/shared/live-office.php';
-require_once dirname(__DIR__) . '/app/Support/shared/presence.php';
+require_once dirname(__DIR__) . '/app/Shared/Executive/live-office.php';
+require_once dirname(__DIR__) . '/app/Shared/Executive/presence.php';
 
 $checks = 0;
 $failed = 0;

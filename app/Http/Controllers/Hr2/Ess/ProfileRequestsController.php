@@ -5,13 +5,13 @@
  *   ess.profile.update:  ask to change my phone, personal email, preferred name or emergency contact.
  *   ess.request.approve: approve (the change is applied) or reject others' requests in my scope.
  * (/hr2/ess/profile-requests.php through public/router.php, which signs the user in first.)
- * The rules are in app/Hr2/Ess/ProfileRequestService.php and app/Support/shared/profile.php; the page is resources/views/hr2/ess/profile-requests.php.
+ * The rules are in app/Hr2/Ess/ProfileRequestService.php and app/Shared/User/profile.php; the page is resources/views/hr2/ess/profile-requests.php.
  */
 
 use Atiera\Hr2\Ess\ProfileRequestService;
 
 require_once APP_ROOT . '/app/Support/system/hr.php';
-require_once APP_ROOT . '/app/Support/shared/profile.php';
+require_once APP_ROOT . '/app/Shared/User/profile.php';
 hr_require_any('ess.profile.update', 'ess.request.approve');
 
 $me = hr_me();

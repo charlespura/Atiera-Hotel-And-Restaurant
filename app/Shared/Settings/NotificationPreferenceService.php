@@ -8,13 +8,13 @@ use Throwable;
 /**
  * One person's notification channels: Bell / Email / Discord for everything (notification_preferences) and per
  * department (notification_department_preferences). A channel is on when both switches are on.
- * Rules: app/Support/shared/notification-preferences.php.
+ * Rules: app/Shared/Notifications/notification-preferences.php.
  */
 final class NotificationPreferenceService
 {
     public function __construct(private mysqli $db, private string $userId)
     {
-        require_once APP_ROOT . '/app/Support/shared/notification-preferences.php';
+        require_once APP_ROOT . '/app/Shared/Notifications/notification-preferences.php';
     }
 
     public function employeeId(): ?string

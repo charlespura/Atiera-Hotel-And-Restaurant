@@ -43,7 +43,7 @@ test('every new page signs the user in, checks access before doing anything, and
 
 test('every permission the new code uses is created by a migration', () => {
     const used = new Set();
-    const files = [...pages.map(p => `public/${p}`), ...pages.map(p => controllerOf(read(`public/${p}`))).filter(Boolean), 'app/Hr4/Loans/loans.php', 'app/Support/shared/approvals.php', 'app/Support/shared/executive.php', 'app/Hr4/Payroll/remittances.php',
+    const files = [...pages.map(p => `public/${p}`), ...pages.map(p => controllerOf(read(`public/${p}`))).filter(Boolean), 'app/Hr4/Loans/loans.php', 'app/Shared/Approvals/approvals.php', 'app/Shared/Executive/executive.php', 'app/Hr4/Payroll/remittances.php',
         'app/Hr4/Payroll/service-charge.php', 'resources/views/layouts/navigation.php', 'resources/views/partials/hr-overview.php'];
     for (const file of files) {
         for (const match of read(file).matchAll(/\b(?:hr_require|hr_require_any|hr_can|hr_can_any|hr_scope|\$canSee|hr_notify_permission)\(([^)]*)\)/g)) {
@@ -66,11 +66,11 @@ test('the approval sources only use approval permissions, and every one of those
     for (const name of approvalPermissions) {
         assert.ok(migrations.includes(`'${name}'`) || read('database/schema/atiera_db.sql').includes(`'${name}'`), `${name} exists`);
     }
-    const sources = read('app/Support/shared/approvals.php');
+    const sources = read('app/Shared/Approvals/approvals.php');
     const body = sources.slice(sources.indexOf('function approval_sources()'), sources.indexOf('function approvals_for_me('));
     const used = [...body.matchAll(/^\s*'[a-z_]+' => \['[^']+', '([a-z.]+)', '([a-z_]+)'/gm)];
     assert.ok(used.length >= 28, `found ${used.length} sources`);
-    const targets = read('app/Support/shared/notification-scope.php');
+    const targets = read('app/Shared/Notifications/notification-scope.php');
     for (const [, permission, source] of used) {
         assert.ok(approvalPermissions.includes(permission), `${permission} is in HR_APPROVAL_PERMISSIONS (so a backup receives it)`);
         assert.ok(targets.includes(`'${source}' =>`), `${source} has a page to open`);

@@ -13,7 +13,7 @@ require_once APP_ROOT . '/app/Support/system/rbac.php';
 require_once APP_ROOT . '/app/Support/system/crypto.php';
 require_once APP_ROOT . '/app/Support/system/env.php';
 require_once APP_ROOT . '/app/Support/system/db.php';
-require_once APP_ROOT . '/app/Support/shared/notification-writer.php';
+require_once APP_ROOT . '/app/Shared/Notifications/notification-writer.php';
 require_once APP_ROOT . '/app/Support/system/step-up.php';
 
 date_default_timezone_set('Asia/Manila');

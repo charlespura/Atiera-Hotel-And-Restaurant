@@ -858,7 +858,7 @@ function app_auth_complete_login(mysqli $db, string $userId, string $method, arr
     if ($requiredRoles) {
         $_SESSION['must_setup_2fa'] = $requiredRoles;
     }
-    // Signed in with a one-time password from HR (app/Support/shared/user-accounts.php): set their own password first.
+    // Signed in with a one-time password from HR (app/Shared/User/user-accounts.php): set their own password first.
     $mustChangePassword = app_auth_must_change_password($db, $userId);
     if ($mustChangePassword) {
         $_SESSION['must_change_password'] = true;
@@ -909,7 +909,7 @@ function app_auth_cleanup(mysqli $db): void
 function app_auth_notify(mysqli $db, string $userId, string $sourceId, string $title, string $message): void
 {
     try {
-        require_once APP_ROOT . '/app/Support/shared/notification-writer.php';
+        require_once APP_ROOT . '/app/Shared/Notifications/notification-writer.php';
         app_notification_write($db, 'employee', $userId, null, 'account_security', $sourceId, $title, $message, false);
     } catch (Throwable $error) {
         error_log('Security notification failed: ' . $error->getMessage());

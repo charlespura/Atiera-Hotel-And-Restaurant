@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Database checks for the home dashboard (app/Support/shared/dashboard.php), run against the demo data. It only reads, apart
+ * Database checks for the home dashboard (app/Shared/dashboard.php), run against the demo data. It only reads, apart
  * from what opening the dashboard does anyway (the Payments card syncs HR payment vouchers, fin_sync_hr_vouchers()).
  * CI runs it after the operations demo is loaded; locally use a copy of the database, never the live one:
  *
@@ -18,7 +18,7 @@ if (session_status() === PHP_SESSION_NONE) {
     session_save_path(sys_get_temp_dir());
     @session_start(); // some support files start a session; give them this one so $_SESSION is kept
 }
-require_once dirname(__DIR__) . '/app/Support/shared/dashboard.php';
+require_once dirname(__DIR__) . '/app/Shared/dashboard.php';
 
 $checks = 0;
 $failed = 0;

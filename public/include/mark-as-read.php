@@ -6,7 +6,7 @@ session_start();
 header('Content-Type: application/json');
 ini_set('display_errors', 0);
 require_once __DIR__ . '/../../bootstrap/paths.php';
-require_once APP_ROOT . '/app/Support/shared/notification-scope.php';
+require_once APP_ROOT . '/app/Shared/Notifications/notification-scope.php';
 
 // Signed out from another browser, by "Wasn't me" or a password change: empties the session, so the check below refuses it.
 require_once __DIR__ . '/../../app/Support/system/login-security.php';

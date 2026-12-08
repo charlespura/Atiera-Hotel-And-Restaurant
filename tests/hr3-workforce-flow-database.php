@@ -17,7 +17,7 @@ $_SESSION = [];
 require_once dirname(__DIR__) . '/app/Support/hr3/cutoff.php';
 require_once dirname(__DIR__) . '/app/Support/hr3/roster.php';
 require_once dirname(__DIR__) . '/app/Support/hr3/leave.php';
-require_once dirname(__DIR__) . '/app/Support/shared/approvals.php';
+require_once dirname(__DIR__) . '/app/Shared/Approvals/approvals.php';
 
 $checks = 0;
 $failed = 0;

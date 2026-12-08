@@ -332,7 +332,7 @@ It runs about ten seconds. It adds two months (from the 1st of last month to yes
 | HR4 → HR4 | Approved salary adjustments and active HMO enrollments go into payroll | same |
 | HR4 → HR3 | Transfers change the department, so managers' HR3 scope follows. Separation deactivates the login and clock-in and removes future shifts. | [shared/employee/job-history.php](../public/shared/employee/job-history.php), `hr4_complete_separation()` |
 | HR3 → HR4 | HR3 clearance is blocked by pending leave, timesheets or claims | `hr4_hr3_clearance_issues()` |
-| All | Approvals write to `user_audit_logs`. The header bell notifies only the people whose permission covers the record (per user, by scope) | `hr_audit()`, `hr_notify_permission()`, [app/Support/shared/notification-scope.php](../app/Support/shared/notification-scope.php) |
+| All | Approvals write to `user_audit_logs`. The header bell notifies only the people whose permission covers the record (per user, by scope) | `hr_audit()`, `hr_notify_permission()`, [app/Shared/Notifications/notification-scope.php](../app/Shared/Notifications/notification-scope.php) |
 
 ---
 

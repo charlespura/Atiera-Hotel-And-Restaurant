@@ -19,7 +19,7 @@
  */
 require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
 require_once dirname(__DIR__) . '/system/db.php';
-require_once dirname(__DIR__) . '/shared/notification-writer.php';
+require_once dirname(__DIR__, 2) . '/Shared/Notifications/notification-writer.php';
 
 /** The signed-in web user, if any. Mobile APIs and the Discord bot pass their user explicitly. */
 function hr3_actor(): ?string

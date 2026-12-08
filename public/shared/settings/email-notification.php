@@ -24,7 +24,7 @@ require __DIR__ . '/../../../vendor/autoload.php';
 require_once __DIR__ . '/../../../app/Support/system/env.php';        // app_app_origin(): BASE_URL for links in emails
 require_once __DIR__ . '/../../../app/Support/system/navigation.php'; // app_url(): the project folder
 
-require_once __DIR__ . '/../../../app/Support/shared/notification-preferences.php'; // per-department email switches
+require_once dirname(__DIR__, 3) . '/app/Shared/Notifications/notification-preferences.php'; // per-department email switches
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 use Dotenv\Dotenv;

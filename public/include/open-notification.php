@@ -3,12 +3,12 @@
 /**
  * Opens one notification from the link in a notification email (public/shared/settings/email-notification.php).
  * The page is chosen now, for the signed-in viewer, exactly as a click on the bell does
- * (hr_notification_scope() and hr_notification_link() in app/Support/shared/notification-scope.php), so an
+ * (hr_notification_scope() and hr_notification_link() in app/Shared/Notifications/notification-scope.php), so an
  * email never links to a page the person cannot open. Signed-out visitors are sent to sign in first.
  * Anything else (unknown, not theirs, no page for their role) opens the list of all notifications.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once APP_ROOT . '/app/Support/shared/notification-scope.php';
+require_once APP_ROOT . '/app/Shared/Notifications/notification-scope.php';
 
 $target = '/shared/settings/view-notification.php';
 $notificationId = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);

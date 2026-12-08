@@ -1,6 +1,6 @@
 # Notifications across ATIERA
 
-Every department uses one notification table, one bell and the same alert switches. Every notification is personal: it belongs to one person, who reads it, opens it and marks it read on their own. All notifications are saved through [app/Support/shared/notification-writer.php](../app/Support/shared/notification-writer.php):
+Every department uses one notification table, one bell and the same alert switches. Every notification is personal: it belongs to one person, who reads it, opens it and marks it read on their own. All notifications are saved through [app/Shared/Notifications/notification-writer.php](../app/Shared/Notifications/notification-writer.php):
 
 - The newer modules (HR1, HR2, HR4, Administrative, LOG1, FIN, CORE1, CORE2, LOG2) call `hr_notify()` and `hr_notify_permission()` from [app/Support/system/hr.php](../app/Support/system/hr.php).
 - The older HR3 pages, the old mobile app API, the Discord bot and ATIERAbot call the helpers in [app/Support/hr3/notifications.php](../app/Support/hr3/notifications.php).
@@ -131,7 +131,7 @@ Succession plans are confidential, so the candidate is not told and the message 
 ## How notifications are shown
 
 - **Plain text only.** Titles and messages include text people typed, such as reasons and guest comments from the public booking site. The bell and the notifications page set them as plain text and never as HTML, so typed code cannot run in a staff member's browser. Email already escapes them. Discord messages cannot ping `@everyone`, `@here` or a role (`allowed_mentions`).
-- **Icon and department.** Each notification type has an icon, a colour and a department tag, such as "LOG1 · Purchasing". All of them are set in `hr_notification_meta_map()` in [app/Support/shared/notification-meta.php](../app/Support/shared/notification-meta.php); the department tag also decides which department switches apply. Add a new type there, in `hr_notification_targets()` in [app/Support/shared/notification-scope.php](../app/Support/shared/notification-scope.php), and in the type names on Settings → Notification Management.
+- **Icon and department.** Each notification type has an icon, a colour and a department tag, such as "LOG1 · Purchasing". All of them are set in `hr_notification_meta_map()` in [app/Shared/Notifications/notification-meta.php](../app/Shared/Notifications/notification-meta.php); the department tag also decides which department switches apply. Add a new type there, in `hr_notification_targets()` in [app/Shared/Notifications/notification-scope.php](../app/Shared/Notifications/notification-scope.php), and in the type names on Settings → Notification Management.
 - **Unread count.** The badge counts every unread notification the person sees, not only the 20 in the bell list.
 - **Notifications page.** It shows 50 at a time with "Load more", grouped by day (Today, Yesterday, then the date). The department and "Unread only" filters are applied by the server, so they cover every notification, not only the loaded ones.
 - **Background tabs.** The bell checks for new notifications every 30 seconds while the tab is in front, and at once when the person comes back to it. A tab in the background does not ask the server. The check also releases the person's session before it reads the database, so it never makes their other requests wait.
@@ -154,7 +154,7 @@ Settings → Notification Preferences has two parts:
 | Everything | Bell, Email and Discord for every notification | `notification_preferences` |
 | By department | Bell, Email and Discord for each department: HR1, HR2, Self-Service, HR3, HR4, Administrative, Announcements, LOG1, FIN, CORE1, CORE2, LOG2, Other | `notification_department_preferences` |
 
-A channel is on when both its "Everything" switch and its department switch are on. Work waiting for the person (requests to approve, tasks assigned to them) always shows in the bell, even when the bell is off; email and Discord follow the switches. Opening a notification from an email works either way. Which department a notification type belongs to is set in `hr_notification_meta_map()` in [app/Support/shared/notification-meta.php](../app/Support/shared/notification-meta.php).
+A channel is on when both its "Everything" switch and its department switch are on. Work waiting for the person (requests to approve, tasks assigned to them) always shows in the bell, even when the bell is off; email and Discord follow the switches. Opening a notification from an email works either way. Which department a notification type belongs to is set in `hr_notification_meta_map()` in [app/Shared/Notifications/notification-meta.php](../app/Shared/Notifications/notification-meta.php).
 
 Settings → Notification Management has the company-wide switch per department (`notification_department_status`): an HR administrator can turn alerts off for a whole department, for everyone. It replaces the Admins / Managers / Employees switches, which had nothing left to control once every notification was personal; each department started with the old Employees switch.
 

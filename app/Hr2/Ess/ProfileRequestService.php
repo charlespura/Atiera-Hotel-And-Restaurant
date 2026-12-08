@@ -6,7 +6,7 @@ use RuntimeException;
 
 /**
  * Self-Service profile change requests (phone, personal email, emergency contact…). The employee asks
- * (app/Support/shared/profile.php checks and files it); a manager or HR approves (the change is applied) or rejects.
+ * (app/Shared/User/profile.php checks and files it); a manager or HR approves (the change is applied) or rejects.
  */
 final class ProfileRequestService
 {

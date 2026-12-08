@@ -5,13 +5,13 @@ namespace Atiera\Shared\Executive;
 /**
  * Owner / GM dashboard figures: the chosen month (or the running part of it), the same days of the month
  * before, and every department's figures for those spans. The per-department queries are in
- * app/Support/shared/executive.php.
+ * app/Shared/Executive/executive.php.
  */
 final class DashboardService
 {
     public function __construct()
     {
-        require_once APP_ROOT . '/app/Support/shared/executive.php';
+        require_once APP_ROOT . '/app/Shared/Executive/executive.php';
     }
 
     /**

@@ -11,7 +11,7 @@ use Atiera\Shared\Employee\NewEmployeeService;
 use Atiera\Shared\Employee\OrganizationService;
 
 require_once APP_ROOT . '/app/Support/system/hr.php'; // page shell (hr_head, hr_shell_open)
-require_once APP_ROOT . '/app/Support/shared/user-accounts.php'; // optional sign-in account for the new employee
+require_once APP_ROOT . '/app/Shared/User/user-accounts.php'; // optional sign-in account for the new employee
 
 error_reporting(E_ALL);
 

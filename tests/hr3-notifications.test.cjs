@@ -251,7 +251,7 @@ test('attendance exceptions: one message per employee per check, work to the rig
     assert.match(helper, /if \(\$issue\['owner'\] === 'employee' \|\| \$issue\['severity'\] === 'info'/, 'approvers are not told about info items or what the employee fixes');
     assert.match(helper, /hr3_notify_approvers\(\s*'attendance\.correction\.approve',\s*\$departmentId \?: null,\s*'attendance_exceptions'[\s\S]*?\$owner === 'hr' \? \['scope' => 'all'\]/,
         'HR items go to company-wide approvers only');
-    assert.match(read('app/Support/shared/notification-scope.php'), /'attendance_exceptions' => \['\/hr3\/time-attendance\/exceptions\.php', '\/hr3\/time-attendance\/time\.php'\]/,
+    assert.match(read('app/Shared/Notifications/notification-scope.php'), /'attendance_exceptions' => \['\/hr3\/time-attendance\/exceptions\.php', '\/hr3\/time-attendance\/time\.php'\]/,
         'everyone opens the Exceptions page (their own scope)');
     assert.match(read('app/Http/redirects.php'), /'hr3\/timeAndattendance\/anomaly_checker\.php' => 'hr3\/time-attendance\/exceptions\.php',/, 'the old checker address only redirects');
 });

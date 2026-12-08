@@ -11,7 +11,7 @@ use Atiera\Shared\Employee\EmployeeService;
 use Atiera\Shared\Employee\OrganizationService;
 
 require_once APP_ROOT . '/app/Support/system/hr.php'; // page shell (hr_head, hr_shell_open)
-require_once APP_ROOT . '/app/Support/shared/profile.php';
+require_once APP_ROOT . '/app/Shared/User/profile.php';
 
 error_reporting(E_ALL);
 

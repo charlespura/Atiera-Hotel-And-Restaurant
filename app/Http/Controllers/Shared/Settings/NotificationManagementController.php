@@ -5,7 +5,7 @@
  * "Alerts" are the email, Discord and browser pop-up messages; the bell inside ATIERA always shows a notification.
  *   - One notification: turn its alerts off or on (only that notification).
  *   - A department (notification_department_status): turning it off also turns off that department's existing
- *     notifications. New ones use the same switch through the shared PHP writer (app/Support/shared/notification-writer.php).
+ *     notifications. New ones use the same switch through the shared PHP writer (app/Shared/Notifications/notification-writer.php).
  *     Each person can also choose Bell / Email / Discord per department (Settings → Notification Preferences).
  * Rows show what people need (type, who it is about, who received it) instead of table names and IDs.
  * Filters run in SQL; names are looked up once per table, not once per row.
@@ -16,7 +16,7 @@
 use Atiera\Shared\Settings\NotificationAlertService;
 
 require_once APP_ROOT . '/app/Support/system/hr.php'; // form token and flash messages
-require_once APP_ROOT . '/app/Support/shared/notification-preferences.php'; // departments and their alert switches
+require_once APP_ROOT . '/app/Shared/Notifications/notification-preferences.php'; // departments and their alert switches
 require_once APP_ROOT . '/app/Support/system/datatables.php'; // the notifications table loads one page at a time
 
 $Main = hr_db(); // the shared database connection (app/Support/system/db.php)

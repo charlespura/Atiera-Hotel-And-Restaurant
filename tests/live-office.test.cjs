@@ -24,8 +24,8 @@ function runPhp(t, code) {
 
 test('every page with the sidebar notes the page it shows, and only the script path is kept', () => {
     const sidebar = read('resources/views/layouts/sidebar.php');
-    assert.match(sidebar, /require_once [^;]*app\/Support\/shared\/presence\.php';\s*hr_presence_touch\(\);/);
-    const presence = read('app/Support/shared/presence.php');
+    assert.match(sidebar, /require_once [^;]*app\/Shared\/Executive\/presence\.php';\s*hr_presence_touch\(\);/);
+    const presence = read('app/Shared/Executive/presence.php');
     assert.match(presence, /\$page = app_audit_page\(\);/, 'the page comes from the script path');
     assert.doesNotMatch(presence, /REQUEST_URI|QUERY_STRING|\$_GET|\$_POST/, 'the ?query part (record IDs) is never stored');
     assert.match(presence, /const HR_PRESENCE_RESAVE = 300;/, 'the same page is saved at most every 5 minutes');
@@ -46,7 +46,7 @@ test('signing out deletes the row, and the table keeps one row per person', () =
 
 test('pages go to the room of their sidebar group; everyone\'s own pages keep the person at their desk', t => {
     const out = runPhp(t, `
-        require getenv('HR_TEST_ROOT') . '/app/Support/shared/live-office.php';
+        require getenv('HR_TEST_ROOT') . '/app/Shared/Executive/live-office.php';
         $pages = ['hr1/recognition/wall.php', 'hr1/performance/appraisals.php', 'hr1/applicants/pipeline.php', 'hr2/learning/courses.php',
             'core2/restaurant/tables.php', 'core1/hotel/frontdesk.php', 'hr4/payroll/periods.php', 'hr4/payroll/remittances.php', 'fin/financials/ledger.php',
             'hr3/leave/leave.php', 'shared/user/create-user.php', 'hr3/timesheet/dashboard.php', 'hr3/timesheet/employee_dashboard.php', 'shared/approvals/inbox.php',
@@ -90,6 +90,6 @@ test('the floor waits 12 seconds, ranks viewing between demo and live, and keeps
 });
 
 test('audit rows without a signed-in person stay off the floor, except website guests and applicants', () => {
-    const source = read('app/Support/shared/live-office.php');
+    const source = read('app/Shared/Executive/live-office.php');
     assert.match(source, /if \(!\$row\['actor_user_id'\] && !in_array\(\$row\['module'\], \['booking', 'careers'\], true\)\) \{\s*continue;/);
 });

@@ -1,7 +1,7 @@
 <?php
 
 require_once APP_ROOT . '/app/Support/system/hr.php'; // page shell (hr_head, hr_shell_open)
-require_once APP_ROOT . '/app/Support/shared/user-accounts.php'; // who may create which account, invites, one-time passwords
+require_once APP_ROOT . '/app/Shared/User/user-accounts.php'; // who may create which account, invites, one-time passwords
 
 /*
  * Give an employee access to ATIERA (every department).

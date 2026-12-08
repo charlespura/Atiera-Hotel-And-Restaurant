@@ -165,7 +165,7 @@ final class EmployeeService
                 $employee_id,
             ]);
             profile_sync_phone((string) $employee_id); // the account shows the same phone
-            require_once APP_ROOT . '/app/Support/shared/user-accounts.php';
+            require_once APP_ROOT . '/app/Shared/User/user-accounts.php';
             ua_follow_employee_status((string) $employee_id, $status); // Terminated: the account is turned off
             $auditAfter = compact(
                 'employee_code',

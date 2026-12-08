@@ -120,7 +120,7 @@ test('the Website page is in the sidebar, the module tabs, the bookmarks and sea
     assert.ok(out.bookmarks.includes('website'));
     assert.ok(out.search);
     assert.ok(read('resources/views/layouts/navigation.php').includes("'/core1/hotel/website.php'"));
-    assert.ok(read('app/Support/shared/notification-scope.php').includes("'rest_table_bookings' => ['/core2/restaurant/tables.php']"), 'table request notifications open CORE2 Tables');
+    assert.ok(read('app/Shared/Notifications/notification-scope.php').includes("'rest_table_bookings' => ['/core2/restaurant/tables.php']"), 'table request notifications open CORE2 Tables');
 });
 
 test('guest mobile numbers accept Philippine and international formats and are saved as +63…', (t) => {

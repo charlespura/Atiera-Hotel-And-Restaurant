@@ -2,7 +2,7 @@
 
 /**
  * Dashboard (/hr3/timesheet/dashboard.php through public/router.php, which signs the user in first): the first page after sign-in, for every
- * role. Data comes from app/Support/shared/dashboard.php; the page is resources/views/hr3/timesheet/dashboard.php.
+ * role. Data comes from app/Shared/dashboard.php; the page is resources/views/hr3/timesheet/dashboard.php.
  *
  *  1. Welcome banner: greeting, what this person sees (company, department or own records), quick actions and My day
  *     (today's shift, clock-in, leave).
@@ -15,7 +15,7 @@
 
 use Atiera\Hr3\Timesheet\DashboardService;
 
-require_once APP_ROOT . '/app/Support/shared/dashboard.php';
+require_once APP_ROOT . '/app/Shared/dashboard.php';
 require_once APP_ROOT . '/config/heartbeat.php';
 updateModuleHeartbeat('HR3 Dashboard');
 

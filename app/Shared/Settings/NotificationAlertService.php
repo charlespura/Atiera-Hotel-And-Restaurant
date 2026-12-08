@@ -41,7 +41,7 @@ final class NotificationAlertService
 
     public function __construct(private mysqli $db)
     {
-        require_once APP_ROOT . '/app/Support/shared/notification-preferences.php';
+        require_once APP_ROOT . '/app/Shared/Notifications/notification-preferences.php';
     }
 
     public static function typeLabel(string $source): string

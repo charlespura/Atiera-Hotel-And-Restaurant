@@ -11,7 +11,7 @@
  */
 require_once dirname(__DIR__, 2) . '/Fin/fin.php';
 require_once dirname(__DIR__, 2) . '/Log1/log1.php';
-require_once dirname(__DIR__) . '/shared/approvals.php';
+require_once dirname(__DIR__) . '/Approvals/approvals.php';
 
 /** Revenue by stream from the ledger between two dates: rooms, fnb, banquets, other, total (without VAT). */
 function exec_revenue(string $from, string $to): array

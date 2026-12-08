@@ -123,7 +123,7 @@ function app_idle_end_session(?mysqli $db = null): int
     try {
         require_once APP_ROOT . '/app/Support/system/audit.php';
         require_once APP_ROOT . '/app/Support/system/login-security.php';
-        require_once APP_ROOT . '/app/Support/shared/presence.php';
+        require_once APP_ROOT . '/app/Shared/Executive/presence.php';
         app_audit('auth.session_timeout', [
             'module' => 'auth',
             'description' => 'Signed out automatically after ' . $minutes . ' minutes without activity',

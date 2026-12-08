@@ -140,7 +140,7 @@ function hr_refresh_session_access(mysqli $mainConn): void
 }
 
 /**
- * Permissions that decide something waiting in the "My approvals" inbox (app/Support/shared/approvals.php).
+ * Permissions that decide something waiting in the "My approvals" inbox (app/Shared/Approvals/approvals.php).
  * Only these pass to a backup approver.
  */
 const HR_APPROVAL_PERMISSIONS = [

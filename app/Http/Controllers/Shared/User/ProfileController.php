@@ -2,7 +2,7 @@
 
 /**
  * My profile: the signed-in person's own account and employee record. Three kinds of details
- * (app/Support/shared/profile.php): edit yourself, ask and a manager approves, or HR/admin only.
+ * (app/Shared/User/profile.php): edit yourself, ask and a manager approves, or HR/admin only.
  * (/shared/user/profile.php through public/router.php, which signs the user in first.)
  * The queries and the self-edit rules are in app/Shared/User/ProfileService.php; the page is resources/views/shared/user/profile.php.
  */
@@ -10,7 +10,7 @@
 use Atiera\Shared\User\ProfileService;
 
 require_once APP_ROOT . '/app/Support/system/hr.php'; // page shell (hr_head, hr_shell_open)
-require_once APP_ROOT . '/app/Support/shared/profile.php'; // who may change which detail
+require_once APP_ROOT . '/app/Shared/User/profile.php'; // who may change which detail
 
 error_reporting(E_ALL);
 

@@ -7,13 +7,13 @@ use RuntimeException;
 /**
  * Giving employees access to ATIERA: one account, or the same roles for many employees at once, and the
  * employee and role choices for the form. Who may create which account, invites and one-time passwords:
- * app/Support/shared/user-accounts.php.
+ * app/Shared/User/user-accounts.php.
  */
 final class AccountCreationService
 {
     public function __construct()
     {
-        require_once APP_ROOT . '/app/Support/shared/user-accounts.php';
+        require_once APP_ROOT . '/app/Shared/User/user-accounts.php';
     }
 
     /** Creates one account ($form: employee_id, username, email, role_ids, method); returns its result. */

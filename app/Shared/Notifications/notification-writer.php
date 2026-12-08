@@ -6,7 +6,7 @@
  * Every notification is personal (recipient_role 'employee', recipient_id = the user who sees it).
  * The department alert switch (Settings → Notification Management) is applied here in PHP; no trigger is needed.
  */
-require_once dirname(__DIR__) . '/shared/notification-preferences.php';
+require_once __DIR__ . '/notification-preferences.php';
 
 /** Whether company-wide alerts are on for the department a notification type belongs to. */
 function app_notification_department_alerts_enabled(mysqli $db, string $source): bool
