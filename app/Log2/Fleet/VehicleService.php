@@ -6,7 +6,7 @@ use Atiera\Exceptions\ValidationException;
 
 /**
  * LOG2 Vehicles and drivers: the fleet register, sending a vehicle to LOG1 maintenance, drivers' licenses, and
- * fuel purchases (posted to FIN). Needs app/Support/log2/log2.php, which the controllers load.
+ * fuel purchases (posted to FIN). Needs app/Log2/log2.php, which the controllers load.
  */
 final class VehicleService
 {

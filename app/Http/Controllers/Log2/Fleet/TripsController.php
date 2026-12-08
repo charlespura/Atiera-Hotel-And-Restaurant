@@ -13,7 +13,7 @@
 
 use Atiera\Log2\Fleet\TripService;
 
-require_once APP_ROOT . '/app/Support/log2/log2.php';
+require_once APP_ROOT . '/app/Log2/log2.php';
 require_once APP_ROOT . '/app/Support/hr3/workforce.php'; // HR3 leave and shift check for drivers
 hr_require_any('trip.request', 'trip.dispatch', 'trip.drive');
 

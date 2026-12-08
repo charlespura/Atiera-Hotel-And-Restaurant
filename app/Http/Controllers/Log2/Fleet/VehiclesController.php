@@ -11,7 +11,7 @@
 
 use Atiera\Log2\Fleet\VehicleService;
 
-require_once APP_ROOT . '/app/Support/log2/log2.php';
+require_once APP_ROOT . '/app/Log2/log2.php';
 hr_require('vehicle.manage');
 
 $me = hr_me();

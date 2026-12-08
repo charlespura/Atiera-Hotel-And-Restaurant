@@ -12,7 +12,7 @@
 
 use Atiera\Log2\Fleet\VehicleService;
 
-require_once APP_ROOT . '/app/Support/log2/log2.php';
+require_once APP_ROOT . '/app/Log2/log2.php';
 hr_require_any('fuel.manage', 'fleet.reports');
 
 $from = hr_date_in('from') ?: date('Y-m-01');

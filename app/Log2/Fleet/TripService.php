@@ -8,7 +8,7 @@ use Atiera\Exceptions\ValidationException;
  * LOG2 Trips: request → approve with a vehicle and driver → dispatch → complete.
  * A finished guest transfer adds its fee to the guest's CORE1 folio (Cr 4300 Other operating revenue).
  * HR3: a driver on approved leave cannot be assigned; a driver with no HR3 shift then gets a warning.
- * Needs app/Support/log2/log2.php and app/Support/hr3/workforce.php, which the controller loads.
+ * Needs app/Log2/log2.php and app/Support/hr3/workforce.php, which the controller loads.
  */
 final class TripService
 {

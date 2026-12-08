@@ -4,7 +4,7 @@ Built on 2026-11-28, after [LOG1 and FIN](log1-fin.md). Like every other departm
 
 - [app/Support/core1/core1.php](../app/Support/core1/core1.php): rates and availability, the guest folio (`hotel_folio_post()` writes every folio line and its journal entry), room nights, deposits, housekeeping tasks, occupancy forecast.
 - [app/Support/core2/core2.php](../app/Support/core2/core2.php): order totals and `rest_close_sale()` (revenue, recipe stock and cost of sales in one step), banquet hall clash check.
-- [app/Support/log2/log2.php](../app/Support/log2/log2.php): vehicle and driver clash checks, registration, insurance and license checks, fuel posting.
+- [app/Log2/log2.php](../app/Log2/log2.php): vehicle and driver clash checks, registration, insurance and license checks, fuel posting.
 - [app/Support/core1/booking.php](../app/Support/core1/booking.php) and [app/Support/core1/site.php](../app/Support/core1/site.php): the guest website (its own session, no staff login) and its photos and hotel details. See [booking-site.md](booking-site.md).
 
 Tables, roles and permissions: [20261128_core1_core2_log2.sql](../database/migrations/20261128_core1_core2_log2.sql). Guest prices (rooms, menu, transfers, banquets) include VAT; FIN splits it out (`fin_vat_split()`). Dine-in and room-service bills and banquets add a 10% service charge (VAT-able) that belongs to the staff ([payroll-upgrades.md](payroll-upgrades.md#service-charge-ra-11360)).

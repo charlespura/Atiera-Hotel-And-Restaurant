@@ -57,7 +57,7 @@ test('the public booking pages need no login but check the form token, rate-limi
 test('every permission used by CORE1, CORE2 and LOG2 exists in a migration', () => {
     const migrations = fs.readdirSync(path.join(root, 'database/migrations')).map(f => read(`database/migrations/${f}`)).join('\n');
     const used = new Set();
-    const sources = [...pages.map(p => `public/${p}`), 'app/Support/core1/core1.php', 'app/Support/core2/core2.php', 'app/Support/log2/log2.php', 'public/booking/index.php',
+    const sources = [...pages.map(p => `public/${p}`), 'app/Support/core1/core1.php', 'app/Support/core2/core2.php', 'app/Log2/log2.php', 'public/booking/index.php',
         'public/booking/feedback.php', 'public/booking/order.php', 'app/Support/core2/qr-ordering.php', 'resources/views/layouts/navigation.php', 'app/Support/system/hr.php', 'resources/views/partials/hr-overview.php', 'app/Support/shared/dashboard.php'];
     for (const file of sources) {
         for (const match of read(file).matchAll(/\b(?:hr_require|hr_require_any|hr_can|hr_can_any|hr_scope|\$canSee|hr_notify_permission|erp_department_for|erp_scope_where)\(([^)]*)\)/g)) {
@@ -74,7 +74,7 @@ test('stays are counted in nights, order types stay fixed and trip types use con
         define('APP_ROOT', getenv('HR_TEST_ROOT'));
         require APP_ROOT . '/bootstrap/paths.php';
         require APP_ROOT . '/app/Support/core2/core2.php';
-        require APP_ROOT . '/app/Support/log2/log2.php';
+        require APP_ROOT . '/app/Log2/log2.php';
         echo json_encode([
             'nights' => [hotel_nights('2026-12-30', '2027-01-02'), hotel_nights('2026-03-07', '2026-03-09'), hotel_nights('2026-05-05', '2026-05-05')],
             'charges' => HOTEL_CHARGE_KINDS, 'orderTypes' => REST_ORDER_TYPES,
