@@ -5,7 +5,7 @@
  *   - a scheduled shift that has ENDED with no clock-in is an absence (a night shift is not absent at noon);
  *   - approved whole-day leave or official business covers it; a holiday is recorded but excused (no deduction);
  *     half-day leave leaves half a day; leave approved later (sick leave filed on return) excuses it then.
- * Unexcused absences are deducted by payroll (app/Support/hr4/hr4.php).
+ * Unexcused absences are deducted by payroll (app/Hr4/hr4.php).
  *
  * Run from the command line (cron, every hour is fine):
  *   php public/hr3/time-attendance/cronjob-absence.php            yesterday and today

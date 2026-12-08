@@ -121,7 +121,7 @@ test('every HR3 page uses the shared rules', () => {
 });
 
 test('payroll reads HR3 the way HR3 records it', () => {
-    const hr4 = read('app/Support/hr4/hr4.php');
+    const hr4 = read('app/Hr4/hr4.php');
     assert.match(hr4, /t\.pay_rule IN \('regular', 'special'\)/, 'holiday premiums by pay rule, not by the type name');
     assert.doesNotMatch(hr4, /stripos\(\$row\['type_name'\], 'Regular'\)/);
     assert.match(hr4, /status = 'Recorded' AND absence_type = 'Unexcused'/, 'unexcused absences are deducted');
@@ -176,7 +176,7 @@ test('security and clean-up: no unused outside connections, no SQL built from in
 });
 
 test('process gaps: unscheduled staff in payroll, worked shift times, Manila time, lighter pages', () => {
-    const hr4 = read('app/Support/hr4/hr4.php');
+    const hr4 = read('app/Hr4/hr4.php');
     assert.match(hr4, /const HR4_NO_HR3_RECORD = /);
     assert.match(read('app/Hr4/Payroll/PayrollPeriodService.php'), /if \(\$unscheduled && !\$confirmedUnscheduled\)/, 'approval needs the confirmation');
     assert.match(read('app/Http/Controllers/Hr4/Payroll/PeriodsController.php'), /->approve\(\$period, \$me\['user_id'\], !empty\(\$_POST\['confirm_unscheduled'\]\)/, 'the confirmation comes from the form');

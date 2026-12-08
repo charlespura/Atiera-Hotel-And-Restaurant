@@ -76,7 +76,7 @@ try {
                            'color' => preg_match('/^#[0-9a-f]{6}$/i', $color) ? $color : null];
     }
 
-    // Payroll is semi-monthly (app/Support/hr4/hr4.php): cut-off on the 15th and on the last day of the month.
+    // Payroll is semi-monthly (app/Hr4/hr4.php): cut-off on the 15th and on the last day of the month.
     $cutoff = (int) $now->format('j') <= 15 ? $now->format('Y-m-15') : $now->format('Y-m-t');
     $payDate = hr_val("SELECT pay_date FROM payroll_periods WHERE run_type = 'Regular' AND end_date = ? LIMIT 1", [$cutoff]);
     $out['cutoff'] = ['date' => $cutoff, 'pay_date' => $payDate ?: null];

@@ -5,7 +5,7 @@
  * app/Hr3/Shift/HolidayService.php; the page is resources/views/hr3/shift/holiday.php.
  * schedule.manage, department scope, can look. Holidays are company-wide: only HR (schedule.manage for all
  * departments) adds, changes or deletes them and their types.
- *   A holiday type's pay rule is how payroll pays work on that day (app/Support/hr4/hr4.php): regular +100%,
+ *   A holiday type's pay rule is how payroll pays work on that day (app/Hr4/hr4.php): regular +100%,
  *   special +30%, none = a normal day.
  *   Copy recurring: the fixed-date recurring holidays of a year are copied to the next year. Holidays that move
  *   every year (Holy Week, the Eids, Chinese New Year, National Heroes Day) are entered from the proclamation.

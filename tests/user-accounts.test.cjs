@@ -52,7 +52,7 @@ test('terminated employees lose their account', () => {
     for (const file of ['public/shared/employee/view-personal-details.php', 'public/shared/employee/update-employee.php']) {
         assert.match(read(file), /ua_follow_employee_status\(\(string\) \$employee_id, \$status\)/, file);
     }
-    assert.match(read('app/Support/hr4/hr4.php'), /UPDATE users SET is_active = 0 WHERE user_id = \?/, 'separation still turns it off');
+    assert.match(read('app/Hr4/hr4.php'), /UPDATE users SET is_active = 0 WHERE user_id = \?/, 'separation still turns it off');
 });
 
 function accountBlock(action, targetId, targetRoles, myId, iAmSuperAdmin) {

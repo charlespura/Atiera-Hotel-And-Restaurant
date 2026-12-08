@@ -7,7 +7,7 @@ namespace Atiera\Hr4\Payroll;
  * brackets, per payslip and per year. Only payroll approvers change them (checked by the controller,
  * app/Http/Controllers/Hr4/Payroll/ContributionsController.php), so whoever runs payroll cannot change rates.
  *
- * Needs app/Support/hr4/hr4.php.
+ * Needs app/Hr4/hr4.php.
  */
 final class PayrollRateService
 {

@@ -3,12 +3,12 @@
 namespace Atiera\Hr4\Payroll;
 
 /**
- * HR4 Payroll → Service charge (RA 11360, the Service Charge Law; the rules are in app/Support/hr4/service-charge.php):
+ * HR4 Payroll → Service charge (RA 11360, the Service Charge Law; the rules are in app/Hr4/Payroll/service-charge.php):
  * what CORE2 collected, what each payroll shared and with whom, and which positions are managerial (not covered).
  * Only the HR head (payroll.approve, checked by app/Http/Controllers/Hr4/Payroll/ServiceChargeController.php) changes
  * the rate, which bills carry it, and which positions are managerial.
  *
- * Needs app/Support/hr4/hr4.php.
+ * Needs app/Hr4/hr4.php.
  */
 final class ServiceChargeService
 {

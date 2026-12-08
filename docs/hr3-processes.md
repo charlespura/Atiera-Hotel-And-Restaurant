@@ -147,7 +147,7 @@ goes straight to Finance. Employees see and change only their own claims.
 Each holiday type has a **pay rule**: regular (+100% when worked), special (+30%) or none. Maundy Thursday, Good
 Friday, Eid'l Fitr and Eid'l Adha are regular holidays. "Copy recurring to next year" copies fixed-date holidays;
 holidays that move every year (Holy Week, the Eids, Chinese New Year, National Heroes Day) are entered from that
-year's proclamation. Payroll (`app/Support/hr4/hr4.php`) uses the pay rules, the rest-day premium, unexcused absences,
+year's proclamation. Payroll (`app/Hr4/hr4.php`) uses the pay rules, the rest-day premium, unexcused absences,
 unpaid leave by its work days and the SIL conversion.
 
 ## Plan and publish the roster

@@ -9,7 +9,7 @@
 
 use Atiera\Hr4\Diagnostics\SetupService;
 
-require_once APP_ROOT . '/app/Support/hr4/diagnostics.php';
+require_once APP_ROOT . '/app/Hr4/Diagnostics/diagnostics.php';
 hr_require('diagnostic.setup');
 
 $setup = new SetupService();

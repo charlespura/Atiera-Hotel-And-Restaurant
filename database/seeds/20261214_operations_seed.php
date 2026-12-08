@@ -24,7 +24,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 putenv('HR3_AUDIT_DISABLED=1'); // seeded rows are not audit events
-require_once dirname(__DIR__, 2) . '/app/Support/hr4/hr4.php';
+require_once dirname(__DIR__, 2) . '/app/Hr4/hr4.php';
 require_once dirname(__DIR__, 2) . '/app/Core2/core2.php';
 @set_time_limit(0);
 mt_srand(20261214);

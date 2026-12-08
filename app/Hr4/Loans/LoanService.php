@@ -5,13 +5,13 @@ namespace Atiera\Hr4\Loans;
 use Atiera\Exceptions\ValidationException;
 
 /**
- * HR4 Loans and cash advances (rules: app/Support/hr4/loans.php).
+ * HR4 Loans and cash advances (rules: app/Hr4/Loans/loans.php).
  *   Employee (loan.request)         asks for a company loan and can cancel it while it is pending
  *   HR head (loan.approve)          approves or rejects company loan requests; an approved loan
  *                                   becomes a FIN payment voucher (Finance pays it out)
  *   Payroll officer (loan.manage)   enters government loans from the agency's billing, sees every loan,
  *                                   stops deductions with a note
- * Nobody approves their own loan. Needs app/Support/hr4/loans.php and app/Fin/fin.php, which the controllers load.
+ * Nobody approves their own loan. Needs app/Hr4/Loans/loans.php and app/Fin/fin.php, which the controllers load.
  */
 final class LoanService
 {

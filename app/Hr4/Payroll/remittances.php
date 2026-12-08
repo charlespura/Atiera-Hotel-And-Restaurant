@@ -13,7 +13,7 @@
  * Government ID numbers are shown in full only to people with employee.sensitive.view for everyone (scope all);
  * others see them masked (every employee has it for their own record only).
  */
-require_once dirname(__DIR__) . '/hr4/hr4.php';
+require_once dirname(__DIR__) . '/hr4.php';
 
 /** First and last day of a "YYYY-MM" month (the current month when invalid). */
 function rem_month_bounds(string $month): array

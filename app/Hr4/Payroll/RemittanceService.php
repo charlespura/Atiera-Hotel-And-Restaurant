@@ -4,10 +4,10 @@ namespace Atiera\Hr4\Payroll;
 
 /**
  * HR4 Payroll → Remittances: the monthly SSS, PhilHealth, Pag-IBIG and BIR 1601-C reports and the yearly BIR
- * alphalist, built from released payslips only. Each report's columns come from app/Support/hr4/remittances.php;
+ * alphalist, built from released payslips only. Each report's columns come from app/Hr4/Payroll/remittances.php;
  * this class picks the report of a tab and keeps the employer's registration numbers.
  *
- * Needs app/Support/hr4/remittances.php.
+ * Needs app/Hr4/Payroll/remittances.php.
  */
 final class RemittanceService
 {

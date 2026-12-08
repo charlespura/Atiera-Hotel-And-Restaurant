@@ -14,7 +14,7 @@ if (PHP_SAPI !== 'cli' || getenv('HR3_OPERATIONS_DB_TEST') !== '1') {
     exit(1);
 }
 putenv('HR3_AUDIT_DISABLED=1');
-require_once dirname(__DIR__) . '/app/Support/hr4/remittances.php';
+require_once dirname(__DIR__) . '/app/Hr4/Payroll/remittances.php';
 require_once dirname(__DIR__) . '/app/Support/shared/executive.php';
 
 $checks = 0;

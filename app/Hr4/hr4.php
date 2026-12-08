@@ -19,14 +19,14 @@
  *   leave conversion unused Service Incentive Leave converted to cash when HR3 closed the leave year
  *                    (employee_leave_balance.converted_days), paid once; de minimis, so not taxed
  *   deductions       SSS, PhilHealth, Pag-IBIG, BIR withholding tax (payroll_settings, tax_brackets),
- *                    active HR4 benefit enrollments (employee share) and loan installments (app/Support/hr4/loans.php)
+ *                    active HR4 benefit enrollments (employee share) and loan installments (app/Hr4/Loans/loans.php)
  *   employer share   SSS (with EC), PhilHealth and Pag-IBIG paid by ATIERA on top (hr4_employer_shares)
- *   service charge   share of the CORE2 service charge by days worked, for covered staff (app/Support/hr4/service-charge.php)
+ *   service charge   share of the CORE2 service charge by days worked, for covered staff (app/Hr4/Payroll/service-charge.php)
  * This is a teaching implementation: verify rates and rules with an accountant before real use.
  */
-require_once dirname(__DIR__) . '/system/hr.php';
-require_once dirname(__DIR__) . '/hr4/loans.php';
-require_once dirname(__DIR__) . '/hr4/service-charge.php';
+require_once dirname(__DIR__) . '/Support/system/hr.php';
+require_once __DIR__ . '/Loans/loans.php';
+require_once __DIR__ . '/Payroll/service-charge.php';
 
 function hr4_overlap_days(string $aStart, string $aEnd, string $bStart, string $bEnd): int
 {
@@ -218,7 +218,7 @@ function hr4_compute_period(string $periodId): array
             $holidays[$row['holiday_date']] ??= 'special';
         }
     }
-    require_once dirname(__DIR__) . '/hr3/time.php';
+    require_once dirname(__DIR__) . '/Support/hr3/time.php';
 
     $employees = hr_all(
         'SELECT employee_id, user_id, salary_amount, hire_date, end_date FROM employees
@@ -358,7 +358,7 @@ function hr4_compute_period(string $periodId): array
                 ))); // never refund more than was withheld
             }
             $deductions = round($gov['sss'] + $gov['philhealth'] + $gov['pagibig'] + $tax + $taxAdjustment + $benefits, 2);
-            // Loan and cash advance installments (app/Support/hr4/loans.php), never more than the pay that is left.
+            // Loan and cash advance installments (app/Hr4/Loans/loans.php), never more than the pay that is left.
             $loanLines = loan_payroll_deductions($emp['employee_id'], $period, max(0, $gross - $deductions));
             $loans = round(array_sum($loanLines), 2);
             $deductions = round($deductions + $loans, 2);
@@ -669,7 +669,7 @@ function hr4_complete_separation(array $separation, array $employee, array $fina
     // (otherwise FIN posts it when it releases the final pay).
     $loanSettled = round((float) ($finalPay['loan_deduction'] ?? 0), 2);
     if ((float) $finalPay['total'] <= 0 && $loanSettled > 0) {
-        require_once dirname(__DIR__, 2) . '/Fin/fin.php';
+        require_once dirname(__DIR__) . '/Fin/fin.php';
         fin_post(
             'Final pay',
             $separation['separation_id'],

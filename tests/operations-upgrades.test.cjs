@@ -43,8 +43,8 @@ test('every new page signs the user in, checks access before doing anything, and
 
 test('every permission the new code uses is created by a migration', () => {
     const used = new Set();
-    const files = [...pages.map(p => `public/${p}`), ...pages.map(p => controllerOf(read(`public/${p}`))).filter(Boolean), 'app/Support/hr4/loans.php', 'app/Support/shared/approvals.php', 'app/Support/shared/executive.php', 'app/Support/hr4/remittances.php',
-        'app/Support/hr4/service-charge.php', 'resources/views/layouts/navigation.php', 'resources/views/partials/hr-overview.php'];
+    const files = [...pages.map(p => `public/${p}`), ...pages.map(p => controllerOf(read(`public/${p}`))).filter(Boolean), 'app/Hr4/Loans/loans.php', 'app/Support/shared/approvals.php', 'app/Support/shared/executive.php', 'app/Hr4/Payroll/remittances.php',
+        'app/Hr4/Payroll/service-charge.php', 'resources/views/layouts/navigation.php', 'resources/views/partials/hr-overview.php'];
     for (const file of files) {
         for (const match of read(file).matchAll(/\b(?:hr_require|hr_require_any|hr_can|hr_can_any|hr_scope|\$canSee|hr_notify_permission)\(([^)]*)\)/g)) {
             for (const name of match[1].matchAll(/'([a-z]+(?:\.[a-z]+)+)'/g)) used.add(name[1]);
@@ -123,7 +123,7 @@ test('the new migrations are safe to import more than once', () => {
 test('loan installments repay the amount in the number of payrolls chosen', (t) => {
     const result = spawnSync(php, ['-r', `
         define('APP_ROOT', getenv('HR_TEST_ROOT'));
-        require APP_ROOT . '/app/Support/hr4/loans.php';
+        require APP_ROOT . '/app/Hr4/Loans/loans.php';
         $out = [];
         foreach ([[6000, 4], [5000, 3], [1000, 7], [16500, 12]] as [$amount, $n]) {
             $i = loan_installment($amount, $n);

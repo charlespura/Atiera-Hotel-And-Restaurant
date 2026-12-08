@@ -4,7 +4,7 @@
  * CORE2 Restaurant helpers: order totals and closing a sale.
  * Closing a sale (paid or charged to a room) does three things at once:
  *   1. revenue   paid:   Dr cash/bank                Cr 4100 Food / 4110 Beverage revenue + 2200 Output VAT
- *                        (+ Cr 2170 Service charges payable on dine-in and room service, app/Support/hr4/service-charge.php)
+ *                        (+ Cr 2170 Service charges payable on dine-in and room service, app/Hr4/Payroll/service-charge.php)
  *                room:   the CORE1 folio line posts Dr 1100 AR guests, same credits
  *   2. stock     each dish's recipe ingredients leave the outlet's LOG1 storeroom (weighted average cost)
  *   3. cost      Dr 5000/5010 cost of sales (outlet department)   Cr inventory
@@ -12,7 +12,7 @@
  * order and the storekeeper is told, so the count can be corrected.
  */
 require_once dirname(__DIR__) . '/Core1/core1.php';
-require_once dirname(__DIR__) . '/Support/hr4/service-charge.php';
+require_once dirname(__DIR__) . '/Hr4/Payroll/service-charge.php';
 
 const REST_PAY_METHODS = ['Cash', 'Card', 'E-wallet'];
 const REST_ORDER_TYPES = ['Dine-in', 'Take-out', 'Room service'];

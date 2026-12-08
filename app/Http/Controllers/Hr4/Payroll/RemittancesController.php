@@ -10,7 +10,7 @@
 
 use Atiera\Hr4\Payroll\RemittanceService;
 
-require_once APP_ROOT . '/app/Support/hr4/remittances.php';
+require_once APP_ROOT . '/app/Hr4/Payroll/remittances.php';
 hr_require_any('payroll.run', 'payroll.approve', 'fin.reports.view');
 
 $remittances = new RemittanceService();

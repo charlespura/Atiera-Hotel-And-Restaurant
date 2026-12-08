@@ -8,7 +8,7 @@ use RuntimeException;
 /**
  * Diagnostic scheduling requests: filing and resubmitting, and every step after it (approve or return,
  * confirm the clinic's endorsement, reschedule, change the clinic, cancel, complete with the routing slip,
- * bill the SOA). The process and its rules: app/Support/hr4/diagnostics.php and docs/diagnostic-scheduling.md.
+ * bill the SOA). The process and its rules: app/Hr4/Diagnostics/diagnostics.php and docs/diagnostic-scheduling.md.
  * Each step throws RuntimeException with the message to show; the permission checks are the caller's.
  */
 final class RequestService
@@ -17,7 +17,7 @@ final class RequestService
 
     public function __construct()
     {
-        require_once APP_ROOT . '/app/Support/hr4/diagnostics.php';
+        require_once APP_ROOT . '/app/Hr4/Diagnostics/diagnostics.php';
     }
 
     /** The employee's request still in progress (the form allows one at a time), or null. */

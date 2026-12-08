@@ -4,7 +4,7 @@ Built on 2026-11-29. Employees book their annual physical exam (APE) or executiv
 
 | Part | File |
 | --- | --- |
-| Rules (Ref #, package, signatory, referral slip PDF, clinic email) | [app/Support/hr4/diagnostics.php](../app/Support/hr4/diagnostics.php) |
+| Rules (Ref #, package, signatory, referral slip PDF, clinic email) | [app/Hr4/Diagnostics/diagnostics.php](../app/Hr4/Diagnostics/diagnostics.php) |
 | Schedule requests list and the request page with every step's action | [/hr4/diagnostics/requests.php](../public/hr4/diagnostics/requests.php) |
 | New scheduling form (also edits and resubmits a returned request) | [/hr4/diagnostics/new.php](../public/hr4/diagnostics/new.php) |
 | Clinic setup: branches, packages, signatories and email copies | [/hr4/diagnostics/setup.php](../public/hr4/diagnostics/setup.php) |

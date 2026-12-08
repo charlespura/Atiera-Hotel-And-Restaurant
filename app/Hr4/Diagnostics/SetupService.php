@@ -16,7 +16,7 @@ final class SetupService
 
     public function __construct()
     {
-        require_once APP_ROOT . '/app/Support/hr4/diagnostics.php';
+        require_once APP_ROOT . '/app/Hr4/Diagnostics/diagnostics.php';
     }
 
     /** Adds a branch, or updates the one $in['branch_id'] names; returns the message to show. */

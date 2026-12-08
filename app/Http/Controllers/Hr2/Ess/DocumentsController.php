@@ -12,7 +12,7 @@
 
 use Atiera\Hr2\Ess\DocumentRequestService;
 
-require_once APP_ROOT . '/app/Support/hr4/hr4.php';
+require_once APP_ROOT . '/app/Hr4/hr4.php';
 hr_require_any('document.request', 'document.manage');
 
 const DOC_TYPES = DocumentRequestService::TYPES;

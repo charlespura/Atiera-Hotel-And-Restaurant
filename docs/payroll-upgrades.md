@@ -1,6 +1,6 @@
 # Payroll: employer shares, loans, service charge, remittances and year-end tax
 
-These features extend HR4 payroll ([app/Support/hr4/hr4.php](../app/Support/hr4/hr4.php)). Payroll still runs **compute → approve → release in FIN**. Each feature below adds to that flow; none adds a new place where money is paid.
+These features extend HR4 payroll ([app/Hr4/hr4.php](../app/Hr4/hr4.php)). Payroll still runs **compute → approve → release in FIN**. Each feature below adds to that flow; none adds a new place where money is paid.
 
 ## Employer shares
 
@@ -19,7 +19,7 @@ The payslip shows them under "Paid by ATIERA for you". When FIN releases the pay
 
 ## Loans and cash advances
 
-Migrations: `database/migrations/20261210_loans_cash_advances.sql` and `database/migrations/20261226_configurable_hr_types.sql` · Rules: [app/Support/hr4/loans.php](../app/Support/hr4/loans.php)
+Migrations: `database/migrations/20261210_loans_cash_advances.sql` and `database/migrations/20261226_configurable_hr_types.sql` · Rules: [app/Hr4/Loans/loans.php](../app/Hr4/Loans/loans.php)
 
 | Who | Page | What they do |
 | --- | --- | --- |
@@ -81,7 +81,7 @@ Loan, benefit and separation types each have a Configure page in their own modul
 
 ## Service charge (RA 11360)
 
-Migration: `database/migrations/20261211_service_charge.sql` · Rules: [app/Support/hr4/service-charge.php](../app/Support/hr4/service-charge.php) · Page: **Payroll → Service charge** ([hr4/payroll/service-charge.php](../public/hr4/payroll/service-charge.php))
+Migration: `database/migrations/20261211_service_charge.sql` · Rules: [app/Hr4/Payroll/service-charge.php](../app/Hr4/Payroll/service-charge.php) · Page: **Payroll → Service charge** ([hr4/payroll/service-charge.php](../public/hr4/payroll/service-charge.php))
 
 The Service Charge Law gives 100% of the service charge collected to the covered employees, shared equally, at least twice a month. The system handles it in three places.
 
@@ -103,7 +103,7 @@ The Service Charge Law gives 100% of the service charge collected to the covered
 
 ## Remittance reports
 
-Migration: `database/migrations/20261212_remittances_year_end.sql` · Rules: [app/Support/hr4/remittances.php](../app/Support/hr4/remittances.php) · Page: **Payroll → Remittances** ([hr4/payroll/remittances.php](../public/hr4/payroll/remittances.php)), also under FIN as *Government Remittances* for accountants.
+Migration: `database/migrations/20261212_remittances_year_end.sql` · Rules: [app/Hr4/Payroll/remittances.php](../app/Hr4/Payroll/remittances.php) · Page: **Payroll → Remittances** ([hr4/payroll/remittances.php](../public/hr4/payroll/remittances.php)), also under FIN as *Government Remittances* for accountants.
 
 Every report is built from **released** payslips only, and a payroll belongs to the month its period ends in. Payrolls of that month that are not released yet are named in a warning and left out.
 

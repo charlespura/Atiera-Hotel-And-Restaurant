@@ -3,14 +3,14 @@
 /**
  * Self-Service → My loans (/hr4/loans/my-loans.php through public/router.php, which signs the user in first): ask for an active company
  * loan type, follow it, and see every company or agency loan with what is left and the payrolls still to come.
- * Rules: app/Hr4/Loans/LoanService.php and app/Support/hr4/loans.php; the page is resources/views/hr4/loans/my-loans.php.
+ * Rules: app/Hr4/Loans/LoanService.php and app/Hr4/Loans/loans.php; the page is resources/views/hr4/loans/my-loans.php.
  * HR approves on hr4/loans/requests.php; Finance pays out in FIN → Payments.
  */
 
 use Atiera\Exceptions\ValidationException;
 use Atiera\Hr4\Loans\LoanService;
 
-require_once APP_ROOT . '/app/Support/hr4/loans.php';
+require_once APP_ROOT . '/app/Hr4/Loans/loans.php';
 hr_require('loan.request');
 
 $me = hr_me();

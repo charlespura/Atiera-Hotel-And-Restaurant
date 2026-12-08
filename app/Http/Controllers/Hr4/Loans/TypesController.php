@@ -9,7 +9,7 @@
 use Atiera\Exceptions\ValidationException;
 use Atiera\Hr4\Loans\LoanTypeService;
 
-require_once APP_ROOT . '/app/Support/hr4/loans.php';
+require_once APP_ROOT . '/app/Hr4/Loans/loans.php';
 hr_require('loan.manage');
 if (hr_scope('loan.manage') !== 'all') {
     hr_forbidden('Only company-wide payroll managers can configure loan types.');

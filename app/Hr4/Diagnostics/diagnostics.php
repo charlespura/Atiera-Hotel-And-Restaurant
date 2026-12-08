@@ -15,7 +15,7 @@
  * in erp_settings (diag_*). Migration: database/migrations/20261208_diagnostic_scheduling.sql.
  * Guide: docs/diagnostic-scheduling.md.
  */
-require_once dirname(__DIR__) . '/system/hr.php';
+require_once dirname(__DIR__, 2) . '/Support/system/hr.php';
 
 const DIAG_FOR_APPROVAL = 'For Approval';
 const DIAG_PENDING = 'Approved - Pending Confirmation';

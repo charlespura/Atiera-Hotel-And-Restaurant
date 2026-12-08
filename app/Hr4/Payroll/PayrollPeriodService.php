@@ -8,12 +8,12 @@ use RuntimeException;
  * HR4 Payroll → Periods: payroll runs and their steps Open → Computed → Approved.
  *
  * Releasing is a payment, so it happens in FIN → Payments (fin_release_voucher()), which posts the payroll journal
- * entry and then releases the payslips. Payslips are computed by hr4_compute_period() in app/Support/hr4/hr4.php.
+ * entry and then releases the payslips. Payslips are computed by hr4_compute_period() in app/Hr4/hr4.php.
  *
  * Every rule that refuses an action throws RuntimeException with the message the person sees. Permission checks
  * (who may press which button) stay in the controller, app/Http/Controllers/Hr4/Payroll/PeriodsController.php.
  *
- * Needs app/Support/hr4/hr4.php and app/Fin/fin.php.
+ * Needs app/Hr4/hr4.php and app/Fin/fin.php.
  */
 final class PayrollPeriodService
 {

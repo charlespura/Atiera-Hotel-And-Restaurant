@@ -4,14 +4,14 @@
  * HR4 Diagnostic Scheduling: the schedule requests list and one request's page (?id=), with the action for
  * each step: HR approves or returns; HR confirms the clinic's endorsement, reschedules or changes the clinic;
  * the employee cancels a returned request or uploads the routing slip after the check-up; HR encodes the SOA.
- * The process and its rules: app/Support/hr4/diagnostics.php and docs/diagnostic-scheduling.md.
+ * The process and its rules: app/Hr4/Diagnostics/diagnostics.php and docs/diagnostic-scheduling.md.
  * (/hr4/diagnostics/requests.php through public/router.php, which signs the user in first.)
  * The steps are in app/Hr4/Diagnostics/RequestService.php; the page is resources/views/hr4/diagnostics/requests.php.
  */
 
 use Atiera\Hr4\Diagnostics\RequestService;
 
-require_once APP_ROOT . '/app/Support/hr4/diagnostics.php';
+require_once APP_ROOT . '/app/Hr4/Diagnostics/diagnostics.php';
 hr_require_any('diagnostic.request', 'diagnostic.approve', 'diagnostic.bill');
 
 $me = hr_me();

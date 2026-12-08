@@ -6,14 +6,14 @@
  *                                   becomes a FIN payment voucher (Finance pays it out)
  *   Payroll officer (loan.manage)   enters government loans from the agency's billing, sees every loan,
  *                                   stops deductions with a note
- * Nobody approves their own loan. Rules: app/Hr4/Loans/LoanService.php and app/Support/hr4/loans.php; the page is
+ * Nobody approves their own loan. Rules: app/Hr4/Loans/LoanService.php and app/Hr4/Loans/loans.php; the page is
  * resources/views/hr4/loans/requests.php.
  */
 
 use Atiera\Exceptions\ValidationException;
 use Atiera\Hr4\Loans\LoanService;
 
-require_once APP_ROOT . '/app/Support/hr4/loans.php';
+require_once APP_ROOT . '/app/Hr4/Loans/loans.php';
 require_once APP_ROOT . '/app/Fin/fin.php';
 hr_require_any('loan.approve', 'loan.manage');
 

@@ -41,7 +41,7 @@ test('every Diagnostic Scheduling page signs the user in, checks a permission an
 test('every permission the module uses is created by its migration, with the Employee role filing its own', () => {
     const migration = read('database/migrations/20261208_diagnostic_scheduling.sql');
     const used = new Set();
-    for (const file of [...pages.map(p => `public/${p}`), 'app/Support/hr4/diagnostics.php', 'app/Support/system/hr.php', 'resources/views/layouts/navigation.php', 'resources/views/partials/hr-overview.php', 'app/Support/shared/dashboard.php']) {
+    for (const file of [...pages.map(p => `public/${p}`), 'app/Hr4/Diagnostics/diagnostics.php', 'app/Support/system/hr.php', 'resources/views/layouts/navigation.php', 'resources/views/partials/hr-overview.php', 'app/Support/shared/dashboard.php']) {
         for (const match of read(file).matchAll(/'(diagnostic\.[a-z]+)'/g)) used.add(match[1]);
     }
     assert.deepEqual([...used].sort(), ['diagnostic.approve', 'diagnostic.bill', 'diagnostic.request', 'diagnostic.setup']);
@@ -53,7 +53,7 @@ test('Ref #, patient name, age, package tier, tracker step and email lists follo
     const out = runPhp(t, `
         define('APP_ROOT', getenv('HR_TEST_ROOT'));
         require APP_ROOT . '/bootstrap/paths.php';
-        require APP_ROOT . '/app/Support/hr4/diagnostics.php';
+        require APP_ROOT . '/app/Hr4/Diagnostics/diagnostics.php';
         echo json_encode([
             'refs' => [diag_ref_no(1, 'DEMO-KIT', '2026-01-01'), diag_ref_no(1234567, 'HR3', '2026-11-29'), diag_ref_no(42, null, '2026-12-31'), diag_ref_no(7, 'FOOD-&-BEV', '2026-05-05')],
             'names' => [diag_patient_name(['first_name' => 'Juan', 'middle_name' => 'andres', 'last_name' => 'Dela Cruz']), diag_patient_name(['first_name' => 'Ana', 'middle_name' => '', 'last_name' => 'Reyes'])],
@@ -113,7 +113,7 @@ test('files are private and served only after an access check', () => {
     const file = read('public/hr4/diagnostics/file.php');
     assert.ok(file.indexOf('diag_can_view($request)') < file.indexOf('hr_send_private_file($relative, $name)'), 'request files check access first');
     assert.match(file, /hr_require\('diagnostic\.setup'\);\s+\$relative = diag_setting/, 'signatures are for Clinic setup only');
-    assert.match(read('app/Support/hr4/diagnostics.php'), /hr_private_path\(\$relative\)/, 'referral slips are written under storage/private');
+    assert.match(read('app/Hr4/Diagnostics/diagnostics.php'), /hr_private_path\(\$relative\)/, 'referral slips are written under storage/private');
     assert.ok(!fs.existsSync(path.join(root, 'public/uploads/diagnostics')), 'nothing is stored under public/');
 });
 

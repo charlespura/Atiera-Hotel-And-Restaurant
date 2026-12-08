@@ -10,7 +10,7 @@ final class ReportService
 {
     public function __construct()
     {
-        require_once APP_ROOT . '/app/Support/hr4/diagnostics.php';
+        require_once APP_ROOT . '/app/Hr4/Diagnostics/diagnostics.php';
     }
 
     /** [totals, by cost center, by clinic, ledger] for the filters (each filter optional). */

@@ -4,12 +4,12 @@
  * HR4 Payroll → Service charge (/hr4/payroll/service-charge.php through public/router.php, which signs the user in first): what CORE2
  * collected, what each payroll shared and with whom, and who is covered. The HR head (payroll.approve) sets the
  * rate, which bills carry it, and which positions are managerial. Rules: app/Hr4/Payroll/ServiceChargeService.php and
- * app/Support/hr4/service-charge.php; page: resources/views/hr4/payroll/service-charge.php.
+ * app/Hr4/Payroll/service-charge.php; page: resources/views/hr4/payroll/service-charge.php.
  */
 
 use Atiera\Hr4\Payroll\ServiceChargeService;
 
-require_once APP_ROOT . '/app/Support/hr4/hr4.php';
+require_once APP_ROOT . '/app/Hr4/hr4.php';
 hr_require_any('payroll.run', 'payroll.approve');
 
 $serviceCharge = new ServiceChargeService();

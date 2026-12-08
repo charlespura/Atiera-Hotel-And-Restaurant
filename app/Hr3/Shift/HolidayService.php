@@ -6,7 +6,7 @@ use Atiera\Exceptions\ValidationException;
 
 /**
  * HR3 Holidays and holiday types. Holidays are company-wide: only HR (schedule.manage for all departments) changes
- * them; the page checks that. A holiday type's pay rule is how payroll pays work on that day (app/Support/hr4/hr4.php):
+ * them; the page checks that. A holiday type's pay rule is how payroll pays work on that day (app/Hr4/hr4.php):
  * regular +100%, special +30%, none = a normal day. A holiday type used by holidays is kept.
  */
 final class HolidayService
