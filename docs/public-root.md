@@ -55,7 +55,7 @@ The `public/.htaccess` rules disable directory listings, reject hidden files and
 
 ## Paths, jobs and uploads
 
-- `app_path('app/Support/system/db.php')` resolves a private project file.
+- `app_path('app/System/db.php')` resolves a private project file.
 - `app_public_path('assets/css/app.css')` resolves a browser file on disk.
 - `app_storage_path('reports/report.csv')` resolves a private runtime artifact.
 - `app_url('shared/user/profile.php')` creates a browser URL using the installation's current prefix.

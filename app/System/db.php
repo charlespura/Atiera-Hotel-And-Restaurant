@@ -20,10 +20,10 @@
  * The connection is shared, so never close it: PHP closes it at the end of the request.
  *
  * Light on purpose (paths and .env only), so sign-in pages, JSON endpoints, cron jobs and CLI tools can load it
- * without the page shell in app/Support/system/hr.php.
+ * without the page shell in app/System/hr.php.
  */
-require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
-require_once dirname(__DIR__) . '/system/env.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
+require_once __DIR__ . '/env.php';
 
 /** The database settings from .env: ['host', 'user', 'pass', 'db']. */
 function hr_db_config(): array

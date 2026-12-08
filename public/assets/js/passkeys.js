@@ -1,5 +1,5 @@
 /*
- * Passkeys (WebAuthn) for the sign-in page and Sign-in & security. Server side: app/Support/system/passkeys.php,
+ * Passkeys (WebAuthn) for the sign-in page and Sign-in & security. Server side: app/System/passkeys.php,
  * endpoints shared/user/passkey-login.php and shared/user/passkey-register.php.
  * Binary values travel as base64url strings in JSON; the browser API needs ArrayBuffers.
  */

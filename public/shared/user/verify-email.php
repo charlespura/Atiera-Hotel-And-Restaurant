@@ -1,8 +1,8 @@
 <?php
 
-require_once __DIR__ . '/../../../app/Support/system/audit-request.php'; // audit trail
+require_once dirname(__DIR__, 3) . '/app/System/audit-request.php'; // audit trail
 session_start();
-require_once __DIR__ . '/../../../app/Support/system/db.php';
+require_once dirname(__DIR__, 3) . '/app/System/db.php';
 
 $message = '';
 $messageType = '';

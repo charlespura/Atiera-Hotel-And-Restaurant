@@ -15,11 +15,11 @@
 
 use Atiera\Shared\Settings\NotificationAlertService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php'; // form token and flash messages
+require_once APP_ROOT . '/app/System/hr.php'; // form token and flash messages
 require_once APP_ROOT . '/app/Shared/Notifications/notification-preferences.php'; // departments and their alert switches
-require_once APP_ROOT . '/app/Support/system/datatables.php'; // the notifications table loads one page at a time
+require_once APP_ROOT . '/app/System/datatables.php'; // the notifications table loads one page at a time
 
-$Main = hr_db(); // the shared database connection (app/Support/system/db.php)
+$Main = hr_db(); // the shared database connection (app/System/db.php)
 
 if (!hr_scope_at_least('user.manage', 'all')) {
     hr_forbidden('Only administrators can manage notification alerts.');
@@ -54,7 +54,7 @@ $typeCounts = $alerts->typeCounts();
 [$where, $params] = $alerts->where($filters, $departments, $typeCounts);
 $e = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 
-/* ---------- Rows for the table: server-side DataTables (app/Support/system/datatables.php), one page at a time ---------- */
+/* ---------- Rows for the table: server-side DataTables (app/System/datatables.php), one page at a time ---------- */
 if (hr_dt_requested()) {
     $about = $sentTo = null;
     /* Who each notification on this page is about, and who received it (one query per table, for this page only). */

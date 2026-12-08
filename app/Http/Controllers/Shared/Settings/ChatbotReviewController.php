@@ -10,7 +10,7 @@
  * (/shared/settings/chatbot-review.php through public/router.php, which signs the user in first.)
  * The store is app/Services/Chatbot/ChatbotReview.php; the page is resources/views/shared/settings/chatbot-review.php.
  */
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 require_once APP_ROOT . '/app/Services/Chatbot/ChatbotReview.php';
 
 if (!hr_can('chatbot.review')) {

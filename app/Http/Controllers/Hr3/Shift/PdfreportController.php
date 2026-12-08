@@ -6,7 +6,7 @@
  * Roster's "PDF" link. schedule.manage only: department scope sees its own department, company-wide scope any
  * department (app/Hr3/Shift/roster.php, hr3_shift_report()).
  */
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 require_once APP_ROOT . '/app/Hr3/Shift/roster.php';
 if (!hr_scope_at_least('schedule.manage', 'department')) {
     hr_forbidden();

@@ -1,6 +1,6 @@
 
 <?php
-require_once __DIR__ . '/../../../app/Support/system/navigation.php';
+require_once dirname(__DIR__, 3) . '/app/System/navigation.php';
 
 error_reporting(E_ALL);
 ?>

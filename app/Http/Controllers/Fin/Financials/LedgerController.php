@@ -91,7 +91,7 @@ $from = hr_date_in('from') ?: date('Y-m-01');
 $to = hr_date_in('to') ?: date('Y-m-d');
 $departments = hr_department_options(null, true);
 
-/* Journal entries: the filters below, and one page at a time for the table (server-side DataTables, app/Support/system/datatables.php). */
+/* Journal entries: the filters below, and one page at a time for the table (server-side DataTables, app/System/datatables.php). */
 $journalSource = hr_get('source');
 $journalQ = mb_substr(hr_get('q'), 0, 80);
 $journalWhere = ['(j.status = "Draft" OR j.entry_date BETWEEN ? AND ?)'];
@@ -104,7 +104,7 @@ if ($journalQ !== '') {
     $journalWhere[] = '(j.entry_no LIKE ? OR j.description LIKE ?)';
     array_push($journalParams, "%$journalQ%", "%$journalQ%");
 }
-require_once APP_ROOT . '/app/Support/system/datatables.php';
+require_once APP_ROOT . '/app/System/datatables.php';
 if (hr_dt_requested() && hr_can('ledger.view')) {
     hr_dt_send(hr_dt_query(
         'j.entry_id, j.entry_no, j.entry_date, j.source, j.description, j.status, (SELECT SUM(debit) FROM fin_journal_lines l WHERE l.entry_id = j.entry_id) AS amount',

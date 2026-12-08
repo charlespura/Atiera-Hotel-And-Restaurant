@@ -12,7 +12,7 @@
  * Keep HR_DATA_KEY with the database backups: without it the encrypted numbers cannot be read.
  * The production server needs the same key as the database it uses.
  */
-require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
 
 const HR_CRYPTO_PREFIX = 'enc:v1:';
 

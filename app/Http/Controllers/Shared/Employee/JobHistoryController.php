@@ -9,7 +9,7 @@
 use Atiera\Shared\Employee\JobHistoryService;
 use Atiera\Exceptions\ValidationException;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 hr_require('employee.view');
 
 $jobHistory = new JobHistoryService();

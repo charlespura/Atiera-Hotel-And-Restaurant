@@ -12,7 +12,7 @@
  * Colors come from the theme tokens in assets/css/theme.css, so light and dark mode follow the app.
  * (/shared/executive/live-office.php through public/router.php, which signs the user in first.) The page is resources/views/shared/executive/live-office.php.
  */
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 require_once APP_ROOT . '/app/Shared/Executive/live-office.php';
 hr_require('executive.dashboard.view');
 

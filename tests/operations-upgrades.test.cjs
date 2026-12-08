@@ -59,7 +59,7 @@ test('every permission the new code uses is created by a migration', () => {
 });
 
 test('the approval sources only use approval permissions, and every one of those exists', () => {
-    const rbac = read('app/Support/system/rbac.php');
+    const rbac = read('app/System/rbac.php');
     const list = rbac.slice(rbac.indexOf('const HR_APPROVAL_PERMISSIONS = ['), rbac.indexOf('];', rbac.indexOf('const HR_APPROVAL_PERMISSIONS = [')));
     const approvalPermissions = [...list.matchAll(/'([a-z.]+)'/g)].map(m => m[1]);
     assert.ok(approvalPermissions.length >= 25);
@@ -79,7 +79,7 @@ test('the approval sources only use approval permissions, and every one of those
 });
 
 test('a backup gets department approvals only inside the approver\'s department, and only while covering', () => {
-    const rbac = read('app/Support/system/rbac.php');
+    const rbac = read('app/System/rbac.php');
     assert.match(rbac, /if \(\$scope === 'department' && \(string\) \$approver\['department_id'\] !== \(string\) \$departmentId\) \{\s*continue;/);
     assert.match(rbac, /lr\.status = 'Approved'\s*AND CURDATE\(\) BETWEEN lr\.start_date AND lr\.end_date/, 'covering = approved leave today');
     assert.match(rbac, /array_intersect_key\(\$granted, array_flip\(HR_APPROVAL_PERMISSIONS\)\)/, 'only approval permissions pass to a backup');
@@ -96,16 +96,16 @@ test('the General Manager role only views', () => {
 });
 
 test('the new pages are in the navigation list, the search, the sidebar and the exports', () => {
-    const nav = read('app/Support/system/navigation.php');
+    const nav = read('app/System/navigation.php');
     assert.match(nav, /'hr4\/loans' => \['requests', 'my-loans'\]/);
     assert.match(nav, /'hr4\/payroll' => \['periods', 'contributions', 'service-charge', 'remittances'\]/);
     assert.match(nav, /'shared\/approvals' => \['inbox'\]/);
     assert.match(nav, /'shared\/executive' => \['dashboard', 'live-office'\]/);
-    const search = read('app/Support/system/hr-pages.php');
+    const search = read('app/System/hr-pages.php');
     for (const page of pages) assert.ok(search.includes(`'/${page}'`), `${page} is in the search`);
     const sidebar = read('resources/views/layouts/navigation.php');
     for (const page of ['/hr4/loans/requests.php', '/shared/approvals/inbox.php', '/shared/executive/dashboard.php', '/hr4/payroll/remittances.php']) assert.ok(sidebar.includes(`'${page}'`), `${page} is in the sidebar`);
-    const exports = read('app/Support/system/export.php');
+    const exports = read('app/System/export.php');
     for (const page of ['hr4/payroll/remittances.php', 'hr4/loans/requests.php', 'hr4/payroll/service-charge.php', 'shared/executive/dashboard.php']) assert.ok(exports.includes(`'${page}'`), `${page} has protected exports`);
     assert.match(exports, /'remittances' => \['[^']+', 'HR4', 'confirm'/, 'remittance files ask to confirm identity');
 });

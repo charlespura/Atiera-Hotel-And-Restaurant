@@ -183,7 +183,7 @@ test('process gaps: unscheduled staff in payroll, worked shift times, Manila tim
     assert.match(hr4, /WHERE \(employee_id = \? OR \(employee_id IS NULL AND user_id = \?\)\) AND status = 'Approved' AND period_start BETWEEN/, 'payroll reads timesheets by employee');
     assert.match(read('app/Hr3/TimeCheck/face-attendance.php'), /INSERT INTO attendance \(attendance_id, schedule_id, user_id, employee_id,/);
     assert.match(read('public/hr3/shift/add-shift.php'), /This shift was already worked, so its times cannot change/);
-    assert.match(read('app/Support/system/db.php'), /SET time_zone = '\+08:00'/, 'app/Support/system/db.php');
+    assert.match(read('app/System/db.php'), /SET time_zone = '\+08:00'/, 'app/System/db.php');
     assert.match(read('public/hr3/timesheet/timesheet.php'), /\$_GET\['start_date'\] = date\('Y-m-d', strtotime\('-31 days'\)\)/, 'the timesheet page shows 31 days by default');
     assert.match(read('public/hr3/time-attendance/time.php'), /\$dtWhere = 's\.work_date BETWEEN \? AND \?'/, 'the attendance list is limited to a date range (and paged by the server)');
     assert.match(read('public/hr3/time-attendance/time.php'), /attendance_insights_cached\('insights'/, 'the insights are cached');
@@ -202,7 +202,7 @@ test('the claims lock opens only with the password, and wrong passwords are limi
     assert.equal(fs.existsSync(path.join(root, 'public/include/check_nfc_status.php')), false, 'check_nfc_status.php is gone');
     const out = runPhp(t, `
         session_id('claimslocktest'); $_SESSION = [];
-        // Wrong tries are counted in the database (app/Support/system/step-up.php): a small in-memory stand-in.
+        // Wrong tries are counted in the database (app/System/step-up.php): a small in-memory stand-in.
         $GLOBALS['tries'] = []; $GLOBALS['lockedUntil'] = 0;
         function hr_one($sql, $params = []) { return ['password_hash' => password_hash('right-pass', PASSWORD_BCRYPT), 'is_active' => 1]; }
         function hr_val($sql, $params = []) {

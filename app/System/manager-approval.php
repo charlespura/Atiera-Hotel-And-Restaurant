@@ -1,7 +1,7 @@
 <?php
 
 /** Manager username + PIN checks for one cashier/front-desk override request. */
-require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
 
 function hr_user_has_manager_permission(string $userId, string $permission): bool
 {

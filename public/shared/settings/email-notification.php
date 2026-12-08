@@ -2,14 +2,14 @@
 // tools/cron/email-notifications.php includes this file on the command line: no login or page there.
 if (PHP_SAPI !== 'cli') {
     require_once __DIR__ . '/../../../bootstrap/app.php';
-    require_once APP_ROOT . '/app/Support/system/hr.php'; // page shell (hr_head, hr_shell_open)
+    require_once APP_ROOT . '/app/System/hr.php'; // page shell (hr_head, hr_shell_open)
     // Email logs show recipient addresses and "send" emails everyone: HR administrators only.
     $emailPageAllowed = hr_can('user.manage');
     if (!$emailPageAllowed) {
         hr_forbidden('Only HR administrators can manage email notifications.');
     }
     // Form token, flash messages and the email delivery summary (the cron job does not need them).
-    require_once APP_ROOT . '/app/Support/system/system-status.php';
+    require_once APP_ROOT . '/app/System/system-status.php';
 }
 
 /**
@@ -21,16 +21,16 @@ if (PHP_SAPI !== 'cli') {
 error_reporting(E_ALL);
 
 require __DIR__ . '/../../../vendor/autoload.php';
-require_once __DIR__ . '/../../../app/Support/system/env.php';        // app_app_origin(): BASE_URL for links in emails
-require_once __DIR__ . '/../../../app/Support/system/navigation.php'; // app_url(): the project folder
+require_once dirname(__DIR__, 3) . '/app/System/env.php';        // app_app_origin(): BASE_URL for links in emails
+require_once dirname(__DIR__, 3) . '/app/System/navigation.php'; // app_url(): the project folder
 
 require_once dirname(__DIR__, 3) . '/app/Shared/Notifications/notification-preferences.php'; // per-department email switches
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 use Dotenv\Dotenv;
 
-// The shared database connection (app/Support/system/db.php); $Main and $empConn are the same connection.
-require_once __DIR__ . '/../../../app/Support/system/db.php';
+// The shared database connection (app/System/db.php); $Main and $empConn are the same connection.
+require_once dirname(__DIR__, 3) . '/app/System/db.php';
 $Main = hr_db();
 $empConn = $Main;
 
@@ -484,7 +484,7 @@ function notification_email_open_url($notificationId): string
 function prepareEmailContent($recipient, $notification)
 {
     $appName = $_ENV['APP_NAME'] ?? 'HR Management System';
-    // Site address from BASE_URL in .env (never the request); see app_app_origin() in app/Support/system/env.php.
+    // Site address from BASE_URL in .env (never the request); see app_app_origin() in app/System/env.php.
     $openUrl = notification_email_open_url($notification['notification_id'] ?? 0);
     $allUrl = app_app_origin() . app_url('/shared/settings/view-notification.php');
 
@@ -1000,7 +1000,7 @@ if (PHP_SAPI === 'cli') {
         });
         </script>
       <?php else:
-          // Same numbers as Settings → System status (app/Support/system/system-status.php), worked out by MySQL.
+          // Same numbers as Settings → System status (app/System/system-status.php), worked out by MySQL.
           $delivery = app_system_email_status($Main); ?>
         <div class="hr-grid hr-grid-4 email-tiles mb-6">
           <div class="hr-stat">

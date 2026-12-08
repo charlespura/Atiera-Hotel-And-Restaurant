@@ -5,9 +5,9 @@ error_reporting(E_ALL);
 // --------------------------
 // 1. Environment-aware DB
 // --------------------------
-// The settings of app/Support/system/db.php (.env through hr_db_config()). A heartbeat keeps its own
+// The settings of app/System/db.php (.env through hr_db_config()). A heartbeat keeps its own
 // short connection, closed right after, so it can fail silently without touching the page's hr_db().
-require_once dirname(__DIR__) . '/app/Support/system/db.php';
+require_once dirname(__DIR__) . '/app/System/db.php';
 function getDBCredentials($dbType = 'main')
 {
     return hr_db_config();

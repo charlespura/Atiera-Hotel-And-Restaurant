@@ -76,7 +76,7 @@ test('the writer saves only personal notifications, with the department switch a
     assert.match(writer, /if \(\$recipientRole !== 'employee' \|\| \$recipientId === null \|\| \$recipientId === ''\)/);
     assert.match(writer, /\(recipient_role, recipient_id, department_id, source_table, source_id, title, message, is_enabled, needs_action\)/);
     assert.match(writer, /if \(\$error->getCode\(\) !== 1054\)/, 'before the migration it still saves, without the flag');
-    assert.match(read('app/Support/system/hr.php'), /\$needsAction = \(bool\) \(\$options\['action'\] \?\? true\);/, 'people chosen by permission get work');
+    assert.match(read('app/System/hr.php'), /\$needsAction = \(bool\) \(\$options\['action'\] \?\? true\);/, 'people chosen by permission get work');
     assert.match(read('app/Hr3/notifications.php'), /\['department' => \$departmentId, 'action' => true\]/, 'HR3 approvers get work');
     assert.match(read('app/Hr1/Onboarding/onboarding-notifications.php'), /\['alerts' => false, 'action' => false\]/, '"onboarding finished" is news');
 });
@@ -95,7 +95,7 @@ test('email looks back one day like Discord, sends only personal notifications a
     assert.match(email, /AND n\.created_at >= DATE_SUB\(NOW\(\), INTERVAL 1 DAY\)/);
     assert.doesNotMatch(email, /case 'admin':|case 'manager':/);
     assert.equal((email.match(/app_notification_channel_on\(\$Main, /g) || []).length, 2, 'both recipient lookups check the department switch');
-    assert.match(read('app/Support/system/system-status.php'), /WHERE n\.is_enabled = 1 AND n\.created_at >= NOW\(\) - INTERVAL 1 DAY/, 'the status panel counts the same queue');
+    assert.match(read('app/System/system-status.php'), /WHERE n\.is_enabled = 1 AND n\.created_at >= NOW\(\) - INTERVAL 1 DAY/, 'the status panel counts the same queue');
 });
 
 test('the morning job deletes read notifications after 180 days and unread after a year, never on a test run', () => {

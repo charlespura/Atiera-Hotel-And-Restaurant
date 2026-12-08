@@ -9,7 +9,7 @@
 use Atiera\Exceptions\ValidationException;
 use Atiera\Hr1\Recognition\RecognitionService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 hr_require('recognition.post');
 
 $me = hr_me();

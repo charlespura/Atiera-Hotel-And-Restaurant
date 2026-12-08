@@ -1,6 +1,6 @@
 # Database backups
 
-Every night an encrypted copy of `atiera_db` is saved, and that copy is immediately restored into a test database to prove it works. Code: [app/Support/system/backup.php](../app/Support/system/backup.php).
+Every night an encrypted copy of `atiera_db` is saved, and that copy is immediately restored into a test database to prove it works. Code: [app/System/backup.php](../app/System/backup.php).
 
 ## What is saved
 

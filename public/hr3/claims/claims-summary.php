@@ -1,10 +1,10 @@
 <?php
 
-require_once __DIR__ . '/../../../app/Support/system/audit-request.php'; // audit trail
+require_once dirname(__DIR__, 3) . '/app/System/audit-request.php'; // audit trail
 // /api/budget/summaryClaims.php
 header('Content-Type: application/json');
 session_start();
-require_once __DIR__ . '/../../../app/Support/system/page-access.php'; // RBAC page gate (endpoint without the bootstrap)
+require_once dirname(__DIR__, 3) . '/app/System/page-access.php'; // RBAC page gate (endpoint without the bootstrap)
 hr_enforce_page_access();
 if (empty($_SESSION['user_id'])) {
     http_response_code(401);
@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET' && hr_scope('claims.approve') !== 'all'
     exit;
 }
 
-require_once __DIR__ . '/../../../app/Support/system/db.php';
+require_once dirname(__DIR__, 3) . '/app/System/db.php';
 
 // Same lock as the Budget summary page (claims-view.php, app/Hr3/Claims/claims-lock.php): budgets are amounts, so
 // they are read or changed only after the person checked their password in the last five minutes and chose

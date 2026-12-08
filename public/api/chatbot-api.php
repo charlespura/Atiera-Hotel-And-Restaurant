@@ -1,7 +1,7 @@
 <?php
 
-require_once __DIR__ . '/../../app/Support/system/audit-request.php'; // audit trail
-require_once __DIR__ . '/../../app/Support/system/navigation.php';
+require_once dirname(__DIR__, 2) . '/app/System/audit-request.php'; // audit trail
+require_once dirname(__DIR__, 2) . '/app/System/navigation.php';
 
 /**
  * Older route for the chat widget. The widget now calls /api/chatbot.php; this keeps old links and clients working

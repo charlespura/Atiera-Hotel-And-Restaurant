@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Offline checks for the scheduled-job status (app/Support/system/cron-status.php). No database; it uses its own status
+ * Offline checks for the scheduled-job status (app/System/cron-status.php). No database; it uses its own status
  * file in the temp folder and runs small throwaway jobs, so storage/logs/cron_status.json is never touched.
  *
  *   php tests/cron-status.php
@@ -10,7 +10,7 @@ $dir = sys_get_temp_dir() . '/atiera-cron-status-' . getmypid();
 @mkdir($dir, 0775, true);
 $statusFile = $dir . '/status.json';
 define('HR3_CRON_STATUS_FILE', $statusFile);
-require dirname(__DIR__) . '/app/Support/system/cron-status.php';
+require dirname(__DIR__) . '/app/System/cron-status.php';
 
 $checks = 0;
 function expect_cron(bool $pass, string $message): void
@@ -65,7 +65,7 @@ try {
 
     // Command-line runs, as cron does them: worked, failed with exit 1, PHP fatal error, dry run.
     $php = PHP_BINARY;
-    $support = var_export(dirname(__DIR__) . '/app/Support/system/cron-status.php', true);
+    $support = var_export(dirname(__DIR__) . '/app/System/cron-status.php', true);
     $file = var_export($statusFile, true);
     $run = static function (string $key, string $body, string $args = '') use ($php, $support, $file, $dir): int {
         $script = "$dir/$key.php";

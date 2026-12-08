@@ -12,7 +12,7 @@
  * FACE_SERVICE_TOKEN from .env in the X-Face-Token header. The URL is refused unless it is a loopback
  * address, so staff photos and the token never go to another machine by a mistyped setting.
  */
-require_once dirname(__DIR__, 2) . '/Support/system/env.php';
+require_once dirname(__DIR__, 2) . '/System/env.php';
 
 function hr3_face_service_url(): string
 {

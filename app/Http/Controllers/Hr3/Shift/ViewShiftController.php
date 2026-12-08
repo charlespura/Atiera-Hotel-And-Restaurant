@@ -9,8 +9,8 @@
 
 use Atiera\Hr3\Shift\ScheduleListService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
-require_once APP_ROOT . '/app/Support/system/datatables.php';
+require_once APP_ROOT . '/app/System/hr.php';
+require_once APP_ROOT . '/app/System/datatables.php';
 
 $scheduleScope = hr_scope('schedule.manage');
 $canView = in_array($scheduleScope, ['department', 'all'], true);
@@ -21,7 +21,7 @@ $schedules = new ScheduleListService($deptId);
 $today = date('Y-m-d');
 $weekEnd = date('Y-m-d', strtotime('+6 days'));
 
-/* Rows for the schedule table: server-side DataTables (app/Support/system/datatables.php), one page at a time.
+/* Rows for the schedule table: server-side DataTables (app/System/datatables.php), one page at a time.
    The filter fields above the table come along with every request (data-dt-form). */
 if (hr_dt_requested()) {
     if (!$canView) {

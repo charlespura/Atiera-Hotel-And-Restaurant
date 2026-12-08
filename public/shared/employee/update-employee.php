@@ -2,8 +2,8 @@
 
 // Sign-in check, active-account check, RBAC page gate and audit trail, before any change is saved.
 require_once __DIR__ . '/../../../bootstrap/app.php';
-require_once __DIR__ . '/../../../app/Support/system/db.php';
-require_once __DIR__ . '/../../../app/Support/system/hr.php';
+require_once dirname(__DIR__, 3) . '/app/System/db.php';
+require_once dirname(__DIR__, 3) . '/app/System/hr.php';
 require_once dirname(__DIR__, 3) . '/app/Shared/User/profile.php';
 
 // Handle form submission (POST)

@@ -7,8 +7,8 @@ use RuntimeException;
 /**
  * CORE1 Front desk: check-in, folio charges, discounts, payments and refunds, moving a balance to the city ledger
  * (a FIN invoice), check-out, and the night audit. Each folio line posts to FIN (see app/Core1/core1.php).
- * Discounts above the set limits and refunds need a manager's approval (app/Support/system/manager-approval.php).
- * Needs app/Core1/core1.php and app/Support/system/manager-approval.php, which the controller loads. Refusals are
+ * Discounts above the set limits and refunds need a manager's approval (app/System/manager-approval.php).
+ * Needs app/Core1/core1.php and app/System/manager-approval.php, which the controller loads. Refusals are
  * RuntimeException, as the core1.php helpers throw them.
  */
 final class FrontDeskService

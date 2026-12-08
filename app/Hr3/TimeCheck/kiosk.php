@@ -13,7 +13,7 @@
  *   3. Location          the browser's position inside an office radius, checked at most KIOSK_GEO_MINUTES ago
  *                        (no longer valid for the whole browser session), with a believable accuracy.
  */
-require_once dirname(__DIR__, 2) . '/Support/system/hr.php';
+require_once dirname(__DIR__, 2) . '/System/hr.php';
 
 const KIOSK_COOKIE = 'atiera_kiosk';
 const KIOSK_GEO_MINUTES = 15;

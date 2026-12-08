@@ -1,7 +1,7 @@
 <?php
 
-require_once __DIR__ . '/../../app/Support/system/audit-request.php'; // audit trail
-require_once __DIR__ . '/../../app/Support/system/navigation.php';
+require_once dirname(__DIR__, 2) . '/app/System/audit-request.php'; // audit trail
+require_once dirname(__DIR__, 2) . '/app/System/navigation.php';
 
 /**
  * Global Search Index
@@ -268,10 +268,10 @@ $SEARCH_PAGES = [
 
 /* ================= HR1 / HR2 / HR4 MODULES =================
  * These entries use "permission": search.php shows an entry when the signed-in user has that permission.
- * The HR3 entries above have none: search.php applies the page's own rule from app/Support/system/page-access.php,
+ * The HR3 entries above have none: search.php applies the page's own rule from app/System/page-access.php,
  * or "access" (same format) for pages without one. No role names anywhere.
  */
-require_once __DIR__ . '/../../app/Support/system/hr-pages.php';
+require_once dirname(__DIR__, 2) . '/app/System/hr-pages.php';
 foreach (hr_module_pages() as [$title, $keywords, $path, $permission]) {
     $SEARCH_PAGES[] = ['title' => $title, 'keywords' => $keywords, 'url' => app_url($path), 'permission' => $permission];
 }

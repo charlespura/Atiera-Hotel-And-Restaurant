@@ -18,7 +18,7 @@ require_once __DIR__ . '/../../../bootstrap/app.php';
 if ($loLastActivity !== null) {
     $_SESSION['last_activity'] = $loLastActivity;
 }
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 require_once APP_ROOT . '/app/Shared/Executive/live-office.php';
 
 header('Content-Type: application/json; charset=utf-8');

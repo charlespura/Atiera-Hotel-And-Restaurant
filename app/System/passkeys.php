@@ -9,8 +9,8 @@
  * Binary values travel as base64url strings; the challenge for each ceremony waits in the session.
  * Works on https sites and on http://localhost (browsers allow passkeys nowhere else).
  */
-require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
-require_once APP_ROOT . '/app/Support/system/login-security.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
+require_once APP_ROOT . '/app/System/login-security.php';
 require_once APP_ROOT . '/vendor/autoload.php';
 
 use lbuchs\WebAuthn\Binary\ByteBuffer;

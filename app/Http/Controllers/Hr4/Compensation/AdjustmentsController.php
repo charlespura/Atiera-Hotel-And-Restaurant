@@ -9,7 +9,7 @@
 use Atiera\Hr4\Compensation\AdjustmentService;
 use Atiera\Exceptions\ValidationException;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 hr_require_any('compensation.manage', 'compensation.approve');
 
 $me = hr_me();

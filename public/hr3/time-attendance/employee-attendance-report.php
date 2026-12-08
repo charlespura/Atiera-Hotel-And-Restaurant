@@ -2,10 +2,10 @@
 
 /**
  * HR3 Employee attendance report (PDF). attendance.view: each person sees the attendance in their scope (own,
- * department or all). Export protection applies (app/Support/system/export.php).
+ * department or all). Export protection applies (app/System/export.php).
  */
 require_once __DIR__ . '/../../../bootstrap/app.php'; // sign-in, form token, permissions, audit trail and page access
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 hr_require('attendance.view');
 require_once APP_ROOT . '/vendor/autoload.php';
 
@@ -167,7 +167,7 @@ $mpdf = new Mpdf([
     'margin_right' => 10,
     'orientation' => 'L'
 ]);
-require_once APP_ROOT . '/app/Support/system/export.php'; // one-time password, watermark, export register
+require_once APP_ROOT . '/app/System/export.php'; // one-time password, watermark, export register
 $hrExport = hr_export_begin('attendance_report', 'pdf', 'Employee attendance report');
 hr_export_protect_mpdf($mpdf, $hrExport);
 

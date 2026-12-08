@@ -4,8 +4,8 @@
  * Applicants are NOT staff users: separate table (applicants), separate session name,
  * no sidebar, no RBAC roles.
  */
-require_once dirname(__DIR__, 2) . '/Support/system/hr.php';
-require_once dirname(__DIR__, 2) . '/Support/system/rate-limit.php';
+require_once dirname(__DIR__, 2) . '/System/hr.php';
+require_once dirname(__DIR__, 2) . '/System/rate-limit.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_name('ATIERA_CAREERS');
@@ -237,10 +237,10 @@ function careers_quick_apply_status(array $applicant, array $questions): array
 /** Simple rate limit per session: $max attempts per $seconds for $key. */
 function careers_rate_limited(string $key, int $max = 5, int $seconds = 600): bool
 {
-    // Per browser session (the visitor's own count) and per IP address in the database (app/Support/system/rate-limit.php):
+    // Per browser session (the visitor's own count) and per IP address in the database (app/System/rate-limit.php):
     // a script that drops its cookie gets a new session every time, but not a new address. Many guests can share
     // one address (hotel Wi-Fi), so the address may make four times as many attempts.
-    require_once dirname(__DIR__, 2) . '/Support/system/rate-limit.php';
+    require_once dirname(__DIR__, 2) . '/System/rate-limit.php';
     $now = time();
     $hits = array_filter($_SESSION['rate'][$key] ?? [], static fn ($t) => $t > $now - $seconds);
     $hits[] = $now;

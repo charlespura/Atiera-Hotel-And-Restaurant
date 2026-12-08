@@ -24,7 +24,7 @@
  *   service charge   share of the CORE2 service charge by days worked, for covered staff (app/Hr4/Payroll/service-charge.php)
  * This is a teaching implementation: verify rates and rules with an accountant before real use.
  */
-require_once dirname(__DIR__) . '/Support/system/hr.php';
+require_once dirname(__DIR__) . '/System/hr.php';
 require_once __DIR__ . '/Loans/loans.php';
 require_once __DIR__ . '/Payroll/service-charge.php';
 

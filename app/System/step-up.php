@@ -1,8 +1,8 @@
 <?php
 
 /** Short-lived identity confirmation for high-impact staff actions. */
-require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
-require_once APP_ROOT . '/app/Support/system/security-alerts.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
+require_once APP_ROOT . '/app/System/security-alerts.php';
 
 const HR_STEP_UP_SECONDS = 300;
 
@@ -80,7 +80,7 @@ function hr_step_up_confirm_passkey(mysqli $db, array $input, string $purpose = 
         return ['ok' => false, 'blocked' => true, 'message' => 'Too many failed confirmations. Step-up is blocked for 15 minutes.'];
     }
     try {
-        require_once APP_ROOT . '/app/Support/system/passkeys.php';
+        require_once APP_ROOT . '/app/System/passkeys.php';
         $verifiedUser = app_passkey_login_finish($db, $input);
         if (!hash_equals($userId, $verifiedUser)) {
             $count = hr_step_up_record_failure($userId, 'A different account passkey was used to ' . $purpose);

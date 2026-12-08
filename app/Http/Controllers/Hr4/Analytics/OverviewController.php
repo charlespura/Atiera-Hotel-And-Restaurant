@@ -8,7 +8,7 @@
 
 use Atiera\Hr4\Analytics\OverviewService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 hr_require('analytics.view');
 
 // Managers see their department; HR admins see everything.

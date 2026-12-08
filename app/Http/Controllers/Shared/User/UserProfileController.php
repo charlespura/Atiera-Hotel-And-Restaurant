@@ -9,7 +9,7 @@
 
 use Atiera\Shared\User\UserAccountService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/System/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 require_once APP_ROOT . '/config/heartbeat.php';
@@ -70,7 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ua_action'])) {
 }
 
 // ================== Handle Delete ==================
-// A POST with the form token (app/Support/system/csrf-guard.php): a link can no longer delete.
+// A POST with the form token (app/System/csrf-guard.php): a link can no longer delete.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
     $deleteId = (string) $_POST['delete'];
     try {

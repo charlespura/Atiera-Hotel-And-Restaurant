@@ -1,6 +1,6 @@
 <?php
-require_once __DIR__ . '/../../../app/Support/system/audit-request.php'; // audit trail
-require_once __DIR__ . '/../../../app/Support/system/navigation.php';
+require_once dirname(__DIR__, 3) . '/app/System/audit-request.php'; // audit trail
+require_once dirname(__DIR__, 3) . '/app/System/navigation.php';
 
 error_reporting(E_ALL);
 
@@ -8,7 +8,7 @@ error_reporting(E_ALL);
 date_default_timezone_set('Asia/Manila');
 
 session_start();
-require_once __DIR__ . '/../../../app/Support/system/db.php';
+require_once dirname(__DIR__, 3) . '/app/System/db.php';
 $conn = hr_db(); // the shared connection (the sign-in helpers take a mysqli)
 
 // Load PHPMailer
@@ -17,8 +17,8 @@ use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 
 // Mail settings from the project's .env (app_env(); the old loader also read .env files outside the project).
-require_once __DIR__ . '/../../../app/Support/system/env.php';
-require_once __DIR__ . '/../../../app/Support/system/login-security.php';
+require_once dirname(__DIR__, 3) . '/app/System/env.php';
+require_once dirname(__DIR__, 3) . '/app/System/login-security.php';
 
 // Get email configuration
 $mailHost = app_env('MAIL_HOST');
@@ -318,8 +318,8 @@ elseif (isset($_GET['token'])) {
 elseif (isset($_POST['send_reset'])) {
 
     $email = trim($_POST['email'] ?? '');
-    // Limits per address and per email (app/Support/system/rate-limit.php), so the form cannot flood anyone's inbox.
-    require_once __DIR__ . '/../../../app/Support/system/rate-limit.php';
+    // Limits per address and per email (app/System/rate-limit.php), so the form cannot flood anyone's inbox.
+    require_once dirname(__DIR__, 3) . '/app/System/rate-limit.php';
 
     if (!$email) {
         $message = "❌ Please enter your email.";

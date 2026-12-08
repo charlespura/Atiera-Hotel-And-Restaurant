@@ -1,6 +1,6 @@
 <?php
 
-require __DIR__ . '/../app/Support/system/navigation.php';
+require dirname(__DIR__) . '/app/System/navigation.php';
 
 // Resolution checks only inspect filenames. No destination page or DB is loaded.
 $root = dirname(__DIR__);
@@ -57,7 +57,7 @@ foreach (['', '/AtieraHotelAndRestaurant', '/hr/project'] as $base) {
         '/shared/employee/missing.php', '/wrong-module/employee.php', '/shared/employee/employee.php/extra',
         '/shared/employee/employee.php.jpg', '/picture/logo2.png', '/.env', '/config/config.php',
         '/dbconnection/mainDb.php', '/api/employeesApi.php', '/shared/employee/syncEmployee.php',
-        '/config/database/main.php', '/config/database/employee.php', '/app/Support/system/navigation.php',
+        '/config/database/main.php', '/config/database/employee.php', '/app/System/navigation.php',
         '/bootstrap/app.php', '/app/Http/Controllers/Auth/LoginController.php',
         '/shared/employee/employeeNewhired.php', '/hr3/claims/claims-summary.php', '/hr3/time-attendance/employee-attendance-report.php',
         '/shared/employee/delete-employee.php', '/shared/employee/update-employee.php', '/hr3/shift/save_schedule.php',

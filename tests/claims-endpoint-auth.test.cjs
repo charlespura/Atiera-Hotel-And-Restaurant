@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, '..');
 const { readSource: read } = require('./support/page-source.cjs');
 
 test('claims JSON endpoints refuse signed-out callers and check permissions before any query', () => {
-    const rules = read('app/Support/system/page-access.php');
+    const rules = read('app/System/page-access.php');
     assert.ok(!fs.existsSync(path.join(root, 'public/hr3/claims/search_employee.php')), 'the unused employee search is removed');
     assert.doesNotMatch(rules, /claims\/search_employee\.php/);
     assert.match(rules, /'hr3\/claims\/claims-summary\.php' => \['claims\.approve', 'department'\]/);

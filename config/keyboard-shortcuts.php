@@ -1,6 +1,6 @@
 <?php
 
-require_once __DIR__ . '/../app/Support/system/navigation.php';
+require_once dirname(__DIR__) . '/app/System/navigation.php';
 
 /**
  * Keyboard shortcuts for every department. The pages come from the sidebar

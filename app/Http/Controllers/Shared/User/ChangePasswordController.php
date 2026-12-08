@@ -8,7 +8,7 @@
 
 use Atiera\Shared\User\PasswordService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/System/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 ?>
@@ -34,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         (string) ($_POST['confirm_password'] ?? '')
     );
     if ($messageType === 'success') {
-        // Sign out after 5 seconds: a POST with the form token (assets/js/csrf.js, app/Support/system/csrf-guard.php).
+        // Sign out after 5 seconds: a POST with the form token (assets/js/csrf.js, app/System/csrf-guard.php).
         $logoutRedirect = json_encode(app_url('logout.php'));
         echo "<script>
                     setTimeout(function() {

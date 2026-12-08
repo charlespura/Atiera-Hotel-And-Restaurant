@@ -9,7 +9,7 @@
 
 use Atiera\Hr3\Claims\ClaimService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/System/hr.php'; // page shell (hr_head, hr_shell_open)
 
 $employeeId = $_SESSION['employee_id'] ?? null;
 $accessScope = hr_view_scope('claims.approve'); // from permissions: 'all', 'department' or 'own'

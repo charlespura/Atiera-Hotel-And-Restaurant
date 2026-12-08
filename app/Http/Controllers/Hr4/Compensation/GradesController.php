@@ -8,7 +8,7 @@
 
 use Atiera\Hr4\Compensation\GradeService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 hr_require_any('compensation.manage', 'compensation.approve');
 
 $canEdit = hr_can('compensation.approve') || hr_can('compensation.manage');

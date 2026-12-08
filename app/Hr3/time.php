@@ -22,7 +22,7 @@
  *                  row, is rest-day work (premium in payroll). Approved leave, past days with attendance,
  *                  locked payroll and too little rest between shifts are refused.
  */
-require_once dirname(__DIR__) . '/Support/system/hr.php';
+require_once dirname(__DIR__) . '/System/hr.php';
 
 /** Raise when the timesheet arithmetic changes: Pending timesheets made by an older version are recomputed. */
 const HR3_TS_VERSION = 2;

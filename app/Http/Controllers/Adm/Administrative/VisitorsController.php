@@ -15,7 +15,7 @@
 use Atiera\Adm\Administrative\VisitorService;
 use Atiera\Exceptions\ValidationException;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 hr_require_any('visitor.register', 'visitor.manage');
 
 $me = hr_me();

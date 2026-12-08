@@ -16,7 +16,7 @@ if (PHP_SAPI !== 'cli' && !defined('APP_CRON_WEB_RUN')) {
     http_response_code(404);
     exit;
 }
-require_once dirname(__DIR__, 2) . '/app/Support/system/cron-status.php';
+require_once dirname(__DIR__, 2) . '/app/System/cron-status.php';
 cron_status_begin('notification_reminders'); // last run and result for Settings → Monitoring & maintenance
 $args = array_slice($argv, 1);
 if (in_array('--local', $args, true)) {
@@ -40,7 +40,7 @@ if ($today !== null) {
     // A test run "as if it were" another day must never delete real notifications.
     echo '[' . date('Y-m-d H:i:s') . "] Cleanup skipped (--date is for testing reminders).\n";
 } else {
-    require_once dirname(__DIR__, 2) . '/app/Support/system/db.php';
+    require_once dirname(__DIR__, 2) . '/app/System/db.php';
     $cleaned = app_notification_cleanup(hr_db());
     echo '[' . date('Y-m-d H:i:s') . "] Cleanup: {$cleaned['read']} read and {$cleaned['unread']} unread old notifications deleted, {$cleaned['logs']} log rows.\n";
     require_once dirname(__DIR__, 2) . '/app/Services/Chatbot/ChatbotReview.php';

@@ -13,7 +13,7 @@
  * script inside the web request and saves the result the same way, with the person's name as "run by".
  */
 
-require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
 
 /**
  * The jobs the README asks you to schedule: key (= file name without .php) => settings.

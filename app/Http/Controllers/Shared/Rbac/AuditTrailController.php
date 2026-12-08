@@ -2,16 +2,16 @@
 
 /**
  * Audit trail: every add, change, delete, approve, reject, sign-in and sign-out, by whom and when.
- * Read-only: entries cannot be edited or deleted here (see app/Support/system/audit.php).
+ * Read-only: entries cannot be edited or deleted here (see app/System/audit.php).
  * (/shared/rbac/audit-trail.php through public/router.php, which signs the user in first.)
  * The queries are in app/Shared/Rbac/AuditTrailService.php; the page is resources/views/shared/rbac/audit-trail.php.
  */
 
 use Atiera\Shared\Rbac\AuditTrailService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
-require_once APP_ROOT . '/app/Support/system/audit.php';
-require_once APP_ROOT . '/app/Support/system/datatables.php';
+require_once APP_ROOT . '/app/System/hr.php';
+require_once APP_ROOT . '/app/System/audit.php';
+require_once APP_ROOT . '/app/System/datatables.php';
 
 if (!hr_can('audit.view')) {
     hr_forbidden('Only administrators can open the audit trail.');
@@ -78,7 +78,7 @@ $cells = static function (array $row) use ($query, $from, $to, $who, $channels, 
     ];
 };
 
-/* ---------------- Rows for the table (server-side DataTables, app/Support/system/datatables.php) ---------------- */
+/* ---------------- Rows for the table (server-side DataTables, app/System/datatables.php) ---------------- */
 if ($ready && hr_dt_requested()) {
     hr_dt_send(hr_dt_query($columns, 'user_audit_logs l', $whereSql, $params, [
         ['order' => 'l.created_at', 'search' => null],
@@ -91,10 +91,10 @@ if ($ready && hr_dt_requested()) {
     ], 'l.created_at DESC, l.audit_id DESC', $cells));
 }
 
-/* ---------------- Exports (PDF / Excel / CSV, app/Support/system/export.php) ---------------- */
+/* ---------------- Exports (PDF / Excel / CSV, app/System/export.php) ---------------- */
 $export = hr_get('export');
 if ($ready && in_array($export, ['csv', 'pdf', 'xlsx'], true)) {
-    require_once APP_ROOT . '/app/Support/system/export.php';
+    require_once APP_ROOT . '/app/System/export.php';
     $hrExport = hr_export_begin('audit_trail', $export, 'Audit trail');
     $limit = $export === 'pdf' ? 2000 : 20000;
     $rows = $audit->entries($whereSql, $params, $limit);

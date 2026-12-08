@@ -7,9 +7,9 @@
  * Browser: public/assets/js/face-clock-python.js (MediaPipe Face Landmarker finds the face, a blink and a head turn).
  * Server:  verify-python.php -> Python service on this computer (live check again + who it is, no cloud) -> clock in/out.
  */
-require_once __DIR__ . '/../../../app/Support/system/audit-request.php'; // audit trail
+require_once dirname(__DIR__, 3) . '/app/System/audit-request.php'; // audit trail
 session_start();
-require_once __DIR__ . '/../../../app/Support/system/navigation.php';
+require_once dirname(__DIR__, 3) . '/app/System/navigation.php';
 
 $hrFaceScript = APP_PUBLIC_ROOT . '/assets/js/face-clock-python.js';
 $hrFaceScriptUrl = app_url('/assets/js/face-clock-python.js') . '?v=' . (is_file($hrFaceScript) ? filemtime($hrFaceScript) : '1');

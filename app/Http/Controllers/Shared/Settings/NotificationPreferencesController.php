@@ -12,14 +12,14 @@
 
 use Atiera\Shared\Settings\NotificationPreferenceService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php'; // form token and flash messages
+require_once APP_ROOT . '/app/System/hr.php'; // form token and flash messages
 require_once APP_ROOT . '/app/Shared/Notifications/notification-preferences.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-$Main = hr_db(); // the shared database connection (app/Support/system/db.php)
+$Main = hr_db(); // the shared database connection (app/System/db.php)
 
 if (!isset($_SESSION['user_id'])) {
     die('Access denied - Please login');

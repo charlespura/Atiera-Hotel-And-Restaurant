@@ -182,7 +182,7 @@
             if (signingOut) return;
             signingOut = true;
             setTimeout(() => { signingOut = false; }, 10000); // the sign-out did not leave this page (offline): try again
-            // Sign-out is a POST with the form token (assets/js/csrf.js, app/Support/system/csrf-guard.php).
+            // Sign-out is a POST with the form token (assets/js/csrf.js, app/System/csrf-guard.php).
             if (window.HR3Csrf) window.HR3Csrf.post(logoutUrl, { timeout: '1' });
             else window.location.href = logoutUrl;
         } else if (idle >= IDLE_MS - WARN_MS) {

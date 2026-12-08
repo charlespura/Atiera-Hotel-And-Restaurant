@@ -185,7 +185,7 @@ function app_is_local_env(): bool
 ```
 
 - Laptop `.env`: `APP_ENV=local`. Server `.env`: `APP_ENV=production`.
-- Replace `$isLocal`, `hr_is_local()` ([app/Support/system/hr.php:230](../app/Support/system/hr.php#L230)) and the checks in the database config files with this function.
+- Replace `$isLocal`, `hr_is_local()` ([app/System/hr.php:230](../app/System/hr.php#L230)) and the checks in the database config files with this function.
 - **Remove the "any 2FA code" shortcut completely**, even for local use. For testing, use an authenticator app or a known test secret.
 
 ---
@@ -194,7 +194,7 @@ function app_is_local_env(): bool
 
 **Where.** 141 of the 239 PHP files in `public/` do not load `bootstrap/app.php`. Many have their own check, but the files below have **none**, or they believe whatever `user_id` / `employee_id` the request sends.
 
-There is also a gap in the page gate. [app/Support/system/page-access.php:100-102](../app/Support/system/page-access.php#L100-L102) **returns without blocking** when no one is signed in ("the page's own login check applies"). So `hr_enforce_page_access()` gives no protection to a page that has no login check of its own, such as `shared/employee/update-employee.php`.
+There is also a gap in the page gate. [app/System/page-access.php:100-102](../app/System/page-access.php#L100-L102) **returns without blocking** when no one is signed in ("the page's own login check applies"). So `hr_enforce_page_access()` gives no protection to a page that has no login check of its own, such as `shared/employee/update-employee.php`.
 
 | What anyone can do without logging in | Files |
 | --- | --- |
@@ -224,7 +224,7 @@ These HR3 APIs were left unchanged on purpose during the HR1–HR4 build. They a
    ```php
    // bootstrap/api.php: for JSON endpoints called by signed-in staff
    require_once __DIR__ . '/paths.php';
-   require_once APP_ROOT . '/app/Support/system/rbac.php';
+   require_once APP_ROOT . '/app/System/rbac.php';
    if (session_status() === PHP_SESSION_NONE) session_start();
    if (empty($_SESSION['user_id'])) {
        http_response_code(401);
@@ -277,7 +277,7 @@ Existing leave attachments, claim receipts and **face reference photos** in `pub
 **Fix:**
 
 1. Delete `api/leavereqSample.php`.
-2. Use the existing safe helper, `hr_store_upload()` in [app/Support/system/hr.php:557](../app/Support/system/hr.php#L557), for **every** upload. It checks the extension against an allow-list, checks the real file type, uses a random name, and saves outside `public/`. Serve files with `hr_send_private_file()` after a permission check.
+2. Use the existing safe helper, `hr_store_upload()` in [app/System/hr.php:557](../app/System/hr.php#L557), for **every** upload. It checks the extension against an allow-list, checks the real file type, uses a random name, and saves outside `public/`. Serve files with `hr_send_private_file()` after a permission check.
 3. Move the existing files in `public/uploads/` (leave attachments, claim receipts, face images) into `storage/private/` and update the paths in the database.
 4. On the server, turn PHP off for every writable folder. In the Apache vhost, use `php_admin_flag engine off` inside a `<Directory>` block for those folders.
 5. Before going live, check the server for files that should not be there: `find public -path '*uploads*' -name '*.php*'`.
@@ -377,7 +377,7 @@ In `finalizeLogin()`, call `session_regenerate_id(true);` before writing `$_SESS
 **Where:**
 
 - [public/shared/user/forgot-password.php:131-136](../public/shared/user/forgot-password.php#L131-L136): the reset link uses `$_SERVER['HTTP_HOST']`.
-- The same pattern is in [/shared/user/create-user.php:164](../public/shared/user/create-user.php#L164), `mobileAppApi/mobile_leaveApi.php:732`, `mobileAppApi/mobile_claimsApi.php:586`, `mobileAppApi/mobile_profileApi.php:20`, and `hr_absolute_url()` in [app/Support/system/hr.php:237](../app/Support/system/hr.php#L237). The last one is used for careers emails and the HR1 "set password" link.
+- The same pattern is in [/shared/user/create-user.php:164](../public/shared/user/create-user.php#L164), `mobileAppApi/mobile_leaveApi.php:732`, `mobileAppApi/mobile_claimsApi.php:586`, `mobileAppApi/mobile_profileApi.php:20`, and `hr_absolute_url()` in [app/System/hr.php:237](../app/System/hr.php#L237). The last one is used for careers emails and the HR1 "set password" link.
 - [public/shared/user/forgot-password.php:362](../public/shared/user/forgot-password.php#L362) says "No active user found with that email", which tells a stranger which emails have accounts.
 
 **Why it matters.** An attacker requests a reset for a real employee with a fake `Host` header. The employee receives a genuine email whose link points to the attacker's site, and one click hands over the reset token.
@@ -437,11 +437,11 @@ About 45 older pages accept POST without a CSRF token. Examples: `shared/employe
 
 A malicious web page can make a signed-in admin's browser submit these forms without the admin noticing.
 
-**Fix:** the new modules already use `hr_csrf_field()` in forms and `hr_csrf_check()` on POST ([app/Support/system/hr.php:173-195](../app/Support/system/hr.php#L173-L195)). Add the same two calls to each older form. For AJAX, send the token in an `X-CSRF-Token` header and check it with `hash_equals`.
+**Fix:** the new modules already use `hr_csrf_field()` in forms and `hr_csrf_check()` on POST ([app/System/hr.php:173-195](../app/System/hr.php#L173-L195)). Add the same two calls to each older form. For AJAX, send the token in an `X-CSRF-Token` header and check it with `hash_equals`.
 
-**Done (29 Nov 2026).** One shared check covers every page instead of edits to each form ([app/Support/system/csrf-guard.php](../app/Support/system/csrf-guard.php)):
+**Done (29 Nov 2026).** One shared check covers every page instead of edits to each form ([app/System/csrf-guard.php](../app/System/csrf-guard.php)):
 
-- `app_csrf_guard()` runs from `bootstrap/app.php` and from `app/Support/system/audit-request.php`, so it reaches all 142 pages that accept a POST (81 checked a token before, 61 did not). It refuses a POST, PUT, PATCH or DELETE from a signed-in session unless the `_token` field or the `X-CSRF-Token` header equals the session token (`$_SESSION['hr_csrf']`, the same value as `hr_csrf_token()`). Signed-out flows (sign-in, password reset, the clock-in kiosk) check their own codes. Booking, careers and the chatbot keep their own tokens and are listed in `app_csrf_exempt_pages()`.
+- `app_csrf_guard()` runs from `bootstrap/app.php` and from `app/System/audit-request.php`, so it reaches all 142 pages that accept a POST (81 checked a token before, 61 did not). It refuses a POST, PUT, PATCH or DELETE from a signed-in session unless the `_token` field or the `X-CSRF-Token` header equals the session token (`$_SESSION['hr_csrf']`, the same value as `hr_csrf_token()`). Signed-out flows (sign-in, password reset, the clock-in kiosk) check their own codes. Booking, careers and the chatbot keep their own tokens and are listed in `app_csrf_exempt_pages()`.
 - [public/assets/js/csrf.js](../public/assets/js/csrf.js) loads first on every page and adds the token to every same-site form (also `form.submit()`), `fetch()` and `XMLHttpRequest`, never to another website. The old pages needed no change.
 - Twelve actions that changed data from a plain link now need a POST: delete employee (one or many), user, role, position, department, leave type, leave balance, expense type, event type, office location, allowed location, and Discord disconnect. Their confirm buttons carry `data-hr-post`. The expense and event type deletes also stopped putting the ID straight into the SQL.
 - A refused request answers "This page expired" (JSON for scripts) and is written to the audit trail as `security.csrf_blocked`. An upload over `post_max_size` gets a "too large" message instead, because PHP drops the whole form, token included.
@@ -520,9 +520,9 @@ Blocking `app/`, `config/`, `storage/` and the key files, plus the "do not run u
 
 52 places compare `$roles` to an exact string. For example, [public/shared/employee/delete-employee.php:19](../public/shared/employee/delete-employee.php#L19) allows only `'Admin'`, so a Super Admin is refused while some other pages let them in. This is not a hole by itself, but access drifts away from what the RBAC matrix says.
 
-**Fix:** as each older page is touched, replace the string checks with `hr_require('permission.name')` or `hr_can(...)` from [app/Support/system/rbac.php](../app/Support/system/rbac.php).
+**Fix:** as each older page is touched, replace the string checks with `hr_require('permission.name')` or `hr_can(...)` from [app/System/rbac.php](../app/System/rbac.php).
 
-**Status (2026-11-24): fixed.** The role word the old pages compare is now derived per module from permissions (`hr3_module_role()` in [app/Support/system/rbac.php](../app/Support/system/rbac.php)), for web pages (bootstrap), their AJAX endpoints and the mobile app API. `delete-employee.php` checks `employee.edit` with all scope. The pages' own `$roles === 'Admin'` comparisons remain, but they now mean "has this module's permission at all scope".
+**Status (2026-11-24): fixed.** The role word the old pages compare is now derived per module from permissions (`hr3_module_role()` in [app/System/rbac.php](../app/System/rbac.php)), for web pages (bootstrap), their AJAX endpoints and the mobile app API. `delete-employee.php` checks `employee.edit` with all scope. The pages' own `$roles === 'Admin'` comparisons remain, but they now mean "has this module's permission at all scope".
 
 **Update (2026-11-30): removed.** The role word is gone: pages ask `hr_view_scope('permission')`, the role-name checks became permissions (`security.2fa.required`, `system.settings.manage`, `report.password.manage`, `separation.clearance.*`), and a session whose permissions cannot be loaded gets nothing instead of falling back to role names (pages, page gate, chatbot).
 
@@ -549,7 +549,7 @@ These parts are solid and are a good model for fixing the rest:
 - **The newer modules are built safely.** Every HR1, HR2, HR4, Administrative and RBAC page checks a permission with own / department / all scope, and every POST checks a CSRF token. The scan found no exception.
 - **Database helpers use prepared statements** (`hr_q`, `hr_all`, `hr_one`, `hr_exec`).
 - **Safe file uploads in the new modules.** `hr_store_upload()` checks the extension and the real file type, uses a random name and stores outside `public/`. `hr_send_private_file()` serves files only after a permission check, with `nosniff` and `no-store`.
-- **Encryption at rest.** Government ID and bank numbers use AES-256-GCM with the key in `.env` ([app/Support/system/crypto.php](../app/Support/system/crypto.php)), and only the last 4 digits are shown.
+- **Encryption at rest.** Government ID and bank numbers use AES-256-GCM with the key in `.env` ([app/System/crypto.php](../app/System/crypto.php)), and only the last 4 digits are shown.
 - **Passwords** are hashed with `password_hash()`. Device codes and recovery codes are hashed too, and tokens come from `random_bytes()`.
 - **Sessions** time out after 15 minutes of inactivity, and deactivated users are signed out on their next request ([app/Http/Middleware/ensure-active-user.php](../app/Http/Middleware/ensure-active-user.php)).
 - **Login protection exists:** lockout, reCAPTCHA, Google Authenticator 2FA, recovery codes, device verification and login logs. Once the C3 bypass is removed, these work as intended.
@@ -568,7 +568,7 @@ Work through the phases in order. Tick each box when it is done and checked.
 - [x] Delete `public/api/fullApi.php`, `public/api/leavereqSample.php`, `public/sampleSync/` and any test or `try*.php` file. *(Done 21 Nov 2026. No `try*.php` files were left.)*
 - [x] Move all secrets into `.env`. *(Done 21 Nov 2026: database, reCAPTCHA, Face++ and CCTV values. [.env.example](../.env.example) lists every setting the server needs.)*
 - [ ] **Rotate** every secret listed in C1: new database password, Face++ keys, camera password, reCAPTCHA keys, and restricted or new Google API keys. Put the new values in `.env` on the laptop and on the server. Moving the old values into `.env` does not make them secret again, because they are still in git history.
-- [x] Replace the `Host`-based `$isLocal` check with `APP_ENV` (C3), and remove the "any 2FA code" shortcut. *(Done 21 Nov 2026 in [app/Support/system/env.php](../app/Support/system/env.php), the login controller, `hr_is_local()` and both database config files. A missing `APP_ENV` means production.)*
+- [x] Replace the `Host`-based `$isLocal` check with `APP_ENV` (C3), and remove the "any 2FA code" shortcut. *(Done 21 Nov 2026 in [app/System/env.php](../app/System/env.php), the login controller, `hr_is_local()` and both database config files. A missing `APP_ENV` means production.)*
 - [x] `hr3/time-attendance/cctvMonitoring.php` now loads the bootstrap, so it needs an Admin login. Before, anyone could open it and see the camera username and address. *(Done 21 Nov 2026.)*
 - [ ] Deploy these changes, and add the new settings to the server's `.env` first (see the [.env.example](../.env.example) sections for `APP_ENV`, reCAPTCHA, Face++ and CCTV). Without `RECAPTCHA_SECRET_KEY` on the server, every login fails.
 - [ ] **If `fullApi.php` or `leavereqSample.php` was ever on the live server, assume a breach:**
@@ -587,7 +587,7 @@ Work through the phases in order. Tick each box when it is done and checked.
 - [ ] Use `hr_store_upload()` for every upload, and move old uploads to private storage (C5).
 - [ ] Harden the session: secure cookie flags and a new session ID at login (H4).
 - [ ] Hash remember-me tokens, require 2FA after remember-me, and fix quick-login expiry (H3).
-- [x] Build emailed links from `BASE_URL`, and use the same message for known and unknown emails (H5). Done 2026-11-28: `app_app_origin()` in `app/Support/system/env.php`, tested in `tests/email-links.test.cjs`. The mobile APIs still read the Host header, but only for links in their own reply, never in an email.
+- [x] Build emailed links from `BASE_URL`, and use the same message for known and unknown emails (H5). Done 2026-11-28: `app_app_origin()` in `app/System/env.php`, tested in `tests/email-links.test.cjs`. The mobile APIs still read the Host header, but only for links in their own reply, never in an email.
 - [ ] Turn off error display; delete the debug log lines (H6).
 - [ ] Upgrade PhpSpreadsheet and fpdi until `composer audit` is clean (H7).
 

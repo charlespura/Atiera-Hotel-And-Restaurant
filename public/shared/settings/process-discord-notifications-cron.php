@@ -14,13 +14,13 @@ if (PHP_SAPI !== 'cli') {
     }
     header('Content-Type: text/plain; charset=utf-8');
 }
-require_once __DIR__ . '/../../../app/Support/system/audit-request.php'; // audit trail
+require_once dirname(__DIR__, 3) . '/app/System/audit-request.php'; // audit trail
 require_once dirname(__DIR__, 3) . '/app/Shared/Notifications/notification-preferences.php';
 error_reporting(E_ALL);
 ini_set('max_execution_time', 300); // 5 minutes max
 
-// The shared database connection (app/Support/system/db.php); $Main and $empConn are the same connection.
-require_once __DIR__ . '/../../../app/Support/system/db.php';
+// The shared database connection (app/System/db.php); $Main and $empConn are the same connection.
+require_once dirname(__DIR__, 3) . '/app/System/db.php';
 $Main = hr_db();
 $empConn = $Main;
 

@@ -10,7 +10,7 @@
 use Atiera\Shared\Employee\EmployeeService;
 use Atiera\Shared\Employee\OrganizationService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/System/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 require_once APP_ROOT . '/config/heartbeat.php';

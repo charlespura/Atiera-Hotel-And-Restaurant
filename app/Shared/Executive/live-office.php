@@ -6,7 +6,7 @@
  *
  * Where the movement comes from:
  *  - Who is in the office: today's attendance (HR3 clock in / break / clock out) and approved leave.
- *  - What they do: new rows in the audit trail (user_audit_logs, app/Support/system/audit.php). Each action
+ *  - What they do: new rows in the audit trail (user_audit_logs, app/System/audit.php). Each action
  *    is turned into a short scene with lo_scene(): which zone the person walks to, which spot there,
  *    the animation, the words in the speech bubble and, for hand-offs, the zone the folder goes to.
  *  - Where they are looking: the page each person has open now (user_presence, app/Shared/Executive/presence.php).
@@ -18,7 +18,7 @@
  * description, so guest names, amounts and other details never appear on the floor.
  */
 require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
-require_once APP_ROOT . '/app/Support/system/audit.php';
+require_once APP_ROOT . '/app/System/audit.php';
 
 /** Zones on the floor: key => [label, short tag, shirt color]. The layout itself is in the JS file. */
 function lo_zones(): array
@@ -294,12 +294,12 @@ function lo_page_zone(string $page, string $module): ?string
     return $pages[$page] ?? (lo_module_zones()[$module] ?? null);
 }
 
-/** "Recognition wall", or "Tables · CORE2 Restaurant" for pages without a title in app/Support/system/hr-pages.php. */
+/** "Recognition wall", or "Tables · CORE2 Restaurant" for pages without a title in app/System/hr-pages.php. */
 function lo_page_title(string $page, string $module): string
 {
     static $titles = null;
     if ($titles === null) {
-        require_once APP_ROOT . '/app/Support/system/hr-pages.php';
+        require_once APP_ROOT . '/app/System/hr-pages.php';
         $titles = [];
         foreach (hr_module_pages() as [$title, , $path]) {
             $titles[ltrim((string) $path, '/')] = (string) $title;

@@ -125,7 +125,7 @@ test('chatbot POST requires an employee identity in the authenticated session', 
 
 test('expired chatbot sessions are rejected before any chatbot service or provider setup', t => {
     // The database is allowed here: the Super Admin's timeout is read from it and the timed-out session is closed
-    // in the session list (app/Support/system/session-timeout.php). Over the 60-minute maximum it is expired whatever the setting.
+    // in the session list (app/System/session-timeout.php). Over the 60-minute maximum it is expired whatever the setting.
     expectStatus(request(t, { allowDatabase: true, sessionData: session({ last_activity: Math.floor(Date.now() / 1000) - 4000 }) }), 401);
 });
 

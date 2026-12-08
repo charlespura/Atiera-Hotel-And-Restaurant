@@ -14,7 +14,7 @@ function runPhp(t, dir, code) {
     const result = spawnSync(php, ['-r', `
         define('APP_ROOT', getenv('HR_TEST_ROOT'));
         require APP_ROOT . '/bootstrap/paths.php';
-        require APP_ROOT . '/app/Support/system/hr.php';
+        require APP_ROOT . '/app/System/hr.php';
         ${code}
     `], { encoding: 'utf8', env: { ...process.env, HR_TEST_ROOT: root, HR_TEST_DIR: dir } });
     if (result.error && result.error.code === 'ENOENT') {
@@ -128,7 +128,7 @@ test('a JPG with EXIF GPS data is re-encoded without the GPS block', (t) => {
 });
 
 test('legacy .doc files are refused, DOCX and careers uploads have bounded totals', () => {
-    const hr = fs.readFileSync(path.join(root, 'app/Support/system/hr.php'), 'utf8');
+    const hr = fs.readFileSync(path.join(root, 'app/System/hr.php'), 'utf8');
     const careers = fs.readFileSync(path.join(root, 'app/Hr1/Recruitment/careers.php'), 'utf8');
     assert.match(hr, /Legacy \.doc files are not accepted/);
     assert.match(hr, /\$zip->numFiles > 500/);

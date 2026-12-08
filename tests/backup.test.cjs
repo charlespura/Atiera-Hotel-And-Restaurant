@@ -1,4 +1,4 @@
-// Database backups (app/Support/system/backup.php): encryption, damage detection, statement splitting, retention
+// Database backups (app/System/backup.php): encryption, damage detection, statement splitting, retention
 // and the status rules, all offline in a temporary folder (no database). The real dump and restore of
 // atiera_db is checked by the CI database job and by "php tools/backup-restore.php test".
 const assert = require('node:assert/strict');
@@ -18,7 +18,7 @@ function runPhp(t, code, env = {}) {
     t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
     const result = spawnSync(php, ['-r', `
         define('APP_ROOT', getenv('HR_TEST_ROOT'));
-        require APP_ROOT . '/app/Support/system/backup.php';
+        require APP_ROOT . '/app/System/backup.php';
         $dir = getenv('HR_TEST_DIR');
         ${code}
     `], { encoding: 'utf8', env: { ...process.env, HR_TEST_ROOT: root, HR_TEST_DIR: dir, BACKUP_KEY: 'base64:' + Buffer.alloc(32, 7).toString('base64'), ...env } });
@@ -153,7 +153,7 @@ test('retention keeps the newest 14 daily and 8 weekly copies and one weekly cop
     t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
     const result = spawnSync(php, ['-r', `
         define('APP_ROOT', getenv('HR_FAKE_ROOT')); // storage/backups inside a temporary folder
-        require getenv('HR_TEST_ROOT') . '/app/Support/system/backup.php';
+        require getenv('HR_TEST_ROOT') . '/app/System/backup.php';
         backup_prepare_folders();
         for ($d = 1; $d <= 20; $d++) { touch(backup_dir(sprintf('daily/atiera_db-2026-11-%02d_020000.sql.gz.enc', $d))); }
         for ($w = 1; $w <= 10; $w++) { touch(backup_dir(sprintf('weekly/atiera_db-2026-%02d-02_020000.sql.gz.enc', $w))); }
@@ -218,7 +218,7 @@ test('backups are kept out of git and the web, and the jobs only run from the co
     for (const file of ['tools/cron/backup-database.php', 'tools/backup-restore.php']) {
         assert.match(read(file), /if \(PHP_SAPI !== 'cli'(?: && !defined\('APP_CRON_WEB_RUN'\))?\) \{\s*http_response_code\(404\);\s*exit;/, `${file} refuses web requests`);
     }
-    const lib = read('app/Support/system/backup.php');
+    const lib = read('app/System/backup.php');
     assert.ok(lib.includes('Refusing to empty the live database'), 'the restore test can never empty atiera_db');
     assert.ok(lib.includes('START TRANSACTION WITH CONSISTENT SNAPSHOT'), 'one consistent copy without locking the site');
     const code = lib.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');

@@ -9,7 +9,7 @@
 use Atiera\Shared\Employee\ContractTypeService;
 use Atiera\Exceptions\ValidationException;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 hr_require('employee.edit');
 if (hr_scope('employee.edit') !== 'all') {
     hr_forbidden('Only company-wide employee editors can configure employment types.');

@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../../app/Support/system/audit-request.php'; // audit trail
+require_once dirname(__DIR__, 2) . '/app/System/audit-request.php'; // audit trail
 require_once dirname(__DIR__, 2) . '/app/Hr1/Recruitment/careers.php';
 
 $applicant = careers_require_login();

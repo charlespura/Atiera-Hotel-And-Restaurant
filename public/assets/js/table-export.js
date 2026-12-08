@@ -1,6 +1,6 @@
 /*
  * PDF / Excel buttons above report tables.
- * Shown only on pages listed in hr_export_reports() (app/Support/system/export.php); the page header
+ * Shown only on pages listed in hr_export_reports() (app/System/export.php); the page header
  * then contains #hr-export-config. The rows sent are the ones the person can see with the
  * current search and filters (for DataTables: every matching row, not just the visible page;
  * for server-side DataTables the rows are fetched again from the table's endpoint).

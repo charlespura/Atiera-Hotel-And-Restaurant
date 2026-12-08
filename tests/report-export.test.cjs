@@ -12,7 +12,7 @@ const xamppPhp = '/Applications/XAMPP/xamppfiles/bin/php';
 const php = process.env.PHP_BINARY || (fs.existsSync(xamppPhp) ? xamppPhp : 'php');
 
 function runExport(t, code) {
-    const script = `require ${JSON.stringify(path.join(root, 'app/Support/system/export.php'))};\n${code}`;
+    const script = `require ${JSON.stringify(path.join(root, 'app/System/export.php'))};\n${code}`;
     const result = spawnSync(php, ['-r', script], { encoding: 'utf8' });
     if (result.error?.code === 'ENOENT') {
         t.skip('PHP is unavailable.');

@@ -86,8 +86,8 @@ class Hr3PartialReviewConnection
 }
 function hr3_partial_review_actual_nav($module)
 {
-    // The shared module tabs (hr_module_tabs_config() in app/Support/system/hr.php), as on every page.
-    require_once APP_ROOT . '/app/Support/system/hr.php';
+    // The shared module tabs (hr_module_tabs_config() in app/System/hr.php), as on every page.
+    require_once APP_ROOT . '/app/System/hr.php';
     hr_module_tabs($module);
 }
 function hr3_partial_review_actual_template($relative, array $values = [])

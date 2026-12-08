@@ -2,10 +2,10 @@
 
 /**
  * Signs out a session whose user was deleted or deactivated. Leaves the shared database connection
- * (app/Support/system/db.php) in $conn, which bootstrap/app.php and older pages still use.
+ * (app/System/db.php) in $conn, which bootstrap/app.php and older pages still use.
  */
-require_once dirname(__DIR__, 2) . '/Support/system/navigation.php';
-require_once dirname(__DIR__, 2) . '/Support/system/db.php';
+require_once dirname(__DIR__, 2) . '/System/navigation.php';
+require_once dirname(__DIR__, 2) . '/System/db.php';
 
 $conn = hr_db();
 

@@ -8,7 +8,7 @@
 
 use Atiera\Hr2\Succession\PlanService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 hr_require('succession.plan.view');
 
 $canManage = hr_can('succession.plan.manage');

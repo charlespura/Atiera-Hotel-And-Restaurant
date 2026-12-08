@@ -7,7 +7,7 @@
  * (downloads, JSON endpoints, the clock-in kiosk, cron jobs, sign-in steps) are still real files under public/, and so
  * is public/index.php (the sign-in page, opened for the bare site address).
  * Department pages sign the user in first (bootstrap/app.php). The site pages at the end handle sign-in themselves;
- * the router runs app/Support/system/audit-request.php before them (idle timeout, form token, audit trail).
+ * the router runs app/System/audit-request.php before them (idle timeout, form token, audit trail).
  * A new page: add its line here, in its department's group (docs/architecture.md, "Department folders").
  * Old addresses that moved are in app/Http/redirects.php.
  */

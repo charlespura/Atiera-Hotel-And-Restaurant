@@ -2,7 +2,7 @@
 
 /**
  * Settings > Session Timeout. The Super Admin sets how many minutes without activity sign someone out (5–60).
- * Roles with security.2fa.required (admin and money roles) never get more than 15 minutes. Rules: app/Support/system/session-timeout.php.
+ * Roles with security.2fa.required (admin and money roles) never get more than 15 minutes. Rules: app/System/session-timeout.php.
  * Every change is in the audit trail (settings.idle_timeout_changed).
  * (/shared/settings/session-timeout.php through public/router.php, which signs the user in first.)
  * The reads and the save are in app/Shared/Settings/SessionTimeoutService.php; the page is resources/views/shared/settings/session-timeout.php.
@@ -10,8 +10,8 @@
 
 use Atiera\Shared\Settings\SessionTimeoutService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
-require_once APP_ROOT . '/app/Support/system/session-timeout.php';
+require_once APP_ROOT . '/app/System/hr.php';
+require_once APP_ROOT . '/app/System/session-timeout.php';
 
 if (!hr_can('system.settings.manage')) {
     hr_forbidden('Only someone with the system.settings.manage permission (Super Admin) can change the session timeout.');

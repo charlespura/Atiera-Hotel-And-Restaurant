@@ -9,13 +9,13 @@
  * (department or all) reviews and approves or rejects Pending timesheets, one or many (hr3_timesheet_decide():
  * never your own, only Pending, never on a date whose payroll is approved).
  * Without dates the list shows the last 31 days. ?id= highlights one timesheet (by timesheet or schedule id).
- * ?export=pdf|excel|csv downloads the filtered list through the protected export (app/Support/system/export.php).
+ * ?export=pdf|excel|csv downloads the filtered list through the protected export (app/System/export.php).
  */
 
 use Atiera\Hr3\Timesheet\TimesheetExportService;
 use Atiera\Hr3\Timesheet\TimesheetService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 require_once APP_ROOT . '/app/Fin/fin.php'; // erp_stat()
 require_once APP_ROOT . '/config/heartbeat.php';
 updateModuleHeartbeat('TimeSheet');

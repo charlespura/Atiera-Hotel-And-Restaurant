@@ -43,7 +43,7 @@ test('every LOG1 and FIN page signs the user in, checks a permission and protect
 test('every permission used by LOG1 and FIN exists in a migration', () => {
     const migrations = fs.readdirSync(path.join(root, 'database/migrations')).map(f => read(`database/migrations/${f}`)).join('\n');
     const used = new Set();
-    const sources = [...pages.map(p => `public/${p}`), 'app/Fin/fin.php', 'app/Log1/log1.php', 'resources/views/layouts/navigation.php', 'app/Support/system/hr.php'];
+    const sources = [...pages.map(p => `public/${p}`), 'app/Fin/fin.php', 'app/Log1/log1.php', 'resources/views/layouts/navigation.php', 'app/System/hr.php'];
     for (const file of sources) {
         for (const match of read(file).matchAll(/\b(?:hr_require|hr_require_any|hr_can|hr_can_any|hr_scope|\$canSee|hr_notify_permission|erp_department_for|erp_scope_where)\(([^)]*)\)/g)) {
             for (const name of match[1].matchAll(/'([a-z]+(?:\.[a-z]+)+)'/g)) used.add(name[1]);
@@ -90,8 +90,8 @@ test('LOG1 and FIN pages are in the sidebar, the module tabs, search and the boo
     const out = runPhp(t, `
         define('APP_ROOT', getenv('HR_TEST_ROOT'));
         require APP_ROOT . '/bootstrap/paths.php';
-        require APP_ROOT . '/app/Support/system/hr.php';
-        require APP_ROOT . '/app/Support/system/hr-pages.php';
+        require APP_ROOT . '/app/System/hr.php';
+        require APP_ROOT . '/app/System/hr-pages.php';
         $tabs = hr_module_tabs_config();
         echo json_encode([
             'tabs' => array_merge(array_column($tabs['logistics'][1], 0), array_column($tabs['financials'][1], 0)),

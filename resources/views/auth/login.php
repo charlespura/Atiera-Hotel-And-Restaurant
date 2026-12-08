@@ -95,7 +95,7 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
 <link rel="icon" href="picture/logo2.png">
 
 <?php
-require_once __DIR__ . '/../../../app/Support/system/navigation.php';
+require_once dirname(__DIR__, 3) . '/app/System/navigation.php';
 include_once APP_ROOT . '/resources/views/partials/assets.php'; ?>
 <link rel="stylesheet" href="assets/css/auth.css?v=<?= filemtime(app_public_path('assets/css/auth.css')) ?>">
 </head>

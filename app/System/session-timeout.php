@@ -10,14 +10,14 @@
  *
  *   app_idle_expired()        has the person signed in now been inactive longer than that?
  *   app_idle_end_session()    ends a timed-out session (audit entry first)
- *   app_idle_check_endpoint() the same check for endpoints without bootstrap/app.php (app/Support/system/audit-request.php)
+ *   app_idle_check_endpoint() the same check for endpoints without bootstrap/app.php (app/System/audit-request.php)
  *
  * Used by bootstrap/app.php (the server check), shared/user/keepalive.php, the sidebar warning (assets/js/sidebar.js reads
  * data-idle-minutes and keepalive's idle_seconds), the chatbot, the 404 page, every endpoint that loads
  * audit-request.php, the session list on Sign-in & security, and the "signed out" notice on the login page.
- * PHP must keep session files longer than the longest limit: app/Support/system/session-security.php sets gc_maxlifetime.
+ * PHP must keep session files longer than the longest limit: app/System/session-security.php sets gc_maxlifetime.
  */
-require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
 
 const APP_IDLE_DEFAULT_MINUTES = 15;
 const APP_IDLE_MIN_MINUTES = 5;
@@ -43,7 +43,7 @@ function app_idle_setting(?mysqli $db = null, bool $fresh = false): int
             $db = ($GLOBALS['conn'] ?? null) instanceof mysqli ? $GLOBALS['conn'] : null;
         }
         if (!$db) {
-            require_once APP_ROOT . '/app/Support/system/db.php';
+            require_once APP_ROOT . '/app/System/db.php';
             $db = hr_db_try(); // the default timeout applies while the database is down
         }
         if ($db instanceof mysqli) {
@@ -121,8 +121,8 @@ function app_idle_end_session(?mysqli $db = null): int
     $minutes = app_idle_minutes($db);
     $userId = (string) ($_SESSION['user_id'] ?? '');
     try {
-        require_once APP_ROOT . '/app/Support/system/audit.php';
-        require_once APP_ROOT . '/app/Support/system/login-security.php';
+        require_once APP_ROOT . '/app/System/audit.php';
+        require_once APP_ROOT . '/app/System/login-security.php';
         require_once APP_ROOT . '/app/Shared/Executive/presence.php';
         app_audit('auth.session_timeout', [
             'module' => 'auth',
@@ -153,7 +153,7 @@ function app_idle_end_session(?mysqli $db = null): int
 }
 
 /**
- * For endpoints without bootstrap/app.php (AJAX, exports, form handlers; app/Support/system/audit-request.php calls this):
+ * For endpoints without bootstrap/app.php (AJAX, exports, form handlers; app/System/audit-request.php calls this):
  * a timed-out session is ended here, so the endpoint's own "not signed in" check refuses it. The request does not
  * count as activity (the notification bell polls on its own); only pages and shared/user/keepalive.php reset the timer.
  */

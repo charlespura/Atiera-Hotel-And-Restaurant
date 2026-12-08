@@ -94,8 +94,8 @@ if (isset($_GET['slow'])) {
 }
 
 // These values replace database results for the real sidebar and header views.
-require_once APP_ROOT . '/app/Support/system/navigation.php';
-require_once APP_ROOT . '/app/Support/system/page-response.php';
+require_once APP_ROOT . '/app/System/navigation.php';
+require_once APP_ROOT . '/app/System/page-response.php';
 app_start_page_response();
 session_save_path(getenv('HR3_REVIEW_SESSION_DIR') ?: sys_get_temp_dir());
 session_start();
@@ -145,7 +145,7 @@ $roles = 'Admin';
 </head><body class="h-screen overflow-hidden"><div class="flex h-full"><?php hr3_partial_review_sidebar(); ?><div class="flex-1 flex flex-col overflow-y-auto"><main class="p-6 space-y-4">
 <div class="flex items-center justify-between border-b"><h2 id="main-content-title"><?= htmlspecialchars($title) ?></h2><?php hr3_partial_review_header(); ?></div>
 <?php
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 hr_module_tabs(strpos($requestPath, '/shared/employee/') !== false ? 'employee' : (strpos($requestPath, '/hr3/shift/') !== false ? 'shift' : 'timesheet'));
 ?>
 <section class="page-panel" id="review-page" data-page="<?= htmlspecialchars($page) ?>" data-query="<?= htmlspecialchars($_SERVER['QUERY_STRING'] ?? '') ?>" data-method="<?= htmlspecialchars($_SERVER['REQUEST_METHOD']) ?>" data-post="<?= htmlspecialchars(json_encode($_POST)) ?>">

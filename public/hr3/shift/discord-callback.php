@@ -6,7 +6,7 @@
  * link was on.
  */
 require_once __DIR__ . '/../../../bootstrap/app.php'; // sign-in, form token, permissions, audit trail and page access
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 require_once APP_ROOT . '/app/Hr3/Shift/discord.php';
 
 $back = (string) ($_SESSION['discord_oauth_back'] ?? '/hr3/shift/assign-shift.php');

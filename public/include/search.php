@@ -1,14 +1,14 @@
 <?php
 
-require_once __DIR__ . '/../../app/Support/system/audit-request.php'; // audit trail
+require_once dirname(__DIR__, 2) . '/app/System/audit-request.php'; // audit trail
 session_start();
 require __DIR__ . '/search-index.php';
 require_once __DIR__ . '/../../bootstrap/paths.php';
-require_once __DIR__ . '/../../app/Support/system/rbac.php';
+require_once dirname(__DIR__, 2) . '/app/System/rbac.php';
 
-require_once __DIR__ . '/../../app/Support/system/page-access.php';
+require_once dirname(__DIR__, 2) . '/app/System/page-access.php';
 // An HR3 page is found when this person may open it: the entry's own "access", else the page gate's rule
-// (hr_url_allowed() in app/Support/system/page-access.php).
+// (hr_url_allowed() in app/System/page-access.php).
 $searchAllows = static fn (array $page): bool => isset($page['permission'])
     ? hr_can($page['permission'])
     : hr_url_allowed($page['url'], $page['access'] ?? null);

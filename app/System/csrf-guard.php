@@ -8,7 +8,7 @@
  * someone else's site that rides on a signed-in person's cookie.
  *
  * app_csrf_guard() runs once per request, from bootstrap/app.php (pages) and from
- * app/Support/system/audit-request.php (endpoints without the bootstrap), so all pages are covered,
+ * app/System/audit-request.php (endpoints without the bootstrap), so all pages are covered,
  * including old HR3 pages that never checked a token themselves.
  *
  *   Checked   POST, PUT, PATCH and DELETE from a signed-in staff session.
@@ -23,7 +23,7 @@
  *
  * Rule for new code: anything that changes data must be a POST. A plain link (GET) is never checked here.
  */
-require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
 
 /** Pages that check their own token. Entries ending in "/" cover a whole folder. */
 function app_csrf_exempt_pages(): array
@@ -153,7 +153,7 @@ function app_csrf_reject(string $page, string $method, string $reason): void
         $message = 'The upload is too large. The limit is ' . strtoupper((string) ini_get('post_max_size')) . 'B in total. Choose a smaller file and try again.';
     } else {
         $message = 'This page expired, so nothing was saved. Refresh the page and try again.';
-        require_once APP_ROOT . '/app/Support/system/audit.php';
+        require_once APP_ROOT . '/app/System/audit.php';
         $from = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
         if ($from === '' || $from === 'null') {
             $from = (string) (parse_url((string) ($_SERVER['HTTP_REFERER'] ?? ''), PHP_URL_HOST) ?? '');
@@ -189,7 +189,7 @@ function app_csrf_reject(string $page, string $method, string $reason): void
 /** The previous page when it is on this site, otherwise the app home. */
 function app_csrf_same_site_referer(): string
 {
-    require_once APP_ROOT . '/app/Support/system/navigation.php';
+    require_once APP_ROOT . '/app/System/navigation.php';
     $home = app_url('/index.php');
     $referer = (string) ($_SERVER['HTTP_REFERER'] ?? '');
     $host = (string) ($_SERVER['HTTP_HOST'] ?? '');

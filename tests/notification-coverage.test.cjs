@@ -32,7 +32,7 @@ test('nobody broadcasts to every admin or manager by role any more: recipients a
 });
 
 test('the department-head option skips company-wide access, and reminders are sent once', () => {
-    const hr = read('app/Support/system/hr.php');
+    const hr = read('app/System/hr.php');
     assert.match(hr, /\(\$onlyScope === null \|\| \$row\['scope'\] === \$onlyScope\)/);
     assert.match(hr, /if \(!empty\(\$options\['once'\]\) && \$recipients\)/);
     assert.match(hr, /hr_notify\('employee', \$userId, \$departmentId, \$source, \$sourceId, \$title, \$message, \$alerts, \$needsAction\)/);
@@ -67,7 +67,7 @@ test('onboarding tasks tell the people who do the work, and finishing tells HR1'
     }
     assert.match(helper, /default => \['onboarding\.task\.complete', \['scope' => 'department'\]\]/);
     assert.match(helper, /\$options \+ \['once' => true, 'alerts' => \$group\['alert'\]\]/);
-    assert.match(read('tools/cron/notification-reminders.php'), /if \(PHP_SAPI !== 'cli'(?: && !defined\('APP_CRON_WEB_RUN'\))?\)/, 'the reminder job only runs from the command line, or from "Run now" (app/Support/system/cron-status.php)');
+    assert.match(read('tools/cron/notification-reminders.php'), /if \(PHP_SAPI !== 'cli'(?: && !defined\('APP_CRON_WEB_RUN'\))?\)/, 'the reminder job only runs from the command line, or from "Run now" (app/System/cron-status.php)');
 });
 
 test('onboarding lists read naturally', (t) => {

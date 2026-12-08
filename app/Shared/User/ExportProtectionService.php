@@ -4,13 +4,13 @@ namespace Atiera\Shared\User;
 
 /**
  * Export protection: per report, whether exported PDF / Excel / CSV files get a one-time password, and the
- * password of a recent export. Rules: app/Support/system/export.php and docs/report-exports.md.
+ * password of a recent export. Rules: app/System/export.php and docs/report-exports.md.
  */
 final class ExportProtectionService
 {
     public function __construct()
     {
-        require_once APP_ROOT . '/app/Support/system/export.php';
+        require_once APP_ROOT . '/app/System/export.php';
     }
 
     /** Report key => [label, module, default level, pages]. */

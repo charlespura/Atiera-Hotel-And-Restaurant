@@ -10,7 +10,7 @@
 
 use Atiera\Shared\Employee\GovernmentIdService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 hr_require('employee.sensitive.view');
 
 $governmentIds = new GovernmentIdService();

@@ -12,7 +12,7 @@
  *
  * Tables: database/migrations/20261127_logistics1_financials.sql (employee database).
  */
-require_once dirname(__DIR__) . '/Support/system/hr.php';
+require_once dirname(__DIR__) . '/System/hr.php';
 require_once dirname(__DIR__) . '/Hr4/Loans/loans.php';
 
 const FIN_ACCOUNT_TYPES = ['Asset', 'Liability', 'Equity', 'Revenue', 'Expense'];

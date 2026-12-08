@@ -14,7 +14,7 @@ if (PHP_SAPI !== 'cli' || getenv('HR3_OPERATIONS_DB_TEST') !== '1') {
     exit(1);
 }
 
-require_once dirname(__DIR__) . '/app/Support/system/db.php';
+require_once dirname(__DIR__) . '/app/System/db.php';
 
 if (in_array('--save', $argv, true)) {
     hr_exec('DROP TABLE IF EXISTS seed_marks_check');

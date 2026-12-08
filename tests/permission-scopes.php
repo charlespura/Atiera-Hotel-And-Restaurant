@@ -1,15 +1,15 @@
 <?php
 
 /**
- * Pages decide access from permissions only (app/Support/system/rbac.php): hr_view_scope(), hr_admin_menu_scope(),
- * hr_hr3_scope() and the page rules (app/Support/system/page-access.php). No role name or 'Admin' / 'Manager' word.
+ * Pages decide access from permissions only (app/System/rbac.php): hr_view_scope(), hr_admin_menu_scope(),
+ * hr_hr3_scope() and the page rules (app/System/page-access.php). No role name or 'Admin' / 'Manager' word.
  *
  * Without a database: fixed permission sets. With HR3_RBAC_DB_TEST=1: the real roles seeded in the local database
  * (read only) must reach exactly what the old per-module role word gave them, so removing it changed nobody's access.
  */
 define('APP_ROOT', dirname(__DIR__));
-require APP_ROOT . '/app/Support/system/rbac.php';
-require APP_ROOT . '/app/Support/system/page-access.php';
+require APP_ROOT . '/app/System/rbac.php';
+require APP_ROOT . '/app/System/page-access.php';
 
 $checks = 0;
 $check = static function (bool $pass, string $message) use (&$checks): void {
@@ -64,7 +64,7 @@ if (getenv('HR3_RBAC_DB_TEST') === '1') {
     $_SERVER['SERVER_NAME'] = $_SERVER['HTTP_HOST'] = 'localhost';
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
     ob_start();
-    require_once APP_ROOT . '/app/Support/system/db.php';
+    require_once APP_ROOT . '/app/System/db.php';
     $main = hr_db();
     ob_end_clean();
     // What each page area showed before, per seeded role (the old 'Admin' / 'Manager' / 'Employee' word).

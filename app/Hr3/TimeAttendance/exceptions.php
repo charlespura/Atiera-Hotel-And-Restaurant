@@ -867,7 +867,7 @@ function hr3_correction_file(array $in): array
         [$id, $person['employee_id'], $schedule['schedule_id'], $date, $clockIn, $clockOut, $current['clock_in'] ?? null, $current['clock_out'] ?? null, $reason,
          $reasonType, $source, $exceptionId ?: null, $actorUser, $actorUser]
     );
-    // The security alert rules (app/Support/system/security-alerts.php) count these.
+    // The security alert rules (app/System/security-alerts.php) count these.
     hr_audit(
         'attendance.correction.file',
         ['correction_id' => $id, 'employee_id' => $person['employee_id'], 'work_date' => $date, 'source' => $source,

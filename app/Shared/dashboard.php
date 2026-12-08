@@ -12,7 +12,7 @@
  * Late means the first clock-in is more than dash_late_grace_minutes() after the shift starts: the grace setting
  * on Attendance Rules (attendance_grace_minutes), the same rule as face clock-in and Time & Attendance. "Today" comes from PHP (Asia/Manila), not the database clock.
  */
-require_once dirname(__DIR__) . '/Support/system/hr.php';
+require_once dirname(__DIR__) . '/System/hr.php';
 require_once __DIR__ . '/Notifications/notification-scope.php'; // hr_notification_page_allowed()
 require_once dirname(__DIR__) . '/Hr3/Shift/roster-sql.php'; // staff see only published weeks
 require_once dirname(__DIR__) . '/Hr3/time.php'; // hr3_rules(): the attendance grace minutes

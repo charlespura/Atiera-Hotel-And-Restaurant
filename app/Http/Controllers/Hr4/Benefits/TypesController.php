@@ -9,7 +9,7 @@
 use Atiera\Hr4\Benefits\PlanService;
 use Atiera\Exceptions\ValidationException;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 hr_require('benefits.manage');
 if (hr_scope('benefits.manage') !== 'all') {
     hr_forbidden('Only company-wide benefits managers can configure benefit types.');

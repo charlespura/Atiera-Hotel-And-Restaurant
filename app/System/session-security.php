@@ -9,7 +9,7 @@
  *   SameSite=Lax  other websites' forms do not carry it
  *   Secure        on HTTPS, the cookie is never sent over plain HTTP
  *   kept 65 min   PHP may delete a session file older than session.gc_maxlifetime (PHP's default is 24 minutes),
- *                 which would sign people out before a 30–60 minute idle timeout (app/Support/system/session-timeout.php,
+ *                 which would sign people out before a 30–60 minute idle timeout (app/System/session-timeout.php,
  *                 longest 60). The idle timeout decides; this only keeps the file until then, plus 5 minutes.
  * The login also gives the browser a new session ID (app_auth_complete_login() in login-security.php).
  * docker/php/hr3.ini sets the same values server-wide.

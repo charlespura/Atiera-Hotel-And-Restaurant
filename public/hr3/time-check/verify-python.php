@@ -13,9 +13,9 @@
  * No sign-in; instead the place is checked (app/Hr3/TimeCheck/kiosk.php): a registered kiosk once any is registered,
  * the office network when attendance_office_ips is set, and a location from geo-location.php less than 15 minutes old.
  */
-require_once __DIR__ . '/../../../app/Support/system/audit-request.php'; // audit trail and form token check
+require_once dirname(__DIR__, 3) . '/app/System/audit-request.php'; // audit trail and form token check
 session_start();
-require_once __DIR__ . '/../../../app/Support/system/db.php';
+require_once dirname(__DIR__, 3) . '/app/System/db.php';
 require_once dirname(__DIR__, 3) . '/app/Hr3/TimeCheck/face-service.php';
 require_once dirname(__DIR__, 3) . '/app/Hr3/TimeCheck/face-attendance.php';
 
@@ -120,9 +120,9 @@ if (!$geoAllowed) {
 $recent = array_values(array_filter((array) ($_SESSION['face_python_attempts'] ?? []), static function ($at) {
     return is_int($at) && $at > time() - 60;
 }));
-// Also per address in the database (app/Support/system/rate-limit.php): a script that drops its cookie gets a new session
+// Also per address in the database (app/System/rate-limit.php): a script that drops its cookie gets a new session
 // every time. A shared kiosk serves many staff, so the address may try six times as often.
-require_once __DIR__ . '/../../../app/Support/system/rate-limit.php';
+require_once dirname(__DIR__, 3) . '/app/System/rate-limit.php';
 if (count($recent) >= FP_ATTEMPTS_PER_MINUTE || app_rate_limited('face_clock', FP_ATTEMPTS_PER_MINUTE * 6, 60)) {
     fp_reply(['ok' => false, 'type' => 'error', 'code' => 'too_many', 'message' => 'Too many tries. Please wait a minute.'], 429);
 }

@@ -13,7 +13,7 @@
 use Atiera\Exceptions\ValidationException;
 use Atiera\Hr3\TimeCheck\OfficeLocationService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 require_once APP_ROOT . '/app/Hr3/TimeCheck/kiosk.php';
 
 $offices = new OfficeLocationService();

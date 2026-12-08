@@ -11,7 +11,7 @@ if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
 }
-require_once dirname(__DIR__, 2) . '/app/Support/system/cron-status.php';
+require_once dirname(__DIR__, 2) . '/app/System/cron-status.php';
 cron_status_begin('discord_notifications'); // last run and result for Settings → Monitoring & maintenance
 if (in_array('--local', array_slice($argv, 1), true)) {
     // The database config chooses local settings from the host name.

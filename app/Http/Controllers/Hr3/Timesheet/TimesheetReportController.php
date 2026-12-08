@@ -3,13 +3,13 @@
 /**
  * HR3 Timesheet report (/hr3/timesheet/timesheet-report.php through public/router.php, which signs the user in first). timesheet.view,
  * department scope: one employee's timesheets for a date range, with the totals. Managers pick from their department,
- * HR from everyone. ?download_pdf=1 downloads the protected PDF (app/Support/system/export.php). The data and the PDF are in
+ * HR from everyone. ?download_pdf=1 downloads the protected PDF (app/System/export.php). The data and the PDF are in
  * app/Hr3/Timesheet/TimesheetReportService.php; the page is resources/views/hr3/timesheet/timesheet-report.php.
  */
 
 use Atiera\Hr3\Timesheet\TimesheetReportService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 require_once APP_ROOT . '/app/Fin/fin.php'; // erp_stat()
 require_once APP_ROOT . '/vendor/autoload.php';
 

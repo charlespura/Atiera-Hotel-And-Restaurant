@@ -3,12 +3,12 @@
 /**
  * Which notifications the signed-in user may see, open and mark as read: their own. Every notification is
  * personal (recipient_role 'employee', recipient_id = the user). The people who approve or do something are
- * chosen by permission when it is sent (hr_notify_permission() in app/Support/system/hr.php, hr3_notify_approvers()).
+ * chosen by permission when it is sent (hr_notify_permission() in app/System/hr.php, hr3_notify_approvers()).
  * Old shared "every admin" / "every manager" rows became personal copies (20261206_notification_upgrade.sql).
  *
  * What the bell shows on top of that follows the person's Bell switches (hr_notification_bell_filter()).
  */
-require_once dirname(__DIR__, 2) . '/Support/system/rbac.php';
+require_once dirname(__DIR__, 2) . '/System/rbac.php';
 require_once __DIR__ . '/notification-meta.php';
 require_once __DIR__ . '/notification-preferences.php';
 
@@ -191,7 +191,7 @@ function hr_notification_page_allowed(string $path): bool
         }
         return false;
     }
-    require_once dirname(__DIR__, 2) . '/Support/system/page-access.php';
+    require_once dirname(__DIR__, 2) . '/System/page-access.php';
     $rule = hr_page_access_rules()[ltrim($path, '/')] ?? null;
     if ($rule === null) {
         return true;

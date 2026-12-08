@@ -1,11 +1,11 @@
 <?php
 
-require_once __DIR__ . '/../../../app/Support/system/audit-request.php'; // audit trail
+require_once dirname(__DIR__, 3) . '/app/System/audit-request.php'; // audit trail
 error_reporting(E_ALL);
 
-require_once __DIR__ . '/../../../app/Support/system/db.php';
+require_once dirname(__DIR__, 3) . '/app/System/db.php';
 
-require_once __DIR__ . '/../../../app/Support/system/env.php';
+require_once dirname(__DIR__, 3) . '/app/System/env.php';
 // Discord settings from the project's .env through app_env() (the old copy-pasted loader read a .env outside the project).
 foreach (['DISCORD_BOT_TOKEN', 'DISCORD_CLIENT_ID', 'DISCORD_CLIENT_SECRET', 'DISCORD_REDIRECT_URI'] as $hr3EnvKey) {
     $hr3EnvValue = app_env($hr3EnvKey);

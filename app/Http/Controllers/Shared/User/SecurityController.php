@@ -11,15 +11,15 @@
  *   Recent sign-ins            the last 10 attempts on this account
  * People whose role requires 2FA are sent here after signing in and can open nothing else until it is on
  * (bootstrap/app.php). Rules: docs/login-security.md.
- * (/shared/user/security.php through public/router.php, which signs the user in first.) The sign-in rules are in app/Support/system/login-security.php
- * and app/Support/system/passkeys.php; the page is resources/views/shared/user/security.php.
+ * (/shared/user/security.php through public/router.php, which signs the user in first.) The sign-in rules are in app/System/login-security.php
+ * and app/System/passkeys.php; the page is resources/views/shared/user/security.php.
  */
-require_once APP_ROOT . '/app/Support/system/hr.php';
-require_once APP_ROOT . '/app/Support/system/login-security.php';
-require_once APP_ROOT . '/app/Support/system/passkeys.php';
-require_once APP_ROOT . '/app/Support/system/manager-approval.php';
+require_once APP_ROOT . '/app/System/hr.php';
+require_once APP_ROOT . '/app/System/login-security.php';
+require_once APP_ROOT . '/app/System/passkeys.php';
+require_once APP_ROOT . '/app/System/manager-approval.php';
 
-require_once APP_ROOT . '/app/Support/system/db.php';
+require_once APP_ROOT . '/app/System/db.php';
 $db = hr_db(); // the shared connection (the sign-in helpers take a mysqli)
 $me = (string) $_SESSION['user_id'];
 $ready = app_auth_ready($db);

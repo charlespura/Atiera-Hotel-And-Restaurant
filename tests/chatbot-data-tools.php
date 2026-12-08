@@ -32,7 +32,7 @@ try {
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
     ob_start();
     try {
-        require_once $root . '/app/Support/system/db.php';
+        require_once $root . '/app/System/db.php';
         $main = $emp = hr_db(); // one shared connection for every department
     } finally {
         ob_end_clean();

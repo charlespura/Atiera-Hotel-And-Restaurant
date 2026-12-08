@@ -14,7 +14,7 @@ const xamppPhp = '/Applications/XAMPP/xamppfiles/bin/php';
 const phpBinary = process.env.PHP_BINARY || (fs.existsSync(xamppPhp) ? xamppPhp : 'php');
 
 function runPhp(t, code) {
-    const result = spawnSync(phpBinary, ['-r', `require '${root}/app/Support/system/login-security.php'; ${code}`], { encoding: 'utf8' });
+    const result = spawnSync(phpBinary, ['-r', `require '${root}/app/System/login-security.php'; ${code}`], { encoding: 'utf8' });
     if (result.error?.code === 'ENOENT') {
         t.skip('PHP is unavailable.');
         return null;
@@ -24,7 +24,7 @@ function runPhp(t, code) {
 }
 
 test('every sign-in method finishes in one place that gives the browser a new session ID', () => {
-    const service = read('app/Support/system/login-security.php');
+    const service = read('app/System/login-security.php');
     const finish = service.slice(service.indexOf('function app_auth_complete_login'), service.indexOf('function app_auth_cleanup'));
     assert.match(finish, /\$_SESSION = \[\];\s*session_regenerate_id\(true\);/, 'old session data is dropped and the ID replaced');
     for (const [file, method] of [
@@ -48,12 +48,12 @@ test('2FA is asked on every password sign-in when it is on, including on new bro
 });
 
 test('codes and tokens are never logged or stored in plain text', () => {
-    for (const file of ['app/Http/Controllers/Auth/LoginController.php', 'app/Support/system/login-security.php', 'app/Services/Mail/device-verification.php']) {
+    for (const file of ['app/Http/Controllers/Auth/LoginController.php', 'app/System/login-security.php', 'app/Services/Mail/device-verification.php']) {
         const source = read(file);
         assert.doesNotMatch(source, /error_log\([^)]*\$(verificationCode|code|enteredCode|hashedCode|token|secret)\b/i, `${file} logs no codes`);
         assert.doesNotMatch(source, /debug_verification_code|DEBUG:/, `${file} has no debug code output`);
     }
-    const service = read('app/Support/system/login-security.php');
+    const service = read('app/System/login-security.php');
     assert.match(service, /hash\('sha256', \$secret\)/, 'cookie secrets are stored as SHA-256');
     assert.doesNotMatch(service + read('app/Http/Controllers/Auth/LoginController.php'), /remember_token|device_token\b/, 'the old plain-text columns are not used');
 });
@@ -112,7 +112,7 @@ test('signed-in pages end sessions signed out elsewhere and hold 2FA roles on th
     assert.match(bootstrap, /index\.php\?signedout=1/);
     assert.match(bootstrap, /\['shared\/user\/security\.php', 'shared\/user\/keepalive\.php'\]/);
     assert.match(read('bootstrap/paths.php'), /session-security\.php/, 'cookie settings are applied before any session starts');
-    const settings = read('app/Support/system/session-security.php');
+    const settings = read('app/System/session-security.php');
     for (const setting of ['use_strict_mode', 'cookie_httponly', 'cookie_samesite', 'use_only_cookies']) {
         assert.match(settings, new RegExp(`session\\.${setting}`));
     }
@@ -156,7 +156,7 @@ test('shared demo accounts are recognised by their "demo." username', (t) => {
     const out = runPhp(t, `echo json_encode(array_map('app_auth_is_demo_account', ['demo.finmanager', 'Demo.Admin', ' demo.payroll', 'demoadmin', 'admin.demo', '', null]));`);
     if (!out) return;
     assert.deepEqual(out, [true, true, true, false, false, false, false]);
-    const service = read('app/Support/system/login-security.php');
+    const service = read('app/System/login-security.php');
     assert.match(service.slice(service.indexOf('function app_auth_2fa_required_roles')), /app_auth_is_demo_account\(\$user\['username'\]\)/);
     assert.match(read('public/shared/user/security.php'), /case '2fa_start':\s*if \(\$isDemo\)/);
 });
@@ -213,7 +213,7 @@ test('authenticator secrets are stored encrypted and still give working codes; o
     const result = spawnSync(php, ['-r', `
         $_SERVER['HTTP_HOST'] = 'localhost';
         putenv('HR_DATA_KEY=base64:' . base64_encode(random_bytes(32)));
-        require '${root}/app/Support/system/login-security.php';
+        require '${root}/app/System/login-security.php';
         require_once APP_ROOT . '/lib/google-authenticator/PHPGangsta/GoogleAuthenticator.php';
         $ga = new PHPGangsta_GoogleAuthenticator(); $secret = $ga->createSecret(32);
         $stored = app_auth_secret_store($secret);

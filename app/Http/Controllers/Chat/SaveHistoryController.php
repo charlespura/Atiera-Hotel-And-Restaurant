@@ -5,11 +5,11 @@ require_once dirname(__DIR__, 4) . '/bootstrap/paths.php';
 session_start();
 header("Content-Type: application/json");
 
-require_once APP_ROOT . '/app/Support/system/db.php';
+require_once APP_ROOT . '/app/System/db.php';
 $empConn = $shiftConn = hr_db();
 
 // Signed out from another browser, by "Wasn't me" or a password change: empties the session, so the check below refuses it.
-require_once APP_ROOT . '/app/Support/system/login-security.php';
+require_once APP_ROOT . '/app/System/login-security.php';
 app_auth_session_still_valid();
 $employeeId = $_SESSION['employee_id'] ?? null;
 if (!$employeeId) {

@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../../../app/Support/system/navigation.php';
+require_once dirname(__DIR__, 3) . '/app/System/navigation.php';
 
 require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
 require_once APP_ROOT . '/bootstrap/app.php';
@@ -90,7 +90,7 @@ $sidebarIcon = static function ($name) {
 
 $dashboardPath = '/hr3/timesheet/dashboard.php';
 
-// Show a module link when the user has ANY of the listed permissions (app/Support/system/rbac.php).
+// Show a module link when the user has ANY of the listed permissions (app/System/rbac.php).
 $canSee = static function (string ...$permissions): bool {
     foreach ($permissions as $permission) {
         if (hr_can($permission)) {
@@ -202,7 +202,7 @@ $sidebarSections = [
     ],
 ];
 // Hide links whose landing page is not built yet, then hide empty headings. A link whose landing page is a
-// module tab this person cannot open goes to the first tab they can open (hr_module_landing in app/Support/system/hr.php).
+// module tab this person cannot open goes to the first tab they can open (hr_module_landing in app/System/hr.php).
 foreach ($sidebarSections as $heading => $links) {
     $links = array_values(array_filter(
         $links,

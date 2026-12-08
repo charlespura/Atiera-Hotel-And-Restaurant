@@ -13,7 +13,7 @@
  * When the table is missing (migration not imported yet) or the database fails, the request is let through and the
  * problem is logged: a broken counter must not lock everyone out.
  */
-require_once dirname(__DIR__) . '/system/db.php';
+require_once __DIR__ . '/db.php';
 
 function app_rate_client_ip(): string
 {

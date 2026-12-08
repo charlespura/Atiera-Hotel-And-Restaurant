@@ -15,10 +15,10 @@
  *
  * Every time is worked out by MySQL (NOW() + INTERVAL): PHP and MySQL can run in different time zones.
  */
-require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
-require_once APP_ROOT . '/app/Support/system/env.php';
-require_once APP_ROOT . '/app/Support/system/navigation.php';
-require_once APP_ROOT . '/app/Support/system/audit.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
+require_once APP_ROOT . '/app/System/env.php';
+require_once APP_ROOT . '/app/System/navigation.php';
+require_once APP_ROOT . '/app/System/audit.php';
 
 const APP_AUTH_ACCOUNT_LIMIT = 5;      // wrong passwords or codes for one account …
 const APP_AUTH_ACCOUNT_MINUTES = 5;    // … within this many minutes lock that account for this long
@@ -29,7 +29,7 @@ const APP_AUTH_CODE_TRIES = 5;         // wrong email codes before that code is 
 const APP_AUTH_DEVICE_DAYS = 30;       // a verified browser skips the email code this long
 const APP_AUTH_REMEMBER_DAYS = 30;
 const APP_AUTH_PENDING_SECONDS = 600;  // the second step must be finished within 10 minutes
-// Idle sign-out minutes are set by the Super Admin: app_idle_minutes() in app/Support/system/session-timeout.php.
+// Idle sign-out minutes are set by the Super Admin: app_idle_minutes() in app/System/session-timeout.php.
 const APP_AUTH_DEVICE_COOKIE = 'atiera_device';
 const APP_AUTH_REMEMBER_COOKIE = 'remember_me';
 /** Compared against when the name matches no account, so a wrong name takes as long as a wrong password. */
@@ -415,13 +415,13 @@ function app_auth_totp_step(string $secret, string $code, ?int $lastStep = null)
 }
 
 /**
- * The authenticator app secret as stored: encrypted with HR_DATA_KEY (app/Support/system/crypto.php), so a copy of the
+ * The authenticator app secret as stored: encrypted with HR_DATA_KEY (app/System/crypto.php), so a copy of the
  * database alone cannot produce 2FA codes. Without a usable key it is stored as before, and the problem is logged.
  * tools/encrypt-sensitive-data.php encrypts secrets saved before this.
  */
 function app_auth_secret_store(string $secret): string
 {
-    require_once APP_ROOT . '/app/Support/system/crypto.php';
+    require_once APP_ROOT . '/app/System/crypto.php';
     try {
         return (string) hr_encrypt($secret);
     } catch (Throwable $error) {
@@ -433,7 +433,7 @@ function app_auth_secret_store(string $secret): string
 /** The authenticator app secret from the database (plain or encrypted), or '' when it cannot be read. */
 function app_auth_secret_read(?string $stored): string
 {
-    require_once APP_ROOT . '/app/Support/system/crypto.php';
+    require_once APP_ROOT . '/app/System/crypto.php';
     try {
         return (string) hr_decrypt($stored);
     } catch (Throwable $error) {
@@ -757,7 +757,7 @@ function app_auth_session_still_valid(): bool
         return true;
     }
     try {
-        require_once APP_ROOT . '/app/Support/system/db.php';
+        require_once APP_ROOT . '/app/System/db.php';
         $config = hr_db_config(); // its own connection, closed below, so a failure here never touches hr_db()
         $db = new mysqli($config['host'], $config['user'], $config['pass'], $config['db']);
         $db->query("SET time_zone = '+08:00'");
@@ -943,7 +943,7 @@ function app_auth_new_sign_in_alert(mysqli $db, array $user, string $method): vo
         }
         $link = app_app_origin() . app_url('/shared/user/not-me.php?alert=' . $alertId . '&key=' . $secret);
         $e = static fn ($value) => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
-        require_once APP_ROOT . '/app/Support/system/hr.php';
+        require_once APP_ROOT . '/app/System/hr.php';
         hr_send_mail(
             $user['email'],
             'New sign-in to your ATIERA account',
@@ -970,7 +970,7 @@ function app_auth_new_sign_in_alert(mysqli $db, array $user, string $method): vo
 /** Sessions active within the idle timeout (older ones have timed out and are closed here). The signed-in person's own list. */
 function app_auth_active_sessions(mysqli $db, string $userId): array
 {
-    require_once APP_ROOT . '/app/Support/system/session-timeout.php';
+    require_once APP_ROOT . '/app/System/session-timeout.php';
     $minutes = app_idle_minutes($db);
     $idle = $minutes + 1;
     app_auth_exec($db, "UPDATE user_sessions SET ended_at = last_seen_at + INTERVAL $minutes MINUTE, end_reason = 'timeout'

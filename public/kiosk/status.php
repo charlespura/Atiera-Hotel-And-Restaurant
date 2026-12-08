@@ -3,7 +3,7 @@
  * Status of a kiosk food order on the guest's own phone (no login). The kiosk shows a QR code with this link
  * (?o=<guest_token>, a random secret) after the order is sent: Received → Preparing → Ready → Served.
  */
-require_once __DIR__ . '/../../app/Support/system/audit-request.php'; // audit trail
+require_once dirname(__DIR__, 2) . '/app/System/audit-request.php'; // audit trail
 require_once dirname(__DIR__, 2) . '/app/Core1/Hotel/booking.php';
 require_once dirname(__DIR__, 2) . '/app/Core2/Restaurant/qr-ordering.php';
 

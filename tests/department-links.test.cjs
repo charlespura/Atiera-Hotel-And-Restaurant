@@ -94,8 +94,8 @@ test('the staffing planner is in the sidebar, the module tabs, the bookmarks and
     const out = runPhp(t, `
         define('APP_ROOT', getenv('HR_TEST_ROOT'));
         require APP_ROOT . '/bootstrap/paths.php';
-        require APP_ROOT . '/app/Support/system/hr.php';
-        require_once APP_ROOT . '/app/Support/system/hr-pages.php';
+        require APP_ROOT . '/app/System/hr.php';
+        require_once APP_ROOT . '/app/System/hr-pages.php';
         $tabs = hr_module_tabs_config();
         echo json_encode(['tabs' => array_column($tabs['shift'][1] ?? [], 0), 'bookmarks' => app_navigation_pages()['hr3/staffing'] ?? [],
             'search' => hr_module_pages()['staffing_planner'] ?? null]);`);

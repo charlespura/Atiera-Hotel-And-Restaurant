@@ -1,6 +1,6 @@
 <?php
 /** Optional guest account: verified email login and a private view of matching room and table requests. */
-require_once __DIR__ . '/../../app/Support/system/audit-request.php';
+require_once dirname(__DIR__, 2) . '/app/System/audit-request.php';
 require_once dirname(__DIR__, 2) . '/app/Core1/Hotel/booking.php';
 header('Cache-Control: no-store, private');
 header('Referrer-Policy: same-origin');

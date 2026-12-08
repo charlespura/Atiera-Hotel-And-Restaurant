@@ -10,7 +10,7 @@
  * Every age is worked out by MySQL (TIMESTAMPDIFF(…, NOW())). PHP and MySQL can run in different time zones,
  * and comparing a MySQL time with PHP's time() made modules look online or offline at random.
  */
-require_once dirname(__DIR__) . '/system/hr.php';
+require_once __DIR__ . '/hr.php';
 
 /**
  * code => [name, landing page, checks, audit trail modules]. A check is a table in the department database

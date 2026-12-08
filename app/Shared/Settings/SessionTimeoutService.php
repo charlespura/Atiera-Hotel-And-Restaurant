@@ -7,13 +7,13 @@ use Throwable;
 
 /**
  * The session timeout (minutes without activity before sign-out). The rules are in
- * app/Support/system/session-timeout.php; this keeps the settings page's reads and the audited save together.
+ * app/System/session-timeout.php; this keeps the settings page's reads and the audited save together.
  */
 final class SessionTimeoutService
 {
     public function __construct(private mysqli $db)
     {
-        require_once APP_ROOT . '/app/Support/system/session-timeout.php';
+        require_once APP_ROOT . '/app/System/session-timeout.php';
     }
 
     /** False until the system_settings table is imported. */
@@ -58,7 +58,7 @@ final class SessionTimeoutService
     /** Roles with security.2fa.required, which never get more than 15 minutes. */
     public function strictRoles(): array
     {
-        require_once APP_ROOT . '/app/Support/system/login-security.php';
+        require_once APP_ROOT . '/app/System/login-security.php';
         try {
             return app_auth_2fa_role_names($this->db);
         } catch (Throwable $error) {

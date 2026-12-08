@@ -1,6 +1,6 @@
 <?php
 
-require_once dirname(__DIR__, 2) . '/Support/system/hr-pages.php';
+require_once dirname(__DIR__, 2) . '/System/hr-pages.php';
 
 /** Fixed, existing UI destinations that may be offered by the chatbot. */
 final class ChatbotNavigation

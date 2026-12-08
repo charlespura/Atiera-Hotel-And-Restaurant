@@ -6,8 +6,8 @@
  * (shared/user/quick-signin.php), sees this browser's details and approves or denies. This browser asks
  * check-code-status.php every few seconds, then opens quick-login-redirect.php once.
  */
-require_once __DIR__ . '/../../../app/Support/system/audit-request.php'; // audit trail
-require_once __DIR__ . '/../../../app/Support/system/login-security.php';
+require_once dirname(__DIR__, 3) . '/app/System/audit-request.php'; // audit trail
+require_once dirname(__DIR__, 3) . '/app/System/login-security.php';
 
 header('Content-Type: application/json');
 header('Cache-Control: no-store');
@@ -18,7 +18,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     exit;
 }
 
-require_once __DIR__ . '/../../../app/Support/system/db.php';
+require_once dirname(__DIR__, 3) . '/app/System/db.php';
 $conn = hr_db(); // the shared connection (the sign-in helpers take a mysqli)
 
 try {

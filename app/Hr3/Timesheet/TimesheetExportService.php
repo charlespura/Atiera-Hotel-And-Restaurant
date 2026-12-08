@@ -7,7 +7,7 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 /**
  * The timesheet list as a protected download (one-time password, watermark and export register: Settings > Export
- * protection, app/Support/system/export.php): pdf on long bond paper, excel or csv.
+ * protection, app/System/export.php): pdf on long bond paper, excel or csv.
  *
  * Needs vendor/autoload.php and app/Hr3/Timesheet/timesheet-export.php (generateTimesheetHTML(), generateTimesheetExcel()).
  */
@@ -19,7 +19,7 @@ final class TimesheetExportService
      */
     public function send(string $exportType, array $exportRows, array $activeFilters, string $accessScope, string $userName): void
     {
-        require_once APP_ROOT . '/app/Support/system/export.php';
+        require_once APP_ROOT . '/app/System/export.php';
         $hrExport = hr_export_begin('timesheet_report', $exportType === 'excel' ? 'xlsx' : (string) $exportType, 'Timesheet report');
         $hrMeta = ['rows' => count($exportRows), 'filters' => array_filter($activeFilters)];
 

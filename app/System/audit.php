@@ -5,10 +5,10 @@
  *
  * Two layers write to the main database table user_audit_logs:
  *  1. Named entries. Code calls app_audit('leave.request.approve', [...]) after a successful
- *     action (hr_audit() in app/Support/system/hr.php forwards here). These carry a readable
+ *     action (hr_audit() in app/System/hr.php forwards here). These carry a readable
  *     description and, where useful, before/after values.
  *  2. The request safety net. app_audit_watch_request() (loaded by bootstrap/app.php and by
- *     app/Support/system/audit-request.php in endpoints without the bootstrap) records every form,
+ *     app/System/audit-request.php in endpoints without the bootstrap) records every form,
  *     AJAX or API call that changes something, even on pages without a named entry. It is
  *     skipped when the same request already wrote a named entry, so nothing is logged twice.
  *
@@ -20,8 +20,8 @@
  * The automated tests set the process variable HR3_AUDIT_DISABLED=1 (tests/test.env), so
  * test runs never add entries to a real database.
  */
-require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
-require_once APP_ROOT . '/app/Support/system/env.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
+require_once APP_ROOT . '/app/System/env.php';
 
 /** Field names whose values are never stored. */
 const APP_AUDIT_SECRET_FIELDS = '~pass(word|wd|code|phrase)?($|_)|password|pwd|secret|token|otp|csrf|nonce|signature|api_?key|private_?key|credential|recaptcha|captcha|verification_code|recovery_code|auth_code|security_code|login_code|quick_code|two_factor|2fa|cvv|card_number|face_(token|image|descriptor)|remember|(^|_)pin($|_)|^code$~i';
@@ -172,7 +172,7 @@ function app_audit_actor(?array $session = null): array
     if (!empty($session['user_id'])) {
         $role = $session['role_list'] ?? null;
         if (is_array($role) && $role) {
-            require_once APP_ROOT . '/app/Support/system/rbac.php';
+            require_once APP_ROOT . '/app/System/rbac.php';
             $role = hr_display_role($role);
         } else {
             $role = $session['roles'] ?? null;
@@ -340,7 +340,7 @@ function app_audit_db(): ?mysqli
     }
     $db = null;
     try {
-        require_once APP_ROOT . '/app/Support/system/db.php';
+        require_once APP_ROOT . '/app/System/db.php';
         $config = hr_db_config(); // its own connection on purpose: audit rows survive a page's rolled-back transaction
         $connection = @new mysqli($config['host'], $config['user'], $config['pass'], $config['db']);
         if ($connection->connect_errno) {
@@ -413,7 +413,7 @@ function app_audit(string $action, array $options = []): bool
         ]);
         if ($saved) {
             try {
-                require_once APP_ROOT . '/app/Support/system/security-alerts.php';
+                require_once APP_ROOT . '/app/System/security-alerts.php';
                 security_alerts_on_audit($action, $details, $actor, isset($options['target_user_id']) ? (string) $options['target_user_id'] : null);
             } catch (Throwable $alertError) {
                 error_log('Security alert hook failed: ' . $alertError->getMessage());

@@ -1,8 +1,8 @@
 <?php
 
-require_once __DIR__ . '/../../../app/Support/system/audit-request.php'; // audit trail
+require_once dirname(__DIR__, 3) . '/app/System/audit-request.php'; // audit trail
 session_start();
-require_once __DIR__ . '/../../../app/Support/system/page-access.php'; // RBAC page gate (endpoint without the bootstrap)
+require_once dirname(__DIR__, 3) . '/app/System/page-access.php'; // RBAC page gate (endpoint without the bootstrap)
 hr_enforce_page_access();
 
 // ==========================
@@ -24,7 +24,7 @@ if (!$canDelete) {
     exit;
 }
 
-require_once __DIR__ . '/../../../app/Support/system/db.php';
+require_once dirname(__DIR__, 3) . '/app/System/db.php';
 
 // Check if it's AJAX request
 $isAjax = !empty($_SERVER['HTTP_X_REQUESTED_WITH']) &&
@@ -33,7 +33,7 @@ $isAjax = !empty($_SERVER['HTTP_X_REQUESTED_WITH']) &&
 // ==========================
 // PROCESS DELETE
 // ==========================
-// A POST with the form token (app/Support/system/csrf-guard.php): a link can no longer delete employees.
+// A POST with the form token (app/System/csrf-guard.php): a link can no longer delete employees.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['confirm'] ?? '') === 'yes') {
 
     if (isset($_POST['ids']) || isset($_POST['id'])) {

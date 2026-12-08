@@ -675,7 +675,7 @@ test('a close button leaves dialogs that open with inline display or a class abl
     assert.equal(page.dialog.getAttribute('aria-hidden'), 'false', 'the dialog opens a second time');
 });
 
-// Edit modals made with hr_edit_attrs()/hr_edit_modal_open() (app/Support/system/hr.php) open without a page load.
+// Edit modals made with hr_edit_attrs()/hr_edit_modal_open() (app/System/hr.php) open without a page load.
 function editModalPage(search = '') {
     const replaced = [];
     const page = browser(({ element, body }) => {

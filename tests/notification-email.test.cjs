@@ -32,8 +32,8 @@ test('the email link carries only the numeric notification id', (t) => {
     const fn = source.match(/function notification_email_open_url\(\$notificationId\): string\n\{[\s\S]*?\n\}/);
     assert.ok(fn, 'notification_email_open_url() is defined');
     const result = spawnSync(php, ['-r', `
-        require getenv('HR_TEST_ROOT') . '/app/Support/system/env.php';
-        require getenv('HR_TEST_ROOT') . '/app/Support/system/navigation.php';
+        require getenv('HR_TEST_ROOT') . '/app/System/env.php';
+        require getenv('HR_TEST_ROOT') . '/app/System/navigation.php';
         ${fn[0]}
         echo json_encode([notification_email_open_url(42), notification_email_open_url('7"><script>')]);`], {
         encoding: 'utf8', env: { ...process.env, HR_TEST_ROOT: root, BASE_URL: 'https://hotel.example.com', APP_ENV: 'production' },

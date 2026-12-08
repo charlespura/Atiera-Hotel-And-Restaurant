@@ -1,4 +1,4 @@
-// Form token (CSRF) guard: app/Support/system/csrf-guard.php, wired into bootstrap/app.php and app/Support/system/audit-request.php.
+// Form token (CSRF) guard: app/System/csrf-guard.php, wired into bootstrap/app.php and app/System/audit-request.php.
 const assert = require('node:assert/strict');
 const { spawnSync, execFileSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -130,7 +130,7 @@ test('sign-out: a link only asks, and a POST needs the token', t => {
 
 test('pages with their own token are the only exemptions', () => {
     const out = execFileSync(php, ['-r', `
-        require getenv('HR_ROOT') . '/app/Support/system/csrf-guard.php';
+        require getenv('HR_ROOT') . '/app/System/csrf-guard.php';
         $pages = ['booking/index.php', 'careers/apply.php', 'api/chatbot.php', 'api/chatbot-api.php',
                   'bookingx.php', 'api/chatbot.php.bak', 'shared/employee/delete-employee.php', 'logout.php', ''];
         echo json_encode(array_map('app_csrf_is_exempt', array_combine($pages, $pages)));
@@ -155,7 +155,7 @@ test('every endpoint that accepts a POST loads the guard', () => {
         return /\$_POST|REQUEST_METHOD[^;]*POST|php:\/\/input|hr_is_post\(\)/.test(source)
             && !/bootstrap\/app\.php|audit-request\.php/.test(source);
     }).map(file => path.relative(path.join(root, 'public'), file));
-    assert.deepEqual(missing, [], 'load bootstrap/app.php or app/Support/system/audit-request.php');
+    assert.deepEqual(missing, [], 'load bootstrap/app.php or app/System/audit-request.php');
 });
 
 test('no page deletes or disconnects from a link (GET) any more', () => {

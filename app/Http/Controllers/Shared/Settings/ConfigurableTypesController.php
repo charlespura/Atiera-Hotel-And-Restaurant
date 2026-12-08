@@ -8,7 +8,7 @@
 
 use Atiera\Shared\Settings\ConfigurableTypeService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 
 $groups = hr_configurable_type_groups();
 $manageableGroups = array_filter($groups, static fn ($spec): bool => hr_scope_at_least($spec['permission'], $spec['minimum_scope'] ?? 'all'));

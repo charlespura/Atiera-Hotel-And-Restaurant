@@ -10,7 +10,7 @@
 
 use Atiera\Hr2\Ess\ProfileRequestService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 require_once APP_ROOT . '/app/Shared/User/profile.php';
 hr_require_any('ess.profile.update', 'ess.request.approve');
 

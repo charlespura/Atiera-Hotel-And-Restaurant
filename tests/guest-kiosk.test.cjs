@@ -31,7 +31,7 @@ test('the kiosk endpoint needs a registered kiosk and its own form token, never 
     assert.match(api, /booking_rate_limited\('kiosk_ai'/, 'AI questions are rate-limited');
     assert.match(api, /hr_in\('website'\) !== ''/, 'a filled bot field is refused');
     assert.match(api, /catch \(mysqli_sql_exception \$error\)/, 'database errors are not shown to guests');
-    assert.match(read('app/Support/system/csrf-guard.php'), /'kiosk\/' =>/, 'the kiosk folder checks its own token');
+    assert.match(read('app/System/csrf-guard.php'), /'kiosk\/' =>/, 'the kiosk folder checks its own token');
     for (const file of ['public/kiosk/api.php', 'public/kiosk/index.php', 'public/kiosk/status.php']) {
         assert.match(read(file), /audit-request\.php/, `${file} is in the audit trail`);
     }

@@ -1,12 +1,12 @@
 <?php
-require_once __DIR__ . '/../../app/Support/system/audit-request.php'; // audit trail
+require_once dirname(__DIR__, 2) . '/app/System/audit-request.php'; // audit trail
 /**
  * Public check of a document issued through Self-Service (COE or payslip copy).
  * A bank or employer enters the verification code printed on the document. Only what is already
  * printed on the document is confirmed (type, name, issue date); salary and pay amounts are not shown.
  * Codes are random (40 bits) and lookups are rate limited per session and per address.
  */
-require_once __DIR__ . '/../../app/Support/system/hr.php';
+require_once dirname(__DIR__, 2) . '/app/System/hr.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -18,8 +18,8 @@ if ($code !== '') {
     $now = time();
     $_SESSION['verify_hits'] = array_values(array_filter($_SESSION['verify_hits'] ?? [], static fn ($t) => $t > $now - 600));
     $_SESSION['verify_hits'][] = $now;
-    // Per session and per address (app/Support/system/rate-limit.php): without a cookie every request is a new session.
-    require_once APP_ROOT . '/app/Support/system/rate-limit.php';
+    // Per session and per address (app/System/rate-limit.php): without a cookie every request is a new session.
+    require_once APP_ROOT . '/app/System/rate-limit.php';
     $limited = count($_SESSION['verify_hits']) > 20 || app_rate_limited('document_verify', 60, 600);
     if (!$limited && strlen($code) === 10) {
         $result = hr_one("SELECT r.doc_type, r.processed_at, r.status, CONCAT(e.first_name, ' ', e.last_name) AS name, pp.name AS period_name

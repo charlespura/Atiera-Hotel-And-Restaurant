@@ -13,11 +13,11 @@ function renderProfile(prefix = '/AtieraHotelAndRestaurant') {
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'hr-profile-navigation-'));
   try {
     for (const directory of [
-      'bootstrap', 'app/Support/system', 'resources/views/layouts',
+      'bootstrap', 'app/System', 'resources/views/layouts',
       'resources/views/components', 'resources/views/partials'
     ]) fs.mkdirSync(path.join(fixture, directory), { recursive: true });
     for (const file of [
-      'bootstrap/paths.php', 'app/Support/system/session-security.php', 'app/Support/system/navigation.php', 'resources/views/layouts/header.php',
+      'bootstrap/paths.php', 'app/System/session-security.php', 'app/System/navigation.php', 'resources/views/layouts/header.php',
       'resources/views/components/connection-status.php'
     ]) fs.copyFileSync(path.join(root, file), path.join(fixture, file));
     const database = `<?php function hr_db() { static $db = null; return $db ??= new class {
@@ -34,7 +34,7 @@ function renderProfile(prefix = '/AtieraHotelAndRestaurant') {
         }; }
       }; }
     }; }`;
-    fs.writeFileSync(path.join(fixture, 'app/Support/system/db.php'), database); // stands in for the shared hr_db() connection
+    fs.writeFileSync(path.join(fixture, 'app/System/db.php'), database); // stands in for the shared hr_db() connection
     for (const file of ['assets.php', 'google-translate.php']) {
       fs.writeFileSync(path.join(fixture, 'resources/views/partials', file), '<?php');
     }

@@ -33,7 +33,7 @@ test('every route is a department page with an existing controller, and no page 
 
 test('the router answers 404 for unknown, invented and traversal addresses without signing anyone in', t => {
     for (const uri of ['/AtieraHotelAndRestaurant/router.php', '/AtieraHotelAndRestaurant/hr3/leave/nope.php',
-        '/AtieraHotelAndRestaurant/hr3/leave/../../app/Support/system/db.php', '/AtieraHotelAndRestaurant/hr9/leave/assign-leave.php',
+        '/AtieraHotelAndRestaurant/hr3/leave/../../app/System/db.php', '/AtieraHotelAndRestaurant/hr9/leave/assign-leave.php',
         '/AtieraHotelAndRestaurant/hr3/leave/assign-leave.php%00.txt']) {
         const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'hr-router-'));
         try {
@@ -58,9 +58,9 @@ test('routed pages are named by APP_ROUTE for the page gate, audit trail and for
     const read = file => fs.readFileSync(path.join(root, file), 'utf8');
     assert.match(read('public/router.php'), /define\('APP_ROUTE', \$appRoute\);/);
     assert.match(read('bootstrap/paths.php'), /if \(defined\('APP_ROUTE'\)\) \{\n\s+return APP_ROUTE;/);
-    assert.match(read('app/Support/system/page-access.php'), /\$key = app_current_page\(\);/);
-    assert.match(read('app/Support/system/audit.php'), /\$page = app_current_page\(\);/);
-    assert.match(read('app/Support/system/csrf-guard.php'), /return app_current_page\(\);/);
+    assert.match(read('app/System/page-access.php'), /\$key = app_current_page\(\);/);
+    assert.match(read('app/System/audit.php'), /\$page = app_current_page\(\);/);
+    assert.match(read('app/System/csrf-guard.php'), /return app_current_page\(\);/);
     assert.match(read('bootstrap/app.php'), /\$hr3Page = app_current_page\(\);/);
 });
 

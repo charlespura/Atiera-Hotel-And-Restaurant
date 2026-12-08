@@ -9,7 +9,7 @@
  * Spam protection: form token, a hidden honeypot field, per-session rate limits, and at most a few orders
  * waiting per table or room.
  */
-require_once __DIR__ . '/../../app/Support/system/audit-request.php'; // audit trail
+require_once dirname(__DIR__, 2) . '/app/System/audit-request.php'; // audit trail
 require_once dirname(__DIR__, 2) . '/app/Core1/Hotel/booking.php';
 require_once dirname(__DIR__, 2) . '/app/Core2/Restaurant/qr-ordering.php';
 

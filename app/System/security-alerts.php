@@ -1,7 +1,7 @@
 <?php
 
 /** Best-effort security alert rules and recipient delivery, fed by app_audit(). */
-require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
 require_once APP_ROOT . '/app/Shared/Notifications/notification-writer.php';
 
 function security_alert_emit(string $rule, string $severity, ?string $actorId, array $details = [], ?string $targetId = null, int $dedupeSeconds = 1800): ?string

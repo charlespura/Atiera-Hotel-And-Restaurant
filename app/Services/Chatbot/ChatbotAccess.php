@@ -1,7 +1,7 @@
 <?php
 
 /**
- * The chatbot's view of the system RBAC (app/Support/system/rbac.php).
+ * The chatbot's view of the system RBAC (app/System/rbac.php).
  *
  * Every chatbot lookup and action asks this class for the scope of one
  * permission, so the chatbot always matches the pages: a role sees the same

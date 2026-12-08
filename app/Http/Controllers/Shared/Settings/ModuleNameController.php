@@ -5,12 +5,12 @@
  * module OFFLINE whenever nobody had opened its page for five minutes and compared MySQL times with PHP's clock.
  * It now shows, for all ten departments and the guest website: whether the database tables are installed (and
  * which SQL file to import), when something last changed (audit trail), email and Discord delivery, and the
- * .env settings a live server needs. Logic: app/Support/system/system-status.php.
+ * .env settings a live server needs. Logic: app/System/system-status.php.
  * (/shared/settings/module-name.php through public/router.php, which signs the user in first.) The page is resources/views/shared/settings/module-name.php.
  */
-require_once APP_ROOT . '/app/Support/system/hr.php'; // page shell (hr_head, hr_shell_open)
-require_once APP_ROOT . '/app/Support/system/system-status.php';
-require_once APP_ROOT . '/app/Support/system/backup.php';
+require_once APP_ROOT . '/app/System/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/System/system-status.php';
+require_once APP_ROOT . '/app/System/backup.php';
 
 $Main = hr_db();
 

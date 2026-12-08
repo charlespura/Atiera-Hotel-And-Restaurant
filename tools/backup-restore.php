@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Database backups from the command line (app/Support/system/backup.php).
+ * Database backups from the command line (app/System/backup.php).
  *
  *   php tools/backup-restore.php list                             every backup, newest first
  *   php tools/backup-restore.php backup                           make a backup now
@@ -20,7 +20,7 @@ if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
 }
-require_once dirname(__DIR__) . '/app/Support/system/backup.php';
+require_once dirname(__DIR__) . '/app/System/backup.php';
 @set_time_limit(0);
 
 $args = array_values(array_filter(array_slice($argv, 1), static fn ($a) => strncmp($a, '--', 2) !== 0));

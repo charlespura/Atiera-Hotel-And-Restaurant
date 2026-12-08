@@ -4,10 +4,10 @@ namespace Atiera\Hr3\TimeAttendance;
 
 /**
  * HR3 Attendance log: break in / break out on the employee's open attendance, the attendance records table
- * (server-side DataTables, app/Support/system/datatables.php), today's figures and the employee's own attendance.
+ * (server-side DataTables, app/System/datatables.php), today's figures and the employee's own attendance.
  * Clock times are fixed in Corrections (hr3_correction_file()), not here.
  *
- * Needs app/Hr3/time.php, app/Hr3/files.php and app/Support/system/datatables.php.
+ * Needs app/Hr3/time.php, app/Hr3/files.php and app/System/datatables.php.
  */
 final class AttendanceLogService
 {

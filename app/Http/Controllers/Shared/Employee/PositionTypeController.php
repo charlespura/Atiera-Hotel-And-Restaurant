@@ -8,7 +8,7 @@
 
 use Atiera\Shared\Employee\OrganizationService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/System/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 
@@ -33,7 +33,7 @@ if (isset($_POST['edit_position'])) {
     exit;
 }
 
-// A POST with the form token (app/Support/system/csrf-guard.php): a link can no longer delete.
+// A POST with the form token (app/System/csrf-guard.php): a link can no longer delete.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
     $organization->deletePosition((string) $_POST['delete']);
     header('Location: position-type.php');

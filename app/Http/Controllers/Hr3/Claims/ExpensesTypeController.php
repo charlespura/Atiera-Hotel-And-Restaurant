@@ -11,7 +11,7 @@
 use Atiera\Hr3\Claims\ExpenseTypeService;
 use Atiera\Exceptions\ValidationException;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 
 $expenseTypes = new ExpenseTypeService();
 // Expense types are set by company-wide claims staff (claims.approve: all).

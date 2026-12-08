@@ -8,7 +8,7 @@
  * The old "tap your NFC tag" option was removed on 2026-12-05: the tag only held a link (include/nfc.php), and
  * opening that link unlocked the claims pages without any password, so anyone at a signed-in computer could do it.
  *
- * Wrong passwords share the database-backed five-attempt, 15-minute limit in app/Support/system/step-up.php, so signing
+ * Wrong passwords share the database-backed five-attempt, 15-minute limit in app/System/step-up.php, so signing
  * out or starting another session does not reset the counter.
  *
  * hr3c_lock() runs the check, hr3c_lock_render() draws the verification card in the page shell,
@@ -20,7 +20,7 @@ const HR3C_LOCK_SECONDS = 300;
 /** Seconds until another password may be tried (0 = may try now). */
 function hr3c_password_wait(): int
 {
-    require_once dirname(__DIR__, 2) . '/Support/system/step-up.php';
+    require_once dirname(__DIR__, 2) . '/System/step-up.php';
     $userId = (string) ($_SESSION['user_id'] ?? '');
     return $userId !== '' && hr_step_up_user_blocked($userId) ? 900 : 0;
 }
@@ -31,7 +31,7 @@ function hr3c_password_wait(): int
  */
 function hr3c_check_password(string $password, string $purpose = 'open claims'): ?string
 {
-    require_once dirname(__DIR__, 2) . '/Support/system/step-up.php';
+    require_once dirname(__DIR__, 2) . '/System/step-up.php';
     if ($wait = hr3c_password_wait()) {
         return 'Too many wrong passwords. Try again in ' . (int) ceil($wait / 60) . ' minute(s).';
     }
@@ -52,7 +52,7 @@ function hr3c_lock(): array
     // Sessions from before the NFC option was removed.
     unset($_SESSION['nfc_token'], $_SESSION['nfc_verified_at'], $_SESSION['nfc_verified_page']);
 
-    require_once dirname(__DIR__, 2) . '/Support/system/step-up.php';
+    require_once dirname(__DIR__, 2) . '/System/step-up.php';
     if (hr_step_up_confirmed()) {
         $state['open'] = true;
     } elseif (isset($_SESSION['password_verified_at'])) {

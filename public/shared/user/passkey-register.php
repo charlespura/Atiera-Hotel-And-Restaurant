@@ -8,8 +8,8 @@
  * signed in must not be able to add their own.
  */
 require_once __DIR__ . '/../../../bootstrap/app.php';
-require_once APP_ROOT . '/app/Support/system/form-token.php';
-require_once APP_ROOT . '/app/Support/system/passkeys.php';
+require_once APP_ROOT . '/app/System/form-token.php';
+require_once APP_ROOT . '/app/System/passkeys.php';
 
 header('Content-Type: application/json');
 header('Cache-Control: no-store');
@@ -31,7 +31,7 @@ if (!is_string($token) || $token === '' || !hash_equals(app_form_token(), $token
 $input = json_decode((string) file_get_contents('php://input'), true);
 $input = is_array($input) ? $input : [];
 
-require_once APP_ROOT . '/app/Support/system/db.php';
+require_once APP_ROOT . '/app/System/db.php';
 $db = hr_db(); // the shared connection (the sign-in helpers take a mysqli)
 $userId = (string) $_SESSION['user_id'];
 if (!app_auth_ready($db)) {

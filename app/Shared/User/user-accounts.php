@@ -13,7 +13,7 @@
  * 'department' (Manager) only for their own department and only roles in ua_open_roles().
  */
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 
 const UA_INVITE_HOURS = 48;
 const UA_OTP_HOURS = 72;
@@ -395,7 +395,7 @@ function ua_issue_one_time_password(string $userId): string
             [password_hash($password, PASSWORD_DEFAULT), $userId]
         );
     });
-    require_once APP_ROOT . '/app/Support/system/login-security.php';
+    require_once APP_ROOT . '/app/System/login-security.php';
     app_auth_after_password_change(hr_db(), $userId, false);
     app_audit('user.password.one_time', ['description' => 'Gave ' . $user['username'] . ' a one-time password', 'target_user_id' => $userId]);
     return $password;
@@ -407,7 +407,7 @@ function ua_set_active(string $userId, bool $active, string $why = ''): void
     hr_exec('UPDATE users SET is_active = ? WHERE user_id = ?', [$active ? 1 : 0, $userId]);
     if (!$active) {
         hr_exec('DELETE FROM password_resets WHERE user_id = ?', [$userId]);
-        require_once APP_ROOT . '/app/Support/system/login-security.php';
+        require_once APP_ROOT . '/app/System/login-security.php';
         app_auth_after_password_change(hr_db(), $userId, false);
     }
     $username = (string) hr_val('SELECT username FROM users WHERE user_id = ?', [$userId]);

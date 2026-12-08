@@ -37,7 +37,7 @@ HR3 is one pipeline. Each step feeds the next, and it ends when HR hands clean, 
 
 The sidebar follows it: Shift & Schedule, Time & Attendance, Leave Management, Overtime & OB, Timesheet & Cut-off,
 Claims & Reimbursement. The old HR3 pages and the new ones show the same permission-based tabs
-(`hr_module_tabs_config()` in `app/Support/system/hr.php`, shown by `hr_shell_open()` like every other department). Settings pages sit under
+(`hr_module_tabs_config()` in `app/System/hr.php`, shown by `hr_shell_open()` like every other department). Settings pages sit under
 each module's **Configure** menu, and the HR3 settings have their own page (Time & Attendance → Configure →
 Attendance rules).
 
@@ -222,7 +222,7 @@ Exceptions (missing clock-out, left early, absent) and on Absences opens the sam
 longer has its own manual form, and an exception's Decide form no longer enters a clock-out. ATIERAbot files
 corrections into the same table (they wait for another approver).
 
-Security alerts (`app/Support/system/security-alerts.php`): one employee filing more than 5 corrections in one cut-off, or one
+Security alerts (`app/System/security-alerts.php`): one employee filing more than 5 corrections in one cut-off, or one
 person entering more than 5 for others in 7 days.
 
 

@@ -107,7 +107,7 @@ test('the HR3 sidebar and tabs follow the flow; CCTV and the old anomaly check a
     const out = runPhp(t, `
         define('APP_ROOT', getenv('HR_TEST_ROOT'));
         require APP_ROOT . '/bootstrap/paths.php';
-        require APP_ROOT . '/app/Support/system/hr.php';
+        require APP_ROOT . '/app/System/hr.php';
         $tabs = hr_module_tabs_config();
         $pick = fn (string $module) => array_map(fn ($tab) => [$tab[0], $tab[1], !empty($tab[5]['configure'])], $tabs[$module][1]);
         echo json_encode(['shift' => $pick('shift'), 'attendance' => $pick('attendance'), 'leave' => $pick('leave'), 'claims' => $pick('claims'),
@@ -134,7 +134,7 @@ test('the HR3 sidebar and tabs follow the flow; CCTV and the old anomaly check a
         assert.ok(!fs.existsSync(path.join(root, file)), `${file} is removed (shared tabs)`);
     }
     assert.ok(!fs.existsSync(path.join(root, 'public/hr3/time-attendance/cctvMonitoring.php')), 'the CCTV page is removed');
-    for (const file of ['app/Support/system/hr.php', 'app/Support/system/page-access.php', 'app/Support/system/navigation.php']) {
+    for (const file of ['app/System/hr.php', 'app/System/page-access.php', 'app/System/navigation.php']) {
         assert.doesNotMatch(read(file), /cctv|GithubProject/i, `${file} has no CCTV link`);
     }
     for (const file of ['attendance_anomaly_report_csv', 'attendance_anomaly_report_excel', 'attendance_anomaly_report_pdf']) {
@@ -183,7 +183,7 @@ test('the migration is safe to import twice', () => {
 test('attendance corrections: typed times land on the right days, night shifts included', t => {
     const out = runPhp(t, `
         require getenv('HR_TEST_ROOT') . '/app/Hr3/TimeAttendance/exceptions.php';
-        require_once getenv('HR_TEST_ROOT') . '/app/Support/system/security-alerts.php';
+        require_once getenv('HR_TEST_ROOT') . '/app/System/security-alerts.php';
         $day = ['work_date' => '2027-01-04', 'start_time' => '08:00:00', 'end_time' => '17:00:00', 'is_overnight' => 0];
         $night = ['work_date' => '2027-01-04', 'start_time' => '23:00:00', 'end_time' => '07:00:00', 'is_overnight' => 1];
         echo json_encode([
@@ -246,5 +246,5 @@ test('attendance corrections: one table, one set of rules, every page uses them'
     assert.match(time, /corrections\.php\?for=1/, 'it points to File for an employee');
     assert.match(read('public/hr3/time-attendance/exceptions.php'), /'for' => 1, 'employee' => \$r\['employee_id'\]/, 'Exceptions has a Fix button');
     assert.match(read('public/hr3/time-attendance/absence-management.php'), /'for' => 1, 'employee' => \$row\['employee_id'\]/, 'Absences has a Fix button');
-    assert.match(read('app/Support/system/security-alerts.php'), /\$lower === 'attendance\.correction\.file'/, 'many corrections raise a security alert');
+    assert.match(read('app/System/security-alerts.php'), /\$lower === 'attendance\.correction\.file'/, 'many corrections raise a security alert');
 });

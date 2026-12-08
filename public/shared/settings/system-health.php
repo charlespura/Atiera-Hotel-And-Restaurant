@@ -1,17 +1,17 @@
 <?php
 require_once __DIR__ . '/../../../bootstrap/app.php';
-require_once APP_ROOT . '/app/Support/system/hr.php'; // page shell (hr_head, hr_shell_open)
-require_once APP_ROOT . '/app/Support/system/system-status.php';
-require_once APP_ROOT . '/app/Support/system/backup.php';
-require_once APP_ROOT . '/app/Support/system/form-token.php';
-require_once APP_ROOT . '/app/Support/system/audit.php';
-require_once APP_ROOT . '/app/Support/system/cron-status.php';
+require_once APP_ROOT . '/app/System/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/System/system-status.php';
+require_once APP_ROOT . '/app/System/backup.php';
+require_once APP_ROOT . '/app/System/form-token.php';
+require_once APP_ROOT . '/app/System/audit.php';
+require_once APP_ROOT . '/app/System/cron-status.php';
 require_once APP_ROOT . '/app/Hr3/TimeCheck/face-service.php';
 
 error_reporting(E_ALL);
 date_default_timezone_set('Asia/Manila');
 
-// Backups (app/Support/system/backup.php): back up now, test the newest copy, or download it to keep off the server.
+// Backups (app/System/backup.php): back up now, test the newest copy, or download it to keep off the server.
 // The form token is checked by the shared CSRF guard (bootstrap/app.php); the page itself is for administrators only.
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && in_array($_POST['backup_action'] ?? '', ['backup', 'test', 'download'], true)) {
     @set_time_limit(300);
@@ -54,7 +54,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && in_array($_POST['backup_
     exit;
 }
 
-// Scheduled jobs (app/Support/system/cron-status.php): "Run now" is for the Super Admin only (system.settings.manage).
+// Scheduled jobs (app/System/cron-status.php): "Run now" is for the Super Admin only (system.settings.manage).
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['cron_run'])) {
     $jobKey = (string) $_POST['cron_run'];
     $jobs = cron_jobs();
@@ -127,7 +127,7 @@ function getMemoryPercent()
     return round((memory_get_usage(true) / memoryLimitBytes()) * 100, 2);
 }
 
-// DB credentials come from .env through hr_db_config() in app/Support/system/db.php. The checks below open
+// DB credentials come from .env through hr_db_config() in app/System/db.php. The checks below open
 // their own connection on purpose: they test that the database answers right now.
 // 'main' and 'employee' are the same database (atiera_db); both names are kept for the status page.
 function getDBCredentials($dbType)
@@ -317,7 +317,7 @@ $alerts      = array_merge(getAlerts($diskPercent, $memPercent), $backupHealth['
             </div>
           </div>
 
-          <!-- Backups card (app/Support/system/backup.php): daily encrypted copies, restore test, download -->
+          <!-- Backups card (app/System/backup.php): daily encrypted copies, restore test, download -->
           <?php
             $backupTone = ['ok' => ['bg-emerald-500', 'bg-green-100 text-green-800 border border-green-200', 'Protected'],
                            'warning' => ['bg-amber-500', 'bg-yellow-100 text-yellow-800 border border-yellow-200', 'Needs attention'],
@@ -408,7 +408,7 @@ $faceCanSwitch = hr_can('system.settings.manage');
           <p class="text-xs text-gray-500 mt-3">Runs on this computer only. Log: <code>storage/logs/face_service.log</code>.</p>
         </section>
 
-        <!-- Scheduled jobs (app/Support/system/cron-status.php): last run of each tools/cron job; Run now for the Super Admin -->
+        <!-- Scheduled jobs (app/System/cron-status.php): last run of each tools/cron job; Run now for the Super Admin -->
         <?php
               $cronBadge = ['ok' => 'hr-badge-success', 'running' => 'hr-badge-info', 'late' => 'hr-badge-warning',
                             'failed' => 'hr-badge-danger', 'never' => 'hr-badge-neutral'];
@@ -481,7 +481,7 @@ $faceCanSwitch = hr_can('system.settings.manage');
 
         <!-- Bottom Section: Modules and Alerts -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <!-- Departments: summary of Settings → System status (app/Support/system/system-status.php) -->
+          <!-- Departments: summary of Settings → System status (app/System/system-status.php) -->
           <div class="bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl p-4 md:p-6 shadow-sm border border-gray-200">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-6">
               <h2 class="hr-card-title sm:mb-0">Departments</h2>

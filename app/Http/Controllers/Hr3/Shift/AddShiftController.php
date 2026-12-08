@@ -14,7 +14,7 @@
 use Atiera\Exceptions\ValidationException;
 use Atiera\Hr3\Shift\ShiftService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 require_once APP_ROOT . '/app/Fin/fin.php';
 if (!hr_scope_at_least('schedule.manage', 'department')) {
     hr_forbidden();

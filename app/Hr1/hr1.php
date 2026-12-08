@@ -1,7 +1,7 @@
 <?php
 
 /** HR1 hiring pipeline: access scope, stage changes, documents, attendance summary and hire. */
-require_once dirname(__DIR__) . '/Support/system/hr.php';
+require_once dirname(__DIR__) . '/System/hr.php';
 require_once __DIR__ . '/Recruitment/careers.php';
 
 const HR1_OPEN_STAGES = ['New', 'Screening', 'Shortlisted', 'Assessment', 'Interview', 'Offer'];

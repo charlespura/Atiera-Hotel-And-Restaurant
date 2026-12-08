@@ -12,7 +12,7 @@ if (PHP_SAPI !== 'cli' || getenv('HR3_OPERATIONS_DB_TEST') !== '1') {
     exit(1);
 }
 putenv('HR3_AUDIT_DISABLED=1');
-require_once dirname(__DIR__) . '/app/Support/system/hr.php';
+require_once dirname(__DIR__) . '/app/System/hr.php';
 require_once dirname(__DIR__) . '/app/Shared/Executive/live-office.php';
 require_once dirname(__DIR__) . '/app/Shared/Executive/presence.php';
 

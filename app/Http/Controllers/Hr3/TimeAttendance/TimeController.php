@@ -11,7 +11,7 @@
 
 use Atiera\Hr3\TimeAttendance\AttendanceLogService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 require_once APP_ROOT . '/app/Fin/fin.php'; // erp_stat()
 require_once APP_ROOT . '/config/heartbeat.php';
 updateModuleHeartbeat('Time & Attendance');
@@ -44,9 +44,9 @@ if (hr_is_post()) {
     hr_redirect(hr_self());
 }
 
-/* Rows for the attendance records table: server-side DataTables (app/Support/system/datatables.php), one page at a time
+/* Rows for the attendance records table: server-side DataTables (app/System/datatables.php), one page at a time
    within the chosen dates. Same scope as the table: everyone, or the manager's own department. */
-require_once APP_ROOT . '/app/Support/system/datatables.php';
+require_once APP_ROOT . '/app/System/datatables.php';
 $attendanceFilter = (string) ($_GET['filter'] ?? 'all');
 if (!in_array($attendanceFilter, AttendanceLogService::FILTERS, true)) {
     $attendanceFilter = 'all';

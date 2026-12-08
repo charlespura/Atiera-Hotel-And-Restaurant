@@ -1,13 +1,13 @@
 <?php
 /**
- * "This wasn't me" from a new-sign-in email (app_auth_new_sign_in_alert() in app/Support/system/login-security.php).
+ * "This wasn't me" from a new-sign-in email (app_auth_new_sign_in_alert() in app/System/login-security.php).
  * Opening the link only shows a button: email scanners open links by themselves, and that must not sign anyone out.
  * Pressing it (works once, for 7 days): every session of the account ends, every trusted browser and remember-me
  * cookie stops working, and the person is sent to reset their password.
  */
-require_once __DIR__ . '/../../../app/Support/system/audit-request.php'; // audit trail
-require_once __DIR__ . '/../../../app/Support/system/form-token.php';
-require_once __DIR__ . '/../../../app/Support/system/login-security.php';
+require_once dirname(__DIR__, 3) . '/app/System/audit-request.php'; // audit trail
+require_once dirname(__DIR__, 3) . '/app/System/form-token.php';
+require_once dirname(__DIR__, 3) . '/app/System/login-security.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -15,7 +15,7 @@ if (session_status() === PHP_SESSION_NONE) {
 app_auth_security_headers();
 header('Cache-Control: no-store');
 header('Referrer-Policy: no-referrer');
-require_once APP_ROOT . '/app/Support/system/db.php';
+require_once APP_ROOT . '/app/System/db.php';
 $conn = hr_db(); // the shared connection (the sign-in helpers take a mysqli)
 
 $alertId = (string) ($_POST['alert'] ?? $_GET['alert'] ?? '');

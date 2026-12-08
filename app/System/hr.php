@@ -7,18 +7,18 @@
  * Protected pages:  require bootstrap/app.php first, then this file.
  * Careers pages:    require app/Hr1/Recruitment/careers.php (it loads this file).
  */
-require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
-require_once APP_ROOT . '/app/Support/system/navigation.php';
-require_once APP_ROOT . '/app/Support/system/rbac.php';
-require_once APP_ROOT . '/app/Support/system/crypto.php';
-require_once APP_ROOT . '/app/Support/system/env.php';
-require_once APP_ROOT . '/app/Support/system/db.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
+require_once APP_ROOT . '/app/System/navigation.php';
+require_once APP_ROOT . '/app/System/rbac.php';
+require_once APP_ROOT . '/app/System/crypto.php';
+require_once APP_ROOT . '/app/System/env.php';
+require_once APP_ROOT . '/app/System/db.php';
 require_once APP_ROOT . '/app/Shared/Notifications/notification-writer.php';
-require_once APP_ROOT . '/app/Support/system/step-up.php';
+require_once APP_ROOT . '/app/System/step-up.php';
 
 date_default_timezone_set('Asia/Manila');
 
-/* Database: hr_db(), hr_q(), hr_all(), hr_one(), hr_val(), hr_exec() and hr_tx() live in app/Support/system/db.php. */
+/* Database: hr_db(), hr_q(), hr_all(), hr_one(), hr_val(), hr_exec() and hr_tx() live in app/System/db.php. */
 
 function hr_uuid(): string
 {
@@ -505,12 +505,12 @@ function hr_configurable_type_usage(string $group, string $name): int
  * ==================================================================== */
 
 /**
- * Named audit entry for the HR1/HR2/HR4 pages (see app/Support/system/audit.php).
+ * Named audit entry for the HR1/HR2/HR4 pages (see app/System/audit.php).
  * $options: description, before, after, status (see app_audit()).
  */
 function hr_audit(string $action, array $details = [], ?string $targetUserId = null, array $options = []): void
 {
-    require_once APP_ROOT . '/app/Support/system/audit.php';
+    require_once APP_ROOT . '/app/System/audit.php';
     // Called with app_audit()'s options (a 'description' and the keys app_audit() reads): pass them on as they are,
     // so the description reaches the audit trail instead of ending up inside the details.
     $optionKeys = ['description', 'details', 'before', 'after', 'target_user_id', 'actor', 'module', 'status'];

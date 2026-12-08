@@ -14,7 +14,7 @@ if (PHP_SAPI !== 'cli' && !defined('APP_CRON_WEB_RUN')) {
     http_response_code(404);
     exit;
 }
-require_once dirname(__DIR__, 2) . '/app/Support/system/cron-status.php';
+require_once dirname(__DIR__, 2) . '/app/System/cron-status.php';
 cron_status_begin('approval_escalations'); // last run and result for Settings → Monitoring & maintenance
 $dryRun = in_array('--dry-run', array_slice($argv, 1), true);
 require_once dirname(__DIR__, 2) . '/app/Shared/Approvals/approvals.php';

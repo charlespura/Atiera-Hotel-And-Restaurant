@@ -11,7 +11,7 @@
  *
  * A failing notification is logged and never stops the action that caused it.
  */
-require_once dirname(__DIR__, 2) . '/Support/system/hr.php';
+require_once dirname(__DIR__, 2) . '/System/hr.php';
 
 /** [permission, hr_notify_permission() options] of the people who do an area's onboarding tasks. */
 function hr_onboarding_area_owners(string $area): array

@@ -3,11 +3,11 @@
 /**
  * PDF / Excel export of a table on screen (buttons added by public/assets/js/table-export.js).
  * The browser sends the rows the person is looking at; protection, watermark, register and
- * audit entry are applied here (app/Support/system/export.php). Only pages listed in
+ * audit entry are applied here (app/System/export.php). Only pages listed in
  * hr_export_reports() can be exported this way.
  */
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once APP_ROOT . '/app/Support/system/export.php';
+require_once APP_ROOT . '/app/System/export.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     http_response_code(405);

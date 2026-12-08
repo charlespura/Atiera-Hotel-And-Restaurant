@@ -95,7 +95,7 @@ function hr_notification_meta_map(): array
         'rest_events' => ['CORE2 · Restaurant', 'party-popper', 'info'],
         'rest_qr_orders' => ['CORE2 · Restaurant', 'qr-code', 'warning'],
         'fleet_trips' => ['LOG2 · Fleet', 'car', 'accent'],
-        // Sign-in & security (app/Support/system/login-security.php): new sign-ins, 2FA and passkey changes
+        // Sign-in & security (app/System/login-security.php): new sign-ins, 2FA and passkey changes
         'account_security' => ['ATIERA · Security', 'shield-alert', 'danger'],
         'security_alerts' => ['ATIERA · Security', 'shield-alert', 'danger'],
         // My approvals (app/Shared/Approvals/approvals.php): escalations and backup approver changes

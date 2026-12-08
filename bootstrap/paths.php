@@ -3,9 +3,9 @@
 /**
  * Filesystem paths only: safe to load from views, commands, APIs and exports.
  * It is also the first file almost every entry point loads, so it applies the session cookie settings
- * (app/Support/system/session-security.php) before any session starts.
+ * (app/System/session-security.php) before any session starts.
  */
-require_once dirname(__DIR__) . '/app/Support/system/session-security.php';
+require_once dirname(__DIR__) . '/app/System/session-security.php';
 if (!defined('APP_ROOT')) {
     define('APP_ROOT', dirname(__DIR__));
 }

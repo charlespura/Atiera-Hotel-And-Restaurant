@@ -8,7 +8,7 @@
 
 use Atiera\Shared\User\AccountSettingsService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/System/hr.php'; // page shell (hr_head, hr_shell_open)
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -50,7 +50,7 @@ if (!$employee_id) {
 }
 
 // Handle disconnect action
-// A POST with the form token (app/Support/system/csrf-guard.php): a link can no longer disconnect.
+// A POST with the form token (app/System/csrf-guard.php): a link can no longer disconnect.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['disconnect']) && $_POST['disconnect'] == $employee_id) {
     $accountSettings->disconnectDiscord((string) $employee_id);
 

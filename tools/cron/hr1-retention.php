@@ -15,7 +15,7 @@ if (PHP_SAPI !== 'cli' && !defined('APP_CRON_WEB_RUN')) {
     http_response_code(404);
     exit;
 }
-require_once dirname(__DIR__, 2) . '/app/Support/system/cron-status.php';
+require_once dirname(__DIR__, 2) . '/app/System/cron-status.php';
 cron_status_begin('hr1_retention'); // last run and result for Settings → Monitoring & maintenance
 $args = array_slice($argv, 1);
 if (in_array('--local', $args, true)) {
@@ -24,7 +24,7 @@ if (in_array('--local', $args, true)) {
 }
 $dryRun = in_array('--dry-run', $args, true);
 
-require_once dirname(__DIR__, 2) . '/app/Support/system/hr.php';
+require_once dirname(__DIR__, 2) . '/app/System/hr.php';
 
 $old = hr_all(
     "SELECT a.application_id, a.reference_no, a.resume_path, a.cover_letter_path, a.applicant_id

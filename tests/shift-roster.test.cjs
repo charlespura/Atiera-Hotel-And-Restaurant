@@ -21,7 +21,7 @@ test('only schedule managers see and save a roster, and department managers only
 });
 
 test('the old AJAX save endpoints are gone: the roster page saves cells itself', () => {
-    const access = read('app/Support/system/page-access.php');
+    const access = read('app/System/page-access.php');
     for (const file of ['save_schedule.php', 'save_note.php', 'get_shifts.php', 'get_request_types.php', 'get_calendar_events.php', 'schedule_table_content.php']) {
         assert.ok(!fs.existsSync(path.join(root, 'public/shift', file)), `${file} is removed (not used)`);
         assert.doesNotMatch(access, new RegExp(`'hr3/shift/${file.replace('.', '\\.')}'`), `${file} has no page rule left`);

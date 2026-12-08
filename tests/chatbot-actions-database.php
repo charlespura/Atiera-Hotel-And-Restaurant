@@ -9,7 +9,7 @@ if (getenv('HR3_CHATBOT_ACTION_DB_TEST') !== '1') {
 require __DIR__ . '/../app/Services/Chatbot/HrActionTools.php';
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 $_SERVER['SERVER_NAME'] = $_SERVER['HTTP_HOST'] = 'localhost';
-require_once __DIR__ . '/../app/Support/system/db.php';
+require_once dirname(__DIR__) . '/app/System/db.php';
 $main = hr_db();
 // The same connection hosts the temporary employee table so all test reads and
 // locks, including employee authorization, use the service's real transaction.

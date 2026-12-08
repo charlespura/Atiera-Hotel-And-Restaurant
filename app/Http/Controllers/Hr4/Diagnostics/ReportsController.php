@@ -38,7 +38,7 @@ $filterLabels = array_filter([
 
 $export = strtolower(hr_get('export'));
 if (in_array($export, ['csv', 'xlsx'], true)) {
-    require_once APP_ROOT . '/app/Support/system/export.php';
+    require_once APP_ROOT . '/app/System/export.php';
     $ctx = hr_export_begin('diagnostics', $export, 'Diagnostic & SOA ledger');
     $rows = array_map(static fn ($r) => [$r['ref_no'], $r['patient_name'], $r['cost_center'], $r['branch_name'], $r['schedule_date'], $r['actual_checkup_date'] ?? '',
         $r['status'], $r['soa_ref'] ?? '', $r['soa_date'] ?? '', $r['soa_amount'] !== null && $r['status'] === DIAG_BILLED ? number_format((float) $r['soa_amount'], 2, '.', '') : '',

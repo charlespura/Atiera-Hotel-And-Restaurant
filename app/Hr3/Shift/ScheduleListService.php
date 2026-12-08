@@ -4,9 +4,9 @@ namespace Atiera\Hr3\Shift;
 
 /**
  * HR3 Department schedule: every employee's shifts, one page at a time (server-side DataTables,
- * app/Support/system/datatables.php). Managers see their own department, HR all departments.
+ * app/System/datatables.php). Managers see their own department, HR all departments.
  *
- * Needs app/Support/system/datatables.php.
+ * Needs app/System/datatables.php.
  */
 final class ScheduleListService
 {

@@ -1,6 +1,6 @@
 <?php
 
-require_once __DIR__ . '/../../app/Support/system/audit-request.php'; // audit trail
+require_once dirname(__DIR__, 2) . '/app/System/audit-request.php'; // audit trail
 // The header clock's popover (resources/views/layouts/header.php): the server time and the signed-in person's day.
 //
 // GET → {"now": 1796...000, "shift": {...}|null, "rest_day": false, "attendance": {...}|null,
@@ -14,7 +14,7 @@ header('Content-Type: application/json');
 header('Cache-Control: no-store');
 
 // Signed out from another browser, by "Wasn't me" or a password change: empties the session, so the check below refuses it.
-require_once __DIR__ . '/../../app/Support/system/login-security.php';
+require_once dirname(__DIR__, 2) . '/app/System/login-security.php';
 app_auth_session_still_valid();
 if (empty($_SESSION['user_id'])) {
     http_response_code(401);
@@ -22,7 +22,7 @@ if (empty($_SESSION['user_id'])) {
     exit;
 }
 
-require_once __DIR__ . '/../../app/Support/system/db.php';
+require_once dirname(__DIR__, 2) . '/app/System/db.php';
 require_once dirname(__DIR__, 2) . '/app/Hr3/TimeCheck/face-attendance.php';
 
 $tz = new DateTimeZone('Asia/Manila');

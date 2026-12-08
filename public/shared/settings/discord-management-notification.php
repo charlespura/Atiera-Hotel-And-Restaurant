@@ -1,13 +1,13 @@
 <?php
 require_once __DIR__ . '/../../../bootstrap/app.php';
-require_once APP_ROOT . '/app/Support/system/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/System/hr.php'; // page shell (hr_head, hr_shell_open)
 
 // discord-management-notification.php - Discord Notification Management Console
 if (session_status() == PHP_SESSION_NONE) {
     session_start();
 }
 
-// The shared database connection (app/Support/system/db.php); $Main and $empConn are the same connection.
+// The shared database connection (app/System/db.php); $Main and $empConn are the same connection.
 $Main = hr_db();
 $empConn = $Main;
 
@@ -35,7 +35,7 @@ if (!$isAdmin && !$isManager) {
 }
 
 // Load environment for Discord bot token
-require_once __DIR__ . '/../../../app/Support/system/env.php';
+require_once dirname(__DIR__, 3) . '/app/System/env.php';
 // Discord settings from the project's .env through app_env() (the old copy-pasted loader read a .env outside the project).
 foreach (['DISCORD_BOT_TOKEN', 'DISCORD_CLIENT_ID', 'DISCORD_CLIENT_SECRET', 'DISCORD_REDIRECT_URI'] as $hr3EnvKey) {
     $hr3EnvValue = app_env($hr3EnvKey);

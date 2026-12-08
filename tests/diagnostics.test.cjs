@@ -41,7 +41,7 @@ test('every Diagnostic Scheduling page signs the user in, checks a permission an
 test('every permission the module uses is created by its migration, with the Employee role filing its own', () => {
     const migration = read('database/migrations/20261208_diagnostic_scheduling.sql');
     const used = new Set();
-    for (const file of [...pages.map(p => `public/${p}`), 'app/Hr4/Diagnostics/diagnostics.php', 'app/Support/system/hr.php', 'resources/views/layouts/navigation.php', 'resources/views/partials/hr-overview.php', 'app/Shared/dashboard.php']) {
+    for (const file of [...pages.map(p => `public/${p}`), 'app/Hr4/Diagnostics/diagnostics.php', 'app/System/hr.php', 'resources/views/layouts/navigation.php', 'resources/views/partials/hr-overview.php', 'app/Shared/dashboard.php']) {
         for (const match of read(file).matchAll(/'(diagnostic\.[a-z]+)'/g)) used.add(match[1]);
     }
     assert.deepEqual([...used].sort(), ['diagnostic.approve', 'diagnostic.bill', 'diagnostic.request', 'diagnostic.setup']);
@@ -121,12 +121,12 @@ test('the module is in the sidebar, tabs, bookmarks, notifications, audit, expor
     const out = runPhp(t, `
         define('APP_ROOT', getenv('HR_TEST_ROOT'));
         require APP_ROOT . '/bootstrap/paths.php';
-        require APP_ROOT . '/app/Support/system/hr.php';
+        require APP_ROOT . '/app/System/hr.php';
         require_once APP_ROOT . '/app/Shared/Notifications/notification-meta.php';
         require_once APP_ROOT . '/app/Shared/Notifications/notification-scope.php';
-        require_once APP_ROOT . '/app/Support/system/audit.php';
-        require_once APP_ROOT . '/app/Support/system/export.php';
-        require_once APP_ROOT . '/app/Support/system/system-status.php';
+        require_once APP_ROOT . '/app/System/audit.php';
+        require_once APP_ROOT . '/app/System/export.php';
+        require_once APP_ROOT . '/app/System/system-status.php';
         $_SESSION = ['user_id' => 'u1', 'employee_id' => 'e1', 'permissions' => ['diagnostic.request' => 'own']];
         $id = '0b7c2e1a-1111-4222-8333-444455556666';
         echo json_encode([
@@ -151,7 +151,7 @@ test('the module is in the sidebar, tabs, bookmarks, notifications, audit, expor
     assert.ok(out.status[2].includes('diag_requests') && out.status[3].includes('diagnostics'));
     assert.match(out.badges[0], /hr-badge-warning/); assert.match(out.badges[1], /hr-badge-info/); assert.match(out.badges[2], /hr-badge-success/);
     assert.match(read('resources/views/layouts/navigation.php'), /\['Diagnostic Scheduling', '\/hr4\/diagnostics\/requests\.php', 'stethoscope'/);
-    assert.match(read('app/Support/system/navigation.php'), /'benefits', 'diagnostics', 'separation'/, 'the folder is a known module for base paths');
+    assert.match(read('app/System/navigation.php'), /'benefits', 'diagnostics', 'separation'/, 'the folder is a known module for base paths');
 });
 
 test('the demo seed and its remove script go together', () => {

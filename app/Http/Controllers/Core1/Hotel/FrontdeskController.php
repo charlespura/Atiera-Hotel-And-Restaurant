@@ -16,7 +16,7 @@ use Atiera\Core1\Hotel\FrontDeskService;
 use Atiera\Core1\Hotel\GuestService;
 
 require_once APP_ROOT . '/app/Core1/core1.php';
-require_once APP_ROOT . '/app/Support/system/manager-approval.php';
+require_once APP_ROOT . '/app/System/manager-approval.php';
 hr_require('frontdesk.manage');
 
 $me = hr_me();

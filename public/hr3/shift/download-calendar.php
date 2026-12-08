@@ -7,7 +7,7 @@
  * The calendar itself is built by hr3_calendar_ics() (app/Hr3/Shift/calendar.php), as for the private calendar link.
  */
 require_once __DIR__ . '/../../../bootstrap/app.php'; // sign-in, permissions, audit trail and page access
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 require_once APP_ROOT . '/app/Hr3/Shift/calendar.php';
 
 $employeeId = (string) ($_GET['employee_id'] ?? $_SESSION['employee_id']);

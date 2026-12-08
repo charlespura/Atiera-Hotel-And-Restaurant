@@ -1,11 +1,11 @@
 <?php
 require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
-require_once APP_ROOT . '/app/Support/system/navigation.php';
+require_once APP_ROOT . '/app/System/navigation.php';
 require_once APP_ROOT . '/app/Services/Chatbot/ChatbotNavigation.php';
 require_once APP_ROOT . '/app/Services/Chatbot/ChatbotIntents.php';
 require_once APP_ROOT . '/app/Services/Chatbot/ChatbotAccess.php';
-require_once APP_ROOT . '/app/Support/system/rbac.php';
-// Error display follows APP_DEBUG (app_apply_error_settings() in app/Support/system/env.php); this widget must not turn it on.
+require_once APP_ROOT . '/app/System/rbac.php';
+// Error display follows APP_DEBUG (app_apply_error_settings() in app/System/env.php); this widget must not turn it on.
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();

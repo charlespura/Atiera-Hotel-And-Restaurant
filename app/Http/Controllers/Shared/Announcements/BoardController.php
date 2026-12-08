@@ -11,7 +11,7 @@
 
 use Atiera\Shared\Announcements\AnnouncementService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 
 $me = hr_me();
 $myDept = (string) ($me['department_id'] ?? '');

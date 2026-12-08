@@ -8,7 +8,7 @@ This document summarizes the security features and security concerns visible in 
 
 Staff sign-in is described in full in [login-security.md](login-security.md). In short:
 
-- Password, passkey, Remember me, Quick sign-in and QR sign-in all finish in `app_auth_complete_login()` (`app/Support/system/login-security.php`), which issues a new session ID.
+- Password, passkey, Remember me, Quick sign-in and QR sign-in all finish in `app_auth_complete_login()` (`app/System/login-security.php`), which issues a new session ID.
 - Separate locks per account (5 wrong passwords or codes in 5 minutes) and per IP address (30 failures in 15 minutes); reCAPTCHA after 2 failures.
 - The password is checked before any account state is shown; unknown names take as long as wrong passwords.
 - 2FA (authenticator app, single-use codes, recovery codes) on every password sign-in when it is on; required for Super Admin, Admin, HR3 Admin, Finance, Finance Manager, Accountant and Payroll Officer.
@@ -32,7 +32,7 @@ The retired mobile app's endpoints (`mobileAppApi/`, including its separate pass
 - Protected native pages load the shared bootstrap before request handling.
 
 ### Form tokens (CSRF) on every page
-- `app/Support/system/csrf-guard.php` refuses any POST from a signed-in session without the session's form token (`_token` field or `X-CSRF-Token` header). It runs from `bootstrap/app.php` and `app/Support/system/audit-request.php`, so the old HR3 pages are covered too.
+- `app/System/csrf-guard.php` refuses any POST from a signed-in session without the session's form token (`_token` field or `X-CSRF-Token` header). It runs from `bootstrap/app.php` and `app/System/audit-request.php`, so the old HR3 pages are covered too.
 - `public/assets/js/csrf.js` adds the token to same-site forms, `fetch()` and `XMLHttpRequest`. Links marked `data-hr-post` (delete buttons, Sign out) are sent as a POST.
 - Nothing changes data from a plain link. Refused requests are written to the audit trail as `security.csrf_blocked`.
 

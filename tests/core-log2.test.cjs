@@ -43,7 +43,7 @@ test('the public booking pages need no login but check the form token, rate-limi
     for (const page of ['booking/index.php', 'booking/feedback.php', 'booking/order.php']) {
         const source = read(`public/${page}`);
         assert.doesNotMatch(source, /bootstrap\/app\.php/, `${page} must not require a staff login`);
-        assert.match(source, /app\/Support\/system\/audit-request\.php/, `${page} is in the audit trail`);
+        assert.match(source, /app\/System\/audit-request\.php/, `${page} is in the audit trail`);
         assert.match(source, /hr_csrf_check\(\)/, `${page} checks the form token`);
         assert.match(source, /booking_rate_limited\(/, `${page} limits repeated posts`);
     }
@@ -58,7 +58,7 @@ test('every permission used by CORE1, CORE2 and LOG2 exists in a migration', () 
     const migrations = fs.readdirSync(path.join(root, 'database/migrations')).map(f => read(`database/migrations/${f}`)).join('\n');
     const used = new Set();
     const sources = [...pages.map(p => `public/${p}`), 'app/Core1/core1.php', 'app/Core2/core2.php', 'app/Log2/log2.php', 'public/booking/index.php',
-        'public/booking/feedback.php', 'public/booking/order.php', 'app/Core2/Restaurant/qr-ordering.php', 'resources/views/layouts/navigation.php', 'app/Support/system/hr.php', 'resources/views/partials/hr-overview.php', 'app/Shared/dashboard.php'];
+        'public/booking/feedback.php', 'public/booking/order.php', 'app/Core2/Restaurant/qr-ordering.php', 'resources/views/layouts/navigation.php', 'app/System/hr.php', 'resources/views/partials/hr-overview.php', 'app/Shared/dashboard.php'];
     for (const file of sources) {
         for (const match of read(file).matchAll(/\b(?:hr_require|hr_require_any|hr_can|hr_can_any|hr_scope|\$canSee|hr_notify_permission|erp_department_for|erp_scope_where)\(([^)]*)\)/g)) {
             for (const name of match[1].matchAll(/'([a-z]+(?:\.[a-z]+)+)'/g)) used.add(name[1]);
@@ -86,7 +86,7 @@ test('stays are counted in nights, order types stay fixed and trip types use con
     assert.equal(out.charges.Transport, '4300');
     assert.deepEqual(out.orderTypes, ['Dine-in', 'Take-out', 'Room service']);
     const fleetPage = read('public/log2/fleet/trips.php');
-    const typeRegistry = read('app/Support/system/hr.php');
+    const typeRegistry = read('app/System/hr.php');
     const typeMigration = read('database/migrations/20261228_configurable_dropdown_types.sql');
     assert.match(fleetPage, /hr_configurable_type_values\('fleet_trip_type'\)/);
     assert.match(fleetPage, /hr_configurable_type_behavior\('fleet_trip_type', \$trip\['trip_type'\]\) === 'guest_transfer'/);
@@ -101,7 +101,7 @@ test('CORE1, CORE2 and LOG2 pages are in the sidebar, the module tabs and the bo
     const out = runPhp(t, `
         define('APP_ROOT', getenv('HR_TEST_ROOT'));
         require APP_ROOT . '/bootstrap/paths.php';
-        require APP_ROOT . '/app/Support/system/hr.php';
+        require APP_ROOT . '/app/System/hr.php';
         $tabs = hr_module_tabs_config();
         echo json_encode(['tabs' => array_merge(...array_map(static fn ($m) => array_column($tabs[$m][1], 0), ['hotel', 'restaurant', 'fleet'])), 'bookmarks' => app_navigation_pages()]);`);
     if (!out) return;

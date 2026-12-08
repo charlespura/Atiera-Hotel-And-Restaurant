@@ -1,6 +1,6 @@
 <?php
 
-require_once __DIR__ . '/../../app/Support/system/audit-request.php'; // audit trail
+require_once dirname(__DIR__, 2) . '/app/System/audit-request.php'; // audit trail
 // Marks one notification as read, only if it is one the signed-in user can see.
 session_start();
 header('Content-Type: application/json');
@@ -9,7 +9,7 @@ require_once __DIR__ . '/../../bootstrap/paths.php';
 require_once APP_ROOT . '/app/Shared/Notifications/notification-scope.php';
 
 // Signed out from another browser, by "Wasn't me" or a password change: empties the session, so the check below refuses it.
-require_once __DIR__ . '/../../app/Support/system/login-security.php';
+require_once dirname(__DIR__, 2) . '/app/System/login-security.php';
 app_auth_session_still_valid();
 if (empty($_SESSION['user_id'])) {
     http_response_code(401);
@@ -22,7 +22,7 @@ if (!$notifId) {
     exit;
 }
 
-require_once __DIR__ . '/../../app/Support/system/db.php';
+require_once dirname(__DIR__, 2) . '/app/System/db.php';
 $Main = hr_db(); // the shared connection: the notification scope helpers take a mysqli
 try {
     [$where, $types, $params] = hr_notification_scope($Main);

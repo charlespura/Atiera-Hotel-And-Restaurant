@@ -12,7 +12,7 @@
  * Nobody sees their own requests. Backup approvers get the approver's permissions (rbac.php), so the same
  * query shows what they cover.
  */
-require_once dirname(__DIR__, 2) . '/Support/system/hr.php';
+require_once dirname(__DIR__, 2) . '/System/hr.php';
 require_once dirname(__DIR__) . '/Notifications/notification-scope.php';
 
 /** key => [label, permission, notification source, SQL]. */

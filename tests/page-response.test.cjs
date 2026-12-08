@@ -12,8 +12,8 @@ const php = fs.existsSync(xampp) ? xampp : 'php';
 function prepare(html, documentRoot = path.dirname(root), query = {}, requestPath = base + '/shared/employee/employee.php') {
     return execFileSync(php, ['-r', `
         require getenv('HR_RESPONSE_ROOT') . '/bootstrap/paths.php';
-        require APP_ROOT . '/app/Support/system/navigation.php';
-        require APP_ROOT . '/app/Support/system/page-response.php';
+        require APP_ROOT . '/app/System/navigation.php';
+        require APP_ROOT . '/app/System/page-response.php';
         $_SERVER = ['DOCUMENT_ROOT'=>getenv('HR_RESPONSE_DOCUMENT_ROOT'), 'REQUEST_URI'=>getenv('HR_RESPONSE_REQUEST_PATH')];
         $_GET = json_decode(getenv('HR_RESPONSE_QUERY'), true);
         echo app_prepare_page_response(base64_decode(getenv('HR_RESPONSE_HTML')));

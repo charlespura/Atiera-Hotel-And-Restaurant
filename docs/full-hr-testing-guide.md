@@ -338,7 +338,7 @@ It runs about ten seconds. It adds two months (from the 1st of last month to yes
 
 ## 5. Known limitations
 
-- **Old HR3 pages now have a page access gate.** [app/Support/system/page-access.php](../app/Support/system/page-access.php) maps each old page to the permission and minimum scope it needs, and returns 403 otherwise. Inside a page, the old code still filters by role name (Admin, Manager, Finance, Employee); converting those filters to permissions is a separate task.
+- **Old HR3 pages now have a page access gate.** [app/System/page-access.php](../app/System/page-access.php) maps each old page to the permission and minimum scope it needs, and returns 403 otherwise. Inside a page, the old code still filters by role name (Admin, Manager, Finance, Employee); converting those filters to permissions is a separate task.
 - **The existing HR3 APIs still have no authentication** (`employeesApi.php`, `claimsApi.php`, …). They were left unchanged so other teams' systems keep working.
 - **The Superadmin hub and HR3 SSO login were removed** (2026-11-21). Staff sign in through the normal login page only.
 - **Payroll is a teaching implementation.** Not included:

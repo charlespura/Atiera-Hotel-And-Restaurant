@@ -8,7 +8,7 @@
 
 use Atiera\Hr4\Benefits\EnrollmentService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 hr_require('benefits.enroll');
 
 $me = hr_me();

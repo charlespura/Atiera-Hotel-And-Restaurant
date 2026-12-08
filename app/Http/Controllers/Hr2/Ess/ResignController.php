@@ -8,7 +8,7 @@
 
 use Atiera\Hr2\Ess\ResignationService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 hr_require('separation.request');
 
 $me = hr_me();

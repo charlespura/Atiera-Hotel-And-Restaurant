@@ -9,7 +9,7 @@ require __DIR__ . '/../app/Services/Chatbot/HrActionTools.php';
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 date_default_timezone_set('Asia/Manila');
 $_SERVER['SERVER_NAME'] = $_SERVER['HTTP_HOST'] = 'localhost';
-require_once __DIR__ . '/../app/Support/system/db.php';
+require_once dirname(__DIR__) . '/app/System/db.php';
 $main = hr_db();
 $store = new MysqlHrActionStore($main, $main);
 $checks = 0;

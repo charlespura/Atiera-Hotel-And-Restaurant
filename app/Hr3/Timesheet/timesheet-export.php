@@ -2,7 +2,7 @@
 
 /**
  * HR3 Timesheet report files (/hr3/timesheet/timesheet.php ?export=pdf|excel): the PDF page and the Excel
- * workbook of the filtered timesheets. The page protects and registers every export (app/Support/system/export.php).
+ * workbook of the filtered timesheets. The page protects and registers every export (app/System/export.php).
  */
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;

@@ -11,7 +11,7 @@
 
 use Atiera\Shared\Rbac\RbacService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 hr_require_any('role.assign', 'rbac.manage');
 
 $canManage = hr_can('rbac.manage');

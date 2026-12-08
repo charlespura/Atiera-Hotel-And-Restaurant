@@ -1,9 +1,9 @@
 <?php
 
 require_once __DIR__ . '/../../../bootstrap/app.php';
-require_once APP_ROOT . '/app/Support/system/hr.php';
-require_once APP_ROOT . '/app/Support/system/step-up.php';
-require_once APP_ROOT . '/app/Support/system/passkeys.php';
+require_once APP_ROOT . '/app/System/hr.php';
+require_once APP_ROOT . '/app/System/step-up.php';
+require_once APP_ROOT . '/app/System/passkeys.php';
 
 header('Content-Type: application/json; charset=utf-8');
 if (!hr_is_post()) {

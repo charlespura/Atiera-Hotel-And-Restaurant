@@ -25,7 +25,7 @@ function runPhp(t, code) {
 }
 
 test('the helper is self-contained and a failing notification never breaks the action', () => {
-    assert.doesNotMatch(helper, /require[^;]*Support\/system\/hr\.php/, 'old HR3 pages include it: loading hr.php would change their time zone');
+    assert.doesNotMatch(helper, /require[^;]*System\/hr\.php/, 'old HR3 pages include it: loading hr.php would change their time zone');
     assert.match(helper, /function hr3_notify\(\?string \$userId,[\s\S]*?if \(!\$userId \|\| \$userId === \(\$options\['actor'\] \?\? null\)\) \{\s*return false;/,
         'nobody is told about their own action');
     for (const fn of ['hr3_notify', 'hr3_notify_approvers', 'hr3_notify_schedule_week', 'hr3_notify_shift_request_submitted', 'hr3_notify_shift_request_decided',

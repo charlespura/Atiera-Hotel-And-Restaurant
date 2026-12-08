@@ -7,11 +7,11 @@
  * id: hr3/shift/discord-callback.php links the Discord account to whoever is signed in, and only when the token matches,
  * so nobody can link someone else's profile or be tricked into linking theirs.
  *
- * DISCORD_CLIENT_ID comes from .env (app/Support/system/env.php), with the app's public client id as the fallback;
+ * DISCORD_CLIENT_ID comes from .env (app/System/env.php), with the app's public client id as the fallback;
  * DISCORD_REDIRECT_URI, DISCORD_CLIENT_SECRET and DISCORD_BOT_TOKEN only from .env (the old default redirect
  * pointed at a domain that is no longer owned). The redirect must match one listed in the Discord developer portal.
  */
-require_once dirname(__DIR__, 2) . '/Support/system/env.php';
+require_once dirname(__DIR__, 2) . '/System/env.php';
 
 function hr3_discord_setting(string $key): string
 {

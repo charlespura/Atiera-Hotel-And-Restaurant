@@ -1,4 +1,4 @@
-// .env reading (app/Support/system/env.php): plain files skip Composer and Dotenv, special syntax still uses Dotenv.
+// .env reading (app/System/env.php): plain files skip Composer and Dotenv, special syntax still uses Dotenv.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -39,7 +39,7 @@ const special = {
 test('a plain .env is read without Dotenv and gives the same values Dotenv would', (t) => {
     const out = runPhp(t, `
         require getenv('HR_TEST_ROOT') . '/vendor/autoload.php';
-        require getenv('HR_TEST_ROOT') . '/app/Support/system/env.php';
+        require getenv('HR_TEST_ROOT') . '/app/System/env.php';
         $out = [];
         foreach (json_decode(getenv('HR_TEST_CASES'), true) as $content) {
             $out[] = ['needs' => app_env_needs_dotenv($content), 'simple' => app_env_parse_simple($content), 'dotenv' => Dotenv\\Dotenv::parse($content)];
@@ -54,7 +54,7 @@ test('a plain .env is read without Dotenv and gives the same values Dotenv would
 
 test('.env syntax the simple reader does not handle still goes to Dotenv', (t) => {
     const out = runPhp(t, `
-        require getenv('HR_TEST_ROOT') . '/app/Support/system/env.php';
+        require getenv('HR_TEST_ROOT') . '/app/System/env.php';
         echo json_encode(array_map('app_env_needs_dotenv', json_decode(getenv('HR_TEST_CASES'), true)));`, special);
     if (!out) return;
     for (const name of Object.keys(special)) {
@@ -66,7 +66,7 @@ test('on random values, every file read without Dotenv gives what the old Dotenv
     // Old path: Dotenv, or the simple reader when Dotenv rejects the file. The new path must match it exactly.
     const out = runPhp(t, `
         require getenv('HR_TEST_ROOT') . '/vendor/autoload.php';
-        require getenv('HR_TEST_ROOT') . '/app/Support/system/env.php';
+        require getenv('HR_TEST_ROOT') . '/app/System/env.php';
         mt_srand(2026);
         $chars = str_split("abcXYZ019 _-.:/@=#$\\"'\\\\{}!&?%+*,;\\t");
         $checked = 0; $differ = [];
@@ -88,13 +88,13 @@ test('on random values, every file read without Dotenv gives what the old Dotenv
 });
 
 test('loading env.php for a plain .env does not load Composer', () => {
-    const source = fs.readFileSync(path.join(root, 'app/Support/system/env.php'), 'utf8');
+    const source = fs.readFileSync(path.join(root, 'app/System/env.php'), 'utf8');
     assert.match(source, /if \(\$content !== '' && !app_env_needs_dotenv\(\$content\)\) \{[\s\S]*?\$file = app_env_parse_simple\(\$content\);/);
     assert.ok(source.indexOf('app_env_needs_dotenv($content)') < source.indexOf("require_once APP_ROOT . '/vendor/autoload.php'"),
         'the plain-file check runs before Composer is loaded');
 });
 
-test('no page turns on error display by itself (APP_DEBUG decides, app/Support/system/env.php)', () => {
+test('no page turns on error display by itself (APP_DEBUG decides, app/System/env.php)', () => {
     const fs = require('node:fs');
     const path = require('node:path');
     const root = path.resolve(__dirname, '..');

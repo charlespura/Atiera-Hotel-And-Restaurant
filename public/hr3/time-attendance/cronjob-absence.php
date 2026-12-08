@@ -13,7 +13,7 @@
  *   php public/hr3/time-attendance/cronjob-absence.php 2026-11-01 2026-11-15
  * From the browser only for a signed-in attendance approver (Absence Management → Detect absences).
  */
-require_once __DIR__ . '/../../../app/Support/system/audit-request.php'; // audit trail
+require_once dirname(__DIR__, 3) . '/app/System/audit-request.php'; // audit trail
 error_reporting(E_ALL);
 ini_set('log_errors', 1);
 
@@ -22,7 +22,7 @@ if (!$cli) {
     if (session_status() === PHP_SESSION_NONE) {
         session_start();
     }
-    require_once __DIR__ . '/../../../app/Support/system/page-access.php';
+    require_once dirname(__DIR__, 3) . '/app/System/page-access.php';
     hr_enforce_page_access();
 }
 require_once dirname(__DIR__, 3) . '/app/Hr3/time.php';

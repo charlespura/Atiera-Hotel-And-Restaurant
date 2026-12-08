@@ -3,13 +3,13 @@
 /**
  * "Sign in with a passkey" on the sign-in page (assets/js/passkeys.js). JSON in, JSON out.
  *   {"action":"options"}  → the challenge for navigator.credentials.get()
- *   {"action":"finish",…} → checks the signature (app/Support/system/passkeys.php) and signs in: {"redirect": …}
+ *   {"action":"finish",…} → checks the signature (app/System/passkeys.php) and signs in: {"redirect": …}
  * A passkey is a device plus the person's face, fingerprint or PIN, so no password or code is asked.
  * The request must carry the sign-in page's form token (X-CSRF-Token) and obeys the IP address lock.
  */
-require_once __DIR__ . '/../../../app/Support/system/audit-request.php'; // audit trail
-require_once __DIR__ . '/../../../app/Support/system/form-token.php';
-require_once __DIR__ . '/../../../app/Support/system/passkeys.php';
+require_once dirname(__DIR__, 3) . '/app/System/audit-request.php'; // audit trail
+require_once dirname(__DIR__, 3) . '/app/System/form-token.php';
+require_once dirname(__DIR__, 3) . '/app/System/passkeys.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -34,7 +34,7 @@ if (!is_string($token) || $token === '' || !hash_equals(app_form_token(), $token
 $input = json_decode((string) file_get_contents('php://input'), true);
 $input = is_array($input) ? $input : [];
 
-require_once APP_ROOT . '/app/Support/system/db.php';
+require_once APP_ROOT . '/app/System/db.php';
 $db = hr_db(); // the shared connection (the sign-in helpers take a mysqli)
 if (!app_auth_ready($db)) {
     passkey_login_fail('Passkeys are not set up on this server yet.', 503);

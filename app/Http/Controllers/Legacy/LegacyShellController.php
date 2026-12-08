@@ -3,7 +3,7 @@
 // Compatibility for saved app-shell URLs; modules now render native PHP pages.
 require_once dirname(__DIR__, 4) . '/bootstrap/paths.php';
 $siteRoot = APP_ROOT;
-require_once $siteRoot . '/app/Support/system/navigation.php';
+require_once $siteRoot . '/app/System/navigation.php';
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if (!in_array($method, ['GET', 'HEAD'], true)) {

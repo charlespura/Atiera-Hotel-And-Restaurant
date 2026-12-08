@@ -1,4 +1,4 @@
-// Attempt limits per IP address (app/Support/system/rate-limit.php, migration 20261230_rate_limits.sql). The public forms
+// Attempt limits per IP address (app/System/rate-limit.php, migration 20261230_rate_limits.sql). The public forms
 // used to count only in the session, which a script resets by dropping its cookie.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -21,12 +21,12 @@ test('the public limits also count per address in the database', () => {
     assert.match(read('public/hr3/time-check/verify-python.php'), /app_rate_limited\('face_clock'/);
     assert.match(read('public/shared/user/forgot-password.php'), /app_rate_limited\('staff_forgot', /);
     assert.match(read('public/shared/user/forgot-password.php'), /app_rate_limited\('staff_forgot_email', /);
-    assert.doesNotMatch(read('app/Support/system/rate-limit.php'), /HTTP_X_FORWARDED_FOR/, 'only REMOTE_ADDR, never a header the client sends');
+    assert.doesNotMatch(read('app/System/rate-limit.php'), /HTTP_X_FORWARDED_FOR/, 'only REMOTE_ADDR, never a header the client sends');
 });
 
 test('an address is refused after its limit, and others are not (needs the local database)', t => {
     const result = spawnSync(php, ['-r', `
-        require '${root}/app/Support/system/rate-limit.php';
+        require '${root}/app/System/rate-limit.php';
         try { hr_val('SELECT 1 FROM rate_limits LIMIT 1'); } catch (Throwable $e) { echo 'SKIP'; exit; }
         $ip = 'test-' . bin2hex(random_bytes(4));
         $answers = [];

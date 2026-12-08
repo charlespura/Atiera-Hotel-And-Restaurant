@@ -31,7 +31,7 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 
 ### `app-shell.php`
 - Preserves old shell bookmarks with an HTTP 302 redirect to the native module URL.
-- Resolves existing UI pages through an explicit allowlist in `app/Support/system/navigation.php`.
+- Resolves existing UI pages through an explicit allowlist in `app/System/navigation.php`.
 - Blocks external URLs, traversal, header injection, non-PHP files, and API or mutation-only endpoints.
 - Preserves module filters and anchors while removing obsolete `embed` parameters.
 - Defaults invalid bookmarks to `hr3/timesheet/dashboard.php`.
@@ -55,7 +55,7 @@ This document summarizes the features implemented in the PHP code inside `Atiera
   - Leave Management
   - Claims and Reimbursement
 
-### `assets/js/navigation.js`, `page-runtime.js` and `app/Support/system/page-response.php`
+### `assets/js/navigation.js`, `page-runtime.js` and `app/System/page-response.php`
 - Loads same-origin allowlisted UI GET destinations and filter forms without an iframe.
 - Replaces the content column, page dialogs and styles while preserving the shared navigation/search/chatbot region.
 - Updates the URL, document title, active navigation, heading focus and loading announcement.

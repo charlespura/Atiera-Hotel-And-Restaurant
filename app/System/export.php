@@ -20,11 +20,11 @@
  * PDF / Excel buttons above their tables (public/assets/js/table-export.js).
  * See docs/report-exports.md.
  */
-require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
-require_once APP_ROOT . '/app/Support/system/navigation.php';
-require_once APP_ROOT . '/app/Support/system/env.php';
-require_once APP_ROOT . '/app/Support/system/crypto.php';
-require_once APP_ROOT . '/app/Support/system/audit.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
+require_once APP_ROOT . '/app/System/navigation.php';
+require_once APP_ROOT . '/app/System/env.php';
+require_once APP_ROOT . '/app/System/crypto.php';
+require_once APP_ROOT . '/app/System/audit.php';
 
 date_default_timezone_set('Asia/Manila');
 
@@ -137,7 +137,7 @@ function hr_export_db(): mysqli
     if ($db instanceof mysqli) {
         return $db;
     }
-    require_once APP_ROOT . '/app/Support/system/db.php';
+    require_once APP_ROOT . '/app/System/db.php';
     $config = hr_db_config(); // its own connection, so an export never disturbs the page's hr_db()
     $mode = (new mysqli_driver())->report_mode;
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
@@ -257,7 +257,7 @@ function hr_export_random(int $length, bool $grouped = false): string
  */
 function hr_export_require_identity(string $label): void
 {
-    require_once dirname(__DIR__) . '/system/step-up.php';
+    require_once __DIR__ . '/step-up.php';
     if (hr_step_up_confirmed()) {
         unset($_POST['_export_password']);
         return;

@@ -5,7 +5,7 @@
  * it is accepted inside an office radius when the accuracy is believable, and stays valid for KIOSK_GEO_MINUTES
  * (not the whole browser session). Registered kiosks and the office network are checked by verify-python.php too.
  */
-require_once __DIR__ . '/../../../app/Support/system/audit-request.php'; // audit trail
+require_once dirname(__DIR__, 3) . '/app/System/audit-request.php'; // audit trail
 session_start();
 require_once dirname(__DIR__, 3) . '/app/Hr3/TimeCheck/kiosk.php';
 

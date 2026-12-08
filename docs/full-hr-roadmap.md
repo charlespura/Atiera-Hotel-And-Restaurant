@@ -425,7 +425,7 @@ WHERE r.name = 'Super Admin' AND p.name LIKE '%.%';
 
 `p.name LIKE '%.%'` skips the five old permission rows (`view_employee`, …). Nothing reads those rows, so you can delete them later.
 
-### 6.8 PHP helper: `app/Support/system/rbac.php`
+### 6.8 PHP helper: `app/System/rbac.php`
 
 ```php
 <?php
@@ -520,7 +520,7 @@ function hr_require(string $permission, ?array $target = null): void
 **Load it on every request.** In [bootstrap/app.php](../bootstrap/app.php), after the active-user check on line 26 (that check already opens the main DB as `$conn`), add:
 
 ```php
-require_once APP_ROOT . '/app/Support/system/rbac.php';
+require_once APP_ROOT . '/app/System/rbac.php';
 hr_refresh_session_access($conn);
 ```
 
@@ -923,7 +923,7 @@ These are the hand-offs between subsystems. In the recommended single codebase, 
 
 ### Phase 0: Foundations
 - [ ] Run the RBAC migration ([§6.7](#67-database-migration)) on a copy of the database first
-- [ ] Add `app/Support/system/rbac.php` and load it in `bootstrap/app.php`
+- [ ] Add `app/System/rbac.php` and load it in `bootstrap/app.php`
 - [ ] Load all roles at login
 - [ ] Build `public/shared/rbac/`: assign several roles per user, view the matrix
 - [ ] Group the sidebar by subsystem ([§13.3](#133-sidebar-code))
@@ -1031,8 +1031,8 @@ Notes:
 | # | Where | What to add | What happens if you skip it |
 | --- | --- | --- | --- |
 | 1 | `$sidebarLinks` in [resources/views/layouts/navigation.php:37-53](../resources/views/layouts/navigation.php#L37-L53) | The module's sidebar link ([§13.3](#133-sidebar-code)) | Nobody can find the module |
-| 2 | `app_navigation_pages()` in [app/Support/system/navigation.php:60](../app/Support/system/navigation.php#L60) | Folder and page names ([§13.4](#134-in-place-navigation-list)) | The link still works, but loads the whole page again: the sidebar flashes and the chatbot resets |
-| 3 | `$modules` in `app_navigation_base_path()`, [app/Support/system/navigation.php:48](../app/Support/system/navigation.php#L48) | The folder name, e.g. `'recruitment'` | On some server setups, `app_url()` builds wrong links from pages in the new folder |
+| 2 | `app_navigation_pages()` in [app/System/navigation.php:60](../app/System/navigation.php#L60) | Folder and page names ([§13.4](#134-in-place-navigation-list)) | The link still works, but loads the whole page again: the sidebar flashes and the chatbot resets |
+| 3 | `$modules` in `app_navigation_base_path()`, [app/System/navigation.php:48](../app/System/navigation.php#L48) | The folder name, e.g. `'recruitment'` | On some server setups, `app_url()` builds wrong links from pages in the new folder |
 | 4 | `public/<folder>/<folder>Navbar.php` | The tab bar for the module's pages ([§13.5](#135-module-tab-bar-and-page-template)) | Users reach the landing page but not the module's other pages |
 | 5 | `$SEARCH_PAGES` in [public/include/search-index.php](../public/include/search-index.php) | One entry per page ([§13.6](#136-global-search)) | Global search doesn't find the page |
 
@@ -1046,7 +1046,7 @@ In [navigation.php](../resources/views/layouts/navigation.php), replace everythi
 $dashboardPath = '/hr3/timesheet/dashboard.php';
 
 // Show a module link when the user has ANY of the listed permissions.
-// Until app/Support/system/rbac.php exists, new module links are visible to Admin only.
+// Until app/System/rbac.php exists, new module links are visible to Admin only.
 $canSee = static function (string ...$permissions) use ($roles): bool {
     if (!function_exists('hr_can')) {
         return $roles === 'Admin';
@@ -1166,7 +1166,7 @@ Add these icons to the `$paths` array inside `$sidebarIcon`. Unknown icon names 
 
 **Add a page here only after its file exists.** [tests/navigation-offline.php:70-79](../tests/navigation-offline.php#L70-L79) opens every listed page and fails if a file is missing or isn't a full HTML page. Run `php tests/navigation-offline.php` after each change.
 
-The final list in `app_navigation_pages()` ([app/Support/system/navigation.php:60](../app/Support/system/navigation.php#L60)) will look like this. Add each line as you build that module:
+The final list in `app_navigation_pages()` ([app/System/navigation.php:60](../app/System/navigation.php#L60)) will look like this. Add each line as you build that module:
 
 ```php
 // Existing entry, extended with the HR4 Core HCM tabs
@@ -1198,13 +1198,13 @@ Don't add:
 - **`careers/`**: it's public, uses its own session and has no sidebar.
 - **Action-only endpoints** such as save, approve, upload, export or AJAX handlers. The comment above the function says the same.
 
-Add the same folder names to the `$modules` list on [line 48](../app/Support/system/navigation.php#L48).
+Add the same folder names to the `$modules` list on [line 48](../app/System/navigation.php#L48).
 
 ### 13.5 Module tab bar and page template
 
-> **As built:** all module tab bars are defined in one place, `hr_module_tabs_config()` in [app/Support/system/hr.php](../app/Support/system/hr.php).
+> **As built:** all module tab bars are defined in one place, `hr_module_tabs_config()` in [app/System/hr.php](../app/System/hr.php).
 > Pages call `hr_head()`, `hr_shell_open($heading, $module)` and `hr_shell_close()` (same structure as the template below).
-> The actual page list is in `app_navigation_pages()` in [app/Support/system/navigation.php](../app/Support/system/navigation.php).
+> The actual page list is in `app_navigation_pages()` in [app/System/navigation.php](../app/System/navigation.php).
 > The per-folder navbar file shown below is the alternative pattern.
 
 Example: `public/hr1/recruitment/recruitmentNavbar.php`. Every page in the folder includes it.
@@ -1232,7 +1232,7 @@ $currentTab = basename($_SERVER['SCRIPT_NAME'] ?? '');
 </nav>
 ```
 
-For Core HCM, add the new tabs (201 File, Job History, Government IDs) to the existing `employee` entry in `hr_module_tabs_config()` ([app/Support/system/hr.php](../app/Support/system/hr.php)) instead of making a new tab bar.
+For Core HCM, add the new tabs (201 File, Job History, Government IDs) to the existing `employee` entry in `hr_module_tabs_config()` ([app/System/hr.php](../app/System/hr.php)) instead of making a new tab bar.
 
 **Page template.** This uses the same structure as [employee.php](../public/shared/employee/employee.php). Keep that structure, because in-place navigation relies on the shell markers the sidebar include adds.
 
@@ -1294,7 +1294,7 @@ Add one entry per page to `$SEARCH_PAGES` in [search-index.php](../public/includ
 [search.php](../public/include/search.php) currently filters by the single `$_SESSION['roles']` string. Once RBAC exists, update it to check the permission when an entry has one:
 
 ```php
-require_once __DIR__ . '/../../app/Support/system/rbac.php';
+require_once __DIR__ . '/../../app/System/rbac.php';
 // inside the loop, replacing the role check:
 $allowed = isset($page['permission']) ? hr_can($page['permission']) : in_array($role, $page['roles'], true);
 if (!$allowed) {

@@ -147,7 +147,7 @@ ORDER BY period_start_15 DESC", $params);
     public function sendPdf(string $html): void
     {
         $mpdf = new Mpdf(['format' => 'A4', 'margin_left' => 10, 'margin_right' => 10, 'margin_top' => 15, 'margin_bottom' => 15, 'tempDir' => app_mpdf_temp_dir()]);
-        require_once APP_ROOT . '/app/Support/system/export.php';
+        require_once APP_ROOT . '/app/System/export.php';
         $hrExport = hr_export_begin('timesheet_report', 'pdf', '15-day timesheet report');
         hr_export_protect_mpdf($mpdf, $hrExport);
         $mpdf->WriteHTML($html);

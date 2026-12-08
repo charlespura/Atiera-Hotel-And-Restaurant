@@ -1,6 +1,6 @@
 <?php
 
-require_once __DIR__ . '/../../app/Support/system/audit-request.php'; // audit trail
+require_once dirname(__DIR__, 2) . '/app/System/audit-request.php'; // audit trail
 // Bell notifications for the signed-in user. Which rows are visible is decided in one place,
 // app/Shared/Notifications/notification-scope.php (their own, minus departments they turned the bell off for, but never
 // work waiting for them), and so is the page each notification opens (hr_notification_link()).
@@ -16,14 +16,14 @@ require_once __DIR__ . '/../../bootstrap/paths.php';
 require_once APP_ROOT . '/app/Shared/Notifications/notification-scope.php';
 
 // Signed out from another browser, by "Wasn't me" or a password change: empties the session, so the check below refuses it.
-require_once __DIR__ . '/../../app/Support/system/login-security.php';
+require_once dirname(__DIR__, 2) . '/app/System/login-security.php';
 app_auth_session_still_valid();
 if (empty($_SESSION['user_id'])) {
     echo json_encode(['items' => [], 'unread' => 0, 'has_more' => false]);
     exit;
 }
 
-require_once __DIR__ . '/../../app/Support/system/db.php';
+require_once dirname(__DIR__, 2) . '/app/System/db.php';
 $Main = hr_db(); // the shared connection: the notification scope helpers take a mysqli
 
 /** Run a prepared query with string/int parameters and return its rows. */

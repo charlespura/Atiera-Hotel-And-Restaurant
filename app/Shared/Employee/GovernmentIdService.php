@@ -6,7 +6,7 @@ use RuntimeException;
 
 /**
  * An employee's government ID numbers and payroll bank account. Numbers are encrypted at rest
- * (app/Support/system/crypto.php); only this page and payroll decrypt them. A change to an existing bank account waits until
+ * (app/System/crypto.php); only this page and payroll decrypt them. A change to an existing bank account waits until
  * another HR person confirms it.
  *
  * Refusals throw RuntimeException with the message the person sees (the page also shows database errors that way,

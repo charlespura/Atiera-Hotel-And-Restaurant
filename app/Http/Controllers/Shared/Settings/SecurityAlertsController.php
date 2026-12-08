@@ -8,7 +8,7 @@
 
 use Atiera\Shared\Settings\SecurityAlertService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 hr_require('security.alerts.receive');
 
 $alertService = new SecurityAlertService();

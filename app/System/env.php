@@ -10,7 +10,7 @@
  * The environment is never guessed from the request (Host header, server name), because
  * the visitor controls those. A missing or unknown APP_ENV means production.
  */
-require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
 
 function app_env(string $key, ?string $default = null): ?string
 {

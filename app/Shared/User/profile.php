@@ -12,7 +12,7 @@
  * The employee record's phone is the real one; profile_sync_phone() copies it to the account.
  */
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 
 /** Details an employee may ask to change: field => [label, input type]. */
 function profile_request_fields(): array

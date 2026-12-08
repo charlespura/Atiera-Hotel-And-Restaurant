@@ -5,12 +5,12 @@
 $_SERVER['HTTP_HOST'] = 'localhost';
 putenv('HR3_AUDIT_DISABLED=1');
 require dirname(__DIR__, 2) . '/bootstrap/paths.php';
-require_once APP_ROOT . '/app/Support/system/env.php';
+require_once APP_ROOT . '/app/System/env.php';
 if (!app_is_local_env()) {
     fwrite(STDERR, "refusing: not local\n");
     exit(1);
 }
-require_once APP_ROOT . '/app/Support/system/db.php';
+require_once APP_ROOT . '/app/System/db.php';
 $main = $emp = hr_db();
 $cmd = $argv[1] ?? '';
 

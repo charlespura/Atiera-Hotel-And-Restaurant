@@ -12,7 +12,7 @@
  * after the other deductions (what does not fit waits for the next payroll). A deduction counts as paid when
  * its payroll is released in FIN, or when it was taken from final pay.
  */
-require_once dirname(__DIR__, 2) . '/Support/system/hr.php';
+require_once dirname(__DIR__, 2) . '/System/hr.php';
 
 /** Loan types offered in HR4 and Self-Service. Inactive types remain available to historical loan rows. */
 function loan_types(?string $category = null, bool $activeOnly = true): array

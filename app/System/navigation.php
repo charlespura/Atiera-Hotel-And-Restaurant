@@ -2,7 +2,7 @@
 
 /** Native-page navigation and the former shell's bookmark compatibility. */
 
-require_once dirname(__DIR__, 3) . '/bootstrap/paths.php'; // app_department_path()
+require_once dirname(__DIR__, 2) . '/bootstrap/paths.php'; // app_department_path()
 
 /** A browser URL, separate from the project's private filesystem paths. */
 function app_url(string $path = ''): string
@@ -13,7 +13,7 @@ function app_url(string $path = ''): string
 
 function app_navigation_base_path(array $server, ?string $siteRoot = null): string
 {
-    $root = realpath($siteRoot ?? dirname(__DIR__, 3));
+    $root = realpath($siteRoot ?? dirname(__DIR__, 2));
     $publicRoot = $root && is_dir($root . '/public') ? realpath($root . '/public') : $root;
     $documentRoot = $server['DOCUMENT_ROOT'] ?? '';
     $documentRoot = is_string($documentRoot) && $documentRoot !== '' ? realpath($documentRoot) : false;

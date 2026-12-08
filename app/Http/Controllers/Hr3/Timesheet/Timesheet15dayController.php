@@ -7,12 +7,12 @@
  * the month) with their timesheet status. ?period=YYYY-MM-DD (the first day) shows each employee's hours in that
  * period. Approving or rejecting a period decides every Pending timesheet in it that the approver may decide: their
  * department (or all for HR), never their own, never on a date whose payroll is approved (hr3_timesheet_decide()).
- * ?view_pdf / ?download_pdf: the protected PDF of the filtered period totals (app/Support/system/export.php).
+ * ?view_pdf / ?download_pdf: the protected PDF of the filtered period totals (app/System/export.php).
  */
 
 use Atiera\Hr3\Timesheet\PayPeriodService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 require_once APP_ROOT . '/app/Fin/fin.php'; // erp_stat()
 require_once APP_ROOT . '/vendor/autoload.php';
 

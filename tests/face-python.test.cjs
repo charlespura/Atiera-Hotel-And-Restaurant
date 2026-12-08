@@ -59,7 +59,7 @@ function request(t, { method = 'POST', query = '', body = '', env = {} } = {}) {
 
 test('Face Recognition is the Python kiosk; the Face++ kiosk is retired', () => {
     // The kiosk runs on the registered kiosk device; admins open it from Time & Attendance → Configure (a new tab).
-    const tabs = read('app/Support/system/hr.php');
+    const tabs = read('app/System/hr.php');
     assert.match(tabs, /\['\/hr3\/time-check\/clockin-python\.php', 'Open the clock-in kiosk', 'scan-face', \['user\.manage'\], true, \['scope' => 'all', 'configure' => true\]\]/);
     assert.doesNotMatch(tabs, /\/hr3\/time-check\/clockin\.php'/);
     // No face photo goes to Face++: verify.php is gone, the old addresses only redirect to the Python kiosk.
@@ -77,8 +77,8 @@ test('Face Recognition is the Python kiosk; the Face++ kiosk is retired', () => 
     assert.match(read('resources/views/auth/login.php'), /\/hr3\/time-check\/clockin-python\.php">Face recognition</);
     const shortcuts = read('config/keyboard-shortcuts.php');
     assert.doesNotMatch(shortcuts, /timeCheck\/clockin\.php/);
-    assert.match(read('app/Support/system/navigation.php'), /'hr3\/time-check' => \['clockin-python', 'set-office-location'\]/);
-    for (const file of ['app/Support/system/page-response.php', 'public/assets/js/navigation.js']) {
+    assert.match(read('app/System/navigation.php'), /'hr3\/time-check' => \['clockin-python', 'set-office-location'\]/);
+    for (const file of ['app/System/page-response.php', 'public/assets/js/navigation.js']) {
         assert.match(read(file), /clockin\|clockin-python\|clock/, file + ' keeps the kiosk out of the sidebar shell');
     }
 });

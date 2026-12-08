@@ -50,9 +50,9 @@ test('the retired mobile API in chatbot-api.php is gone (it approved leave for a
 });
 
 test('the old-page form token is the same session value as hr_csrf_token()', () => {
-    const token = read('app/Support/system/form-token.php');
+    const token = read('app/System/form-token.php');
     assert.match(token, /\$_SESSION\['hr_csrf'\] = bin2hex\(random_bytes\(32\)\)/);
     assert.match(token, /hash_equals\(app_form_token\(\), \$sent\)/);
-    assert.match(read('app/Support/system/hr.php'), /\$_SESSION\['hr_csrf'\] = bin2hex\(random_bytes\(32\)\)/);
+    assert.match(read('app/System/hr.php'), /\$_SESSION\['hr_csrf'\] = bin2hex\(random_bytes\(32\)\)/);
     assert.doesNotMatch(token, /require[^;]*hr\.php/, 'old pages must not load hr.php');
 });

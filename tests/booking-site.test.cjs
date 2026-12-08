@@ -24,7 +24,7 @@ function runPhp(t, code) {
 test('every guest form is protected: form token, bot trap, rate limit, no staff login', () => {
     const page = read('public/booking/index.php');
     assert.doesNotMatch(page, /bootstrap\/app\.php/, 'guests never need a staff login');
-    assert.match(page, /app\/Support\/system\/audit-request\.php/, 'the guest pages are in the audit trail');
+    assert.match(page, /app\/System\/audit-request\.php/, 'the guest pages are in the audit trail');
     assert.match(page, /if \(hr_is_post\(\)\) \{\s*hr_csrf_check\(\);/, 'the form token is checked first');
     for (const key of ['booking_request', 'table_request', 'booking_lookup']) {
         assert.match(page, new RegExp(`booking_rate_limited\\('${key}'`), `${key} is rate-limited`);
@@ -112,8 +112,8 @@ test('the Website page is in the sidebar, the module tabs, the bookmarks and sea
     const out = runPhp(t, `
         define('APP_ROOT', getenv('HR_TEST_ROOT'));
         require APP_ROOT . '/bootstrap/paths.php';
-        require APP_ROOT . '/app/Support/system/hr.php';
-        require_once APP_ROOT . '/app/Support/system/hr-pages.php';
+        require APP_ROOT . '/app/System/hr.php';
+        require_once APP_ROOT . '/app/System/hr-pages.php';
         echo json_encode(['tabs' => array_column(hr_module_tabs_config()['hotel'][1], 0), 'bookmarks' => app_navigation_pages()['core1/hotel'], 'search' => hr_module_pages()['website'] ?? null]);`);
     if (!out) return;
     assert.ok(out.tabs.includes('/core1/hotel/website.php'));

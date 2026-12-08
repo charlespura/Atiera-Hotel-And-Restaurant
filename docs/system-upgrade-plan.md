@@ -275,7 +275,7 @@ Start with the bug list in [improvement-guide.md](improvement-guide.md). The ite
 
 ### 6.1 Access inside old pages
 
-**Done (2026-11-30).** The page gate ([app/Support/system/page-access.php](../app/Support/system/page-access.php)) blocks pages a role should not open, and inside each page the rows are filtered by `hr_view_scope('permission')`. The old `$_SESSION['roles']` word, `hr3_role()` and `hr_has_role()` are removed; see the README section *Roles and access (RBAC)*.
+**Done (2026-11-30).** The page gate ([app/System/page-access.php](../app/System/page-access.php)) blocks pages a role should not open, and inside each page the rows are filtered by `hr_view_scope('permission')`. The old `$_SESSION['roles']` word, `hr3_role()` and `hr_has_role()` are removed; see the README section *Roles and access (RBAC)*.
 
 ### 6.2 Leave
 
@@ -405,7 +405,7 @@ The current payroll is a teaching implementation (see the testing guide's limita
 | Improvement | Status | Priority | Effort |
 | --- | --- | --- | --- |
 | API authentication for every HR3 API and mobile API (improvement guide B01) | Missing | P1 | L |
-| **Encrypt** government ID numbers and bank account numbers in the database ([app/Support/system/crypto.php](../app/Support/system/crypto.php)) | Done (Nov 21, 2026) | — | — |
+| **Encrypt** government ID numbers and bank account numbers in the database ([app/System/crypto.php](../app/System/crypto.php)) | Done (Nov 21, 2026) | — | — |
 | Require two-factor login for Admin, Payroll Officer and Finance | Partial (2FA exists, optional) | P1 | S |
 | Data Privacy Act requests: an employee or applicant asks for a copy, correction or deletion of their data; HR tracks the request | Missing | P2 | M |
 | Retention schedule per record type (applicants: 1 year, done; payroll: years required by law; CCTV: days) | Partial | P2 | M |
@@ -491,10 +491,10 @@ The current payroll is a teaching implementation (see the testing guide's limita
 Use these steps for a new HR module (for example Announcements). The Overtime module ([/hr3/overtime/requests.php](../public/hr3/overtime/requests.php), [20261121_overtime_requests.sql](../database/migrations/20261121_overtime_requests.sql)) follows them and is a good example to copy. Administrative pages built on the same codebase follow them too.
 
 1. **Tables and permissions:** create a new file in `database/migrations/` (for example `2026xxxx_announcements.sql`). Add the tables, then `INSERT IGNORE` the new permissions into `permissions` and grant them to roles in `role_permissions` with a scope (own, department or all).
-2. **Pages:** create them under `public/<module>/`. Start each page with `hr_require('your.permission')`, and use the helpers in [app/Support/system/hr.php](../app/Support/system/hr.php) (`hr_shell_open()`, `hr_csrf_check()`, `hr_all()`, `hr_exec()`) and the shared components (`ui-button`, `ui-table`, `data-ui-confirm`).
-3. **Navigation:** add the page to the sidebar and module tabs in [app/Support/system/navigation.php](../app/Support/system/navigation.php) and `hr_module_tabs_config()` in `hr.php`.
-4. **Search and chatbot links:** add one line to [app/Support/system/hr-pages.php](../app/Support/system/hr-pages.php). Global search and ATIERAbot then offer the page only to people with the permission.
+2. **Pages:** create them under `public/<module>/`. Start each page with `hr_require('your.permission')`, and use the helpers in [app/System/hr.php](../app/System/hr.php) (`hr_shell_open()`, `hr_csrf_check()`, `hr_all()`, `hr_exec()`) and the shared components (`ui-button`, `ui-table`, `data-ui-confirm`).
+3. **Navigation:** add the page to the sidebar and module tabs in [app/System/navigation.php](../app/System/navigation.php) and `hr_module_tabs_config()` in `hr.php`.
+4. **Search and chatbot links:** add one line to [app/System/hr-pages.php](../app/System/hr-pages.php). Global search and ATIERAbot then offer the page only to people with the permission.
 5. **Notifications:** send with `hr_notify_permission()` (approvers) or `hr_notify()` (one person). Add the source table and its pages to `hr_notification_targets()` in [app/Shared/Notifications/notification-scope.php](../app/Shared/Notifications/notification-scope.php), so a click opens the right page.
-6. **Old pages only:** if you protect an existing HR3 page, add it to `hr_page_access_rules()` in [app/Support/system/page-access.php](../app/Support/system/page-access.php).
+6. **Old pages only:** if you protect an existing HR3 page, add it to `hr_page_access_rules()` in [app/System/page-access.php](../app/System/page-access.php).
 7. **Audit:** call `hr_audit()` on every approve, reject, delete and money change.
 8. **Tests and docs:** add checks to `tests/` (see [tests/notification-links.php](../tests/notification-links.php) for a small example), demo rows to the seed, a scenario to [full-hr-testing-guide.md](full-hr-testing-guide.md), and a line to the README module table.

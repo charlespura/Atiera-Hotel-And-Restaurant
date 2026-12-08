@@ -14,7 +14,7 @@ $target = '/shared/settings/view-notification.php';
 $notificationId = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 
 if ($notificationId) {
-    require_once APP_ROOT . '/app/Support/system/db.php';
+    require_once APP_ROOT . '/app/System/db.php';
     $Main = hr_db(); // the shared connection: the notification scope helpers take a mysqli
     try {
         if (empty($_SESSION['rbac_loaded'])) {

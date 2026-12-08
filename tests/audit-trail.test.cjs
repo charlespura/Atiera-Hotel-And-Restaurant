@@ -8,9 +8,9 @@ const root = path.resolve(__dirname, '..');
 const xamppPhp = '/Applications/XAMPP/xamppfiles/bin/php';
 const php = process.env.PHP_BINARY || (fs.existsSync(xamppPhp) ? xamppPhp : 'php');
 
-/** Run PHP code with app/Support/system/audit.php loaded; returns the decoded JSON it prints. */
+/** Run PHP code with app/System/audit.php loaded; returns the decoded JSON it prints. */
 function runAudit(t, code) {
-    const script = `require ${JSON.stringify(path.join(root, 'app/Support/system/audit.php'))};\n${code}`;
+    const script = `require ${JSON.stringify(path.join(root, 'app/System/audit.php'))};\n${code}`;
     const result = spawnSync(php, ['-r', script], { encoding: 'utf8' });
     if (result.error?.code === 'ENOENT') {
         t.skip('PHP is unavailable.');
@@ -122,9 +122,9 @@ test('every PHP entry point records changes in the audit trail', () => {
             }
             if (!entry.name.endsWith('.php') || exempt.has(relative) || /navbar\.php$/i.test(entry.name)) continue;
             const source = fs.readFileSync(full, 'utf8');
-            if (!/bootstrap\/app\.php|app\/Support\/system\/audit-request\.php/.test(source)) missing.push(relative);
+            if (!/bootstrap\/app\.php|app\/System\/audit-request\.php/.test(source)) missing.push(relative);
         }
     };
     walk(path.join(root, 'public'));
-    assert.deepEqual(missing, [], 'Add require_once of app/Support/system/audit-request.php (or bootstrap/app.php) to these files');
+    assert.deepEqual(missing, [], 'Add require_once of app/System/audit-request.php (or bootstrap/app.php) to these files');
 });

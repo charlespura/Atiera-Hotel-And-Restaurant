@@ -72,7 +72,7 @@ test('pages go to the room of their sidebar group; everyone\'s own pages keep th
         'hr2/ess/home.php': null, 'shared/executive/live-office.php': null, 'hr4/loans/my-loans.php': null, 'hr1/performance/my-appraisal.php': null,
         'shared/user/profile.php': null, 'shared/settings/notification-preferences.php': null, 'include/system-help.php': null,
     });
-    // Titles from app/Support/system/hr-pages.php; pages without one get their file name and module.
+    // Titles from app/System/hr-pages.php; pages without one get their file name and module.
     assert.deepEqual(out.titles, ['Recognition wall', 'Restaurant tables and bookings', 'Leave type · Leave']);
     assert.equal(out.scene, 'hr1', 'a save on the recognition wall plays in HR1, as in the sidebar');
 });

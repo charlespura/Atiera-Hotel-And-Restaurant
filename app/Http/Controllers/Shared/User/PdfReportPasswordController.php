@@ -4,14 +4,14 @@
  * Settings > Export protection (formerly "PDF Report Passwords").
  * Admins choose, per report, whether exported PDF / Excel / CSV files get a one-time password,
  * and can look up the password of a recent export. Fixed shared passwords are no longer used.
- * See app/Support/system/export.php and docs/report-exports.md.
+ * See app/System/export.php and docs/report-exports.md.
  * (/shared/user/pdf-report-password.php through public/router.php, which signs the user in first.)
  * The rules are in app/Shared/User/ExportProtectionService.php; the page is resources/views/shared/user/pdf-report-password.php.
  */
 
 use Atiera\Shared\User\ExportProtectionService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 
 $canManage = hr_can('report.password.manage');
 $exports = new ExportProtectionService();

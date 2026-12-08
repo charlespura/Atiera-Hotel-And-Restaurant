@@ -14,7 +14,7 @@ Local mode (`APP_ENV=local`) skips reCAPTCHA, email codes, the authenticator ste
 | Quick sign-in | A 6-character code, approved from a device where you are signed in | "Quick sign in" on the sign-in page, then **Approve a sign-in** |
 | QR sign-in | A QR code scanned by your signed-in phone, then approved | "QR sign in", then **Approve a sign-in → Scan QR code** |
 
-All of them finish in one function, `app_auth_complete_login()` in `app/Support/system/login-security.php`. It does five things:
+All of them finish in one function, `app_auth_complete_login()` in `app/System/login-security.php`. It does five things:
 
 - Gives the browser a new session ID and drops anything stored before sign-in. This stops session fixation.
 - Records the session, so it appears under **Where you're signed in**.
@@ -53,7 +53,7 @@ All of them finish in one function, `app_auth_complete_login()` in `app/Support/
   - **Remove** on a trusted browser
   - a password change or reset
   - "This wasn't me"
-- Session cookies are HttpOnly, SameSite=Lax and Secure on HTTPS, and run in strict mode. These are set in `app/Support/system/session-security.php`, which `bootstrap/paths.php` loads before any session starts, and in `docker/php/hr3.ini`.
+- Session cookies are HttpOnly, SameSite=Lax and Secure on HTTPS, and run in strict mode. These are set in `app/System/session-security.php`, which `bootstrap/paths.php` loads before any session starts, and in `docker/php/hr3.ini`.
 - 15 minutes without activity signs you out. One minute before, a **Still there?** box offers **Stay signed in**. While you are active, the browser calls `shared/user/keepalive.php` every few minutes, so the server's own timer does not expire on a page you are reading. Activity in one tab keeps the other tabs open. Signing out (by hand or after the 15 minutes) is a POST with the form token, like every change ([security.md](security.md), "Form tokens").
 - Signed-in pages and the sign-in page send `X-Frame-Options: SAMEORIGIN` and `frame-ancestors 'self'`, so other websites cannot frame them. They also send `nosniff`, `strict-origin-when-cross-origin` and, on HTTPS, `Strict-Transport-Security`.
 
@@ -96,7 +96,7 @@ Adding a passkey, turning 2FA on or off, and a blocked copied cookie also notify
 
 ## Passkeys
 
-- The `lbuchs/webauthn` Composer library checks them (`app/Support/system/passkeys.php`); the browser side is `public/assets/js/passkeys.js`.
+- The `lbuchs/webauthn` Composer library checks them (`app/System/passkeys.php`); the browser side is `public/assets/js/passkeys.js`.
 - They are resident keys with user verification required. Attestation is "none": no make-and-model prompt, and nothing to check.
 - The RP ID is the host from `BASE_URL` (or the request host in local mode). Browsers allow passkeys only on HTTPS and on `http://localhost`.
 - The signature counter is checked, to catch cloned security keys.
@@ -106,12 +106,12 @@ Adding a passkey, turning 2FA on or off, and a blocked copied cookie also notify
 
 | File | Role |
 |---|---|
-| `app/Support/system/login-security.php` | Locks, codes, trusted browsers, Remember me, sessions, alerts, `app_auth_complete_login()` |
-| `app/Support/system/passkeys.php` | Passkey registration and sign-in |
-| `app/Support/system/session-security.php` | Session cookie settings, loaded by `bootstrap/paths.php` |
+| `app/System/login-security.php` | Locks, codes, trusted browsers, Remember me, sessions, alerts, `app_auth_complete_login()` |
+| `app/System/passkeys.php` | Passkey registration and sign-in |
+| `app/System/session-security.php` | Session cookie settings, loaded by `bootstrap/paths.php` |
 | `app/Http/Controllers/Auth/LoginController.php` | The sign-in page's steps |
 | `app/Http/Controllers/Auth/LogoutController.php` | Sign out (POST with the form token; a link only asks) |
-| `app/Support/system/csrf-guard.php`, `public/assets/js/csrf.js` | Form token on every POST, sent by the browser script |
+| `app/System/csrf-guard.php`, `public/assets/js/csrf.js` | Form token on every POST, sent by the browser script |
 | `resources/views/auth/login.php` | Sign-in page |
 | `/shared/user/security.php` | Sign-in & security page |
 | `public/shared/user/quick-signin.php` | Approve a sign-in (code and camera) |

@@ -36,11 +36,11 @@ test('accounts start with an invite or a one-time password; nobody types a passw
     assert.match(accounts, /must_change_password = 1, is_verified = 1/);
     assert.match(accounts, /Only a Super Admin can give this role\./);
     assert.match(accounts, /You can only create accounts for your own department\./);
-    assert.match(read('app/Support/system/page-access.php'), /'shared\/user\/create-user\.php' => \['user\.invite', 'department'\]/);
+    assert.match(read('app/System/page-access.php'), /'shared\/user\/create-user\.php' => \['user\.invite', 'department'\]/);
 });
 
 test('a one-time password must be replaced before anything else opens', () => {
-    const security = read('app/Support/system/login-security.php');
+    const security = read('app/System/login-security.php');
     assert.match(security, /if \(!empty\(\$_SESSION\['must_change_password'\]\)\) \{\s*return 'password';/);
     assert.match(read('bootstrap/app.php'), /\$hr3SessionState === 'password' && !in_array\(\$hr3Page, \['shared\/user\/change-password\.php', 'shared\/user\/keepalive\.php'\], true\)/);
     assert.match(read('app/Http/Controllers/Auth/LoginController.php'), /Your one-time password has expired\. Ask HR for a new one\./);

@@ -1,12 +1,12 @@
 <?php
-require_once __DIR__ . '/../../../app/Support/system/navigation.php';
+require_once dirname(__DIR__, 3) . '/app/System/navigation.php';
 
 require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-require_once APP_ROOT . '/app/Support/system/db.php';
+require_once APP_ROOT . '/app/System/db.php';
 $conn = $empConn = $mainConn = hr_db(); // the one shared connection; $conn for pages that still use it
 
 $fullName = "Guest";
@@ -95,10 +95,10 @@ if (!empty($_SESSION['user_id'])) {
 // Include keyboard shortcuts helper
 require_once APP_ROOT . '/resources/views/partials/keyboard-shortcuts.php';
 
-// PDF / Excel buttons above this page's tables (app/Support/system/export.php, assets/js/table-export.js).
+// PDF / Excel buttons above this page's tables (app/System/export.php, assets/js/table-export.js).
 $hrExportReport = null;
-if (!empty($_SESSION['user_id']) && is_file(APP_ROOT . '/app/Support/system/export.php')) {
-    require_once APP_ROOT . '/app/Support/system/export.php';
+if (!empty($_SESSION['user_id']) && is_file(APP_ROOT . '/app/System/export.php')) {
+    require_once APP_ROOT . '/app/System/export.php';
     $hrExportReport = hr_export_report_for_page(app_audit_page());
 }
 if ($hrExportReport): ?>

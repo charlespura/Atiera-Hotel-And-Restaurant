@@ -25,9 +25,9 @@
  *   statement at a time without parsing SQL (standard tools read those lines as comments). The last line is
  *   "-- atiera:manifest {json}" with the row count of every table, which the restore test compares.
  */
-require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
-require_once dirname(__DIR__) . '/system/env.php';
-require_once dirname(__DIR__) . '/system/db.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
+require_once __DIR__ . '/env.php';
+require_once __DIR__ . '/db.php';
 
 date_default_timezone_set('Asia/Manila'); // file names and times in Manila time, like the rest of the system
 

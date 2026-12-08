@@ -23,14 +23,14 @@ test('filesystem and storage helpers resolve from the project root regardless of
         echo json_encode([
             'root' => APP_ROOT,
             'empty' => app_path(),
-            'database' => app_path('/app/Support/system/db.php'),
+            'database' => app_path('/app/System/db.php'),
             'storage' => app_storage_path(),
             'report' => app_storage_path('/reports/example.pdf')
         ]);
     `);
     assert.deepEqual(result, {
         root, empty: root,
-        database: path.join(root, 'app/Support/system/db.php'),
+        database: path.join(root, 'app/System/db.php'),
         storage: path.join(root, 'storage'),
         report: path.join(root, 'storage/reports/example.pdf')
     });
@@ -67,9 +67,9 @@ test('the asset manifest resolves every dependency and loads compiled styles bef
 test('shared views, support code and configuration have a single canonical location', () => {
     const canonical = [
         'bootstrap/app.php', 'bootstrap/paths.php', 'config/assets.php',
-        'app/Support/system/db.php',
-        'app/Support/system/login-security.php', 'app/Support/system/session-security.php',
-        'app/Support/system/navigation.php',
+        'app/System/db.php',
+        'app/System/login-security.php', 'app/System/session-security.php',
+        'app/System/navigation.php',
         'app/Http/Middleware/ensure-active-user.php',
         'app/Services/Mail/account-verification.php', 'app/Services/Mail/device-verification.php',
         'resources/views/layouts/header.php', 'resources/views/layouts/sidebar.php',
@@ -115,7 +115,7 @@ test('existing public entrypoints remain thin adapters to the organized controll
 
 test('module page URLs and legacy bookmark targets still point to existing public documents', () => {
     const pages = phpJson(`
-        require getenv('HR_ARCH_ROOT') . '/app/Support/system/navigation.php';
+        require getenv('HR_ARCH_ROOT') . '/app/System/navigation.php';
         echo json_encode(app_navigation_pages());
     `);
     for (const [module, names] of Object.entries(pages)) {

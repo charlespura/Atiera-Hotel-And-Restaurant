@@ -13,7 +13,7 @@
 
 use Atiera\Adm\Administrative\RecordService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 hr_require_any('records.view', 'records.manage');
 
 const RECORD_ACCESS = RecordService::ACCESS;

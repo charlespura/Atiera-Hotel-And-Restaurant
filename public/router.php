@@ -7,7 +7,7 @@
  *      gives "hr3/leave/assign-leave.php");
  *   2. sends an old address that moved to its new one (app/Http/redirects.php), keeping the ?query;
  *   3. runs the page's controller (app/Http/routes.php). Department pages sign the user in first (bootstrap/app.php);
- *      site pages (logout, chat endpoints, ...) run app/Support/system/audit-request.php and check sign-in themselves.
+ *      site pages (logout, chat endpoints, ...) run app/System/audit-request.php and check sign-in themselves.
  *   Anything else is a 404.
  *
  * Files that do their own work (downloads, JSON endpoints, the clock-in kiosk, cron jobs, sign-in steps) and
@@ -67,6 +67,6 @@ if ($appSignIn) {
 } else {
     // Site page: idle timeout, form token and audit trail; the controller checks sign-in itself.
     unset($appSignIn);
-    require_once APP_ROOT . '/app/Support/system/audit-request.php';
+    require_once APP_ROOT . '/app/System/audit-request.php';
 }
 require $appControllerFile;

@@ -1,4 +1,4 @@
-// Settings → System status (public/shared/settings/module-name.php, app/Support/system/system-status.php) and the department
+// Settings → System status (public/shared/settings/module-name.php, app/System/system-status.php) and the department
 // summary on Monitoring & Maintenance: real setup checks for every department, ages worked out by MySQL.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -24,7 +24,7 @@ function runPhp(t, code) {
 
 test('every department check is a table or column that a SQL file in the repository creates', (t) => {
     const out = runPhp(t, `
-        require getenv('HR_TEST_ROOT') . '/app/Support/system/system-status.php';
+        require getenv('HR_TEST_ROOT') . '/app/System/system-status.php';
         $files = app_system_install_files();
         $rows = [];
         foreach (app_system_departments() as $code => [$name, $page, $checks, $modules]) {
@@ -47,7 +47,7 @@ test('every department check is a table or column that a SQL file in the reposit
 
 test('ages read as plain words', (t) => {
     const out = runPhp(t, `
-        require getenv('HR_TEST_ROOT') . '/app/Support/system/system-status.php';
+        require getenv('HR_TEST_ROOT') . '/app/System/system-status.php';
         echo json_encode(array_map('app_status_ago', [null, -40, 0, 59, 60, 119, 3600, 7200, 86400, 2592000 * 3, 31536000 * 2]));`);
     if (!out) return;
     assert.deepEqual(out, ['Never', 'Just now', 'Just now', 'Just now', '1 minute ago', '1 minute ago', '1 hour ago', '2 hours ago',
@@ -55,7 +55,7 @@ test('ages read as plain words', (t) => {
 });
 
 test('status ages come from MySQL, never from comparing a MySQL time with PHP time()', () => {
-    const helper = read('app/Support/system/system-status.php');
+    const helper = read('app/System/system-status.php');
     const health = read('public/shared/settings/system-health.php');
     for (const [name, source] of [['system-status.php', helper], ['system-health.php', health]]) {
         assert.doesNotMatch(source, /strtotime\(\$row\['(last_heartbeat|last_called)'\]\)/, `${name} must not compare heartbeat times with PHP time()`);
@@ -69,10 +69,10 @@ test('status ages come from MySQL, never from comparing a MySQL time with PHP ti
 test('the system status page has no delete action and the settings tabs match what each role can open', () => {
     const page = read('public/shared/settings/module-name.php');
     assert.doesNotMatch(page, /DELETE FROM module_heartbeat|\$_GET\['delete'\]/, 'deleting a heartbeat row was unsafe (GET, no token) and pointless');
-    assert.match(page, /require_once APP_ROOT \. '\/app\/Support\/system\/system-status\.php';/);
-    // The settings tabs are the shared module tabs (hr_module_tabs_config()['settings'] in app/Support/system/hr.php).
+    assert.match(page, /require_once APP_ROOT \. '\/app\/System\/system-status\.php';/);
+    // The settings tabs are the shared module tabs (hr_module_tabs_config()['settings'] in app/System/hr.php).
     assert.match(page, /hr_shell_open\('Settings \| System status', 'settings'\)/);
-    const hr = read('app/Support/system/hr.php');
+    const hr = read('app/System/hr.php');
     const tabs = hr.slice(hr.indexOf("'settings' => ['Settings', ["), hr.indexOf('\n        ]],', hr.indexOf("'settings' => ['Settings', [")));
     for (const tab of ['notification-management.php', 'email-notification.php', 'system-health.php', 'module-name.php']) {
         const line = tabs.split('\n').find((l) => l.includes(tab)) || '';

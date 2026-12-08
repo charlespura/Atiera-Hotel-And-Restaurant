@@ -53,7 +53,7 @@ test('QR orders only reach the kitchen after staff accept them, and use the norm
     assert.match(staff, /hr_require\('pos\.use'\);\s*\$q = \$qrService->find/, 'only servers accept or reject');
     assert.match(staff, /\$q = qr_order\(\$qrOrderId\)/, 'the order is loaded with the QR helper');
     assert.match(read('database/migrations/20261221_qr_ordering.sql'), /CREATE TABLE IF NOT EXISTS rest_qr_orders/);
-    assert.match(read('app/Support/system/hr.php'), /'\/core2\/restaurant\/qr\.php', 'QR orders'/, 'the page is in the Restaurant tabs');
+    assert.match(read('app/System/hr.php'), /'\/core2\/restaurant\/qr\.php', 'QR orders'/, 'the page is in the Restaurant tabs');
     assert.match(read('resources/views/layouts/navigation.php'), /'\/core2\/restaurant\/qr\.php'/, 'and in the sidebar');
 });
 

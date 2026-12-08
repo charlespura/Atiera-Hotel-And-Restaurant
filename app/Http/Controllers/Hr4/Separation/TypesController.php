@@ -9,7 +9,7 @@
 use Atiera\Exceptions\ValidationException;
 use Atiera\Hr4\Separation\TypeService;
 
-require_once APP_ROOT . '/app/Support/system/hr.php';
+require_once APP_ROOT . '/app/System/hr.php';
 hr_require('separation.approve');
 if (hr_scope('separation.approve') !== 'all') {
     hr_forbidden('Only company-wide separation approvers can configure separation types.');

@@ -15,7 +15,7 @@
  * Times are UTC (UTC_TIMESTAMP()), so they compare the same on every connection whatever its time zone.
  */
 require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
-require_once APP_ROOT . '/app/Support/system/audit.php';
+require_once APP_ROOT . '/app/System/audit.php';
 
 /** Seconds before the same page is saved again; it keeps the person "seen" (the Live Office forgets people after 15 minutes). */
 const HR_PRESENCE_RESAVE = 300;

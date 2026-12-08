@@ -4,13 +4,13 @@
  * QR sign-in, last step: the approved browser opens this once. The link works one time only, within
  * 2 minutes of the QR being made (or 60 seconds after approval), and never after a denial.
  */
-require_once __DIR__ . '/../../../app/Support/system/audit-request.php'; // audit trail
-require_once __DIR__ . '/../../../app/Support/system/login-security.php';
+require_once dirname(__DIR__, 3) . '/app/System/audit-request.php'; // audit trail
+require_once dirname(__DIR__, 3) . '/app/System/login-security.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-require_once __DIR__ . '/../../../app/Support/system/db.php';
+require_once dirname(__DIR__, 3) . '/app/System/db.php';
 $conn = hr_db(); // the shared connection (the sign-in helpers take a mysqli)
 
 $token = (string) ($_GET['token'] ?? '');

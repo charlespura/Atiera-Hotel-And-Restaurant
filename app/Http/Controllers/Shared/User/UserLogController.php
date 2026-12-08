@@ -2,10 +2,10 @@
 
 /**
  * User log: every sign-in (who, roles, time, address, browser, result); the table loads one page at a time.
- * (/shared/user/user-log.php through public/router.php, which signs the user in first; access is checked in app/Support/system/page-access.php.)
+ * (/shared/user/user-log.php through public/router.php, which signs the user in first; access is checked in app/System/page-access.php.)
  * The page is resources/views/shared/user/user-log.php.
  */
-require_once APP_ROOT . '/app/Support/system/hr.php'; // page shell (hr_head, hr_shell_open)
+require_once APP_ROOT . '/app/System/hr.php'; // page shell (hr_head, hr_shell_open)
 
 error_reporting(E_ALL);
 if (session_status() === PHP_SESSION_NONE) {
@@ -17,8 +17,8 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
-/* Rows for the sign-in table: server-side DataTables (app/Support/system/datatables.php), one page at a time. */
-require_once APP_ROOT . '/app/Support/system/datatables.php';
+/* Rows for the sign-in table: server-side DataTables (app/System/datatables.php), one page at a time. */
+require_once APP_ROOT . '/app/System/datatables.php';
 if (hr_dt_requested()) {
     $roles = "(SELECT GROUP_CONCAT(r.name ORDER BY r.name SEPARATOR ', ') FROM user_roles ur JOIN roles r ON r.role_id = ur.role_id WHERE ur.user_id = l.user_id)";
     hr_dt_send(hr_dt_query(

@@ -10,15 +10,15 @@
  *        2FA on  → the authenticator code (or a recovery code) on every password sign-in;
  *        2FA off → a 6-digit email code, only on a browser this account has not trusted yet.
  *      Wrong codes count toward the account lock, and an email code stops working after 5 wrong tries.
- *   3. app_auth_complete_login() (app/Support/system/login-security.php): new session ID, session list, trusted browser,
+ *   3. app_auth_complete_login() (app/System/login-security.php): new session ID, session list, trusted browser,
  *      "new sign-in" alert.
  * Remember me signs in from its cookie, on the trusted browser it was given to, without these steps.
  * Passkeys, Quick sign-in and QR sign-in have their own endpoints in public/shared/user/.
  */
 require_once dirname(__DIR__, 4) . '/bootstrap/paths.php';
-require_once APP_ROOT . '/app/Support/system/env.php';
-require_once APP_ROOT . '/app/Support/system/form-token.php';
-require_once APP_ROOT . '/app/Support/system/login-security.php';
+require_once APP_ROOT . '/app/System/env.php';
+require_once APP_ROOT . '/app/System/form-token.php';
+require_once APP_ROOT . '/app/System/login-security.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -28,7 +28,7 @@ app_auth_security_headers();
 header('Cache-Control: no-store');
 
 $isLocal = app_is_local_env();
-require_once APP_ROOT . '/app/Support/system/db.php';
+require_once APP_ROOT . '/app/System/db.php';
 $mainConn = $conn = hr_db();
 
 $errors = [];          // shown on the sign-in form

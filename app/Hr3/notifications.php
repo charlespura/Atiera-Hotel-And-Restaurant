@@ -14,11 +14,11 @@
  *   - 'alerts' => false keeps a notification in the bell only (no email, Discord or pop-up alert).
  *
  * Light on purpose: old HR3 pages, mobile APIs and the Discord bot include it, so it uses the shared connection
- * of app/Support/system/db.php (hr_db(), hr_all()) and does not load hr.php (which would change their time zone and helpers).
+ * of app/System/db.php (hr_db(), hr_all()) and does not load hr.php (which would change their time zone and helpers).
  * A failing notification is logged and never breaks the action that caused it.
  */
 require_once dirname(__DIR__, 2) . '/bootstrap/paths.php';
-require_once dirname(__DIR__) . '/Support/system/db.php';
+require_once dirname(__DIR__) . '/System/db.php';
 require_once dirname(__DIR__) . '/Shared/Notifications/notification-writer.php';
 
 /** The signed-in web user, if any. Mobile APIs and the Discord bot pass their user explicitly. */

@@ -3,7 +3,7 @@
 /**
  * "Stay signed in" in the idle warning, and the activity ping (assets/js/sidebar.js). Loading bootstrap/app.php is
  * the whole job: it checks the session (signed out → redirect, which fetch() reports as not ok) and resets the
- * inactivity timer (the Super Admin's setting, app/Support/system/session-timeout.php). The reply carries this person's
+ * inactivity timer (the Super Admin's setting, app/System/session-timeout.php). The reply carries this person's
  * current limit, so open tabs follow a changed setting. POST only, checked before the bootstrap touches the session,
  * so a link or a prefetch cannot keep a session alive.
  */

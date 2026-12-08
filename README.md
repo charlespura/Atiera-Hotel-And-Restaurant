@@ -334,7 +334,7 @@ Access is controlled by roles. Each role holds permissions with a scope: **own**
 | Fleet Dispatcher, Driver | LOG2: vehicles, dispatch, fuel and costs; own trips |
 | Admin / Super Admin | Everything; only Super Admin edits the permission matrix |
 
-**Access comes from permissions only.** No page, endpoint or chatbot tool checks a role name or an "Admin / Manager / Employee" word. Pages that show a list three ways (everyone / my department / only me) ask `hr_view_scope('permission')` in [app/Support/system/rbac.php](app/Support/system/rbac.php), which answers `all`, `department` or `own`:
+**Access comes from permissions only.** No page, endpoint or chatbot tool checks a role name or an "Admin / Manager / Employee" word. Pages that show a list three ways (everyone / my department / only me) ask `hr_view_scope('permission')` in [app/System/rbac.php](app/System/rbac.php), which answers `all`, `department` or `own`:
 
 | Pages | Permission that decides the scope |
 | --- | --- |
@@ -372,7 +372,7 @@ Every change a user makes is recorded: adding, editing and deleting records, app
 - **Filters and export:** user, module, action type (create, update, delete, approve, reject, login, logout), result, channel (web, mobile app, outside system) and date range, with PDF, Excel and CSV export.
 - **Nothing secret is stored:** passwords, codes and tokens are saved as `[hidden]`; SSS, TIN, PhilHealth, Pag-IBIG and bank numbers keep only their last 4 characters.
 - **Read-only:** entries cannot be edited or deleted from the system (a database trigger blocks changes). Old entries are removed after `AUDIT_RETENTION_DAYS` (default 365).
-- **Complete by design:** every PHP page or endpoint either loads the shared bootstrap or `app/Support/system/audit-request.php`, and a test fails if a new file forgets it.
+- **Complete by design:** every PHP page or endpoint either loads the shared bootstrap or `app/System/audit-request.php`, and a test fails if a new file forgets it.
 
 Details: [docs/audit-trail.md](docs/audit-trail.md).
 
@@ -396,7 +396,7 @@ Details, rules and the live-server checklist: [docs/login-security.md](docs/logi
 
 On top of the sign-in, the system protects the actions that could do the most harm (migration `20261231_top5_security.sql`):
 
-- **Confirm it's you.** Changing roles and permissions, creating or deleting users, approving or sending back payroll, posting or reversing journal entries, downloading a backup, changing security settings and your own 2FA, passkeys and devices first ask for your password or passkey. One confirmation lasts 5 minutes and the server checks it on every page. Five wrong tries block it for 15 minutes, even after signing out. The Claims lock and protected exports use the same check (`app/Support/system/step-up.php`).
+- **Confirm it's you.** Changing roles and permissions, creating or deleting users, approving or sending back payroll, posting or reversing journal entries, downloading a backup, changing security settings and your own 2FA, passkeys and devices first ask for your password or passkey. One confirmation lasts 5 minutes and the server checks it on every page. Five wrong tries block it for 15 minutes, even after signing out. The Claims lock and protected exports use the same check (`app/System/step-up.php`).
 - **Two people for money.** Whoever prepared or approved a payment, or computed or approved a payroll, cannot release it. Payments of ₱100,000 or more wait for a second, different Finance approver. A changed payroll bank account waits for another HR person to confirm it, the employee is told, and the old account is used until then. The person who filed a purchase or manpower request cannot override its budget.
 - **Manager PIN at the till.** Voiding a dish already sent to the kitchen or a whole order, restaurant discounts above 10%, hotel discounts above ₱1,000 or 10% of the balance, and every hotel refund need a different manager to type their username and six-digit PIN on the cashier's screen. Managers set the PIN in *Sign-in & security* (easy PINs are refused); 5 wrong tries lock it for 15 minutes. Receipts, folios and the *Voids, discounts and refunds* reports show who asked and who approved.
 - **Approval limits.** *Settings → Approval limits* changes the two-approver amount and the discount limits above.
@@ -422,7 +422,7 @@ Each exported file gets its own export ID and a *Confidential* watermark with th
 - Sharing a file's password opens only that file, never anyone's account. Send the file and the password separately.
 - PDFs are locked directly. Excel and CSV files come inside a ZIP locked with AES-256; open it with 7-Zip or WinRAR (Windows), or The Unarchiver or Keka (Mac). The built-in Windows and Mac ZIP tools cannot open AES-locked files.
 - If a password is lost, an admin can look it up in *Recent exports* on the same page; the lookup is recorded in the audit trail. Locked files can be downloaded by their creator for 24 hours.
-- To give another page's tables export buttons, add the page to `hr_export_reports()` in `app/Support/system/export.php`.
+- To give another page's tables export buttons, add the page to `hr_export_reports()` in `app/System/export.php`.
 
 Details: [docs/report-exports.md](docs/report-exports.md).
 
@@ -481,7 +481,7 @@ Every department's tables are in **one database, `atiera_db`** ([docs/database.m
 41. `database/migrations/20261227_configurable_employment_types.sql`: configurable employment types in employee and recruitment forms. It preserves the built-in Probationary and Regular workflow roles while allowing other types to be added, deactivated and (when unused) deleted.
 42. `database/migrations/20261228_configurable_dropdown_types.sql`: configurable appraisal, recognition, legal, restaurant, fleet, records, facilities, visitor, supplier, asset, banquet, competency, customer, announcement and housekeeping dropdown values. Import after all module tables have been created; it preserves built-in values used by system workflows.
 43. `database/migrations/20261229_hr3_configurable_dropdowns.sql`: moves shift request and claim event types into Configurable dropdowns while keeping their existing IDs and HR3 rules. Import after `20261228_configurable_dropdown_types.sql`.
-44. `database/migrations/20261230_rate_limits.sql`: attempt counts per IP address for the public forms (guest and applicant sign-in, forgot password, bookings, QR orders, kiosk, document checks, face clock-in; `app/Support/system/rate-limit.php`). Until it is imported those forms keep only their per-session limits.
+44. `database/migrations/20261230_rate_limits.sql`: attempt counts per IP address for the public forms (guest and applicant sign-in, forgot password, bookings, QR orders, kiosk, document checks, face clock-in; `app/System/rate-limit.php`). Until it is imported those forms keep only their per-session limits.
 45. `database/migrations/20261231_top5_security.sql`: Confirm it's you, security alerts, the two-person rules for payments and bank changes, the manager PIN and the approval limits ([Risky actions, two-person rules and alerts](#risky-actions-two-person-rules-and-alerts)).
 46. `database/migrations/20270101_attendance_corrections_one_table.sql`: attendance corrections in one table ([docs/hr3-processes.md](docs/hr3-processes.md), "Attendance corrections"): `source` (Employee, or HR entry: entered by an approver for someone else and approved at once) and `reason_type` (the reason chosen in the form). The Attendance log's manual clock-in form is gone: HR uses *Time & Attendance → Corrections → File for an employee*.
 47. `database/migrations/20270102_profile_editing.sql`: the emergency contact on the employee record, profile change requests for it, and one phone number (the account copies the employee record's).
@@ -687,7 +687,7 @@ Tailwind source lives in `resources/css/tailwind.css`; the build writes `public/
 
 The PHP process needs write access to `storage/cache/mpdf/`, `storage/reports/`, `storage/private/exports/` (protected exports, kept 24 hours) and existing upload directories under `public/`. Existing uploads and pictures retain their relative URL and database paths. Public placement does not require login for media downloads; page and API access remains controlled by each handler's session and role checks. See [security notes](docs/security.md) for existing upload-access limitations.
 
-Workspace navigation uses `app/Support/system/page-response.php`, `public/assets/js/navigation.js` and `page-runtime.js`. Keep shared assets in manifest order, add new UI destinations to the existing navigation allowlist, and use `data-native-navigation` for full-document flows. See [UI architecture](docs/ui-architecture.md) for lifecycle and fallback rules.
+Workspace navigation uses `app/System/page-response.php`, `public/assets/js/navigation.js` and `page-runtime.js`. Keep shared assets in manifest order, add new UI destinations to the existing navigation allowlist, and use `data-native-navigation` for full-document flows. See [UI architecture](docs/ui-architecture.md) for lifecycle and fallback rules.
 
 Scheduled email processing now runs as `php tools/cron/email-notifications.php`; update any external cron entry that used `shared/settings/cron_email_notifications.php`. Diagnostics in `tools/` may contact external services or send mail and should only be run deliberately in development.
 

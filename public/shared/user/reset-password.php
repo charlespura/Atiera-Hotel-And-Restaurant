@@ -1,8 +1,8 @@
 <?php
-require_once __DIR__ . '/../../../app/Support/system/audit-request.php'; // audit trail
-require_once __DIR__ . '/../../../app/Support/system/navigation.php';
+require_once dirname(__DIR__, 3) . '/app/System/audit-request.php'; // audit trail
+require_once dirname(__DIR__, 3) . '/app/System/navigation.php';
 session_start();
-require_once __DIR__ . '/../../../app/Support/system/db.php';
+require_once dirname(__DIR__, 3) . '/app/System/db.php';
 
 /*
  * Set or reset a staff password from a one-time link.
@@ -48,8 +48,8 @@ if ($linkValid && $_SERVER['REQUEST_METHOD'] === 'POST') {
             hr_exec("UPDATE users SET is_verified = 1 WHERE user_id = ?", [(string) $user_id]); // before migration 20270103
         }
 
-        // Whoever knew the old password is signed out everywhere, and "Remember me" stops (app/Support/system/login-security.php).
-        require_once __DIR__ . '/../../../app/Support/system/login-security.php';
+        // Whoever knew the old password is signed out everywhere, and "Remember me" stops (app/System/login-security.php).
+        require_once dirname(__DIR__, 3) . '/app/System/login-security.php';
         app_auth_after_password_change(hr_db(), $user_id, false);
 
         // The link works once.

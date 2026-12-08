@@ -38,8 +38,8 @@ final class PasswordService
                 hr_exec('UPDATE users SET must_change_password = 0, temp_password_expires = NULL WHERE user_id = ?', [$userId]);
                 unset($_SESSION['must_change_password']);
             }
-            // Every other browser is signed out and "Remember me" stops everywhere (app/Support/system/login-security.php).
-            require_once APP_ROOT . '/app/Support/system/login-security.php';
+            // Every other browser is signed out and "Remember me" stops everywhere (app/System/login-security.php).
+            require_once APP_ROOT . '/app/System/login-security.php';
             app_auth_after_password_change(hr_db(), $userId, true);
         } catch (mysqli_sql_exception $e) {
             return [' Failed to update password. Please try again.', 'error'];

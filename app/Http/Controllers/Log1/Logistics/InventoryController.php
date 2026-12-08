@@ -106,8 +106,8 @@ if ($canManage) {
 $tabs['movements'] = ['Movement log', null];
 $tab = erp_current_tab($tabs);
 
-/* Movement log rows: server-side DataTables (app/Support/system/datatables.php), one page at a time, no row cap. */
-require_once APP_ROOT . '/app/Support/system/datatables.php';
+/* Movement log rows: server-side DataTables (app/System/datatables.php), one page at a time, no row cap. */
+require_once APP_ROOT . '/app/System/datatables.php';
 if ($tab === 'movements' && hr_dt_requested()) {
     $itemFilter = hr_get('item');
     hr_dt_send(hr_dt_query(
