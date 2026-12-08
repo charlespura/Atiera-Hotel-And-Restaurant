@@ -31,6 +31,19 @@ test('every route is a department page with an existing controller, and no page 
     assert.deepEqual(top, ['index.php', 'router.php'], 'no other page file at the top of public/');
 });
 
+test('every department page keeps the sidebar: it is listed in app_navigation_pages()', () => {
+    // A routed page missing from app/System/navigation.php reloads fully, so the sidebar jumps back to the top.
+    const source = fs.readFileSync(path.join(root, 'app/System/navigation.php'), 'utf8');
+    const body = source.slice(source.indexOf('function app_navigation_pages()'));
+    const listed = new Set();
+    for (const [, folder, pages] of body.slice(0, body.indexOf('\n}')).matchAll(/'([\w/-]+)' => \[([^\]]*)\]/g)) {
+        for (const [, page] of pages.matchAll(/'([\w-]+)'/g)) listed.add(`${folder}/${page}.php`);
+    }
+    assert.ok(listed.has('core1/hotel/lost-found.php'), 'the list is read');
+    const missing = Object.keys(routes).filter(page => page.includes('/') && !page.startsWith('api/') && !listed.has(page));
+    assert.deepEqual(missing, [], 'add these pages to app_navigation_pages() in app/System/navigation.php');
+});
+
 test('the router answers 404 for unknown, invented and traversal addresses without signing anyone in', t => {
     for (const uri of ['/AtieraHotelAndRestaurant/router.php', '/AtieraHotelAndRestaurant/hr3/leave/nope.php',
         '/AtieraHotelAndRestaurant/hr3/leave/../../app/System/db.php', '/AtieraHotelAndRestaurant/hr9/leave/assign-leave.php',

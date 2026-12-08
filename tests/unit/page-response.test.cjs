@@ -103,7 +103,7 @@ test('standalone clock and sign-in routes execute natively even if they include 
 
 test('a page outside the navigation routes is sent native, so the browser never loads it a second time', () => {
     // navigation.js would reload such a page natively; that second load ran the page twice and lost its flash messages.
-    const html = shell('', '<p>Loan types</p>');
-    assert.equal(prepare(html, path.dirname(root), {}, base + '/hr4/loans/types.php'), html);
+    const html = shell('', '<p>Shift PDF</p>');
+    assert.equal(prepare(html, path.dirname(root), {}, base + '/hr3/shift/exportpdf.php'), html); // a real file under public/, not a routed page
     assert.match(prepare(html, path.dirname(root), {}, base + '/shared/employee/employee.php'), /<body\b[^>]*\bdata-hr-navigation\b/);
 });

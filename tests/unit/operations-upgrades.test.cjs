@@ -97,7 +97,7 @@ test('the General Manager role only views', () => {
 
 test('the new pages are in the navigation list, the search, the sidebar and the exports', () => {
     const nav = read('app/System/navigation.php');
-    assert.match(nav, /'hr4\/loans' => \['requests', 'my-loans'\]/);
+    assert.match(nav, /'hr4\/loans' => \['requests', 'my-loans'/);
     assert.match(nav, /'hr4\/payroll' => \['periods', 'contributions', 'service-charge', 'remittances'\]/);
     assert.match(nav, /'shared\/approvals' => \['inbox'\]/);
     assert.match(nav, /'shared\/executive' => \['dashboard', 'live-office'\]/);

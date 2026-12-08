@@ -75,7 +75,7 @@ function app_navigation_base_path(array $server, ?string $siteRoot = null): stri
 function app_navigation_pages(): array
 {
     return [
-        'shared/employee' => ['employee', 'addemployee', 'department-type', 'view-personal-details', 'position-type', 'job-history', 'government-ids'],
+        'shared/employee' => ['employee', 'addemployee', 'department-type', 'view-personal-details', 'position-type', 'contract-type', 'job-history', 'government-ids'],
         // HR1 Talent Acquisition (the public careers/ portal is intentionally not listed)
         'hr1/recruitment' => ['requisitions', 'postings'],
         'hr1/applicants' => ['pipeline', 'application', 'interviews', 'offers'],
@@ -90,15 +90,15 @@ function app_navigation_pages(): array
         'hr2/ess' => ['home', 'profile-requests', 'documents', 'payslips', 'resign'],
         // HR4 Compensation and HCM
         'hr4/payroll' => ['periods', 'contributions', 'service-charge', 'remittances'],
-        'hr4/loans' => ['requests', 'my-loans'],
+        'hr4/loans' => ['requests', 'my-loans', 'types'],
         'hr4/compensation' => ['grades', 'adjustments'],
-        'hr4/benefits' => ['plans', 'my-benefits'],
+        'hr4/benefits' => ['plans', 'my-benefits', 'types'],
         'hr4/diagnostics' => ['requests', 'new', 'setup', 'reports'],
-        'hr4/separation' => ['requests'],
+        'hr4/separation' => ['requests', 'types'],
         'hr4/analytics' => ['overview'],
         // Roles and permissions
         'shared/rbac' => ['roles', 'matrix', 'assignments', 'audit-trail'],
-        'hr3/shift' => ['assign-shift', 'view-shift', 'no-shift', 'req-shift', 'shift-auto-balance', 'publish', 'add-shift', 'status-type', 'holiday'],
+        'hr3/shift' => ['assign-shift', 'view-shift', 'no-shift', 'req-shift', 'shift-auto-balance', 'publish', 'add-shift', 'status-type', 'holiday', 'pdfreport'],
         'hr3/leave' => ['assign-leave', 'calendar', 'leave-balance', 'employee-leave-balance', 'leave-type', 'blackouts'],
         'hr3/claims' => ['view-assign-claim', 'claims', 'claims-view', 'employee-claims-list', 'employee-claims-detail', 'expenses-type'],
         'hr3/timesheet' => ['dashboard', 'timesheet', 'timesheet-report', 'timesheet15day', 'cutoff'],
@@ -113,12 +113,12 @@ function app_navigation_pages(): array
         'log1/logistics' => ['suppliers', 'requests', 'orders', 'inventory', 'assets', 'documents'],
         'fin/financials' => ['payables', 'receivables', 'ledger', 'budgets', 'reports'],
         // CORE1 Hotel, CORE2 Restaurant, LOG2 Fleet (the public booking/ pages are intentionally not listed)
-        'core1/hotel' => ['rooms', 'reservations', 'frontdesk', 'housekeeping', 'guests', 'website'],
+        'core1/hotel' => ['rooms', 'reservations', 'frontdesk', 'housekeeping', 'lost-found', 'guests', 'website'],
         'core2/restaurant' => ['pos', 'kitchen', 'qr', 'tables', 'menu', 'banquets'],
         'log2/fleet' => ['trips', 'vehicles', 'costs'],
         'hr3/staffing' => ['planner'],
         'hr3/time-check' => ['clockin-python', 'set-office-location'], // clockin.php and clock.php only redirect to clockin-python.php (app/Http/redirects.php)
-        'shared/settings' => ['notification-management', 'notification-preferences', 'view-notification', 'email-notification', 'email-dashboard', 'discord-management-notification', 'system-health', 'module-name', 'session-timeout', 'chatbot-review'],
+        'shared/settings' => ['notification-management', 'notification-preferences', 'view-notification', 'email-notification', 'email-dashboard', 'discord-management-notification', 'system-health', 'module-name', 'session-timeout', 'chatbot-review', 'approval-rules', 'configurable-types', 'security-alerts'],
         'shared/user' => ['user-profile', 'user-log', 'create-user', 'role-type', 'change-password', 'pdf-report-password', 'setting', 'profile', 'privacy-policy', 'terms', 'quick-signin', 'security'],
         'include' => ['system-help'],
     ];
