@@ -239,8 +239,7 @@ $manageCategories = hr_scope('lostfound.manage') === 'all'
   <?php endif; ?>
 </div>
 
-<?php else: /* ================= Lists ================= */ ?>
-<?= erp_tabs($tabs, $tab) ?>
+<?php else: /* ================= Lists (the tabs are in the page header, core1_lostfound) ================= */ ?>
 
 <?php if ($tab === 'storage'): ?>
   <div class="hr-grid hr-grid-4" style="margin-bottom:16px">
