@@ -43,7 +43,7 @@ function hr3_rules(): array
 }
 
 /* ======================================================================
- * Pure rules (no database): tests/hr3-processes.test.cjs
+ * Pure rules (no database): tests/unit/hr3-processes.test.cjs
  * ==================================================================== */
 
 /** [start, end] timestamps of a shift on a work date; the end moves to the next day for overnight shifts. */

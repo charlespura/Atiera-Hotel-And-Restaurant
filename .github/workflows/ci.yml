@@ -43,7 +43,7 @@ jobs:
           composer tools:install --no-progress
           composer lint
 
-      # tests/face-python.test.cjs runs the Python face service's own tests when this .venv exists (a fake engine stands in for the models).
+      # tests/unit/face-python.test.cjs runs the Python face service's own tests when this .venv exists (a fake engine stands in for the models).
       - name: Install the Python face service packages (python/face_service)
         run: |
           python3 -m venv python/face_service/.venv
@@ -65,7 +65,7 @@ jobs:
                        chatbot-groq-client chatbot-knowledge chatbot-navigation chatbot-provider-budget chatbot-quality \
                        chatbot-quick-replies chatbot-reply-guard chatbot-review permission-scopes navigation-offline notification-links cron-status; do
             echo "::group::$check"
-            php "tests/$check.php"
+            php "tests/php/$check.php"
             echo "::endgroup::"
           done
 
@@ -140,19 +140,19 @@ jobs:
         run: php database/seeds/20261214_operations_seed.php
 
       - name: Database checks of payroll, service charge, loans, remittances, approvals and the GM dashboard
-        run: HR3_OPERATIONS_DB_TEST=1 php tests/operations-database.php
+        run: HR3_OPERATIONS_DB_TEST=1 php tests/database/operations-database.php
 
       - name: Database checks of the home dashboard for every demo account (scopes, salaries, attendance figures)
-        run: HR3_OPERATIONS_DB_TEST=1 php tests/dashboard-database.php
+        run: HR3_OPERATIONS_DB_TEST=1 php tests/database/dashboard-database.php
 
       - name: Database checks of the Live Office viewing (which page each person has open, rolled back afterwards)
-        run: HR3_OPERATIONS_DB_TEST=1 php tests/live-office-database.php
+        run: HR3_OPERATIONS_DB_TEST=1 php tests/database/live-office-database.php
 
       - name: Database checks of the HR3 processes (leave, timesheets, absences, schedules, shift swaps, claims; own sample rows, removed afterwards)
-        run: HR3_OPERATIONS_DB_TEST=1 php tests/hr3-processes-database.php
+        run: HR3_OPERATIONS_DB_TEST=1 php tests/database/hr3-processes-database.php
 
       - name: Database checks of the HR3 flow (attendance exceptions, corrections, cut-off lock, roster publishing, leave blackouts; own sample rows, removed afterwards)
-        run: HR3_OPERATIONS_DB_TEST=1 php tests/hr3-workforce-flow-database.php
+        run: HR3_OPERATIONS_DB_TEST=1 php tests/database/hr3-workforce-flow-database.php
 
       - name: Back up the database and prove the backup restores (tools/cron/backup-database.php)
         run: |
@@ -161,6 +161,6 @@ jobs:
 
       - name: Remove the operations demo and check nothing of it is left
         run: |
-          HR3_OPERATIONS_DB_TEST=1 php tests/operations-seed-left.php --save
+          HR3_OPERATIONS_DB_TEST=1 php tests/database/operations-seed-left.php --save
           php database/seeds/20261214_operations_seed.php --remove
-          HR3_OPERATIONS_DB_TEST=1 php tests/operations-seed-left.php
+          HR3_OPERATIONS_DB_TEST=1 php tests/database/operations-seed-left.php

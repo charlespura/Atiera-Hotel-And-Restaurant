@@ -355,7 +355,7 @@ A few checks that used to name a role now have their own permission, granted to 
 | `report.password.manage` | Settings → PDF report password | Super Admin, Admin |
 | `separation.clearance.hr3` / `.payroll` / `.finance` | Which clearance line a person signs | HR3 Admin / Payroll Officer / Finance |
 
-Role names are still shown (header, audit trail, chat header), only never used to decide access. If permissions cannot be loaded, a page refuses instead of guessing. `tests/permission-scopes.php` (with `HR3_RBAC_DB_TEST=1`) checks every seeded role against what it could do before.
+Role names are still shown (header, audit trail, chat header), only never used to decide access. If permissions cannot be loaded, a page refuses instead of guessing. `tests/php/permission-scopes.php` (with `HR3_RBAC_DB_TEST=1`) checks every seeded role against what it could do before.
 
 The Admin, Manager and Employee roles keep their old behavior, except that only `user.manage` (Admin, Super Admin) may edit or delete user accounts on *User Management → User Profile*; managers can only view it. Creating accounts needs `user.invite`: Admin and Super Admin for everyone, Manager for their own department. Likewise, saving an employee record (*Employee → Edit*) needs `employee.edit` (Admin, Super Admin) and others see it read-only within their `employee.view` scope; filing an attendance correction for an employee (*Time & Attendance → Corrections → File for an employee*) needs `attendance.correction.approve` for that employee; and changing absences or penalties needs `attendance.correction.approve` for all departments. Super Admin and HR3 Admin now get the HR view on HR3 pages, a Payroll Officer sees all attendance, and Finance approves and pays claims but sees only their own timesheets and attendance.
 
@@ -601,8 +601,8 @@ That CLI helper uses the configured local main database. For another deployment,
 
 ```sh
 npm test
-HR3_CHATBOT_ACTION_DB_TEST=1 php tests/chatbot-actions-database.php
-HR3_CHATBOT_ACTION_DB_TEST=1 php tests/chatbot-workflows-database.php
+HR3_CHATBOT_ACTION_DB_TEST=1 php tests/database/chatbot-actions-database.php
+HR3_CHATBOT_ACTION_DB_TEST=1 php tests/database/chatbot-workflows-database.php
 ```
 
 Measure answer quality against the real AI with canned HR data (no employee records are sent):
@@ -613,7 +613,7 @@ php tools/chatbot-eval.php
 
 It scores tool choice, answer content, cited sources and safe behavior, and saves a report in `storage/reports/`. See [Responsible AI in ATIERAbot](docs/chatbot-responsible-ai.md) for privacy, human oversight and evaluation details.
 
-The database fixtures write only connection-local temporary tables; existing HR records are untouched. Regenerate the screenshot HTML with `php tests/chatbot-preview.php > /tmp/atiera-chatbot-preview.html` and capture it with an isolated browser profile. See [the chatbot technical guide](docs/chatbot.md) for provider limits, shared capacity, retrieval, audit behavior and other configuration.
+The database fixtures write only connection-local temporary tables; existing HR records are untouched. Regenerate the screenshot HTML with `php tests/php/chatbot-preview.php > /tmp/atiera-chatbot-preview.html` and capture it with an isolated browser profile. See [the chatbot technical guide](docs/chatbot.md) for provider limits, shared capacity, retrieval, audit behavior and other configuration.
 
 ## Technologies & Deployment
 

@@ -497,4 +497,4 @@ Use these steps for a new HR module (for example Announcements). The Overtime mo
 5. **Notifications:** send with `hr_notify_permission()` (approvers) or `hr_notify()` (one person). Add the source table and its pages to `hr_notification_targets()` in [app/Shared/Notifications/notification-scope.php](../app/Shared/Notifications/notification-scope.php), so a click opens the right page.
 6. **Old pages only:** if you protect an existing HR3 page, add it to `hr_page_access_rules()` in [app/System/page-access.php](../app/System/page-access.php).
 7. **Audit:** call `hr_audit()` on every approve, reject, delete and money change.
-8. **Tests and docs:** add checks to `tests/` (see [tests/notification-links.php](../tests/notification-links.php) for a small example), demo rows to the seed, a scenario to [full-hr-testing-guide.md](full-hr-testing-guide.md), and a line to the README module table.
+8. **Tests and docs:** add checks to `tests/` (see [tests/php/notification-links.php](../tests/php/notification-links.php) for a small example), demo rows to the seed, a scenario to [full-hr-testing-guide.md](full-hr-testing-guide.md), and a line to the README module table.

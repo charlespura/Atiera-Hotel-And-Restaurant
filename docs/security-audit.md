@@ -445,7 +445,7 @@ A malicious web page can make a signed-in admin's browser submit these forms wit
 - [public/assets/js/csrf.js](../public/assets/js/csrf.js) loads first on every page and adds the token to every same-site form (also `form.submit()`), `fetch()` and `XMLHttpRequest`, never to another website. The old pages needed no change.
 - Twelve actions that changed data from a plain link now need a POST: delete employee (one or many), user, role, position, department, leave type, leave balance, expense type, event type, office location, allowed location, and Discord disconnect. Their confirm buttons carry `data-hr-post`. The expense and event type deletes also stopped putting the ID straight into the SQL.
 - A refused request answers "This page expired" (JSON for scripts) and is written to the audit trail as `security.csrf_blocked`. An upload over `post_max_size` gets a "too large" message instead, because PHP drops the whole form, token included.
-- Tests: [tests/csrf-guard.test.cjs](../tests/csrf-guard.test.cjs) (a new POST endpoint that skips both includes fails it), and the e2e sign-in tests post with the token.
+- Tests: [tests/unit/csrf-guard.test.cjs](../tests/unit/csrf-guard.test.cjs) (a new POST endpoint that skips both includes fails it), and the e2e sign-in tests post with the token.
 
 ### M2. CORS allows every website
 
@@ -587,7 +587,7 @@ Work through the phases in order. Tick each box when it is done and checked.
 - [ ] Use `hr_store_upload()` for every upload, and move old uploads to private storage (C5).
 - [ ] Harden the session: secure cookie flags and a new session ID at login (H4).
 - [ ] Hash remember-me tokens, require 2FA after remember-me, and fix quick-login expiry (H3).
-- [x] Build emailed links from `BASE_URL`, and use the same message for known and unknown emails (H5). Done 2026-11-28: `app_app_origin()` in `app/System/env.php`, tested in `tests/email-links.test.cjs`. The mobile APIs still read the Host header, but only for links in their own reply, never in an email.
+- [x] Build emailed links from `BASE_URL`, and use the same message for known and unknown emails (H5). Done 2026-11-28: `app_app_origin()` in `app/System/env.php`, tested in `tests/unit/email-links.test.cjs`. The mobile APIs still read the Host header, but only for links in their own reply, never in an email.
 - [ ] Turn off error display; delete the debug log lines (H6).
 - [ ] Upgrade PhpSpreadsheet and fpdi until `composer audit` is clean (H7).
 

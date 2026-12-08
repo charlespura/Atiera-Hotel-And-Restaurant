@@ -23,7 +23,7 @@ The kiosk is a hybrid: the AI helps the guest, and the system makes the decision
 | AI helper | [app/Services/Kiosk/KioskAssistant.php](../app/Services/Kiosk/KioskAssistant.php) |
 | Staff page | Restaurant → QR orders → **Kiosks** ([/core2/restaurant/qr.php](../public/core2/restaurant/qr.php)) |
 | Database | [database/migrations/20261222_kiosk.sql](../database/migrations/20261222_kiosk.sql) |
-| Tests | [tests/guest-kiosk.test.cjs](../tests/guest-kiosk.test.cjs) |
+| Tests | [tests/unit/guest-kiosk.test.cjs](../tests/unit/guest-kiosk.test.cjs) |
 
 This is not the staff **clock-in kiosk** of Time & Attendance (`app/Hr3/TimeCheck/kiosk.php`, table `kiosk_devices`). The two are separate.
 

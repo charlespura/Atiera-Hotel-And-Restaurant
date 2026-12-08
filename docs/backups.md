@@ -14,7 +14,7 @@ Every night an encrypted copy of `atiera_db` is saved, and that copy is immediat
 
 The backup is written by PHP through mysqli, so it also works on shared hosting where `mysqldump` or `exec()` is blocked, and the database password never appears in a command line.
 
-Tampering is detected. A changed byte, a missing or swapped part, a cut-off file and a wrong key are all refused with a clear message ([tests/backup.test.cjs](../tests/backup.test.cjs)).
+Tampering is detected. A changed byte, a missing or swapped part, a cut-off file and a wrong key are all refused with a clear message ([tests/unit/backup.test.cjs](../tests/unit/backup.test.cjs)).
 
 ## Set it up
 

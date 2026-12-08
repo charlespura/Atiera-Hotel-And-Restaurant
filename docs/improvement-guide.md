@@ -31,7 +31,7 @@ Your project already has the main pieces:
 | Claims and reimbursements | Records expenses and money to return to employees | `hr3/claims/claims.php` |
 | Login and security controls | Checks passwords, supports extra login codes, and expires inactive sessions | `app/Http/Controllers/Auth/LoginController.php:124–258,647–734`; `bootstrap/app.php:11–26` |
 | Dashboards and reports | Shows summaries and downloadable records | `hr3/timesheet/dashboard.php`; `hr3/timesheet/timesheet-report.php` |
-| Shared interface and tests | Provides themes, phone navigation, keyboard controls, and existing automated checks | `docs/ui-architecture.md:54–74`; `tests/components.test.cjs`; `tests/ui-navigation.test.cjs` |
+| Shared interface and tests | Provides themes, phone navigation, keyboard controls, and existing automated checks | `docs/ui-architecture.md:54–74`; `tests/unit/components.test.cjs`; `tests/unit/ui-navigation.test.cjs` |
 
 There are useful details to keep:
 
@@ -247,7 +247,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** A working button does not prove the number behind it is correct.
 - **What to do:** Keep current tests. Add small sample cases for each repaired calculation, approval, permission, and retry. Use fake service replies and a separate disposable database with fake employees for database checks.
 - **Done when:** Each repaired serious bug has a test that would have caught it. One documented command runs offline checks. Database tests cannot accidentally use production. Results clearly show passes, failures, and skipped checks.
-- **Evidence:** `package.json:4`; `tests/partial-navigation-README.md:3,34,38`; B08–B15 above.
+- **Evidence:** `package.json:4`; `tests/browser/partial-navigation-README.md:3,34,38`; B08–B15 above.
 
 ### D02. Check a release before uploading it
 
@@ -287,7 +287,7 @@ The current PHP structure can support these repairs. Most work below improves fe
 - **Why it matters:** Every important button must remain reachable and every report must tell the same story as its page.
 - **What to do:** Walk the main tasks using fake records at 320/375px, tablet, desktop, both themes, and 200% zoom. Try Tab/Enter/Escape, Back/Forward, expired login, and revisiting pages. Compare PDF/CSV/Excel with matching screen filters and permissions.
 - **Done when:** No essential control is cut off. Wide tables scroll; dialogs keep/return keyboard focus; errors have clear labels. Revisits do not duplicate actions or leave cameras running. Reports match the allowed screen records/totals, including empty/month-end cases. Record any untested case as untested.
-- **Evidence:** `hr3/time-check/clockin.php:62,118`; `docs/ui-architecture.md:54–74,123`; `tests/partial-navigation-README.md`.
+- **Evidence:** `hr3/time-check/clockin.php:62,118`; `docs/ui-architecture.md:54–74,123`; `tests/browser/partial-navigation-README.md`.
 
 ### V02. Test face/location checks and explain their limits
 

@@ -14,7 +14,7 @@
  *              so a weak match goes to HR as an exception.
  *   too late   a missed clock-out or a shift that ended without a clock-in is fixed with an attendance correction.
  *
- *   fa_decide(...)  the rule itself, no database (tests/face-python.test.cjs)
+ *   fa_decide(...)  the rule itself, no database (tests/unit/face-python.test.cjs)
  *   fa_record(...)  look up, decide and write
  */
 

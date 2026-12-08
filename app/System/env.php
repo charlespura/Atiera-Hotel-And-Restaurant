@@ -50,7 +50,7 @@ function app_env(string $key, ?string $default = null): ?string
  * True when .env uses syntax app_env_parse_simple() might not read the way Dotenv does:
  * "export KEY=…", ${VAR} references, backslashes, "#" or quotes inside a value, "$" inside quotes,
  * or a quoted value that does not close on its own line (multi-line or followed by a comment).
- * tests/env.test.cjs compares both readers on random values to keep this list complete.
+ * tests/unit/env.test.cjs compares both readers on random values to keep this list complete.
  */
 function app_env_needs_dotenv(string $content): bool
 {

@@ -1164,7 +1164,7 @@ Add these icons to the `$paths` array inside `$sidebarIcon`. Unknown icon names 
 
 ### 13.4 In-place navigation list
 
-**Add a page here only after its file exists.** [tests/navigation-offline.php:70-79](../tests/navigation-offline.php#L70-L79) opens every listed page and fails if a file is missing or isn't a full HTML page. Run `php tests/navigation-offline.php` after each change.
+**Add a page here only after its file exists.** [tests/php/navigation-offline.php:70-79](../tests/php/navigation-offline.php#L70-L79) opens every listed page and fails if a file is missing or isn't a full HTML page. Run `php tests/php/navigation-offline.php` after each change.
 
 The final list in `app_navigation_pages()` ([app/System/navigation.php:60](../app/System/navigation.php#L60)) will look like this. Add each line as you build that module:
 

@@ -1,8 +1,8 @@
 {
   "scripts": {
     "build:css": "tailwindcss -i ./resources/css/tailwind.css -o ./public/assets/css/tailwind.css",
-    "test": "node --env-file=tests/test.env --test tests/*.test.cjs",
-    "test:e2e": "node tests/e2e/login-security-e2e.cjs && node tests/e2e/login-security-local-e2e.cjs"
+    "test": "node --env-file=tests/test.env --test tests/unit/*.test.cjs",
+    "test:e2e": "node tests/browser/e2e/login-security-e2e.cjs && node tests/browser/e2e/login-security-local-e2e.cjs"
   },
   "dependencies": {
     "@tailwindcss/cli": "^4.1.18",

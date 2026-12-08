@@ -133,7 +133,7 @@ Removed: `public/mobileAppApi/` (the retired mobile app's endpoints, including a
 
 ## Tests
 
-- `npm test` runs `tests/login-security.test.cjs` with the rest of the suite. It covers source rules plus the authenticator, cookie and browser-name helpers, and needs no database.
+- `npm test` runs `tests/unit/login-security.test.cjs` with the rest of the suite. It covers source rules plus the authenticator, cookie and browser-name helpers, and needs no database.
 - `npm run test:e2e` runs the real pages through php-cgi against the **local** database, in production mode and then in local mode. That covers:
   - passwords, reCAPTCHA, locks and email codes
   - forced 2FA, code replay and recovery codes

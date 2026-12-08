@@ -72,13 +72,13 @@ Update any external scheduled email command to `php /path/to/AtieraHotelAndResta
 Run the offline tests and PHP lint first. To check a local Apache instance without opening application databases or contacting integrations:
 
 ```sh
-HR3_HTTP_BASE_URL=http://atierahr3.local node --test tests/public-root.test.cjs
+HR3_HTTP_BASE_URL=http://atierahr3.local node --test tests/unit/public-root.test.cjs
 ```
 
 For the existing XAMPP layout:
 
 ```sh
-HR3_HTTP_BASE_URL=http://localhost/AtieraHotelAndRestaurant node --test tests/public-root.test.cjs
+HR3_HTTP_BASE_URL=http://localhost/AtieraHotelAndRestaurant node --test tests/unit/public-root.test.cjs
 ```
 
 The HTTP checks verify public assets and legacy asset paths, guest GET/POST redirects, bookmark query strings, rejection of POSTs to the legacy shell, missing pages, private configuration/source/dependency paths, and blocked executable upload paths. They do not submit authenticated business actions. Full logged-in database, mobile-client and external-service workflows still need a configured application environment.

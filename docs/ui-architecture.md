@@ -120,7 +120,7 @@ npm run build:css
 npm test
 php -l index.php
 php -l app/Http/Controllers/Legacy/LegacyShellController.php
-php tests/navigation-offline.php
+php tests/php/navigation-offline.php
 ```
 
 Rebuild `public/assets/css/tailwind.css` after adding Tailwind classes and deploy it alongside the PHP files. The installed CLI generates the utilities at build time; browsers never compile Tailwind. Its dark variant follows `data-theme`. Test both an explicit Light choice on a dark operating system and an explicit Dark choice on a light operating system.
@@ -129,7 +129,7 @@ Rebuild `public/assets/css/tailwind.css` after adding Tailwind classes and deplo
 
 UI verification used isolated copies of the presentation templates with sample data at desktop and mobile widths. Database-backed sign-in, reCAPTCHA, approvals, exports, and external integrations still need a check in the running local system.
 
-See the [isolated navigation browser checks](../tests/partial-navigation-README.md) for fixture setup and repeatable desktop/mobile navigation tests.
+See the [isolated navigation browser checks](../tests/browser/partial-navigation-README.md) for fixture setup and repeatable desktop/mobile navigation tests.
 
 ## Employee source availability
 

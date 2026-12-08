@@ -12,7 +12,7 @@ Built on 2026-11-29. Employees book their annual physical exam (APE) or executiv
 | Referral slip, routing slip and signature downloads (checked) | [public/hr4/diagnostics/file.php](../public/hr4/diagnostics/file.php) |
 | Tables, permissions, sample clinics and packages | [20261208_diagnostic_scheduling.sql](../database/migrations/20261208_diagnostic_scheduling.sql) |
 | Demo requests and demo birth dates / their removal | [20261208_diagnostic_seed.sql](../database/seeds/20261208_diagnostic_seed.sql), [20261208_diagnostic_seed_remove.sql](../database/seeds/20261208_diagnostic_seed_remove.sql) |
-| Tests | [tests/diagnostics.test.cjs](../tests/diagnostics.test.cjs) |
+| Tests | [tests/unit/diagnostics.test.cjs](../tests/unit/diagnostics.test.cjs) |
 
 Sidebar: **HR4 · Payroll & HCM → Diagnostic Scheduling**. Employees also find it as **Self-Service → Check-ups**, and HR finds it as **Benefits → Diagnostic scheduling**.
 
@@ -76,7 +76,7 @@ Both are safe to run more than once. Signed-in users get the new permissions on 
 ## Tests
 
 ```sh
-node --env-file=tests/test.env --test tests/diagnostics.test.cjs
+node --env-file=tests/test.env --test tests/unit/diagnostics.test.cjs
 ```
 
 These checks run offline (no database): page guards and form tokens, permissions in the migration, the Ref # / name / age / package-tier rules, the process guards (no self-approval, remarks to return, owner-only completion, SOA date order, status-checked updates), private files, and registration in the sidebar, tabs, bookmarks, notifications, audit, export and system status.

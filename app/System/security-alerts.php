@@ -158,7 +158,7 @@ function security_alerts_on_audit(string $action, array $details, array $actor, 
 }
 
 /**
- * The cut-off (1–15 or 16–end of month) a work date falls in, as [start, end], or null. Pure: tests/hr3-workforce-flow.test.cjs.
+ * The cut-off (1–15 or 16–end of month) a work date falls in, as [start, end], or null. Pure: tests/unit/hr3-workforce-flow.test.cjs.
  */
 function security_alert_cutoff(string $date): ?array
 {

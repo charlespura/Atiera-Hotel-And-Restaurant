@@ -115,7 +115,7 @@ function hr3_exception_settings(): array
 }
 
 /* ======================================================================
- * Pure rules (no database): tests/hr3-workforce-flow.test.cjs
+ * Pure rules (no database): tests/unit/hr3-workforce-flow.test.cjs
  * ==================================================================== */
 
 /**
@@ -678,7 +678,7 @@ function hr3_datetime_in(string $value): ?string
  * calendar day nearest the shift: the clock-in nearest the shift start, the clock-out nearest the shift end, and a
  * clock-out still at or before the clock-in moves to the next day. So 23:00–07:00 with "22:55" and "07:05" is
  * Dec 4 10:55 PM to Dec 5 7:05 AM. $recordedIn: the recorded clock-in, used when only the clock-out is typed.
- * Pure: tests/hr3-workforce-flow.test.cjs. Returns [clock_in or null, clock_out or null, error or null].
+ * Pure: tests/unit/hr3-workforce-flow.test.cjs. Returns [clock_in or null, clock_out or null, error or null].
  */
 function hr3_correction_times(array $schedule, string $clockIn, string $clockOut, ?string $recordedIn = null): array
 {

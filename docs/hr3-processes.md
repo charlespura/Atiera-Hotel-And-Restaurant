@@ -17,8 +17,8 @@ Install: import `database/migrations/20261113_chatbot_workflows.sql` for onboard
 `20261216_hr3_process_fixes.sql`, `20261217_hr3_security_cleanup.sql`, `20261218_hr3_workforce_flow.sql` and
 `20261219_chatbot_corrections_to_hr3.sql` (each safe to import twice). Then run `php tools/hr3-private-files.php --apply` once,
 restart the Python face service, and run `php tools/cron/attendance-exceptions.php` every night. Tests: `npm test`
-(`tests/hr3-processes.test.cjs`, `tests/hr3-workforce-flow.test.cjs`) and, on a copy of the database,
-`LOCAL_DB_NAME=<copy> HR3_OPERATIONS_DB_TEST=1 php tests/hr3-processes-database.php` and `… tests/hr3-workforce-flow-database.php`.
+(`tests/unit/hr3-processes.test.cjs`, `tests/unit/hr3-workforce-flow.test.cjs`) and, on a copy of the database,
+`LOCAL_DB_NAME=<copy> HR3_OPERATIONS_DB_TEST=1 php tests/database/hr3-processes-database.php` and `… tests/database/hr3-workforce-flow-database.php`.
 
 ## The HR3 flow
 

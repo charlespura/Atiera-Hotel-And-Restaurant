@@ -28,7 +28,7 @@ Optional `.env` setting: `AUDIT_RETENTION_DAYS` (default `365`, minimum `30`, `0
    page's `$errors`) and is skipped when the same request already wrote a named entry.
 
 **New PHP endpoint without the bootstrap?** Add this as its first line, or
-`tests/audit-trail.test.cjs` fails. The same line also runs the form token check
+`tests/unit/audit-trail.test.cjs` fails. The same line also runs the form token check
 (`app/System/csrf-guard.php`; refusals are logged as `security.csrf_blocked`):
 
 ```php
