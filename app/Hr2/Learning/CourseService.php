@@ -129,7 +129,7 @@ final class CourseService
                 "UPDATE onboarding_tasks SET completed_at = NOW(), completed_by = ? WHERE employee_id = ? AND action_url = '/hr2/learning/my-learning.php' AND completed_at IS NULL",
                 [$me['user_id'], $me['employee_id']]
             )) {
-                require_once APP_ROOT . '/app/Support/hr1/onboarding-notifications.php';
+                require_once APP_ROOT . '/app/Hr1/Onboarding/onboarding-notifications.php';
                 hr_notify_onboarding_finished((string) $me['employee_id']); // only when that was the last open task
             }
         }

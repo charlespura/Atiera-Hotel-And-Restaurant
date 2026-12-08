@@ -4,7 +4,7 @@ namespace Atiera\Hr1\Onboarding;
 
 /**
  * HR1 Pre-employment requirements: the documents applicants send, for HR to verify, reject or waive
- * (hr1_review_document() in app/Support/hr1/hr1.php). Documents of rejected or withdrawn applications are left out.
+ * (hr1_review_document() in app/Hr1/hr1.php). Documents of rejected or withdrawn applications are left out.
  */
 final class RequirementService
 {

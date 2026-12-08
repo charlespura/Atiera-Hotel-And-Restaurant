@@ -10,7 +10,7 @@ use Atiera\Exceptions\ValidationException;
 use Atiera\Hr1\Onboarding\TaskService;
 
 require_once APP_ROOT . '/app/Support/system/hr.php';
-require_once APP_ROOT . '/app/Support/hr1/onboarding-notifications.php';
+require_once APP_ROOT . '/app/Hr1/Onboarding/onboarding-notifications.php';
 hr_require('onboarding.task.view');
 
 $me = hr_me();

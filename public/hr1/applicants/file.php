@@ -7,7 +7,7 @@
  *   ?employee_doc=ID  201-file document           needs employee.sensitive.view on that employee
  */
 require_once __DIR__ . '/../../../bootstrap/app.php';
-require_once APP_ROOT . '/app/Support/hr1/hr1.php';
+require_once APP_ROOT . '/app/Hr1/hr1.php';
 
 if (hr_get('application') !== '') {
     $app = hr1_application(hr_get('application'));

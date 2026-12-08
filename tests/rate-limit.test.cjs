@@ -14,7 +14,7 @@ const php = process.env.PHP_BINARY || (fs.existsSync(xampp) ? xampp : 'php');
 
 test('the public limits also count per address in the database', () => {
     assert.match(read('database/migrations/20261230_rate_limits.sql'), /CREATE TABLE IF NOT EXISTS rate_limits/);
-    for (const file of ['app/Core1/Hotel/booking.php', 'app/Support/hr1/careers.php']) {
+    for (const file of ['app/Core1/Hotel/booking.php', 'app/Hr1/Recruitment/careers.php']) {
         assert.match(read(file), /\|\| app_rate_limited\('(booking|careers)_' \. \$key, \$max \* 4, \$seconds\)/, file);
     }
     assert.match(read('public/verify/document.php'), /app_rate_limited\('document_verify'/);

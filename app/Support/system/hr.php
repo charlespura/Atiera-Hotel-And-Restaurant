@@ -5,7 +5,7 @@
  * audit log, notifications, email and the page shell.
  *
  * Protected pages:  require bootstrap/app.php first, then this file.
- * Careers pages:    require app/Support/hr1/careers.php (it loads this file).
+ * Careers pages:    require app/Hr1/Recruitment/careers.php (it loads this file).
  */
 require_once dirname(__DIR__, 3) . '/bootstrap/paths.php';
 require_once APP_ROOT . '/app/Support/system/navigation.php';

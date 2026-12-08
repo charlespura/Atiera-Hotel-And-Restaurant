@@ -6,9 +6,9 @@ use Atiera\Exceptions\ValidationException;
 
 /**
  * HR1 Onboarding tasks: each new hire's checklist. Completing the last open task tells HR1, and a task added by
- * hand tells the people who do that area's work (app/Support/hr1/onboarding-notifications.php).
+ * hand tells the people who do that area's work (app/Hr1/Onboarding/onboarding-notifications.php).
  *
- * Needs app/Support/hr1/onboarding-notifications.php.
+ * Needs app/Hr1/Onboarding/onboarding-notifications.php.
  */
 final class TaskService
 {

@@ -9,7 +9,7 @@ use Atiera\Exceptions\ValidationException;
  * approves or returns it. Approving a final (month 5+) "Regularize" review makes the employee Regular and records
  * the regularization in the job history.
  *
- * Needs app/Support/hr1/hr1.php.
+ * Needs app/Hr1/hr1.php.
  */
 final class ProbationService
 {

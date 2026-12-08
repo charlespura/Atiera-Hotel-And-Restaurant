@@ -1,8 +1,8 @@
 <?php
 
 /** HR1 hiring pipeline: access scope, stage changes, documents, attendance summary and hire. */
-require_once dirname(__DIR__) . '/system/hr.php';
-require_once dirname(__DIR__) . '/hr1/careers.php';
+require_once dirname(__DIR__) . '/Support/system/hr.php';
+require_once __DIR__ . '/Recruitment/careers.php';
 
 const HR1_OPEN_STAGES = ['New', 'Screening', 'Shortlisted', 'Assessment', 'Interview', 'Offer'];
 const HR1_MOVABLE_STAGES = ['New', 'Screening', 'Shortlisted', 'Assessment', 'Interview', 'Rejected'];
@@ -305,7 +305,7 @@ function hr1_hire(string $applicationId): array
             $result['name'] . " ({$result['employee_code']}) was hired. Enroll their face for the time clock and assign a first shift."
         );
         // The other areas (HR1, HR2, HR4, IT, the department head) hear about their checklist tasks; HR3 was just told above.
-        require_once dirname(__DIR__) . '/hr1/onboarding-notifications.php';
+        require_once __DIR__ . '/Onboarding/onboarding-notifications.php';
         hr_notify_onboarding_assigned($result['employee_id'], null, ['HR3']);
         hr_send_link_email(
             $result['email'],

@@ -162,7 +162,7 @@ test('every place that changes or shows attendance uses the shared rules', () =>
     assert.match(readPage('hr3/leave/assign-leave.php'), /coverageWarnings\(\$request\)[\s\S]*hr3_leave_coverage\(/, 'the approver sees coverage before deciding');
     assert.match(read('app/Http/Controllers/Hr4/Payroll/PeriodsController.php'), /hr3_cutoff_payroll_status\(/, 'payroll shows whether HR3 closed the cut-off');
     assert.match(read('public/hr3/overtime/requests.php'), /hr3_clocked_overtime\(/, 'overtime approvers see the clocked overtime');
-    assert.match(read('app/Support/hr1/hr1.php'), /FROM attendance_exceptions WHERE employee_id = \? AND work_date >= \? AND severity <> 'info'/, 'probation reviews count real exceptions only');
+    assert.match(read('app/Hr1/hr1.php'), /FROM attendance_exceptions WHERE employee_id = \? AND work_date >= \? AND severity <> 'info'/, 'probation reviews count real exceptions only');
     const cron = read('tools/cron/attendance-exceptions.php');
     for (const step of ['hr3_detect_absences(', 'hr3_timesheet_sync(', 'hr3_exceptions_scan(']) {
         assert.ok(cron.includes(step), `the night job runs ${step}`);

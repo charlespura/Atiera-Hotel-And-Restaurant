@@ -8,7 +8,7 @@ use Atiera\Exceptions\ValidationException;
  * HR1 The employee's side of an appraisal: the self-review (a score of 1 to 5 on every goal and a comment), then
  * reading and acknowledging the approved result.
  *
- * Needs app/Support/hr1/hr1.php.
+ * Needs app/Hr1/hr1.php.
  */
 final class SelfReviewService
 {

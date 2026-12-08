@@ -8,7 +8,7 @@ use Atiera\Exceptions\ValidationException;
  * HR1 Interview scorecards: each panel member scores an interview (1 to 5) and recommends Hire, Hold or Reject;
  * the interview is Done once the whole panel has scored.
  *
- * Needs app/Support/hr1/hr1.php.
+ * Needs app/Hr1/hr1.php.
  */
 final class InterviewService
 {

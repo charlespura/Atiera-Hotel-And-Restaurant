@@ -320,7 +320,7 @@ It runs about ten seconds. It adds two months (from the 1st of last month to yes
 
 | From → To | What flows | Where |
 | --- | --- | --- |
-| HR1 → HR3 | Hire creates the employee record, login, leave balances, onboarding tasks | [app/Support/hr1/hr1.php](../app/Support/hr1/hr1.php) `hr1_hire()` |
+| HR1 → HR3 | Hire creates the employee record, login, leave balances, onboarding tasks | [app/Hr1/hr1.php](../app/Hr1/hr1.php) `hr1_hire()` |
 | HR1 → HR2 | New hires are enrolled in mandatory courses | `hr1_hire()` |
 | HR3 → HR1 | Attendance, lateness, anomalies, absences and leave go into probation reviews | `hr1_attendance_summary()` |
 | HR2 → HR1 | Finishing required courses completes the onboarding task | [hr2/learning/course.php](../public/hr2/learning/course.php) |

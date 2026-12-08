@@ -38,7 +38,7 @@ flowchart LR
 
 | From → To | What happens | Where |
 | --- | --- | --- |
-| HR1 → HR3 | A hire creates the employee, the login, leave balances and onboarding tasks. | `hr1_hire()` in [app/Support/hr1/hr1.php](../app/Support/hr1/hr1.php) |
+| HR1 → HR3 | A hire creates the employee, the login, leave balances and onboarding tasks. | `hr1_hire()` in [app/Hr1/hr1.php](../app/Hr1/hr1.php) |
 | HR1 → FIN | Approving a manpower request checks the department's salary budget (5100). | [hr1/recruitment/requisitions.php](../public/hr1/recruitment/requisitions.php) |
 | HR3 → HR4 | Approved timesheets, attendance and unpaid leave go into payroll. | `hr4_compute_period()` |
 | HR3, HR4 → FIN | Approved claims, payroll and final pay become payment vouchers; releasing them posts the journal entry. | `fin_sync_hr_vouchers()` |

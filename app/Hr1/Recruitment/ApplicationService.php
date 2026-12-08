@@ -8,9 +8,9 @@ use DateTime;
 /**
  * HR1 One application: moving it through the stages, interviews, the job offer, the pre-employment documents and
  * what the application page shows. Hiring is hr1_hire() and the stage log hr1_move_stage() / hr1_log_stage()
- * (app/Support/hr1/hr1.php). Refusals throw ValidationException (a RuntimeException).
+ * (app/Hr1/hr1.php). Refusals throw ValidationException (a RuntimeException).
  *
- * Needs app/Support/hr1/hr1.php.
+ * Needs app/Hr1/hr1.php.
  */
 final class ApplicationService
 {

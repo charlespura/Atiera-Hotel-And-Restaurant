@@ -186,7 +186,7 @@ function dash_overview(): array
     if (empty($_SESSION['permissions'])) {
         return $result; // RBAC not installed: no department cards
     }
-    require_once dirname(__DIR__) . '/hr1/hr1.php';
+    require_once dirname(__DIR__, 2) . '/Hr1/hr1.php';
     require_once dirname(__DIR__, 2) . '/Log1/log1.php';  // LOG1 and FIN
     require_once dirname(__DIR__, 2) . '/Core2/core2.php'; // CORE1 and CORE2
     require_once dirname(__DIR__, 2) . '/Log2/log2.php';  // LOG2

@@ -9,7 +9,7 @@
 use Atiera\Exceptions\ValidationException;
 use Atiera\Hr1\Performance\ProbationService;
 
-require_once APP_ROOT . '/app/Support/hr1/hr1.php';
+require_once APP_ROOT . '/app/Hr1/hr1.php';
 hr_require_any('probation.review.submit', 'probation.review.approve');
 
 $me = hr_me();

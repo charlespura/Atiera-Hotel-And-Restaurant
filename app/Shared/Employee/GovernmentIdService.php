@@ -130,7 +130,7 @@ final class GovernmentIdService
             $message = 'Saved. Payroll uses these details.';
         }
         if ($tasksClosed) {
-            require_once APP_ROOT . '/app/Support/hr1/onboarding-notifications.php';
+            require_once APP_ROOT . '/app/Hr1/Onboarding/onboarding-notifications.php';
             hr_notify_onboarding_finished($employeeId); // when the ID or bank task above was the last open one
         }
         return $message;

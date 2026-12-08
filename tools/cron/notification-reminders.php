@@ -30,7 +30,7 @@ foreach ($args as $arg) {
     }
 }
 
-require_once dirname(__DIR__, 2) . '/app/Support/hr1/onboarding-notifications.php';
+require_once dirname(__DIR__, 2) . '/app/Hr1/Onboarding/onboarding-notifications.php';
 require_once dirname(__DIR__, 2) . '/app/Support/shared/notification-cleanup.php';
 
 $reminded = hr_send_onboarding_reminders($today);

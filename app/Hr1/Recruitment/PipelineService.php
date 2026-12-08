@@ -5,7 +5,7 @@ namespace Atiera\Hr1\Recruitment;
 /**
  * HR1 Applicant lists: the pipeline board (applications by stage) and the job offers list.
  *
- * Needs app/Support/hr1/hr1.php.
+ * Needs app/Hr1/hr1.php.
  */
 final class PipelineService
 {

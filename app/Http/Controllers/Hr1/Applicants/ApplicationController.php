@@ -3,13 +3,13 @@
 /**
  * HR1 One application (/hr1/applicants/application.php?id=, which signs the user in first): move it through the
  * stages, schedule interviews, prepare and approve the job offer, review the pre-employment documents and hire.
- * The rules are in app/Hr1/Recruitment/ApplicationService.php and app/Support/hr1/hr1.php; the page is
+ * The rules are in app/Hr1/Recruitment/ApplicationService.php and app/Hr1/hr1.php; the page is
  * resources/views/hr1/applicants/application.php.
  */
 
 use Atiera\Hr1\Recruitment\ApplicationService;
 
-require_once APP_ROOT . '/app/Support/hr1/hr1.php';
+require_once APP_ROOT . '/app/Hr1/hr1.php';
 hr_require('recruitment.application.view');
 
 $me = hr_me();

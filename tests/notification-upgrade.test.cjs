@@ -78,7 +78,7 @@ test('the writer saves only personal notifications, with the department switch a
     assert.match(writer, /if \(\$error->getCode\(\) !== 1054\)/, 'before the migration it still saves, without the flag');
     assert.match(read('app/Support/system/hr.php'), /\$needsAction = \(bool\) \(\$options\['action'\] \?\? true\);/, 'people chosen by permission get work');
     assert.match(read('app/Support/hr3/notifications.php'), /\['department' => \$departmentId, 'action' => true\]/, 'HR3 approvers get work');
-    assert.match(read('app/Support/hr1/onboarding-notifications.php'), /\['alerts' => false, 'action' => false\]/, '"onboarding finished" is news');
+    assert.match(read('app/Hr1/Onboarding/onboarding-notifications.php'), /\['alerts' => false, 'action' => false\]/, '"onboarding finished" is news');
 });
 
 test('the bell hides departments the person turned off, but never work waiting for them', () => {

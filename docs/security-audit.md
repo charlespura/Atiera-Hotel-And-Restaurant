@@ -348,7 +348,7 @@ Also validate `month` and `year` as integers. The `sampleSync/` folder should be
 - The session ID is **not changed** after login (`finalizeLogin()` has no `session_regenerate_id(true)`). This allows session fixation.
 - The session cookie has no `HttpOnly`, `Secure` or `SameSite` settings, so PHP's defaults apply. An XSS bug (see M3) can then read the session cookie.
 
-The careers portal already does this correctly: [app/Support/hr1/careers.php:11](../app/Support/hr1/careers.php#L11) and `careers/account.php`.
+The careers portal already does this correctly: [app/Hr1/Recruitment/careers.php:11](../app/Hr1/Recruitment/careers.php#L11) and `careers/account.php`.
 
 **Fix.** Add one helper and use it everywhere instead of a bare `session_start()`:
 

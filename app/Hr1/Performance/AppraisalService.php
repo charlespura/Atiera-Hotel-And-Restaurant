@@ -7,10 +7,10 @@ use Atiera\Exceptions\ValidationException;
 /**
  * HR1 Performance appraisals: HR opens a cycle for the regular employees -> the manager sets KPI goals -> the
  * employee rates themself (SelfReviewService) -> the manager rates each goal -> HR approves (never the reviewer)
- * -> the employee acknowledges. Scores and labels are in app/Support/hr1/hr1.php. Refusals throw
+ * -> the employee acknowledges. Scores and labels are in app/Hr1/hr1.php. Refusals throw
  * ValidationException (code 1 = a warning).
  *
- * Needs app/Support/hr1/hr1.php.
+ * Needs app/Hr1/hr1.php.
  */
 final class AppraisalService
 {

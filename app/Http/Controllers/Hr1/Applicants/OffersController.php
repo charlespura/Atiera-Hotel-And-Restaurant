@@ -8,7 +8,7 @@
 
 use Atiera\Hr1\Recruitment\PipelineService;
 
-require_once APP_ROOT . '/app/Support/hr1/hr1.php';
+require_once APP_ROOT . '/app/Hr1/hr1.php';
 hr_require_any('recruitment.offer.create', 'recruitment.offer.approve');
 
 $me = hr_me();

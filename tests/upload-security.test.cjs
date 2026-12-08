@@ -129,7 +129,7 @@ test('a JPG with EXIF GPS data is re-encoded without the GPS block', (t) => {
 
 test('legacy .doc files are refused, DOCX and careers uploads have bounded totals', () => {
     const hr = fs.readFileSync(path.join(root, 'app/Support/system/hr.php'), 'utf8');
-    const careers = fs.readFileSync(path.join(root, 'app/Support/hr1/careers.php'), 'utf8');
+    const careers = fs.readFileSync(path.join(root, 'app/Hr1/Recruitment/careers.php'), 'utf8');
     assert.match(hr, /Legacy \.doc files are not accepted/);
     assert.match(hr, /\$zip->numFiles > 500/);
     assert.match(hr, /50 \* 1048576/);

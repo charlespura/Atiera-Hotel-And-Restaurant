@@ -54,14 +54,14 @@ test('the notifications page shows text as plain text and asks the server for ic
 });
 
 test('onboarding tasks tell the people who do the work, and finishing tells HR1', () => {
-    assert.match(read('app/Support/hr1/hr1.php'), /hr_notify_onboarding_assigned\(\$result\['employee_id'\], null, \['HR3'\]\)/,
+    assert.match(read('app/Hr1/hr1.php'), /hr_notify_onboarding_assigned\(\$result\['employee_id'\], null, \['HR3'\]\)/,
         'a new hire\'s checklist goes to each area; HR3 already gets the hire message');
     const tasks = read('public/hr1/onboarding/tasks.php');
     assert.match(tasks, /hr_notify_onboarding_assigned\(\$employeeId, \[\$taskId\]\)/);
     assert.match(tasks, /if \(\$completed\) \{\s*hr_notify_onboarding_finished\(\$employeeId\)/);
     assert.match(read('public/shared/employee/government-ids.php'), /if \(\$tasksClosed\) \{[\s\S]*?hr_notify_onboarding_finished/, 'saving IDs again does not repeat "finished"');
     assert.match(read('public/hr2/learning/course.php'), /hr_notify_onboarding_finished/);
-    const helper = read('app/Support/hr1/onboarding-notifications.php');
+    const helper = read('app/Hr1/Onboarding/onboarding-notifications.php');
     for (const [area, permission] of [['HR1', 'recruitment.hire'], ['HR2', 'learning.course.manage'], ['HR3', 'schedule.manage'], ['HR4', 'payroll.run'], ['IT', 'user.manage']]) {
         assert.match(helper, new RegExp(`'${area}' => \\['${permission.replace('.', '\\.')}', \\[\\]\\]`));
     }
@@ -72,7 +72,7 @@ test('onboarding tasks tell the people who do the work, and finishing tells HR1'
 
 test('onboarding lists read naturally', (t) => {
     const result = spawnSync(php, ['-r', `
-        require getenv('HR_TEST_ROOT') . '/app/Support/hr1/onboarding-notifications.php';
+        require getenv('HR_TEST_ROOT') . '/app/Hr1/Onboarding/onboarding-notifications.php';
         echo json_encode([hr_onboarding_list(['A']), hr_onboarding_list(['A', 'B']), hr_onboarding_list(['A', 'B', 'C']), hr_onboarding_list(['A', 'B', 'C', 'D', 'E'])]);`],
         { encoding: 'utf8', env: { ...process.env, HR_TEST_ROOT: root } });
     if (result.error && result.error.code === 'ENOENT') return t.skip('PHP is not installed');
