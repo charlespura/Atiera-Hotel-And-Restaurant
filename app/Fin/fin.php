@@ -47,26 +47,10 @@ function erp_next_no(string $prefix): string
     return sprintf('%s-%d-%0' . ($prefix === 'JE' ? 6 : 4) . 'd', $prefix, $year, $number > 0 ? $number : 1);
 }
 
-/** Like hr_tx(), but an inner call joins the outer transaction instead of committing it early. */
+/** hr_tx() for the ERP modules: an inner call joins the outer transaction instead of committing it early. */
 function erp_tx(callable $fn)
 {
-    static $depth = 0;
-    if ($depth > 0) {
-        return $fn();
-    }
-    $db = hr_db();
-    $depth++;
-    $db->begin_transaction();
-    try {
-        $result = $fn();
-        $db->commit();
-        return $result;
-    } catch (Throwable $error) {
-        $db->rollback();
-        throw $error;
-    } finally {
-        $depth--;
-    }
+    return hr_tx(static fn () => $fn());
 }
 
 /** Round to centavos. */

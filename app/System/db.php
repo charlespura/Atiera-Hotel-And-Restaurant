@@ -159,10 +159,19 @@ function hr_exec(string $sql, array $params = []): int
     return $affected;
 }
 
-/** Run $fn inside one transaction; roll back and rethrow on any error. */
+/**
+ * Run $fn inside one transaction; roll back and rethrow on any error. A call inside another hr_tx() or erp_tx()
+ * joins the outer transaction (MySQL would otherwise commit the outer one when the inner one begins), and only
+ * the outermost call commits or rolls back.
+ */
 function hr_tx(callable $fn)
 {
+    static $depth = 0;
     $db = hr_db();
+    if ($depth > 0) {
+        return $fn($db);
+    }
+    $depth++;
     $db->begin_transaction();
     try {
         $result = $fn($db);
@@ -171,5 +180,7 @@ function hr_tx(callable $fn)
     } catch (Throwable $error) {
         $db->rollback();
         throw $error;
+    } finally {
+        $depth--;
     }
 }
