@@ -1,27 +1,26 @@
-# This is the application's web root. Private source lives one directory above.
 Options -Indexes
 DirectoryIndex index.php
 RewriteEngine On
+
 AddType application/manifest+json .webmanifest
-# MediaPipe's engine for the Python clock-in page (assets/vendor/mediapipe): browsers compile .wasm fastest with this type.
 AddType application/wasm .wasm
 
 RewriteRule (^|/)\. - [F,L]
-RewriteRule ^(?:app|bootstrap|database|docs|lib|resources|storage|tests|tools|node_modules|vendor)(?:/|$) - [F,L,NC]
+RewriteRule ^(?:legacy|app|bootstrap|database|docs|lib|resources|storage|tests|tools|node_modules|vendor)(?:/|$) - [F,L,NC]
 RewriteRule ^config/(?!heartbeat\.php$) - [F,L,NC]
 RewriteRule ^(?:HRSuperadmin/config\.php|hr3/(?:config|mainDb|dbEmployee)\.php|(?:hr3/)?shift/vendor)(?:/|$) - [F,L,NC]
+RewriteRule ^legacy\.php$ - [F,L]
 
-# User-controlled media must never execute as server scripts.
+# User media never runs as a script.
 RewriteRule ^(?:uploads|picture|(?:hr3/)?claims/uploads|(?:hr3/)?leave/uploads|(?:hr3/)?timeCheck/AtieraHr3/uploads)/.*\.(?:php[0-9]*|phtml|phar|cgi|pl|py|sh)(?:[./]|$) - [F,L,NC]
 
-# Private HR3 files (medical certificates, receipts, clock-in photos, face photos) are never opened by address:
-# they live in storage/private/hr and show only through include/hr3-file.php after a permission check. These are the
-# old public folders (tools/hr3-private-files.php moves what is left in them); answer 404 so nobody learns names.
+# Private HR files are served only through permission-checked legacy endpoints.
 RewriteRule ^(?:uploads/(?:leave_attachments|reference_image|attenance|attendance)|(?:hr3/)?claims/uploads|(?:hr3/)?timeCheck/AtieraHr3|(?:hr3/)?timeCheck/uploads)(?:/|$) - [R=404,L,NC]
 
-# Pages moved into department folders (bootstrap/paths.php, app_department_modules()): /leave/x.php is now
-# /hr3/leave/x.php. Old links and bookmarks are sent to the new address; 308 keeps POST forms working.
-# APP_BASE is the site's URL folder ("/AtieraHotelAndRestaurant/" in XAMPP, "/" on a server).
+# Preserve Apache's former folder index behavior for guest sites.
+RewriteRule ^(booking|careers|kiosk|verify)$ /$1/ [R=301,L]
+
+# Preserve old department links and keep POST requests intact.
 RewriteCond $0#%{REQUEST_URI} ^([^#]*)#(.*)\1$
 RewriteRule ^(?:recruitment|applicants|onboarding|performance|recognition|competency|learning|training|succession|ess|shift|staffing|timeAndattendance|timeCheck|leave|overtime|timesheet|claims|payroll|loans|compensation|benefits|diagnostics|separation|analytics|administrative|hotel|restaurant|logistics|fleet|financials|employee|announcements|approvals|executive|rbac|settings|user)(?:/.*)?$ - [E=APP_BASE:%2]
 RewriteRule ^(recruitment|applicants|onboarding|performance|recognition)(/.*)?$ %{ENV:APP_BASE}hr1/$1$2 [R=308,L]
@@ -36,20 +35,21 @@ RewriteRule ^(fleet)(/.*)?$ %{ENV:APP_BASE}log2/$1$2 [R=308,L]
 RewriteRule ^(financials)(/.*)?$ %{ENV:APP_BASE}fin/$1$2 [R=308,L]
 RewriteRule ^(employee|announcements|approvals|executive|rbac|settings|user)(/.*)?$ %{ENV:APP_BASE}shared/$1$2 [R=308,L]
 
-# Pages have no file of their own: public/router.php looks the address up in app/Http/routes.php (or
-# app/Http/redirects.php for an old address) and runs its controller; anything else is a 404. Real files (index.php,
-# downloads, JSON endpoints, the kiosk, cron jobs) are served as they are.
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteRule \.php$ router.php [L]
-
-# Keep the former browser-asset paths working without changing request methods.
+# Preserve the old asset aliases.
 RewriteRule ^src/output\.css$ assets/css/tailwind.css [L]
 RewriteRule ^css/styles\.css$ assets/css/legacy.css [L]
 RewriteRule ^js/qrcode\.min\.js$ assets/vendor/qrcode/qrcode.min.js [L]
+
+# .php routes go to the bridge; all remaining application paths go to Laravel.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule \.php$ index.php [QSA,L]
+
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [L]
 
 <FilesMatch "^(?:\..*|firebase-admin-key\.json|vision-api-sa\.json|composer\.(?:json|lock)|package(?:-lock)?\.json|yarn\.lock)$">
     Require all denied
 </FilesMatch>
 
-# Apache's standard 404 avoids a domain-root redirect in subdirectory installs.
 ErrorDocument 404 "The requested page was not found."

@@ -3,37 +3,80 @@ name: atierahr3
 services:
   app:
     build: .
-    image: atierahr3-app
+    image: atiera-laravel13-app
     ports:
       - "${HR3_HTTP_PORT:-8080}:80"
     environment:
       TZ: Asia/Manila
+      APP_NAME: "ATIERA Hotel & Restaurant"
+      APP_ENV: ${APP_ENV:-local}
+      APP_DEBUG: ${APP_DEBUG:-false}
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      APP_TIMEZONE: Asia/Manila
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: ${LOCAL_DB_NAME:-atiera_db}
+      DB_USERNAME: ${LOCAL_DB_USER:-root}
+      DB_PASSWORD: ${LOCAL_DB_PASS:-}
+      DB_COLLATION: utf8mb4_general_ci
+      DB_TIMEZONE: "+08:00"
+      SESSION_DRIVER: file
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+      LEGACY_BRIDGE: ${LEGACY_BRIDGE:-true}
+      HR_DATA_KEY: ${HR_DATA_KEY:-}
+      LOCAL_DB_HOST: db
+      LOCAL_DB_USER: ${LOCAL_DB_USER:-root}
+      LOCAL_DB_PASS: ${LOCAL_DB_PASS:-}
+      LOCAL_DB_NAME: ${LOCAL_DB_NAME:-atiera_db}
+      PROD_DB_HOST: ${PROD_DB_HOST:-db}
+      PROD_DB_USER: ${PROD_DB_USER:-root}
+      PROD_DB_PASS: ${PROD_DB_PASS:-}
+      PROD_DB_NAME: ${PROD_DB_NAME:-atiera_db}
     volumes:
-      # Live-edit the project; .env and service-account keys are read from here too.
-      - .:/var/www/html
-      # MariaDB's socket, so the app's "localhost" connections reach the db container.
+      - ./.env:/var/www/html/.env
+      - ./public/uploads:/var/www/html/public/uploads
+      - ./public/picture:/var/www/html/public/picture
+      - ./public/hr3/claims/uploads:/var/www/html/legacy/public/hr3/claims/uploads
+      - ./public/hr3/leave/uploads:/var/www/html/legacy/public/hr3/leave/uploads
+      - ./public/hr3/timeCheck/AtieraHr3/uploads:/var/www/html/legacy/public/hr3/timeCheck/AtieraHr3/uploads
+      - ./storage/private:/var/www/html/legacy/storage/private
+      - ./storage/backups:/var/www/html/legacy/storage/backups
+      - ./storage/reports:/var/www/html/legacy/storage/reports
+      - ./storage/cache:/var/www/html/legacy/storage/cache
       - db-socket:/run/mysqld
     depends_on:
       db:
         condition: service_healthy
     restart: unless-stopped
 
+  tests:
+    profiles: ["test"]
+    build:
+      context: .
+      target: test
+    environment:
+      APP_ENV: testing
+      APP_DEBUG: "false"
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      SESSION_DRIVER: array
+      CACHE_STORE: array
+    command: ["php", "artisan", "test"]
+
   db:
     image: mariadb:10.11
     environment:
-      # Matches the app's local credentials (root, no password). Development only.
       MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "1"
-      # The one database every department uses (LOCAL_DB_NAME in .env). The init files below are imported into it.
-      MARIADB_DATABASE: atiera_db
+      MARIADB_DATABASE: ${LOCAL_DB_NAME:-atiera_db}
       TZ: Asia/Manila
     volumes:
       - db-data:/var/lib/mysql
       - db-socket:/run/mysqld
-      - ./database/schema/atiera_db.sql:/docker-entrypoint-initdb.d/01-atiera_db.sql:ro
+      - ./legacy/database/schema/atiera_db.sql:/docker-entrypoint-initdb.d/01-atiera_db.sql:ro
       - ./docker/mariadb/02-migrations.sh:/docker-entrypoint-initdb.d/02-migrations.sh:ro
-      - ./database/migrations:/hr3-migrations:ro
+      - ./legacy/database/migrations:/hr3-migrations:ro
     ports:
-      # 3307 avoids clashing with XAMPP's MySQL on 3306. Bound to this machine only.
       - "127.0.0.1:${HR3_DB_PORT:-3307}:3306"
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]

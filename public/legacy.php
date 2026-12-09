@@ -1,0 +1,52 @@
+<?php
+
+/**
+ * Transitional adapter for requests that have not moved to Laravel yet.
+ * Keep this in public/index.php's request path until the old application is retired.
+ */
+$legacyRoot = dirname(__DIR__) . '/legacy';
+$legacyPublic = realpath($legacyRoot . '/public');
+$legacyPath = ltrim(rawurldecode((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH)), '/');
+
+if ($legacyPublic === false || str_contains($legacyPath, "\0")) {
+    return false;
+}
+
+if ($legacyPath === '') {
+    $legacyPath = 'index.php';
+} elseif (str_ends_with($legacyPath, '/') && is_dir($legacyPublic . '/' . $legacyPath)) {
+    $legacyPath .= 'index.php';
+}
+
+if (
+    !str_ends_with($legacyPath, '.php')
+    || preg_match('~(^|/)\.|^(uploads|picture)/~i', $legacyPath)
+) {
+    return false;
+}
+
+$legacyFile = realpath($legacyPublic . '/' . $legacyPath);
+if (
+    $legacyFile !== false
+    && str_starts_with($legacyFile, $legacyPublic . DIRECTORY_SEPARATOR)
+    && is_file($legacyFile)
+) {
+    $_SERVER['SCRIPT_NAME'] = $_SERVER['PHP_SELF'] = '/' . $legacyPath;
+    $_SERVER['SCRIPT_FILENAME'] = $legacyFile;
+    chdir(dirname($legacyFile));
+    require $legacyFile;
+
+    return true;
+}
+
+$legacyRoutes = require $legacyRoot . '/app/Http/routes.php';
+$legacyRedirects = require $legacyRoot . '/app/Http/redirects.php';
+if (isset($legacyRoutes[$legacyPath]) || isset($legacyRedirects[$legacyPath])) {
+    $_SERVER['SCRIPT_NAME'] = $_SERVER['PHP_SELF'] = '/router.php';
+    $_SERVER['SCRIPT_FILENAME'] = $legacyPublic . DIRECTORY_SEPARATOR . 'router.php';
+    require $legacyPublic . '/router.php';
+
+    return true;
+}
+
+return false;

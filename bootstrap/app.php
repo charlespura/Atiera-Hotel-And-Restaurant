@@ -1,104 +1,47 @@
 <?php
 
-/** Shared guards for native application pages, before handlers or document output. */
-require_once __DIR__ . '/paths.php';
-require_once APP_ROOT . '/app/System/navigation.php';
+use App\Http\Middleware\EnsureSessionIsValid;
+use App\Http\Middleware\HandleAppearance;
+use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\LegacySessionBridge;
+use App\Http\Middleware\RequireAnyPermission;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Illuminate\Http\Request;
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+return Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(
+        web: __DIR__ . '/../routes/web.php',
+        commands: __DIR__ . '/../routes/console.php',
+        health: '/up',
+    )
+    ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'PHPSESSID']);
+        $middleware->redirectGuestsTo('/index.php');
 
-$appLoginUrl = app_navigation_base_path($_SERVER, APP_ROOT) . '/index.php';
-if (empty($_SESSION['user_id']) || empty($_SESSION['employee_id'])) {
-    header('Location: ' . $appLoginUrl, true, 302);
-    exit;
-}
+        $middleware->web(append: [
+            LegacySessionBridge::class,
+            HandleAppearance::class,
+            HandleInertiaRequests::class,
+            AddLinkHeadersForPreloadedAssets::class,
+        ]);
 
-// Sign out after the Super Admin's idle timeout (Settings → Session Timeout, app/System/session-timeout.php).
-// First, so a timed-out session gets the "signed out after X minutes" notice. The setting is only read from the
-// database after more than 5 minutes without activity (app_idle_expired()).
-require_once APP_ROOT . '/app/System/session-timeout.php';
-if (app_idle_expired()) {
-    header('Location: ' . $appLoginUrl . '?timeout=' . app_idle_end_session(), true, 302);
-    exit;
-}
-$_SESSION['last_activity'] = time();
-unset($appLoginUrl);
+        $middleware->alias([
+            'permission' => RequireAnyPermission::class,
+            'session.checks' => EnsureSessionIsValid::class,
+        ]);
+    })
+    ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->render(function (\App\Exceptions\RuleViolation $exception, Request $request) {
+            return $request->expectsJson()
+                ? response()->json(['success' => false, 'message' => $exception->getMessage()], 422)
+                : back()->with('danger', $exception->getMessage());
+        });
 
-require_once APP_ROOT . '/app/Http/Middleware/ensure-active-user.php';
-
-// Sign-in security (app/System/login-security.php): a session that was signed out from another browser, by
-// "Wasn't me" or by a password change ends here; people whose role requires 2FA can only open its setup page
-// until it is on. Private pages may not be framed by other websites.
-require_once APP_ROOT . '/app/System/login-security.php';
-app_auth_security_headers();
-if (isset($conn) && $conn instanceof mysqli) {
-    try {
-        $hr3SessionState = app_auth_check_session($conn, (string) $_SESSION['user_id']);
-    } catch (Throwable $sessionError) {
-        error_log('Session check failed: ' . $sessionError->getMessage());
-        $hr3SessionState = 'ok';
-    }
-    if (!defined('APP_SESSION_CHECKED')) {
-        define('APP_SESSION_CHECKED', true); // hr_enforce_page_access() below need not look again
-    }
-    if ($hr3SessionState === 'ended') {
-        $_SESSION = [];
-        session_destroy();
-        header('Location: ' . app_navigation_base_path($_SERVER, APP_ROOT) . '/index.php?signedout=1', true, 302);
-        exit;
-    }
-    $hr3Page = app_current_page();
-    if ($hr3SessionState === 'password' && !in_array($hr3Page, ['shared/user/change-password.php', 'shared/user/keepalive.php'], true)) {
-        // Signed in with a one-time password: only "Change password" works until they set their own.
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
-            header('Location: ' . app_url('/shared/user/change-password.php?first=1'), true, 302);
-        } else {
-            http_response_code(403);
-            header('Content-Type: application/json');
-            echo json_encode(['success' => false, 'message' => 'Set your own password first (Change password).']);
-        }
-        exit;
-    }
-    if ($hr3SessionState === '2fa' && !in_array($hr3Page, ['shared/user/security.php', 'shared/user/keepalive.php'], true)) {
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
-            header('Location: ' . app_url('/shared/user/security.php?setup=2fa'), true, 302);
-        } else {
-            http_response_code(403);
-            header('Content-Type: application/json');
-            echo json_encode(['success' => false, 'message' => 'Set up two-factor authentication first (Sign-in & security).']);
-        }
-        exit;
-    }
-    unset($hr3SessionState, $sessionError, $hr3Page);
-}
-
-// Form token (CSRF): every POST from a signed-in session must carry this session's token
-// (app/System/csrf-guard.php; public/assets/js/csrf.js adds it in the browser).
-require_once APP_ROOT . '/app/System/csrf-guard.php';
-app_csrf_guard();
-
-// Roles and permissions (all roles, widest scope per permission). The active-user
-// check above leaves the main database connection in $conn.
-require_once APP_ROOT . '/app/System/rbac.php';
-if (isset($conn) && $conn instanceof mysqli) {
-    try {
-        hr_refresh_session_access($conn);
-    } catch (Throwable $rbacError) {
-        // Fail closed: without fresh permissions this request may do nothing (no stale access from an earlier request).
-        error_log('RBAC load failed: ' . $rbacError->getMessage());
-        $_SESSION['permissions'] = [];
-    }
-    unset($rbacError);
-}
-
-// Audit trail: every change made on this request is recorded (app/System/audit.php).
-require_once APP_ROOT . '/app/System/audit.php';
-app_audit_watch_request();
-
-// Page-level access for the existing HR3 pages (app/System/page-access.php).
-require_once APP_ROOT . '/app/System/page-access.php';
-hr_enforce_page_access();
-
-require_once APP_ROOT . '/app/System/page-response.php';
-app_start_page_response();
+        $exceptions->shouldRenderJsonWhen(
+            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+        );
+    })
+    ->create();

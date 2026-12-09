@@ -1,5 +1,20 @@
 <?php
 
-require_once dirname(__DIR__) . '/app/System/audit-request.php'; // audit trail
-// Public URL adapter; implementation lives in app/Http/Controllers.
-require dirname(__DIR__) . '/app/Http/Controllers/Auth/LoginController.php';
+use Illuminate\Http\Request;
+
+if (require __DIR__ . '/legacy.php') {
+    return;
+}
+
+define('LARAVEL_START', microtime(true));
+
+if (file_exists($maintenance = __DIR__ . '/../storage/framework/maintenance.php')) {
+    require $maintenance;
+}
+
+require __DIR__ . '/../vendor/autoload.php';
+
+/** @var \Illuminate\Foundation\Application $app */
+$app = require_once __DIR__ . '/../bootstrap/app.php';
+
+$app->handleRequest(Request::capture());
