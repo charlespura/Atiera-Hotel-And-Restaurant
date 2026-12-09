@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { CalendarDays, ChartColumn, ClipboardList, Files, Fuel, Scale, Truck, Users, Wallet } from 'lucide-react';
+import { CalendarDays, ChartColumn, ClipboardList, Files, Fuel, Route, Scale, Truck, Users, Wallet } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -49,6 +49,9 @@ export function AppSidebar() {
     }
     if (permissions.includes('vehicle.manage')) {
         items.push({ title: 'Vehicles & drivers', href: '/log2/fleet/vehicles', icon: Truck });
+    }
+    if (['trip.request', 'trip.dispatch', 'trip.drive'].some((permission) => permissions.includes(permission))) {
+        items.push({ title: 'Trips', href: '/log2/fleet/trips', icon: Route });
     }
     const home = items[0]?.href;
 

@@ -20,6 +20,22 @@ final class Lookups
         return $name !== '' && (bool) Db::val('SELECT 1 FROM hr_configurable_types WHERE group_key = ? AND name = ? AND is_active = 1', [$group, $name]);
     }
 
+    /** hr_configurable_type_behavior() */
+    public static function typeBehavior(string $group, string $name): ?string
+    {
+        $value = $name !== '' ? Db::val('SELECT behavior_key FROM hr_configurable_types WHERE group_key = ? AND name = ? LIMIT 1', [$group, $name]) : null;
+
+        return $value === null ? null : (string) $value;
+    }
+
+    /** hr_configurable_type_system_name() */
+    public static function typeSystemName(string $group, string $key): ?string
+    {
+        $value = Db::val('SELECT name FROM hr_configurable_types WHERE group_key = ? AND system_key = ? AND is_active = 1 LIMIT 1', [$group, $key]);
+
+        return $value === null ? null : (string) $value;
+    }
+
     /** hr_department_options() */
     public static function departments(): array
     {

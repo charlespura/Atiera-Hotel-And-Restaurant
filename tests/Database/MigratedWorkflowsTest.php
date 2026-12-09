@@ -255,6 +255,52 @@ final class MigratedWorkflowsTest extends TestCase
             ->where('drivers', fn ($drivers) => collect($drivers)->contains('employee_id', 'emp-employee')));
     }
 
+    public function test_fleet_guest_transfer_runs_from_request_to_folio(): void
+    {
+        $base = '/log2/fleet/trips';
+        $day = date('Y-m-d', strtotime('+45 days'));
+        $request = [
+            'trip_type' => 'Guest transfer', 'passengers' => '2', 'purpose' => 'Airport pickup', 'pickup' => 'NAIA Terminal 3', 'destination' => 'Hotel',
+            'depart_date' => $day, 'depart_time' => '09:00', 'return_date' => $day, 'return_time' => '11:00', 'reservation_id' => 'res-4', 'charge_amount' => '1750',
+        ];
+
+        $this->get($base . '.php?id=x')->assertStatus(308)->assertRedirect($base . '?id=x');
+        $this->actingAs(User::findOrFail('user-frontdesk'));
+        $this->post($base, array_replace($request, ['reservation_id' => '']))->assertRedirect($base . '?new=1')
+            ->assertSessionHas('danger', 'Choose the guest reservation for the transfer.');
+        $this->post($base, array_replace($request, ['return_time' => '08:00']))->assertSessionHas('danger', 'Enter a departure from now on and a return after it.');
+        $this->post($base, $request)->assertSessionHas('success');
+        $trip = DB::table('fleet_trips')->where('purpose', 'Airport pickup')->where('reservation_id', 'res-4')->sole();
+        $this->assertSame(['Requested', 1750.0, 2], [$trip->status, (float) $trip->charge_amount, (int) $trip->passengers]);
+        $this->assertMatchesRegularExpression('/^TRP-\d{4}-\d{4}$/', $trip->trip_no);
+        $this->post($base . '/' . $trip->trip_id . '/approve', ['vehicle_id' => 'veh-innova', 'driver_id' => 'emp-driver'])->assertForbidden();
+
+        $this->actingAs(User::findOrFail('user-dispatcher'));
+        $this->get($base . '?id=' . $trip->trip_id)->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('log2/fleet/trips')->where('detail.canAssign', true)->where('detail.drivers', fn ($drivers) => collect($drivers)->contains('value', 'emp-driver')));
+        $this->post($base . '/' . $trip->trip_id . '/reject', ['note' => ''])->assertSessionHas('danger', 'Write why the trip is rejected.');
+        $this->post($base . '/' . $trip->trip_id . '/approve', ['vehicle_id' => 'veh-innova', 'driver_id' => 'emp-driver'])
+            ->assertSessionHas('success', $trip->trip_no . ' approved: NAB 2002 with ' . DB::table('employees')->where('employee_id', 'emp-driver')->selectRaw("CONCAT(first_name, ' ', last_name) AS n")->value('n') . '.');
+        $this->assertTrue(DB::table('notifications')->where('source_table', 'fleet_trips')->where('source_id', $trip->trip_id)->where('recipient_id', 'user-driver')->exists());
+
+        $this->actingAs(User::findOrFail('user-driver'));
+        $odometer = (int) DB::table('fleet_vehicles')->where('vehicle_id', 'veh-innova')->value('odometer');
+        $this->post($base . '/' . $trip->trip_id . '/start', ['odometer_start' => $odometer - 1])->assertSessionHas('danger');
+        $this->post($base . '/' . $trip->trip_id . '/start', ['odometer_start' => $odometer])->assertSessionHas('success', $trip->trip_no . ' started. Drive safely.');
+        $this->assertSame('On trip', DB::table('fleet_vehicles')->where('vehicle_id', 'veh-innova')->value('status'));
+        $this->post($base . '/' . $trip->trip_id . '/finish', ['odometer_end' => $odometer + 64, 'liters' => '10', 'fuel_amount' => '650', 'station' => 'Shell', 'paid_from' => '1010'])
+            ->assertSessionHas('success', $trip->trip_no . ' completed: 64 km. The transfer fee of ₱1,750.00 is on the guest folio.');
+
+        $this->assertSame(['Available', $odometer + 64], [DB::table('fleet_vehicles')->where('vehicle_id', 'veh-innova')->value('status'), (int) DB::table('fleet_vehicles')->where('vehicle_id', 'veh-innova')->value('odometer')]);
+        $fuel = DB::table('fleet_fuel_logs')->where('trip_id', $trip->trip_id)->sole();
+        $this->assertSame([650.0, 'user-driver'], [(float) $fuel->amount, $fuel->created_by]);
+        $this->assertTrue(DB::table('fin_journal')->where('source', 'Fuel')->where('source_id', $fuel->fuel_id)->exists());
+        $folio = DB::table('hotel_folio_items')->where('source', 'fleet_trips')->where('source_id', $trip->trip_id)->sole();
+        $this->assertSame([1750.0, 'res-4', 'Transfer ' . $trip->trip_no . ': NAIA Terminal 3 → Hotel'], [(float) $folio->amount, $folio->reservation_id, $folio->description]);
+        $this->post($base . '/' . $trip->trip_id . '/cancel')->assertForbidden();
+        $this->actingAs(User::findOrFail('user-dispatcher'))->post($base . '/' . $trip->trip_id . '/cancel')->assertSessionHas('danger', 'Only a trip that has not started can be cancelled.');
+    }
+
     public function test_adm_pages_read_the_existing_schema(): void
     {
         $this->actingAs(User::findOrFail('user-admin'));

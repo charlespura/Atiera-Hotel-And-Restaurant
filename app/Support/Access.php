@@ -63,6 +63,22 @@ final class Access
         );
     }
 
+    /**
+     * erp_department_for(): the department a new document belongs to. Company-wide holders of $permission may
+     * pick one; everyone else gets their own. Null when there is none.
+     */
+    public function departmentFor(User $user, string $permission, ?string $requested = null): ?string
+    {
+        $departmentId = $this->scope($user, $permission) === 'all'
+            ? trim((string) $requested)
+            : (string) ($this->for($user)['department_id'] ?? '');
+        if ($departmentId === '' || !Db::val('SELECT 1 FROM departments WHERE department_id = ?', [$departmentId])) {
+            return null;
+        }
+
+        return $departmentId;
+    }
+
     /** @return array{0: string, 1: array<int, string>} */
     public function scopeWhere(User $user, string $permission, string $alias): array
     {
