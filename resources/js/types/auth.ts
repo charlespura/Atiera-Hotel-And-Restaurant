@@ -11,7 +11,8 @@ export type User = {
 };
 
 export type Auth = {
-    user: User;
+    user: User | null;
+    permissions?: string[];
 };
 
 export type Passkey = {

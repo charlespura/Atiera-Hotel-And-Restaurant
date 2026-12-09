@@ -68,6 +68,7 @@ final class LegacySessionBridge
             'must_setup_2fa' => !empty($_SESSION['must_setup_2fa']),
             'auth_seen_at' => (int) ($_SESSION['auth_seen_at'] ?? 0),
             'auth_method' => (string) ($_SESSION['auth_method'] ?? 'password'),
+            'step_up_until' => (int) ($_SESSION['step_up_until'] ?? 0),
         ] : null;
 
         if (session_status() === PHP_SESSION_ACTIVE) {

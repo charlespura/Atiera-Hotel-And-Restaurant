@@ -9,6 +9,8 @@ foreach (['adm', 'core1', 'core2', 'fin', 'hr1', 'hr2', 'hr3', 'hr4', 'log1', 'l
     }
 }
 
+require __DIR__ . '/settings.php';
+
 if (app()->environment(['local', 'testing'])) {
     Route::inertia('/_migration/preview', 'migration-preview')->name('migration.preview');
 }

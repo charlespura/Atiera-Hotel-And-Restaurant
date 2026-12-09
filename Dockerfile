@@ -33,7 +33,7 @@ RUN npm ci
 
 COPY . .
 RUN composer dump-autoload --optimize --no-dev
-RUN npm run build && rm -rf node_modules
+RUN php artisan wayfinder:generate && npm run build && npm run types:check && rm -rf node_modules
 
 RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views \
         storage/logs storage/cache/mpdf storage/reports storage/backups storage/chatbot \
