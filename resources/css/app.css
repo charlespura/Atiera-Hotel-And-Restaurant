@@ -141,3 +141,23 @@
         @apply bg-background text-foreground;
     }
 }
+
+@media print {
+    [data-slot="sidebar-wrapper"]:has(.fin-report) {
+        display: block;
+        background: white;
+        color: black;
+    }
+
+    [data-slot="sidebar-wrapper"]:has(.fin-report) [data-slot="sidebar"],
+    [data-slot="sidebar-inset"]:has(.fin-report) > header {
+        display: none;
+    }
+
+    [data-slot="sidebar-inset"]:has(.fin-report) {
+        display: block;
+        margin: 0;
+        background: white;
+        box-shadow: none;
+    }
+}

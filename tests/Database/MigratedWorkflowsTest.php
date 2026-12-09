@@ -2,10 +2,12 @@
 
 namespace Tests\Database;
 
+use App\Fin\Financials\ReportService;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
+use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
 final class MigratedWorkflowsTest extends TestCase
@@ -108,6 +110,62 @@ final class MigratedWorkflowsTest extends TestCase
                 ->where('detail', null)
                 ->has('rows', 1)
                 ->where('rows.0.department_id', 'dept-kitchen'));
+    }
+
+    public function test_finance_reports_match_the_legacy_journal_and_enforce_permissions(): void
+    {
+        $reports = app(ReportService::class);
+        $from = '2026-01-01';
+        $to = '2026-12-31';
+        $department = 'dept-kitchen';
+        $mysql = config('database.connections.mysql');
+
+        // Use a separate PHP process to load the legacy helpers.
+        $legacy = new Process([PHP_BINARY, '-r', <<<'PHP'
+            require 'app/System/hr.php';
+            $reports = new Atiera\Fin\Financials\ReportService();
+            echo json_encode([
+                $reports->balances(null, $argv[2]),
+                $reports->balances($argv[1], $argv[2], $argv[3]),
+            ], JSON_THROW_ON_ERROR);
+            PHP,
+            $from, $to, $department,
+        ], base_path('legacy'), [
+            'APP_ENV' => 'local',
+            'LOCAL_DB_HOST' => $mysql['host'],
+            'LOCAL_DB_USER' => $mysql['username'],
+            'LOCAL_DB_PASS' => $mysql['password'],
+            'LOCAL_DB_NAME' => $mysql['database'],
+        ]);
+        $legacy->mustRun();
+        [$legacyTrial, $legacyIncome] = json_decode($legacy->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+        $net = static fn (array $row): float => round((float) $row['debit'] - (float) $row['credit'], 2);
+        $expectedNet = array_filter(array_map($net, array_column($legacyTrial, null, 'account_code')));
+        $trial = $reports->trial($to);
+        $newNet = array_map($net, array_column($trial['rows'], null, 'account_code'));
+
+        $this->assertNotEmpty($legacyTrial);
+        $this->assertSame($expectedNet, $newNet);
+        $this->assertTrue($trial['matched']);
+        $this->assertTrue($reports->balanceSheet($to)['matched']);
+        $expectedIncome = 0.0;
+        foreach ($legacyIncome as $row) {
+            if (in_array($row['type'], ['Revenue', 'Expense'], true)) {
+                $expectedIncome -= $net($row);
+            }
+        }
+        $this->assertEqualsWithDelta($expectedIncome, $reports->income($from, $to, $department)['netIncome'], 0.001);
+
+        $base = '/fin/financials/reports';
+        $this->get($base . '.php?tab=income&department=dept-kitchen')->assertStatus(308)
+            ->assertRedirect($base . '?tab=income&department=dept-kitchen');
+        $this->actingAs(User::findOrFail('user-employee'))->get($base)->assertForbidden();
+        $this->actingAs(User::findOrFail('user-accountant'));
+        foreach (['summary', 'trial', 'income', 'balance', 'aging', 'tax'] as $tab) {
+            $this->get($base . '?tab=' . $tab . '&to=' . $to)->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('fin/financials/reports')
+                ->where('report.tab', $tab));
+        }
     }
 
     public function test_adm_pages_read_the_existing_schema(): void

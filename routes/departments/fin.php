@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Fin\Financials\BudgetsController;
+use App\Http\Controllers\Fin\Financials\ReportsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/fin/financials/budgets.php', [BudgetsController::class, 'legacy'])->name('fin.budgets.legacy');
@@ -12,3 +13,7 @@ Route::middleware(['auth', 'session.checks', 'permission:budget.view,budget.mana
         Route::post('/', 'store')->name('store');
         Route::post('/copy', 'copy')->name('copy');
     });
+
+Route::get('/fin/financials/reports.php', [ReportsController::class, 'legacy'])->name('fin.reports.legacy');
+Route::get('/fin/financials/reports', [ReportsController::class, 'index'])
+    ->middleware(['auth', 'session.checks', 'permission:fin.reports.view'])->name('fin.reports.index');
