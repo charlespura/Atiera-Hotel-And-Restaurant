@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { CalendarDays, ClipboardList } from 'lucide-react';
+import { CalendarDays, ClipboardList, Scale } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -28,6 +28,9 @@ export function AppSidebar() {
         : [];
     if (permissions.includes('facility.reserve') || permissions.includes('facility.manage')) {
         items.push({ title: 'Facilities', href: '/adm/administrative/facilities', icon: CalendarDays });
+    }
+    if (permissions.includes('legal.view') || permissions.includes('legal.manage')) {
+        items.push({ title: 'Legal', href: '/adm/administrative/legal', icon: Scale });
     }
     const home = items[0]?.href ?? '/dashboard';
 
