@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { CalendarDays, ClipboardList, Scale, Users } from 'lucide-react';
+import { CalendarDays, ClipboardList, Files, Scale, Users } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -34,6 +34,9 @@ export function AppSidebar() {
     }
     if (permissions.includes('visitor.register') || permissions.includes('visitor.manage')) {
         items.push({ title: 'Visitors', href: '/adm/administrative/visitors', icon: Users });
+    }
+    if (permissions.includes('records.view') || permissions.includes('records.manage')) {
+        items.push({ title: 'Documents & records', href: '/adm/administrative/records', icon: Files });
     }
     const home = items[0]?.href ?? '/dashboard';
 

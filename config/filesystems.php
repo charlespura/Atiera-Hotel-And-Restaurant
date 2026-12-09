@@ -40,7 +40,7 @@ return [
 
         'legacy_private' => [
             'driver' => 'local',
-            'root' => base_path('legacy/storage/private'),
+            'root' => base_path('legacy/storage/private/hr'),
             'throw' => true,
         ],
 

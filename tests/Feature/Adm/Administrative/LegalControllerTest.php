@@ -4,6 +4,7 @@ use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 
 beforeEach(function (): void {
     config(['atiera.legacy_bridge' => false]);
@@ -50,6 +51,8 @@ beforeEach(function (): void {
         $t->string('title');
         $t->string('category');
         $t->string('status');
+        $t->string('access')->default('All staff');
+        $t->string('department_id')->nullable();
     });
     Schema::create('suppliers', fn (Blueprint $t) => [$t->string('supplier_id'), $t->string('name'), $t->string('status')]);
     DB::table('departments')->insert([
@@ -106,4 +109,34 @@ test('legal managers can link a supplier, add notes and close or reopen the matt
     $this->get($url . '?closed=1')->assertInertia(fn ($page) => $page->where('items.0.status_label', 'Closed'));
     $this->post($action . '/status', ['status' => 'Open'])->assertRedirect();
     $this->get($url . '?id=' . $matter->matter_id)->assertInertia(fn ($page) => $page->where('view.status', 'Open')->has('notes', 4));
+});
+
+test('a record download checks the same department scope for old and new links', function () {
+    $disk = Storage::fake('legacy_private');
+    config(['filesystems.disks.legacy_private.root' => $disk->path('')]);
+    $file = 'records/2026/' . str_repeat('a', 32) . '.pdf';
+    $disk->put($file, "%PDF-1.4\n%%EOF\n");
+    Schema::create('records_versions', function (Blueprint $t): void {
+        $t->string('version_id');
+        $t->string('document_id');
+        $t->integer('version_no');
+        $t->string('file_path');
+    });
+    DB::table('records_documents')->insert([
+        ['document_id' => 'mine', 'title' => 'ADM memo', 'category' => 'Memo', 'status' => 'Active', 'access' => 'Department', 'department_id' => 'd1'],
+        ['document_id' => 'other', 'title' => 'Private memo', 'category' => 'Memo', 'status' => 'Active', 'access' => 'Department', 'department_id' => 'd2'],
+    ]);
+    DB::table('records_versions')->insert([
+        ['version_id' => 'one', 'document_id' => 'mine', 'version_no' => 1, 'file_path' => $file],
+        ['version_id' => 'two', 'document_id' => 'other', 'version_no' => 1, 'file_path' => $file],
+    ]);
+
+    $this->actingAs(legalPilotUser('records.view', 'department'))
+        ->get('/adm/administrative/records.php?download=one')
+        ->assertRedirect('/adm/administrative/records/downloads/one');
+    $this->get('/adm/administrative/records/downloads/one')
+        ->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    $this->get('/adm/administrative/records/downloads/two')->assertForbidden();
+    DB::table('records_documents')->where('document_id', 'mine')->update(['status' => 'Disposed']);
+    $this->get('/adm/administrative/records/downloads/one')->assertForbidden();
 });

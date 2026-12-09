@@ -2,12 +2,14 @@
 
 use App\Http\Controllers\Adm\Administrative\FacilitiesController;
 use App\Http\Controllers\Adm\Administrative\LegalController;
+use App\Http\Controllers\Adm\Administrative\RecordsController;
 use App\Http\Controllers\Adm\Administrative\VisitorsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/adm/administrative/facilities.php', [FacilitiesController::class, 'legacy'])->name('adm.facilities.legacy');
 Route::get('/adm/administrative/legal.php', [LegalController::class, 'legacy'])->name('adm.legal.legacy');
 Route::get('/adm/administrative/visitors.php', [VisitorsController::class, 'legacy'])->name('adm.visitors.legacy');
+Route::get('/adm/administrative/records.php', [RecordsController::class, 'legacy'])->name('adm.records.legacy');
 
 Route::middleware(['auth', 'session.checks', 'permission:facility.reserve,facility.manage'])
     ->prefix('adm/administrative/facilities')->name('adm.facilities.')
@@ -37,4 +39,15 @@ Route::middleware(['auth', 'session.checks', 'permission:visitor.register,visito
         Route::post('/{visit}/cancel', 'cancel')->name('cancel');
         Route::post('/{visit}/check-in', 'checkIn')->name('check-in');
         Route::post('/{visit}/check-out', 'checkOut')->name('check-out');
+    });
+
+Route::middleware(['auth', 'session.checks', 'permission:records.view,records.manage'])
+    ->prefix('adm/administrative/records')->name('adm.records.')
+    ->controller(RecordsController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::get('/downloads/{version}', 'download')->name('download');
+        Route::post('/', 'upload')->name('upload');
+        Route::post('/{document}/versions', 'version')->name('version');
+        Route::post('/{document}/archive', 'archive')->name('archive');
+        Route::post('/{document}/dispose', 'dispose')->name('dispose');
     });
