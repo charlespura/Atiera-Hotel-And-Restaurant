@@ -13,6 +13,7 @@
  */
 
 use Atiera\Log1\Logistics\RequestService;
+use Atiera\Shared\Helpdesk\TicketService;
 
 require_once APP_ROOT . '/app/Log1/log1.php';
 hr_require_any('purchase.request', 'purchase.approve', 'budget.check', 'purchase.order');
@@ -21,6 +22,13 @@ $me = hr_me();
 $year = (int) date('Y');
 
 $requestService = new RequestService();
+$helpdeskTicket = null;
+if (hr_get('helpdesk_id') !== '' && hr_can('purchase.request')) {
+    $helpdeskTicket = (new TicketService())->requireVisible(hr_get('helpdesk_id'));
+    if (!hr_can('purchase.request', ['department_id' => $helpdeskTicket['department_id'], 'employee_id' => $me['employee_id']])) {
+        hr_forbidden('You cannot raise a purchase request for this ticket department.');
+    }
+}
 
 function pr_lines(string $id): array
 {
@@ -44,7 +52,15 @@ if (hr_is_post()) {
         if ($action === 'create') {
             hr_require('purchase.request');
             [$departmentId] = erp_department_for('purchase.request');
-            [$id, $number] = $requestService->create($departmentId, hr_in('purpose'), hr_date_in('needed_by'), erp_rows('lines', ['item_id', 'description', 'unit', 'qty', 'cost', 'account']), $me);
+            $helpdeskTicketId = hr_in('helpdesk_ticket_id');
+            $ticket = null;
+            if ($helpdeskTicketId !== '') {
+                $ticket = (new TicketService())->requireVisible($helpdeskTicketId);
+                if ($departmentId !== $ticket['department_id'] || !hr_can('purchase.request', ['department_id' => $ticket['department_id'], 'employee_id' => $me['employee_id']])) {
+                    throw new RuntimeException('Choose the ticket department for this purchase request.');
+                }
+            }
+            [$id, $number] = $requestService->create($departmentId, hr_in('purpose'), hr_date_in('needed_by'), erp_rows('lines', ['item_id', 'description', 'unit', 'qty', 'cost', 'account']), $me, $helpdeskTicketId ?: null);
             hr_flash('success', "$number sent to your department head for approval.");
             hr_redirect(hr_self(['id' => $id]));
         }
@@ -95,6 +111,16 @@ $view = hr_get('id') !== '' ? $requestService->find(hr_get('id')) : null;
 if ($view && !pr_visible($view)) {
     hr_forbidden();
 }
+$relatedHelpdeskTicketVisible = false;
+if ($view && $view['helpdesk_ticket_id']) {
+    $relatedTicketService = new TicketService();
+    $relatedTicket = $relatedTicketService->find($view['helpdesk_ticket_id']);
+    $relatedHelpdeskTicketVisible = $relatedTicket && (
+        $relatedTicket['requester_user_id'] === $me['user_id']
+        || $relatedTicketService->canHandle($relatedTicket)
+        || hr_can('helpdesk.admin')
+    );
+}
 
 $tabs = [];
 if (hr_can('purchase.request')) {
@@ -112,7 +138,7 @@ if (hr_can('purchase.order')) {
     $tabs['ready'] = ['Ready to order', $requestService->count('Approved')];
     $tabs['all'] = ['All requests', null];
 }
-$tab = (hr_get('new') !== '' || hr_get('prefill') === 'low') && hr_can('purchase.request') ? 'new' : erp_current_tab($tabs);
+$tab = (hr_get('new') !== '' || hr_get('prefill') === 'low' || $helpdeskTicket) && hr_can('purchase.request') ? 'new' : erp_current_tab($tabs);
 [$where, $params] = match ($tab) {
     'approve' => (static function () {
         [$w, $p] = erp_scope_where('purchase.approve', 'pr');
@@ -134,7 +160,9 @@ foreach ($tab === 'budget' ? $requests : ($view && $view['status'] === 'Budget c
 // New request form, optionally prefilled from the low-stock list.
 $showForm = hr_can('purchase.request') && ($tab === 'new' || hr_get('new') !== '' || hr_get('prefill') === 'low');
 $prefill = [];
-if ($showForm && hr_get('prefill') === 'low') {
+if ($showForm && $helpdeskTicket) {
+    $prefill[] = ['item_id' => '', 'description' => $helpdeskTicket['title'], 'unit' => 'pc', 'qty' => 1, 'cost' => $helpdeskTicket['estimated_cost'] ?? ''];
+} elseif ($showForm && hr_get('prefill') === 'low') {
     foreach (array_slice(log_low_stock(), 0, 12) as $item) {
         $prefill[] = ['item_id' => $item['item_id'], 'qty' => max((float) $item['reorder_level'] * 2 - (float) $item['on_hand'], (float) $item['reorder_level']),
             'cost' => (float) $item['avg_cost'] ?: ''];

@@ -103,6 +103,8 @@ function hr_notification_meta_map(): array
         // My approvals (app/Shared/Approvals/approvals.php): escalations and backup approver changes
         'approval_escalations' => ['ATIERA · Approvals', 'inbox', 'warning'],
         'approval_delegations' => ['ATIERA · Approvals', 'user-check', 'info'],
+        // Helpdesk (app/Shared/Helpdesk): requests between departments, SLA warnings and breaches
+        'helpdesk' => ['ATIERA · Helpdesk', 'life-buoy', 'info'],
     ];
 }
 

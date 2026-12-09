@@ -29,6 +29,7 @@ $manageCategories = hr_scope('lostfound.manage') === 'all'
   <div>
     <section class="hr-card">
       <div class="hr-card-title"><span><?= hr_e($item['tag_no']) ?> <?= hr_badge($item['status']) ?></span><?php if ($item['behavior'] !== 'standard'): ?><small><?= hr_e(ucfirst($item['behavior'])) ?></small><?php endif; ?></div>
+      <?php if ($canManage && hr_can('helpdesk.create')): ?><p><a class="ui-action" href="<?= hr_e(app_url('/shared/helpdesk/new.php?lost_item_id=' . rawurlencode($item['item_id']))) ?>">Create helpdesk request from this item</a></p><?php endif; ?>
       <?php if ($item['photo_path']): ?>
         <a href="<?= hr_e($open(['file' => 'photo', 'item' => $item['item_id']])) ?>" target="_blank" rel="noopener" data-native-navigation><img src="<?= hr_e($open(['file' => 'photo', 'item' => $item['item_id']])) ?>" alt="Photo of the item" style="max-width:240px;max-height:180px;border-radius:8px;object-fit:cover;margin-bottom:12px"></a>
       <?php endif; ?>

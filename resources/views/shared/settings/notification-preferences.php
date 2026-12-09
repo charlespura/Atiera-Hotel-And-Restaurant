@@ -58,10 +58,10 @@
         .np-table input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent-strong); cursor: pointer; vertical-align: middle; }
         .np-table input[type="checkbox"]:disabled { cursor: not-allowed; }
         .np-table .is-muted input { opacity: .35; }
-        .np-savebar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 12px 16px;
-            background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 -4px 16px rgb(15 23 42 / .06); }
+        .np-savebar { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
         .np-dirty { margin-right: auto; color: var(--warning-text); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
         .np-dirty::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+        .np-dirty[hidden] { display: none; }
         @media (max-width: 640px) { .np .hr-card { padding: 16px; } .np-code { display: none; } }
     </style>
 </head>
@@ -133,12 +133,11 @@
                     </tbody>
                 </table>
             </div>
+            <div class="np-savebar">
+                <span class="np-dirty" id="npDirty" hidden>Unsaved changes</span>
+                <button type="submit" name="update_preferences" value="1" class="ui-button ui-button-primary">Save preferences</button>
+            </div>
         </section>
-    </div>
-
-    <div class="np-savebar">
-        <span class="np-dirty" id="npDirty" hidden>Unsaved changes</span>
-        <button type="submit" name="update_preferences" value="1" class="ui-button ui-button-primary">Save preferences</button>
     </div>
 </form>
 <?php hr_shell_close(); ?>

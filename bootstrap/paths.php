@@ -52,7 +52,7 @@ function app_department_modules(): array
         'log1' => ['logistics'],
         'log2' => ['fleet'],
         'fin' => ['financials'],
-        'shared' => ['employee', 'announcements', 'approvals', 'executive', 'rbac', 'settings', 'user'],
+        'shared' => ['employee', 'announcements', 'approvals', 'helpdesk', 'executive', 'rbac', 'settings', 'user'],
     ];
 }
 

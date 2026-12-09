@@ -22,7 +22,7 @@ final class InventoryService
      * A department asks a storeroom for items ($rows: item_id, qty; the same item twice is added up) and the
      * storekeepers are told; returns [request id, request number].
      */
-    public function request(?string $departmentId, string $storeroomId, string $purpose, array $rows, array $me): array
+    public function request(?string $departmentId, string $storeroomId, string $purpose, array $rows, array $me, ?string $helpdeskTicketId = null): array
     {
         $storeroom = hr_one('SELECT * FROM storerooms WHERE storeroom_id = ? AND is_active = 1', [$storeroomId]);
         $purpose = mb_substr($purpose, 0, 255);
@@ -31,6 +31,12 @@ final class InventoryService
         }
         if (!$storeroom || $purpose === '') {
             throw new RuntimeException('Choose the storeroom and write what the items are for.');
+        }
+        $helpdeskTicket = $helpdeskTicketId
+            ? hr_one('SELECT ticket_id, ticket_no, department_id, requester_user_id FROM helpdesk_tickets WHERE ticket_id = ?', [$helpdeskTicketId])
+            : null;
+        if ($helpdeskTicketId && (!$helpdeskTicket || $helpdeskTicket['department_id'] !== $departmentId)) {
+            throw new RuntimeException('The related helpdesk ticket does not belong to this department.');
         }
         $lines = [];
         foreach (array_slice($rows, 0, 15) as $row) {
@@ -47,14 +53,22 @@ final class InventoryService
             throw new RuntimeException('Add at least one item and quantity.');
         }
         $id = hr_uuid();
-        $no = erp_tx(static function () use ($id, $departmentId, $me, $storeroom, $purpose, $lines) {
+        $no = erp_tx(static function () use ($id, $departmentId, $me, $storeroom, $purpose, $lines, $helpdeskTicketId, $helpdeskTicket) {
             $no = erp_next_no('SR');
             hr_exec(
-                'INSERT INTO stock_requests (request_id, request_no, department_id, employee_id, storeroom_id, purpose) VALUES (?, ?, ?, ?, ?, ?)',
-                [$id, $no, $departmentId, $me['employee_id'], $storeroom['storeroom_id'], $purpose]
+                'INSERT INTO stock_requests (request_id, request_no, department_id, employee_id, storeroom_id, purpose, helpdesk_ticket_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                [$id, $no, $departmentId, $me['employee_id'], $storeroom['storeroom_id'], $purpose, $helpdeskTicketId]
             );
             foreach ($lines as $itemId => $qty) {
                 hr_exec('INSERT INTO stock_request_lines (line_id, request_id, item_id, qty_requested) VALUES (?, ?, ?, ?)', [hr_uuid(), $id, $itemId, $qty]);
+            }
+            if ($helpdeskTicket) {
+                hr_exec("INSERT INTO helpdesk_history (history_id, ticket_id, actor_user_id, event_type, new_value, note) VALUES (?, ?, ?, 'stock_request', ?, ?)",
+                    [hr_uuid(), $helpdeskTicketId, $me['user_id'], $no, 'Related stock request created.']);
+                hr_audit('helpdesk.ticket.stock_request', ['ticket_no' => $helpdeskTicket['ticket_no'], 'stock_request' => $no]);
+                if ($helpdeskTicket['requester_user_id'] !== $me['user_id']) {
+                    hr_notify('employee', $helpdeskTicket['requester_user_id'], $departmentId, 'helpdesk', $helpdeskTicketId, 'Related stock request created', $no . ' was sent to the storeroom.');
+                }
             }
             return $no;
         });

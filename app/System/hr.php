@@ -1275,6 +1275,14 @@ function hr_module_tabs_config(): array
             ['/shared/rbac/assignments.php', 'User roles', 'users', ['role.assign', 'rbac.manage']],
             ['/shared/rbac/audit-trail.php', 'Audit trail', 'scroll-text', ['audit.view']],
         ]],
+        // Helpdesk: requests between departments. Settings (categories, SLA rules) are for helpdesk admins.
+        'shared_helpdesk' => ['Helpdesk', [
+            ['/shared/helpdesk/my-tickets.php', 'My requests', 'list', ['helpdesk.create']],
+            ['/shared/helpdesk/new.php', 'New request', 'file-plus', ['helpdesk.create']],
+            ['/shared/helpdesk/queue.php', 'Department queue', 'inbox', ['helpdesk.handle', 'helpdesk.admin']],
+            ['/shared/helpdesk/dashboard.php', 'Dashboard', 'bar-chart-2', ['helpdesk.admin']],
+            ['/shared/helpdesk/admin.php', 'Categories and SLA', 'sliders-horizontal', ['helpdesk.admin'], false, ['configure' => true]],
+        ]],
         // HR4 201 file. Configure (departments, positions) is for people who edit every employee.
         'employee' => ['Employee', [
             ['/shared/employee/employee.php', 'Employee masterlist', 'users', ['employee.view'], false, ['scope' => 'department']],

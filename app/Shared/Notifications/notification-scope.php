@@ -106,6 +106,7 @@ function hr_notification_targets(string $source, bool $own): array
         'security_alerts' => ['/shared/settings/security-alerts.php'],
         'approval_escalations' => ['/shared/approvals/inbox.php'],
         'approval_delegations' => ['/shared/approvals/inbox.php'],
+        'helpdesk' => ['/shared/helpdesk/ticket.php'],
         // HR1 / HR2 / HR4
         'employees' => ['/hr1/onboarding/tasks.php', '/shared/employee/employee.php'],
         'applications' => ['/hr1/applicants/pipeline.php'],
@@ -153,6 +154,7 @@ function hr_notification_page_allowed(string $path): bool
         '/fin/financials/payables.php' => ['payables.manage', 'disbursement.approve', 'disbursement.release'],
         '/fin/financials/ledger.php' => ['ledger.view', 'ledger.post'],
         '/shared/settings/security-alerts.php' => ['security.alerts.receive'],
+        '/shared/helpdesk/ticket.php' => ['helpdesk.create', 'helpdesk.handle', 'helpdesk.admin'],
         '/core1/hotel/reservations.php' => ['reservation.manage'],
         '/core1/hotel/housekeeping.php' => ['housekeeping.view', 'housekeeping.manage'],
         '/core1/hotel/lost-found.php' => ['lostfound.report', 'lostfound.manage', 'lostfound.dispose'],
@@ -218,7 +220,7 @@ function hr_notification_link(array $notification): ?string
                 $path .= '?employee=' . rawurlencode($sourceId);
             }
             // A diagnostic check-up notification opens that request.
-            if ($source === 'diag_requests' && preg_match('/^[0-9a-f-]{36}$/i', $sourceId)) {
+            if (in_array($source, ['diag_requests', 'helpdesk'], true) && preg_match('/^[0-9a-f-]{36}$/i', $sourceId)) {
                 $path .= '?id=' . rawurlencode($sourceId);
             }
             // Lost & Found opens the item or the guest inquiry.

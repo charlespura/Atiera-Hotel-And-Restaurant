@@ -106,6 +106,7 @@ function app_navigation_pages(): array
         'hr3/overtime' => ['requests', 'official-business'],
         'shared/announcements' => ['board'],
         'shared/approvals' => ['inbox'],
+        'shared/helpdesk' => ['my-tickets', 'new', 'queue', 'ticket', 'admin', 'dashboard'],
         'shared/executive' => ['dashboard', 'live-office'],
         // ADM Administrative department
         'adm/administrative' => ['facilities', 'records', 'legal', 'visitors'],

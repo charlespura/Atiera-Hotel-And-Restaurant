@@ -75,7 +75,7 @@
                                              LEFT JOIN inventory_stock st ON st.item_id = l.item_id AND st.storeroom_id = ? WHERE l.request_id = ?', [$view['storeroom_id'], $view['request_id']]); ?>
         <p><a class="hr-link" href="<?= hr_e(hr_self(['tab' => 'requests'])) ?>">← All requests</a></p>
         <div class="hr-section-title"><?= hr_e($view['request_no']) ?> <?= hr_badge($view['status']) ?> <small class="hr-muted"><?= hr_e($view['department_name']) ?> · <?= hr_e($view['requester']) ?> · <?= hr_e($view['storeroom']) ?></small></div>
-        <p><?= hr_e($view['purpose']) ?><?= $view['review_note'] ? '<br><small class="hr-muted">Note: ' . hr_e($view['review_note']) . '</small>' : '' ?></p>
+        <p><?= hr_e($view['purpose']) ?><?= $view['review_note'] ? '<br><small class="hr-muted">Note: ' . hr_e($view['review_note']) . '</small>' : '' ?></p><?php if ($view['helpdesk_ticket_id'] && $relatedHelpdeskTicketVisible): ?><p><a class="hr-link" href="<?= hr_e(app_url('/shared/helpdesk/ticket.php?id=' . rawurlencode($view['helpdesk_ticket_id']))) ?>">Open related helpdesk ticket</a></p><?php endif; ?>
         <form method="post"><?= hr_csrf_field() ?><input type="hidden" name="request_id" value="<?= hr_e($view['request_id']) ?>">
         <div class="ui-table-scroll"><table class="ui-table"><thead><tr><th>Item</th><th class="hr-num">Requested</th><th class="hr-num">Issued</th><th class="hr-num">On hand</th><?= $canManage ? '<th>Issue now</th>' : '' ?></tr></thead><tbody>
         <?php foreach ($lines as $l): $left = (float) $l['qty_requested'] - (float) $l['qty_issued']; ?>
@@ -114,9 +114,10 @@
       <?php if (hr_can('inventory.request')): ?>
       <div class="hr-card-title">Request items</div>
       <form method="post" class="hr-form"><?= hr_csrf_field() ?><input type="hidden" name="action" value="request">
-        <?php if (hr_scope('inventory.request') === 'all'): ?><label class="hr-field"><span>For department</span><select name="department_id" required><?= hr_department_options($me['department_id']) ?></select></label><?php endif; ?>
+        <?php if ($helpdeskTicket): ?><input type="hidden" name="helpdesk_ticket_id" value="<?= hr_e($helpdeskTicket['ticket_id']) ?>"><div class="hr-alert hr-alert-info">Stock request from <?= hr_e($helpdeskTicket['ticket_no']) ?>.</div><?php endif; ?>
+        <?php if (hr_scope('inventory.request') === 'all'): ?><label class="hr-field"><span>For department</span><select name="department_id" required><?= hr_department_options($helpdeskTicket['department_id'] ?? $me['department_id']) ?></select></label><?php endif; ?>
         <label class="hr-field"><span>From storeroom</span><select name="storeroom_id" required><?= log_storeroom_options() ?></select></label>
-        <label class="hr-field"><span>Purpose</span><input name="purpose" required maxlength="255" placeholder="For example: Room amenities for floor 3"></label>
+        <label class="hr-field"><span>Purpose</span><input name="purpose" value="<?= hr_e($helpdeskTicket ? 'Helpdesk ' . $helpdeskTicket['ticket_no'] . ': ' . $helpdeskTicket['title'] : '') ?>" required maxlength="255" placeholder="For example: Room amenities for floor 3"></label>
         <?php for ($i = 0; $i < 5; $i++): ?>
           <div class="hr-form-row">
             <label class="hr-field"><span>Item <?= $i + 1 ?></span><select name="lines[<?= $i ?>][item_id]"><?= log_item_options(null, true, '—') ?></select></label>

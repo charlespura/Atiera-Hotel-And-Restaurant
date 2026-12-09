@@ -147,6 +147,12 @@ return [
     // Shared (every department)
     'shared/announcements/board.php' => 'Shared/Announcements/BoardController.php',
     'shared/approvals/inbox.php' => 'Shared/Approvals/InboxController.php',
+    'shared/helpdesk/admin.php' => 'Shared/Helpdesk/AdminController.php',
+    'shared/helpdesk/dashboard.php' => 'Shared/Helpdesk/DashboardController.php',
+    'shared/helpdesk/my-tickets.php' => 'Shared/Helpdesk/MyTicketsController.php',
+    'shared/helpdesk/new.php' => 'Shared/Helpdesk/NewController.php',
+    'shared/helpdesk/queue.php' => 'Shared/Helpdesk/QueueController.php',
+    'shared/helpdesk/ticket.php' => 'Shared/Helpdesk/TicketController.php',
     'shared/employee/addemployee.php' => 'Shared/Employee/AddemployeeController.php',
     'shared/employee/contract-type.php' => 'Shared/Employee/ContractTypeController.php',
     'shared/employee/department-type.php' => 'Shared/Employee/DepartmentTypeController.php',

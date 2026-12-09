@@ -157,10 +157,10 @@ jobs:
       - name: Database checks of CORE1 Lost & Found (report, receive, match, claim code, release, disposal approvals; own sample rows, removed afterwards)
         run: HR3_LOSTFOUND_DB_TEST=1 php tests/database/lost-found-database.php
 
-      - name: Department flow checks (LOG1+FIN purchase-to-pay, CORE1 stay, CORE2 orders, LOG2 trips, HR1 hiring, HR2 training, ADM; each rolled back)
+      - name: Department flow checks (LOG1+FIN purchase-to-pay, CORE1 stay, CORE2 orders, LOG2 trips, HR1 hiring, HR2 training, ADM, Helpdesk; each rolled back)
         run: |
           status=0
-          for flow in purchase-to-pay hotel-stay restaurant-order fleet-trip recruitment talent-development administrative; do
+          for flow in purchase-to-pay hotel-stay restaurant-order fleet-trip recruitment talent-development administrative helpdesk; do
             ATIERA_DB_TEST=1 php "tests/database/$flow-flow-database.php" || status=1
           done
           exit $status

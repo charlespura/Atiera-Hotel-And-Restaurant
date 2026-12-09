@@ -49,7 +49,7 @@ final class RequestService
      * Raises a request for the department from the form lines (item_id, description, unit, qty, cost, account)
      * and tells the department head; returns [id, number].
      */
-    public function create(?string $departmentId, string $purpose, ?string $neededBy, array $rows, array $me): array
+    public function create(?string $departmentId, string $purpose, ?string $neededBy, array $rows, array $me, ?string $helpdeskTicketId = null): array
     {
         $purpose = mb_substr($purpose, 0, 255);
         if (!$me['employee_id']) {
@@ -57,6 +57,10 @@ final class RequestService
         }
         if (!$departmentId || !hr_can('purchase.request', ['department_id' => $departmentId, 'employee_id' => $me['employee_id']])) {
             throw new RuntimeException('Choose a department you may request for.');
+        }
+        $helpdeskTicket = $helpdeskTicketId ? hr_one('SELECT ticket_id, ticket_no, department_id, requester_user_id FROM helpdesk_tickets WHERE ticket_id = ?', [$helpdeskTicketId]) : null;
+        if ($helpdeskTicketId && (!$helpdeskTicket || $helpdeskTicket['department_id'] !== $departmentId)) {
+            throw new RuntimeException('The related helpdesk ticket does not belong to this department.');
         }
         if ($purpose === '') {
             throw new RuntimeException('Write what the purchase is for.');
@@ -85,17 +89,25 @@ final class RequestService
         }
         $id = hr_uuid();
         $total = fin_round(array_sum(array_map(static fn ($l) => $l[3] * $l[4], $lines)));
-        $number = erp_tx(static function () use ($id, $departmentId, $me, $purpose, $neededBy, $total, $lines) {
+        $number = erp_tx(static function () use ($id, $departmentId, $me, $purpose, $neededBy, $total, $lines, $helpdeskTicketId, $helpdeskTicket) {
             $number = erp_next_no('PR');
             hr_exec(
-                'INSERT INTO purchase_requests (pr_id, pr_no, department_id, employee_id, purpose, needed_by, estimated_total, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-                [$id, $number, $departmentId, $me['employee_id'], $purpose, $neededBy, $total, $me['user_id']]
+                'INSERT INTO purchase_requests (pr_id, pr_no, department_id, employee_id, purpose, needed_by, estimated_total, created_by, helpdesk_ticket_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                [$id, $number, $departmentId, $me['employee_id'], $purpose, $neededBy, $total, $me['user_id'], $helpdeskTicketId]
             );
             foreach ($lines as $l) {
                 hr_exec(
                     'INSERT INTO purchase_request_lines (line_id, pr_id, item_id, description, unit, qty, est_unit_cost, account_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
                     [hr_uuid(), $id, ...$l]
                 );
+            }
+            if ($helpdeskTicket) {
+                hr_exec("INSERT INTO helpdesk_history (history_id, ticket_id, actor_user_id, event_type, new_value, note) VALUES (?, ?, ?, 'purchase', ?, ?)",
+                    [hr_uuid(), $helpdeskTicketId, $me['user_id'], $number, 'Related purchase request created.']);
+                hr_audit('helpdesk.ticket.purchase_request', ['ticket_no' => $helpdeskTicket['ticket_no'], 'purchase_request' => $number]);
+                if ($helpdeskTicket['requester_user_id'] !== $me['user_id']) {
+                    hr_notify('employee', $helpdeskTicket['requester_user_id'], $departmentId, 'helpdesk', $helpdeskTicketId, 'Related purchase request created', $number . ' was sent to the department head.');
+                }
             }
             return $number;
         });

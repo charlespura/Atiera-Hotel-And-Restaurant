@@ -15,6 +15,7 @@
  */
 
 use Atiera\Log1\Logistics\InventoryService;
+use Atiera\Shared\Helpdesk\TicketService;
 
 require_once APP_ROOT . '/app/Log1/log1.php';
 hr_require_any('inventory.view', 'inventory.request', 'inventory.manage');
@@ -26,6 +27,13 @@ $formValues = [];
 $formItemId = '';
 
 $inventory = new InventoryService();
+$helpdeskTicket = null;
+if (hr_get('helpdesk_id') !== '' && hr_can('inventory.request')) {
+    $helpdeskTicket = (new TicketService())->requireVisible(hr_get('helpdesk_id'));
+    if (!hr_can('inventory.request', ['department_id' => $helpdeskTicket['department_id'], 'employee_id' => $me['employee_id']])) {
+        hr_forbidden('You cannot raise a stock request for this ticket department.');
+    }
+}
 
 function sreq_load(string $id): ?array
 {
@@ -46,7 +54,15 @@ if (hr_is_post()) {
         if ($action === 'request') {
             hr_require('inventory.request');
             [$departmentId] = erp_department_for('inventory.request');
-            [$id, $no] = $inventory->request($departmentId, hr_in('storeroom_id'), hr_in('purpose'), erp_rows('lines', ['item_id', 'qty']), $me);
+            $helpdeskTicketId = hr_in('helpdesk_ticket_id');
+            $ticket = null;
+            if ($helpdeskTicketId !== '') {
+                $ticket = (new TicketService())->requireVisible($helpdeskTicketId);
+                if ($departmentId !== $ticket['department_id'] || !hr_can('inventory.request', ['department_id' => $ticket['department_id'], 'employee_id' => $me['employee_id']])) {
+                    throw new RuntimeException('Choose the ticket department for this stock request.');
+                }
+            }
+            [$id, $no] = $inventory->request($departmentId, hr_in('storeroom_id'), hr_in('purpose'), erp_rows('lines', ['item_id', 'qty']), $me, $helpdeskTicketId ?: null);
             hr_flash('success', "$no sent to the storeroom.");
             $back = ['tab' => 'requests', 'id' => $id];
         }
@@ -104,7 +120,20 @@ if ($canManage) {
     $tabs['adjust'] = ['Counts and adjustments', null];
 }
 $tabs['movements'] = ['Movement log', null];
-$tab = erp_current_tab($tabs);
+$tab = $helpdeskTicket ? 'requests' : erp_current_tab($tabs);
+$relatedHelpdeskTicketVisible = false;
+if ($tab === 'requests' && hr_get('id') !== '') {
+    $relatedStockRequest = $inventory->find(hr_get('id'));
+    if ($relatedStockRequest && $relatedStockRequest['helpdesk_ticket_id']) {
+        $relatedTicketService = new TicketService();
+        $relatedTicket = $relatedTicketService->find($relatedStockRequest['helpdesk_ticket_id']);
+        $relatedHelpdeskTicketVisible = $relatedTicket && (
+            $relatedTicket['requester_user_id'] === $me['user_id']
+            || $relatedTicketService->canHandle($relatedTicket)
+            || hr_can('helpdesk.admin')
+        );
+    }
+}
 
 /* Movement log rows: server-side DataTables (app/System/datatables.php), one page at a time, no row cap. */
 require_once APP_ROOT . '/app/System/datatables.php';
