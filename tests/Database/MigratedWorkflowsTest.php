@@ -215,6 +215,46 @@ final class MigratedWorkflowsTest extends TestCase
             ->where('logs', fn ($logs) => collect($logs)->contains('receipt_no', 'OR-1')));
     }
 
+    public function test_fleet_vehicles_register_maintain_and_license_drivers(): void
+    {
+        $base = '/log2/fleet/vehicles';
+        $vehicle = ['vehicle_id' => '', 'plate_no' => 'zzt-9 99!', 'name' => 'Test Van', 'type' => 'Van', 'seats' => '80', 'fuel_type' => 'Diesel', 'odometer' => '1000', 'department_id' => 'dept-logistics'];
+
+        $this->get($base . '.php?tab=drivers')->assertStatus(308)->assertRedirect($base . '?tab=drivers');
+        $this->actingAs(User::findOrFail('user-employee'))->get($base)->assertForbidden();
+        $this->post($base, $vehicle)->assertForbidden();
+
+        $this->actingAs(User::findOrFail('user-dispatcher'));
+        $this->post($base, array_replace($vehicle, ['type' => 'Hovercraft']))->assertSessionHas('danger', 'Choose an active vehicle type and fuel type.');
+        $this->post($base, $vehicle)->assertSessionHas('success', 'ZZT-9 99 saved.');
+        $saved = DB::table('fleet_vehicles')->where('plate_no', 'ZZT-9 99')->sole();
+        $this->assertSame(60, (int) $saved->seats);
+        $this->assertSame('Available', $saved->status);
+        $this->post($base, array_replace($vehicle, ['plate_no' => 'NAB 1001']))->assertSessionHas('danger', 'NAB 1001 is already registered.');
+        $this->post($base, array_replace($vehicle, ['vehicle_id' => $saved->vehicle_id, 'odometer' => '900', 'status' => 'Available']))
+            ->assertSessionHas('danger', 'The odometer cannot go down (last reading 1,000 km).');
+
+        $this->post($base . '/maintenance', ['vehicle_id' => $saved->vehicle_id, 'issue' => ''])->assertSessionHas('danger', 'Describe what needs fixing.');
+        $this->post($base . '/maintenance', ['vehicle_id' => $saved->vehicle_id, 'issue' => 'Brakes squeal', 'type' => 'Repair', 'priority' => 'High'])
+            ->assertRedirect($base . '?tab=vehicles&id=' . $saved->vehicle_id);
+        $order = DB::table('maintenance_orders')->where('vehicle_id', $saved->vehicle_id)->sole();
+        $this->assertSame(['Vehicle ZZT-9 99', 'emp-dispatcher', 'Repair', 'High', 'Brakes squeal'], [$order->location, $order->employee_id, $order->type, $order->priority, $order->issue]);
+        $this->assertMatchesRegularExpression('/^WO-\d{4}-\d{4}$/', $order->wo_no);
+        $this->assertSame('Under maintenance', DB::table('fleet_vehicles')->where('vehicle_id', $saved->vehicle_id)->value('status'));
+        $this->assertTrue(DB::table('notifications')->where('source_table', 'maintenance_orders')->where('source_id', $order->wo_id)->exists());
+
+        $this->post($base . '/drivers', ['employee_id' => 'emp-employee', 'license_no' => 'n02-11 22', 'license_type' => 'Non-professional', 'license_expiry' => '2030-01-31', 'is_active' => '1'])
+            ->assertSessionHas('success', fn (string $message) => str_ends_with($message, ' saved as a driver. Give their account the Driver role in Roles & Permissions so they can see their trips.'));
+        $this->assertDatabaseHas('fleet_drivers', ['employee_id' => 'emp-employee', 'license_no' => 'N02-1122', 'license_type' => 'Non-professional', 'is_active' => 1]);
+        $this->post($base . '/drivers', ['employee_id' => 'emp-employee', 'license_no' => 'N02-1122', 'license_type' => 'Professional', 'license_expiry' => '2030-01-31', 'is_active' => '0']);
+        $this->assertDatabaseHas('fleet_drivers', ['employee_id' => 'emp-employee', 'license_type' => 'Professional', 'is_active' => 0]);
+
+        $this->get($base . '?id=' . $saved->vehicle_id)->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('log2/fleet/vehicles')->where('view.plate_no', 'ZZT-9 99')->has('detail.orders', 1));
+        $this->get($base . '?tab=drivers')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('drivers', fn ($drivers) => collect($drivers)->contains('employee_id', 'emp-employee')));
+    }
+
     public function test_adm_pages_read_the_existing_schema(): void
     {
         $this->actingAs(User::findOrFail('user-admin'));

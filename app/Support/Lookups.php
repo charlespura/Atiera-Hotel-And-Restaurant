@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Support;
+
+/** The option lists the legacy pages built with hr_*_options(), as plain rows for React selects. */
+final class Lookups
+{
+    /** hr_configurable_type_values(): active names of a group, plus an inactive one still in use. */
+    public static function types(string $group, ?string $keepInactive = null): array
+    {
+        return array_column(Db::all(
+            'SELECT name FROM hr_configurable_types WHERE group_key = ? AND (is_active = 1 OR name = ?) ORDER BY sort_order, name',
+            [$group, $keepInactive ?? ''],
+        ), 'name');
+    }
+
+    /** hr_configurable_type_is_active() */
+    public static function typeIsActive(string $group, string $name): bool
+    {
+        return $name !== '' && (bool) Db::val('SELECT 1 FROM hr_configurable_types WHERE group_key = ? AND name = ? AND is_active = 1', [$group, $name]);
+    }
+
+    /** hr_department_options() */
+    public static function departments(): array
+    {
+        return Db::all('SELECT department_id, name FROM departments ORDER BY name');
+    }
+
+    /** hr_employee_options() without a permission filter: active employees, labelled "Name · Department". */
+    public static function employees(bool $activeOnly = true): array
+    {
+        return array_map(static fn (array $row): array => [
+            'value' => $row['employee_id'],
+            'label' => $row['full_name'] . ' · ' . ($row['department_name'] ?? 'No department'),
+        ], Db::all(
+            "SELECT e.employee_id, CONCAT(e.first_name, ' ', e.last_name) AS full_name, d.name AS department_name
+               FROM employees e LEFT JOIN departments d ON d.department_id = e.department_id
+              WHERE 1 = 1" . ($activeOnly ? ' AND e.status IN (1, 2)' : '') . '
+              ORDER BY e.first_name, e.last_name',
+        ));
+    }
+
+    /** hr_employee(): the employee with full name and user id, or null. */
+    public static function employee(?string $employeeId): ?array
+    {
+        return $employeeId ? Db::one(
+            "SELECT e.*, CONCAT(e.first_name, ' ', e.last_name) AS full_name FROM employees e WHERE e.employee_id = ?",
+            [$employeeId],
+        ) : null;
+    }
+}
