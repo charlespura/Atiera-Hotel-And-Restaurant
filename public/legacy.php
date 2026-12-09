@@ -13,7 +13,7 @@ if ($legacyPublic === false || str_contains($legacyPath, "\0")) {
 }
 
 // Old page links are redirected by Laravel. Legacy forms already open in a tab can still submit.
-if (in_array($legacyPath, ['adm/administrative/facilities.php', 'adm/administrative/legal.php'], true)
+if (in_array($legacyPath, ['adm/administrative/facilities.php', 'adm/administrative/legal.php', 'adm/administrative/visitors.php'], true)
     && in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)) {
     return false;
 }
