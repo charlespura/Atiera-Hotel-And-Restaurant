@@ -4,7 +4,9 @@ namespace Tests\Database;
 
 use App\Fin\Financials\ReportService;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use Symfony\Component\Process\Process;
@@ -493,6 +495,41 @@ final class MigratedWorkflowsTest extends TestCase
         $this->get($base . '?status=Blacklisted&q=Bakery')->assertInertia(fn (AssertableInertia $page) => $page->component('log1/logistics/suppliers')->has('suppliers', 1)->where('suppliers.0.name', 'Test Bakery Supply'));
         $this->get($base . '?id=sup-cool')->assertInertia(fn (AssertableInertia $page) => $page->where('view.name', 'CoolTech Aircon Services')->has('detail.orders'));
         $this->get($base . '?edit=new')->assertInertia(fn (AssertableInertia $page) => $page->where('editing', [])->where('categories', fn ($c) => collect($c)->contains('Food & beverage')));
+    }
+
+    public function test_log1_documents_register_chain_and_attachments(): void
+    {
+        $base = '/log1/logistics/documents';
+        $disk = Storage::fake('legacy_private');
+        config(['filesystems.disks.legacy_private.root' => $disk->path('')]);
+
+        $this->get($base . '.php?q=PR-0003')->assertStatus(308)->assertRedirect($base . '?q=PR-0003');
+        $this->get($base . '.php?download=abc')->assertStatus(308)->assertRedirect($base . '/files/abc');
+        $this->actingAs(User::findOrFail('user-employee'))->get($base)->assertForbidden();
+
+        // A department head sees only the kitchen's documents.
+        $this->actingAs(User::findOrFail('user-manager'));
+        $this->get($base . '?type=maintenance_orders&id=wo-1')->assertInertia(fn (AssertableInertia $page) => $page->where('view', null));
+        $this->get($base)->assertInertia(fn (AssertableInertia $page) => $page->component('log1/logistics/documents')->where('allDepartments', false)
+            ->where('docs', fn ($docs) => collect($docs)->every(fn ($d) => $d['department_id'] === 'dept-kitchen')));
+        $this->post($base, ['doc_type' => 'maintenance_orders', 'doc_id' => 'wo-1', 'title' => 'x'])->assertNotFound();
+
+        $this->actingAs(User::findOrFail('user-procurement'));
+        $this->get($base . '?q=PR-0003')->assertInertia(fn (AssertableInertia $page) => $page->where('view.doc.doc_id', 'pr-3')->where('view.chain.0.no', 'PR-0003'));
+        $this->post($base, ['doc_type' => 'purchase_requests', 'doc_id' => 'pr-3', 'title' => 'Quote', 'file' => UploadedFile::fake()->createWithContent('quote.txt', 'hello')])
+            ->assertSessionHas('danger', 'Allowed file types: PDF, JPG, JPEG, PNG, DOCX.');
+        $this->post($base, ['doc_type' => 'purchase_requests', 'doc_id' => 'pr-3', 'title' => '', 'file_in_records' => '1', 'file' => UploadedFile::fake()->createWithContent('quote.pdf', "%PDF-1.4\n%%EOF\n")])
+            ->assertSessionHas('success', 'File attached to PR-0003 and filed in ADM Documents and records (kept 10 years).');
+        $file = DB::table('log_attachments')->where('ref_type', 'purchase_requests')->where('ref_id', 'pr-3')->sole();
+        $this->assertSame(['Purchase request PR-0003', 'quote.pdf', 'user-procurement'], [$file->title, $file->original_name, $file->uploaded_by]);
+        $record = DB::table('records_documents')->where('document_id', $file->record_document_id)->sole();
+        $this->assertSame(['PR-0003 · Purchase request PR-0003', 'dept-kitchen', 10], [$record->title, $record->department_id, (int) $record->retention_years]);
+        $this->assertTrue($disk->exists($file->file_path));
+
+        $this->actingAs(User::findOrFail('user-manager'))->get($base . '/files/' . $file->attachment_id)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        DB::table('log_attachments')->insert(['attachment_id' => 'att-front', 'ref_type' => 'maintenance_orders', 'ref_id' => 'wo-1', 'title' => 'Photo', 'file_path' => $file->file_path,
+            'original_name' => 'a.pdf', 'file_size' => 10, 'uploaded_by' => 'user-procurement', 'uploaded_by_name' => 'Procurement']);
+        $this->get($base . '/files/att-front')->assertForbidden();
     }
 
     public function test_adm_pages_read_the_existing_schema(): void
