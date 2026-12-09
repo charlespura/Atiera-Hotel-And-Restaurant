@@ -29,12 +29,11 @@ WORKDIR /var/www/html
 
 COPY composer.json composer.lock package.json package-lock.json ./
 RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --no-autoloader
+RUN npm ci
 
 COPY . .
 RUN composer dump-autoload --optimize --no-dev
-RUN npm ci \
-    && npm run build \
-    && rm -rf node_modules
+RUN npm run build && rm -rf node_modules
 
 RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views \
         storage/logs storage/cache/mpdf storage/reports storage/backups storage/chatbot \
