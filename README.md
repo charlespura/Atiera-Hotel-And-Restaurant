@@ -2,13 +2,22 @@
 
 The Laravel 13 migration is underway on the laravel-13 branch. The current application lives in legacy/ and remains available through the Laravel public entry point while pages move in phases.
 
-## Run with Docker
+## Run the migration branch with Docker
 
-Run docker compose up --build -d
+In the separate laravel-13 checkout, copy .env.example to .env and set these values for a preview alongside main.
 
-Open http://localhost:8080. The existing MariaDB volume and atiera_db schema are reused. The app does not run Laravel migrations automatically.
+    APP_URL=http://localhost:8090
+    HR3_HTTP_PORT=8090
+    HR3_DB_PORT=3311
+    HR3_PMA_PORT=8082
 
-For a fresh environment, copy .env.example to .env and set the same HR_DATA_KEY used by the existing data. The container creates an APP_KEY when none is set. Back up the database before running any new Laravel migration.
+Run the preview with its own Compose project and MariaDB volume.
+
+    docker compose -p atiera-laravel13 up --build -d
+
+Open http://localhost:8090. The container creates an APP_KEY when needed. Keep the same HR_DATA_KEY when using a copy of an existing database so the encrypted fields are readable.
+
+For an in-place upgrade, the default Compose project name reuses the existing MariaDB volume. Back up the database before applying the Laravel migrations. Container startup leaves those migrations for a separate deployment step.
 
 Rebuild the Docker image after frontend source changes; Node 22 builds the Vite assets as part of the image.
 
@@ -16,8 +25,8 @@ Rebuild the Docker image after frontend source changes; Node 22 builds the Vite 
 
 Run each PHP and Composer command inside the app container:
 
-    docker compose exec app php artisan route:list
-    docker compose --profile test run --rm --no-deps tests
+    docker compose -p atiera-laravel13 exec app php artisan route:list
+    docker compose -p atiera-laravel13 --profile test run --rm --no-deps tests
 
 The app image uses PHP 8.3, MariaDB 10.11, Inertia 3, and React.
 
