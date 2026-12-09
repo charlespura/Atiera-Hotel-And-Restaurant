@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Log1\Logistics\AssetsController;
 use App\Http\Controllers\Log1\Logistics\DocumentsController;
 use App\Http\Controllers\Log1\Logistics\InventoryController;
 use App\Http\Controllers\Log1\Logistics\OrdersController;
@@ -17,6 +18,8 @@ Route::get('/log1/logistics/documents.php', [DocumentsController::class, 'legacy
 Route::get('/log1/logistics/inventory.php', [InventoryController::class, 'legacy'])->name('log1.logistics.inventory.legacy');
 
 Route::get('/log1/logistics/orders.php', [OrdersController::class, 'legacy'])->name('log1.logistics.orders.legacy');
+
+Route::get('/log1/logistics/assets.php', [AssetsController::class, 'legacy'])->name('log1.logistics.assets.legacy');
 
 Route::middleware(['auth', 'session.checks'])->group(function (): void {
     Route::get('/shared/user/step-up', [StepUpController::class, 'create'])->name('shared.user.step-up.create');
@@ -52,6 +55,17 @@ Route::middleware(['auth', 'session.checks'])->group(function (): void {
             Route::post('/requests/{stockRequest}/issue', 'issue')->middleware('permission:inventory.manage')->name('issue');
             Route::post('/items', 'saveItem')->middleware('permission:inventory.manage')->name('items');
             Route::post('/adjust', 'adjust')->middleware('permission:inventory.manage')->name('adjust');
+        });
+
+        Route::middleware('permission:asset.view,asset.manage,maintenance.request,maintenance.manage')->prefix('assets')->name('assets.')->controller(AssetsController::class)->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'save')->middleware('permission:asset.manage')->name('save');
+            Route::post('/{asset}/issue', 'issue')->middleware('permission:asset.manage')->name('issue');
+            Route::post('/{asset}/return', 'takeBack')->middleware('permission:asset.manage')->name('return');
+            Route::post('/work-orders', 'report')->middleware('permission:maintenance.request')->name('report');
+            Route::post('/work-orders/{workOrder}/assign', 'assign')->middleware('permission:maintenance.manage')->name('assign');
+            Route::post('/work-orders/{workOrder}/parts', 'parts')->middleware('permission:maintenance.manage')->name('parts');
+            Route::post('/work-orders/{workOrder}/close', 'close')->middleware('permission:maintenance.manage')->name('close');
         });
 
         Route::middleware('permission:logistics.documents.view')->prefix('documents')->name('documents.')->controller(DocumentsController::class)->group(function (): void {

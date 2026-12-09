@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { BookOpen, CalendarDays, HandCoins, ChartColumn, ClipboardList, FileStack, Files, Fuel, Package, Receipt, Route, Scale, ShoppingCart, Store, Truck, Users, Wallet } from 'lucide-react';
+import { BookOpen, Wrench, CalendarDays, HandCoins, ChartColumn, ClipboardList, FileStack, Files, Fuel, Package, Receipt, Route, Scale, ShoppingCart, Store, Truck, Users, Wallet } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -34,6 +34,9 @@ export function AppSidebar() {
     }
     if (['inventory.view', 'inventory.request', 'inventory.manage'].some((permission) => permissions.includes(permission))) {
         items.push({ title: 'Inventory', href: '/log1/logistics/inventory', icon: Package });
+    }
+    if (['asset.view', 'asset.manage', 'maintenance.request', 'maintenance.manage'].some((permission) => permissions.includes(permission))) {
+        items.push({ title: 'Assets & maintenance', href: '/log1/logistics/assets', icon: Wrench });
     }
     if (permissions.includes('logistics.documents.view')) {
         items.push({ title: 'Logistics documents', href: '/log1/logistics/documents', icon: FileStack });

@@ -16,7 +16,7 @@ if ($legacyPublic === false || str_contains($legacyPath, "\0")) {
 if (in_array($legacyPath, [
     'adm/administrative/facilities.php', 'adm/administrative/legal.php',
     'adm/administrative/visitors.php', 'adm/administrative/records.php',
-    'log1/logistics/requests.php', 'fin/financials/budgets.php', 'fin/financials/reports.php', 'log2/fleet/costs.php', 'log2/fleet/vehicles.php', 'log2/fleet/trips.php', 'fin/financials/ledger.php', 'fin/financials/payables.php', 'fin/financials/receivables.php', 'log1/logistics/suppliers.php', 'log1/logistics/documents.php', 'log1/logistics/inventory.php', 'log1/logistics/orders.php',
+    'log1/logistics/requests.php', 'fin/financials/budgets.php', 'fin/financials/reports.php', 'log2/fleet/costs.php', 'log2/fleet/vehicles.php', 'log2/fleet/trips.php', 'fin/financials/ledger.php', 'fin/financials/payables.php', 'fin/financials/receivables.php', 'log1/logistics/suppliers.php', 'log1/logistics/documents.php', 'log1/logistics/inventory.php', 'log1/logistics/orders.php', 'log1/logistics/assets.php',
 ], true)
     && in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)) {
     return false;

@@ -663,6 +663,85 @@ final class MigratedWorkflowsTest extends TestCase
         }
     }
 
+    public function test_log1_assets_issue_return_and_work_orders_post_parts_to_fin(): void
+    {
+        $base = '/log1/logistics/assets';
+        $employeeId = DB::table('employees')->where('user_id', 'user-employee')->value('employee_id');
+        $stock = DB::table('inventory_stock as s')->join('inventory_items as i', 'i.item_id', '=', 's.item_id')->where('i.is_active', 1)->where('s.qty', '>=', 1)
+            ->select('s.item_id', 's.storeroom_id', 'i.name', 'i.unit')->first();
+
+        $this->get($base . '.php?tab=maintenance&id=wo-1')->assertStatus(308)->assertRedirect($base . '?tab=maintenance&id=wo-1');
+        $this->get($base)->assertRedirect('/index.php');
+
+        // An employee sees only their own assets and can report a problem.
+        $this->actingAs(User::findOrFail('user-employee'));
+        $this->get($base)->assertInertia(fn (AssertableInertia $page) => $page->component('log1/logistics/assets')->where('tabs.register', 'My assets')
+            ->where('data.assets', fn ($assets) => collect($assets)->every(fn ($a) => $a['holder'] !== null)));
+        $this->post($base, ['name' => 'Laptop'])->assertForbidden();
+        $this->post($base . '/work-orders', ['issue' => '', 'location' => ''])
+            ->assertSessionHas('danger', 'Describe the problem and choose the asset or write the location (room number, outlet).');
+        $this->post($base . '/work-orders', ['issue' => 'Lobby door squeaks', 'location' => 'Lobby', 'priority' => 'Low', 'type' => 'Preventive'])
+            ->assertSessionHas('success', fn (string $m) => str_ends_with($m, ' sent to maintenance.'));
+        $mine = DB::table('maintenance_orders')->where('issue', 'Lobby door squeaks')->sole();
+        $this->assertSame(['Repair', 'Low', 'Open'], [$mine->type, $mine->priority, $mine->status]);
+        $this->assertDatabaseHas('notifications', ['source_table' => 'maintenance_orders', 'source_id' => $mine->wo_id]);
+
+        // The storekeeper registers an asset and issues it.
+        $this->actingAs(User::findOrFail('user-inventory'));
+        $this->post($base, ['name' => 'Test laptop', 'category' => 'Not a category'])->assertSessionHas('danger', 'Choose an active asset category.');
+        $this->post($base, ['name' => 'Test laptop', 'category' => 'IT equipment', 'cost' => '42000', 'purchase_date' => 'not a date', 'maintenance_every_days' => '180', 'department_id' => 'dept-kitchen'])
+            ->assertSessionHas('success', 'Asset saved.');
+        $laptop = DB::table('assets')->where('name', 'Test laptop')->sole();
+        $this->assertStringStartsWith('AST-', $laptop->asset_tag);
+        $this->assertSame([null, 42000.0, date('Y-m-d', strtotime('+180 days')), 'In storage'], [$laptop->purchase_date, (float) $laptop->cost, $laptop->next_maintenance, $laptop->status]);
+        $this->get($base . '?tab=register&id=' . $laptop->asset_id)
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('data.view.asset.asset_tag', $laptop->asset_tag)->has('employees')->where('assetPick', []));
+        $this->post($base . '/' . $laptop->asset_id . '/issue', ['employee_id' => $employeeId, 'note' => 'With charger'])
+            ->assertSessionHas('success', fn (string $m) => str_starts_with($m, $laptop->asset_tag . ' issued to '));
+        $this->assertDatabaseHas('asset_assignments', ['asset_id' => $laptop->asset_id, 'employee_id' => $employeeId, 'returned_at' => null]);
+        $this->post($base . '/' . $laptop->asset_id . '/issue', ['employee_id' => $employeeId])->assertSessionHas('danger', fn (string $m) => str_ends_with($m, '. Take it back first.'));
+        $this->post($base, ['asset_id' => $laptop->asset_id, 'name' => 'Test laptop', 'category' => 'IT equipment', 'status' => 'Disposed'])
+            ->assertSessionHas('danger', fn (string $m) => str_starts_with($m, 'Take the asset back from '));
+
+        $this->actingAs(User::findOrFail('user-employee'))->get($base)
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('data.assets', fn ($assets) => collect($assets)->pluck('asset_id')->contains($laptop->asset_id)));
+
+        $this->actingAs(User::findOrFail('user-inventory'));
+        $this->post($base . '/' . $laptop->asset_id . '/return', ['return_condition' => 'Lost', 'note' => 'Not returned'])
+            ->assertSessionHas('warning', $laptop->asset_tag . ' recorded as lost. Add the value to the employee\'s final pay deductions in Separation if it applies.');
+        $this->assertSame('Disposed', DB::table('assets')->where('asset_id', $laptop->asset_id)->value('status'));
+        $this->post($base . '/' . $laptop->asset_id . '/issue', ['employee_id' => $employeeId])->assertSessionHas('danger', 'Asset not found.');
+
+        // Maintenance works the seeded aircon repair: assign, use parts (FIN 5300), finish.
+        $this->get($base . '?tab=maintenance&id=wo-1')
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('data.view.order.wo_no', 'WO-0001')->where('data.view.canWork', true)->has('data.view.technicians'));
+        $this->post($base . '/work-orders/wo-1/assign', ['assigned_to' => 'emp-inventory', 'priority' => 'Urgent'])->assertSessionHas('success', 'WO-0001 is in progress.');
+        $this->assertSame(['emp-inventory', 'Urgent', 'In progress'], array_values((array) DB::table('maintenance_orders')->where('wo_id', 'wo-1')->select('assigned_to', 'priority', 'status')->first()));
+        $this->post($base . '/work-orders/wo-1/parts', ['item_id' => $stock->item_id, 'storeroom_id' => $stock->storeroom_id, 'qty' => '0'])
+            ->assertSessionHas('danger', 'Choose the part, the storeroom and the quantity used.');
+        $this->post($base . '/work-orders/wo-1/parts', ['item_id' => $stock->item_id, 'storeroom_id' => $stock->storeroom_id, 'qty' => '1'])
+            ->assertSessionHas('success', fn (string $m) => str_starts_with($m, '1 ' . $stock->unit . ' of ' . $stock->name . ' used (') && str_ends_with($m, ', charged to repairs).'));
+        $cost = (float) DB::table('maintenance_orders')->where('wo_id', 'wo-1')->value('parts_cost');
+        $this->assertGreaterThan(0, $cost);
+        $entry = DB::table('fin_journal')->where('source', 'Maintenance parts')->where('description', 'Parts used on WO-0001')->sole();
+        $this->assertDatabaseHas('fin_journal_lines', ['entry_id' => $entry->entry_id, 'account_code' => '5300', 'department_id' => 'dept-front', 'debit' => $cost]);
+        $this->assertDatabaseHas('stock_movements', ['ref_type' => 'maintenance_orders', 'ref_id' => 'wo-1', 'type' => 'Issue']);
+        $this->post($base . '/work-orders/wo-1/close', ['decision' => 'done', 'resolution' => ''])->assertSessionHas('danger', 'Write what was done.');
+        $this->post($base . '/work-orders/wo-1/close', ['decision' => 'done', 'resolution' => 'Cleaned coil, replaced filter'])->assertSessionHas('success', 'WO-0001 completed.');
+        $this->assertSame('Done', DB::table('maintenance_orders')->where('wo_id', 'wo-1')->value('status'));
+        $this->post($base . '/work-orders/wo-1/assign', ['assigned_to' => ''])->assertSessionHas('danger', 'This work order is closed.');
+
+        // Preventive: the aircon is due in 3 days; the work order moves the next date when done.
+        $this->get($base . '?tab=preventive')->assertInertia(fn (AssertableInertia $page) => $page->where('tab', 'preventive')
+            ->where('data.due', fn ($due) => collect($due)->contains(fn ($a) => $a['asset_id'] === 'asset-ac305' && (int) $a['open_pm'] === 0)));
+        $this->post($base . '/work-orders', ['asset_id' => 'asset-ac305', 'type' => 'Preventive', 'priority' => 'Medium', 'issue' => 'Scheduled preventive maintenance'])
+            ->assertSessionHas('success');
+        $pm = DB::table('maintenance_orders')->where('asset_id', 'asset-ac305')->where('type', 'Preventive')->sole();
+        $this->post($base . '/work-orders/' . $pm->wo_id . '/close', ['decision' => 'done', 'resolution' => 'Quarterly service'])->assertSessionHas('success');
+        $this->assertSame(date('Y-m-d', strtotime('+90 days')), DB::table('assets')->where('asset_id', 'asset-ac305')->value('next_maintenance'));
+        $this->get($base . '?tab=register&edit=new')->assertInertia(fn (AssertableInertia $page) => $page->where('editing.asset', fn ($a) => collect($a)->has('po_id'))->has('editing.categories'));
+    }
+
     public function test_helpdesk_ticket_opens_purchase_and_stock_requests(): void
     {
         DB::table('helpdesk_tickets')->insert(['ticket_id' => 'tkt-test', 'ticket_no' => 'HD-TEST-1', 'requester_user_id' => 'user-manager', 'department_id' => 'dept-kitchen',
