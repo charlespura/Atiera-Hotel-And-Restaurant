@@ -168,6 +168,53 @@ final class MigratedWorkflowsTest extends TestCase
         }
     }
 
+    public function test_fleet_fuel_posts_to_fin_and_counts_in_transport_costs(): void
+    {
+        $base = '/log2/fleet/costs';
+        $date = date('Y-m-d');
+        $odometer = (int) DB::table('fleet_vehicles')->where('vehicle_id', 'veh-hiace')->value('odometer') + 150;
+        $before = (float) DB::table('fleet_fuel_logs')->where('vehicle_id', 'veh-hiace')->whereBetween('fuel_date', [date('Y-m-01'), $date])->sum('amount');
+        $payload = [
+            'vehicle_id' => 'veh-hiace', 'fuel_date' => $date, 'odometer' => $odometer, 'liters' => '40.5',
+            'amount' => '2650.75', 'station' => 'Petron', 'receipt_no' => 'OR-1', 'paid_from' => '1010', 'department_id' => '',
+        ];
+
+        $this->get($base . '.php?tab=costs&from=2026-01-01')->assertStatus(308)->assertRedirect($base . '?tab=costs&from=2026-01-01');
+        $this->actingAs(User::findOrFail('user-employee'))->get($base)->assertForbidden();
+        $this->actingAs(User::findOrFail('user-accountant'))->post($base, $payload)->assertForbidden();
+        $this->get($base . '?tab=fuel')->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('log2/fleet/costs')->where('tab', 'costs')->where('tabs', ['costs' => 'Transport costs']));
+
+        $this->actingAs(User::findOrFail('user-dispatcher'));
+        $this->post($base, array_replace($payload, ['paid_from' => '5600']))
+            ->assertSessionHas('danger', 'Choose the cash account the fuel was paid from.');
+        $this->post($base, array_replace($payload, ['fuel_date' => date('Y-m-d', strtotime('+1 day'))]))
+            ->assertSessionHas('danger', 'The fuel date cannot be in the future.');
+        $this->post($base, $payload)->assertRedirect($base . '?tab=fuel')
+            ->assertSessionHas('success', 'Fuel for NAB 1001 recorded and posted to FIN.');
+
+        $fuel = DB::table('fleet_fuel_logs')->where('vehicle_id', 'veh-hiace')->where('receipt_no', 'OR-1')->sole();
+        $this->assertSame('dept-logistics', $fuel->department_id);
+        $this->assertSame('user-dispatcher', $fuel->created_by);
+        $entry = DB::table('fin_journal')->where('source', 'Fuel')->where('source_id', $fuel->fuel_id)->sole();
+        $this->assertSame('Fuel NAB 1001 · 40.5 L · Petron', $entry->description);
+        $this->assertSame('Posted', $entry->status);
+        $lines = DB::table('fin_journal_lines')->where('entry_id', $entry->entry_id)->orderBy('account_code')->get();
+        $this->assertSame([['1010', 0.0, 2650.75, null, 'OR-1'], ['5600', 2650.75, 0.0, 'dept-logistics', 'NAB 1001']], $lines->map(fn ($line): array => [
+            $line->account_code, (float) $line->debit, (float) $line->credit, $line->department_id, $line->memo,
+        ])->all());
+        $this->assertDatabaseHas('fin_budget_usage', ['source' => 'fleet_fuel_logs', 'source_id' => $fuel->fuel_id, 'kind' => 'Actual', 'account_code' => '5600', 'amount' => 2650.75, 'department_id' => 'dept-logistics']);
+        $this->assertSame($odometer, (int) DB::table('fleet_vehicles')->where('vehicle_id', 'veh-hiace')->value('odometer'));
+
+        $this->get($base . '?tab=costs')->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('log2/fleet/costs')
+            ->where('tab', 'costs')
+            ->where('report.vehicles', fn ($vehicles) => abs(collect($vehicles)->firstWhere('vehicle_id', 'veh-hiace')['fuel'] - ($before + 2650.75)) < 0.001));
+        $this->get($base)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('tab', 'fuel')
+            ->where('logs', fn ($logs) => collect($logs)->contains('receipt_no', 'OR-1')));
+    }
+
     public function test_adm_pages_read_the_existing_schema(): void
     {
         $this->actingAs(User::findOrFail('user-admin'));

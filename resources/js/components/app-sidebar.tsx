@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { CalendarDays, ChartColumn, ClipboardList, Files, Scale, Users, Wallet } from 'lucide-react';
+import { CalendarDays, ChartColumn, ClipboardList, Files, Fuel, Scale, Users, Wallet } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -43,6 +43,9 @@ export function AppSidebar() {
     }
     if (permissions.includes('fin.reports.view')) {
         items.push({ title: 'Financial reports', href: '/fin/financials/reports', icon: ChartColumn });
+    }
+    if (permissions.includes('fuel.manage') || permissions.includes('fleet.reports')) {
+        items.push({ title: 'Fuel & costs', href: '/log2/fleet/costs', icon: Fuel });
     }
     const home = items[0]?.href;
 
