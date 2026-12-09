@@ -397,6 +397,71 @@ final class MigratedWorkflowsTest extends TestCase
         $this->get($base . '?voucher=' . $row->bill_id)->assertInertia(fn (AssertableInertia $page) => $page->where('voucher.voucher.voucher_id', $voucher->voucher_id));
     }
 
+    public function test_finance_receivables_invoice_collect_and_void(): void
+    {
+        $base = '/fin/financials/receivables';
+        $customer = ['customer_id' => '', 'name' => 'Test Lagoon Events', 'type' => 'Corporate', 'contact_person' => 'Ana', 'email' => 'not-an-email', 'phone' => '', 'address' => '',
+            'tin' => '123-456-789-000x', 'credit_limit' => '1000', 'terms_days' => '15', 'is_active' => '1'];
+
+        $this->get($base . '.php?tab=customers')->assertStatus(308)->assertRedirect($base . '?tab=customers');
+        $this->actingAs(User::findOrFail('user-employee'))->get($base)->assertForbidden();
+        $this->actingAs(User::findOrFail('user-accountant'));
+        $this->post($base . '/customers', $customer)->assertSessionHas('danger', 'Enter a valid email address.');
+        $this->post($base . '/customers', array_replace($customer, ['name' => 'Acme Corporation', 'email' => '']))->assertSessionHas('danger', 'A customer with that name already exists.');
+        $this->post($base . '/customers', array_replace($customer, ['email' => 'ana@lagoon.test']))->assertSessionHas('success', 'Customer saved.');
+        $saved = DB::table('fin_customers')->where('name', 'Test Lagoon Events')->sole();
+        $this->assertSame(['123-456-789-000', 1000.0, 15], [$saved->tin, (float) $saved->credit_limit, (int) $saved->terms_days]);
+        $this->assertStringStartsWith('CUS-', $saved->code);
+
+        $date = date('Y-m-d');
+        $invoice = ['customer_id' => $saved->customer_id, 'invoice_date' => $date, 'due_date' => '', 'description' => 'Team dinner', 'vat' => '1', 'lines' => [
+            ['description' => 'Dinner buffet', 'account' => '4000', 'department_id' => 'dept-front', 'amount' => '1000'],
+            ['description' => '', 'account' => '4000', 'department_id' => '', 'amount' => ''],
+        ]];
+        $this->post($base . '/invoices', array_replace($invoice, ['lines' => [['description' => 'No account', 'account' => '1000', 'department_id' => '', 'amount' => '5']]]))
+            ->assertSessionHas('danger', 'Each line needs a description, a revenue account and an amount before VAT.');
+        $this->post($base . '/invoices', $invoice)
+            ->assertSessionHas('success', fn (string $m) => str_ends_with($m, ' recorded: ₱1,120.00 due ' . date('M j, Y', strtotime($date . ' +15 days')) . '.'))
+            ->assertSessionHas('warning', 'Test Lagoon Events is now over its credit limit of ₱1,000.00. Ask for payment before extending more credit.');
+        $row = DB::table('fin_invoices')->where('customer_id', $saved->customer_id)->sole();
+        $this->assertSame([1000.0, 120.0, 1120.0, 'Unpaid'], [(float) $row->net_amount, (float) $row->vat_amount, (float) $row->total, $row->status]);
+        $entry = DB::table('fin_journal')->where('source', 'Sales invoice')->where('source_id', $row->invoice_id)->sole();
+        $lines = DB::table('fin_journal_lines')->where('entry_id', $entry->entry_id)->orderBy('account_code')->get()->map(fn ($l) => [$l->account_code, (float) $l->debit, (float) $l->credit])->all();
+        $this->assertSame([['1110', 1120.0, 0.0], ['2200', 0.0, 120.0], ['4000', 0.0, 1000.0]], $lines);
+
+        $pay = ['invoice_id' => $row->invoice_id, 'customer_id' => $saved->customer_id, 'amount' => '500', 'method' => 'Bank transfer', 'received_date' => $date, 'reference_no' => '', 'deposit_account' => '1010', 'notes' => ''];
+        $this->post($base . '/collections', $pay)->assertSessionHas('danger', 'Enter the check, transfer or card reference number.');
+        $this->post($base . '/collections', array_replace($pay, ['amount' => '2000', 'reference_no' => 'BT-1']))->assertSessionHas('danger', 'The amount is more than the invoice balance of ₱1,120.00.');
+        $this->post($base . '/collections', array_replace($pay, ['reference_no' => 'BT-1']))
+            ->assertSessionHas('success', fn (string $m) => str_ends_with($m, ': ₱500.00 from Test Lagoon Events.'));
+        $paid = DB::table('fin_invoices')->where('invoice_id', $row->invoice_id)->first();
+        $this->assertSame(['Partially paid', 500.0], [$paid->status, (float) $paid->paid_amount]);
+        $this->post($base . '/invoices/' . $row->invoice_id . '/void', ['reason' => 'Wrong'])->assertSessionHas('danger', 'Only an invoice with no payments can be voided.');
+        $this->post($base . '/collections', array_replace($pay, ['amount' => '620', 'reference_no' => 'BT-2']))->assertRedirect($base . '?id=' . $row->invoice_id);
+        $this->assertSame('Paid', DB::table('fin_invoices')->where('invoice_id', $row->invoice_id)->value('status'));
+
+        $this->post($base . '/collections', ['customer_id' => $saved->customer_id, 'amount' => '3000', 'method' => 'Cash', 'reference_no' => '', 'deposit_account' => '', 'notes' => 'Deposit'])
+            ->assertRedirect($base . '?tab=collections');
+        $advance = DB::table('fin_collections')->where('customer_id', $saved->customer_id)->whereNull('invoice_id')->sole();
+        $advanceLines = DB::table('fin_journal_lines')->join('fin_journal', 'fin_journal.entry_id', '=', 'fin_journal_lines.entry_id')
+            ->where('fin_journal.source', 'Collection')->where('fin_journal.source_id', $advance->collection_id)->orderBy('account_code')
+            ->get()->map(fn ($l) => [$l->account_code, (float) $l->debit, (float) $l->credit])->all();
+        $this->assertSame([['1000', 3000.0, 0.0], ['2300', 0.0, 3000.0]], $advanceLines);
+
+        $this->post($base . '/invoices', array_replace($invoice, ['vat' => '0']));
+        $second = DB::table('fin_invoices')->where('customer_id', $saved->customer_id)->where('status', 'Unpaid')->sole();
+        $this->assertSame(1000.0, (float) $second->total);
+        $this->post($base . '/invoices/' . $second->invoice_id . '/void', ['reason' => 'Wrong customer'])->assertSessionHas('info', $second->invoice_no . ' voided and reversed in the ledger.');
+        $this->assertSame('Void', DB::table('fin_invoices')->where('invoice_id', $second->invoice_id)->value('status'));
+        $this->assertDatabaseHas('fin_journal', ['source' => 'Reversal', 'description' => 'Void ' . $second->invoice_no . ': Wrong customer']);
+
+        foreach (['invoices', 'collections', 'customers'] as $tab) {
+            $this->get($base . '?tab=' . $tab)->assertInertia(fn (AssertableInertia $page) => $page->component('fin/financials/receivables')->where('tab', $tab));
+        }
+        $this->get($base . '?id=' . $row->invoice_id)->assertInertia(fn (AssertableInertia $page) => $page->where('view.invoice.status', 'Paid')->has('view.collections', 2));
+        $this->get($base . '?tab=customers&customer=' . $saved->customer_id)->assertInertia(fn (AssertableInertia $page) => $page->where('data.customer.name', 'Test Lagoon Events'));
+    }
+
     public function test_adm_pages_read_the_existing_schema(): void
     {
         $this->actingAs(User::findOrFail('user-admin'));

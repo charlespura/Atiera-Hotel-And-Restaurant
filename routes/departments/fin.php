@@ -3,6 +3,7 @@
 use App\Http\Controllers\Fin\Financials\BudgetsController;
 use App\Http\Controllers\Fin\Financials\LedgerController;
 use App\Http\Controllers\Fin\Financials\PayablesController;
+use App\Http\Controllers\Fin\Financials\ReceivablesController;
 use App\Http\Controllers\Fin\Financials\ReportsController;
 use Illuminate\Support\Facades\Route;
 
@@ -46,4 +47,16 @@ Route::middleware(['auth', 'session.checks', 'permission:payables.manage,disburs
         Route::post('/vouchers/{voucher}/reject', 'reject')->middleware(['permission:disbursement.approve', 'step-up:reject this payment'])->name('reject');
         Route::post('/vouchers/{voucher}/resubmit', 'resubmit')->name('resubmit');
         Route::post('/vouchers/{voucher}/release', 'release')->middleware(['permission:disbursement.release', 'step-up:release this payment'])->name('release');
+    });
+
+Route::get('/fin/financials/receivables.php', [ReceivablesController::class, 'legacy'])->name('fin.receivables.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:receivables.manage'])
+    ->prefix('fin/financials/receivables')->name('fin.receivables.')
+    ->controller(ReceivablesController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/customers', 'saveCustomer')->name('customers');
+        Route::post('/invoices', 'storeInvoice')->name('invoices');
+        Route::post('/invoices/{invoice}/void', 'voidInvoice')->name('invoices.void');
+        Route::post('/collections', 'collect')->name('collect');
     });

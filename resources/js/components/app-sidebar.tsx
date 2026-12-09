@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { BookOpen, CalendarDays, HandCoins, ChartColumn, ClipboardList, Files, Fuel, Route, Scale, Truck, Users, Wallet } from 'lucide-react';
+import { BookOpen, CalendarDays, HandCoins, ChartColumn, ClipboardList, Files, Fuel, Receipt, Route, Scale, Truck, Users, Wallet } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -46,6 +46,9 @@ export function AppSidebar() {
     }
     if (['payables.manage', 'disbursement.approve', 'disbursement.release'].some((permission) => permissions.includes(permission))) {
         items.push({ title: 'Payables & payments', href: '/fin/financials/payables', icon: HandCoins });
+    }
+    if (permissions.includes('receivables.manage')) {
+        items.push({ title: 'Receivables', href: '/fin/financials/receivables', icon: Receipt });
     }
     if (permissions.includes('fin.reports.view')) {
         items.push({ title: 'Financial reports', href: '/fin/financials/reports', icon: ChartColumn });
