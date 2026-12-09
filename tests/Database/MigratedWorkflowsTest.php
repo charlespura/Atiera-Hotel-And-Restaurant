@@ -301,6 +301,54 @@ final class MigratedWorkflowsTest extends TestCase
         $this->actingAs(User::findOrFail('user-dispatcher'))->post($base . '/' . $trip->trip_id . '/cancel')->assertSessionHas('danger', 'Only a trip that has not started can be cancelled.');
     }
 
+    public function test_finance_ledger_drafts_posts_and_reverses_manual_entries(): void
+    {
+        $base = '/fin/financials/ledger';
+        $lines = [
+            ['account' => '5900', 'department_id' => 'dept-kitchen', 'debit' => '1200.50', 'credit' => '', 'memo' => 'Accrual'],
+            ['account' => '1010', 'department_id' => '', 'debit' => '', 'credit' => '1200.50', 'memo' => ''],
+            ['account' => '', 'department_id' => '', 'debit' => '', 'credit' => '', 'memo' => ''],
+        ];
+
+        $this->get($base . '.php?tab=gl&account=1010')->assertStatus(308)->assertRedirect($base . '?tab=gl&account=1010');
+        $this->actingAs(User::findOrFail('user-employee'))->get($base)->assertForbidden();
+        $this->actingAs(User::findOrFail('user-accountant'));
+        $this->post($base, ['entry_date' => date('Y-m-d'), 'description' => 'Test accrual', 'lines' => [$lines[0]]])
+            ->assertSessionHas('danger', 'A journal entry needs at least two lines.');
+        $this->post($base, ['entry_date' => date('Y-m-d'), 'description' => 'Test accrual', 'lines' => [$lines[0], array_replace($lines[1], ['credit' => '1000'])]])
+            ->assertSessionHas('danger', fn (string $m) => str_starts_with($m, 'The journal entry does not balance'));
+        $this->post($base, ['entry_date' => date('Y-m-d'), 'description' => 'Test accrual', 'lines' => $lines])
+            ->assertSessionHas('success', 'Journal entry saved as Draft. Another person with posting rights must post it.');
+        $entry = DB::table('fin_journal')->where('description', 'Test accrual')->sole();
+        $this->assertSame(['Draft', 'Manual', 'user-accountant'], [$entry->status, $entry->source, $entry->created_by]);
+        $this->assertSame(2, DB::table('fin_journal_lines')->where('entry_id', $entry->entry_id)->count());
+        $this->post($base . '/' . $entry->entry_id . '/post')->assertForbidden();
+
+        $this->actingAs(User::findOrFail('user-finmanager'));
+        $this->post($base . '/' . $entry->entry_id . '/post')->assertRedirect()->assertRedirectContains('/shared/user/step-up');
+        $this->withSession(['step_up_until' => time() + 300]);
+        $this->post($base . '/' . $entry->entry_id . '/post')->assertSessionHas('success', $entry->entry_no . ' posted.');
+        $this->assertSame(['Posted', 'user-finmanager'], [DB::table('fin_journal')->where('entry_id', $entry->entry_id)->value('status'), DB::table('fin_journal')->where('entry_id', $entry->entry_id)->value('approved_by')]);
+
+        $this->post($base . '/' . $entry->entry_id . '/reverse', ['reason' => 'Wrong month'])->assertSessionHas('success', 'Reversing entry posted.');
+        $reversal = DB::table('fin_journal')->where('source', 'Reversal')->where('source_id', $entry->entry_id)->sole();
+        $this->assertSame('Reversal of ' . $entry->entry_no . ': Wrong month', $reversal->description);
+        $this->assertEquals(1200.50, DB::table('fin_journal_lines')->where('entry_id', $reversal->entry_id)->where('account_code', '1010')->value('debit'));
+        $this->post($base . '/' . $entry->entry_id . '/reverse')->assertSessionHas('danger', 'This entry was already reversed.');
+
+        $this->post($base . '/accounts', ['account_code' => '1010', 'name' => 'Cash in bank', 'type' => 'Asset', 'is_cash' => '1', 'is_active' => '0'])
+            ->assertSessionHas('danger', 'The system posts to 1010 automatically, so it cannot be deactivated. You can rename it.');
+        $this->post($base . '/accounts', ['account_code' => '59-99', 'name' => 'Test expense', 'type' => 'Expense', 'is_cash' => '1', 'is_active' => '1'])
+            ->assertSessionHas('success', 'Account 5999 saved.');
+        $this->assertDatabaseHas('fin_accounts', ['account_code' => '5999', 'type' => 'Expense', 'is_cash' => 0]);
+
+        foreach (['journal', 'new', 'accounts', 'gl'] as $tab) {
+            $this->get($base . '?tab=' . $tab)->assertInertia(fn (AssertableInertia $page) => $page->component('fin/financials/ledger')->where('tab', $tab));
+        }
+        $this->get($base . '?tab=gl&account=5900&from=' . date('Y-01-01'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('data.rows', fn ($rows) => collect($rows)->contains('entry_id', $entry->entry_id)));
+    }
+
     public function test_adm_pages_read_the_existing_schema(): void
     {
         $this->actingAs(User::findOrFail('user-admin'));

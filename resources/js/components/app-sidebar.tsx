@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { CalendarDays, ChartColumn, ClipboardList, Files, Fuel, Route, Scale, Truck, Users, Wallet } from 'lucide-react';
+import { BookOpen, CalendarDays, ChartColumn, ClipboardList, Files, Fuel, Route, Scale, Truck, Users, Wallet } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -40,6 +40,9 @@ export function AppSidebar() {
     }
     if (permissions.includes('budget.view') || permissions.includes('budget.manage')) {
         items.push({ title: 'Budgets', href: '/fin/financials/budgets', icon: Wallet });
+    }
+    if (permissions.includes('ledger.view') || permissions.includes('ledger.post')) {
+        items.push({ title: 'General ledger', href: '/fin/financials/ledger', icon: BookOpen });
     }
     if (permissions.includes('fin.reports.view')) {
         items.push({ title: 'Financial reports', href: '/fin/financials/reports', icon: ChartColumn });

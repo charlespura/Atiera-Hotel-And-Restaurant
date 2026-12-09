@@ -144,3 +144,27 @@ export function Page({ title, children }: { title: string; children: ReactNode }
         {children}
     </div>;
 }
+
+/** Previous / next links for a server-paged list. `href` builds the address of a page. */
+export function Pager({ page, pages, total, href }: { page: number; pages: number; total: number; href: (page: number) => string }) {
+    if (pages < 2) {
+        return <p className="text-sm text-muted-foreground">{total} in all</p>;
+    }
+    return <nav className="flex items-center gap-3 text-sm" aria-label="Pages">
+        {page > 1 ? <Link className={linkClass} href={href(page - 1)} preserveScroll>← Newer</Link> : <span className="text-muted-foreground">← Newer</span>}
+        <span>Page {page} of {pages} · {total} in all</span>
+        {page < pages ? <Link className={linkClass} href={href(page + 1)} preserveScroll>Older →</Link> : <span className="text-muted-foreground">Older →</span>}
+    </nav>;
+}
+
+/** Query string from the non-empty values. */
+export function query(values: Record<string, string | number | null | undefined>): string {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(values)) {
+        if (value !== null && value !== undefined && value !== '') {
+            params.set(key, String(value));
+        }
+    }
+    const text = params.toString();
+    return text ? '?' + text : '';
+}

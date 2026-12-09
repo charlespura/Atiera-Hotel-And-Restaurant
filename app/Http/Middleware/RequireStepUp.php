@@ -8,7 +8,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 final class RequireStepUp
 {
-    public function handle(Request $request, Closure $next): Response
+    /** @param string ...$purpose what the user is about to do, shown on the step-up page (commas are allowed) */
+    public function handle(Request $request, Closure $next, string ...$purpose): Response
     {
         $legacy = $request->attributes->get('atiera.legacy_session');
         $until = is_array($legacy) ? (int) ($legacy['step_up_until'] ?? 0) : 0;
@@ -34,7 +35,7 @@ final class RequireStepUp
         }
 
         return redirect()->route('shared.user.step-up.create', [
-            'purpose' => 'approve a purchase over budget',
+            'purpose' => $purpose === [] ? 'approve a purchase over budget' : implode(',', $purpose),
             'intended' => $intended,
         ]);
     }
