@@ -349,6 +349,54 @@ final class MigratedWorkflowsTest extends TestCase
             ->where('data.rows', fn ($rows) => collect($rows)->contains('entry_id', $entry->entry_id)));
     }
 
+    public function test_finance_payables_bill_approve_and_release_a_supplier_payment(): void
+    {
+        $base = '/fin/financials/payables';
+        $year = (int) date('Y');
+        DB::table('fin_budgets')->where('fiscal_year', $year)->where('department_id', 'dept-kitchen')->where('account_code', '5400')->delete();
+        DB::table('fin_budgets')->insert(['budget_id' => (string) Str::uuid(), 'fiscal_year' => $year, 'department_id' => 'dept-kitchen', 'account_code' => '5400', 'amount' => 50000000, 'updated_at' => now()]);
+        $bill = ['supplier_id' => 'sup-cool', 'department_id' => 'dept-kitchen', 'account_code' => '5400', 'description' => 'Aircon cleaning', 'training_session_id' => '',
+            'supplier_invoice_no' => 'TEST-INV-77', 'invoice_date' => date('Y-m-d'), 'net_amount' => '10000', 'vat' => '1', 'override_reason' => ''];
+
+        $this->get($base . '.php?tab=bills')->assertStatus(308)->assertRedirect($base . '?tab=bills');
+        $this->actingAs(User::findOrFail('user-employee'))->get($base)->assertForbidden();
+        $this->actingAs(User::findOrFail('user-accountant'));
+        $this->post($base . '/bills/direct', array_replace($bill, ['description' => '']))
+            ->assertSessionHas('danger', 'Fill in the supplier, department, expense account, invoice number, date, amount and description.');
+        $this->post($base . '/bills/direct', $bill)->assertSessionHas('success', fn (string $m) => str_ends_with($m, ' recorded. The payment voucher waits for the Finance Manager.'));
+        $this->post($base . '/bills/direct', $bill)->assertSessionHas('danger', 'Invoice TEST-INV-77 from CoolTech Aircon Services is already recorded.');
+
+        $row = DB::table('fin_bills')->where('supplier_invoice_no', 'TEST-INV-77')->sole();
+        $this->assertSame([10000.0, 1200.0, 11200.0, 200.0, 'No PO'], [(float) $row->net_amount, (float) $row->vat_amount, (float) $row->gross_amount, (float) $row->ewt_amount, $row->match_status]);
+        $voucher = DB::table('fin_vouchers')->where('source_type', 'fin_bills')->where('source_id', $row->bill_id)->sole();
+        $this->assertSame(['Pending approval', 11000.0, 'user-accountant'], [$voucher->status, (float) $voucher->net_amount, $voucher->prepared_by]);
+        $this->assertDatabaseHas('fin_budget_usage', ['source' => 'fin_bills', 'source_id' => $row->bill_id, 'kind' => 'Actual', 'amount' => 10000]);
+        $this->post($base . '/vouchers/' . $voucher->voucher_id . '/approve')->assertForbidden();
+
+        $this->actingAs(User::findOrFail('user-finmanager'))->withSession(['step_up_until' => time() + 300]);
+        $this->post($base . '/vouchers/' . $voucher->voucher_id . '/approve')->assertSessionHas('success', $voucher->voucher_no . ' approved. The cashier can release it.');
+        $this->post($base . '/vouchers/' . $voucher->voucher_id . '/release', ['method' => 'Bank transfer', 'reference_no' => 'T-1', 'cash_account' => '1010'])
+            ->assertSessionHas('danger', 'You prepared or approved it. Another person must release it.');
+
+        $this->actingAs(User::findOrFail('user-finance'))->withSession(['step_up_until' => time() + 300]);
+        $this->post($base . '/vouchers/' . $voucher->voucher_id . '/release', ['method' => 'Check', 'reference_no' => '', 'cash_account' => '1010'])
+            ->assertSessionHas('danger', 'Enter the check number or bank transfer reference.');
+        $this->post($base . '/vouchers/' . $voucher->voucher_id . '/release', ['method' => 'Check', 'reference_no' => 'CHK-9', 'cash_account' => '1010'])
+            ->assertSessionHas('success', $voucher->voucher_no . ' released: ₱11,000.00 to CoolTech Aircon Services.');
+        $this->assertSame('Paid', DB::table('fin_bills')->where('bill_id', $row->bill_id)->value('status'));
+        $this->assertSame(['Released', 'Check', 'CHK-9', 'user-finance'], array_values((array) DB::table('fin_vouchers')->where('voucher_id', $voucher->voucher_id)->select('status', 'method', 'reference_no', 'released_by')->first()));
+        $payment = DB::table('fin_journal')->where('source', 'Payment')->where('source_id', $voucher->voucher_id)->sole();
+        $lines = DB::table('fin_journal_lines')->where('entry_id', $payment->entry_id)->orderBy('account_code')->get()->map(fn ($l) => [$l->account_code, (float) $l->debit, (float) $l->credit])->all();
+        $this->assertSame([['1010', 0.0, 11000.0], ['2000', 11200.0, 0.0], ['2150', 0.0, 200.0]], $lines);
+
+        $this->actingAs(User::findOrFail('user-accountant'));
+        $this->post($base . '/bills/' . $row->bill_id . '/void', ['reason' => 'Duplicate'])->assertSessionHas('danger', 'Only an unpaid bill can be voided.');
+        foreach (['vouchers', 'bills'] as $tab) {
+            $this->get($base . '?tab=' . $tab)->assertInertia(fn (AssertableInertia $page) => $page->component('fin/financials/payables')->where('tab', $tab));
+        }
+        $this->get($base . '?voucher=' . $row->bill_id)->assertInertia(fn (AssertableInertia $page) => $page->where('voucher.voucher.voucher_id', $voucher->voucher_id));
+    }
+
     public function test_adm_pages_read_the_existing_schema(): void
     {
         $this->actingAs(User::findOrFail('user-admin'));

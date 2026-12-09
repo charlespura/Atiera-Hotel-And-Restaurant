@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Fin\Financials\BudgetsController;
 use App\Http\Controllers\Fin\Financials\LedgerController;
+use App\Http\Controllers\Fin\Financials\PayablesController;
 use App\Http\Controllers\Fin\Financials\ReportsController;
 use Illuminate\Support\Facades\Route;
 
@@ -30,4 +31,19 @@ Route::middleware(['auth', 'session.checks', 'permission:ledger.view,ledger.post
         Route::post('/{entry}/post', 'post')->middleware(['permission:ledger.approve', 'step-up:post a journal entry'])->name('post');
         Route::post('/{entry}/reverse', 'reverse')->middleware(['permission:ledger.approve', 'step-up:reverse a journal entry'])->name('reverse');
         Route::post('/{entry}/delete', 'destroy')->name('destroy');
+    });
+
+Route::get('/fin/financials/payables.php', [PayablesController::class, 'legacy'])->name('fin.payables.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:payables.manage,disbursement.approve,disbursement.release'])
+    ->prefix('fin/financials/payables')->name('fin.payables.')
+    ->controller(PayablesController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/bills/po', 'billPurchaseOrder')->name('bills.po');
+        Route::post('/bills/direct', 'billDirect')->name('bills.direct');
+        Route::post('/bills/{bill}/void', 'voidBill')->name('bills.void');
+        Route::post('/vouchers/{voucher}/approve', 'approve')->middleware(['permission:disbursement.approve', 'step-up:approve this payment'])->name('approve');
+        Route::post('/vouchers/{voucher}/reject', 'reject')->middleware(['permission:disbursement.approve', 'step-up:reject this payment'])->name('reject');
+        Route::post('/vouchers/{voucher}/resubmit', 'resubmit')->name('resubmit');
+        Route::post('/vouchers/{voucher}/release', 'release')->middleware(['permission:disbursement.release', 'step-up:release this payment'])->name('release');
     });

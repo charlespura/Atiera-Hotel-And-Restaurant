@@ -1,0 +1,102 @@
+<?php
+
+namespace App\Hr4\Loans;
+
+use App\Support\Db;
+use App\Support\Format;
+use App\Support\Notifications\Notifier;
+
+/**
+ * HR4 loan rules FIN needs when it pays payroll, loans and final pay (legacy app/Hr4/Loans/loans.php).
+ * A loan type missing from hr_loan_types keeps the rules used before types were configurable.
+ */
+final class LoanAccounts
+{
+    public const TYPE_JOIN = 'LEFT JOIN hr_loan_types t ON t.name = l.loan_type';
+    public const CATEGORY_SQL = "COALESCE(t.category, CASE WHEN l.loan_type IN ('Cash advance', 'Salary loan') THEN 'Company' ELSE 'Government' END)";
+    public const ACCOUNT_SQL = "COALESCE(t.account_code, CASE WHEN l.loan_type IN ('Cash advance', 'Salary loan') THEN '1120' WHEN l.loan_type LIKE 'SSS %' THEN '2115' ELSE '2135' END)";
+
+    /** @var array<string, ?array> */
+    private array $types = [];
+
+    public function __construct(private Notifier $notifier)
+    {
+    }
+
+    public function typeInfo(string $type): ?array
+    {
+        if (!array_key_exists($type, $this->types)) {
+            $this->types[$type] = Db::one('SELECT * FROM hr_loan_types WHERE name = ?', [$type]);
+        }
+
+        return $this->types[$type];
+    }
+
+    /** The account a deduction for this loan type is credited to; an unknown name never stops posting. */
+    public function account(string $type): string
+    {
+        $info = $this->typeInfo($type);
+        if ($info) {
+            return (string) $info['account_code'];
+        }
+        if (in_array($type, ['Cash advance', 'Salary loan'], true)) {
+            return '1120';
+        }
+
+        return strncmp($type, 'SSS ', 4) === 0 ? '2115' : '2135';
+    }
+
+    /** Deductions of released payrolls and from final pay. */
+    public function paid(string $loanId): float
+    {
+        return round((float) Db::val("SELECT COALESCE(SUM(d.amount), 0) FROM employee_loan_deductions d
+                                        LEFT JOIN payroll_periods pp ON pp.period_id = d.period_id
+                                       WHERE d.loan_id = ? AND (d.separation_id IS NOT NULL OR pp.status = 'Released')", [$loanId]), 2);
+    }
+
+    public function balance(array $loan): float
+    {
+        return round(max(0, (float) $loan['principal'] - $this->paid($loan['loan_id'])), 2);
+    }
+
+    /** A period's loan deductions by the account they are credited to. */
+    public function periodByAccount(string $periodId): array
+    {
+        $byAccount = [];
+        foreach (Db::all('SELECT l.loan_type, SUM(d.amount) AS amount FROM employee_loan_deductions d JOIN employee_loans l ON l.loan_id = d.loan_id
+                           WHERE d.period_id = ? GROUP BY l.loan_type', [$periodId]) as $row) {
+            $account = $this->account($row['loan_type']);
+            $byAccount[$account] = round(($byAccount[$account] ?? 0) + (float) $row['amount'], 2);
+        }
+
+        return $byAccount;
+    }
+
+    /** Company loan balances taken from final pay, by their receivable account. */
+    public function finalPayByAccount(string $separationId): array
+    {
+        $byAccount = [];
+        foreach (Db::all('SELECT ' . self::ACCOUNT_SQL . ' AS account_code, SUM(d.amount) AS amount FROM employee_loan_deductions d
+                            JOIN employee_loans l ON l.loan_id = d.loan_id ' . self::TYPE_JOIN . '
+                           WHERE d.separation_id = ? GROUP BY ' . self::ACCOUNT_SQL, [$separationId]) as $row) {
+            $byAccount[$row['account_code']] = round((float) $row['amount'], 2);
+        }
+
+        return $byAccount;
+    }
+
+    /** After a payroll is released: close the loans it paid off and tell the employees. */
+    public function closePaidAfterRelease(string $periodId): void
+    {
+        foreach (Db::all("SELECT DISTINCT l.*, e.user_id FROM employee_loan_deductions d JOIN employee_loans l ON l.loan_id = d.loan_id
+                            JOIN employees e ON e.employee_id = l.employee_id WHERE d.period_id = ? AND l.status = 'Active'", [$periodId]) as $loan) {
+            if ($this->balance($loan) < 0.01) {
+                Db::exec("UPDATE employee_loans SET status = 'Paid', closed_at = ? WHERE loan_id = ? AND status = 'Active'", [date('Y-m-d H:i:s'), $loan['loan_id']]);
+                if ($loan['user_id']) {
+                    $this->notifier->user('employee', $loan['user_id'], null, 'employee_loans', $loan['loan_id'], 'Loan fully paid',
+                        $loan['loan_type'] . ' ' . $loan['loan_no'] . ' (' . Format::money($loan['principal']) . ') is fully paid. Nothing more is deducted.');
+                }
+            }
+        }
+    }
+}
