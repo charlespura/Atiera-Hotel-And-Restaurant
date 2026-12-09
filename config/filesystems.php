@@ -38,6 +38,12 @@ return [
             'report' => false,
         ],
 
+        'legacy_private' => [
+            'driver' => 'local',
+            'root' => base_path('legacy/storage/private'),
+            'throw' => true,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
