@@ -168,3 +168,13 @@ export function query(values: Record<string, string | number | null | undefined>
     const text = params.toString();
     return text ? '?' + text : '';
 }
+
+/** hr-pills: a row of filter links; the one whose value is `current` is highlighted. */
+export function Pills({ label, items, current }: { label: string; items: { value: string; label: string; href: string; count?: number }[]; current: string }) {
+    return <nav aria-label={label} className="flex flex-wrap gap-2">
+        {items.map((item) => <Link key={item.value || 'all'} href={item.href} preserveScroll aria-current={current === item.value ? 'page' : undefined}
+            className={cn('rounded-full border px-3 py-1 text-sm', current === item.value ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>
+            {item.label}{item.count !== undefined && <span className="ml-1.5 tabular-nums opacity-70">{item.count}</span>}
+        </Link>)}
+    </nav>;
+}

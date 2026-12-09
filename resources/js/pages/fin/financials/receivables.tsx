@@ -1,11 +1,10 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { DataTable, Details, Field, FlashMessage, Page, Panel, Select, StatusBadge, Tabs, linkClass, query } from '@/components/erp';
+import { DataTable, Details, Field, FlashMessage, Page, Panel, Pills, Select, StatusBadge, Tabs, linkClass, query } from '@/components/erp';
 import type { Option } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
-import { cn } from '@/lib/utils';
 import { date, money } from '@/lib/format';
 import type { Amount } from '@/lib/format';
 
@@ -195,10 +194,7 @@ function Invoices({ data, customers, today }: { data: InvoicesData; customers: O
 
     return <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
         <Panel title="Receivables">
-            <nav aria-label="Invoice status" className="flex flex-wrap gap-2">
-                {filters.map(([value, label]) => <Link key={label} href={base + query({ tab: 'invoices', status: value })}
-                    className={cn('rounded-full border px-3 py-1 text-sm', data.status === value ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>{label}</Link>)}
-            </nav>
+            <Pills label="Invoice status" current={data.status} items={filters.map(([value, label]) => ({ value, label, href: base + query({ tab: 'invoices', status: value }) }))} />
             <DataTable label="Invoices" rows={data.invoices} rowKey={(i) => i.invoice_id} empty="No invoices here." columns={[
                 { label: 'Invoice', cell: (i) => <><Link className={linkClass} href={base + query({ id: i.invoice_id })}><strong>{i.invoice_no}</strong></Link><br /><small className="text-muted-foreground">{date(i.invoice_date)} · {i.description}</small></> },
                 { label: 'Customer', cell: (i) => i.customer },

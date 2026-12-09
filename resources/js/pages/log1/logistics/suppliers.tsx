@@ -1,0 +1,229 @@
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import type { FormEvent, ReactNode } from 'react';
+import { DataTable, Details, Field, FlashMessage, Page, Panel, Pills, Select, Stat, Stats, StatusBadge, linkClass, query } from '@/components/erp';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import AppLayout from '@/layouts/app-layout';
+import { date, dateTime, money } from '@/lib/format';
+import type { Amount } from '@/lib/format';
+
+type Rating = { deliveries: number | string; on_time: number | string; quality: number | string } | null;
+type Supplier = {
+    supplier_id: string;
+    code: string;
+    name: string;
+    category: string;
+    contact_person: string | null;
+    phone: string | null;
+    email: string | null;
+    address: string | null;
+    tin: string | null;
+    vat_registered: number | string;
+    ewt_rate: number | string;
+    payment_terms_days: number | string;
+    status: string;
+    status_note: string | null;
+    reviewed_at: string | null;
+    reviewer?: string | null;
+    po_count?: number | string;
+    purchased?: Amount;
+    rating?: Rating;
+};
+type Detail = {
+    orders: { po_id: string; po_no: string; order_date: string; total: Amount; status: string }[];
+    bills: { bill_id: string; bill_no: string; supplier_invoice_no: string; due_date: string; gross_amount: Amount; status: string }[];
+    contracts: { matter_id: string; type: string; title: string; reference_no: string | null; end_date: string | null; status: string }[];
+    openBills: number;
+    rating: Rating;
+    canViewBills: boolean;
+    canViewLegal: boolean;
+};
+type Props = {
+    today: string;
+    canManage: boolean;
+    view: Supplier | null;
+    detail: Detail | null;
+    editing: Supplier | [] | null;
+    status: string;
+    q: string;
+    suppliers: Supplier[];
+    counts: Record<string, number>;
+    statuses: string[];
+    ewt: Record<string, string>;
+    categories: string[];
+    canManageTypes: boolean;
+};
+
+const base = '/log1/logistics/suppliers';
+const ewtKey = (rate: number | string) => Number(rate).toFixed(4);
+const performance = (r: Rating) => r ? Math.round(Number(r.on_time)) + '% on time · ' + Number(r.quality).toFixed(1) + '/5' : null;
+
+function SupplierView({ view, detail, today, canManage, ewt }: { view: Supplier; detail: Detail; today: string; canManage: boolean; ewt: Record<string, string> }) {
+    const r = detail.rating;
+    const contact = [view.contact_person, view.phone, view.email].filter(Boolean).join(' · ');
+
+    return <>
+        <p><Link className={linkClass} href={base}>← All suppliers</Link></p>
+        <Panel title={<>{view.name} <StatusBadge status={view.status} /></>} actions={canManage ? <Link className={linkClass} href={base + query({ edit: view.supplier_id })}>Edit details</Link> : null}>
+            <Stats>
+                <Stat label="Deliveries" value={Number(r?.deliveries ?? 0)} />
+                <Stat label="On time" value={r ? Math.round(Number(r.on_time)) + '%' : '—'} />
+                <Stat label="Quality" value={r ? Number(r.quality).toFixed(1) + ' / 5' : '—'} detail="From receiving reports" />
+                <Stat label="Unpaid bills" value={money(detail.openBills)} />
+            </Stats>
+            <Details items={[
+                ['Code', view.code],
+                ['Category', view.category],
+                ['Contact', contact || '—'],
+                ['Address', view.address ?? '—'],
+                ['TIN', <>{view.tin ?? 'Not given'} · {Number(view.vat_registered) ? 'VAT-registered' : 'Non-VAT'} · EWT {ewt[ewtKey(view.ewt_rate)] ?? Number(view.ewt_rate) * 100 + '%'}</>],
+                ['Payment terms', Number(view.payment_terms_days) + ' days'],
+                ...(view.status_note || view.reviewed_at ? [['Last review', <>{view.status_note ?? ''} <small className="text-muted-foreground">{view.reviewer ?? ''} · {dateTime(view.reviewed_at)}</small></>] as [string, ReactNode]] : []),
+            ]} />
+        </Panel>
+        <Panel title={<>Contracts and permits <small className="font-normal text-muted-foreground">From ADM Legal</small></>}>
+            <DataTable label="Contracts and permits" rows={detail.contracts} rowKey={(c) => c.matter_id} empty="No contract on file. The Administrative office records supplier contracts in ADM Legal." columns={[
+                { label: 'Title', cell: (c) => detail.canViewLegal ? <a className={linkClass} href={'/adm/administrative/legal?id=' + encodeURIComponent(c.matter_id)}>{c.title}</a> : c.title },
+                { label: 'Type', cell: (c) => c.type },
+                { label: 'Reference', cell: (c) => c.reference_no ?? '—' },
+                { label: 'Ends', cell: (c) => <>{date(c.end_date)} {c.end_date && c.end_date < today && c.status === 'Open' && <StatusBadge status="Expired" />}</> },
+                { label: 'Status', cell: (c) => <StatusBadge status={c.status} /> },
+            ]} />
+        </Panel>
+        <Panel title="Purchase orders and bills">
+            <div className="grid gap-4 xl:grid-cols-2">
+                <DataTable label="Purchase orders" rows={detail.orders} rowKey={(o) => o.po_id} empty="No purchase orders yet." columns={[
+                    { label: 'PO', cell: (o) => <a className={linkClass} href={'/log1/logistics/orders.php?id=' + encodeURIComponent(o.po_id)}>{o.po_no}</a> },
+                    { label: 'Date', cell: (o) => date(o.order_date) },
+                    { label: 'Total', numeric: true, cell: (o) => money(o.total) },
+                    { label: 'Status', cell: (o) => <StatusBadge status={o.status} /> },
+                ]} />
+                <DataTable label="Bills" rows={detail.bills} rowKey={(b) => b.bill_id} empty="No bills yet." columns={[
+                    { label: 'Bill', cell: (b) => <>{detail.canViewBills ? <Link className={linkClass} href={'/fin/financials/payables' + query({ tab: 'bills', id: b.bill_id })}>{b.bill_no}</Link> : b.bill_no}<br /><small className="text-muted-foreground">Invoice {b.supplier_invoice_no}</small></> },
+                    { label: 'Due', cell: (b) => date(b.due_date) },
+                    { label: 'Amount', numeric: true, cell: (b) => money(b.gross_amount) },
+                    { label: 'Status', cell: (b) => <StatusBadge status={b.status === 'Open' ? 'Unpaid' : b.status} /> },
+                ]} />
+            </div>
+        </Panel>
+    </>;
+}
+
+function SupplierList({ suppliers, status, q, counts, statuses }: Pick<Props, 'suppliers' | 'status' | 'q' | 'counts' | 'statuses'>) {
+    const total = Object.values(counts).reduce((sum, n) => sum + Number(n), 0);
+    function search(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        const text = String(new FormData(event.currentTarget).get('q') ?? '');
+        router.get(base + query({ status, q: text }), {}, { preserveState: true });
+    }
+
+    return <Panel title={<>Suppliers <small className="font-normal text-muted-foreground">Only accredited suppliers can receive purchase orders</small></>}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+            <Pills label="Supplier status" current={status} items={[
+                { value: '', label: 'All', count: total, href: base + query({ q }) },
+                ...statuses.map((s) => ({ value: s, label: s, count: Number(counts[s] ?? 0), href: base + query({ status: s, q }) })),
+            ]} />
+            <form onSubmit={search} role="search"><Input type="search" name="q" defaultValue={q} placeholder="Search name, code, contact or TIN" aria-label="Search suppliers" className="w-72" /></form>
+        </div>
+        <DataTable label="Suppliers" rows={suppliers} rowKey={(s) => s.supplier_id} empty={q !== '' || status !== '' ? 'No supplier matches.' : 'No suppliers yet.'} columns={[
+            { label: 'Supplier', cell: (s) => <><Link className={linkClass} href={base + query({ id: s.supplier_id })}><strong>{s.name}</strong></Link><br /><small className="text-muted-foreground">{s.code} · {Number(s.payment_terms_days)} days</small></> },
+            { label: 'Category', cell: (s) => s.category },
+            { label: 'Contact', cell: (s) => <>{s.contact_person ?? '—'}<br /><small className="text-muted-foreground">{s.phone ?? ''}</small></> },
+            { label: 'Performance', cell: (s) => performance(s.rating ?? null) ?? <span className="text-muted-foreground">No deliveries yet</span> },
+            { label: 'Purchased', numeric: true, cell: (s) => <>{money(s.purchased)}<br /><small className="text-muted-foreground">{Number(s.po_count)} PO</small></> },
+            { label: 'Status', cell: (s) => <StatusBadge status={s.status} /> },
+        ]} />
+    </Panel>;
+}
+
+function SupplierForm({ supplier, categories, ewt, canManageTypes }: { supplier: Supplier | null; categories: string[]; ewt: Record<string, string>; canManageTypes: boolean }) {
+    const s = supplier;
+    const form = useForm({
+        supplier_id: s?.supplier_id ?? '',
+        name: s?.name ?? '',
+        category: s?.category ?? (categories.includes('Food & beverage') ? 'Food & beverage' : categories[0] ?? ''),
+        contact_person: s?.contact_person ?? '',
+        phone: s?.phone ?? '',
+        email: s?.email ?? '',
+        address: s?.address ?? '',
+        tin: s?.tin ?? '',
+        vat_registered: String(Number(s?.vat_registered ?? 1)),
+        ewt_rate: ewtKey(s?.ewt_rate ?? 0.01),
+        payment_terms_days: String(s?.payment_terms_days ?? 30),
+    });
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        form.post(base, { preserveScroll: true });
+    }
+
+    return <form onSubmit={submit} className="space-y-3">
+        <Field label="Name"><Input required maxLength={160} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} /></Field>
+        <Field label={<>Category{canManageTypes && <> · <a className={linkClass} href="/shared/settings/configurable-types.php?group=supplier_category">Manage types</a></>}</>}>
+            <Select options={categories} value={form.data.category} onChange={(e) => form.setData('category', e.target.value)} />
+        </Field>
+        <Field label="Contact person"><Input maxLength={128} value={form.data.contact_person} onChange={(e) => form.setData('contact_person', e.target.value)} /></Field>
+        <div className="grid grid-cols-2 gap-3">
+            <Field label="Phone"><Input maxLength={40} value={form.data.phone} onChange={(e) => form.setData('phone', e.target.value)} /></Field>
+            <Field label="Email"><Input type="email" maxLength={128} value={form.data.email} onChange={(e) => form.setData('email', e.target.value)} /></Field>
+        </div>
+        <Field label="Address"><Input maxLength={255} value={form.data.address} onChange={(e) => form.setData('address', e.target.value)} /></Field>
+        <Field label="TIN (from BIR 2303)"><Input maxLength={20} placeholder="000-000-000-000" value={form.data.tin} onChange={(e) => form.setData('tin', e.target.value)} /></Field>
+        <div className="grid grid-cols-2 gap-3">
+            <Field label="VAT"><Select options={[{ value: '1', label: 'VAT-registered (12%)' }, { value: '0', label: 'Non-VAT' }]} value={form.data.vat_registered} onChange={(e) => form.setData('vat_registered', e.target.value)} /></Field>
+            <Field label="Withholding (EWT)"><Select options={Object.entries(ewt).map(([value, label]) => ({ value, label }))} value={form.data.ewt_rate} onChange={(e) => form.setData('ewt_rate', e.target.value)} /></Field>
+        </div>
+        <Field label="Payment terms (days)"><Input type="number" min="0" max="180" value={form.data.payment_terms_days} onChange={(e) => form.setData('payment_terms_days', e.target.value)} /></Field>
+        <div className="flex items-center gap-3">
+            <Button disabled={form.processing}>Save supplier</Button>
+            <Link className={linkClass} href={base + query({ id: s?.supplier_id })}>Cancel</Link>
+        </div>
+    </form>;
+}
+
+function ReviewForm({ view, statuses }: { view: Supplier; statuses: string[] }) {
+    const form = useForm({ status: view.status, status_note: '' });
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        form.post(base + '/' + view.supplier_id + '/review', { preserveScroll: true, onSuccess: () => form.reset('status_note') });
+    }
+
+    return <form onSubmit={submit} className="space-y-3">
+        <Field label="Status"><Select options={statuses} value={form.data.status} onChange={(e) => form.setData('status', e.target.value)} /></Field>
+        <Field label="Note">
+            <textarea className="min-h-20 w-full rounded-md border bg-background px-3 py-2 text-sm" rows={3} maxLength={500} placeholder="Documents checked (BIR 2303, business permit), or why blacklisted"
+                value={form.data.status_note} onChange={(e) => form.setData('status_note', e.target.value)} />
+        </Field>
+        <p className="text-sm text-muted-foreground">Accredit after checking the BIR 2303, business permit and a sample price list. Blacklisted suppliers cannot be picked again.</p>
+        <Button disabled={form.processing}>Save status</Button>
+    </form>;
+}
+
+export default function Suppliers(props: Props) {
+    const { view, detail, editing, canManage } = props;
+    const supplier = editing && !Array.isArray(editing) ? editing : null;
+
+    return <AppLayout breadcrumbs={[{ title: 'Suppliers', href: base }]}>
+        <Head title="Suppliers" />
+        <Page title="Suppliers">
+            <FlashMessage />
+            <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+                <div className="min-w-0 space-y-4">
+                    {view && detail ? <SupplierView view={view} detail={detail} today={props.today} canManage={canManage} ewt={props.ewt} />
+                        : <SupplierList suppliers={props.suppliers} status={props.status} q={props.q} counts={props.counts} statuses={props.statuses} />}
+                </div>
+                {editing !== null ? <Panel title={supplier ? 'Edit supplier' : 'New supplier'}>
+                    <SupplierForm key={supplier?.supplier_id ?? 'new'} supplier={supplier} categories={props.categories} ewt={props.ewt} canManageTypes={props.canManageTypes} />
+                </Panel> : view && canManage ? <Panel title="Accreditation"><ReviewForm key={view.supplier_id + view.status} view={view} statuses={props.statuses} /></Panel>
+                    : <Panel title="How suppliers work">
+                        <ol className="list-decimal space-y-2 pl-5 text-sm">
+                            <li>Procurement adds the supplier with its TIN, VAT status and payment terms.</li>
+                            <li>After checking documents, Procurement accredits it. Only accredited suppliers get purchase orders.</li>
+                            <li>Each delivery is rated on time and quality when it is received.</li>
+                            <li>The Administrative office keeps the supplier's contract in ADM Legal; it shows here.</li>
+                        </ol>
+                        {canManage && <Button asChild><Link href={base + '?edit=new'}>+ New supplier</Link></Button>}
+                    </Panel>}
+            </div>
+        </Page>
+    </AppLayout>;
+}

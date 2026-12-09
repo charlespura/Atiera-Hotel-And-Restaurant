@@ -462,6 +462,39 @@ final class MigratedWorkflowsTest extends TestCase
         $this->get($base . '?tab=customers&customer=' . $saved->customer_id)->assertInertia(fn (AssertableInertia $page) => $page->where('data.customer.name', 'Test Lagoon Events'));
     }
 
+    public function test_log1_suppliers_add_accredit_and_blacklist(): void
+    {
+        $base = '/log1/logistics/suppliers';
+        $supplier = ['supplier_id' => '', 'name' => 'Test Bakery Supply', 'category' => 'Food & beverage', 'contact_person' => 'Lito', 'phone' => '', 'email' => '',
+            'address' => '', 'tin' => '', 'vat_registered' => '0', 'ewt_rate' => '0.0200', 'payment_terms_days' => '400'];
+
+        $this->get($base . '.php?status=Pending')->assertStatus(308)->assertRedirect($base . '?status=Pending');
+        $this->actingAs(User::findOrFail('user-employee'))->get($base)->assertForbidden();
+        $this->actingAs(User::findOrFail('user-accountant'))->get($base)->assertOk();
+        $this->post($base, $supplier)->assertForbidden();
+
+        $this->actingAs(User::findOrFail('user-procurement'));
+        $this->post($base, array_replace($supplier, ['name' => 'Fresh Harvest Produce']))->assertSessionHas('danger', 'A supplier with that name already exists.');
+        $this->post($base, array_replace($supplier, ['category' => 'Spaceships']))->assertSessionHas('danger', 'Choose an active supplier category.');
+        $this->post($base, $supplier)->assertSessionHas('success', 'Supplier added. Accredit it before sending purchase orders.');
+        $row = DB::table('suppliers')->where('name', 'Test Bakery Supply')->sole();
+        $this->assertSame(['Pending', 0, 0.02, 180], [$row->status, (int) $row->vat_registered, (float) $row->ewt_rate, (int) $row->payment_terms_days]);
+        $this->assertStringStartsWith('SUP-', $row->code);
+
+        $review = $base . '/' . $row->supplier_id . '/review';
+        $this->post($review, ['status' => 'Accredited', 'status_note' => ''])->assertSessionHas('danger', 'Add the supplier\'s TIN (from their BIR 2303) before accrediting.');
+        $this->post($base, array_replace($supplier, ['supplier_id' => $row->supplier_id, 'tin' => '201-555-999-000 x']))->assertSessionHas('success', 'Supplier saved.');
+        $this->assertSame('201-555-999-000', DB::table('suppliers')->where('supplier_id', $row->supplier_id)->value('tin'));
+        $this->post($review, ['status' => 'Accredited', 'status_note' => 'Documents checked'])->assertSessionHas('success', 'Test Bakery Supply is now accredited.');
+        $this->post($review, ['status' => 'Blacklisted', 'status_note' => ''])->assertSessionHas('danger', 'Write why the supplier is blacklisted.');
+        $this->post($review, ['status' => 'Blacklisted', 'status_note' => 'Spoiled goods'])->assertRedirect($base . '?id=' . $row->supplier_id);
+        $this->assertSame(['Blacklisted', 'Spoiled goods', 'user-procurement'], array_values((array) DB::table('suppliers')->where('supplier_id', $row->supplier_id)->select('status', 'status_note', 'reviewed_by')->first()));
+
+        $this->get($base . '?status=Blacklisted&q=Bakery')->assertInertia(fn (AssertableInertia $page) => $page->component('log1/logistics/suppliers')->has('suppliers', 1)->where('suppliers.0.name', 'Test Bakery Supply'));
+        $this->get($base . '?id=sup-cool')->assertInertia(fn (AssertableInertia $page) => $page->where('view.name', 'CoolTech Aircon Services')->has('detail.orders'));
+        $this->get($base . '?edit=new')->assertInertia(fn (AssertableInertia $page) => $page->where('editing', [])->where('categories', fn ($c) => collect($c)->contains('Food & beverage')));
+    }
+
     public function test_adm_pages_read_the_existing_schema(): void
     {
         $this->actingAs(User::findOrFail('user-admin'));

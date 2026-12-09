@@ -1,10 +1,13 @@
 <?php
 
 use App\Http\Controllers\Log1\Logistics\RequestsController;
+use App\Http\Controllers\Log1\Logistics\SuppliersController;
 use App\Http\Controllers\Shared\StepUpController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/log1/logistics/requests.php', [RequestsController::class, 'legacy'])->name('log1.logistics.requests.legacy');
+
+Route::get('/log1/logistics/suppliers.php', [SuppliersController::class, 'legacy'])->name('log1.logistics.suppliers.legacy');
 
 Route::middleware(['auth', 'session.checks'])->group(function (): void {
     Route::get('/shared/user/step-up', [StepUpController::class, 'create'])->name('shared.user.step-up.create');
@@ -20,6 +23,12 @@ Route::middleware(['auth', 'session.checks'])->group(function (): void {
             Route::post('/{pr}/budget', 'budget')->middleware('permission:budget.check')->name('budget');
             Route::post('/{pr}/override', [RequestsController::class, 'override'])->middleware(['permission:budget.override', 'step-up'])->name('override');
             Route::post('/{pr}/cancel', 'cancel')->name('cancel');
+        });
+
+        Route::middleware('permission:supplier.manage,purchase.order,payables.manage,logistics.documents.view')->prefix('suppliers')->name('suppliers.')->controller(SuppliersController::class)->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->middleware('permission:supplier.manage')->name('store');
+            Route::post('/{supplier}/review', 'review')->middleware('permission:supplier.manage')->name('review');
         });
     });
 });
