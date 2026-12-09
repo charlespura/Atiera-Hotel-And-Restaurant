@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ClipboardList } from 'lucide-react';
+import { CalendarDays, ClipboardList } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -26,6 +26,9 @@ export function AppSidebar() {
     const items: NavItem[] = canOpenRequests
         ? [{ title: 'Purchase requests', href: '/log1/logistics/requests', icon: ClipboardList }]
         : [];
+    if (permissions.includes('facility.reserve') || permissions.includes('facility.manage')) {
+        items.push({ title: 'Facilities', href: '/adm/administrative/facilities', icon: CalendarDays });
+    }
     const home = items[0]?.href ?? '/dashboard';
 
     return (
