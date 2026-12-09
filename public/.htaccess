@@ -20,6 +20,9 @@ RewriteRule ^(?:uploads/(?:leave_attachments|reference_image|attenance|attendanc
 # Preserve Apache's former folder index behavior for guest sites.
 RewriteRule ^(booking|careers|kiosk|verify)$ /$1/ [R=301,L]
 
+# Let Laravel hand these starter-kit addresses to the legacy account pages.
+RewriteRule ^settings(?:/(?:profile|security|appearance))?/?$ index.php [L]
+
 # Preserve old department links and keep POST requests intact.
 RewriteCond $0#%{REQUEST_URI} ^([^#]*)#(.*)\1$
 RewriteRule ^(?:recruitment|applicants|onboarding|performance|recognition|competency|learning|training|succession|ess|shift|staffing|timeAndattendance|timeCheck|leave|overtime|timesheet|claims|payroll|loans|compensation|benefits|diagnostics|separation|analytics|administrative|hotel|restaurant|logistics|fleet|financials|employee|announcements|approvals|executive|rbac|settings|user)(?:/.*)?$ - [E=APP_BASE:%2]

@@ -80,6 +80,24 @@ final class RequestService
         return $departmentId;
     }
 
+    public function helpdeskTicket(User $user, string $id): ?array
+    {
+        $ticket = Db::one(
+            'SELECT ticket_id, ticket_no, title, estimated_cost, department_id, requester_user_id, assigned_employee_id FROM helpdesk_tickets WHERE ticket_id = ?',
+            [$id],
+        );
+        if ($ticket === null) {
+            return null;
+        }
+
+        return $ticket['requester_user_id'] === $user->user_id
+            || $this->access->can($user, 'helpdesk.admin')
+            || $this->access->can($user, 'helpdesk.handle', [
+                'department_id' => $ticket['department_id'],
+                'employee_id' => $ticket['assigned_employee_id'],
+            ]) ? $ticket : null;
+    }
+
     /** @param list<array{item_id?: string, description?: string, unit?: string, qty: string|int|float, cost: string|int|float, account?: string}> $rows @param array<string, mixed> $me @return array{0: string, 1: string} */
     public function create(?string $departmentId, string $purpose, ?string $neededBy, array $rows, array $me, User $actor, ?string $helpdeskTicketId = null): array
     {
@@ -99,12 +117,9 @@ final class RequestService
 
         $ticket = null;
         if ($helpdeskTicketId !== null && $helpdeskTicketId !== '') {
-            $ticket = Db::one('SELECT ticket_id, ticket_no, department_id, requester_user_id FROM helpdesk_tickets WHERE ticket_id = ? LIMIT 1', [$helpdeskTicketId]);
+            $ticket = $this->helpdeskTicket($actor, $helpdeskTicketId);
             if (!$ticket || $ticket['department_id'] !== $departmentId) {
                 throw new RuleViolation('The related helpdesk ticket does not belong to this department.');
-            }
-            if ($ticket['requester_user_id'] !== $me['user_id'] && !$this->access->can($actor, 'helpdesk.admin')) {
-                throw new RuleViolation('You cannot raise a purchase request for this ticket.');
             }
         }
 

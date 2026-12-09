@@ -5,7 +5,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, laravel-13]
   pull_request:
   workflow_dispatch:
 
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   tests:
-    name: PHP lint and tests
+    name: Laravel and legacy tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -26,25 +26,42 @@ jobs:
 
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2' # same as the Docker image and XAMPP
-          extensions: mysqli, mbstring, gd, zip, intl, bcmath, openssl, sodium
+          php-version: '8.3'
+          extensions: mysqli, pdo_sqlite, mbstring, gd, zip, intl, bcmath, openssl, sodium
           tools: composer:v2
           coverage: none
 
       - uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Install PHP packages
         run: composer install --no-interaction --no-progress --prefer-dist
 
-      - name: Code style (PSR-12, composer lint)
+      - name: Build Laravel assets and check TypeScript
+        run: |
+          npm ci
+          npm run build
+          npm run types:check
+
+      - name: Run Laravel tests
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          php artisan test --exclude-testsuite=MariaDB
+
+      - name: Install legacy PHP packages
+        run: composer install --working-dir=legacy --no-interaction --no-progress --prefer-dist
+
+      - name: Legacy code style (PSR-12)
+        working-directory: legacy
         run: |
           composer tools:install --no-progress
           composer lint
 
       # tests/unit/face-python.test.cjs runs the Python face service's own tests when this .venv exists (a fake engine stands in for the models).
       - name: Install the Python face service packages (python/face_service)
+        working-directory: legacy
         run: |
           python3 -m venv python/face_service/.venv
           python/face_service/.venv/bin/pip install --disable-pip-version-check -q -r python/face_service/requirements.txt
@@ -56,10 +73,12 @@ jobs:
           grep -v '^No syntax errors' lint.log || true
           exit $status
 
-      - name: Test suite (npm test)
+      - name: Legacy test suite (npm test)
+        working-directory: legacy
         run: npm test
 
       - name: Offline PHP checks
+        working-directory: legacy
         run: |
           for check in chatbot-access chatbot-actions chatbot-assistant chatbot-budget-workflow chatbot-clock \
                        chatbot-groq-client chatbot-knowledge chatbot-navigation chatbot-provider-budget chatbot-quality \
@@ -78,7 +97,7 @@ jobs:
         image: mariadb:10.11 # same as docker-compose.yml
         env:
           MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: '1'
-          MARIADB_DATABASE: atiera_db
+          MARIADB_DATABASE: atiera_db_test
           TZ: Asia/Manila
         ports:
           - 3306:3306
@@ -93,35 +112,42 @@ jobs:
         run: echo "DB=${{ job.services.mariadb.id }}" >> "$GITHUB_ENV"
 
       - name: Import the schema snapshot
-        run: docker exec -i "$DB" mariadb -uroot atiera_db < database/schema/atiera_db.sql
+        run: docker exec -i "$DB" mariadb -uroot atiera_db_test < legacy/database/schema/atiera_db.sql
 
       - name: Apply every migration, then apply them all again
         run: |
           for pass in 1 2; do
-            for migration in database/migrations/*.sql; do
+            for migration in legacy/database/migrations/*.sql; do
               echo "pass $pass: $(basename "$migration")"
-              docker exec -i "$DB" mariadb -uroot atiera_db < "$migration"
+              docker exec -i "$DB" mariadb -uroot atiera_db_test < "$migration"
             done
           done
 
       - name: Load every demo seed
         run: |
-          for seed in $(ls database/seeds/*.sql | grep -v '_remove\.sql$'); do
+          for seed in legacy/database/seeds/*.sql; do
+            case "$seed" in *_remove.sql) continue ;; esac
             echo "$(basename "$seed")"
-            docker exec -i "$DB" mariadb -uroot atiera_db < "$seed"
+            docker exec -i "$DB" mariadb -uroot atiera_db_test < "$seed"
           done
 
       - name: Count the installed tables
         run: |
-          tables=$(docker exec "$DB" mariadb -uroot -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'atiera_db'")
-          echo "atiera_db has $tables tables"
+          tables=$(docker exec "$DB" mariadb -uroot -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'atiera_db_test'")
+          echo "atiera_db_test has $tables tables"
           test "$tables" -ge 170
 
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2'
-          extensions: mysqli, mbstring, zlib, openssl
+          php-version: '8.3'
+          extensions: mysqli, pdo_mysql, mbstring, gd, zip, intl, bcmath, openssl
+          tools: composer:v2
           coverage: none
+
+      - name: Install Laravel and legacy dependencies
+        run: |
+          composer install --no-interaction --no-progress --prefer-dist
+          composer install --working-dir=legacy --no-interaction --no-progress --prefer-dist
 
       - name: Point PHP at this database, with throw-away keys
         run: |
@@ -130,34 +156,42 @@ jobs:
             echo "LOCAL_DB_HOST=127.0.0.1"
             echo "LOCAL_DB_USER=root"
             echo "LOCAL_DB_PASS="
-            echo "LOCAL_DB_NAME=atiera_db"
+            echo "LOCAL_DB_NAME=atiera_db_test"
             echo "HR_DATA_KEY=base64:$(openssl rand -base64 32)"
             echo "BACKUP_KEY=base64:$(openssl rand -base64 32)"
             echo "HR3_AUDIT_DISABLED=1"
           } >> "$GITHUB_ENV"
 
       - name: Load the operations demo (two months of stays, bills, payrolls and loans, database/seeds/20261214_operations_seed.php)
+        working-directory: legacy
         run: php database/seeds/20261214_operations_seed.php
 
       - name: Database checks of payroll, service charge, loans, remittances, approvals and the GM dashboard
+        working-directory: legacy
         run: HR3_OPERATIONS_DB_TEST=1 php tests/database/operations-database.php
 
       - name: Database checks of the home dashboard for every demo account (scopes, salaries, attendance figures)
+        working-directory: legacy
         run: HR3_OPERATIONS_DB_TEST=1 php tests/database/dashboard-database.php
 
       - name: Database checks of the Live Office viewing (which page each person has open, rolled back afterwards)
+        working-directory: legacy
         run: HR3_OPERATIONS_DB_TEST=1 php tests/database/live-office-database.php
 
       - name: Database checks of the HR3 processes (leave, timesheets, absences, schedules, shift swaps, claims; own sample rows, removed afterwards)
+        working-directory: legacy
         run: HR3_OPERATIONS_DB_TEST=1 php tests/database/hr3-processes-database.php
 
       - name: Database checks of the HR3 flow (attendance exceptions, corrections, cut-off lock, roster publishing, leave blackouts; own sample rows, removed afterwards)
+        working-directory: legacy
         run: HR3_OPERATIONS_DB_TEST=1 php tests/database/hr3-workforce-flow-database.php
 
       - name: Database checks of CORE1 Lost & Found (report, receive, match, claim code, release, disposal approvals; own sample rows, removed afterwards)
+        working-directory: legacy
         run: HR3_LOSTFOUND_DB_TEST=1 php tests/database/lost-found-database.php
 
       - name: Department flow checks (LOG1+FIN purchase-to-pay, CORE1 stay, CORE2 orders, LOG2 trips, HR1 hiring, HR2 training, ADM, Helpdesk; each rolled back)
+        working-directory: legacy
         run: |
           status=0
           for flow in purchase-to-pay hotel-stay restaurant-order fleet-trip recruitment talent-development administrative helpdesk; do
@@ -166,12 +200,27 @@ jobs:
           exit $status
 
       - name: Back up the database and prove the backup restores (tools/cron/backup-database.php)
+        working-directory: legacy
         run: |
           php tools/cron/backup-database.php
           php tools/backup-restore.php list
 
       - name: Remove the operations demo and check nothing of it is left
+        working-directory: legacy
         run: |
           HR3_OPERATIONS_DB_TEST=1 php tests/database/operations-seed-left.php --save
           php database/seeds/20261214_operations_seed.php --remove
           HR3_OPERATIONS_DB_TEST=1 php tests/database/operations-seed-left.php
+
+      - name: Apply Laravel migrations and test the migrated workflows on MariaDB
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_DATABASE: atiera_db_test
+          DB_USERNAME: root
+          ATIERA_MARIADB_TEST: '1'
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          php artisan migrate --force
+          php artisan test --testsuite=MariaDB

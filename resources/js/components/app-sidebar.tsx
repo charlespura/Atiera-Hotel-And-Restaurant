@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { CalendarDays, ClipboardList, Files, Scale, Users } from 'lucide-react';
+import { CalendarDays, ClipboardList, Files, Scale, Users, Wallet } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -38,7 +38,10 @@ export function AppSidebar() {
     if (permissions.includes('records.view') || permissions.includes('records.manage')) {
         items.push({ title: 'Documents & records', href: '/adm/administrative/records', icon: Files });
     }
-    const home = items[0]?.href ?? '/dashboard';
+    if (permissions.includes('budget.view') || permissions.includes('budget.manage')) {
+        items.push({ title: 'Budgets', href: '/fin/financials/budgets', icon: Wallet });
+    }
+    const home = items[0]?.href;
 
     return (
         <Sidebar collapsible="icon" variant="inset">
@@ -46,9 +49,9 @@ export function AppSidebar() {
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" asChild>
-                            <Link href={home} prefetch>
-                                <AppLogo />
-                            </Link>
+                            {home
+                                ? <Link href={home} prefetch><AppLogo /></Link>
+                                : <a href="/index.php"><AppLogo /></a>}
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>

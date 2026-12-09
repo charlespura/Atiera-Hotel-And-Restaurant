@@ -4,6 +4,8 @@ use App\Http\Controllers\Log1\Logistics\RequestsController;
 use App\Http\Controllers\Shared\StepUpController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('/log1/logistics/requests.php', [RequestsController::class, 'legacy'])->name('log1.logistics.requests.legacy');
+
 Route::middleware(['auth', 'session.checks'])->group(function (): void {
     Route::get('/shared/user/step-up', [StepUpController::class, 'create'])->name('shared.user.step-up.create');
     Route::post('/shared/user/step-up', [StepUpController::class, 'store'])->name('shared.user.step-up.store');

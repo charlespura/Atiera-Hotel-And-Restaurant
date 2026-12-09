@@ -27,3 +27,9 @@ The app image uses PHP 8.3, MariaDB 10.11, Inertia 3, and React.
 - app/, routes/, resources/, and database/migrations/ contain Laravel code.
 - public/legacy.php passes unconverted requests to the existing PHP router.
 - Laravel13.md is the migration plan and checkpoint list.
+
+## Legacy database upgrades
+
+Docker applies every SQL migration in filename order when it initializes an empty MariaDB volume. For an existing database, use the SQL files in legacy/database/migrations and keep the imported migrations as recorded.
+
+The notification upgrades are 20261201_notification_role_alerts.sql, 20261202_hr3_notifications_in_php.sql, 20261203_leave_notifications_in_php.sql, 20261204_claim_notifications_in_php.sql, and 20261205_timesheet_attendance_notifications_in_php.sql. The workforce and attendance correction upgrades include 20261218_hr3_workforce_flow.sql and 20270101_attendance_corrections_one_table.sql.

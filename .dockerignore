@@ -11,7 +11,9 @@
 firebase-admin-key.json
 vision-api-sa.json
 
-**/vendor/
+/vendor/
+/legacy/vendor/
+/legacy/tools/php-cs-fixer/vendor/
 **/node_modules/
 **/uploads/
 legacy/.env

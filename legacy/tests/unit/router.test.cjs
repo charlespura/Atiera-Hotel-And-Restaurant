@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
-const { routes } = require('../support/page-source.cjs');
+const { readSource, routes } = require('../support/page-source.cjs');
 const redirectList = Object.fromEntries([...fs.readFileSync(path.join(path.resolve(__dirname, '../..'), 'app/Http/redirects.php'), 'utf8')
     .matchAll(/^\s*'([\w/.-]+\.php)' => '([^']+)',$/gm)].map(m => [m[1], m[2]]));
 
@@ -24,7 +24,7 @@ test('every route is a department page with an existing controller, and no page 
         assert.ok(fs.existsSync(path.join(root, 'app/Http/Controllers', controller)), `${page}: controller ${controller} exists`);
         assert.equal(fs.existsSync(path.join(root, 'public', page)), false, `${page} is routed, so no file may shadow it`);
     }
-    const htaccess = fs.readFileSync(path.join(root, 'public/.htaccess'), 'utf8');
+    const htaccess = fs.readFileSync(path.join(root, 'public/.htaccess'), 'utf8').replace(/\r\n/g, '\n');
     assert.match(htaccess, /RewriteCond %\{REQUEST_FILENAME\} !-f\nRewriteRule \\\.php\$ router\.php \[L\]/);
     assert.ok(fs.existsSync(path.join(root, 'public/index.php')), 'the sign-in page stays a real file (the bare site address)');
     const top = fs.readdirSync(path.join(root, 'public')).filter(name => name.endsWith('.php')).sort();
@@ -68,7 +68,7 @@ test('the router answers 404 for unknown, invented and traversal addresses witho
 });
 
 test('routed pages are named by APP_ROUTE for the page gate, audit trail and form token check', () => {
-    const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+    const read = file => file === 'public/router.php' ? fs.readFileSync(path.join(root, file), 'utf8') : readSource(file);
     assert.match(read('public/router.php'), /define\('APP_ROUTE', \$appRoute\);/);
     assert.match(read('bootstrap/paths.php'), /if \(defined\('APP_ROUTE'\)\) \{\n\s+return APP_ROUTE;/);
     assert.match(read('app/System/page-access.php'), /\$key = app_current_page\(\);/);

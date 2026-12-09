@@ -148,8 +148,11 @@ final class StockLedger
     public function lowStock(): array
     {
         return Db::all(
-            'SELECT i.*, COALESCE(SUM(s.qty), 0) AS on_hand FROM inventory_items i LEFT JOIN inventory_stock s ON s.item_id = i.item_id
-              WHERE i.is_active = 1 AND i.reorder_level > 0 GROUP BY i.item_id HAVING on_hand <= i.reorder_level ORDER BY i.name',
+            'SELECT i.*, COALESCE(s.on_hand, 0) AS on_hand
+               FROM inventory_items i
+               LEFT JOIN (SELECT item_id, SUM(qty) AS on_hand FROM inventory_stock GROUP BY item_id) s ON s.item_id = i.item_id
+              WHERE i.is_active = 1 AND i.reorder_level > 0 AND COALESCE(s.on_hand, 0) <= i.reorder_level
+              ORDER BY i.name',
         );
     }
 }

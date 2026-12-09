@@ -19,7 +19,7 @@ final class NotificationAlertService
         'claims' => 'Claim', 'overtime_requests' => 'Overtime', 'ob_requests' => 'Official business', 'employees' => 'Employee record',
         'rest_table_bookings' => 'Table booking', 'hotel_reservations' => 'Room reservation', 'hotel_hk_tasks' => 'Housekeeping task',
         'lost_items' => 'Found item', 'lost_inquiries' => 'Lost item inquiry',
-        'hotel_feedback' => 'Guest feedback', 'facility_reservations' => 'Facility booking', 'purchase_requests' => 'Purchase request',
+        'helpdesk' => 'Helpdesk ticket', 'hotel_feedback' => 'Guest feedback', 'facility_reservations' => 'Facility booking', 'purchase_requests' => 'Purchase request',
         'purchase_orders' => 'Purchase order', 'stock_requests' => 'Stock request', 'maintenance_orders' => 'Maintenance',
         'assets' => 'Asset', 'receiving_reports' => 'Delivery received', 'fin_vouchers' => 'Payment voucher',
         'fin_journal' => 'Journal entry', 'rest_orders' => 'Restaurant order', 'rest_qr_orders' => 'QR order', 'rest_events' => 'Banquet inquiry', 'suppliers' => 'Supplier accreditation', 'applicant_documents' => 'Applicant document', 'fleet_trips' => 'Trip', 'account_security' => 'Sign-in security', 'security_alerts' => 'Security alert', 'test' => 'Test',

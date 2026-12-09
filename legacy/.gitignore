@@ -1,0 +1,30 @@
+# Environment variables
+.env
+
+# Firebase service account key
+firebase-admin-key.json
+
+# Google Vision API service account key
+vision-api-sa.json
+
+# Installed dependencies; lockfiles and compiled browser assets stay in source.
+/node_modules/
+/vendor/
+
+# Local operating-system files and developer logs.
+.DS_Store
+*.log
+
+# User uploads (attendance/face photos, attachments, receipts) — never commit.
+**/uploads/
+
+# Python face service: its private environment, downloaded models and the staff face fingerprints.
+/python/face_service/.venv/
+/python/face_service/data/
+__pycache__/
+/python/face_service/models/
+# MediaPipe browser files for hr3/time-check/clockin-python.php, downloaded by python/face_service/start.sh (about 14 MB).
+/public/assets/vendor/mediapipe/
+
+# Development tools installed on their own (composer tools:install).
+/tools/*/vendor/

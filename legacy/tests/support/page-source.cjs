@@ -5,7 +5,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..', '..');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const read = file => {
+    const base = file === 'README.md' || file.startsWith('docs/') ? path.dirname(root) : root;
+    return fs.readFileSync(path.join(base, file), 'utf8').replace(/\r\n/g, '\n');
+};
 const loaded = (source, pattern) => [...source.matchAll(pattern)].map(m => m[1]);
 
 /** Staff pages without a file: address => controller (app/Http/routes.php, run by public/router.php). */

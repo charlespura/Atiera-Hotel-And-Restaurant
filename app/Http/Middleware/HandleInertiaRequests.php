@@ -22,13 +22,13 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
-            'auth' => $user ? [
-                'user' => [
+            'auth' => [
+                'user' => $user ? [
                     'id' => $user->user_id,
                     'name' => $user->displayName(),
-                ],
-                'permissions' => array_keys(app(Access::class)->for($user)['permissions']),
-            ] : null,
+                ] : null,
+                'permissions' => $user ? array_keys(app(Access::class)->for($user)['permissions']) : [],
+            ],
             'navigation' => [],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

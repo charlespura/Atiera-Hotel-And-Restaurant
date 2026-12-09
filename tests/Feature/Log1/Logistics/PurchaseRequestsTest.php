@@ -101,3 +101,9 @@ test('cancelling a request releases its committed budget', function () {
     expect(DB::table('purchase_requests')->where('pr_id', 'pr-1')->value('status'))->toBe('Cancelled')
         ->and(DB::table('fin_budget_usage')->where('source_id', 'pr-1')->count())->toBe(0);
 });
+
+test('the old purchase request address preserves bookmarked query parameters', function () {
+    $this->get('/log1/logistics/requests.php?new=1&prefill=low&source=stock%20room')
+        ->assertStatus(308)
+        ->assertRedirect('/log1/logistics/requests?new=1&prefill=low&source=stock%20room');
+});
