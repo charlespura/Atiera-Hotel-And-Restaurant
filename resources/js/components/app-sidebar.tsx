@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { BookOpen, CalendarDays, HandCoins, ChartColumn, ClipboardList, FileStack, Files, Fuel, Package, Receipt, Route, Scale, Store, Truck, Users, Wallet } from 'lucide-react';
+import { BookOpen, CalendarDays, HandCoins, ChartColumn, ClipboardList, FileStack, Files, Fuel, Package, Receipt, Route, Scale, ShoppingCart, Store, Truck, Users, Wallet } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -28,6 +28,9 @@ export function AppSidebar() {
         : [];
     if (['supplier.manage', 'purchase.order', 'payables.manage', 'logistics.documents.view'].some((permission) => permissions.includes(permission))) {
         items.push({ title: 'Suppliers', href: '/log1/logistics/suppliers', icon: Store });
+    }
+    if (['purchase.order', 'purchase.po.approve', 'inventory.manage', 'logistics.documents.view', 'payables.manage'].some((permission) => permissions.includes(permission))) {
+        items.push({ title: 'Purchase orders', href: '/log1/logistics/orders', icon: ShoppingCart });
     }
     if (['inventory.view', 'inventory.request', 'inventory.manage'].some((permission) => permissions.includes(permission))) {
         items.push({ title: 'Inventory', href: '/log1/logistics/inventory', icon: Package });

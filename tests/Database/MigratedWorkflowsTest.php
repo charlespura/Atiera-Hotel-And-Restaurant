@@ -594,6 +594,75 @@ final class MigratedWorkflowsTest extends TestCase
         $this->get($base . '?tab=requests&id=' . $req->request_id)->assertInertia(fn (AssertableInertia $page) => $page->where('data.view.request.status', 'Rejected'));
     }
 
+    public function test_log1_orders_quote_order_approve_and_receive(): void
+    {
+        $base = '/log1/logistics/orders';
+        DB::table('erp_settings')->where('setting_key', 'po_approval_from')->update(['value' => '10000']);
+        $filterStock = fn (): float => (float) DB::table('inventory_stock')->where('item_id', 'item-filter')->sum('qty');
+        $startStock = $filterStock();
+
+        $this->get($base . '.php?tab=ready')->assertStatus(308)->assertRedirect($base . '?tab=ready');
+        $this->actingAs(User::findOrFail('user-employee'))->get($base)->assertForbidden();
+
+        $this->actingAs(User::findOrFail('user-procurement'));
+        $this->get($base . '?pr=pr-3')->assertInertia(fn (AssertableInertia $page) => $page->component('log1/logistics/orders')->where('prView.needed', 1)->has('prView.quotes', 1));
+        $this->post($base . '/requests/pr-3/quotes', ['supplier_id' => 'sup-produce', 'amount' => '0'])->assertSessionHas('danger', 'Choose the supplier and enter the quoted total (before VAT).');
+        $this->post($base . '/requests/pr-3/quotes', ['supplier_id' => 'sup-produce', 'amount' => '12000', 'delivery_days' => '2', 'notes' => ''])
+            ->assertSessionHas('success', 'Quotation from Fresh Harvest Produce saved.');
+        $order = ['supplier_id' => 'sup-produce', 'notes' => '', 'expected_date' => date('Y-m-d', strtotime('+7 days')),
+            'qty' => ['prl-3a' => '10', 'prl-3b' => '1'], 'price' => ['prl-3a' => '440', 'prl-3b' => '7000']];
+        $this->post($base . '/requests/pr-3/order', $order)
+            ->assertSessionHas('danger', 'CoolTech Aircon Services quoted lower. Write why you chose Fresh Harvest Produce (quality, delivery time…).');
+        $this->post($base . '/requests/pr-3/order', array_replace($order, ['supplier_id' => 'sup-cool', 'price' => ['prl-3a' => '440', 'prl-3b' => '']]))
+            ->assertSessionHas('danger', 'Enter the supplier\'s unit price for Kitchen hood deep cleaning (service).');
+        $this->post($base . '/requests/pr-3/order', array_replace($order, ['supplier_id' => 'sup-cool']))
+            ->assertSessionHas('success', fn (string $m) => str_ends_with($m, ' created. It is ₱11,400.00 before VAT, so the Finance Manager approves it before it is sent.'));
+        $po = DB::table('purchase_orders')->where('pr_id', 'pr-3')->where('status', 'Pending approval')->sole();
+        $this->assertSame([11400.0, 1368.0, 12768.0], [(float) $po->net_total, (float) $po->vat_total, (float) $po->total]);
+        $this->assertSame('Ordered', DB::table('purchase_requests')->where('pr_id', 'pr-3')->value('status'));
+        $this->assertDatabaseMissing('fin_budget_usage', ['source' => 'purchase_requests', 'source_id' => 'pr-3']);
+        $this->assertDatabaseHas('fin_budget_usage', ['source' => 'purchase_orders', 'source_id' => $po->po_id, 'kind' => 'Committed', 'account_code' => '5300', 'amount' => 7000]);
+        $this->post($base . '/' . $po->po_id . '/review', ['decision' => 'approve'])->assertForbidden();
+
+        $this->actingAs(User::findOrFail('user-finmanager'));
+        $this->post($base . '/' . $po->po_id . '/review', ['decision' => 'reject', 'note' => ''])->assertSessionHas('danger', 'Write why the PO is rejected.');
+        $this->post($base . '/' . $po->po_id . '/review', ['decision' => 'approve', 'note' => ''])->assertSessionHas('success', $po->po_no . ' approved and issued.');
+        $this->assertSame('Issued', DB::table('purchase_orders')->where('po_id', $po->po_id)->value('status'));
+
+        $this->actingAs(User::findOrFail('user-inventory'));
+        $kitchen = DB::table('storerooms')->where('name', 'Kitchen storeroom')->value('storeroom_id');
+        $lines = DB::table('purchase_order_lines')->where('po_id', $po->po_id)->pluck('line_id', 'description');
+        $filterLine = $lines['Aircon filter 1.5HP'];
+        $serviceLine = $lines['Kitchen hood deep cleaning (service)'];
+        $this->post($base . '/' . $po->po_id . '/receive', ['storeroom_id' => $kitchen, 'receive' => [$filterLine => '11']])
+            ->assertSessionHas('danger', 'Aircon filter 1.5HP: only 10 pc left to receive on this PO.');
+        $this->post($base . '/' . $po->po_id . '/receive', ['storeroom_id' => $kitchen, 'received_date' => date('Y-m-d'), 'receive' => [$filterLine => '4', $serviceLine => '1'],
+            'delivery_receipt_no' => 'DR-77', 'quality_rating' => '4', 'notes' => ''])
+            ->assertSessionHas('success', fn (string $m) => str_ends_with($m, " saved. Stock is updated and Finance was told to record the supplier's invoice."));
+        $this->assertSame('Partially received', DB::table('purchase_orders')->where('po_id', $po->po_id)->value('status'));
+        $this->assertEqualsWithDelta($startStock + 4, $filterStock(), 0.0001);
+        $rr = DB::table('receiving_reports')->where('po_id', $po->po_id)->sole();
+        $this->assertSame([8760.0, 4, 1], [(float) $rr->total_value, (int) $rr->quality_rating, (int) $rr->on_time]);
+        $journal = DB::table('fin_journal')->where('source', 'Receiving')->where('source_id', $rr->rr_id)->sole();
+        $jl = DB::table('fin_journal_lines')->where('entry_id', $journal->entry_id)->orderBy('account_code')->get()->map(fn ($l) => [$l->account_code, $l->department_id, (float) $l->debit, (float) $l->credit])->all();
+        $this->assertSame([['1230', null, 1760.0, 0.0], ['2010', null, 0.0, 8760.0], ['5300', 'dept-kitchen', 7000.0, 0.0]], $jl);
+
+        $this->actingAs(User::findOrFail('user-procurement'));
+        $this->post($base . '/' . $po->po_id . '/cancel', ['note' => 'Too late'])->assertSessionHas('danger', 'Only a PO with nothing received yet can be cancelled.');
+        $this->get($base . '?rr=' . $rr->rr_id)->assertInertia(fn (AssertableInertia $page) => $page->where('view.po.po_id', $po->po_id)->where('view.highlight', $rr->rr_id)->has('view.receipts', 1));
+        foreach (['open', 'ready', 'all'] as $tab) {
+            $this->get($base . '?tab=' . $tab)->assertInertia(fn (AssertableInertia $page) => $page->where('tab', $tab));
+        }
+
+        // A department head sees only their department's orders.
+        $this->actingAs(User::findOrFail('user-manager'));
+        $this->get($base . '?tab=all')->assertInertia(fn (AssertableInertia $page) => $page->where('orders', fn ($orders) => collect($orders)->every(fn ($o) => $o['department_id'] === 'dept-kitchen')));
+        $other = DB::table('purchase_orders')->where('department_id', '<>', 'dept-kitchen')->value('po_id');
+        if ($other) {
+            $this->get($base . '?id=' . $other)->assertForbidden();
+        }
+    }
+
     public function test_helpdesk_ticket_opens_purchase_and_stock_requests(): void
     {
         DB::table('helpdesk_tickets')->insert(['ticket_id' => 'tkt-test', 'ticket_no' => 'HD-TEST-1', 'requester_user_id' => 'user-manager', 'department_id' => 'dept-kitchen',
