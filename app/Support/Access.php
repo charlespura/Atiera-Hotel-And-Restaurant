@@ -72,7 +72,7 @@ final class Access
         $departmentId = $this->scope($user, $permission) === 'all'
             ? trim((string) $requested)
             : (string) ($this->for($user)['department_id'] ?? '');
-        if ($departmentId === '' || !Db::val('SELECT 1 FROM departments WHERE department_id = ?', [$departmentId])) {
+        if ($departmentId === '' || !DB::table('departments')->where('department_id', $departmentId)->exists()) {
             return null;
         }
 

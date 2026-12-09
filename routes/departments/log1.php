@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Log1\Logistics\DocumentsController;
+use App\Http\Controllers\Log1\Logistics\InventoryController;
 use App\Http\Controllers\Log1\Logistics\RequestsController;
 use App\Http\Controllers\Log1\Logistics\SuppliersController;
 use App\Http\Controllers\Shared\StepUpController;
@@ -11,6 +12,8 @@ Route::get('/log1/logistics/requests.php', [RequestsController::class, 'legacy']
 Route::get('/log1/logistics/suppliers.php', [SuppliersController::class, 'legacy'])->name('log1.logistics.suppliers.legacy');
 
 Route::get('/log1/logistics/documents.php', [DocumentsController::class, 'legacy'])->name('log1.logistics.documents.legacy');
+
+Route::get('/log1/logistics/inventory.php', [InventoryController::class, 'legacy'])->name('log1.logistics.inventory.legacy');
 
 Route::middleware(['auth', 'session.checks'])->group(function (): void {
     Route::get('/shared/user/step-up', [StepUpController::class, 'create'])->name('shared.user.step-up.create');
@@ -26,6 +29,16 @@ Route::middleware(['auth', 'session.checks'])->group(function (): void {
             Route::post('/{pr}/budget', 'budget')->middleware('permission:budget.check')->name('budget');
             Route::post('/{pr}/override', [RequestsController::class, 'override'])->middleware(['permission:budget.override', 'step-up'])->name('override');
             Route::post('/{pr}/cancel', 'cancel')->name('cancel');
+        });
+
+        Route::middleware('permission:inventory.view,inventory.request,inventory.manage')->prefix('inventory')->name('inventory.')->controller(InventoryController::class)->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::post('/requests', 'request')->middleware('permission:inventory.request')->name('request');
+            Route::post('/requests/{stockRequest}/cancel', 'cancel')->name('cancel');
+            Route::post('/requests/{stockRequest}/reject', 'reject')->middleware('permission:inventory.manage')->name('reject');
+            Route::post('/requests/{stockRequest}/issue', 'issue')->middleware('permission:inventory.manage')->name('issue');
+            Route::post('/items', 'saveItem')->middleware('permission:inventory.manage')->name('items');
+            Route::post('/adjust', 'adjust')->middleware('permission:inventory.manage')->name('adjust');
         });
 
         Route::middleware('permission:logistics.documents.view')->prefix('documents')->name('documents.')->controller(DocumentsController::class)->group(function (): void {

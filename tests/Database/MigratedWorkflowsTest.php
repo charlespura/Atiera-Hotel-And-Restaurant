@@ -532,6 +532,87 @@ final class MigratedWorkflowsTest extends TestCase
         $this->get($base . '/files/att-front')->assertForbidden();
     }
 
+    public function test_log1_inventory_request_issue_and_adjust_post_to_fin(): void
+    {
+        $base = '/log1/logistics/inventory';
+        $kitchen = DB::table('storerooms')->where('name', 'Kitchen storeroom')->value('storeroom_id');
+        $onHand = fn (): float => (float) DB::table('inventory_stock')->where('item_id', 'item-rice')->where('storeroom_id', $kitchen)->value('qty');
+        $start = $onHand();
+
+        $this->get($base . '.php?tab=items')->assertStatus(308)->assertRedirect($base . '?tab=items');
+        $this->actingAs(User::findOrFail('user-manager'));
+        $this->post($base . '/requests', ['storeroom_id' => $kitchen, 'purpose' => '', 'lines' => [['item_id' => 'item-rice', 'qty' => '5']]])
+            ->assertSessionHas('danger', 'Choose the storeroom and write what the items are for.');
+        $this->post($base . '/requests', ['storeroom_id' => $kitchen, 'purpose' => 'Staff meals', 'lines' => [['item_id' => 'item-rice', 'qty' => '3'], ['item_id' => 'item-rice', 'qty' => '2'], ['item_id' => '', 'qty' => '']]])
+            ->assertSessionHas('success', fn (string $m) => str_ends_with($m, ' sent to the storeroom.'));
+        $req = DB::table('stock_requests')->where('purpose', 'Staff meals')->sole();
+        $this->assertSame(['dept-kitchen', 'emp-manager', 'Pending'], [$req->department_id, $req->employee_id, $req->status]);
+        $this->assertSame(5.0, (float) DB::table('stock_request_lines')->where('request_id', $req->request_id)->sole()->qty_requested);
+        $this->post($base . '/requests/' . $req->request_id . '/issue', ['issue' => []])->assertForbidden();
+        $this->post($base . '/adjust', ['kind' => 'count'])->assertForbidden();
+
+        $this->actingAs(User::findOrFail('user-inventory'));
+        $line = DB::table('stock_request_lines')->where('request_id', $req->request_id)->value('line_id');
+        $this->post($base . '/requests/' . $req->request_id . '/issue', ['issue' => [$line => '6']])->assertSessionHas('danger', 'Jasmine rice: only 5 kg still requested.');
+        $this->post($base . '/requests/' . $req->request_id . '/issue', ['issue' => [$line => '3']])
+            ->assertSessionHas('success', $req->request_no . ' issued (₱156.00 charged to Kitchen).');
+        $this->assertSame('Partially issued', DB::table('stock_requests')->where('request_id', $req->request_id)->value('status'));
+        $this->assertEqualsWithDelta($start - 3, $onHand(), 0.0001);
+        $entry = DB::table('fin_journal')->where('source', 'Stock issue')->where('description', $req->request_no . ' issued to Kitchen')->sole();
+        $lines = DB::table('fin_journal_lines')->where('entry_id', $entry->entry_id)->orderBy('account_code')->get()->map(fn ($l) => [$l->account_code, $l->department_id, (float) $l->debit, (float) $l->credit])->all();
+        $this->assertSame([['1200', null, 0.0, 156.0], ['5000', 'dept-kitchen', 156.0, 0.0]], $lines);
+
+        $this->post($base . '/requests/' . $req->request_id . '/reject', ['note' => ''])->assertSessionHas('danger', 'Write why the request is rejected.');
+        $this->post($base . '/requests/' . $req->request_id . '/reject', ['note' => 'Out of season'])->assertSessionHas('info', $req->request_no . ' rejected.');
+        $this->post($base . '/requests/' . $req->request_id . '/issue', ['issue' => [$line => '1']])->assertSessionHas('danger', 'This request is closed.');
+
+        $this->post($base . '/items', ['item_id' => '', 'name' => 'Jasmine rice', 'sku' => '', 'category' => 'Food', 'unit' => 'kg', 'reorder_level' => '1', 'is_active' => '1'])
+            ->assertSessionHas('danger', 'An item with that name already exists.');
+        $this->post($base . '/items', ['item_id' => '', 'name' => 'Test basil', 'sku' => '', 'category' => 'Nonsense', 'unit' => '', 'reorder_level' => '2.5', 'is_active' => '1'])
+            ->assertSessionHas('success', 'Item saved.');
+        $basil = DB::table('inventory_items')->where('name', 'Test basil')->sole();
+        $this->assertSame(['Other', 'pc', 2.5], [$basil->category, $basil->unit, (float) $basil->reorder_level]);
+        $this->assertStringStartsWith('ITM-', $basil->sku);
+
+        $this->post($base . '/adjust', ['kind' => 'count', 'item_id' => 'item-rice', 'storeroom_id' => $kitchen, 'counted' => (string) ($start - 10), 'reason' => ''])
+            ->assertSessionHas('danger', 'Write the reason (for example: month-end count, spoiled, opening balance).');
+        $this->post($base . '/adjust', ['kind' => 'count', 'item_id' => 'item-rice', 'storeroom_id' => $kitchen, 'counted' => (string) ($start - 10), 'reason' => 'Month-end count'])
+            ->assertSessionHas('success', 'Removed 7 kg (₱364.00).');
+        $this->assertEqualsWithDelta($start - 10, $onHand(), 0.0001);
+        $this->post($base . '/adjust', ['kind' => 'count', 'item_id' => 'item-rice', 'storeroom_id' => $kitchen, 'counted' => (string) ($start - 10), 'reason' => 'Again'])
+            ->assertSessionHas('success', 'The count matches the system. Nothing to change.');
+        $this->post($base . '/adjust', ['kind' => 'opening', 'item_id' => $basil->item_id, 'storeroom_id' => $kitchen, 'qty' => '4', 'unit_cost' => '25', 'reason' => 'Go-live'])
+            ->assertSessionHas('success', 'Opening stock of 4 pc added (₱100.00).');
+        $this->assertDatabaseHas('fin_journal', ['source' => 'Opening stock', 'description' => 'Opening stock: Test basil']);
+        $this->post($base . '/adjust', ['kind' => 'transfer', 'item_id' => $basil->item_id, 'storeroom_id' => $kitchen, 'to_storeroom_id' => $kitchen, 'qty' => '1', 'reason' => 'Move'])
+            ->assertSessionHas('danger', 'Choose a different storeroom to move to, and the quantity.');
+
+        foreach (['stock', 'requests', 'items', 'adjust', 'movements'] as $tab) {
+            $this->get($base . '?tab=' . $tab)->assertInertia(fn (AssertableInertia $page) => $page->component('log1/logistics/inventory')->where('tab', $tab));
+        }
+        $this->get($base . '?tab=movements&item=' . $basil->item_id)->assertInertia(fn (AssertableInertia $page) => $page->where('data.total', 1));
+        $this->get($base . '?tab=requests&id=' . $req->request_id)->assertInertia(fn (AssertableInertia $page) => $page->where('data.view.request.status', 'Rejected'));
+    }
+
+    public function test_helpdesk_ticket_opens_purchase_and_stock_requests(): void
+    {
+        DB::table('helpdesk_tickets')->insert(['ticket_id' => 'tkt-test', 'ticket_no' => 'HD-TEST-1', 'requester_user_id' => 'user-manager', 'department_id' => 'dept-kitchen',
+            'category_id' => DB::table('helpdesk_categories')->value('category_id'), 'priority' => 'Medium', 'title' => 'Fryer basket broken', 'description' => 'Needs a new basket',
+            'response_due_at' => now()->addHour(), 'resolve_due_at' => now()->addDay()]);
+        $kitchen = DB::table('storerooms')->where('name', 'Kitchen storeroom')->value('storeroom_id');
+
+        $this->actingAs(User::findOrFail('user-employee'))->get('/log1/logistics/inventory?helpdesk_id=tkt-test')->assertStatus(403);
+        $this->actingAs(User::findOrFail('user-manager'));
+        $this->get('/log1/logistics/requests/create?helpdesk_id=tkt-test')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('helpdeskTicket.ticket_no', 'HD-TEST-1')->where('prefill.0.description', 'Fryer basket broken'));
+        $this->get('/log1/logistics/inventory?helpdesk_id=tkt-test')
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('tab', 'requests')->where('data.ticket.ticket_no', 'HD-TEST-1'));
+        $this->post('/log1/logistics/inventory/requests', ['helpdesk_ticket_id' => 'tkt-test', 'storeroom_id' => $kitchen, 'purpose' => 'Helpdesk HD-TEST-1: Fryer basket broken',
+            'lines' => [['item_id' => 'item-oil', 'qty' => '1']]])->assertSessionHas('success');
+        $no = DB::table('stock_requests')->where('helpdesk_ticket_id', 'tkt-test')->value('request_no');
+        $this->assertDatabaseHas('helpdesk_history', ['ticket_id' => 'tkt-test', 'event_type' => 'stock_request', 'new_value' => $no]);
+    }
+
     public function test_adm_pages_read_the_existing_schema(): void
     {
         $this->actingAs(User::findOrFail('user-admin'));

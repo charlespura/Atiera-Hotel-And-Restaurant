@@ -5,6 +5,7 @@ namespace App\Log1\Logistics;
 use App\Exceptions\RuleViolation;
 use App\Fin\Financials\BudgetGuard;
 use App\Models\User;
+use App\Shared\Helpdesk\TicketAccess;
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
@@ -21,6 +22,7 @@ final class RequestService
         private AuditTrail $audit,
         private Notifier $notify,
         private BudgetGuard $budgets,
+        private TicketAccess $tickets,
     ) {
     }
 
@@ -82,20 +84,7 @@ final class RequestService
 
     public function helpdeskTicket(User $user, string $id): ?array
     {
-        $ticket = Db::one(
-            'SELECT ticket_id, ticket_no, title, estimated_cost, department_id, requester_user_id, assigned_employee_id FROM helpdesk_tickets WHERE ticket_id = ?',
-            [$id],
-        );
-        if ($ticket === null) {
-            return null;
-        }
-
-        return $ticket['requester_user_id'] === $user->user_id
-            || $this->access->can($user, 'helpdesk.admin')
-            || $this->access->can($user, 'helpdesk.handle', [
-                'department_id' => $ticket['department_id'],
-                'employee_id' => $ticket['assigned_employee_id'],
-            ]) ? $ticket : null;
+        return $this->tickets->visible($user, $id);
     }
 
     /** @param list<array{item_id?: string, description?: string, unit?: string, qty: string|int|float, cost: string|int|float, account?: string}> $rows @param array<string, mixed> $me @return array{0: string, 1: string} */

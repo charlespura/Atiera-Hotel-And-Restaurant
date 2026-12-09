@@ -95,7 +95,7 @@ final class RequestsController extends Controller
             'departments' => $departments,
             'accounts' => $this->requests->accounts(),
             'items' => $this->requests->items(),
-            'helpdeskTicket' => $ticket ? ['ticket_id' => $ticket->ticket_id, 'ticket_no' => $ticket->ticket_no, 'title' => $ticket->title] : null,
+            'helpdeskTicket' => $ticket ? ['ticket_id' => $ticket['ticket_id'], 'ticket_no' => $ticket['ticket_no'], 'title' => $ticket['title']] : null,
             'prefill' => $prefill,
         ]);
     }
