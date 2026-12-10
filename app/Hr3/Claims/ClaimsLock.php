@@ -60,6 +60,12 @@ final class ClaimsLock
         $this->writeLegacy($request, ['amounts_revealed' => $show]);
     }
 
+    public function resetDraft(Request $request): void
+    {
+        $request->session()->forget('claims.created_claim_id');
+        $this->writeLegacy($request, ['created_claim_id' => null]);
+    }
+
     /** Keep the claim pages still on legacy in the same verified session. */
     private function writeLegacy(Request $request, array $values): void
     {

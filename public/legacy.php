@@ -17,6 +17,7 @@ if ($legacyPath === 'include/hr3-file.php' && ($_GET['kind'] ?? '') === 'claim')
     return false;
 }
 if (in_array($legacyPath, [
+    'hr3/claims/view-assign-claim.php',
     'hr3/claims/claims.php',
     'hr3/claims/expenses-type.php',
     'hr3/shift/add-shift.php', 'hr3/shift/holiday.php',

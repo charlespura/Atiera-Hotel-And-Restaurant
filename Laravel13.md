@@ -83,6 +83,24 @@ Do not activate unfinished pages from a larger module in that commit.
 - Next Claims submodule: claims-to-review (`view-assign-claim`). Employee list/detail and the budget page/JSON
   endpoint still use legacy. The separately saved bulk draft is reference material, not a completed migration.
 
+### Latest continuation: HR3 Claims to review (2026-12-11)
+
+- `/hr3/claims/view-assign-claim` now uses `ViewAssignClaimController`, the additional review queries in
+  `ClaimService`, the existing `ClaimsLock`, and `resources/js/pages/hr3/claims/view-assign-claim.tsx`.
+- Page access still requires `claims.view`. Records are selected using `claims.approve` scope (own, department,
+  all); a missing approval permission or department falls back to own scope, as in legacy.
+- Grouped employee counts, dashboard metrics, every filter, quick links, and password/show-hide controls are
+  preserved. Metrics cover the whole scope while filters restrict the employee table. Amounts are masked on the
+  server until revealed. SQL grouping names every selected nonaggregate column for Laravel's strict SQL mode.
+- Review remains read-only: claim decisions stay on the filing page. Employee detail links still load the legacy
+  page. Resetting the selected draft clears both Laravel and native-session selections without deleting a claim.
+- Old GET/HEAD links retain their query strings. Existing legacy forms remain supported by the bridge.
+- Verification: `tests/Feature/Hr3/Claims/ClaimsReviewTest.php` checks scopes, filters, locked/hidden data,
+  expiry, redirects and read-only/reset behavior. `tests/Database/Hr3ClaimsReviewTest.php` compares all filter
+  families and metrics against legacy for the demo employee, manager and admin on disposable MariaDB.
+- Next Claims submodule: employee claims detail. Employee list and budget summary/JSON are also still pending;
+  their saved bulk draft has not been activated.
+
 ## Contents
 
 1. [The short answer](#1-the-short-answer)

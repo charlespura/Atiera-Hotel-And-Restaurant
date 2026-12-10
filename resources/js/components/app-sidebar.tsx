@@ -26,6 +26,7 @@ export function AppSidebar() {
     const items: NavItem[] = [];
     if (permissions.includes('claims.view')) {
         items.push({ title: 'File a claim', href: '/hr3/claims/claims', icon: Receipt });
+        items.push({ title: 'Claims to review / My claims', href: '/hr3/claims/view-assign-claim', icon: ClipboardList });
     }
     if (permissions.includes('claims.approve')) {
         items.push({ title: 'Claim expense types', href: '/hr3/claims/expenses-type', icon: Receipt });

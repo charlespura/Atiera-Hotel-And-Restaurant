@@ -330,7 +330,7 @@ final class ClaimsFilingTest extends TestCase
             $sessionId = bin2hex(random_bytes(16));
             session_id($sessionId);
             session_start(['cache_limiter' => '']);
-            $_SESSION = ['user_id' => 'owner', 'password_verified_at' => time(), 'amounts_revealed' => true];
+            $_SESSION = ['user_id' => 'owner', 'password_verified_at' => time(), 'amounts_revealed' => true, 'created_claim_id' => 'draft'];
             session_write_close();
             $request = \Illuminate\Http\Request::create('/hr3/claims/claims');
             $store = new \Illuminate\Session\Store('claim-test', new \Illuminate\Session\ArraySessionHandler(120));
@@ -346,6 +346,11 @@ final class ClaimsFilingTest extends TestCase
             $lock->showAmounts($request, true);
             session_id($sessionId); session_start(['cache_limiter' => '']);
             $out[] = $_SESSION['amounts_revealed']; session_write_close();
+            $store->put('claims.created_claim_id', 'draft');
+            $lock->resetDraft($request);
+            $out[] = $store->has('claims.created_claim_id');
+            session_id($sessionId); session_start(['cache_limiter' => '']);
+            $out[] = isset($_SESSION['created_claim_id']); session_write_close();
             $request->setUserResolver(fn () => (new \App\Models\User())->forceFill(['user_id' => 'another-user']));
             $lock->showAmounts($request, false);
             session_id($sessionId); session_start(['cache_limiter' => '']);
@@ -355,6 +360,6 @@ final class ClaimsFilingTest extends TestCase
             PHP,
         ], base_path());
         $process->mustRun();
-        $this->assertSame([true, true, false, false, true, true], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
+        $this->assertSame([true, true, false, false, true, false, false, true], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
     }
 }

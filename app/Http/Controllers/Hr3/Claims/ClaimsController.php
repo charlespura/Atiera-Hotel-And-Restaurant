@@ -28,7 +28,7 @@ final class ClaimsController
         $employeeId = (string) ($access->for($request->user())['employee_id'] ?? '');
         $canManage = $access->scope($request->user(), 'claims.approve') === 'all';
         if ($request->boolean('reset')) {
-            $request->session()->forget('claims.created_claim_id');
+            $lock->resetDraft($request);
             return redirect(self::BASE);
         }
         if ($request->isMethod('post')) {

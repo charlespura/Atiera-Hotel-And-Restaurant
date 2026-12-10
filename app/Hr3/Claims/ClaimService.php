@@ -4,9 +4,13 @@ namespace App\Hr3\Claims;
 
 use App\Support\Db;
 
-/** Read models for claim filing, expenses, receipts and the employee's latest claims. */
+/** Read models for claim filing, scoped review lists, expenses and receipts. */
 final class ClaimService
 {
+    public const STATUSES = ['Initiated', 'Submitted', 'Endorsed', 'Approved', 'Paid', 'Rejected', 'Cancelled'];
+    public const AMOUNT_RANGES = ['0-1000' => 'Below 1,000', '1000-5000' => '1,000 - 5,000', '5000-10000' => '5,000 - 10,000', '10000-50000' => '10,000 - 50,000', '50000+' => 'Above 50,000'];
+    public const CLAIM_AGES = ['today' => 'Today', 'week' => 'This week', 'month' => 'This month', 'quarter' => 'This quarter', 'year' => 'This year'];
+
     public function find(string $claimId): ?array
     {
         return Db::one('SELECT c.*, e.event_name FROM claims c LEFT JOIN claim_event_types e ON c.event_type_id = e.event_type_id WHERE c.claim_id = ?', [$claimId]);
@@ -52,5 +56,111 @@ final class ClaimService
     public function activeCurrencies(): array
     {
         return Db::all('SELECT currency_code, currency_name FROM currencies WHERE is_active = 1 ORDER BY currency_code');
+    }
+    public function departmentOf(string $employeeId): mixed
+    {
+        return Db::val('SELECT department_id FROM employees WHERE employee_id = ? LIMIT 1', [$employeeId]);
+    }
+
+    public static function scopeSql(string $scope, ?string $departmentId, string $employeeId): array
+    {
+        if ($scope === 'department') {
+            return $departmentId ? [' AND e.department_id = ?', [$departmentId]] : [' AND 1 = 0', []];
+        }
+        if ($scope === 'own') {
+            return [' AND c.employee_id = ?', [$employeeId]];
+        }
+        return ['', []];
+    }
+
+    public function metrics(string $scopeSql, array $scopeArgs): array
+    {
+        $metrics = Db::one("SELECT COUNT(DISTINCT c.employee_id) AS employees, COUNT(*) AS total,
+                                  SUM(c.status IN ('Submitted', 'Endorsed')) AS pending, SUM(c.status = 'Approved') AS approved,
+                                  SUM(c.status = 'Paid') AS paid, SUM(c.status = 'Cancelled') AS cancelled,
+                                  IFNULL(SUM(c.total_amount), 0) AS amount,
+                                  SUM(c.created_at >= CURDATE() AND c.status IN ('Submitted', 'Approved')) AS today
+                             FROM claims c JOIN employees e ON e.employee_id = c.employee_id WHERE 1 = 1 $scopeSql", $scopeArgs) ?: [];
+        $decided = (int) $metrics['pending'] + (int) $metrics['approved'];
+        $metrics['rate'] = $decided > 0 ? round((int) $metrics['approved'] / $decided * 100, 1) : 0;
+        $metrics['average'] = (int) $metrics['total'] > 0 ? (float) $metrics['amount'] / (int) $metrics['total'] : 0;
+        return $metrics;
+    }
+
+    public function byEmployee(string $scopeSql, array $scopeArgs, array $filters): array
+    {
+        $sql = "SELECT c.employee_id, CONCAT(e.first_name, ' ', e.last_name) AS employee_name, d.name AS department_name,
+                       COUNT(c.claim_id) AS total_claims,
+                       SUM(c.status = 'Initiated') AS initiated_claims, SUM(c.status IN ('Submitted', 'Endorsed')) AS pending_claims,
+                       SUM(c.status = 'Approved') AS approved_claims, SUM(c.status = 'Paid') AS paid_claims,
+                       SUM(c.status = 'Rejected') AS rejected_claims, SUM(c.status = 'Cancelled') AS cancelled_claims,
+                       IFNULL(SUM(c.total_amount), 0) AS total_amount
+                  FROM claims c JOIN employees e ON e.employee_id = c.employee_id LEFT JOIN departments d ON d.department_id = e.department_id
+                 WHERE 1 = 1 $scopeSql";
+        $args = $scopeArgs;
+        if ($filters['employee_name'] !== '') {
+            $sql .= " AND CONCAT(e.first_name, ' ', e.last_name) LIKE ?";
+            $args[] = '%' . $filters['employee_name'] . '%';
+        }
+        if ($filters['reference_id'] !== '') {
+            $sql .= ' AND c.reference_id LIKE ?';
+            $args[] = '%' . $filters['reference_id'] . '%';
+        }
+        if ($filters['department_id'] !== '') {
+            $sql .= ' AND e.department_id = ?';
+            $args[] = $filters['department_id'];
+        }
+        if ($filters['event_type'] !== '') {
+            $sql .= ' AND c.event_type_id IN (SELECT event_type_id FROM claim_event_types WHERE event_name = ?)';
+            $args[] = $filters['event_type'];
+        }
+        if (in_array($filters['status'], self::STATUSES, true)) {
+            $sql .= ' AND c.status = ?';
+            $args[] = $filters['status'];
+        }
+        if ($filters['from_date'] !== '') {
+            $sql .= ' AND DATE(c.created_at) >= ?';
+            $args[] = $filters['from_date'];
+        }
+        if ($filters['to_date'] !== '') {
+            $sql .= ' AND DATE(c.created_at) <= ?';
+            $args[] = $filters['to_date'];
+        }
+        if ($filters['currency'] !== '') {
+            $sql .= ' AND c.currency_code = ?';
+            $args[] = $filters['currency'];
+        }
+        $sql .= [
+            '0-1000' => ' AND c.total_amount BETWEEN 0 AND 1000', '1000-5000' => ' AND c.total_amount BETWEEN 1000 AND 5000',
+            '5000-10000' => ' AND c.total_amount BETWEEN 5000 AND 10000', '10000-50000' => ' AND c.total_amount BETWEEN 10000 AND 50000',
+            '50000+' => ' AND c.total_amount > 50000',
+        ][$filters['amount_range']] ?? '';
+        $ageStart = [
+            'today' => date('Y-m-d'), 'week' => date('Y-m-d', strtotime('monday this week')), 'month' => date('Y-m-01'),
+            'quarter' => date('Y-m-d', mktime(0, 0, 0, intdiv((int) date('n') - 1, 3) * 3 + 1, 1)), 'year' => date('Y-01-01'),
+        ][$filters['claim_age']] ?? null;
+        if ($ageStart) {
+            $sql .= ' AND DATE(c.created_at) >= ?';
+            $args[] = $ageStart;
+        }
+        if ($filters['current_only']) {
+            $sql .= ' AND e.status IN (1, 2)'; // 1 Active, 2 On leave
+        }
+        return Db::all($sql . ' GROUP BY c.employee_id, e.first_name, e.last_name, d.name ORDER BY employee_name', $args);
+    }
+
+    public function departments(): array
+    {
+        return Db::all('SELECT department_id, name FROM departments ORDER BY name');
+    }
+
+    public function activeEventNames(): array
+    {
+        return Db::all('SELECT event_name FROM claim_event_types WHERE is_active = 1 ORDER BY event_name');
+    }
+
+    public function activeCurrencyCodes(): array
+    {
+        return Db::all('SELECT currency_code FROM currencies WHERE is_active = 1 ORDER BY currency_code');
     }
 }
