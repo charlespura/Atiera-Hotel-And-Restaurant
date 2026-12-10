@@ -21,7 +21,7 @@ final class PipelineController
         $postingId = $request->string('posting')->trim()->toString();
         $search = $request->string('q')->trim()->toString();
         $showClosed = $request->query('closed') === '1';
-        $scope = app(\App\Support\Access::class)->scope($request->user(), 'recruitment.application.view');
+        $scope = $access->scope($request->user(), 'recruitment.application.view');
         $byStage = $this->pipeline->byStage($request->user(), $postingId, $search);
         $rows = array_merge(...array_values($byStage));
 
@@ -30,6 +30,7 @@ final class PipelineController
             'postingId' => $postingId,
             'postings' => $this->pipeline->postings(),
             'rows' => $rows,
+            'total' => count($rows),
             'search' => $search,
             'showClosed' => $showClosed,
             'scope' => $scope,

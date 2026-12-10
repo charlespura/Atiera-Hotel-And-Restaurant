@@ -47,6 +47,7 @@ function hr1RecruitmentTables(): void
         $table->string('department_id')->nullable();
         $table->string('first_name');
         $table->string('last_name');
+        $table->unsignedTinyInteger('status')->default(1);
     });
     Schema::create('user_profiles', function (Blueprint $table): void {
         $table->string('user_id')->primary();
@@ -103,8 +104,13 @@ function hr1RecruitmentTables(): void
     Schema::create('applicants', function (Blueprint $table): void {
         $table->string('applicant_id')->primary();
         $table->string('first_name');
+        $table->string('middle_name')->nullable();
         $table->string('last_name');
         $table->string('email')->nullable();
+        $table->string('phone')->nullable();
+        $table->date('dob')->nullable();
+        $table->string('gender')->nullable();
+        $table->text('address')->nullable();
     });
     Schema::create('applications', function (Blueprint $table): void {
         $table->string('application_id')->primary();
@@ -114,15 +120,39 @@ function hr1RecruitmentTables(): void
         $table->string('stage')->default('New');
         $table->timestamp('created_at')->useCurrent();
         $table->text('answers')->nullable();
+        $table->decimal('assessment_score', 5, 2)->nullable();
+        $table->string('employee_id')->nullable();
+        $table->string('resume_path')->nullable();
+        $table->string('cover_letter_path')->nullable();
+        $table->text('cover_letter')->nullable();
     });
     Schema::create('interviews', function (Blueprint $table): void {
         $table->string('interview_id')->primary();
         $table->string('application_id');
+        $table->string('round')->default('Initial');
+        $table->dateTime('scheduled_at')->nullable();
+        $table->string('mode')->default('Onsite');
+        $table->string('location_or_link')->nullable();
+        $table->string('created_by')->nullable();
+        $table->string('status')->default('Scheduled');
     });
     Schema::create('interview_panel', function (Blueprint $table): void {
         $table->string('interview_id');
         $table->string('employee_id');
+        $table->unsignedTinyInteger('score')->nullable();
+        $table->string('recommendation')->nullable();
+        $table->text('comments')->nullable();
+        $table->dateTime('submitted_at')->nullable();
         $table->primary(['interview_id', 'employee_id']);
+    });
+    Schema::create('application_stage_history', function (Blueprint $table): void {
+        $table->string('id')->primary();
+        $table->string('application_id');
+        $table->string('from_stage')->nullable();
+        $table->string('to_stage');
+        $table->text('note')->nullable();
+        $table->string('changed_by')->nullable();
+        $table->timestamp('changed_at')->useCurrent();
     });
     Schema::create('fin_accounts', function (Blueprint $table): void {
         $table->string('account_code')->primary();
@@ -248,6 +278,31 @@ function hr1RecruitmentRequest(string $id, string $requester, string $department
         'needed_by' => now()->toDateString(),
         'requested_by' => $requester,
         'status' => 'Pending',
+    ]);
+}
+
+function hr1RecruitmentApplication(string $id, string $departmentId = 'd1', string $stage = 'New'): void
+{
+    $requisitionId = 'req-' . $id;
+    $postingId = 'post-' . $id;
+    $applicantId = 'person-' . $id;
+    hr1RecruitmentRequest($requisitionId, 'requester', $departmentId);
+    DB::table('job_requisitions')->where('requisition_id', $requisitionId)->update(['status' => 'Approved']);
+    DB::table('job_postings')->insert([
+        'posting_id' => $postingId, 'requisition_id' => $requisitionId, 'title' => 'Recruitment Officer',
+        'description' => 'Description', 'qualifications' => 'Experience', 'opens_at' => now()->toDateString(),
+        'status' => 'Published', 'created_by' => 'requester',
+    ]);
+    DB::table('applicants')->insert([
+        'applicant_id' => $applicantId, 'first_name' => 'Ari', 'middle_name' => 'M', 'last_name' => 'Santos',
+        'email' => 'ari@example.test', 'phone' => '09170000000', 'dob' => '1990-04-10', 'gender' => 'Female',
+        'address' => 'Manila',
+    ]);
+    DB::table('applications')->insert([
+        'application_id' => $id, 'applicant_id' => $applicantId, 'posting_id' => $postingId,
+        'reference_no' => 'APP-' . $id, 'stage' => $stage,
+        'answers' => json_encode(['answers' => ['Years of experience' => '5'], 'knockout_flags' => []]),
+        'resume_path' => 'applicants/2026/' . str_repeat('a', 32) . '.pdf', 'cover_letter' => 'I would like to join the team.',
     ]);
 }
 
@@ -460,6 +515,7 @@ it('filters the applicant pipeline by posting, search, and department or intervi
         ->assertInertia(fn ($page) => $page->component('hr1/applicants/pipeline')
             ->where('scope', 'department')
             ->where('showClosed', false)
+            ->where('total', 1)
             ->has('byStage.New', 1)
             ->where('byStage.New.0.application_id', 'application-1')
             ->where('byStage.New.0.has_knockout_flags', true)
@@ -480,4 +536,54 @@ it('filters the applicant pipeline by posting, search, and department or intervi
 
     $viewer = hr1RecruitmentUser('pipeline-viewer', 'd1', []);
     $this->actingAs($viewer)->get('/hr1/applicants/pipeline')->assertForbidden();
+});
+
+it('shows an application, records stage changes, and schedules assigned interviews', function (): void {
+    $manager = hr1RecruitmentUser('app-manager', 'd1', [
+        'recruitment.application.view' => 'department',
+        'recruitment.application.move' => 'department',
+        'recruitment.interview.schedule' => 'department',
+    ]);
+    $interviewer = hr1RecruitmentUser('app-interviewer', 'd2', ['recruitment.application.view' => 'own']);
+    $unassigned = hr1RecruitmentUser('app-unassigned', 'd2', ['recruitment.application.view' => 'own']);
+    hr1RecruitmentApplication('application-detail');
+
+    $this->actingAs($manager)->get('/hr1/applicants/application?id=application-detail')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('hr1/applicants/application')
+            ->where('application.reference_no', 'APP-application-detail')
+            ->where('application.email', 'ari@example.test')
+            ->where('answers.answers.Years of experience', '5')
+            ->where('closed', false)
+            ->has('interviews', 0));
+
+    $this->from('/hr1/applicants/application?id=application-detail')->post('/hr1/applicants/application/actions', [
+        'application_id' => 'application-detail', 'action' => 'move', 'stage' => 'Assessment',
+        'assessment_score' => '82.5', 'note' => 'Passed initial screening.',
+    ])->assertRedirect()->assertSessionHas('success', 'Moved to Assessment.');
+    expect(DB::table('applications')->where('application_id', 'application-detail')->value('stage'))->toBe('Assessment')
+        ->and((float) DB::table('applications')->where('application_id', 'application-detail')->value('assessment_score'))->toBe(82.5)
+        ->and(DB::table('application_stage_history')->where('application_id', 'application-detail')->value('note'))->toBe('Passed initial screening.');
+
+    $this->from('/hr1/applicants/application?id=application-detail')->post('/hr1/applicants/application/actions', [
+        'application_id' => 'application-detail', 'action' => 'schedule_interview',
+        'scheduled_at' => now()->addDays(2)->setTime(10, 30)->format('Y-m-d\\TH:i'),
+        'round' => 'Technical', 'mode' => 'Online', 'location' => 'Video call',
+        'panel' => ['employee-app-interviewer'],
+    ])->assertRedirect()->assertSessionHas('success', 'Interview scheduled. The panel was notified, and the applicant sees it on the careers portal.');
+
+    $interview = DB::table('interviews')->where('application_id', 'application-detail')->first();
+    expect($interview)->not->toBeNull()
+        ->and($interview->round)->toBe('Technical')
+        ->and($interview->mode)->toBe('Online')
+        ->and(DB::table('applications')->where('application_id', 'application-detail')->value('stage'))->toBe('Interview')
+        ->and(DB::table('interview_panel')->where('interview_id', $interview->interview_id)->where('employee_id', 'employee-app-interviewer')->exists())->toBeTrue()
+        ->and(DB::table('notifications')->where('recipient_id', 'app-interviewer')->where('source_id', $interview->interview_id)->exists())->toBeTrue();
+
+    $this->actingAs($interviewer)->get('/hr1/applicants/application?id=application-detail')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('panelOnly', true)
+            ->where('application.reference_no', 'APP-application-detail')
+            ->has('interviews', 1));
+    $this->actingAs($unassigned)->get('/hr1/applicants/application?id=application-detail')->assertForbidden();
 });
