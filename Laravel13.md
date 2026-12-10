@@ -41,6 +41,28 @@ the same process**: the same steps, statuses, approvals, permissions, ledger pos
   the legacy service on disposable MariaDB, including recurring copies and protected type deletion.
 - Next: shift assignment, followed by the remaining scheduling pages listed above.
 
+### Current workflow: one submodule per change (2026-12-10)
+
+Migrate one submodule, test it, then commit and push it to `laravel-13` before starting the next.
+Keep the service, controller, and React page separate, as with shift definitions and holidays.
+Do not activate unfinished pages from a larger module in that commit.
+
+### Latest continuation: HR3 Claims expense types (2026-12-10)
+
+- Only `/hr3/claims/expenses-type` is switched to Laravel in this change, using `ExpenseTypeService`,
+  `ExpensesTypeController`, and `resources/js/pages/hr3/claims/expenses-type.tsx`.
+- `claims.approve` with department scope can view; all scope can save/delete. Per-line limits, receipt
+  requirements, active status, validation messages and `claims.expense_type.*` audit events are preserved.
+- A type used by claim expenses is deactivated instead of deleted, preserving the existing claim history.
+  Its limits and receipt requirements still live in the same table used by the remaining legacy claim workflow.
+- Old GET/HEAD links to `expenses-type.php` redirect with their query string. Already-open legacy forms can submit.
+- Verification: `tests/Feature/Hr3/Claims/ExpenseTypesTest.php` and `tests/Database/Hr3ClaimExpenseTypesTest.php`
+  check scopes, create/update/delete/deactivate, validation, audit events, redirects and parity with the legacy service.
+- Still pending in Claims: filing/workflow and receipts, claims-to-review, employee list/detail, budget summary
+  and its protected JSON endpoint. Their unfinished bulk draft is saved separately in Git stash and is not activated.
+- Shift assignment and the remaining scheduling pages also remain pending; migrating expense types does not mark
+  the scheduling module complete.
+
 ## Contents
 
 1. [The short answer](#1-the-short-answer)

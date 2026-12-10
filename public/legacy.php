@@ -14,6 +14,7 @@ if ($legacyPublic === false || str_contains($legacyPath, "\0")) {
 
 // Old page links are redirected by Laravel. Legacy forms already open in a tab can still submit.
 if (in_array($legacyPath, [
+    'hr3/claims/expenses-type.php',
     'hr3/shift/add-shift.php', 'hr3/shift/holiday.php',
     'adm/administrative/facilities.php', 'adm/administrative/legal.php',
     'core1/hotel/guests.php', 'core1/hotel/rooms.php',

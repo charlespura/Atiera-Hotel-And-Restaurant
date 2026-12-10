@@ -24,6 +24,9 @@ export function AppSidebar() {
         'purchase.order',
     ].some((permission) => permissions.includes(permission));
     const items: NavItem[] = [];
+    if (permissions.includes('claims.approve')) {
+        items.push({ title: 'Claim expense types', href: '/hr3/claims/expenses-type', icon: Receipt });
+    }
     if (permissions.includes('schedule.manage')) {
         items.push({ title: 'Shifts', href: '/hr3/shift/add-shift', icon: CalendarDays });
         items.push({ title: 'Holidays', href: '/hr3/shift/holiday', icon: CalendarDays });
