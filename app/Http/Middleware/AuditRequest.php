@@ -13,6 +13,16 @@ final class AuditRequest
 {
     public function handle(Request $request, Closure $next): Response
     {
+        $uploads = $request->allFiles();
+        if ($uploads !== []) {
+            try {
+                // Upload handlers may move the temporary files before the response is sent.
+                $request->attributes->set('atiera.audit.files', $this->fileSummary($uploads));
+            } catch (\Throwable $exception) {
+                report($exception);
+            }
+        }
+
         return $next($request);
     }
 
@@ -45,7 +55,7 @@ final class AuditRequest
             $details = [
                 'route' => $routeName,
                 'input' => $request->except(array_keys($request->allFiles())),
-                'files' => $this->fileSummary($request->allFiles()),
+                'files' => $request->attributes->get('atiera.audit.files', []),
                 'response_status' => $response->getStatusCode(),
             ];
 

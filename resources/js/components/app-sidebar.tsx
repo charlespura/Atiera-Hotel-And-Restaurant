@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { BookOpen, Wrench, CalendarDays, HandCoins, ChartColumn, ClipboardList, FileStack, Files, Fuel, Package, Receipt, Route, Scale, ShoppingCart, Store, Truck, Users, Wallet } from 'lucide-react';
+import { BedDouble, BookOpen, Wrench, CalendarDays, HandCoins, ChartColumn, ClipboardList, FileStack, Files, Fuel, Package, Receipt, Route, Scale, ShoppingCart, Store, Truck, Users, Wallet } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -76,6 +76,9 @@ export function AppSidebar() {
     }
     if (['trip.request', 'trip.dispatch', 'trip.drive'].some((permission) => permissions.includes(permission))) {
         items.push({ title: 'Trips', href: '/log2/fleet/trips', icon: Route });
+    }
+    if (permissions.includes('room.view') || permissions.includes('room.manage')) {
+        items.push({ title: 'Rooms & rates', href: '/core1/hotel/rooms', icon: BedDouble });
     }
     if (permissions.includes('guest.manage')) {
         items.push({ title: 'Guests & feedback', href: '/core1/hotel/guests', icon: Users });

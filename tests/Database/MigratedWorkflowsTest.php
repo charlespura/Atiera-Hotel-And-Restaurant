@@ -822,6 +822,90 @@ final class MigratedWorkflowsTest extends TestCase
             ->where('feedback', fn ($rows) => collect($rows)->contains('feedback_id', $row->feedback_id)));
     }
 
+    public function test_core1_rooms_show_occupancy_and_enforce_room_and_rate_permissions(): void
+    {
+        $base = '/core1/hotel/rooms';
+        $this->get($base . '.php?tab=types&room=room-102')->assertStatus(308)
+            ->assertRedirect($base . '?tab=types&room=room-102');
+        $this->get($base)->assertRedirect('/index.php');
+
+        $this->actingAs(User::findOrFail('user-frontdesk'));
+        $this->get($base . '?tab=types')->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('core1/hotel/rooms')
+            ->where('tab', 'board')
+            ->where('data.canOpenFolio', true)
+            ->has('data.board.forecast', 7)
+            ->where('data.board.floors', fn ($floors) => collect($floors)->pluck('rooms')->flatten(1)
+                ->contains(fn ($room) => $room['room_no'] === 'D102' && $room['state'] === 'Occupied')));
+        $this->post($base . '/types', ['name' => 'Unauthorized'])->assertForbidden();
+
+        $this->actingAs(User::findOrFail('user-admin'));
+        $typeInput = ['code' => 'ci-r', 'name' => 'CI Family Room', 'base_rate' => '6250.50', 'extra_person_rate' => '550.25', 'max_guests' => 4];
+        $this->post($base . '/types', $typeInput)->assertRedirect($base . '?tab=types');
+        $type = DB::table('hotel_room_types')->where('code', 'CIR')->first();
+        $this->assertNotNull($type);
+        $this->assertEquals(6250.50, (float) $type->base_rate);
+        $this->post($base . '/types', $typeInput)->assertSessionHas('danger', 'Another room type already uses that code or name.');
+
+        $roomInput = ['room_no' => 'CI-900', 'floor' => 9, 'type_id' => $type->type_id];
+        $this->post($base . '/register', $roomInput)->assertSessionHas('success', 'Room CI-900 saved.');
+        $room = DB::table('hotel_rooms')->where('room_no', 'CI-900')->first();
+        $this->assertNotNull($room);
+        $this->assertSame('Inspected', $room->housekeeping_status);
+        $this->post($base . '/register', $roomInput)->assertSessionHas('danger', 'Room CI-900 already exists.');
+        $this->get($base . '?tab=types&type=' . $type->type_id . '&room=' . $room->room_id)
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('data.editingRoom.room_no', 'CI-900')
+                ->where('data.galleries.' . $type->type_id . '.cover', '/assets/site/photos/room-deluxe-1.jpg'));
+        $this->post($base . '/register/' . $room->room_id, $roomInput + ['is_active' => false])->assertRedirect();
+        $this->assertDatabaseHas('hotel_rooms', ['room_id' => $room->room_id, 'is_active' => 0, 'housekeeping_status' => 'Inspected']);
+
+        $rate = ['type_id' => $type->type_id, 'name' => 'CI Holiday', 'start_date' => '2099-12-20', 'end_date' => '2099-12-24', 'rate' => '7000.50'];
+        $this->post($base . '/rates', array_replace($rate, ['end_date' => '2099-12-19']))
+            ->assertSessionHas('danger', 'Choose the room type, a name (for example Holy Week), the dates and the rate.');
+        $this->post($base . '/rates', $rate)->assertRedirect($base . '?tab=rates');
+        $rateId = DB::table('hotel_rates')->where('name', 'CI Holiday')->value('rate_id');
+        $this->assertNotNull($rateId);
+        $this->delete($base . '/rates/' . $rateId)->assertRedirect($base . '?tab=rates');
+        $this->assertDatabaseMissing('hotel_rates', ['rate_id' => $rateId]);
+        $this->post($base . '/revenue-department', ['department_id' => 'dept-finance'])->assertRedirect($base . '?tab=types');
+        $this->assertDatabaseHas('erp_settings', ['setting_key' => 'hotel_department_id', 'value' => 'dept-finance']);
+    }
+
+    public function test_core1_room_photos_share_the_legacy_booking_format_and_are_scoped_to_the_room_type(): void
+    {
+        $disk = Storage::fake('legacy_private');
+        config(['filesystems.disks.legacy_private.root' => $disk->path('')]);
+        $this->actingAs(User::findOrFail('user-admin'));
+        $base = '/core1/hotel/rooms';
+        $type = 'rt-dlx';
+        $photos = $base . '/types/' . $type . '/photos';
+
+        $this->post($photos, ['photo' => UploadedFile::fake()->image('small.png', 100, 100)])
+            ->assertSessionHas('danger', 'Use a JPG or PNG photo at least 800 by 500 pixels, so it looks sharp on the website.');
+        $this->assertSame([], Storage::disk('legacy_private')->allFiles('site'));
+
+        $this->post($photos, ['photo' => UploadedFile::fake()->image('room.png', 1900, 1200), 'caption' => 'Window'])
+            ->assertRedirect($base . '?tab=types&type=' . $type);
+        $photo = DB::table('site_photos')->where(['owner_type' => 'room_type', 'owner_id' => $type, 'caption' => 'Window'])->first();
+        $this->assertNotNull($photo);
+        $this->assertMatchesRegularExpression('~^site/\d{4}/[a-f0-9]{32}\.jpg$~', $photo->file);
+        Storage::disk('legacy_private')->assertExists($photo->file);
+        $size = getimagesize(Storage::disk('legacy_private')->path($photo->file));
+        $this->assertSame(1800, $size[0]);
+        $this->assertSame(IMAGETYPE_JPEG, $size[2]);
+        $this->assertSame([$photo->file], Storage::disk('legacy_private')->allFiles('site'));
+
+        $this->post($base . '/types/rt-std/photos/' . $photo->photo_id . '/first')->assertSessionHas('danger', 'Photo not found.');
+        $this->post($photos . '/' . $photo->photo_id . '/first')->assertSessionHas('success', 'That photo is shown first now.');
+        $this->get($base . '?tab=types&type=' . $type)->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('core1/hotel/rooms')
+            ->where('data.galleries.rt-dlx.photos.0.url', '/booking/photo.php?f=' . rawurlencode($photo->file))
+            ->where('data.galleries.rt-dlx.photos.0.id', $photo->photo_id));
+        $this->delete($photos . '/' . $photo->photo_id)->assertSessionHas('info', 'Photo removed from the website.');
+        $this->assertDatabaseMissing('site_photos', ['photo_id' => $photo->photo_id]);
+    }
+
     public function test_adm_pages_read_the_existing_schema(): void
     {
         $this->actingAs(User::findOrFail('user-admin'));

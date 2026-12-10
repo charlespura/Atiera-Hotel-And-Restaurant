@@ -1,0 +1,166 @@
+<?php
+
+namespace App\Core1\Hotel;
+
+use App\Exceptions\RuleViolation;
+use App\Support\Audit\AuditTrail;
+use App\Support\Files\UploadStore;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Throwable;
+
+final class RoomTypePhotos
+{
+    public const LIMIT = 8;
+
+    public function __construct(private UploadStore $uploads, private AuditTrail $audit)
+    {
+    }
+
+    public function forTypes(array $types): array
+    {
+        $rows = DB::table('site_photos')->where('owner_type', 'room_type')->whereIn('owner_id', array_column($types, 'type_id'))
+            ->orderBy('sort_order')->orderBy('created_at')->orderBy('photo_id')->get(['owner_id', 'photo_id', 'file', 'caption'])->groupBy('owner_id');
+        $result = [];
+        foreach ($types as $type) {
+            $list = $rows->get($type['type_id'], collect())->map(static function (object $row): array {
+                $sample = str_starts_with($row->file, 'asset:');
+                return [
+                    'id' => $row->photo_id,
+                    'caption' => $row->caption,
+                    'sample' => $sample,
+                    'url' => $sample ? '/assets/site/photos/' . rawurlencode(substr($row->file, 6))
+                        : '/booking/photo.php?f=' . rawurlencode($row->file),
+                ];
+            })->all();
+            $name = mb_strtolower($type['name'] . ' ' . $type['code']);
+            $sample = match (true) {
+                str_contains($name, 'suite') => 'suite',
+                str_contains($name, 'deluxe'), str_contains($name, 'family') => 'deluxe',
+                default => 'standard',
+            };
+            $result[$type['type_id']] = [
+                'photos' => $list,
+                'cover' => $list[0]['url'] ?? '/assets/site/photos/room-' . $sample . '-1.jpg',
+            ];
+        }
+
+        return $result;
+    }
+
+    public function upload(string $type, UploadedFile $file, ?string $caption, string $actor): void
+    {
+        $disk = Storage::disk('legacy_private');
+        $relative = $this->uploads->store($file, 'site', ['jpg', 'jpeg', 'png'], 8 * 1048576);
+        $target = preg_replace('/\.(png|jpe?g)$/', '.jpg', $relative);
+        $temp = $target . '.tmp';
+
+        try {
+            $this->encodeJpeg($disk->path($relative), $disk->path($temp));
+            if (!@rename($disk->path($temp), $disk->path($target))) {
+                throw new RuleViolation('Could not save the photo. Please try again.');
+            }
+            if ($target !== $relative) {
+                $this->deleteFiles([$relative]);
+            }
+            DB::transaction(function () use ($type, $target, $caption, $actor): void {
+                $this->lockType($type);
+                $photos = $this->photos($type);
+                if ((clone $photos)->count() >= self::LIMIT) {
+                    throw new RuleViolation('Up to ' . self::LIMIT . ' photos each. Remove one first.');
+                }
+                $position = (int) $photos->max('sort_order') + 1;
+                DB::table('site_photos')->insert([
+                    'photo_id' => (string) Str::uuid(), 'owner_type' => 'room_type', 'owner_id' => $type,
+                    'file' => $target, 'caption' => $caption ?: null, 'sort_order' => $position, 'created_by' => $actor,
+                ]);
+            });
+        } catch (Throwable $error) {
+            $this->deleteFiles(array_unique([$relative, $target, $temp]));
+            throw $error;
+        }
+        $this->audit->log('site.photo.upload', ['owner' => 'room_type:' . $type]);
+    }
+
+    public function first(string $type, string $photo): void
+    {
+        DB::transaction(function () use ($type, $photo): void {
+            $this->lockType($type);
+            $photos = $this->photos($type);
+            if (!(clone $photos)->where('photo_id', $photo)->exists()) {
+                throw new RuleViolation('Photo not found.');
+            }
+            $photos->increment('sort_order');
+            $photos->where('photo_id', $photo)->update(['sort_order' => 0]);
+        });
+    }
+
+    public function remove(string $type, string $photo): void
+    {
+        DB::transaction(function () use ($type, $photo): void {
+            $this->lockType($type);
+            $photos = $this->photos($type)->where('photo_id', $photo);
+            $file = $photos->value('file');
+            if ($file === null) {
+                throw new RuleViolation('Photo not found.');
+            }
+            $photos->delete();
+            if (preg_match('~^site/\d{4}/[a-f0-9]{32}\.jpg$~', $file)) {
+                DB::afterCommit(function () use ($file): void {
+                    if (!DB::table('site_photos')->where('file', $file)->exists()) {
+                        $this->deleteFiles([$file]);
+                    }
+                });
+            }
+        });
+        $this->audit->log('site.photo.delete', ['owner' => 'room_type:' . $type]);
+    }
+
+    private function deleteFiles(array $files): void
+    {
+        try {
+            Storage::disk('legacy_private')->delete($files);
+        } catch (Throwable $error) {
+            report($error);
+        }
+    }
+
+    private function photos(string $type): Builder
+    {
+        return DB::table('site_photos')->where('owner_type', 'room_type')->where('owner_id', $type);
+    }
+
+    private function lockType(string $type): void
+    {
+        if (!DB::table('hotel_room_types')->where('type_id', $type)->lockForUpdate()->first(['type_id'])) {
+            throw new RuleViolation('Room type not found.');
+        }
+    }
+
+    private function encodeJpeg(string $source, string $target): void
+    {
+        $size = @getimagesize($source);
+        if (!$size || $size[0] < 800 || $size[1] < 500) {
+            throw new RuleViolation('Use a JPG or PNG photo at least 800 by 500 pixels, so it looks sharp on the website.');
+        }
+        $image = $size[2] === IMAGETYPE_PNG ? imagecreatefrompng($source) : imagecreatefromjpeg($source);
+        if (!$image) {
+            throw new RuleViolation('That image could not be read. Please upload a JPG or PNG photo.');
+        }
+
+        if (imagesx($image) > 1800) {
+            $scaled = imagescale($image, 1800);
+            if (!$scaled) {
+                throw new RuleViolation('Could not resize the photo. Please try another file.');
+            }
+            $image = $scaled;
+        }
+        imageinterlace($image, true);
+        if (!@imagejpeg($image, $target, 82)) {
+            throw new RuleViolation('Could not save the photo. Please try again.');
+        }
+    }
+}
