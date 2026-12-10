@@ -100,10 +100,29 @@ function hr1RecruitmentTables(): void
         $table->string('created_by');
         $table->timestamp('created_at')->useCurrent();
     });
+    Schema::create('applicants', function (Blueprint $table): void {
+        $table->string('applicant_id')->primary();
+        $table->string('first_name');
+        $table->string('last_name');
+        $table->string('email')->nullable();
+    });
     Schema::create('applications', function (Blueprint $table): void {
         $table->string('application_id')->primary();
+        $table->string('applicant_id');
         $table->string('posting_id');
-        $table->string('stage')->default('Applied');
+        $table->string('reference_no')->unique();
+        $table->string('stage')->default('New');
+        $table->timestamp('created_at')->useCurrent();
+        $table->text('answers')->nullable();
+    });
+    Schema::create('interviews', function (Blueprint $table): void {
+        $table->string('interview_id')->primary();
+        $table->string('application_id');
+    });
+    Schema::create('interview_panel', function (Blueprint $table): void {
+        $table->string('interview_id');
+        $table->string('employee_id');
+        $table->primary(['interview_id', 'employee_id']);
     });
     Schema::create('fin_accounts', function (Blueprint $table): void {
         $table->string('account_code')->primary();
@@ -213,7 +232,7 @@ function hr1RecruitmentUser(string $id, string $departmentId, array $permissions
         ]);
     }
 
-    return (new User)->forceFill(['user_id' => $id, 'is_active' => true, 'username' => $id]);
+    return (new User())->forceFill(['user_id' => $id, 'is_active' => true, 'username' => $id]);
 }
 
 function hr1RecruitmentRequest(string $id, string $requester, string $departmentId = 'd1', float $salary = 30000): void
@@ -391,4 +410,74 @@ it('requires a budget reason and fresh identity confirmation for an over-budget 
     expect(DB::table('job_requisitions')->where('requisition_id', 'over-budget')->value('status'))->toBe('Approved')
         ->and(DB::table('fin_budget_overrides')->where('source_id', 'over-budget')->value('reason'))->toBe('Urgent staffing need')
         ->and(DB::table('user_audit_logs')->where('action', 'fin.budget.override')->exists())->toBeTrue();
+});
+it('filters the applicant pipeline by posting, search, and department or interviewer scope', function (): void {
+    $manager = hr1RecruitmentUser('pipeline-manager', 'd1', ['recruitment.application.view' => 'department']);
+    $interviewer = hr1RecruitmentUser('pipeline-interviewer', 'd2', ['recruitment.application.view' => 'own']);
+
+    hr1RecruitmentRequest('pipeline-req-1', 'requester', 'd1');
+    hr1RecruitmentRequest('pipeline-req-2', 'requester', 'd2');
+    DB::table('job_requisitions')->whereIn('requisition_id', ['pipeline-req-1', 'pipeline-req-2'])->update(['status' => 'Approved']);
+    DB::table('job_postings')->insert([
+        [
+            'posting_id' => 'pipeline-post-1', 'requisition_id' => 'pipeline-req-1', 'title' => 'HR Officer',
+            'description' => 'Description', 'qualifications' => 'Experience', 'opens_at' => now()->toDateString(),
+            'status' => 'Published', 'created_by' => 'pipeline-manager',
+        ],
+        [
+            'posting_id' => 'pipeline-post-2', 'requisition_id' => 'pipeline-req-2', 'title' => 'Finance Officer',
+            'description' => 'Description', 'qualifications' => 'Experience', 'opens_at' => now()->toDateString(),
+            'status' => 'Published', 'created_by' => 'pipeline-manager',
+        ],
+    ]);
+    DB::table('applicants')->insert([
+        ['applicant_id' => 'applicant-1', 'first_name' => 'Ana', 'last_name' => 'Santos', 'email' => 'ana@example.test'],
+        ['applicant_id' => 'applicant-2', 'first_name' => 'Ben', 'last_name' => 'Cruz', 'email' => 'ben@example.test'],
+        ['applicant_id' => 'applicant-3', 'first_name' => 'Cara', 'last_name' => 'Reyes', 'email' => 'cara@example.test'],
+    ]);
+    DB::table('applications')->insert([
+        [
+            'application_id' => 'application-1', 'applicant_id' => 'applicant-1', 'posting_id' => 'pipeline-post-1',
+            'reference_no' => 'APP-001', 'stage' => 'New', 'answers' => json_encode(['knockout_flags' => ['degree']]),
+        ],
+        [
+            'application_id' => 'application-2', 'applicant_id' => 'applicant-2', 'posting_id' => 'pipeline-post-2',
+            'reference_no' => 'APP-002', 'stage' => 'Rejected', 'answers' => json_encode([]),
+        ],
+        [
+            'application_id' => 'application-3', 'applicant_id' => 'applicant-3', 'posting_id' => 'pipeline-post-2',
+            'reference_no' => 'APP-003', 'stage' => 'Interview', 'answers' => json_encode([]),
+        ],
+    ]);
+    DB::table('interviews')->insert(['interview_id' => 'interview-3', 'application_id' => 'application-3']);
+    DB::table('interview_panel')->insert([
+        ['interview_id' => 'interview-3', 'employee_id' => 'employee-pipeline-interviewer'],
+        ['interview_id' => 'interview-3', 'employee_id' => 'employee-pipeline-manager'],
+    ]);
+
+    $this->actingAs($manager)->get('/hr1/applicants/pipeline?posting=pipeline-post-1&q=APP-001')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('hr1/applicants/pipeline')
+            ->where('scope', 'department')
+            ->where('showClosed', false)
+            ->has('byStage.New', 1)
+            ->where('byStage.New.0.application_id', 'application-1')
+            ->where('byStage.New.0.has_knockout_flags', true)
+            ->has('byStage.Screening', 0));
+
+    $this->get('/hr1/applicants/pipeline?q=APP-003&closed=1')
+        ->assertInertia(fn ($page) => $page->where('showClosed', true)
+            ->has('byStage.Interview', 1)
+            ->where('byStage.Interview.0.application_id', 'application-3')
+            ->has('byStage.Rejected', 0));
+
+    $this->actingAs($interviewer)->get('/hr1/applicants/pipeline')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('scope', 'own')
+            ->has('byStage.Interview', 1)
+            ->where('byStage.Interview.0.application_id', 'application-3')
+            ->has('byStage.New', 0));
+
+    $viewer = hr1RecruitmentUser('pipeline-viewer', 'd1', []);
+    $this->actingAs($viewer)->get('/hr1/applicants/pipeline')->assertForbidden();
 });

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Hr1\Recruitment\RequisitionsController;
+use App\Http\Controllers\Hr1\Applicants\PipelineController;
 use App\Http\Controllers\Hr1\Recruitment\PostingsController;
 use Illuminate\Support\Facades\Route;
 
@@ -23,3 +24,7 @@ Route::middleware(['auth', 'session.checks', 'permission:recruitment.job.manage'
         Route::post('/', 'save')->name('save');
         Route::post('/{posting}/transition', 'transition')->name('transition');
     });
+
+Route::middleware(['auth', 'session.checks', 'permission:recruitment.application.view'])
+    ->get('/hr1/applicants/pipeline', [PipelineController::class, 'index'])
+    ->name('hr1.applicants.pipeline');
