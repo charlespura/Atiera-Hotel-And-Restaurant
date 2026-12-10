@@ -2,8 +2,10 @@
 
 use App\Http\Controllers\Core1\Hotel\FrontdeskController;
 use App\Http\Controllers\Core1\Hotel\GuestsController;
+use App\Http\Controllers\Core1\Hotel\HousekeepingController;
 use App\Http\Controllers\Core1\Hotel\ReservationsController;
 use App\Http\Controllers\Core1\Hotel\RoomsController;
+use App\Http\Controllers\Core1\Hotel\WebsiteController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/core1/hotel/guests.php', [GuestsController::class, 'legacy'])->name('core1.guests.legacy');
@@ -62,4 +64,33 @@ Route::middleware(['auth', 'session.checks', 'permission:frontdesk.manage'])
         Route::post('/{reservation}/city-ledger', 'cityLedger')->name('city-ledger');
         Route::post('/{reservation}/checkout', 'checkOut')->name('checkout');
         Route::post('/{reservation}/refund', 'refundBalance')->name('refund');
+    });
+
+Route::get('/core1/hotel/housekeeping.php', [HousekeepingController::class, 'legacy'])->name('core1.housekeeping.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:housekeeping.view,housekeeping.manage'])
+    ->prefix('core1/hotel/housekeeping')->name('core1.housekeeping.')
+    ->controller(HousekeepingController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/report', 'reportProblem')->name('report');
+        Route::post('/{task}/start', 'start')->name('start');
+        Route::post('/{task}/finish', 'finish')->name('finish');
+        Route::middleware('permission:housekeeping.manage')->group(function (): void {
+            Route::post('/plan', 'plan')->name('plan');
+            Route::post('/rooms/{room}/status', 'roomStatus')->name('rooms.status');
+            Route::post('/{task}/assign', 'assign')->name('assign');
+            Route::post('/{task}/inspect', 'inspect')->name('inspect');
+        });
+    });
+
+Route::get('/core1/hotel/website.php', [WebsiteController::class, 'legacy'])->name('core1.website.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:room.manage'])
+    ->prefix('core1/hotel/website')->name('core1.website.')
+    ->controller(WebsiteController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'saveDetails')->name('save');
+        Route::post('/photos/{slot}', 'uploadPhoto')->name('photos.upload');
+        Route::post('/photos/{slot}/{photo}/first', 'showFirst')->name('photos.first');
+        Route::delete('/photos/{slot}/{photo}', 'removePhoto')->name('photos.remove');
     });

@@ -51,7 +51,36 @@ final class RoomTypePhotos
         return $result;
     }
 
+    /** @return list<array{id: string, caption: ?string, sample: bool, url: string}> */
+    public function forOwner(string $ownerType, string $ownerId): array
+    {
+        return DB::table('site_photos')
+            ->where('owner_type', $ownerType)
+            ->where('owner_id', $ownerId)
+            ->orderBy('sort_order')
+            ->orderBy('created_at')
+            ->orderBy('photo_id')
+            ->get(['photo_id', 'file', 'caption'])
+            ->map(static function (object $row): array {
+                $sample = str_starts_with($row->file, 'asset:');
+
+                return [
+                    'id' => $row->photo_id,
+                    'caption' => $row->caption,
+                    'sample' => $sample,
+                    'url' => $sample ? '/assets/site/photos/' . rawurlencode(substr($row->file, 6))
+                        : '/booking/photo.php?f=' . rawurlencode($row->file),
+                ];
+            })
+            ->all();
+    }
+
     public function upload(string $type, UploadedFile $file, ?string $caption, string $actor): void
+    {
+        $this->uploadFor('room_type', $type, $file, $caption, $actor, fn () => $this->lockType($type));
+    }
+
+    public function uploadFor(string $ownerType, string $ownerId, UploadedFile $file, ?string $caption, string $actor, ?callable $beforeInsert = null): void
     {
         $disk = Storage::disk('legacy_private');
         $relative = $this->uploads->store($file, 'site', ['jpg', 'jpeg', 'png'], 8 * 1048576);
@@ -66,15 +95,17 @@ final class RoomTypePhotos
             if ($target !== $relative) {
                 $this->deleteFiles([$relative]);
             }
-            DB::transaction(function () use ($type, $target, $caption, $actor): void {
-                $this->lockType($type);
-                $photos = $this->photos($type);
+            DB::transaction(function () use ($ownerType, $ownerId, $target, $caption, $actor, $beforeInsert): void {
+                if ($beforeInsert !== null) {
+                    $beforeInsert();
+                }
+                $photos = DB::table('site_photos')->where('owner_type', $ownerType)->where('owner_id', $ownerId);
                 if ((clone $photos)->count() >= self::LIMIT) {
                     throw new RuleViolation('Up to ' . self::LIMIT . ' photos each. Remove one first.');
                 }
                 $position = (int) $photos->max('sort_order') + 1;
                 DB::table('site_photos')->insert([
-                    'photo_id' => (string) Str::uuid(), 'owner_type' => 'room_type', 'owner_id' => $type,
+                    'photo_id' => (string) Str::uuid(), 'owner_type' => $ownerType, 'owner_id' => $ownerId,
                     'file' => $target, 'caption' => $caption ?: null, 'sort_order' => $position, 'created_by' => $actor,
                 ]);
             });
@@ -82,14 +113,21 @@ final class RoomTypePhotos
             $this->deleteFiles(array_unique([$relative, $target, $temp]));
             throw $error;
         }
-        $this->audit->log('site.photo.upload', ['owner' => 'room_type:' . $type]);
+        $this->audit->log('site.photo.upload', ['owner' => $ownerType . ':' . $ownerId]);
     }
 
     public function first(string $type, string $photo): void
     {
-        DB::transaction(function () use ($type, $photo): void {
-            $this->lockType($type);
-            $photos = $this->photos($type);
+        $this->firstFor('room_type', $type, $photo, fn () => $this->lockType($type));
+    }
+
+    public function firstFor(string $ownerType, string $ownerId, string $photo, ?callable $beforeUpdate = null): void
+    {
+        DB::transaction(function () use ($ownerType, $ownerId, $photo, $beforeUpdate): void {
+            if ($beforeUpdate !== null) {
+                $beforeUpdate();
+            }
+            $photos = DB::table('site_photos')->where('owner_type', $ownerType)->where('owner_id', $ownerId);
             if (!(clone $photos)->where('photo_id', $photo)->exists()) {
                 throw new RuleViolation('Photo not found.');
             }
@@ -100,9 +138,16 @@ final class RoomTypePhotos
 
     public function remove(string $type, string $photo): void
     {
-        DB::transaction(function () use ($type, $photo): void {
-            $this->lockType($type);
-            $photos = $this->photos($type)->where('photo_id', $photo);
+        $this->removeFor('room_type', $type, $photo, fn () => $this->lockType($type));
+    }
+
+    public function removeFor(string $ownerType, string $ownerId, string $photo, ?callable $beforeDelete = null): void
+    {
+        DB::transaction(function () use ($ownerType, $ownerId, $photo, $beforeDelete): void {
+            if ($beforeDelete !== null) {
+                $beforeDelete();
+            }
+            $photos = DB::table('site_photos')->where('owner_type', $ownerType)->where('owner_id', $ownerId)->where('photo_id', $photo);
             $file = $photos->value('file');
             if ($file === null) {
                 throw new RuleViolation('Photo not found.');
@@ -116,7 +161,7 @@ final class RoomTypePhotos
                 });
             }
         });
-        $this->audit->log('site.photo.delete', ['owner' => 'room_type:' . $type]);
+        $this->audit->log('site.photo.delete', ['owner' => $ownerType . ':' . $ownerId]);
     }
 
     private function deleteFiles(array $files): void
