@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Hr3\Leave\EmployeeLeaveBalanceController;
 use App\Http\Controllers\Hr3\Leave\LeaveBlackoutController;
 use App\Http\Controllers\Hr3\Leave\LeaveCalendarController;
 use App\Http\Controllers\Hr3\Leave\LeaveRequestController;
@@ -25,6 +26,13 @@ Route::get('/hr3/leave/calendar', [LeaveCalendarController::class, 'index'])
 
 Route::get('/hr3/leave/calendar.php', [LeaveCalendarController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr3.leave.calendar.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:leave.view'])
+    ->match(['get', 'post'], '/hr3/leave/employee-leave-balance', [EmployeeLeaveBalanceController::class, 'index'])
+    ->name('hr3.leave.employee-balances');
+
+Route::get('/hr3/leave/employee-leave-balance.php', [EmployeeLeaveBalanceController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr3.leave.employee-balances.legacy');
 
 Route::get('/hr3/leave/attachment/{id}', [LeaveRequestController::class, 'attachment'])
     ->whereNumber('id')->middleware(['auth', 'session.checks', 'permission:leave.request,leave.approve'])
