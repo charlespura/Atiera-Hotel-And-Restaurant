@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Hr3\Leave\LeaveBlackoutController;
+use App\Http\Controllers\Hr3\Leave\LeaveCalendarController;
 use App\Http\Controllers\Hr3\Leave\LeaveRequestController;
 use App\Http\Controllers\Hr3\Leave\LeaveTypeController;
 use Illuminate\Support\Facades\Route;
@@ -18,6 +19,12 @@ Route::middleware(['auth', 'session.checks', 'permission:leave.approve'])
 
 Route::get('/hr3/leave/blackouts.php', [LeaveBlackoutController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr3.leave.blackouts.legacy');
+
+Route::get('/hr3/leave/calendar', [LeaveCalendarController::class, 'index'])
+    ->middleware(['auth', 'session.checks', 'permission:leave.view,leave.approve'])->name('hr3.leave.calendar');
+
+Route::get('/hr3/leave/calendar.php', [LeaveCalendarController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr3.leave.calendar.legacy');
 
 Route::get('/hr3/leave/attachment/{id}', [LeaveRequestController::class, 'attachment'])
     ->whereNumber('id')->middleware(['auth', 'session.checks', 'permission:leave.request,leave.approve'])
