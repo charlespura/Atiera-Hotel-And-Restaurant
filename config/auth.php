@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Applicant;
 use App\Models\User;
 
 return [
@@ -38,6 +39,11 @@ return [
     */
 
     'guards' => [
+        'applicant' => [
+            'driver' => 'applicant',
+            'provider' => 'applicants',
+        ],
+
         'web' => [
             'driver' => 'session',
             'provider' => 'users',
@@ -65,6 +71,11 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
+        ],
+
+        'applicants' => [
+            'driver' => 'eloquent',
+            'model' => Applicant::class,
         ],
 
         // 'users' => [

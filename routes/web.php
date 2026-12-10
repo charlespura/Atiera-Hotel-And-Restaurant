@@ -2,8 +2,10 @@
 
 use Illuminate\Support\Facades\Route;
 
+require __DIR__.'/careers.php';
+
 foreach (['adm', 'core1', 'core2', 'fin', 'hr1', 'hr2', 'hr3', 'hr4', 'log1', 'log2', 'shared'] as $department) {
-    $routeFile = __DIR__ . '/departments/' . $department . '.php';
+    $routeFile = __DIR__.'/departments/'.$department.'.php';
     if (is_file($routeFile)) {
         require $routeFile;
     }

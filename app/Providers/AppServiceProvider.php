@@ -3,9 +3,12 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Services\Careers\ApplicantSessionService;
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
 use App\Support\Notifications\Notifier;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -20,8 +23,14 @@ final class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Auth::viaRequest('applicant', static function (Request $request) {
+            $token = $request->cookie(ApplicantSessionService::COOKIE);
+
+            return app(ApplicantSessionService::class)->resolve(is_string($token) ? $token : null);
+        });
+
         Gate::before(function (User $user, string $ability, array $arguments): ?bool {
-            if (!str_contains($ability, '.')) {
+            if (! str_contains($ability, '.')) {
                 return null;
             }
 

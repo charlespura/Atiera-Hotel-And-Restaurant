@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\FieldCrypto;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
@@ -913,5 +914,119 @@ final class MigratedWorkflowsTest extends TestCase
         foreach (['facilities', 'legal', 'records', 'visitors'] as $page) {
             $this->get('/adm/administrative/' . $page)->assertOk();
         }
+    }
+
+    public function test_hr1_demo_hiring_connects_the_careers_portal_to_hr3(): void
+    {
+        Mail::fake();
+        Storage::fake('legacy_private');
+        config(['atiera.data_key' => base64_encode(str_repeat('h', 32))]);
+        $manager = User::where('username', 'demo.manager')->firstOrFail();
+        $admin = User::where('username', 'demo.admin')->firstOrFail();
+        $recruiter = User::where('username', 'demo.recruiter')->firstOrFail();
+        $interviewer = User::where('username', 'demo.interviewer')->firstOrFail();
+        $contract = DB::table('contract_types')->where('is_active', 1)->where('is_probationary', 1)->value('contract_type_id');
+        $department = DB::table('employees')->where('user_id', $manager->user_id)->value('department_id');
+        DB::table('fin_budgets')->updateOrInsert(
+            ['fiscal_year' => now()->year, 'department_id' => $department, 'account_code' => '5100'],
+            ['budget_id' => (string) Str::uuid(), 'amount' => 5000000],
+        );
+        $marker = 'MariaDB hiring parity '.Str::uuid();
+        $requisitions = '/hr1/recruitment/requisitions';
+        $this->actingAs($manager)->post($requisitions, [
+            'position_id' => 'pos-steward', 'slots' => 1, 'salary_min' => 15000, 'salary_max' => 18000,
+            'contract_type_id' => $contract, 'reason' => 'New', 'needed_by' => now()->addDays(14)->toDateString(),
+            'justification' => $marker,
+        ])->assertSessionHas('success');
+        $requisition = DB::table('job_requisitions')->where('justification', $marker)->value('requisition_id');
+        $this->assertNotNull($requisition);
+        $this->post($requisitions.'/'.$requisition.'/review', ['decision' => 'approve'])->assertForbidden();
+        $this->actingAs($admin)->post($requisitions.'/'.$requisition.'/review', ['decision' => 'approve'])->assertSessionHas('success');
+        $this->assertDatabaseHas('job_requisitions', ['requisition_id' => $requisition, 'status' => 'Approved']);
+        $this->actingAs($recruiter)->post('/hr1/recruitment/postings', [
+            'requisition_id' => $requisition, 'title' => $marker, 'description' => 'Help the kitchen.',
+            'qualifications' => 'Willing to learn.', 'screening_questions' => 'Can you work weekends? | yes/no | Yes',
+            'opens_at' => now()->toDateString(), 'publish' => '1',
+        ])->assertSessionHas('success');
+        $posting = DB::table('job_postings')->where('requisition_id', $requisition)->value('posting_id');
+        $this->assertDatabaseHas('job_postings', ['posting_id' => $posting, 'status' => 'Published']);
+
+        $email = 'parity.'.Str::uuid().'@example.test';
+        $registered = $this->post('/careers/account', [
+            'action' => 'register', 'first_name' => 'Parity', 'last_name' => 'Applicant', 'email' => $email,
+            'password' => 'Password123!', 'password_confirm' => 'Password123!', 'consent' => '1',
+        ])->assertRedirect('/careers/account?action=verify-pending');
+        $token = $registered->getCookie('ATIERA_CAREERS', false)->getValue();
+        $applicant = DB::table('applicants')->where('email', $email)->value('applicant_id');
+        $verification = bin2hex(random_bytes(32));
+        DB::table('applicants')->where('applicant_id', $applicant)->update([
+            'verify_token_hash' => hash('sha256', $verification), 'verify_expires_at' => now()->addDay(),
+        ]);
+        $verified = $this->withUnencryptedCookie('ATIERA_CAREERS', $token)
+            ->get('/careers/account?action=verify&token='.$verification)->assertRedirect('/careers');
+        $token = $verified->getCookie('ATIERA_CAREERS', false)->getValue();
+        $this->withUnencryptedCookie('ATIERA_CAREERS', $token)->post('/careers/apply', [
+            'posting_id' => $posting, 'resume_source' => 'new', 'remember' => '0',
+            'resume' => UploadedFile::fake()->createWithContent('resume.pdf', "%PDF-1.4\n%%EOF"),
+            'answers' => ['Can you work weekends?' => 'No'],
+        ])->assertSessionHas('success');
+        $application = DB::table('applications')->where('applicant_id', $applicant)->first();
+        $this->assertNotNull($application);
+        $this->assertSame('New', $application->stage);
+        $this->assertSame(['Can you work weekends?'], json_decode($application->answers, true)['knockout_flags']);
+        $actions = '/hr1/applicants/application/actions';
+        $base = ['application_id' => $application->application_id];
+        $this->actingAs($recruiter)->post($actions, $base + ['action' => 'move', 'stage' => 'Shortlisted', 'note' => 'Good fit'])->assertSessionHas('success');
+        $panelId = DB::table('employees')->where('user_id', $interviewer->user_id)->value('employee_id');
+        $this->post($actions, $base + [
+            'action' => 'schedule_interview', 'scheduled_at' => now()->addDays(2)->format('Y-m-d\TH:i'),
+            'panel' => [$panelId], 'round' => 'Initial', 'mode' => 'Onsite', 'location' => 'HR office',
+        ])->assertSessionHas('success');
+        $interview = DB::table('interviews')->where('application_id', $application->application_id)->value('interview_id');
+        $this->assertDatabaseHas('visitors', ['source' => 'Interview', 'source_id' => $interview]);
+        $this->actingAs($interviewer)->post('/hr1/applicants/interviews/scorecards', [
+            'interview_id' => $interview, 'score' => 4, 'recommendation' => 'Hire', 'comments' => 'Good attitude',
+        ])->assertSessionHas('success');
+        $this->assertDatabaseHas('interviews', ['interview_id' => $interview, 'status' => 'Done']);
+        $this->actingAs($recruiter)->post($actions, $base + [
+            'action' => 'create_offer', 'position_id' => 'pos-steward', 'contract_type_id' => $contract,
+            'salary_amount' => 16000, 'start_date' => now()->addDays(14)->toDateString(),
+            'expires_at' => now()->addWeek()->toDateString(),
+        ])->assertSessionHas('success');
+        $offer = DB::table('job_offers')->where('application_id', $application->application_id)->value('offer_id');
+        $this->post($actions, $base + ['action' => 'approve_offer', 'offer_id' => $offer])
+            ->assertForbidden();
+        $this->actingAs($admin)->post($actions, $base + ['action' => 'approve_offer', 'offer_id' => $offer])->assertSessionHas('success');
+        $this->post('/careers/my-applications', $base + ['action' => 'accept_offer'])->assertSessionHas('success');
+        $this->assertDatabaseHas('job_offers', ['offer_id' => $offer, 'status' => 'Accepted']);
+        $this->actingAs($recruiter)->post($actions, $base + ['action' => 'hire'])->assertSessionHas('danger');
+
+        $this->post('/careers/my-applications', $base + [
+            'action' => 'upload_doc', 'doc_type' => 'SSS', 'id_number' => '123-456-789',
+            'file' => UploadedFile::fake()->createWithContent('sss.pdf', "%PDF-1.4\n%%EOF"),
+        ])->assertSessionHas('success');
+        foreach (DB::table('applicant_documents')->where('application_id', $application->application_id)->get() as $document) {
+            $this->post('/hr1/onboarding/requirements/review', [
+                'document_id' => $document->document_id, 'decision' => $document->doc_type === 'SSS' ? 'verify' : 'waive',
+            ])->assertSessionHas('success');
+        }
+        $this->post($actions, $base + ['action' => 'hire'])->assertSessionHas('success');
+        $employee = DB::table('employees')->where('personal_email', $email)->first();
+        $this->assertNotNull($employee);
+        $this->assertDatabaseHas('applications', ['application_id' => $application->application_id, 'stage' => 'Hired', 'employee_id' => $employee->employee_id]);
+        $this->assertDatabaseHas('users', ['user_id' => $employee->user_id, 'email' => $email]);
+        $employeeRole = DB::table('roles')->where('name', 'Employee')->value('role_id');
+        $this->assertDatabaseHas('user_roles', ['user_id' => $employee->user_id, 'role_id' => $employeeRole]);
+        $this->assertSame('123-456-789', app(FieldCrypto::class)->decrypt(DB::table('employee_government_ids')->where('employee_id', $employee->employee_id)->value('sss_no')));
+        $this->assertSame(2, DB::table('probation_reviews')->where('employee_id', $employee->employee_id)->count());
+        $this->assertSame(2, DB::table('employee_documents')->where('employee_id', $employee->employee_id)->count());
+        $templates = DB::table('onboarding_templates')->where('is_active', 1)->whereIn('department_id', ['', $department])->count();
+        $this->assertGreaterThan(0, $templates);
+        $this->assertSame($templates, DB::table('onboarding_tasks')->where('employee_id', $employee->employee_id)->count());
+        $this->assertGreaterThan(0, DB::table('employee_leave_balance')->where('employee_id', $employee->employee_id)->count());
+        $this->assertSame(DB::table('courses')->where('is_mandatory', 1)->where('status', 'Published')->count(), DB::table('course_enrollments')->where('employee_id', $employee->employee_id)->count());
+        $this->assertDatabaseHas('job_postings', ['posting_id' => $posting, 'status' => 'Filled']);
+        $this->post($actions, $base + ['action' => 'hire'])->assertSessionHas('info', 'This applicant was already hired.');
+        $this->assertSame(1, DB::table('users')->where('email', $email)->count());
     }
 }
