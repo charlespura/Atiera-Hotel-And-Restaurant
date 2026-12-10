@@ -10,6 +10,7 @@ use App\Http\Controllers\Hr1\Onboarding\TemplatesController;
 use App\Http\Controllers\Hr1\Performance\AppraisalsController;
 use App\Http\Controllers\Hr1\Performance\MyAppraisalController;
 use App\Http\Controllers\Hr1\Performance\ProbationController;
+use App\Http\Controllers\Hr1\Recognition\WallController as RecognitionWallController;
 use App\Http\Controllers\Hr1\Recruitment\PostingsController;
 use App\Http\Controllers\Hr1\Recruitment\RequisitionsController;
 use Illuminate\Support\Facades\Route;
@@ -61,6 +62,7 @@ Route::get('/hr1/performance/appraisals.php', [AppraisalsController::class, 'leg
 Route::get('/hr1/performance/my-appraisal.php', [MyAppraisalController::class, 'legacy'])->middleware(['auth', 'session.checks'])->name('hr1.performance.my-appraisal.legacy');
 Route::get('/hr1/performance/myAppraisal.php', [MyAppraisalController::class, 'legacy'])->middleware(['auth', 'session.checks']);
 Route::get('/hr1/performance/probation.php', [ProbationController::class, 'legacy'])->middleware(['auth', 'session.checks'])->name('hr1.performance.probation.legacy');
+Route::get('/hr1/recognition/wall.php', [RecognitionWallController::class, 'legacy'])->middleware(['auth', 'session.checks'])->name('hr1.recognition.wall.legacy');
 
 Route::middleware(['auth', 'session.checks', 'permission:onboarding.task.view'])
     ->prefix('hr1/onboarding/tasks')->name('hr1.onboarding.tasks.')
@@ -96,6 +98,13 @@ Route::middleware(['auth', 'session.checks', 'permission:probation.review.submit
     ->controller(ProbationController::class)->group(function (): void {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'index')->name('actions');
+    });
+
+Route::middleware(['auth', 'session.checks', 'permission:recognition.post'])
+    ->prefix('hr1/recognition/wall')->name('hr1.recognition.wall.')
+    ->controller(RecognitionWallController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'act')->name('actions');
     });
 
 Route::middleware(['auth', 'session.checks', 'permission:onboarding.document.verify'])

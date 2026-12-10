@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { BedDouble, BookOpen, Wrench, CalendarDays, HandCoins, ChartColumn, ClipboardList, FileStack, Files, Fuel, Package, Receipt, Route, Scale, ShoppingCart, Store, Truck, Users, Wallet } from 'lucide-react';
+import { Award, BedDouble, BookOpen, Wrench, CalendarDays, HandCoins, ChartColumn, ClipboardList, FileStack, Files, Fuel, Package, Receipt, Route, Scale, ShoppingCart, Store, Truck, Users, Wallet } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -50,6 +50,9 @@ export function AppSidebar() {
     }
     if (permissions.includes('probation.review.submit') || permissions.includes('probation.review.approve')) {
         items.push({ title: 'Probation reviews', href: '/hr1/performance/probation', icon: CalendarDays });
+    }
+    if (permissions.includes('recognition.post')) {
+        items.push({ title: 'Recognition wall', href: '/hr1/recognition/wall', icon: Award });
     }
     if (canOpenRequests) {
         items.push({ title: 'Purchase requests', href: '/log1/logistics/requests', icon: ClipboardList });
