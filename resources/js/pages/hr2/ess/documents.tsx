@@ -1,0 +1,96 @@
+import { Head, useForm } from '@inertiajs/react';
+import type { FormEvent, ReactNode } from 'react';
+import AppLayout from '@/layouts/app-layout';
+import { PayslipDetail } from './payslips';
+import type { Payslip } from './payslips';
+
+type DocumentRow = {
+    request_id: string; employee_id: string; department_id: string | null; doc_type: string; purpose: string;
+    include_salary: number; tax_year: number | null; period_id: string | null; period_name: string | null;
+    status: string; note: string | null; created_at: string; name?: string; department_name?: string | null;
+    verification_code?: string | null; processed_at?: string | null; file_path?: string | null;
+};
+type Props = {
+    me: { employee_id: string | null };
+    canRequest: boolean; canManage: boolean;
+    mine: DocumentRow[]; queue: DocumentRow[];
+    periods: Array<{ period_id: string; name: string }>;
+    view: DocumentRow | null; viewData: Record<string, any> | null;
+};
+const labels: Record<string, string> = { COE: 'Certificate of Employment', BIR2316: 'BIR Form 2316', PayslipCopy: 'Payslip copy' };
+const date = (value: string | null | undefined, options?: Intl.DateTimeFormatOptions) => value ? new Date(value + (value.length === 10 ? 'T12:00:00' : '')).toLocaleDateString(undefined, options) : '\u2014';
+const money = (value: number | string) => '\u20b1' + Number(value || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const detail = (row: DocumentRow) => labels[row.doc_type] + (row.doc_type === 'BIR2316' ? '  -  ' + row.tax_year : row.doc_type === 'PayslipCopy' ? '  -  ' + (row.period_name || '') : row.doc_type === 'COE' && row.include_salary ? '  -  with salary' : '');
+
+function RequestForm({ periods }: { periods: Props['periods'] }) {
+    const form = useForm({ action: 'request', doc_type: '', purpose: '', tax_year: String(new Date().getFullYear() - 1), period_id: '', include_salary: false });
+    function submit(event: FormEvent) {
+        event.preventDefault();
+        form.post('/hr2/ess/documents');
+    }
+    return <form onSubmit={submit} className="space-y-4 rounded-lg border bg-card p-4">
+        <h2 className="font-semibold">Request a document</h2>
+        <label className="block space-y-1 text-sm"><span>Document</span><select required className="w-full rounded border bg-background p-2" value={form.data.doc_type} onChange={(e) => form.setData('doc_type', e.target.value)}><option value="">Choose a document</option>{Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        <label className="block space-y-1 text-sm"><span>Purpose</span><input required maxLength={255} className="w-full rounded border bg-background p-2" placeholder="For example: bank loan, visa application" value={form.data.purpose} onChange={(e) => form.setData('purpose', e.target.value)} /></label>
+        {form.data.doc_type === 'COE' && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.include_salary} onChange={(e) => form.setData('include_salary', e.target.checked)} />Show my monthly salary on the COE</label>}
+        {form.data.doc_type === 'BIR2316' && <label className="block space-y-1 text-sm"><span>Tax year</span><select className="w-full rounded border bg-background p-2" value={form.data.tax_year} onChange={(e) => form.setData('tax_year', e.target.value)}>{[new Date().getFullYear() - 1, new Date().getFullYear()].map((year) => <option key={year}>{year}</option>)}</select></label>}
+        {form.data.doc_type === 'PayslipCopy' && <label className="block space-y-1 text-sm"><span>Payroll period</span><select className="w-full rounded border bg-background p-2" value={form.data.period_id} onChange={(e) => form.setData('period_id', e.target.value)}><option value="">{periods.length ? 'Choose a period' : 'No released payslips yet'}</option>{periods.map((p) => <option key={p.period_id} value={p.period_id}>{p.name}</option>)}</select></label>}
+        <p className="text-xs text-muted-foreground">HR issues COE and payslip copies with a verification code. BIR 2316 is uploaded by HR as the signed form.</p>
+        <button disabled={form.processing} className="rounded bg-primary px-4 py-2 text-sm text-primary-foreground">Send request</button>
+    </form>;
+}
+
+function QueueRow({ row }: { row: DocumentRow }) {
+    const form = useForm<{ request_id: string; action: string; note: string; file: File | null }>({ request_id: row.request_id, action: '', note: '', file: null });
+    function send(action: string) {
+        form.setData('action', action);
+        form.transform((data) => ({ ...data, action }));
+        form.post('/hr2/ess/documents', { forceFormData: row.doc_type === 'BIR2316' });
+    }
+    return <tr className="border-b align-top"><td className="p-3"><strong>{row.name}</strong><p className="text-xs text-muted-foreground">{row.department_name || ''}</p></td><td className="p-3">{detail(row)}</td><td className="p-3">{row.purpose}</td><td className="p-3">{date(row.created_at)}</td><td className="p-3"><form className="space-y-2" onSubmit={(e) => { e.preventDefault(); send('issue'); }}>
+        <input type="hidden" name="request_id" value={row.request_id} />
+        {row.doc_type === 'BIR2316' && <input type="file" accept=".pdf,application/pdf" aria-label="Signed BIR 2316 PDF" onChange={(e) => form.setData('file', e.target.files?.[0] ?? null)} />}
+        <input className="w-full rounded border bg-background p-2 text-sm" maxLength={500} placeholder="Note (needed to reject)" aria-label="Note" value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} />
+        <div className="flex gap-2"><button disabled={form.processing} className="rounded border px-2 py-1 text-xs">{row.doc_type === 'BIR2316' ? 'Upload and issue' : 'Issue'}</button><button type="button" disabled={form.processing} className="rounded border px-2 py-1 text-xs" onClick={() => send('reject')}>Reject</button></div>
+        {form.errors.file && <p className="text-xs text-destructive">{form.errors.file}</p>}
+    </form></td></tr>;
+}
+
+function MineRow({ row }: { row: DocumentRow }) {
+    const form = useForm({ request_id: row.request_id, action: 'cancel' });
+    return <tr className="border-b"><td className="p-3">{detail(row)}</td><td className="p-3">{row.purpose}{row.note && <p className="text-xs text-muted-foreground">HR: {row.note}</p>}</td><td className="p-3">{date(row.created_at)}</td><td className="p-3"><span className="rounded border px-2 py-1 text-xs">{row.status}</span></td><td className="p-3">
+        {row.status === 'Ready' && row.doc_type === 'BIR2316' && <a className="underline" href={'/hr2/ess/documents?download=' + encodeURIComponent(row.request_id)} target="_blank" rel="noreferrer">Download</a>}
+        {row.status === 'Ready' && row.doc_type !== 'BIR2316' && <a className="underline" href={'/hr2/ess/documents?view=' + encodeURIComponent(row.request_id)}>View / print</a>}
+        {row.status === 'Pending' && <form onSubmit={(e) => { e.preventDefault(); form.post('/hr2/ess/documents'); }}><button className="text-sm underline">Cancel</button></form>}
+    </td></tr>;
+}
+
+function DocumentView({ row, data }: { row: DocumentRow; data: Record<string, any> | null }) {
+    if (row.doc_type === 'COE') return <article className="mx-auto max-w-3xl space-y-6 rounded-lg border bg-card p-8 text-base leading-8 print:border-0">
+        <p className="text-center"><strong>ATIERA Hotel &amp; Restaurant</strong></p><h2 className="text-center text-xl font-semibold tracking-widest">CERTIFICATE OF EMPLOYMENT</h2>
+        <p>This is to certify that <strong>{data?.full_name}</strong> {data?.end_date ? 'was' : 'is'} employed by ATIERA Hotel &amp; Restaurant as <strong>{data?.position}</strong> in the {data?.department} department from <strong>{date(data?.hire_date, { month: 'long', day: 'numeric', year: 'numeric' })}</strong> {data?.end_date ? 'to ' + date(data.end_date, { month: 'long', day: 'numeric', year: 'numeric' }) : 'up to the present'}.</p>
+        {data?.salary !== null && data?.salary !== undefined && <p>The employee's current basic salary is <strong>{money(data.salary)}</strong> a month.</p>}
+        <p>This certification is issued upon the request of the employee for {data?.purpose || 'whatever legal purpose it may serve'}.</p><p>Issued on {date(data?.issued_on, { month: 'long', day: 'numeric', year: 'numeric' })}.</p>
+        <p className="pt-8">______________________________<br />{data?.issued_by}<br />Human Resources Department</p>
+        <VerifyLine row={row} />
+    </article>;
+    if (!data) return <p className="rounded border p-4">This payslip is no longer available.</p>;
+    return <div className="mx-auto max-w-4xl space-y-4"><PayslipDetail p={data as unknown as Payslip} /><article className="rounded-lg border bg-card p-5 print:border-0"><strong>Certified true copy</strong> of the payslip issued {date(row.processed_at)}.<VerifyLine row={row} /></article></div>;
+}
+
+function VerifyLine({ row }: { row: DocumentRow }) {
+    return <p className="mt-7 text-xs text-muted-foreground">Verification code <strong>{row.verification_code}</strong>  -  check at <a className="underline" href="/verify/document.php">/verify/document.php</a></p>;
+}
+
+export default function Documents({ canRequest, canManage, mine, queue, periods, view, viewData }: Props) {
+    return <><Head title={view ? labels[view.doc_type] : 'Documents'} /><main className="space-y-6 p-4 md:p-6">
+        {view ? <><div className="print:hidden"><a className="underline" href="/hr2/ess/documents"> -  Documents</a>  -  <button className="underline" onClick={() => window.print()}>Print / save as PDF</button></div><DocumentView row={view} data={viewData} /></> : <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
+            <div className="space-y-5">
+                {canManage && <section className="overflow-hidden rounded-lg border bg-card"><header className="border-b p-4"><h2 className="font-semibold">Requests to issue <small className="text-muted-foreground">{queue.length} pending</small></h2></header><div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b"><th className="p-3">Employee</th><th className="p-3">Document</th><th className="p-3">Purpose</th><th className="p-3">Requested</th><th className="p-3">Issue</th></tr></thead><tbody>{queue.map((row) => <QueueRow key={row.request_id} row={row} />)}{queue.length === 0 && <tr><td colSpan={5} className="p-4 text-muted-foreground">No document requests waiting.</td></tr>}</tbody></table></div></section>}
+                {canRequest && <section className="overflow-hidden rounded-lg border bg-card"><header className="border-b p-4"><h2 className="font-semibold">My document requests</h2></header><div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b"><th className="p-3">Document</th><th className="p-3">Purpose</th><th className="p-3">Requested</th><th className="p-3">Status</th><th className="p-3" /></tr></thead><tbody>{mine.map((row) => <MineRow key={row.request_id} row={row} />)}{mine.length === 0 && <tr><td colSpan={5} className="p-4 text-muted-foreground">No requests yet.</td></tr>}</tbody></table></div></section>}
+            </div>
+            {canRequest && <RequestForm periods={periods} />}
+        </div>}
+    </main></>;
+}
+Documents.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;
