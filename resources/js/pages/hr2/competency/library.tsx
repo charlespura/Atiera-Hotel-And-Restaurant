@@ -1,0 +1,63 @@
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import AppLayout from '@/layouts/app-layout';
+
+type Competency = { competency_id: string; name: string; category: string; description: string | null; positions: number };
+type Props = { competencies: Competency[]; editing: Competency | null; canManage: boolean; categories: string[];
+    positions: Array<{ position_id: string; title: string }>; position: string; required: Record<string, number>; levels: Record<string, string> };
+const base = '/hr2/competency/library';
+const control = 'w-full rounded-md border bg-background px-3 py-2 text-sm';
+
+function CompetencyForm({ props }: { props: Props }) {
+    const form = useForm({ action: 'save_competency', position: props.position, competency_id: props.editing?.competency_id ?? '',
+        name: props.editing?.name ?? '', category: props.editing?.category ?? (props.categories.includes('Core') ? 'Core' : props.categories[0] ?? ''),
+        description: props.editing?.description ?? '' });
+    return <Card><CardHeader><CardTitle>{props.editing ? 'Edit competency' : 'Add competency'}</CardTitle></CardHeader><CardContent>
+        <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); form.post(base, { preserveScroll: true }); }}>
+            <label className="block space-y-1 text-sm"><span>Name</span><Input required maxLength={128} value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} /></label>
+            <label className="block space-y-1 text-sm"><span>Category</span><select required className={control} value={form.data.category} onChange={(event) => form.setData('category', event.target.value)}><option value="">Choose category</option>{props.categories.map((category) => <option key={category}>{category}</option>)}</select></label>
+            <label className="block space-y-1 text-sm"><span>Description</span><textarea className={control} rows={4} value={form.data.description} onChange={(event) => form.setData('description', event.target.value)} /></label>
+            {Object.values(form.errors).map((message, i) => <p key={i} role="alert" className="text-sm text-destructive">{message}</p>)}
+            <div className="flex gap-3"><Button disabled={form.processing}>Save competency</Button>{props.editing && <Link className="self-center text-sm underline" href={base + (props.position ? '?position=' + encodeURIComponent(props.position) : '')}>Cancel</Link>}</div>
+        </form>
+    </CardContent></Card>;
+}
+
+function DeleteCompetency({ id, position }: { id: string; position: string }) {
+    const form = useForm({ action: 'delete_competency', competency_id: id, position });
+    return <form onSubmit={(event) => { event.preventDefault(); if (window.confirm('Delete this competency and its ratings? Its position requirements and all employee ratings are deleted too.')) form.post(base); }}>
+        <Button size="sm" variant="destructive" disabled={form.processing}>Delete</Button>
+    </form>;
+}
+
+function RequiredLevels({ props }: { props: Props }) {
+    const form = useForm({ action: 'save_requirements', position: props.position,
+        level: Object.fromEntries(props.competencies.map((row) => [row.competency_id, String(props.required[row.competency_id] ?? 0)])) });
+    return <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); form.post(base, { preserveScroll: true }); }}>
+        {props.competencies.map((row) => <label key={row.competency_id} className="grid gap-2 border-b pb-3 text-sm sm:grid-cols-2"><span>{row.name} <small className="text-muted-foreground">{row.category}</small></span>
+            {props.canManage ? <select className={control} value={form.data.level[row.competency_id]} onChange={(event) => form.setData('level', { ...form.data.level, [row.competency_id]: event.target.value })}>{Object.entries(props.levels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select> : <span>{props.levels[String(props.required[row.competency_id] ?? 0)]}</span>}
+        </label>)}
+        {props.canManage && <Button disabled={form.processing}>Save required levels</Button>}
+    </form>;
+}
+
+export default function Library(props: Props) {
+    const flash = usePage<{ flash?: { success?: string; info?: string; danger?: string } }>().props.flash;
+    return <><Head title="Competency library" /><main className="space-y-6 p-4 md:p-6">
+        <header><h1 className="text-2xl font-semibold">Competency library</h1><p className="text-sm text-muted-foreground">Skills and behaviors the hotel expects</p></header>
+        {(flash?.success || flash?.info || flash?.danger) && <p role={flash?.danger ? 'alert' : 'status'} className="rounded border p-3 text-sm">{flash.success || flash.info || flash.danger}</p>}
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="space-y-6"><Card><CardHeader><CardTitle>Competencies</CardTitle></CardHeader><CardContent><div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b"><th className="p-2">Competency</th><th className="p-2">Category</th><th className="p-2">Used by</th>{props.canManage && <th className="p-2">Actions</th>}</tr></thead><tbody>
+                {props.competencies.map((row) => <tr key={row.competency_id} className="border-b"><td className="p-2"><strong>{row.name}</strong><p className="text-muted-foreground">{row.description}</p></td><td className="p-2">{row.category}</td><td className="p-2">{row.positions} position(s)</td>{props.canManage && <td className="p-2"><div className="flex items-center gap-3"><Link className="underline" href={base + '?edit=' + encodeURIComponent(row.competency_id) + '&position=' + encodeURIComponent(props.position)}>Edit</Link><DeleteCompetency id={row.competency_id} position={props.position} /></div></td>}</tr>)}
+            </tbody></table>{props.competencies.length === 0 && <p className="py-4 text-sm text-muted-foreground">No competencies yet.</p>}</div></CardContent></Card>
+            <Card><CardHeader><CardTitle>Required levels by position</CardTitle></CardHeader><CardContent className="space-y-4"><label className="block space-y-1 text-sm"><span>Position</span><select className={control} value={props.position} onChange={(event) => router.get(base, { position: event.target.value }, { preserveScroll: true })}><option value="">Choose position</option>{props.positions.map((position) => <option key={position.position_id} value={position.position_id}>{position.title}</option>)}</select></label>
+                {props.position && <RequiredLevels key={props.position + JSON.stringify(props.required) + props.competencies.map((row) => row.competency_id).join(',')} props={props} />}
+            </CardContent></Card></div>
+            {props.canManage && <CompetencyForm key={(props.editing?.competency_id ?? 'new') + props.position} props={props} />}
+        </div>
+    </main></>;
+}
+Library.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

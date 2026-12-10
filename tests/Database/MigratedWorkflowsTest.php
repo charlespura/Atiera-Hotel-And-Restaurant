@@ -916,6 +916,77 @@ final class MigratedWorkflowsTest extends TestCase
         }
     }
 
+    public function test_hr2_competency_library_keeps_permissions_categories_and_position_requirements(): void
+    {
+        $base = '/hr2/competency/library';
+        $mysql = config('database.connections.mysql');
+        $legacy = new Process([PHP_BINARY, '-r', <<<'PHP'
+            require 'app/System/hr.php';
+            $library = new Atiera\Hr2\Competency\LibraryService();
+            echo json_encode([$library->all(), $library->requirements('pos-steward')], JSON_THROW_ON_ERROR);
+            PHP,
+        ], base_path('legacy'), [
+            'APP_ENV' => 'local', 'LOCAL_DB_HOST' => $mysql['host'], 'LOCAL_DB_USER' => $mysql['username'],
+            'LOCAL_DB_PASS' => $mysql['password'], 'LOCAL_DB_NAME' => $mysql['database'],
+        ]);
+        $legacy->mustRun();
+        [$legacyRows, $legacyRequirements] = json_decode($legacy->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+        $library = app(\App\Hr2\Competency\LibraryService::class);
+        $this->assertEquals($legacyRows, $library->all());
+        $this->assertEquals($legacyRequirements, $library->requirements('pos-steward'));
+        $admin = User::where('username', 'demo.admin')->firstOrFail();
+        $employee = User::where('username', 'demo.employee')->firstOrFail();
+        $manager = User::where('username', 'demo.manager')->firstOrFail();
+        $outsider = (new User)->forceFill(['user_id' => 'hr2-no-permission', 'username' => 'No permission', 'is_active' => true]);
+        $this->actingAs($outsider)->get($base)->assertForbidden();
+        $this->actingAs($employee)->get($base)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('canManage', false));
+        $this->post($base, ['action' => 'save_competency', 'name' => 'Forbidden'])->assertForbidden();
+        $this->actingAs($manager)->get($base)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('hr2/competency/library')->where('canManage', false));
+        $this->post($base, ['action' => 'delete_competency', 'competency_id' => 'unknown'])->assertForbidden();
+
+        $name = 'Migration competency '.Str::uuid();
+        $this->actingAs($admin)->from($base)->post($base, [
+            'action' => 'save_competency', 'name' => '', 'category' => 'Core',
+        ])->assertSessionHas('danger', 'Enter a competency name.');
+        $this->post($base, ['action' => 'save_competency', 'name' => $name, 'category' => 'Unknown category'])
+            ->assertSessionHas('danger', 'Choose an active competency category.');
+        $this->post($base, ['action' => 'save_competency', 'name' => $name, 'category' => 'Core', 'description' => 'Guest care'])
+            ->assertSessionHas('success', 'Competency saved.');
+        $id = DB::table('competencies')->where('name', $name)->value('competency_id');
+        $this->assertNotNull($id);
+        $this->post($base, ['action' => 'save_competency', 'name' => $name, 'category' => 'Core'])
+            ->assertSessionHas('danger', 'A competency with that name already exists.');
+        DB::table('hr_configurable_types')->where('group_key', 'competency_category')->where('name', 'Core')->update(['is_active' => 0]);
+        $this->get($base.'?edit='.$id)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('editing.competency_id', $id)->where('categories', fn ($categories) => in_array('Core', $categories->all(), true)));
+        $this->post($base, ['action' => 'save_competency', 'competency_id' => $id, 'name' => $name, 'category' => 'Core', 'description' => 'Updated'])
+            ->assertSessionHas('success');
+        $this->assertDatabaseHas('competencies', ['competency_id' => $id, 'description' => 'Updated']);
+        $this->post($base, ['action' => 'save_competency', 'name' => $name.' new', 'category' => 'Core'])
+            ->assertSessionHas('danger', 'Choose an active competency category.');
+
+        $requirements = ['action' => 'save_requirements', 'position' => 'pos-steward'];
+        $this->post($base, $requirements + ['level' => [$id => 3]])->assertSessionHas('success');
+        $this->assertDatabaseHas('position_competencies', ['position_id' => 'pos-steward', 'competency_id' => $id, 'required_level' => 3]);
+        $this->post($base, $requirements + ['level' => [$id => 5]])->assertSessionHas('success');
+        $this->get($base.'?position=pos-steward')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('required.'.$id, 5));
+        $this->post($base, $requirements + ['level' => [$id => 0]])->assertSessionHas('success');
+        $this->assertDatabaseMissing('position_competencies', ['position_id' => 'pos-steward', 'competency_id' => $id]);
+        $this->post($base, $requirements + ['level' => [$id => 4]])->assertSessionHas('success');
+        $employeeId = DB::table('employees')->where('user_id', $employee->user_id)->value('employee_id');
+        DB::table('competency_assessments')->insert([
+            'assessment_id' => (string) Str::uuid(), 'employee_id' => $employeeId, 'competency_id' => $id,
+            'level' => 2, 'assessed_by' => $admin->user_id, 'assessor_type' => 'HR',
+        ]);
+        $this->post($base, ['action' => 'delete_competency', 'competency_id' => $id])
+            ->assertSessionHas('info', 'Competency deleted (with its requirements and ratings).');
+        $this->assertDatabaseMissing('competencies', ['competency_id' => $id]);
+        $this->assertDatabaseMissing('position_competencies', ['competency_id' => $id]);
+        $this->assertDatabaseMissing('competency_assessments', ['competency_id' => $id]);
+    }
+
     public function test_hr1_demo_hiring_connects_the_careers_portal_to_hr3(): void
     {
         Mail::fake();
