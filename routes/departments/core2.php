@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Core2\Restaurant\BanquetsController;
 use App\Http\Controllers\Core2\Restaurant\KitchenController;
 use App\Http\Controllers\Core2\Restaurant\MenuController;
 use App\Http\Controllers\Core2\Restaurant\PosController;
@@ -80,4 +81,18 @@ Route::middleware(['auth', 'session.checks', 'permission:pos.use,table.manage,po
         Route::post('/kiosks/settings', 'kioskSetting')->name('kiosks.settings');
         Route::post('/kiosks/{kiosk}/key', 'kioskKey')->name('kiosks.key');
         Route::post('/kiosks/{kiosk}/active', 'kioskActive')->name('kiosks.active');
+    });
+
+Route::get('/core2/restaurant/banquets.php', [BanquetsController::class, 'legacy'])->name('core2.banquets.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:banquet.manage'])
+    ->prefix('core2/restaurant/banquets')->name('core2.banquets.')
+    ->controller(BanquetsController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::post('/{event}/update', 'update')->name('update');
+        Route::post('/{event}/confirm', 'confirm')->name('confirm');
+        Route::post('/{event}/deposit', 'deposit')->name('deposit');
+        Route::post('/{event}/complete', 'complete')->name('complete');
+        Route::post('/{event}/cancel', 'cancel')->name('cancel');
     });
