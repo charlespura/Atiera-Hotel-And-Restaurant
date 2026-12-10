@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Hr1\Recruitment\RequisitionsController;
 use App\Http\Controllers\Hr1\Applicants\ApplicationController;
+use App\Http\Controllers\Hr1\Applicants\InterviewsController;
 use App\Http\Controllers\Hr1\Applicants\PipelineController;
 use App\Http\Controllers\Hr1\Recruitment\PostingsController;
 use Illuminate\Support\Facades\Route;
@@ -35,4 +36,11 @@ Route::middleware(['auth', 'session.checks', 'permission:recruitment.application
     ->controller(ApplicationController::class)->group(function (): void {
         Route::get('/', 'show')->name('show');
         Route::post('/actions', 'act')->name('actions');
+    });
+
+Route::middleware(['auth', 'session.checks', 'permission:recruitment.interview.schedule,recruitment.interview.feedback'])
+    ->prefix('hr1/applicants/interviews')->name('hr1.applicants.interviews.')
+    ->controller(InterviewsController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/scorecards', 'submitScore')->middleware('permission:recruitment.interview.feedback')->name('scorecards.submit');
     });

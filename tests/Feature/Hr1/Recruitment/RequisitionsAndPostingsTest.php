@@ -587,3 +587,67 @@ it('shows an application, records stage changes, and schedules assigned intervie
             ->has('interviews', 1));
     $this->actingAs($unassigned)->get('/hr1/applicants/application?id=application-detail')->assertForbidden();
 });
+
+it('limits interview scorecards to assigned panelists and completes an interview after every score', function (): void {
+    $first = hr1RecruitmentUser('score-first', 'd1', ['recruitment.interview.feedback' => 'own']);
+    $second = hr1RecruitmentUser('score-second', 'd2', ['recruitment.interview.feedback' => 'own']);
+    $stranger = hr1RecruitmentUser('score-stranger', 'd2', ['recruitment.interview.feedback' => 'own']);
+    hr1RecruitmentApplication('scorecard-application');
+    DB::table('interviews')->insert([
+        'interview_id' => 'scorecard-interview', 'application_id' => 'scorecard-application',
+        'round' => 'Initial', 'scheduled_at' => now()->addDays(1)->format('Y-m-d H:i:s'),
+        'mode' => 'Online', 'status' => 'Scheduled', 'created_by' => 'score-first',
+    ]);
+    DB::table('interview_panel')->insert([
+        ['interview_id' => 'scorecard-interview', 'employee_id' => 'employee-score-first'],
+        ['interview_id' => 'scorecard-interview', 'employee_id' => 'employee-score-second'],
+    ]);
+
+    $this->actingAs($first)->get('/hr1/applicants/interviews')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('hr1/applicants/interviews')
+            ->where('canScore', true)
+            ->where('canSchedule', false)
+            ->has('mine', 1)
+            ->where('mine.0.interview_id', 'scorecard-interview')
+            ->has('scheduled', 0));
+
+    $this->actingAs($stranger)->from('/hr1/applicants/interviews')->post('/hr1/applicants/interviews/scorecards', [
+        'interview_id' => 'scorecard-interview', 'score' => 1, 'recommendation' => 'Reject', 'comments' => 'Not assigned.',
+    ])->assertRedirect()->assertSessionHas('danger', 'You are not on this interview panel.');
+    expect(DB::table('interview_panel')->where('interview_id', 'scorecard-interview')->where('employee_id', 'employee-score-stranger')->exists())->toBeFalse();
+
+    $this->actingAs($first)->from('/hr1/applicants/interviews')->post('/hr1/applicants/interviews/scorecards', [
+        'interview_id' => 'scorecard-interview', 'score' => 5, 'recommendation' => 'Hire', 'comments' => 'Strong practical answers.',
+    ])->assertRedirect()->assertSessionHas('success', 'Scorecard submitted.');
+    expect(DB::table('interviews')->where('interview_id', 'scorecard-interview')->value('status'))->toBe('Scheduled');
+
+    $this->actingAs($second)->post('/hr1/applicants/interviews/scorecards', [
+        'interview_id' => 'scorecard-interview', 'score' => 4, 'recommendation' => 'Hold', 'comments' => '',
+    ])->assertRedirect()->assertSessionHas('success', 'Scorecard submitted.');
+    expect(DB::table('interviews')->where('interview_id', 'scorecard-interview')->value('status'))->toBe('Done')
+        ->and(DB::table('interview_panel')->where('interview_id', 'scorecard-interview')->whereNotNull('submitted_at')->count())->toBe(2);
+});
+
+it('shows schedulers only interviews in their department or panel scope from the last 30 days', function (): void {
+    $scheduler = hr1RecruitmentUser('schedule-viewer', 'd1', ['recruitment.interview.schedule' => 'department']);
+    hr1RecruitmentApplication('schedule-visible', 'd1');
+    hr1RecruitmentApplication('schedule-hidden', 'd2');
+    DB::table('interviews')->insert([
+        [
+            'interview_id' => 'schedule-visible-interview', 'application_id' => 'schedule-visible',
+            'round' => 'Initial', 'scheduled_at' => now()->addDays(2)->format('Y-m-d H:i:s'), 'mode' => 'Onsite', 'status' => 'Scheduled',
+        ],
+        [
+            'interview_id' => 'schedule-hidden-interview', 'application_id' => 'schedule-hidden',
+            'round' => 'Technical', 'scheduled_at' => now()->addDays(3)->format('Y-m-d H:i:s'), 'mode' => 'Online', 'status' => 'Scheduled',
+        ],
+    ]);
+
+    $this->actingAs($scheduler)->get('/hr1/applicants/interviews')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('canSchedule', true)
+            ->where('canScore', false)
+            ->has('scheduled', 1)
+            ->where('scheduled.0.interview_id', 'schedule-visible-interview'));
+});

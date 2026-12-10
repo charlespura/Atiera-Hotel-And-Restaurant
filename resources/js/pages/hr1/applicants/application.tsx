@@ -139,7 +139,7 @@ function ApplicantDetails({ props }: { props: Props }) {
 
 function Interviews({ props }: { props: Props }) {
     return <Card>
-        <CardHeader><CardTitle className="flex items-center justify-between">Interviews<Link className="text-sm font-normal underline underline-offset-4" href="/hr1/applicants/interviews.php">Scorecards</Link></CardTitle></CardHeader>
+        <CardHeader><CardTitle className="flex items-center justify-between">Interviews<Link className="text-sm font-normal underline underline-offset-4" href="/hr1/applicants/interviews">Scorecards</Link></CardTitle></CardHeader>
         <CardContent className="space-y-4">
             {props.interviews.length === 0 ? <p className="text-sm text-muted-foreground">No interviews yet.</p> : <div className="space-y-3">{props.interviews.map((interview) => <article key={interview.interview_id} className="rounded-lg border p-3">
                 <div className="flex flex-wrap items-start justify-between gap-3"><div><strong>{interview.round}</strong><p className="text-sm text-muted-foreground">{interview.mode}{interview.location_or_link ? ` · ${interview.location_or_link}` : ''} · {safeDate(interview.scheduled_at, true)}</p></div>
