@@ -10,6 +10,7 @@ use App\Http\Controllers\Hr2\Ess\ResignController;
 use App\Http\Controllers\Hr2\Learning\CourseController;
 use App\Http\Controllers\Hr2\Learning\CoursesController;
 use App\Http\Controllers\Hr2\Learning\MyLearningController;
+use App\Http\Controllers\Hr2\Succession\PlansController;
 use App\Http\Controllers\Hr2\Training\SessionsController;
 use Illuminate\Support\Facades\Route;
 
@@ -62,3 +63,10 @@ Route::middleware(['auth', 'session.checks', 'permission:ess.profile.update,ess.
 Route::middleware(['auth', 'session.checks', 'permission:separation.request'])
     ->match(['get', 'post'], '/hr2/ess/resign', [ResignController::class, 'index'])
     ->name('hr2.ess.resign');
+
+Route::middleware(['auth', 'session.checks', 'permission:succession.plan.view'])
+    ->get('/hr2/succession/plans', [PlansController::class, 'index'])
+    ->name('hr2.succession.plans');
+Route::middleware(['auth', 'session.checks', 'permission:succession.plan.manage'])
+    ->post('/hr2/succession/plans', [PlansController::class, 'act'])
+    ->name('hr2.succession.plans.actions');
