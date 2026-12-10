@@ -161,6 +161,17 @@ function hr1RecruitmentTables(): void
         $table->dateTime('responded_at')->nullable();
         $table->timestamp('created_at')->useCurrent();
     });
+    Schema::create('applicant_documents', function (Blueprint $table): void {
+        $table->string('document_id')->primary();
+        $table->string('application_id');
+        $table->string('doc_type');
+        $table->string('file_path')->nullable();
+        $table->string('id_number')->nullable();
+        $table->string('status')->default('Pending');
+        $table->string('verified_by')->nullable();
+        $table->string('remarks')->nullable();
+        $table->timestamp('updated_at')->useCurrent();
+    });
     Schema::create('application_stage_history', function (Blueprint $table): void {
         $table->string('id')->primary();
         $table->string('application_id');
@@ -775,4 +786,73 @@ it('filters offers by department and status for the offers list', function (): v
     $this->get('/hr1/applicants/offers?status=Sent')
         ->assertOk()
         ->assertInertia(fn ($page) => $page->where('status', 'Sent')->has('offers', 0));
+});
+
+it('lists pre-employment requirements by status and excludes rejected applications', function (): void {
+    $reviewer = hr1RecruitmentUser('requirements-reviewer', 'd1', ['onboarding.document.verify' => 'all']);
+    hr1RecruitmentApplication('requirement-visible', 'd1', 'Offer');
+    hr1RecruitmentApplication('requirement-hidden', 'd2', 'Rejected');
+    DB::table('applicant_documents')->insert([
+        [
+            'document_id' => 'requirement-doc-visible', 'application_id' => 'requirement-visible',
+            'doc_type' => 'NBI', 'file_path' => 'applicants/private/nbi.pdf', 'id_number' => 'NBI-123',
+            'status' => 'Submitted', 'updated_at' => now(),
+        ],
+        [
+            'document_id' => 'requirement-doc-hidden', 'application_id' => 'requirement-hidden',
+            'doc_type' => 'SSS', 'file_path' => 'applicants/private/sss.pdf', 'id_number' => null, 'status' => 'Submitted',
+            'updated_at' => now(),
+        ],
+    ]);
+
+    $this->actingAs($reviewer)->get('/hr1/onboarding/requirements?status=Submitted')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('hr1/onboarding/requirements')
+            ->where('status', 'Submitted')
+            ->where('counts.Submitted', 1)
+            ->has('documents', 1)
+            ->where('documents.0.document_id', 'requirement-doc-visible')
+            ->where('documents.0.document_label', 'NBI clearance')
+            ->where('documents.0.id_number', 'NBI-123'));
+
+    $this->get('/hr1/onboarding/requirements?status=unknown')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('status', 'Submitted')->has('documents', 1));
+});
+
+it('enforces document review rules and records the reviewing user', function (): void {
+    $reviewer = hr1RecruitmentUser('requirements-reviewer', 'd1', ['onboarding.document.verify' => 'all']);
+    hr1RecruitmentApplication('requirement-review-app', 'd1', 'Offer');
+    DB::table('applicant_documents')->insert([
+        [
+            'document_id' => 'requirement-with-file', 'application_id' => 'requirement-review-app',
+            'doc_type' => 'NBI', 'file_path' => 'applicants/private/nbi.pdf',
+            'status' => 'Submitted', 'updated_at' => now(),
+        ],
+        [
+            'document_id' => 'requirement-no-file', 'application_id' => 'requirement-review-app',
+            'doc_type' => 'Medical', 'file_path' => null,
+            'status' => 'Pending', 'updated_at' => now(),
+        ],
+    ]);
+
+    $this->actingAs($reviewer)->from('/hr1/onboarding/requirements?status=Submitted')->post('/hr1/onboarding/requirements/review', [
+        'document_id' => 'requirement-with-file', 'decision' => 'reject', 'remarks' => '',
+    ])->assertRedirect()->assertSessionHas('danger', 'Tell the applicant what to fix when rejecting a document.');
+
+    $this->from('/hr1/onboarding/requirements?status=Pending')->post('/hr1/onboarding/requirements/review', [
+        'document_id' => 'requirement-no-file', 'decision' => 'verify',
+    ])->assertRedirect()->assertSessionHas('danger', 'Nothing was uploaded yet. Waive it or wait for the applicant.');
+
+    $this->from('/hr1/onboarding/requirements?status=Submitted')->post('/hr1/onboarding/requirements/review', [
+        'document_id' => 'requirement-with-file', 'decision' => 'verify', 'remarks' => 'File checked.',
+    ])->assertRedirect()->assertSessionHas('success', 'Document marked Verified.');
+    expect(DB::table('applicant_documents')->where('document_id', 'requirement-with-file')->value('status'))->toBe('Verified')
+        ->and(DB::table('applicant_documents')->where('document_id', 'requirement-with-file')->value('verified_by'))->toBe('requirements-reviewer')
+        ->and(DB::table('applicant_documents')->where('document_id', 'requirement-with-file')->value('remarks'))->toBe('File checked.');
+
+    $this->from('/hr1/onboarding/requirements?status=Pending')->post('/hr1/onboarding/requirements/review', [
+        'document_id' => 'requirement-no-file', 'decision' => 'waive', 'remarks' => 'Applicant will provide this later.',
+    ])->assertRedirect()->assertSessionHas('success', 'Document marked Waived.');
+    expect(DB::table('applicant_documents')->where('document_id', 'requirement-no-file')->value('status'))->toBe('Waived');
 });

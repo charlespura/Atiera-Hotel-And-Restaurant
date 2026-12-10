@@ -23,9 +23,22 @@ export function AppSidebar() {
         'budget.check',
         'purchase.order',
     ].some((permission) => permissions.includes(permission));
-    const items: NavItem[] = canOpenRequests
-        ? [{ title: 'Purchase requests', href: '/log1/logistics/requests', icon: ClipboardList }]
-        : [];
+    const items: NavItem[] = [];
+    if (permissions.includes('recruitment.application.view')) {
+        items.push({ title: 'Applicant pipeline', href: '/hr1/applicants/pipeline', icon: Users });
+    }
+    if (permissions.includes('recruitment.interview.schedule') || permissions.includes('recruitment.interview.feedback')) {
+        items.push({ title: 'Interviews', href: '/hr1/applicants/interviews', icon: CalendarDays });
+    }
+    if (permissions.includes('recruitment.offer.create') || permissions.includes('recruitment.offer.approve')) {
+        items.push({ title: 'Job offers', href: '/hr1/applicants/offers', icon: HandCoins });
+    }
+    if (permissions.includes('onboarding.document.verify')) {
+        items.push({ title: 'Pre-employment requirements', href: '/hr1/onboarding/requirements', icon: Files });
+    }
+    if (canOpenRequests) {
+        items.push({ title: 'Purchase requests', href: '/log1/logistics/requests', icon: ClipboardList });
+    }
     if (['supplier.manage', 'purchase.order', 'payables.manage', 'logistics.documents.view'].some((permission) => permissions.includes(permission))) {
         items.push({ title: 'Suppliers', href: '/log1/logistics/suppliers', icon: Store });
     }

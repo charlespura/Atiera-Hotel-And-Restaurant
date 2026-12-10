@@ -5,6 +5,7 @@ use App\Http\Controllers\Hr1\Applicants\ApplicationController;
 use App\Http\Controllers\Hr1\Applicants\InterviewsController;
 use App\Http\Controllers\Hr1\Applicants\OffersController;
 use App\Http\Controllers\Hr1\Applicants\PipelineController;
+use App\Http\Controllers\Hr1\Onboarding\RequirementsController;
 use App\Http\Controllers\Hr1\Recruitment\PostingsController;
 use Illuminate\Support\Facades\Route;
 
@@ -49,3 +50,9 @@ Route::middleware(['auth', 'session.checks', 'permission:recruitment.interview.s
 Route::middleware(['auth', 'session.checks', 'permission:recruitment.offer.create,recruitment.offer.approve'])
     ->get('/hr1/applicants/offers', [OffersController::class, 'index'])
     ->name('hr1.applicants.offers');
+Route::middleware(['auth', 'session.checks', 'permission:onboarding.document.verify'])
+    ->prefix('hr1/onboarding/requirements')->name('hr1.onboarding.requirements.')
+    ->controller(RequirementsController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/review', 'review')->name('review');
+    });

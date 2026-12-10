@@ -38,7 +38,7 @@ type Props = {
     interviews: Interview[]; panels: Record<string, PanelMember[]>; history: History[]; employees: Employee[];
     offers: Offer[]; activeOffer: Offer | null; contracts: Contract[]; positions: Position[]; myUserId: string;
     panelOnly: boolean; closed: boolean; canMove: boolean; canSchedule: boolean;
-    canCreateOffer: boolean; canApproveOffer: boolean;
+    canCreateOffer: boolean; canApproveOffer: boolean; canReviewRequirements: boolean;
     movableStages: string[]; rounds: string[]; modes: string[]; interviewStatuses: string[];
 };
 
@@ -261,7 +261,10 @@ function OffersSection({ props }: { props: Props }) {
     return <Card>
         <CardHeader><CardTitle className="flex flex-wrap items-center justify-between gap-2">
             Job offers
-            {(props.canCreateOffer || props.canApproveOffer) && <Link className="text-sm font-normal underline underline-offset-4" href="/hr1/applicants/offers">All offers</Link>}
+            <div className="flex gap-3">
+                {(props.canCreateOffer || props.canApproveOffer) && <Link className="text-sm font-normal underline underline-offset-4" href="/hr1/applicants/offers">All offers</Link>}
+                {props.canReviewRequirements && <Link className="text-sm font-normal underline underline-offset-4" href="/hr1/onboarding/requirements">Requirements</Link>}
+            </div>
         </CardTitle></CardHeader>
         <CardContent className="space-y-4">
             {props.offers.length === 0
