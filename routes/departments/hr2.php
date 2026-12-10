@@ -6,6 +6,7 @@ use App\Http\Controllers\Hr2\Ess\DocumentsController;
 use App\Http\Controllers\Hr2\Ess\HomeController;
 use App\Http\Controllers\Hr2\Ess\PayslipsController;
 use App\Http\Controllers\Hr2\Ess\ProfileRequestsController;
+use App\Http\Controllers\Hr2\Ess\ResignController;
 use App\Http\Controllers\Hr2\Learning\CourseController;
 use App\Http\Controllers\Hr2\Learning\CoursesController;
 use App\Http\Controllers\Hr2\Learning\MyLearningController;
@@ -57,3 +58,7 @@ Route::middleware(['auth', 'session.checks', 'permission:document.request,docume
 Route::middleware(['auth', 'session.checks', 'permission:ess.profile.update,ess.request.approve'])
     ->match(['get', 'post'], '/hr2/ess/profile-requests', [ProfileRequestsController::class, 'index'])
     ->name('hr2.ess.profile-requests');
+
+Route::middleware(['auth', 'session.checks', 'permission:separation.request'])
+    ->match(['get', 'post'], '/hr2/ess/resign', [ResignController::class, 'index'])
+    ->name('hr2.ess.resign');
