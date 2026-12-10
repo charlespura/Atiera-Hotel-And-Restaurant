@@ -1,0 +1,364 @@
+<?php
+
+namespace App\Core1\Hotel;
+
+use App\Exceptions\RuleViolation;
+use App\Fin\Financials\BudgetGuard;
+use App\Fin\Financials\JournalPoster;
+use App\Support\Audit\AuditTrail;
+use App\Support\Db;
+use App\Support\Format;
+use App\Support\Settings;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+use Throwable;
+
+/** CORE1 Reservations: creation, request confirmation/decline, room assignment, changes, deposits, cancellation/no-show. */
+final class ReservationService
+{
+    public function __construct(
+        private HotelOperations $hotel,
+        private Folio $folio,
+        private JournalPoster $journals,
+        private BudgetGuard $budgets,
+        private Settings $settings,
+        private AuditTrail $audit,
+    ) {
+    }
+
+    public function deposits(string $reservationId): float
+    {
+        return -(float) Db::val(
+            "SELECT COALESCE(SUM(amount), 0) FROM hotel_folio_items WHERE reservation_id = ? AND kind IN ('Deposit', 'Refund')",
+            [$reservationId],
+        );
+    }
+
+    /** @return array{0: string, 1: string, 2: int, 3: float} */
+    public function create(array $in, string $userId, string $today): array
+    {
+        $type = Db::one('SELECT * FROM hotel_room_types WHERE type_id = ? AND is_active = 1', [$in['type_id'] ?? '']);
+        $arrival = $in['arrival'] ?? null;
+        $departure = $in['departure'] ?? null;
+        $adults = max(1, (int) ($in['adults'] ?? 1));
+        $children = max(0, (int) ($in['children'] ?? 0));
+        $first = mb_substr(trim((string) ($in['first_name'] ?? '')), 0, 80);
+        $last = mb_substr(trim((string) ($in['last_name'] ?? '')), 0, 80);
+        $email = trim((string) ($in['email'] ?? ''));
+        $phone = trim((string) ($in['phone'] ?? ''));
+        $source = in_array($in['source'] ?? '', HotelOperations::SOURCES, true) ? (string) $in['source'] : 'Phone';
+
+        if (!$type || !$arrival || !$departure || $departure <= $arrival || $first === '' || $last === '') {
+            throw new RuleViolation('Enter the guest name, the room type, and an arrival before the departure.');
+        }
+        if ($arrival < $today) {
+            throw new RuleViolation('The arrival date is in the past.');
+        }
+        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new RuleViolation('Enter a valid email address.');
+        }
+
+        $quote = $this->hotel->quote((string) $type['type_id'], $arrival, $departure, $adults + $children);
+        if (!$quote['fits']) {
+            throw new RuleViolation($type['name'] . ' sleeps up to ' . (int) $type['max_guests'] . ' guests.');
+        }
+        $enteredRate = round((float) ($in['rate'] ?? 0), 2);
+        $rate = $enteredRate > 0 ? $enteredRate : $quote['rate'];
+        $customerId = trim((string) ($in['customer_id'] ?? ''));
+        $customer = $customerId !== '' ? Db::one('SELECT customer_id FROM fin_customers WHERE customer_id = ? AND is_active = 1', [$customerId]) : null;
+        $id = (string) Str::uuid();
+
+        $no = Db::tx(function () use ($id, $first, $last, $email, $phone, $type, $arrival, $departure, $adults, $children, $rate, $quote, $source, $customer, $userId, $in): string {
+            $this->hotel->lockType((string) $type['type_id']);
+            if ($this->hotel->available((string) $type['type_id'], $arrival, $departure) < 1) {
+                throw new RuleViolation('No ' . $type['name'] . ' is free for every night of that stay. Check the Availability tab.');
+            }
+            $guestId = $this->hotel->upsertGuest($first, $last, $email !== '' ? $email : null, $phone !== '' ? $phone : null);
+            if (Db::val('SELECT blacklisted FROM hotel_guests WHERE guest_id = ?', [$guestId])) {
+                throw new RuleViolation('This guest is on the blacklist. Check the guest profile before booking.');
+            }
+            $no = $this->budgets->nextNumber('RES');
+            Db::exec(
+                "INSERT INTO hotel_reservations (reservation_id, res_no, guest_id, type_id, arrival, departure, adults, children, rate, stay_total, source, customer_id, status,
+                                                  special_requests, deposit_required, created_by, confirmed_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Confirmed', ?, ?, ?, ?)",
+                [
+                    $id, $no, $guestId, $type['type_id'], $arrival, $departure, $adults, $children,
+                    JournalPoster::round($rate), JournalPoster::round($rate * $quote['nights']),
+                    $source, $customer['customer_id'] ?? null,
+                    mb_substr(trim((string) ($in['special_requests'] ?? '')), 0, 500) ?: null,
+                    JournalPoster::round($rate * max(0, (int) $this->settings->get('hotel_deposit_nights', '1'))),
+                    $userId, $userId,
+                ],
+            );
+
+            return $no;
+        });
+
+        $this->audit->log('core1.reservation.create', ['res_no' => $no, 'arrival' => $arrival, 'nights' => $quote['nights']]);
+
+        return [$id, $no, $quote['nights'], $rate];
+    }
+
+    public function confirm(array $res, string $userId): void
+    {
+        Db::tx(function () use ($res, $userId): void {
+            $this->hotel->lockType((string) $res['type_id']);
+            $now = $this->hotel->lockReservation((string) $res['reservation_id']);
+            if ($now['status'] !== 'Request') {
+                throw new RuleViolation('This is not a booking request (it may have just been confirmed or declined).');
+            }
+            if ($this->hotel->available((string) $now['type_id'], (string) $now['arrival'], (string) $now['departure']) < 1) {
+                throw new RuleViolation('The room type is now full for those dates. Offer another type, or decline the request.');
+            }
+            Db::exec(
+                "UPDATE hotel_reservations SET status = 'Confirmed', confirmed_by = ?, deposit_required = ? WHERE reservation_id = ?",
+                [$userId, JournalPoster::round((float) $now['rate'] * max(0, (int) $this->settings->get('hotel_deposit_nights', '1'))), $now['reservation_id']],
+            );
+        });
+
+        if (!empty($res['guest_email']) && !app()->isLocal()) {
+            $this->sendGuestMail(
+                (string) $res['guest_email'],
+                'Your ATIERA booking ' . $res['res_no'] . ' is confirmed',
+                '<p>Dear ' . e((string) $res['guest_name']) . ',</p><p>Your ' . e((string) $res['type_name']) . ' from ' . e(Format::date((string) $res['arrival'])) . ' to ' . e(Format::date((string) $res['departure']))
+                . ' is confirmed (reference ' . e((string) $res['res_no']) . '). Check-in is from ' . e((string) $this->settings->get('hotel_checkin_time', '14:00')) . '.</p><p>ATIERA Hotel &amp; Restaurant</p>',
+            );
+        }
+
+        $this->audit->log('core1.reservation.confirm', ['res_no' => $res['res_no']]);
+    }
+
+    public function decline(array $res, string $note): void
+    {
+        $note = mb_substr(trim($note), 0, 255);
+        if ($res['status'] !== 'Request' || $note === '') {
+            throw new RuleViolation('Write why the request is declined (for example: fully booked).');
+        }
+        Db::exec("UPDATE hotel_reservations SET status = 'Cancelled', cancel_reason = ? WHERE reservation_id = ?", [$note, $res['reservation_id']]);
+
+        if (!empty($res['guest_email']) && !app()->isLocal()) {
+            $this->sendGuestMail(
+                (string) $res['guest_email'],
+                'About your ATIERA booking request ' . $res['res_no'],
+                '<p>Dear ' . e((string) $res['guest_name']) . ',</p><p>We are sorry, we cannot confirm your request: ' . e($note) . '.</p><p>ATIERA Hotel &amp; Restaurant</p>',
+            );
+        }
+    }
+
+    /** @return array<string, mixed> */
+    public function assign(array $res, string $roomId, string $today): array
+    {
+        $room = Db::one(
+            "SELECT * FROM hotel_rooms WHERE room_id = ? AND type_id = ? AND is_active = 1 AND housekeeping_status <> 'Out of order'",
+            [$roomId, $res['type_id']],
+        );
+        if (!in_array($res['status'], ['Confirmed', 'Checked in'], true) || !$room) {
+            throw new RuleViolation('Choose a ' . $res['type_name'] . ' room that is not out of order.');
+        }
+
+        Db::tx(function () use ($res, $room, $today): void {
+            $this->hotel->lockRoom((string) $room['room_id']);
+            $now = $this->hotel->lockReservation((string) $res['reservation_id']);
+            if (!in_array($now['status'], ['Confirmed', 'Checked in'], true)) {
+                throw new RuleViolation('This reservation is no longer confirmed or in house.');
+            }
+            $from = max((string) $now['arrival'], $now['status'] === 'Checked in' ? $today : (string) $now['arrival']);
+            if (!$this->hotel->roomFree((string) $room['room_id'], $from, (string) $now['departure'], (string) $now['reservation_id'])) {
+                throw new RuleViolation('Room ' . $room['room_no'] . ' is taken for part of this stay.');
+            }
+            Db::exec('UPDATE hotel_reservations SET room_id = ? WHERE reservation_id = ?', [$room['room_id'], $now['reservation_id']]);
+        });
+
+        return $room;
+    }
+
+    /** @return array{0: int, 1: float, 2: bool} */
+    public function modify(array $res, ?string $arrival, ?string $departure, int $adults, ?string $rateInput, string $today): array
+    {
+        $adults = max(1, $adults);
+        if (!in_array($res['status'], ['Request', 'Confirmed'], true) || !$arrival || !$departure || $departure <= $arrival || $arrival < $today) {
+            throw new RuleViolation('Only a future reservation can be changed, with an arrival before the departure.');
+        }
+        $quote = $this->hotel->quote((string) $res['type_id'], $arrival, $departure, $adults + (int) $res['children']);
+        $enteredRate = round((float) ($rateInput ?? 0), 2);
+        $rate = $enteredRate > 0 ? $enteredRate : $quote['rate'];
+
+        $unassigned = Db::tx(function () use ($res, $arrival, $departure, $adults, $rate, $quote): bool {
+            $this->hotel->lockType((string) $res['type_id']);
+            if (!empty($res['room_id'])) {
+                $this->hotel->lockRoom((string) $res['room_id']);
+            }
+            $now = $this->hotel->lockReservation((string) $res['reservation_id']);
+            if (!in_array($now['status'], ['Request', 'Confirmed'], true)) {
+                throw new RuleViolation('Only a future reservation can be changed (this one changed status meanwhile).');
+            }
+            if ($now['room_id'] !== $res['room_id']) {
+                throw new RuleViolation('Someone changed the room on this reservation just now. Open it again and repeat the change.');
+            }
+            if ($now['status'] === 'Confirmed' && $this->hotel->available((string) $now['type_id'], $arrival, $departure, (string) $now['reservation_id']) < 1) {
+                throw new RuleViolation('No ' . $res['type_name'] . ' is free for the new dates.');
+            }
+            $unassigned = !empty($now['room_id']) && !$this->hotel->roomFree((string) $now['room_id'], $arrival, $departure, (string) $now['reservation_id']);
+            Db::exec(
+                'UPDATE hotel_reservations SET arrival = ?, departure = ?, adults = ?, rate = ?, stay_total = ?, room_id = ' . ($unassigned ? 'NULL' : 'room_id') . ' WHERE reservation_id = ?',
+                [$arrival, $departure, $adults, JournalPoster::round($rate), JournalPoster::round($rate * $quote['nights']), $now['reservation_id']],
+            );
+
+            return $unassigned;
+        });
+
+        $this->audit->log('core1.reservation.modify', ['res_no' => $res['res_no'], 'arrival' => $arrival, 'departure' => $departure]);
+
+        return [$quote['nights'], $rate, $unassigned];
+    }
+
+    public function deposit(array $res, float $amount, string $method, string $reference, string $cashAccount): float
+    {
+        $amount = JournalPoster::round($amount);
+        $method = in_array($method, HotelOperations::PAY_METHODS, true) ? $method : 'Cash';
+        if ($res['status'] !== 'Confirmed' || $amount <= 0) {
+            throw new RuleViolation('Deposits are taken on confirmed reservations before check-in. After check-in, record payments at the front desk.');
+        }
+        if ($method !== 'Cash' && trim($reference) === '') {
+            throw new RuleViolation('Enter the card approval or transfer reference.');
+        }
+        $this->folio->post($res, 'Deposit', 'Deposit · ' . $method, -$amount, [
+            'method' => $method,
+            'reference' => $reference,
+            'cash_account' => $cashAccount ?: '1010',
+        ]);
+        $this->audit->log('core1.reservation.deposit', ['res_no' => $res['res_no'], 'amount' => $amount]);
+
+        return $amount;
+    }
+
+    /** @return array{0: float, 1: bool} */
+    public function cancel(array $res, bool $noShow, string $note, bool $keepDeposit, string $cashAccount, string $today): array
+    {
+        $action = $noShow ? 'no_show' : 'cancel';
+        $note = mb_substr(trim($note), 0, 255);
+        if (!in_array($res['status'], ['Request', 'Confirmed'], true)) {
+            throw new RuleViolation('Only a reservation that has not checked in can be cancelled.');
+        }
+        if ($noShow && $res['arrival'] > $today) {
+            throw new RuleViolation('A no-show can only be recorded on or after the arrival date.');
+        }
+        if ($note === '' && !$noShow) {
+            throw new RuleViolation('Write the reason for cancelling.');
+        }
+        $held = $this->deposits((string) $res['reservation_id']);
+        $keep = $keepDeposit || $noShow;
+
+        Db::tx(function () use ($res, $held, $keep, $action, $note, $cashAccount): void {
+            if ($held > 0 && $keep) {
+                $this->journals->post(
+                    'Cancellation fee',
+                    $res['reservation_id'],
+                    date('Y-m-d'),
+                    $res['res_no'] . ': deposit kept (' . ($action === 'no_show' ? 'no-show' : 'cancellation') . ')',
+                    [
+                        JournalPoster::debit('2300', $held),
+                        JournalPoster::credit('4900', $held, $this->folio->department(), 'Cancellation / no-show fee'),
+                    ],
+                    'Posted',
+                    Auth::id(),
+                );
+            } elseif ($held > 0) {
+                $this->folio->post($res, 'Refund', 'Deposit refunded', $held, [
+                    'from_account' => '2300',
+                    'cash_account' => $cashAccount ?: '1010',
+                    'source' => 'Refund',
+                    'source_id' => $res['reservation_id'],
+                ]);
+            }
+            Db::exec(
+                'UPDATE hotel_reservations SET status = ?, cancel_reason = ? WHERE reservation_id = ?',
+                [$action === 'no_show' ? 'No-show' : 'Cancelled', $note ?: ($action === 'no_show' ? 'Guest did not arrive' : null), $res['reservation_id']],
+            );
+        });
+
+        $this->audit->log('core1.reservation.' . $action, ['res_no' => $res['res_no'], 'deposit' => $held, 'deposit_kept' => $keep]);
+
+        return [$held, $keep];
+    }
+
+    /** @return array{upcoming: int, requests: int} */
+    public function counts(): array
+    {
+        return [
+            'upcoming' => (int) Db::val("SELECT COUNT(*) FROM hotel_reservations WHERE status = 'Confirmed' AND arrival BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 14 DAY)"),
+            'requests' => (int) Db::val("SELECT COUNT(*) FROM hotel_reservations WHERE status = 'Request'"),
+        ];
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function activeTypes(): array
+    {
+        return Db::all('SELECT * FROM hotel_room_types WHERE is_active = 1 ORDER BY sort_order, name');
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function list(string $tab, string $query): array
+    {
+        [$where, $params] = match ($tab) {
+            'requests' => ["r.status = 'Request'", []],
+            'all' => ['1 = 1', []],
+            default => ["r.status = 'Confirmed' AND r.arrival BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 14 DAY)", []],
+        };
+        if ($query !== '') {
+            $where .= ' AND (r.res_no LIKE ? OR g.first_name LIKE ? OR g.last_name LIKE ? OR g.email LIKE ?)';
+            array_push($params, "%$query%", "%$query%", "%$query%", "%$query%");
+        }
+
+        $rows = Db::all(
+            "SELECT r.*, CONCAT(g.first_name, ' ', g.last_name) AS guest_name, g.vip, t.code, rm.room_no
+               FROM hotel_reservations r
+               JOIN hotel_guests g ON g.guest_id = r.guest_id
+               JOIN hotel_room_types t ON t.type_id = r.type_id
+               LEFT JOIN hotel_rooms rm ON rm.room_id = r.room_id
+              WHERE $where
+              ORDER BY " . ($tab === 'all' ? 'r.created_at DESC' : 'r.arrival, r.created_at'),
+            $params,
+        );
+
+        return array_map(fn (array $row): array => $row + [
+            'nights' => $this->hotel->nights((string) $row['arrival'], (string) $row['departure']),
+        ], $rows);
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function availabilityMatrix(string $from, int $days = 14): array
+    {
+        $types = $this->activeTypes();
+        $dates = [];
+        for ($i = 0; $i < $days; $i++) {
+            $dates[] = date('Y-m-d', strtotime("$from +$i day"));
+        }
+
+        return [
+            'dates' => $dates,
+            'rows' => array_map(fn (array $type): array => [
+                'type_id' => $type['type_id'],
+                'code' => $type['code'],
+                'name' => $type['name'],
+                'free' => array_map(
+                    fn (string $date): int => $this->hotel->available((string) $type['type_id'], $date, date('Y-m-d', strtotime("$date +1 day"))),
+                    $dates,
+                ),
+            ], $types),
+        ];
+    }
+
+    private function sendGuestMail(string $to, string $subject, string $html): void
+    {
+        try {
+            Mail::html($html, static function ($message) use ($to, $subject): void {
+                $message->to($to)->subject($subject);
+            });
+        } catch (Throwable $exception) {
+            Log::warning('Reservation guest email failed; request will continue.', ['exception' => $exception]);
+        }
+    }
+}
