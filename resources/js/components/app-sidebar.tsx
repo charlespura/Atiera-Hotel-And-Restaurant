@@ -26,6 +26,7 @@ export function AppSidebar() {
     const items: NavItem[] = [];
     if (permissions.includes('schedule.manage')) {
         items.push({ title: 'Shifts', href: '/hr3/shift/add-shift', icon: CalendarDays });
+        items.push({ title: 'Holidays', href: '/hr3/shift/holiday', icon: CalendarDays });
     }
     if (permissions.includes('recruitment.application.view')) {
         items.push({ title: 'Applicant pipeline', href: '/hr1/applicants/pipeline', icon: Users });

@@ -7,7 +7,15 @@ use App\Http\Controllers\Hr3\Leave\LeaveCalendarController;
 use App\Http\Controllers\Hr3\Leave\LeaveRequestController;
 use App\Http\Controllers\Hr3\Leave\LeaveTypeController;
 use App\Http\Controllers\Hr3\Shift\AddShiftController;
+use App\Http\Controllers\Hr3\Shift\HolidayController;
 use Illuminate\Support\Facades\Route;
+
+Route::middleware(['auth', 'session.checks', 'permission:schedule.manage'])
+    ->match(['get', 'post'], '/hr3/shift/holiday', [HolidayController::class, 'index'])
+    ->name('hr3.shift.holidays');
+
+Route::get('/hr3/shift/holiday.php', [HolidayController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr3.shift.holidays.legacy');
 
 Route::middleware(['auth', 'session.checks', 'permission:schedule.manage'])
     ->match(['get', 'post'], '/hr3/shift/add-shift', [AddShiftController::class, 'index'])

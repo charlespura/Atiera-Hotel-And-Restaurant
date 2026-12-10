@@ -24,8 +24,22 @@ the same process**: the same steps, statuses, approvals, permissions, ledger pos
 - Verification: `tests/Feature/Hr3/Shift/ShiftDefinitionsTest.php` covers permissions, mutations, audit events,
   worked and future assignments, validation and old links. `tests/Database/Hr3ShiftDefinitionsTest.php` compares
   lists and mutation results against the legacy service on a disposable seeded MariaDB database.
-- Next: the remaining HR3 scheduling pages (holidays and types, assignment, publishing, requests and auto-balance),
+- Next: the remaining HR3 scheduling pages (assignment, publishing, requests and auto-balance),
   then attendance, timesheets, overtime/official business and claims. Payroll still requires the comparison in phase 6.
+
+### Latest continuation: HR3 holidays and holiday types (2026-12-10)
+
+- `/hr3/shift/holiday` now uses `HolidayController`, `App\Hr3\Shift\HolidayService` and the React holiday page.
+  Both tabs keep their add/edit/delete actions, year/month filters, current-year statistics and next holiday.
+- Department-scoped `schedule.manage` can view; all scope can change holidays and types. Pay rules, paid/unpaid
+  settings, audit actions, and refusal messages are preserved. A type used by any holiday cannot be deleted.
+- Recurring copy keeps fixed dates and skips inactive/nonrecurring holidays, February 29 when invalid next year,
+  and names already present in the destination year. Copying the same year twice does not duplicate holidays.
+- Old GET/HEAD links to `/hr3/shift/holiday.php` redirect with the query string; existing legacy POST forms still work.
+- Verification: `tests/Feature/Hr3/Shift/HolidaysTest.php` checks permissions, all actions, audits, dates, filters,
+  statistics and redirects. `tests/Database/Hr3HolidaysTest.php` compares reads and the same mutation scenario against
+  the legacy service on disposable MariaDB, including recurring copies and protected type deletion.
+- Next: shift assignment, followed by the remaining scheduling pages listed above.
 
 ## Contents
 
