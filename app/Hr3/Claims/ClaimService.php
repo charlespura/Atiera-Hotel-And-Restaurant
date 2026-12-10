@@ -177,4 +177,41 @@ final class ClaimService
                          FROM claims c LEFT JOIN claim_event_types et ON c.event_type_id = et.event_type_id
                         WHERE c.employee_id = ? ORDER BY c.created_at DESC', [$employeeId]);
     }
+
+    public function employeesWithClaims(string $scope, ?string $employeeId): array
+    {
+        $query = "
+    SELECT
+        e.employee_id,
+        CONCAT(e.first_name, ' ', e.last_name) AS employee_name,
+        e.department_id,
+        d.name AS department_name,
+        COUNT(c.claim_id) AS total_claims,
+        SUM(CASE WHEN c.status IN ('Submitted', 'Endorsed') THEN 1 ELSE 0 END) AS pending_claims,
+        SUM(CASE WHEN c.status = 'Approved' THEN 1 ELSE 0 END) AS approved_claims,
+        SUM(CASE WHEN c.status = 'Paid' THEN 1 ELSE 0 END) AS paid_claims,
+        SUM(CASE WHEN c.status = 'Rejected' THEN 1 ELSE 0 END) AS rejected_claims,
+        IFNULL(SUM(c.total_amount), 0) AS total_amount
+    FROM employees e
+    LEFT JOIN departments d ON e.department_id = d.department_id
+    LEFT JOIN claims c ON e.employee_id = c.employee_id
+    WHERE e.status IN (1, 2) -- status is numeric: 1 Active, 2 On Leave
+";
+        $params = [];
+        if ($scope === 'department') {
+            // The manager's department.
+            $deptRow = Db::one('SELECT department_id FROM employees WHERE employee_id = ?', [(string) $employeeId]);
+            if ($deptRow) {
+                $query .= ' AND e.department_id = ?';
+                $params[] = (string) $deptRow['department_id']; // department IDs are text
+            } else {
+                $query .= ' AND 1=0';
+            }
+        } elseif ($scope === 'own') {
+            $query .= ' AND e.employee_id = ?';
+            $params[] = (string) $employeeId;
+        }
+        $query .= ' GROUP BY e.employee_id, e.first_name, e.last_name, e.department_id, d.name ORDER BY employee_name';
+        return Db::all($query, $params);
+    }
 }

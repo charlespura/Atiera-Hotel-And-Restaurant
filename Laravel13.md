@@ -119,6 +119,22 @@ Do not activate unfinished pages from a larger module in that commit.
   legacy on disposable MariaDB; all sample records are rolled back.
 - Next Claims submodule: employee claims list. Budget summary and its protected JSON endpoint remain pending.
 
+### Latest continuation: HR3 employee claims list (2026-12-11)
+
+- `/hr3/claims/employee-claims-list` now uses `EmployeeClaimsListController`, `ClaimService::employeesWithClaims()`
+  and `resources/js/pages/hr3/claims/employee-claims-list.tsx`.
+- Entry still requires `claims.view`; rows use `claims.approve` scope with the legacy own-scope fallback when the
+  approval permission or department is missing. Current employees (statuses 1 and 2) include zero-claim employees;
+  inactive employees are excluded. Pending counts include Submitted/Endorsed, and totals include every claim status.
+- The list preserves legacy's direct access to aggregate totals. Individual histories retain their password and
+  amount-visibility controls. Names link to the migrated detail page; review navigation now uses Inertia.
+- Old GET/HEAD links from bookmarks, notifications and the chatbot retain their query string. The legacy bridge
+  still accepts already-open legacy requests. Native list routes are read-only.
+- Verification: `tests/Feature/Hr3/Claims/EmployeeClaimsListTest.php` checks entry, scopes, totals, zero-claim/on-leave
+  employees, inactive exclusion, missing staff links and redirects. `tests/Database/Hr3EmployeeClaimsListTest.php`
+  compares three demo scopes with legacy using temporary employee/claim records, rolled back on disposable MariaDB.
+- Next Claims submodule: budget summary and its protected JSON endpoint. This is the remaining Claims page.
+
 ## Contents
 
 1. [The short answer](#1-the-short-answer)

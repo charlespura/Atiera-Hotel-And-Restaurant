@@ -342,12 +342,12 @@ export default function ClaimsToReview(props: Props) {
                         >
                             File a claim
                         </Link>
-                        <a
+                        <Link
                             className="underline"
-                            href="/hr3/claims/employee-claims-list.php"
+                            href="/hr3/claims/employee-claims-list"
                         >
                             Employees with claims
-                        </a>
+                        </Link>
                     </nav>
                 </header>
                 {Object.entries(flash ?? {})
