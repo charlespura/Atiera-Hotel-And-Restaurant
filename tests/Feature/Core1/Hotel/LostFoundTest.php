@@ -1,0 +1,226 @@
+<?php
+
+use App\Core1\Hotel\LostFoundService;
+use App\Exceptions\RuleViolation;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+function lostFoundTables(): void
+{
+    Schema::create('erp_sequences', function (Blueprint $table): void {
+        $table->string('prefix');
+        $table->unsignedSmallInteger('year');
+        $table->unsignedInteger('last_no')->default(0);
+        $table->primary(['prefix', 'year']);
+    });
+    Schema::create('erp_settings', function (Blueprint $table): void {
+        $table->string('setting_key')->primary();
+        $table->string('value');
+    });
+    Schema::create('hr_configurable_types', function (Blueprint $table): void {
+        $table->string('type_id')->primary();
+        $table->string('group_key');
+        $table->string('name');
+        $table->string('system_key')->nullable();
+        $table->string('behavior_key')->nullable();
+        $table->integer('sort_order')->default(0);
+        $table->boolean('is_active')->default(true);
+    });
+    Schema::create('employees', function (Blueprint $table): void {
+        $table->string('employee_id')->primary();
+        $table->string('user_id')->nullable();
+        $table->string('first_name');
+        $table->string('last_name');
+    });
+    Schema::create('hotel_rooms', function (Blueprint $table): void {
+        $table->string('room_id')->primary();
+        $table->string('room_no');
+        $table->integer('floor')->default(1);
+        $table->boolean('is_active')->default(true);
+    });
+    Schema::create('rest_outlets', function (Blueprint $table): void {
+        $table->string('outlet_id')->primary();
+        $table->string('name');
+        $table->boolean('is_active')->default(true);
+    });
+    Schema::create('hotel_guests', function (Blueprint $table): void {
+        $table->string('guest_id')->primary();
+        $table->string('first_name');
+        $table->string('last_name');
+        $table->string('email')->nullable();
+        $table->string('phone')->nullable();
+    });
+    Schema::create('hotel_reservations', function (Blueprint $table): void {
+        $table->string('reservation_id')->primary();
+        $table->string('res_no')->unique();
+        $table->string('guest_id');
+        $table->string('room_id')->nullable();
+        $table->date('arrival');
+        $table->date('departure');
+        $table->string('status');
+    });
+    Schema::create('lost_inquiries', function (Blueprint $table): void {
+        $table->string('inquiry_id')->primary();
+        $table->string('ref_no')->unique();
+        $table->string('source');
+        $table->string('guest_name');
+        $table->string('email')->nullable();
+        $table->string('phone')->nullable();
+        $table->string('guest_id')->nullable();
+        $table->string('reservation_id')->nullable();
+        $table->string('category')->nullable();
+        $table->string('description');
+        $table->string('lost_place')->nullable();
+        $table->date('lost_on')->nullable();
+        $table->string('status')->default('Open');
+        $table->string('item_id')->nullable();
+        $table->string('close_note')->nullable();
+        $table->string('created_by')->nullable();
+        $table->dateTime('closed_at')->nullable();
+        $table->dateTime('created_at')->useCurrent();
+    });
+    Schema::create('lost_items', function (Blueprint $table): void {
+        $table->string('item_id')->primary();
+        $table->string('tag_no')->unique();
+        $table->string('category');
+        $table->string('behavior')->default('standard');
+        $table->string('description');
+        $table->string('found_area');
+        $table->string('room_id')->nullable();
+        $table->string('outlet_id')->nullable();
+        $table->string('found_place')->nullable();
+        $table->dateTime('found_at');
+        $table->string('found_by_employee_id')->nullable();
+        $table->string('reported_by');
+        $table->string('photo_path')->nullable();
+        $table->string('notes')->nullable();
+        $table->string('status')->default('Reported');
+        $table->string('storage_location')->nullable();
+        $table->string('seal_no')->nullable();
+        $table->string('second_custodian')->nullable();
+        $table->decimal('cash_amount', 12, 2)->nullable();
+        $table->string('fin_receipt_no')->nullable();
+        $table->string('received_by')->nullable();
+        $table->dateTime('received_at')->nullable();
+        $table->date('hold_until')->nullable();
+        $table->string('inquiry_id')->nullable();
+        $table->string('claim_code_hash')->nullable();
+        $table->string('release_method')->nullable();
+        $table->string('claimant_name')->nullable();
+        $table->string('claimant_id_type')->nullable();
+        $table->string('authorization_path')->nullable();
+        $table->string('ship_address')->nullable();
+        $table->string('courier')->nullable();
+        $table->string('tracking_no')->nullable();
+        $table->string('released_by')->nullable();
+        $table->dateTime('released_at')->nullable();
+        $table->string('disposal_reason')->nullable();
+        $table->string('disposal_proposed_by')->nullable();
+        $table->dateTime('disposal_proposed_at')->nullable();
+        $table->string('disposal_method')->nullable();
+        $table->string('disposal_witness')->nullable();
+        $table->string('disposed_by')->nullable();
+        $table->dateTime('disposed_at')->nullable();
+        $table->dateTime('updated_at')->useCurrent();
+    });
+    Schema::create('lost_item_events', function (Blueprint $table): void {
+        $table->string('event_id')->primary();
+        $table->string('item_id');
+        $table->string('action');
+        $table->string('note')->nullable();
+        $table->string('user_id')->nullable();
+        $table->dateTime('created_at')->useCurrent();
+    });
+
+    DB::table('hr_configurable_types')->insert([
+        ['type_id' => 'cat-val', 'group_key' => 'lost_item_category', 'name' => 'Jewelry', 'behavior_key' => 'valuable', 'is_active' => 1],
+        ['type_id' => 'cat-std', 'group_key' => 'lost_item_category', 'name' => 'Umbrella', 'behavior_key' => 'standard', 'is_active' => 1],
+        ['type_id' => 'id-pass', 'group_key' => 'visitor_id_type', 'name' => 'Passport', 'behavior_key' => null, 'is_active' => 1],
+    ]);
+    DB::table('hotel_rooms')->insert(['room_id' => 'rm-101', 'room_no' => '101', 'floor' => 1, 'is_active' => 1]);
+}
+
+it('preserves legacy lost and found redirects with query parameters', function (): void {
+    $this->get('/core1/hotel/lost-found.php?tab=inquiries')
+        ->assertStatus(308)
+        ->assertRedirect('/core1/hotel/lost-found?tab=inquiries');
+});
+
+it('tracks lost item custody from report to match and claim-code pickup', function (): void {
+    lostFoundTables();
+    $service = app(LostFoundService::class);
+    $me = ['user_id' => 'desk-1', 'employee_id' => 'emp-1', 'name' => 'Desk Clerk'];
+
+    $item = $service->report($me, true, [
+        'category' => 'Jewelry',
+        'description' => 'Gold watch',
+        'found_area' => 'Room',
+        'room_id' => 'rm-101',
+        'found_at' => date('Y-m-d\TH:i', strtotime('-1 hour')),
+    ], null);
+
+    $service->receive($item, $me, [
+        'storage_location' => 'Main Safe',
+        'seal_no' => 'SEAL-09',
+        'second_custodian' => 'Ana Supervisor',
+    ]);
+
+    $inquiry = $service->createInquiry([
+        'guest_name' => 'Elena Cruz',
+        'phone' => '09171234567',
+        'email' => '',
+        'category' => 'Jewelry',
+        'description' => 'Left gold watch in room 101',
+    ], 'Phone', $me);
+
+    $stored = $service->find((string) $item['item_id']);
+    $code = $service->match($stored, $inquiry, $me);
+    expect($code)->toHaveLength(6);
+
+    $matched = $service->find((string) $item['item_id']);
+    expect(fn () => $service->release($matched, $me, [
+        'method' => 'Pickup',
+        'claim_code' => 'WRONG1',
+        'claimant_name' => 'Elena Cruz',
+        'claimant_id_type' => 'Passport',
+    ], null))->toThrow(RuleViolation::class, 'claim code');
+
+    $note = $service->release($matched, $me, [
+        'method' => 'Pickup',
+        'claim_code' => $code,
+        'claimant_name' => 'Elena Cruz',
+        'claimant_id_type' => 'Passport',
+    ], null);
+
+    expect($note)->toContain('Elena Cruz');
+    expect($service->find((string) $item['item_id'])['status'])->toBe('Claimed');
+    expect($service->findInquiry((string) $inquiry['inquiry_id'])['status'])->toBe('Resolved');
+});
+
+it('prevents the disposal proposer from approving their own disposal', function (): void {
+    lostFoundTables();
+    $service = app(LostFoundService::class);
+    $proposer = ['user_id' => 'desk-1', 'employee_id' => 'emp-1', 'name' => 'Desk Clerk'];
+    $approver = ['user_id' => 'mgr-1', 'employee_id' => 'emp-2', 'name' => 'Manager'];
+
+    $item = $service->report($proposer, true, [
+        'category' => 'Umbrella',
+        'description' => 'Black folding umbrella',
+        'found_area' => 'Other',
+        'found_place' => 'Lobby',
+        'found_at' => date('Y-m-d\TH:i', strtotime('-2 hours')),
+    ], null);
+    $service->receive($item, $proposer, ['storage_location' => 'Shelf A1']);
+
+    $stored = $service->find((string) $item['item_id']);
+    $service->proposeDisposal($stored, $proposer, 'Damaged beyond use');
+
+    $forDisposal = $service->find((string) $item['item_id']);
+    expect(fn () => $service->decideDisposal($forDisposal, $proposer, false, 'Destroy', 'Witness', ''))
+        ->toThrow(RuleViolation::class, 'proposed this disposal');
+
+    $result = $service->decideDisposal($forDisposal, $approver, false, 'Destroy', 'Witness', 'Broken frame');
+    expect($result)->toBe('destroy');
+    expect($service->find((string) $item['item_id'])['status'])->toBe('Disposed');
+});

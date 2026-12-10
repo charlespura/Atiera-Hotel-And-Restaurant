@@ -3,6 +3,7 @@
 use App\Http\Controllers\Core1\Hotel\FrontdeskController;
 use App\Http\Controllers\Core1\Hotel\GuestsController;
 use App\Http\Controllers\Core1\Hotel\HousekeepingController;
+use App\Http\Controllers\Core1\Hotel\LostFoundController;
 use App\Http\Controllers\Core1\Hotel\ReservationsController;
 use App\Http\Controllers\Core1\Hotel\RoomsController;
 use App\Http\Controllers\Core1\Hotel\WebsiteController;
@@ -93,4 +94,27 @@ Route::middleware(['auth', 'session.checks', 'permission:room.manage'])
         Route::post('/photos/{slot}', 'uploadPhoto')->name('photos.upload');
         Route::post('/photos/{slot}/{photo}/first', 'showFirst')->name('photos.first');
         Route::delete('/photos/{slot}/{photo}', 'removePhoto')->name('photos.remove');
+    });
+
+Route::get('/core1/hotel/lost-found.php', [LostFoundController::class, 'legacy'])->name('core1.lostfound.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:lostfound.report,lostfound.manage,lostfound.dispose'])
+    ->prefix('core1/hotel/lost-found')->name('core1.lostfound.')
+    ->controller(LostFoundController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{item}/file/{kind}', 'file')->whereIn('kind', ['photo', 'letter'])->name('file');
+        Route::post('/report', 'report')->middleware('permission:lostfound.report')->name('report');
+        Route::middleware('permission:lostfound.manage')->group(function (): void {
+            Route::post('/inquiries', 'inquiryCreate')->name('inquiries.create');
+            Route::post('/inquiries/{inquiry}/close', 'inquiryClose')->name('inquiries.close');
+            Route::post('/{item}/receive', 'receive')->name('receive');
+            Route::post('/{item}/move', 'move')->name('move');
+            Route::post('/{item}/inquiry-from-stay', 'inquiryFromStay')->name('inquiry-from-stay');
+            Route::post('/{item}/match', 'match')->name('match');
+            Route::post('/{item}/unmatch', 'unmatch')->name('unmatch');
+            Route::post('/{item}/resend-code', 'resendCode')->name('resend-code');
+            Route::post('/{item}/release', 'release')->name('release');
+            Route::post('/{item}/propose-disposal', 'proposeDisposal')->name('propose-disposal');
+        });
+        Route::post('/{item}/dispose', 'decideDisposal')->middleware('permission:lostfound.dispose')->name('dispose');
     });
