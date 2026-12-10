@@ -36,6 +36,12 @@ export function AppSidebar() {
     if (permissions.includes('onboarding.document.verify')) {
         items.push({ title: 'Pre-employment requirements', href: '/hr1/onboarding/requirements', icon: Files });
     }
+    if (permissions.includes('onboarding.task.view')) {
+        items.push({ title: 'Onboarding tasks', href: '/hr1/onboarding/tasks', icon: ClipboardList });
+    }
+    if (permissions.includes('onboarding.template.manage')) {
+        items.push({ title: 'Onboarding templates', href: '/hr1/onboarding/templates', icon: BookOpen });
+    }
     if (canOpenRequests) {
         items.push({ title: 'Purchase requests', href: '/log1/logistics/requests', icon: ClipboardList });
     }

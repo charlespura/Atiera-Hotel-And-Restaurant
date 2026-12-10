@@ -6,6 +6,8 @@ use App\Http\Controllers\Hr1\Applicants\InterviewsController;
 use App\Http\Controllers\Hr1\Applicants\OffersController;
 use App\Http\Controllers\Hr1\Applicants\PipelineController;
 use App\Http\Controllers\Hr1\Onboarding\RequirementsController;
+use App\Http\Controllers\Hr1\Onboarding\TasksController;
+use App\Http\Controllers\Hr1\Onboarding\TemplatesController;
 use App\Http\Controllers\Hr1\Recruitment\PostingsController;
 use Illuminate\Support\Facades\Route;
 
@@ -50,6 +52,24 @@ Route::middleware(['auth', 'session.checks', 'permission:recruitment.interview.s
 Route::middleware(['auth', 'session.checks', 'permission:recruitment.offer.create,recruitment.offer.approve'])
     ->get('/hr1/applicants/offers', [OffersController::class, 'index'])
     ->name('hr1.applicants.offers');
+Route::get('/hr1/onboarding/tasks.php', [TasksController::class, 'legacy'])->name('hr1.onboarding.tasks.legacy');
+Route::get('/hr1/onboarding/templates.php', [TemplatesController::class, 'legacy'])->name('hr1.onboarding.templates.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:onboarding.task.view'])
+    ->prefix('hr1/onboarding/tasks')->name('hr1.onboarding.tasks.')
+    ->controller(TasksController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/actions', 'act')->name('actions');
+    });
+
+Route::middleware(['auth', 'session.checks', 'permission:onboarding.template.manage'])
+    ->prefix('hr1/onboarding/templates')->name('hr1.onboarding.templates.')
+    ->controller(TemplatesController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'save')->name('save');
+        Route::post('/delete', 'delete')->name('delete');
+    });
+
 Route::middleware(['auth', 'session.checks', 'permission:onboarding.document.verify'])
     ->prefix('hr1/onboarding/requirements')->name('hr1.onboarding.requirements.')
     ->controller(RequirementsController::class)->group(function (): void {

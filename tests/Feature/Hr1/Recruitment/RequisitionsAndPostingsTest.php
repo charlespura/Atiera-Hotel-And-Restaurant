@@ -308,6 +308,7 @@ function hr1RecruitmentTables(): void
         $table->string('action_url')->nullable();
         $table->smallInteger('sort_order')->default(0);
         $table->boolean('is_active')->default(true);
+        $table->unique(['title', 'department_id']);
     });
     Schema::create('onboarding_tasks', function (Blueprint $table): void {
         $table->string('task_id')->primary();
@@ -318,6 +319,7 @@ function hr1RecruitmentTables(): void
         $table->string('action_url')->nullable();
         $table->date('due_date')->nullable();
         $table->dateTime('completed_at')->nullable();
+        $table->string('completed_by')->nullable();
     });
     Schema::create('courses', function (Blueprint $table): void {
         $table->string('course_id')->primary();
@@ -1178,4 +1180,177 @@ it('requires the hiring permission and rejects an email already used by staff', 
 
     expect(DB::table('applications')->where('application_id', 'hire-duplicate-email-app')->value('employee_id'))->toBeNull()
         ->and(DB::table('employees')->where('employee_code', 'like', 'EMP%')->count())->toBe(0);
+});
+
+it('scopes onboarding lists, completes and reopens tasks, and notifies task owners', function (): void {
+    $manager = hr1RecruitmentUser('task-manager', 'd1', [
+        'onboarding.task.view' => 'department',
+        'onboarding.task.complete' => 'department',
+    ]);
+    $hr2 = hr1RecruitmentUser('task-hr2', 'd1', ['learning.course.manage' => 'department']);
+    $hr1 = hr1RecruitmentUser('task-hr1', 'd1', ['recruitment.hire' => 'department']);
+    hr1RecruitmentUser('task-outsider', 'd2', []);
+    $newHire = hr1RecruitmentUser('task-newhire', 'd1', []);
+    $completedHire = hr1RecruitmentUser('task-completed', 'd1', []);
+
+    DB::table('onboarding_tasks')->insert([
+        [
+            'task_id' => 'task-open',
+            'employee_id' => 'employee-task-newhire',
+            'title' => 'Assign government ID',
+            'owner_area' => 'HR3',
+            'action_url' => '/shared/employee/governmentIds.php',
+            'due_date' => now()->subDay()->toDateString(),
+            'completed_at' => null,
+            'completed_by' => null,
+        ],
+        [
+            'task_id' => 'task-done',
+            'employee_id' => 'employee-task-newhire',
+            'title' => 'Read handbook',
+            'owner_area' => 'HR1',
+            'action_url' => null,
+            'due_date' => now()->toDateString(),
+            'completed_at' => now()->subHour(),
+            'completed_by' => $manager->user_id,
+        ],
+        [
+            'task_id' => 'task-outside',
+            'employee_id' => 'employee-task-outsider',
+            'title' => 'Outside department task',
+            'owner_area' => 'HR1',
+            'action_url' => null,
+            'due_date' => now()->addDay()->toDateString(),
+            'completed_at' => null,
+            'completed_by' => null,
+        ],
+        [
+            'task_id' => 'task-closed-person',
+            'employee_id' => 'employee-task-completed',
+            'title' => 'Finished checklist',
+            'owner_area' => 'HR1',
+            'action_url' => null,
+            'due_date' => now()->toDateString(),
+            'completed_at' => now()->subHour(),
+            'completed_by' => $manager->user_id,
+        ],
+    ]);
+
+    $this->actingAs($manager)->get('/hr1/onboarding/tasks?employee=employee-task-newhire')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('hr1/onboarding/tasks')
+            ->where('employee.employee_id', 'employee-task-newhire')
+            ->where('canComplete', true)
+            ->where('canAdd', true)
+            ->has('people', 1)
+            ->where('people.0.employee_id', 'employee-task-newhire')
+            ->has('tasks', 2)
+            ->where('tasks.0.task_id', 'task-open'));
+
+    $this->get('/hr1/onboarding/tasks?all=1')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('showAll', true)->has('people', 2));
+
+    $this->get('/hr1/onboarding/tasks?employee=employee-task-outsider')->assertForbidden();
+
+    $this->post('/hr1/onboarding/tasks/actions', [
+        'employee_id' => 'employee-task-newhire',
+        'action' => 'add',
+        'title' => 'Enroll in safety course',
+        'owner_area' => 'HR2',
+        'due_date' => now()->addDays(2)->toDateString(),
+    ])->assertRedirect()->assertSessionHas('success', 'Task added.');
+
+    $addedTask = DB::table('onboarding_tasks')
+        ->where('employee_id', 'employee-task-newhire')
+        ->where('title', 'Enroll in safety course')
+        ->first();
+    expect($addedTask)->not->toBeNull()
+        ->and((string) $addedTask->owner_area)->toBe('HR2')
+        ->and((string) $addedTask->due_date)->toBe(now()->addDays(2)->toDateString())
+        ->and(DB::table('notifications')->where('source_table', 'onboarding_tasks')->where('recipient_id', $hr2->user_id)->exists())->toBeTrue();
+
+    $this->post('/hr1/onboarding/tasks/actions', [
+        'employee_id' => 'employee-task-newhire', 'action' => 'complete', 'task_id' => 'task-open',
+    ])->assertRedirect()->assertSessionHas('success', 'Task completed.');
+    $this->post('/hr1/onboarding/tasks/actions', [
+        'employee_id' => 'employee-task-newhire', 'action' => 'complete', 'task_id' => $addedTask->task_id,
+    ])->assertRedirect()->assertSessionHas('success', 'Task completed.');
+
+    expect(DB::table('notifications')
+        ->where('source_table', 'onboarding_tasks')
+        ->where('source_id', 'employee-task-newhire')
+        ->where('recipient_id', $hr1->user_id)
+        ->where('title', 'Onboarding finished')
+        ->exists())->toBeTrue();
+
+    $this->post('/hr1/onboarding/tasks/actions', [
+        'employee_id' => 'employee-task-newhire', 'action' => 'reopen', 'task_id' => 'task-open',
+    ])->assertRedirect()->assertSessionHas('success', 'Task reopened.');
+
+    expect(DB::table('onboarding_tasks')->where('task_id', 'task-open')->value('completed_at'))->toBeNull()
+        ->and(DB::table('onboarding_tasks')->where('task_id', 'task-open')->value('completed_by'))->toBeNull();
+
+    $this->get('/hr1/onboarding/tasks.php?employee=employee-task-newhire&all=1')
+        ->assertRedirect('/hr1/onboarding/tasks?employee=employee-task-newhire&all=1');
+});
+
+it('manages onboarding templates without changing existing tasks', function (): void {
+    $admin = hr1RecruitmentUser('template-admin', 'd1', ['onboarding.template.manage' => 'all']);
+
+    $this->actingAs($admin)->get('/hr1/onboarding/templates')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('hr1/onboarding/templates')
+            ->has('templates', 0)
+            ->has('departments', 2)
+            ->where('creating', false));
+
+    $this->post('/hr1/onboarding/templates', [
+        'title' => 'Assign first shift',
+        'owner_area' => 'HR3',
+        'days_after_hire' => 3,
+        'department_id' => 'd1',
+        'action_url' => '/hr3/shift/assign-shift.php',
+        'sort_order' => 20,
+        'is_active' => '1',
+    ])->assertRedirect('/hr1/onboarding/templates')->assertSessionHas('success');
+
+    $templateId = DB::table('onboarding_templates')->where('title', 'Assign first shift')->value('template_id');
+    expect($templateId)->not->toBeNull()
+        ->and(DB::table('onboarding_templates')->where('template_id', $templateId)->value('owner_area'))->toBe('HR3')
+        ->and(DB::table('onboarding_templates')->where('template_id', $templateId)->value('days_after_hire'))->toBe(3);
+
+    $this->post('/hr1/onboarding/templates', [
+        'template_id' => $templateId,
+        'title' => 'Assign first shift',
+        'owner_area' => 'HR3',
+        'days_after_hire' => 4,
+        'department_id' => 'd1',
+        'action_url' => '/bad/path',
+        'sort_order' => 20,
+        'is_active' => '1',
+    ])->assertRedirect()
+        ->assertSessionHas('danger', 'The related page must look like /folder/page.php');
+
+    expect(DB::table('onboarding_templates')->where('template_id', $templateId)->value('days_after_hire'))->toBe(3);
+
+    DB::table('onboarding_tasks')->insert([
+        'task_id' => 'template-existing-task',
+        'employee_id' => 'employee-template-admin',
+        'template_id' => $templateId,
+        'title' => 'Assign first shift',
+        'owner_area' => 'HR3',
+    ]);
+    $this->post('/hr1/onboarding/templates/delete', ['template_id' => $templateId])
+        ->assertRedirect('/hr1/onboarding/templates')
+        ->assertSessionHas('info', 'Template deleted. Existing tasks are kept.');
+
+    expect(DB::table('onboarding_templates')->where('template_id', $templateId)->exists())->toBeFalse()
+        ->and(DB::table('onboarding_tasks')->where('task_id', 'template-existing-task')->exists())->toBeTrue();
+});
+
+it('requires template management permission', function (): void {
+    $viewer = hr1RecruitmentUser('template-viewer', 'd1', []);
+    $this->actingAs($viewer)->get('/hr1/onboarding/templates')->assertForbidden();
+    $this->post('/hr1/onboarding/templates', ['title' => 'Not allowed'])->assertForbidden();
 });
