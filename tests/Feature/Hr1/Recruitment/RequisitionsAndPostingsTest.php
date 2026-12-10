@@ -1,0 +1,394 @@
+<?php
+
+use App\Models\User;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+function hr1RecruitmentTables(): void
+{
+    DB::connection()->getPdo()->sqliteCreateFunction(
+        'CONCAT',
+        static fn (...$parts): string => implode('', array_map(static fn ($part): string => (string) $part, $parts)),
+        -1,
+    );
+
+    Schema::create('users', function (Blueprint $table): void {
+        $table->string('user_id')->primary();
+        $table->string('username');
+        $table->boolean('is_active')->default(true);
+    });
+    Schema::create('roles', function (Blueprint $table): void {
+        $table->string('role_id')->primary();
+        $table->string('name');
+    });
+    Schema::create('permissions', function (Blueprint $table): void {
+        $table->string('permission_id')->primary();
+        $table->string('name')->unique();
+    });
+    Schema::create('role_permissions', function (Blueprint $table): void {
+        $table->string('role_id');
+        $table->string('permission_id');
+        $table->string('scope');
+        $table->primary(['role_id', 'permission_id']);
+    });
+    Schema::create('user_roles', function (Blueprint $table): void {
+        $table->string('user_id');
+        $table->string('role_id');
+        $table->primary(['user_id', 'role_id']);
+    });
+    Schema::create('departments', function (Blueprint $table): void {
+        $table->string('department_id')->primary();
+        $table->string('name');
+    });
+    Schema::create('employees', function (Blueprint $table): void {
+        $table->string('employee_id')->primary();
+        $table->string('user_id');
+        $table->string('department_id')->nullable();
+        $table->string('first_name');
+        $table->string('last_name');
+    });
+    Schema::create('user_profiles', function (Blueprint $table): void {
+        $table->string('user_id')->primary();
+        $table->string('first_name');
+        $table->string('last_name');
+    });
+    Schema::create('positions', function (Blueprint $table): void {
+        $table->string('position_id')->primary();
+        $table->string('title');
+        $table->string('department_id')->nullable();
+    });
+    Schema::create('contract_types', function (Blueprint $table): void {
+        $table->string('contract_type_id')->primary();
+        $table->string('name');
+        $table->boolean('is_active')->default(true);
+        $table->string('system_key')->nullable();
+        $table->boolean('is_probationary')->default(false);
+    });
+    Schema::create('job_requisitions', function (Blueprint $table): void {
+        $table->string('requisition_id')->primary();
+        $table->string('department_id');
+        $table->string('position_id');
+        $table->string('contract_type_id')->nullable();
+        $table->unsignedInteger('slots')->default(1);
+        $table->string('reason')->default('New');
+        $table->decimal('salary_min', 12, 2)->nullable();
+        $table->decimal('salary_max', 12, 2)->nullable();
+        $table->date('needed_by')->nullable();
+        $table->text('justification')->nullable();
+        $table->string('requested_by');
+        $table->timestamp('created_at')->useCurrent();
+        $table->string('status')->default('Pending');
+        $table->string('approved_by')->nullable();
+        $table->dateTime('approved_at')->nullable();
+        $table->text('review_note')->nullable();
+        $table->string('budget_override_by')->nullable();
+        $table->text('budget_override_reason')->nullable();
+    });
+    Schema::create('job_postings', function (Blueprint $table): void {
+        $table->string('posting_id')->primary();
+        $table->string('requisition_id');
+        $table->string('title');
+        $table->text('description');
+        $table->text('qualifications');
+        $table->text('screening_questions')->nullable();
+        $table->string('location')->nullable();
+        $table->boolean('show_salary')->default(false);
+        $table->date('opens_at');
+        $table->date('closes_at')->nullable();
+        $table->string('status')->default('Draft');
+        $table->string('created_by');
+        $table->timestamp('created_at')->useCurrent();
+    });
+    Schema::create('applications', function (Blueprint $table): void {
+        $table->string('application_id')->primary();
+        $table->string('posting_id');
+        $table->string('stage')->default('Applied');
+    });
+    Schema::create('fin_accounts', function (Blueprint $table): void {
+        $table->string('account_code')->primary();
+        $table->string('name');
+    });
+    Schema::create('fin_budgets', function (Blueprint $table): void {
+        $table->unsignedSmallInteger('fiscal_year');
+        $table->string('department_id');
+        $table->string('account_code');
+        $table->decimal('amount', 14, 2)->default(0);
+    });
+    Schema::create('fin_budget_usage', function (Blueprint $table): void {
+        $table->unsignedSmallInteger('fiscal_year');
+        $table->string('department_id');
+        $table->string('account_code');
+        $table->decimal('amount', 14, 2);
+        $table->string('kind');
+        $table->string('source');
+        $table->string('source_id');
+    });
+    Schema::create('fin_budget_overrides', function (Blueprint $table): void {
+        $table->string('override_id')->primary();
+        $table->string('source');
+        $table->string('source_id');
+        $table->string('department_id');
+        $table->string('account_code');
+        $table->decimal('amount', 14, 2);
+        $table->decimal('available', 14, 2);
+        $table->text('reason');
+        $table->string('approved_by');
+    });
+    Schema::create('notifications', function (Blueprint $table): void {
+        $table->increments('id');
+        $table->string('recipient_role');
+        $table->string('recipient_id');
+        $table->string('department_id')->nullable();
+        $table->string('source_table');
+        $table->string('source_id');
+        $table->string('title');
+        $table->text('message');
+        $table->boolean('is_enabled')->default(true);
+        $table->boolean('needs_action')->default(false);
+    });
+    Schema::create('user_audit_logs', function (Blueprint $table): void {
+        $table->string('audit_id')->primary();
+        $table->string('actor_user_id')->nullable();
+        $table->string('target_user_id')->nullable();
+        $table->string('action');
+        $table->string('action_group');
+        $table->string('module');
+        $table->string('description');
+        $table->string('status');
+        $table->string('actor_type');
+        $table->string('actor_name')->nullable();
+        $table->string('actor_role')->nullable();
+        $table->string('method')->nullable();
+        $table->string('page')->nullable();
+        $table->string('ip_address')->nullable();
+        $table->string('user_agent')->nullable();
+        $table->text('details');
+        $table->timestamp('created_at')->useCurrent();
+    });
+
+    DB::table('departments')->insert([
+        ['department_id' => 'd1', 'name' => 'Human Resources'],
+        ['department_id' => 'd2', 'name' => 'Finance'],
+    ]);
+    DB::table('positions')->insert([
+        ['position_id' => 'pos-1', 'title' => 'Recruitment Officer', 'department_id' => 'd1'],
+        ['position_id' => 'pos-2', 'title' => 'Accountant', 'department_id' => 'd2'],
+    ]);
+    DB::table('contract_types')->insert([
+        ['contract_type_id' => 'ct-1', 'name' => 'Probationary', 'is_active' => 1, 'system_key' => 'probationary', 'is_probationary' => 1],
+    ]);
+    DB::table('fin_accounts')->insert(['account_code' => '5100', 'name' => 'Salaries and wages']);
+}
+
+function hr1RecruitmentUser(string $id, string $departmentId, array $permissions): User
+{
+    DB::table('users')->insert(['user_id' => $id, 'username' => $id, 'is_active' => 1]);
+    DB::table('roles')->insert(['role_id' => 'role-' . $id, 'name' => 'Test ' . $id]);
+    DB::table('user_roles')->insert(['user_id' => $id, 'role_id' => 'role-' . $id]);
+    DB::table('employees')->insert([
+        'employee_id' => 'employee-' . $id,
+        'user_id' => $id,
+        'department_id' => $departmentId,
+        'first_name' => ucfirst($id),
+        'last_name' => 'Tester',
+    ]);
+    DB::table('user_profiles')->insert([
+        'user_id' => $id,
+        'first_name' => ucfirst($id),
+        'last_name' => 'Tester',
+    ]);
+
+    foreach ($permissions as $name => $scope) {
+        $permission = DB::table('permissions')->where('name', $name)->first();
+        $permissionId = $permission?->permission_id;
+        if ($permissionId === null) {
+            $permissionId = 'permission-' . substr(sha1($name), 0, 16);
+            DB::table('permissions')->insert(['permission_id' => $permissionId, 'name' => $name]);
+        }
+        DB::table('role_permissions')->insert([
+            'role_id' => 'role-' . $id,
+            'permission_id' => $permissionId,
+            'scope' => $scope,
+        ]);
+    }
+
+    return (new User)->forceFill(['user_id' => $id, 'is_active' => true, 'username' => $id]);
+}
+
+function hr1RecruitmentRequest(string $id, string $requester, string $departmentId = 'd1', float $salary = 30000): void
+{
+    DB::table('job_requisitions')->insert([
+        'requisition_id' => $id,
+        'department_id' => $departmentId,
+        'position_id' => $departmentId === 'd1' ? 'pos-1' : 'pos-2',
+        'slots' => 1,
+        'reason' => 'New',
+        'salary_min' => $salary,
+        'salary_max' => $salary,
+        'needed_by' => now()->toDateString(),
+        'requested_by' => $requester,
+        'status' => 'Pending',
+    ]);
+}
+
+beforeEach(function (): void {
+    config(['atiera.legacy_bridge' => false]);
+    $this->withoutVite();
+    hr1RecruitmentTables();
+});
+
+it('shows only department requests to scoped users and blocks users without recruitment access', function (): void {
+    $requester = hr1RecruitmentUser('requester', 'd1', ['recruitment.requisition.create' => 'department']);
+    hr1RecruitmentRequest('mine', 'requester');
+    hr1RecruitmentRequest('other-department', 'elsewhere', 'd2');
+
+    $this->actingAs($requester)->get('/hr1/recruitment/requisitions')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('hr1/recruitment/requisitions')
+            ->has('requisitions', 1)
+            ->where('requisitions.0.requisition_id', 'mine')
+            ->where('canCreate', true)
+            ->where('myDepartment', 'Human Resources'));
+
+    $viewer = hr1RecruitmentUser('viewer', 'd1', []);
+    $this->actingAs($viewer)->get('/hr1/recruitment/requisitions')->assertForbidden();
+});
+
+it('keeps requisition approval, posting, and status changes in the same workflow', function (): void {
+    DB::table('fin_budgets')->insert([
+        'fiscal_year' => (int) now()->format('Y'),
+        'department_id' => 'd1',
+        'account_code' => '5100',
+        'amount' => 1000000,
+    ]);
+    $requester = hr1RecruitmentUser('requester', 'd1', [
+        'recruitment.requisition.create' => 'department',
+        'recruitment.requisition.approve' => 'department',
+    ]);
+    $approver = hr1RecruitmentUser('approver', 'd1', [
+        'recruitment.requisition.approve' => 'department',
+        'recruitment.job.manage' => 'all',
+    ]);
+
+    $this->actingAs($requester)->post('/hr1/recruitment/requisitions', [
+        'position_id' => 'pos-1',
+        'slots' => 1,
+        'salary_min' => 30000,
+        'salary_max' => 30000,
+        'reason' => 'New',
+        'needed_by' => now()->toDateString(),
+        'justification' => 'Cover the new evening shift.',
+    ])->assertRedirect();
+
+    $requisition = DB::table('job_requisitions')->first();
+    expect($requisition)->not->toBeNull()
+        ->and($requisition->department_id)->toBe('d1')
+        ->and($requisition->status)->toBe('Pending');
+    expect(DB::table('notifications')->where('recipient_id', 'approver')->where('source_id', $requisition->requisition_id)->exists())->toBeTrue();
+    expect(DB::table('user_audit_logs')->where('action', 'hr1.requisition.create')->exists())->toBeTrue();
+
+    $this->from('/hr1/recruitment/requisitions')
+        ->post('/hr1/recruitment/requisitions/' . $requisition->requisition_id . '/review', [
+            'decision' => 'approve',
+        ])
+        ->assertRedirect()
+        ->assertSessionHas('danger', 'You cannot approve your own request. Another approver must review it.');
+    expect(DB::table('job_requisitions')->where('requisition_id', $requisition->requisition_id)->value('status'))->toBe('Pending');
+
+    $this->actingAs($approver)->from('/hr1/recruitment/postings')->post('/hr1/recruitment/postings', [
+        'requisition_id' => $requisition->requisition_id,
+        'title' => 'Recruitment Officer',
+        'description' => 'Support hiring and candidate coordination.',
+        'qualifications' => 'Relevant experience.',
+        'opens_at' => now()->toDateString(),
+        'closes_at' => now()->addDays(30)->toDateString(),
+        'publish' => '0',
+    ])->assertRedirect()
+        ->assertSessionHas('danger', 'Choose an approved manpower request.');
+
+    $this->from('/hr1/recruitment/requisitions')
+        ->post('/hr1/recruitment/requisitions/' . $requisition->requisition_id . '/review', [
+            'decision' => 'approve',
+            'note' => 'Within the department budget.',
+        ])
+        ->assertRedirect()
+        ->assertSessionHas('success', 'Request Approved.');
+    expect(DB::table('job_requisitions')->where('requisition_id', $requisition->requisition_id)->value('status'))->toBe('Approved');
+
+    $this->from('/hr1/recruitment/postings')->post('/hr1/recruitment/postings', [
+        'requisition_id' => $requisition->requisition_id,
+        'title' => 'Recruitment Officer',
+        'description' => 'Support hiring and candidate coordination.',
+        'qualifications' => 'Relevant experience.',
+        'screening_questions' => "Do you have a degree? | yes/no | Yes\nYears of experience",
+        'opens_at' => now()->toDateString(),
+        'closes_at' => now()->addDays(30)->toDateString(),
+        'location' => 'Manila',
+        'show_salary' => '1',
+        'publish' => '0',
+    ])->assertRedirect()
+        ->assertSessionHas('success', 'Draft saved. Publish it when ready.');
+
+    $posting = DB::table('job_postings')->first();
+    expect($posting)->not->toBeNull()
+        ->and($posting->status)->toBe('Draft')
+        ->and(json_decode($posting->screening_questions, true))->toBe([
+            ['q' => 'Do you have a degree?', 'type' => 'yesno', 'knockout' => 'Yes'],
+            ['q' => 'Years of experience', 'type' => 'text', 'knockout' => null],
+        ]);
+
+    $this->actingAs($approver)->get('/hr1/recruitment/postings')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('hr1/recruitment/postings')->has('postings', 1));
+
+    $this->post('/hr1/recruitment/postings/' . $posting->posting_id . '/transition', ['action' => 'publish'])->assertRedirect();
+    expect(DB::table('job_postings')->where('posting_id', $posting->posting_id)->value('status'))->toBe('Published');
+    $this->post('/hr1/recruitment/postings/' . $posting->posting_id . '/transition', ['action' => 'close'])->assertRedirect();
+    expect(DB::table('job_postings')->where('posting_id', $posting->posting_id)->value('status'))->toBe('Closed');
+    expect(DB::table('user_audit_logs')->where('action', 'hr1.requisition.approve')->exists())->toBeTrue()
+        ->and(DB::table('user_audit_logs')->where('action', 'hr1.posting.publish')->exists())->toBeTrue()
+        ->and(DB::table('user_audit_logs')->where('action', 'hr1.posting.close')->exists())->toBeTrue();
+});
+
+it('requires a budget reason and fresh identity confirmation for an over-budget approval', function (): void {
+    $approver = hr1RecruitmentUser('approver', 'd1', [
+        'recruitment.requisition.approve' => 'department',
+        'budget.override' => 'all',
+    ]);
+    hr1RecruitmentRequest('over-budget', 'requester', 'd1', 100000);
+    DB::table('job_requisitions')->where('requisition_id', 'over-budget')->update(['slots' => 2]);
+
+    $this->actingAs($approver)->from('/hr1/recruitment/requisitions')
+        ->post('/hr1/recruitment/requisitions/over-budget/review', ['decision' => 'approve'])
+        ->assertSessionHas('danger', fn (string $message): bool => str_contains($message, 'Over the FIN salaries budget'));
+
+    $this->from('/hr1/recruitment/requisitions')
+        ->post('/hr1/recruitment/requisitions/over-budget/review', [
+            'decision' => 'approve',
+            'budget_reason' => 'Urgent staffing need',
+        ])
+        ->assertSessionHas('danger', 'Confirm your identity before you approve this request over budget.');
+    expect(DB::table('job_requisitions')->where('requisition_id', 'over-budget')->value('status'))->toBe('Pending');
+
+    $this->from('/hr1/recruitment/requisitions')
+        ->post('/hr1/recruitment/requisitions/over-budget/review-over-budget', [
+            'decision' => 'approve',
+            'budget_reason' => 'Urgent staffing need',
+        ])
+        ->assertRedirect(route('shared.user.step-up.create', [
+            'purpose' => 'approve this request over budget',
+            'intended' => '/hr1/recruitment/requisitions',
+        ]));
+
+    $this->withSession(['step_up_until' => time() + 300])
+        ->post('/hr1/recruitment/requisitions/over-budget/review-over-budget', [
+            'decision' => 'approve',
+            'budget_reason' => 'Urgent staffing need',
+        ])
+        ->assertSessionHas('success', 'Request Approved.');
+
+    expect(DB::table('job_requisitions')->where('requisition_id', 'over-budget')->value('status'))->toBe('Approved')
+        ->and(DB::table('fin_budget_overrides')->where('source_id', 'over-budget')->value('reason'))->toBe('Urgent staffing need')
+        ->and(DB::table('user_audit_logs')->where('action', 'fin.budget.override')->exists())->toBeTrue();
+});

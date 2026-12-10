@@ -1,0 +1,25 @@
+<?php
+
+use App\Http\Controllers\Hr1\Recruitment\RequisitionsController;
+use App\Http\Controllers\Hr1\Recruitment\PostingsController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['auth', 'session.checks', 'permission:recruitment.requisition.create,recruitment.requisition.approve'])
+    ->prefix('hr1/recruitment/requisitions')->name('hr1.recruitment.requisitions.')
+    ->controller(RequisitionsController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->middleware('permission:recruitment.requisition.create')->name('store');
+        Route::post('/{requisition}/review', 'review')->middleware('permission:recruitment.requisition.approve')->name('review');
+        Route::post('/{requisition}/review-over-budget', 'reviewOverBudget')
+            ->middleware(['permission:recruitment.requisition.approve', 'step-up:approve this request over budget'])
+            ->name('review-over-budget');
+        Route::post('/{requisition}/cancel', 'cancel')->name('cancel');
+    });
+
+Route::middleware(['auth', 'session.checks', 'permission:recruitment.job.manage'])
+    ->prefix('hr1/recruitment/postings')->name('hr1.recruitment.postings.')
+    ->controller(PostingsController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'save')->name('save');
+        Route::post('/{posting}/transition', 'transition')->name('transition');
+    });
