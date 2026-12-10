@@ -1,0 +1,1802 @@
+# Moving ATIERA to Laravel 13 + Inertia.js + React
+
+This guide explains how this project moves from its own PHP router and PHP views to **Laravel 13** on the server,
+**Inertia.js v3** between server and browser, and **React** for the pages. It also shows how **every department keeps
+the same process**: the same steps, statuses, approvals, permissions, ledger postings and data.
+
+- **Status:** plan only. Nothing in the repository has been converted yet (written 2026-12-09).
+- **Paths:** paths such as `app/Log1/Logistics/RequestService.php` are where the files are **today**. After
+  [Step 0](#6-step-0-create-the-laravel-project) they are under `legacy/`.
+- **Business rules:** the department guides in `docs/` stay the description of each process. This guide does not change
+  any rule; it only says where each rule will live.
+
+## Contents
+
+1. [The short answer](#1-the-short-answer)
+2. [What changes and what stays the same](#2-what-changes-and-what-stays-the-same)
+3. [Rules for the whole move](#3-rules-for-the-whole-move)
+4. [What you need first](#4-what-you-need-first)
+5. [The new folder layout](#5-the-new-folder-layout)
+6. [Step 0: create the Laravel project](#6-step-0-create-the-laravel-project)
+7. [Step 1: the legacy bridge (old pages keep working)](#7-step-1-the-legacy-bridge-old-pages-keep-working)
+8. [Step 2: the shared foundation](#8-step-2-the-shared-foundation)
+9. [Step 3: convert one page (worked example: LOG1 purchase requests)](#9-step-3-convert-one-page-worked-example-log1-purchase-requests)
+10. [The flow of every department](#10-the-flow-of-every-department)
+11. [How the departments connect](#11-how-the-departments-connect)
+12. [Things that are not normal pages](#12-things-that-are-not-normal-pages)
+13. [Order of work](#13-order-of-work)
+14. [Proving that the process did not change](#14-proving-that-the-process-did-not-change)
+15. [Mistakes to avoid](#15-mistakes-to-avoid)
+16. [When the move is finished](#16-when-the-move-is-finished)
+17. [References](#17-references)
+
+---
+
+## 1. The short answer
+
+1. Keep the **same database** (`atiera_db`): every table, row, status and setting. Nothing is re-entered or converted.
+2. Create a Laravel 13 app with the **React starter kit** and move the current code into `legacy/` inside it.
+3. A small **legacy bridge** keeps every old page running, so the system works the whole time while pages move
+   **one department at a time**.
+4. For each page:
+   - the **address** moves to `routes/departments/<dept>.php`;
+   - the **controller** keeps its name;
+   - the **service** (the rules) is copied almost line for line;
+   - the **view** becomes a React page.
+5. A page is switched over only when its **feature tests** and the department's **demo script** give the same results
+   as the old page. Then the old page is deleted and its old address redirects to the new one.
+
+## 2. What changes and what stays the same
+
+### What changes
+
+| Part | Today | After the move |
+| --- | --- | --- |
+| Routing | `public/router.php` + `app/Http/routes.php` (`hr3/leave/assign-leave.php`) | Laravel routes in `routes/departments/*.php` (`/hr3/leave/assign-leave`) |
+| Page HTML | PHP views in `resources/views/<dept>/<module>/*.php` | React pages in `resources/js/pages/<dept>/<module>/*.tsx`, sent by `Inertia::render()` |
+| Page switching without reload | `navigation.js` + `page-runtime.js` | Inertia visits with a **persistent layout** (sidebar, search and chatbot stay mounted) |
+| Database code | mysqli helpers `hr_one()`, `hr_all()`, `hr_exec()`, `hr_tx()` | Laravel's database layer (`DB`, Eloquent) through a small `Db` class, on the **same** database |
+| Sign-in check per request | `bootstrap/app.php` | Laravel middleware (`auth` + the same checks, see [8.3](#83-the-checks-every-page-runs)) |
+| Permissions | `hr_can()` reading `$_SESSION['permissions']` | Laravel `Gate`, reading the **same** `roles`, `permissions`, `role_permissions` and `user_roles` tables |
+| Form token (CSRF) | `csrf-guard.php` + `csrf.js` | Built into Laravel and Inertia |
+| Flash messages | `hr_flash()` | `->with('success', '...')`, shown by the React layout |
+| Scheduled jobs | `tools/cron/*.php` | Artisan commands + Laravel's scheduler |
+| CSS build | Tailwind 4 CLI | Tailwind 4 through Vite |
+| Tests | `npm test` (Node) + `tests/database/*.php` | Pest feature tests (`php artisan test`) |
+| PHP version | 8.2 (Docker, CI), 7.4 in this PC's XAMPP command line | **8.3 or newer** (Laravel 13 needs it) |
+
+### What stays the same
+
+- The database `atiera_db`, all of its tables and all the data in it.
+- Every **process**: the steps, the statuses (`Pending → Budget check → Approved`), who may do each step, and the rule
+  that nobody approves their own request.
+- **Permission names, scopes and roles** (`purchase.approve` with `own`, `department` or `all`), including backup
+  approvers.
+- **Ledger postings**: each event posts the same accounts as in [log1-fin.md](docs/log1-fin.md) §2 and
+  [core1-core2-log2.md](docs/core1-core2-log2.md) §4.
+- **Settings keys** (`erp_settings`, `payroll_settings`, HR3 attendance rules) and their defaults.
+- **Audit trail action names** (`log1.pr.approve`) and the `user_audit_logs` table.
+- **Notifications**: the same `notifications` table, the same people, bell + email + Discord.
+- **Encrypted data**: government IDs and bank accounts keep the `enc:v1:` format and the same `HR_DATA_KEY`.
+- **Files**: uploads and private files keep their folders.
+- **Addresses printed or shared outside the system**: table and room QR codes (`/booking/order.php?k=`), document
+  checks (`/verify/document.php`), calendar feeds, kiosk devices, links in emails and old notifications.
+- The **Python face service**, the **ATIERAbot** provider (Groq), mPDF, PhpSpreadsheet, PHPMailer and passkeys
+  (`lbuchs/webauthn`).
+
+## 3. Rules for the whole move
+
+1. **Same database, no data migration.** Laravel connects to `atiera_db` as it is.
+2. **Freeze features during the move.** No new rules while a department is being moved. A bug fix goes into both
+   copies (old and new) until the old one is deleted. Write improvement ideas down for later.
+3. **One department at a time.** Unconverted pages keep running through the legacy bridge.
+4. **Copy rules; do not rewrite them.** A service keeps its SQL, its checks, its error messages, its audit action names
+   and its notifications. Only the helper calls change (table in [8.8](#88-old-helper--laravel)).
+5. **The server decides.** React may hide a button, but every action is checked again on the server, exactly as
+   `hr_require()` does today.
+6. **Never break an outside link.** Every old address redirects to its new one, keeping the `?query`.
+7. **A page switches only after proof.** Feature tests pass, and the department's demo script gives the same results
+   ([section 14](#14-proving-that-the-process-did-not-change)).
+
+## 4. What you need first
+
+| Tool | Version | Notes |
+| --- | --- | --- |
+| PHP | **8.3** (newer works too) | Laravel 13 needs 8.3 or newer. This PC's XAMPP PHP is 7.4.33, and XAMPP's own installers stop at PHP 8.2. Either replace XAMPP's `php` folder with the PHP 8.3 **Thread Safe** ZIP from windows.php.net (keep your `php.ini` settings), or use Laravel Herd for Windows. Choose 8.3 rather than 8.4 for now: the old code runs on 8.2 today, and 8.3 is the smallest step for it. PHP 8.2 itself gets security fixes only until 31 Dec 2026. |
+| PHP extensions | `pdo_mysql`, `mysqli`, `mbstring`, `openssl`, `gd`, `zip`, `intl`, `bcmath`, `sodium`, `fileinfo`, `curl` | `mysqli` is still needed by the old pages until they are gone. |
+| Composer | 2.x | |
+| Node.js | 22 LTS or newer | For Vite and React. CI uses Node 20 today; raise it. |
+| Database | XAMPP's MariaDB is fine | Same server, same `atiera_db`. |
+| Laravel installer | `composer global require laravel/installer` | |
+
+**Before anything else:** run the old system and its tests on PHP 8.3 and fix any warnings. Then you know that later
+problems come from the move, not from PHP.
+
+## 5. The new folder layout
+
+Department and module names stay the same in every layer, as in [folder-map.md](docs/folder-map.md). If you know the
+department (`log1`) and the module (`logistics`), you know where every file is.
+
+```text
+atiera/                                   repository root = Laravel 13 app
+├─ app/
+│  ├─ Http/
+│  │  ├─ Controllers/Log1/Logistics/RequestsController.php    same controller names as today
+│  │  ├─ Middleware/                       LegacySessionBridge, EnsureSessionIsValid, RequireAnyPermission, HandleInertiaRequests
+│  │  └─ Requests/Log1/Logistics/          form checks (FormRequest classes)
+│  ├─ Log1/Logistics/RequestService.php    the rules (namespace App\Log1\Logistics, was Atiera\Log1\Logistics)
+│  ├─ Hr1/ Hr2/ Hr3/ Hr4/ Adm/ Core1/ Core2/ Log2/ Fin/ Shared/   one folder per department, as today
+│  ├─ Models/                              User, Employee, Department, ...
+│  ├─ Support/                             Db, Access (permissions), AuditTrail, Notifier, Settings, FieldCrypto, UploadStore
+│  ├─ Services/                            Chatbot/, Kiosk/, Mail/ (no department, as today)
+│  ├─ Console/Commands/                    the old tools/cron jobs
+│  └─ Exceptions/RuleViolation.php         "a rule said no", the message the person sees
+├─ routes/
+│  ├─ web.php                              loads the department files
+│  ├─ departments/hr1.php … fin.php, shared.php
+│  ├─ guest.php                            booking site, careers portal, kiosks, document check
+│  └─ console.php                          the schedule (old cron jobs)
+├─ resources/
+│  ├─ js/
+│  │  ├─ app.tsx                           Inertia start-up (from the starter kit)
+│  │  ├─ layouts/app-layout.tsx            sidebar, header, search, notifications, chatbot
+│  │  ├─ components/hr/                    Badge, PageTabs, ConfirmDialog, Timeline, ...
+│  │  ├─ lib/format.ts                     money(), date(), dateTime()
+│  │  └─ pages/log1/logistics/requests/    index.tsx, show.tsx, create.tsx
+│  ├─ css/app.css
+│  └─ views/app.blade.php                  the one Blade file Inertia needs
+├─ database/migrations/                    NEW changes only, as Laravel migrations
+├─ public/
+│  ├─ index.php                            Laravel's front door (asks legacy.php first during the move)
+│  ├─ legacy.php                           the legacy bridge (deleted at the end)
+│  └─ assets/  uploads/  picture/          linked to legacy/public/… during the move (same URLs)
+├─ tests/Feature/Log1/Logistics/PurchaseRequestsTest.php
+├─ legacy/                                 the current system, unchanged, until every page has moved
+└─ docs/                                   stays; department guides are the process reference
+```
+
+| Today | After the move |
+| --- | --- |
+| `app/Http/routes.php` line `'log1/logistics/requests.php' => …` | `routes/departments/log1.php` |
+| `app/Http/Controllers/Log1/Logistics/RequestsController.php` (one file, `action` switch) | Same name, one method per action (`index`, `show`, `store`, `review`, …) |
+| `app/Log1/Logistics/RequestService.php` (`Atiera\…`) | `app/Log1/Logistics/RequestService.php` (`App\…`) |
+| `app/Log1/log1.php`, `app/Fin/fin.php` (function helpers) | Classes: `App\Log1\Logistics\StockLedger`, `App\Fin\Financials\JournalPoster`, … ([section 11](#11-how-the-departments-connect)) |
+| `resources/views/log1/logistics/requests.php` | `resources/js/pages/log1/logistics/requests/{index,show,create}.tsx` |
+| `app/System/*.php` | `app/Support/*` and Laravel middleware |
+| `tools/cron/*.php` | `app/Console/Commands/*` + `routes/console.php` |
+| `database/schema/` + 56 dated `.sql` migrations | Kept in `legacy/database/` as the starting point; new changes as Laravel migrations |
+
+## 6. Step 0: create the Laravel project
+
+Work on a branch, so `main` keeps working.
+
+```powershell
+git switch -c laravel-13
+
+# 1. Move the current system into legacy/. Move-Item also moves files Git does not track (.env, vendor, uploads).
+#    Git sees the moves as renames, so "git log --follow" still shows each file's history.
+New-Item -ItemType Directory legacy | Out-Null
+'app','bootstrap','config','database','lib','public','python','resources','storage','tests','tools','vendor',
+'composer.json','composer.lock','package.json','package-lock.json','.htaccess','.php-cs-fixer.dist.php','.env' |
+  ForEach-Object { Move-Item $_ legacy/ }
+git add -A
+git commit -m "chore: move the current system into legacy/"
+
+# 2. Create a new Laravel 13 app in another folder. Choose: React starter kit, Pest, MySQL.
+#    Answer No when it offers to run the migrations.
+laravel new C:\temp\atiera-l13
+
+# 3. Copy it in. /XC /XN /XO skips files that already exist (README.md, .gitignore, .editorconfig, .gitattributes):
+#    merge Laravel's .gitignore lines into ours by hand.
+robocopy C:\temp\atiera-l13 . /E /XD .git node_modules vendor /XC /XN /XO
+
+# 4. Packages the old code uses, so services can keep using them
+composer install
+composer require mpdf/mpdf phpoffice/phpspreadsheet phpmailer/phpmailer lbuchs/webauthn
+npm install
+```
+
+### 6.1 Connect the same database
+
+`.env` (never committed; copy the secrets from `legacy/.env`):
+
+```dotenv
+APP_NAME="ATIERA Hotel & Restaurant"
+APP_URL=http://localhost
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=atiera_db
+DB_USERNAME=root
+DB_PASSWORD=
+DB_COLLATION=utf8mb4_general_ci   # the collation of the existing tables
+
+SESSION_DRIVER=database
+CACHE_STORE=database
+QUEUE_CONNECTION=sync             # emails are sent during the request, as today; a queue worker can come later
+
+LEGACY_BRIDGE=true                # old pages and the old sign-in are still in use
+HR_DATA_KEY=                      # the SAME value as legacy/.env: it decrypts government IDs and bank accounts
+```
+
+`config/app.php`: `'timezone' => 'Asia/Manila',`
+
+`config/database.php`, in the `mysql` connection: `'timezone' => '+08:00',` (the old `hr_db()` sets the same time
+zone, so `NOW()` stays Philippine time).
+
+`config/atiera.php` (new):
+
+```php
+<?php
+
+return [
+    'legacy_bridge' => (bool) env('LEGACY_BRIDGE', false),
+    'data_key' => env('HR_DATA_KEY'),
+];
+```
+
+### 6.2 Fix Laravel's default migrations before the first `migrate`
+
+The database already has a `users` table, and a `notifications` table with a different layout from Laravel's.
+
+1. In `database/migrations/0001_01_01_000000_create_users_table.php`, delete the `users` and `password_reset_tokens`
+   parts. Keep `sessions`, but make its user column match our keys:
+   `$table->char('user_id', 36)->nullable()->index();` (instead of `foreignId('user_id')`).
+2. Keep the `cache` and `jobs` migrations.
+3. Do **not** run `php artisan notifications:table`, and do not use Laravel's `database` notification channel.
+4. Back up `atiera_db` (`mysqldump`), then run `php artisan migrate`. It adds only `migrations`, `sessions`, `cache`,
+   `cache_locks`, `jobs`, `job_batches` and `failed_jobs`.
+
+**The starting point of the database stays the old one:** `legacy/database/schema/atiera_db.sql` plus the 56 dated
+`.sql` files, imported the way CI does it today. Every change after the move is a Laravel migration. Do not use
+`php artisan schema:dump` while the old files are the starting point.
+
+**Test database:** create `atiera_db_test`, import the same schema and migrations plus the demo seeds, and point
+`phpunit.xml` at it (`DB_DATABASE=atiera_db_test`, `LEGACY_BRIDGE=false`).
+
+### 6.3 Turn off the starter kit's own sign-in for now
+
+The starter kit comes with its own sign-in, registration and two-factor pages. Turn off those routes for now (remove
+them from `routes/web.php` and the kit's auth service provider). They would treat the `users` table differently: our
+`users.two_factor_secret` already holds Google Authenticator secrets in the old format. Keep the kit's React components;
+they are a good start for [phase 8](#13-order-of-work).
+
+## 7. Step 1: the legacy bridge (old pages keep working)
+
+During the move both systems answer from one web root (Laravel's `public/`):
+
+```text
+browser ─► public/index.php ─► public/legacy.php: is this an old page?
+                                   ├─ yes ─► run it exactly as before (old session, old form token, old sign-in)
+                                   └─ no  ─► Laravel answers (new pages, and 404)
+```
+
+**Why a separate file at the top, and not a Laravel controller?** The old code uses global variables (`$GLOBALS` 36
+times, `global` 4 times) and calls `exit`. It must run at global scope, the way Apache ran it, before Laravel starts.
+
+### 7.1 `public/legacy.php`
+
+```php
+<?php
+
+/**
+ * Old pages that have not moved to Laravel yet. public/index.php asks this file first.
+ * An old page runs exactly as before (global scope, old session, old form token, old sign-in) and this file returns
+ * true. For anything else it returns false and Laravel answers.
+ * When a page moves: delete its old file or its line in legacy/app/Http/routes.php, and add its old address to
+ * legacy/app/Http/redirects.php. Delete this file when legacy/ is empty.
+ */
+
+$legacyRoot = dirname(__DIR__) . '/legacy';
+$legacyPublic = realpath($legacyRoot . '/public');
+$legacyPath = ltrim(rawurldecode((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH)), '/');
+if ($legacyPublic === false || str_contains($legacyPath, "\0")) {
+    return false;
+}
+if ($legacyPath === '') {
+    $legacyPath = 'index.php'; // the old sign-in page, until it moves
+} elseif (str_ends_with($legacyPath, '/') && is_dir($legacyPublic . '/' . $legacyPath)) {
+    $legacyPath .= 'index.php'; // /booking/, /careers/, /kiosk/ open their index.php, as Apache did
+}
+
+// Only .php addresses, never from upload folders or hidden folders (the old public/.htaccess refused them too).
+if (!str_ends_with($legacyPath, '.php') || preg_match('~(^|/)\.|^(uploads|picture)/~i', $legacyPath)) {
+    return false;
+}
+
+// 1. A real old file: the sign-in page, downloads, JSON endpoints, kiosks, guest sites, sign-in steps.
+$legacyFile = realpath($legacyPublic . '/' . $legacyPath);
+if ($legacyFile !== false && str_starts_with($legacyFile, $legacyPublic . DIRECTORY_SEPARATOR) && is_file($legacyFile)) {
+    $_SERVER['SCRIPT_NAME'] = $_SERVER['PHP_SELF'] = '/' . $legacyPath;
+    $_SERVER['SCRIPT_FILENAME'] = $legacyFile;
+    chdir(dirname($legacyFile));
+    require $legacyFile;
+    return true;
+}
+
+// 2. An old routed page, or an old address that moved (legacy/app/Http/routes.php and redirects.php).
+$legacyRoutes = require $legacyRoot . '/app/Http/routes.php';
+$legacyRedirects = require $legacyRoot . '/app/Http/redirects.php';
+if (isset($legacyRoutes[$legacyPath]) || isset($legacyRedirects[$legacyPath])) {
+    $_SERVER['SCRIPT_NAME'] = $_SERVER['PHP_SELF'] = '/router.php';
+    $_SERVER['SCRIPT_FILENAME'] = $legacyPublic . DIRECTORY_SEPARATOR . 'router.php';
+    require $legacyPublic . '/router.php';
+    return true;
+}
+
+return false; // 3. Not an old page: Laravel answers.
+```
+
+At the top of Laravel's `public/index.php`, after its `use` lines:
+
+```php
+// During the move: old pages run in the old code first (public/legacy.php). Remove when legacy/ is gone.
+if (require __DIR__ . '/legacy.php') {
+    return;
+}
+```
+
+Laravel's own `public/.htaccess` already sends every address that is not a real file (also `*.php`) to `index.php`,
+so the bridge needs no new rewrite rule. Add these to `public/.htaccess`, above Laravel's rules:
+
+- **Block scripts in upload folders:** `RewriteRule ^(uploads|picture)/.*\.(php|phtml|phar)$ - [F,NC]`
+- **Guest folders without the slash:** `RewriteRule ^(booking|careers|kiosk|verify)$ /$1/ [R=301,L]` (Apache added
+  the slash before, because they were real folders)
+- **Copy what the old `.htaccess` still does:** the 308 rules for addresses from before the department folders
+  (`/leave/assign-leave.php`), the old asset aliases (`src/output.css`, `css/styles.css`, `js/qrcode.min.js`), and the
+  deny rules for dotfiles.
+
+**Same URLs for static files.** Link the old public folders into Laravel's `public/`, so old and new pages use the same
+URLs and both write uploads to the same place. Directory junctions need no administrator rights on Windows; use
+`ln -s` on Linux.
+
+```powershell
+cmd /c mklink /J public\assets  legacy\public\assets
+cmd /c mklink /J public\uploads legacy\public\uploads
+cmd /c mklink /J public\picture legacy\public\picture
+```
+
+Also copy or link the other static files from `legacy/public` (`manifest.webmanifest`, `sw.js`, images in the guest
+folders). The service worker `sw.js` may cache old pages: change its cache version when pages move.
+
+### 7.2 One sign-in for both systems
+
+The sign-in page stays old until [phase 8](#13-order-of-work), so the old PHP session (cookie `PHPSESSID`) decides who
+is signed in. Laravel reads it on every new page:
+
+```php
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * While the sign-in page is old, the old PHP session decides who is signed in. Same person: carry on. Nobody: sign
+ * out here too (logout, idle timeout or "Wasn't me" happened in an old page). Activity on new pages also keeps the
+ * old idle timer running. Delete this class and LEGACY_BRIDGE when sign-in has moved to Laravel.
+ */
+final class LegacySessionBridge
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        if (!config('atiera.legacy_bridge')) {
+            return $next($request);
+        }
+
+        $userId = $this->legacyUserId();
+        if ($userId === null) {
+            if (Auth::check()) {
+                Auth::logout();
+                $request->session()->invalidate();
+            }
+            return $next($request); // the auth middleware then sends the guest to /index.php
+        }
+        if (Auth::id() !== $userId) {
+            Auth::loginUsingId($userId);
+            $request->session()->regenerate();
+        }
+        return $next($request);
+    }
+
+    private function legacyUserId(): ?string
+    {
+        if (!isset($_COOKIE[session_name()])) {
+            return null;
+        }
+        session_start(['cache_limiter' => '']);
+        $userId = !empty($_SESSION['user_id']) && !empty($_SESSION['employee_id']) ? (string) $_SESSION['user_id'] : null;
+        // Apply the same idle rule as app_idle_expired() here (ported as App\Support\Auth\IdleTimeout).
+        if ($userId !== null) {
+            $_SESSION['last_activity'] = time();
+        }
+        session_write_close();
+        return $userId;
+    }
+}
+```
+
+Register it in `bootstrap/app.php` (the starter kit already has a `web(append: [...])` list: put the bridge **first**
+in it, so the shared page data sees the signed-in user):
+
+```php
+->withMiddleware(function (Middleware $middleware): void {
+    $middleware->encryptCookies(except: ['PHPSESSID']);   // the old session cookie is not Laravel's
+    $middleware->redirectGuestsTo('/index.php');          // the old sign-in page, until it moves
+    $middleware->web(append: [
+        \App\Http\Middleware\LegacySessionBridge::class,
+        \App\Http\Middleware\HandleInertiaRequests::class,
+        // ... the starter kit's other entries
+    ]);
+    $middleware->alias([
+        'permission' => \App\Http\Middleware\RequireAnyPermission::class,
+        'session.checks' => \App\Http\Middleware\EnsureSessionIsValid::class,
+        'step-up' => \App\Http\Middleware\RequireStepUp::class,
+    ]);
+})
+->withExceptions(function (Exceptions $exceptions): void {
+    // A rule said no ("You cannot approve your own request"): back to the page with the message, like hr_flash('danger').
+    $exceptions->render(function (\App\Exceptions\RuleViolation $e, \Illuminate\Http\Request $request) {
+        return $request->expectsJson()
+            ? response()->json(['success' => false, 'message' => $e->getMessage()], 422)
+            : back()->with('danger', $e->getMessage());
+    });
+})
+```
+
+**Checkpoint:** after Step 1, open the system. Every old page, the sign-in, the kiosks and the guest sites must work
+exactly as before, now through Laravel's `public/`. Nothing has moved yet.
+
+## 8. Step 2: the shared foundation
+
+Build these once, before the first department. Every department uses them.
+
+### 8.1 The user
+
+```php
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+
+final class User extends Authenticatable
+{
+    protected $table = 'users';
+    protected $primaryKey = 'user_id';       // char(36) UUID, as today
+    public $incrementing = false;
+    protected $keyType = 'string';
+    public $timestamps = false;              // users has created_at only
+    protected $authPasswordName = 'password_hash';   // bcrypt from password_hash(): Laravel's Hash::check reads it
+    protected $hidden = ['password_hash', 'remember_token', 'two_factor_secret', 'face_token'];
+
+    public function employee(): HasOne
+    {
+        return $this->hasOne(Employee::class, 'user_id', 'user_id');
+    }
+
+    public function displayName(): string
+    {
+        $employee = $this->employee;
+        return $employee ? trim($employee->first_name . ' ' . $employee->last_name) : $this->username;
+    }
+}
+```
+
+The same three lines (`$primaryKey`, `$incrementing = false`, `$keyType = 'string'`) go into every model, because
+every table uses `char(36)` UUID keys. Tables without `updated_at` need `public $timestamps = false;` or
+`const UPDATED_AT = null;`.
+
+### 8.2 Permissions: the same rule as `hr_can()`
+
+```php
+<?php
+
+namespace App\Support\Access;
+
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Roles → permissions → scope (own, department, all), the widest scope across a user's roles. The same tables and
+ * the same rule as legacy/app/System/rbac.php. Loaded once per request, so a role change applies on the next click.
+ */
+final class Access
+{
+    private const RANK = ['own' => 1, 'department' => 2, 'all' => 3];
+
+    /** @var array<string, array{permissions: array<string, string>, employee_id: ?string, department_id: ?string}> */
+    private array $loaded = [];
+
+    public function for(User $user): array
+    {
+        return $this->loaded[$user->user_id] ??= $this->load($user->user_id);
+    }
+
+    public function scope(User $user, string $permission): ?string
+    {
+        return $this->for($user)['permissions'][$permission] ?? null;
+    }
+
+    /** Without $target: may this user use the feature? With $target: may they act on THIS record? */
+    public function can(User $user, string $permission, ?array $target = null): bool
+    {
+        $scope = $this->scope($user, $permission);
+        if ($scope === null) {
+            return false;
+        }
+        if ($target === null || $scope === 'all') {
+            return true;
+        }
+        $me = $this->for($user);
+        if ($scope === 'department' && $me['department_id'] && ($target['department_id'] ?? null) === $me['department_id']) {
+            return true;
+        }
+        return $me['employee_id'] !== null && (
+            ($target['employee_id'] ?? null) === $me['employee_id']
+            || in_array($me['employee_id'], $target['assigned_employee_ids'] ?? [], true)
+        );
+    }
+
+    /** The rows this user may see for $permission (the old erp_scope_where()). */
+    public function scopeWhere(User $user, string $permission, string $alias): array
+    {
+        $me = $this->for($user);
+        return match ($this->scope($user, $permission)) {
+            'all' => ['1 = 1', []],
+            'department' => ["({$alias}.department_id = ? OR {$alias}.employee_id = ?)", [$me['department_id'] ?? '', $me['employee_id'] ?? '']],
+            'own' => ["{$alias}.employee_id = ?", [$me['employee_id'] ?? '']],
+            default => ['1 = 0', []],
+        };
+    }
+
+    private function load(string $userId): array
+    {
+        $permissions = [];
+        $rows = DB::select(
+            'SELECT p.name AS permission, rp.scope
+               FROM user_roles ur
+               JOIN role_permissions rp ON rp.role_id = ur.role_id
+               JOIN permissions p ON p.permission_id = rp.permission_id
+              WHERE ur.user_id = ?',
+            [$userId]
+        );
+        foreach ($rows as $row) {
+            if (!isset(self::RANK[$row->scope])) {
+                continue;
+            }
+            $current = $permissions[$row->permission] ?? null;
+            if ($current === null || self::RANK[$row->scope] > self::RANK[$current]) {
+                $permissions[$row->permission] = $row->scope;
+            }
+        }
+        $employee = DB::selectOne('SELECT employee_id, department_id FROM employees WHERE user_id = ? LIMIT 1', [$userId]);
+        // Backup approvers: port hr_merge_delegated_approvals() here, unchanged (approval_delegations).
+        return [
+            'permissions' => $permissions,
+            'employee_id' => $employee?->employee_id,
+            'department_id' => $employee?->department_id,
+        ];
+    }
+}
+```
+
+`Target::of($row)` returns the same array as the old `hr_target($row)`, and `Me::of($user)` returns the same array as
+`hr_me()` (`user_id`, `employee_id`, `department_id`, `name`). Ported services keep their signatures.
+
+Connect it to Laravel's `Gate` in `app/Providers/AppServiceProvider.php`:
+
+```php
+public function register(): void
+{
+    $this->app->scoped(Access::class);       // one per request
+    $this->app->scoped(AuditTrail::class);
+}
+
+public function boot(): void
+{
+    // Every permission name ("purchase.approve") is decided by the same rule as hr_can().
+    Gate::before(function (User $user, string $ability, array $arguments) {
+        if (!str_contains($ability, '.')) {
+            return null;                     // not a permission name: policies decide
+        }
+        return app(Access::class)->can($user, $ability, $arguments[0] ?? null);
+    });
+}
+```
+
+How to use it:
+
+| Old | Laravel |
+| --- | --- |
+| `hr_require_any('purchase.request', 'purchase.approve')` at the top of a page | `->middleware('permission:purchase.request,purchase.approve')` on the route |
+| `hr_require('purchase.approve', hr_target($pr))` | `Gate::authorize('purchase.approve', [Target::of($pr)])` |
+| `hr_can('budget.check')` | `Gate::allows('budget.check')` |
+| `erp_scope_where('purchase.request', 'pr')` | `$access->scopeWhere($user, 'purchase.request', 'pr')` |
+
+Always wrap the target in `[ ]`: Gate treats a plain array as the list of arguments.
+
+```php
+final class RequireAnyPermission
+{
+    public function handle(Request $request, Closure $next, string ...$permissions): Response
+    {
+        foreach ($permissions as $permission) {
+            if ($request->user() && Gate::allows($permission)) {
+                return $next($request);
+            }
+        }
+        abort(403, 'You do not have permission to open this page or do this action.');
+    }
+}
+```
+
+### 8.3 The checks every page runs
+
+`legacy/bootstrap/app.php` runs these on every department page. Each becomes middleware, in the same order, for the
+route group of every department (`['auth', 'session.checks']`):
+
+| Today (`bootstrap/app.php`) | Laravel |
+| --- | --- |
+| Signed in (`user_id` and `employee_id` in the session) | `auth` (+ `LegacySessionBridge` during the move) |
+| Idle timeout (`app_idle_expired()`) | `IdleTimeout` (same setting, Settings → Session timeout) |
+| Active account (`ensure-active-user.php`) | `EnsureSessionIsValid`: inactive user → signed out |
+| Session ended elsewhere, first-time password, required 2FA (`app_auth_check_session()`) | `EnsureSessionIsValid`: the same three answers and the same allowed pages |
+| Security headers (`app_auth_security_headers()`) | `EnsureSessionIsValid` (or a `SecurityHeaders` middleware) |
+| Form token (`app_csrf_guard()`) | Laravel's CSRF check (automatic) |
+| Permissions loaded fresh (`hr_refresh_session_access()`) | `Access` (scoped: loaded once per request) |
+| Audit trail safety net (`app_audit_watch_request()`) | `AuditRequest` terminable middleware ([8.5](#85-audit-trail-notifications-settings-encryption-files)) |
+| Page gate (`hr_enforce_page_access()`) | `permission:` on each route |
+| Workspace navigation (`page-response.php`) | Inertia |
+
+High-impact actions that ask for the password again today (`data-step-up`, `app/System/step-up.php`) get the `step-up`
+middleware on their route. It keeps the same 5-minute window and the same lockout after five failures.
+
+### 8.4 Shared page data and the layout
+
+`app/Http/Middleware/HandleInertiaRequests.php` sends what every page needs:
+
+```php
+public function share(Request $request): array
+{
+    $user = $request->user();
+
+    return [
+        ...parent::share($request),
+        'auth' => $user ? [
+            'user' => ['id' => $user->user_id, 'name' => $user->displayName()],
+            // Names only, to show or hide menu items. Never used to allow an action: the server checks again.
+            'permissions' => array_keys(app(Access::class)->for($user)['permissions']),
+        ] : null,
+        'navigation' => fn () => $user ? app(Navigation::class)->for($user) : [],  // the same sidebar as today
+        'flash' => [
+            'success' => fn () => $request->session()->get('success'),
+            'info' => fn () => $request->session()->get('info'),
+            'danger' => fn () => $request->session()->get('danger'),
+        ],
+        'unreadNotifications' => fn () => $user ? app(Notifier::class)->unreadCount($user) : 0,
+    ];
+}
+```
+
+`resources/js/layouts/app-layout.tsx` replaces `hr_shell_open()`, `sidebar.php`, `header.php` and `navigation.js`.
+Inertia keeps the layout mounted between pages, so the sidebar, global search and the chatbot conversation stay as
+they are, which is what `navigation.js` does today:
+
+```tsx
+import { usePage } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+import { Sidebar } from '@/components/hr/sidebar';
+import { Header } from '@/components/hr/header';
+import { Flash } from '@/components/hr/flash';
+import { Chatbot } from '@/components/hr/chatbot';
+import type { SharedProps } from '@/types';
+
+export default function AppLayout({ children }: { children: ReactNode }) {
+    const { navigation, flash } = usePage<SharedProps>().props;
+
+    return (
+        <div className="flex h-screen overflow-hidden">
+            <Sidebar items={navigation} />
+            <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
+                <Header />
+                <main className="p-4">
+                    <Flash messages={flash} />
+                    {children}
+                </main>
+            </div>
+            <Chatbot />
+        </div>
+    );
+}
+```
+
+- **Sidebar links to pages that have not moved** must be plain `<a href>` (a full page load). Inertia's `<Link>`
+  only works for Inertia pages. Give each menu item an `inertia: true|false` flag in the navigation config.
+- **Same look during the move:** in `resources/views/app.blade.php`, load the same shared stylesheets as the old pages
+  (`legacy/config/assets.php`), and use the same CSS classes in React (`hr-card`, `ui-button`, `ui-table`, `hr-badge`).
+  Users then see one system, not two. Check that the starter kit's base styles do not change the old look. You can
+  switch to the kit's components later, department by department.
+- **Build these small components first:** `Badge` (was `hr_badge()`), `money()`, `date()` and `dateTime()` (were
+  `hr_money()`, `hr_date()`, `hr_datetime()`), `PageTabs` (was `hr_module_tabs()`), `ConfirmDialog` (was
+  `data-ui-confirm`), `Dialog` (was `hr_edit_modal_*`), `Timeline`, `EmptyState`, and a table with server-side
+  filters (was DataTables).
+
+### 8.5 Audit trail, notifications, settings, encryption, files
+
+Port each as a class with the **same rules and the same tables**:
+
+| Today | Laravel | Must stay the same |
+| --- | --- | --- |
+| `app_audit()` / `hr_audit()` (`app/System/audit.php`) | `App\Support\Audit\AuditTrail::log($action, $details)` | Table `user_audit_logs`, action names, masking of secrets and government or bank numbers, retention. A failed log never breaks the page. |
+| `app_audit_watch_request()` | `AuditRequest` terminable middleware: for every changing request without a named entry | It skips requests that already wrote a named entry, as today. |
+| `hr_notify()` / `hr_notify_permission()` | `App\Support\Notifications\Notifier::user()` / `::permission()` | Table `notifications`, who receives what, email and Discord delivery, each person's preferences. |
+| `hr_setting()`, `erp_settings`, `payroll_settings` | `App\Support\Settings::get('key', $default)` | Keys and defaults. |
+| `app/System/crypto.php` | `App\Support\FieldCrypto` (copy it) | `enc:v1:` format and `HR_DATA_KEY`. **Do not** use Laravel's `Crypt`: it uses `APP_KEY` and could not read the existing data. |
+| `hr_store_upload()`, `hr_validate_uploaded_pdf()`, `hr_scan_uploaded_file()` | `App\Support\Files\UploadStore` | The same checks: a renamed non-PDF is refused, images are re-encoded, size limits. |
+| `hr_send_private_file()` | A controller action that checks access, then `response()->download()` | Private files stay under `storage/private/…`. During the move, point a Laravel disk at `legacy/storage/private`. |
+| `app/System/export.php` (CSV, Excel, PDF, export passwords) | `App\Support\Export\*`, same mPDF and PhpSpreadsheet | Per-report export passwords and the export log. |
+| `hr_send_mail()` (PHPMailer) | Laravel `Mail` (or the same PHPMailer wrapper first) | Same templates and recipients. |
+
+### 8.6 The `Db` class: ported SQL stays the same
+
+Services today work with arrays (`$pr['status']`). This class gives the old helpers over Laravel's connection, so SQL
+and array code can be copied unchanged:
+
+```php
+<?php
+
+namespace App\Support;
+
+use Illuminate\Support\Facades\DB;
+
+/** The old hr_all / hr_one / hr_val / hr_exec / hr_tx over Laravel's connection. Rows are arrays, as before. */
+final class Db
+{
+    public static function all(string $sql, array $params = []): array
+    {
+        return array_map(static fn (object $row): array => (array) $row, DB::select($sql, $params));
+    }
+
+    public static function one(string $sql, array $params = []): ?array
+    {
+        $row = DB::selectOne($sql, $params);
+        return $row === null ? null : (array) $row;
+    }
+
+    public static function val(string $sql, array $params = []): mixed
+    {
+        $row = self::one($sql, $params);
+        return $row === null ? null : reset($row);
+    }
+
+    /** INSERT, UPDATE or DELETE: the number of affected rows. */
+    public static function exec(string $sql, array $params = []): int
+    {
+        return DB::affectingStatement($sql, $params);
+    }
+
+    /** One transaction: committed, or rolled back and rethrown on any error (the old hr_tx / erp_tx). */
+    public static function tx(callable $work): mixed
+    {
+        return DB::transaction($work);
+    }
+}
+```
+
+Use Eloquent models for **new** code and simple lists (types, settings). Keep the copied SQL in ported services until
+the department is stable; change it later, with its tests in place.
+
+### 8.7 Exceptions
+
+```php
+<?php
+
+namespace App\Exceptions;
+
+/** A business rule said no. The message is exactly what the person sees (the old RuntimeException message). */
+final class RuleViolation extends \RuntimeException
+{
+}
+```
+
+Services throw `RuleViolation` where they threw `RuntimeException` with a message for the user. The handler in
+`bootstrap/app.php` ([7.2](#72-one-sign-in-for-both-systems)) returns to the page with a red message, as
+`hr_flash('danger', …)` does. Controllers no longer need `try/catch`.
+
+### 8.8 Old helper → Laravel
+
+| Old | Laravel |
+| --- | --- |
+| `hr_one()`, `hr_all()`, `hr_val()`, `hr_exec()` | `Db::one()`, `Db::all()`, `Db::val()`, `Db::exec()` |
+| `hr_tx()`, `erp_tx()` | `Db::tx()` |
+| `hr_uuid()` | `(string) Str::uuid()` (same UUID v4 format) |
+| `hr_is_post()` + `hr_in('action')` switch | One route and one controller method per action |
+| `hr_in('x')`, `hr_get('x')` | `$request->input('x')`, `$request->query('x')`, checked by a `FormRequest` |
+| `hr_date_in('x')` | `$request->date('x')?->format('Y-m-d')` |
+| `hr_csrf_field()`, `hr_csrf_check()` | Nothing to write: Laravel and Inertia handle the token |
+| `hr_require()`, `hr_require_any()`, `hr_can()` | `Gate::authorize()`, `permission:` middleware, `Gate::allows()` ([8.2](#82-permissions-the-same-rule-as-hr_can)) |
+| `hr_forbidden()` | `abort(403, '...')` |
+| `hr_me()`, `hr_target($row)` | `Me::of($request->user())`, `Target::of($row)` |
+| `throw new RuntimeException('message')` | `throw new RuleViolation('message')` |
+| `hr_flash('success', 'x'); hr_redirect(hr_self([...]));` | `return to_route('...', [...])->with('success', 'x');` |
+| `hr_audit()` | `$this->audit->log()` |
+| `hr_notify()`, `hr_notify_permission()` | `$this->notify->user()`, `$this->notify->permission()` |
+| `hr_e()` | Nothing: React escapes text |
+| `hr_money()`, `hr_date()`, `hr_datetime()`, `hr_badge()` | `money()`, `date()`, `dateTime()`, `<Badge>` in React |
+| `hr_head()` + `hr_shell_open()` | `<Head title>` + `AppLayout` |
+| `app_url('/x/y.php')` | `route('x.y')` or `url('/x/y')` |
+| `require APP_ROOT . '/resources/views/…'` (with local variables) | `Inertia::render('dept/module/page', [...props])` |
+
+## 9. Step 3: convert one page (worked example: LOG1 purchase requests)
+
+The process (from `RequestsController.php` today, unchanged):
+
+```text
+Department (purchase.request) asks ─► Department head (purchase.approve, department scope) approves; never their own
+  ─► Finance (budget.check) checks the FIN budget per expense account
+       within budget: Approved, amount committed │ over budget: blocked; only a Finance Manager
+                                                 │ (budget.override) approves, with a written reason
+  ─► Procurement (purchase.order) gets quotations and creates the PO (orders page)
+Cancel (requester or head, before ordering) frees the committed budget.
+```
+
+### 9.1 Old addresses → new routes
+
+Rule for every page: **new address = old address without `.php`**. A record gets `/{id}`. Each POST `action` becomes
+its own route.
+
+| Today | New | Controller method |
+| --- | --- | --- |
+| `GET requests.php` and `?tab=approve` | `GET /log1/logistics/requests` and `?tab=approve` | `index` |
+| `GET requests.php?id=X` | `GET /log1/logistics/requests/X` | `show` |
+| `GET requests.php?new=1`, `?prefill=low`, `?helpdesk_id=T` | `GET /log1/logistics/requests/create` (same `?prefill`, `?helpdesk_id`) | `create` |
+| `POST action=create` | `POST /log1/logistics/requests` | `store` |
+| `POST action=approve` / `reject` | `POST /log1/logistics/requests/X/review` (`decision`) | `review` |
+| `POST action=budget_approve` / `budget_reject` | `POST /log1/logistics/requests/X/budget` (`decision`) | `budget` |
+| `POST action=budget_override` | `POST /log1/logistics/requests/X/override` (with `step-up`) | `override` |
+| `POST action=cancel` | `POST /log1/logistics/requests/X/cancel` | `cancel` |
+
+### 9.2 Routes
+
+`routes/web.php`:
+
+```php
+<?php
+
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['auth', 'session.checks'])->group(function () {
+    foreach (['hr1', 'hr2', 'hr3', 'hr4', 'adm', 'core1', 'core2', 'log1', 'log2', 'fin', 'shared'] as $department) {
+        require __DIR__ . "/departments/{$department}.php";
+    }
+});
+
+require __DIR__ . '/guest.php'; // booking site, careers portal, kiosks, document check (their own sign-in)
+```
+
+`routes/departments/log1.php`:
+
+```php
+<?php
+
+use App\Http\Controllers\Log1\Logistics\RequestsController;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('log1/logistics')->name('log1.logistics.')->group(function () {
+    Route::controller(RequestsController::class)
+        ->prefix('requests')->name('requests.')
+        ->middleware('permission:purchase.request,purchase.approve,budget.check,purchase.order')
+        ->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/create', 'create')->name('create');   // before /{pr}
+            Route::post('/', 'store')->name('store');
+            Route::get('/{pr}', 'show')->name('show');
+            Route::post('/{pr}/review', 'review')->name('review');
+            Route::post('/{pr}/budget', 'budget')->name('budget');
+            Route::post('/{pr}/override', 'override')->middleware('step-up')->name('override');
+            Route::post('/{pr}/cancel', 'cancel')->name('cancel');
+        });
+
+    // assets, documents, inventory, orders, suppliers: the same pattern
+});
+```
+
+### 9.3 Controller
+
+The controller does what it does today: checks permissions, reads the request, calls the service, sends the page
+data. The rules stay in the service.
+
+```php
+<?php
+
+namespace App\Http\Controllers\Log1\Logistics;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Log1\Logistics\DecisionRequest;
+use App\Http\Requests\Log1\Logistics\StorePurchaseRequest;
+use App\Log1\Logistics\RequestService;
+use App\Support\Access\Me;
+use App\Support\Access\Target;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** LOG1 purchase requests. The rules are in App\Log1\Logistics\RequestService (unchanged process). */
+final class RequestsController extends Controller
+{
+    public function __construct(private RequestService $requests)
+    {
+    }
+
+    /** The lists (tabs). Old links with ?id= and ?new=1 (bookmarks, notifications, emails) still work. */
+    public function index(Request $request): Response|RedirectResponse
+    {
+        if ($request->filled('id')) {
+            return to_route('log1.logistics.requests.show', $request->query('id'));
+        }
+        if ($request->boolean('new') || $request->query('prefill') === 'low' || $request->filled('helpdesk_id')) {
+            return to_route('log1.logistics.requests.create', $request->only('prefill', 'helpdesk_id'));
+        }
+
+        $user = $request->user();
+        $tabs = $this->requests->tabs($user);   // same tabs and counts as today, by permission
+        $tab = array_key_exists((string) $request->query('tab'), $tabs) ? (string) $request->query('tab') : array_key_first($tabs);
+
+        return Inertia::render('log1/logistics/requests/index', [
+            'tab' => $tab,
+            'tabs' => $tabs,
+            'requests' => $this->requests->listForTab($tab, $user),
+            'checks' => $tab === 'budget' ? $this->requests->checksFor($this->requests->listForTab('budget', $user)) : [],
+        ]);
+    }
+
+    public function show(Request $request, string $pr): Response
+    {
+        $row = $this->findVisible($pr);
+        $mine = RequestService::isMine($row, Me::of($request->user()));
+
+        return Inertia::render('log1/logistics/requests/show', [
+            'pr' => $row,
+            'lines' => $this->requests->lines($pr),
+            'purchaseOrder' => $this->requests->latestOrder($pr),     // the old view queried this itself
+            'approverNames' => $this->requests->approverNames($row),  // so did this; React pages never query
+            'check' => $row['status'] === 'Budget check' && Gate::allows('budget.check')
+                ? $this->requests->check((int) date('Y'), $row)
+                : null,
+            'mine' => $mine,
+            'can' => [
+                'review' => $row['status'] === 'Pending' && !$mine && Gate::allows('purchase.approve', [Target::of($row)]),
+                'budget' => $row['status'] === 'Budget check' && !$mine && Gate::allows('budget.check'),
+                'override' => Gate::allows('budget.override'),
+                'cancel' => in_array($row['status'], ['Pending', 'Budget check', 'Approved'], true)
+                    && ($mine || Gate::allows('purchase.approve', [Target::of($row)])),
+            ],
+        ]);
+    }
+
+    public function store(StorePurchaseRequest $request): RedirectResponse
+    {
+        Gate::authorize('purchase.request');
+        [$id, $number] = $this->requests->create(
+            $this->requests->departmentFor($request->user()),
+            $request->validated('purpose'),
+            $request->validated('needed_by'),
+            $request->validated('lines'),
+            Me::of($request->user()),
+            $request->validated('helpdesk_ticket_id'),
+        );
+
+        return to_route('log1.logistics.requests.show', $id)->with('success', "$number sent to your department head for approval.");
+    }
+
+    public function review(DecisionRequest $request, string $pr): RedirectResponse
+    {
+        $row = $this->findVisible($pr);
+        Gate::authorize('purchase.approve', [Target::of($row)]);
+        $approve = $request->validated('decision') === 'approve';
+        $this->requests->review($row, $approve, (string) $request->validated('note', ''), Me::of($request->user()));
+
+        return to_route('log1.logistics.requests.show', $pr)->with(
+            $approve ? 'success' : 'info',
+            $row['pr_no'] . ($approve ? ' approved. Finance will check the budget next.' : ' rejected.')
+        );
+    }
+
+    public function budget(DecisionRequest $request, string $pr): RedirectResponse
+    {
+        Gate::authorize('budget.check');
+        $row = $this->findVisible($pr);
+        $me = Me::of($request->user());
+        $note = (string) $request->validated('note', '');
+
+        if ($request->validated('decision') === 'reject') {
+            $this->requests->budgetReject($row, $note, $me);
+            return to_route('log1.logistics.requests.show', $pr)->with('info', $row['pr_no'] . ' returned to the requester.');
+        }
+        $this->requests->budgetApprove($row, (int) date('Y'), false, $note, $me, static fn () => null);
+        return to_route('log1.logistics.requests.show', $pr)->with('success', $row['pr_no'] . ' approved and the budget is committed.');
+    }
+
+    public function override(DecisionRequest $request, string $pr): RedirectResponse
+    {
+        Gate::authorize('budget.check');
+        $row = $this->findVisible($pr);
+        $this->requests->budgetApprove(
+            $row, (int) date('Y'), true, (string) $request->validated('note', ''), Me::of($request->user()),
+            static fn () => Gate::authorize('budget.override'),
+        );
+        return to_route('log1.logistics.requests.show', $pr)
+            ->with('success', $row['pr_no'] . ' approved over budget. The reason is saved in the audit trail.');
+    }
+
+    public function cancel(Request $request, string $pr): RedirectResponse
+    {
+        $row = $this->findVisible($pr);
+        $mine = RequestService::isMine($row, Me::of($request->user()));
+        abort_unless($mine || Gate::allows('purchase.approve', [Target::of($row)]), 403);
+        $this->requests->cancel($row);
+
+        return to_route('log1.logistics.requests.show', $pr)
+            ->with('info', $row['pr_no'] . ' cancelled' . ($row['status'] === 'Approved' ? '; its budget is free again.' : '.'));
+    }
+
+    private function findVisible(string $id): array
+    {
+        $row = $this->requests->find($id) ?? abort(404, 'Purchase request not found.');
+        abort_unless($this->requests->visible($row), 403);
+        return $row;
+    }
+}
+```
+
+### 9.4 Form checks
+
+A `FormRequest` checks only the shape of the input (type, length). The business rules and their messages stay in the
+service, so the inbox, ATIERAbot and every other caller get the same rules and the same wording.
+
+```php
+<?php
+
+namespace App\Http\Requests\Log1\Logistics;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+final class DecisionRequest extends FormRequest
+{
+    public function rules(): array
+    {
+        return [
+            'decision' => ['sometimes', 'in:approve,reject'],
+            'note' => ['nullable', 'string', 'max:500'],
+        ];
+    }
+}
+```
+
+### 9.5 Service: copied, with the helper calls swapped
+
+Only the namespace, the exception class and the helper calls change. SQL, checks, messages, audit action names and
+notifications stay exactly the same:
+
+```php
+<?php
+
+namespace App\Log1\Logistics;               // was Atiera\Log1\Logistics
+
+use App\Exceptions\RuleViolation;            // was RuntimeException
+use App\Fin\Financials\BudgetGuard;          // was fin_budget_check() / fin_budget_record() in fin.php
+use App\Support\Audit\AuditTrail;
+use App\Support\Db;
+use App\Support\Format;
+use App\Support\Notifications\Notifier;
+
+final class RequestService
+{
+    public function __construct(
+        private AuditTrail $audit,
+        private Notifier $notify,
+        private BudgetGuard $budgets,
+    ) {
+    }
+
+    /** The department head approves (on to the budget check) or rejects (with a reason) a pending request. */
+    public function review(array $pr, bool $approve, string $note, array $me): void
+    {
+        if ($pr['status'] !== 'Pending') {
+            throw new RuleViolation('This request is no longer waiting for the department head.');
+        }
+        if (self::isMine($pr, $me)) {
+            throw new RuleViolation('You cannot approve your own request. Another approver must review it.');
+        }
+        if (!$approve && $note === '') {
+            throw new RuleViolation('Write why the request is rejected.');
+        }
+        $action = $approve ? 'approve' : 'reject';
+        Db::exec(
+            "UPDATE purchase_requests SET status = ?, manager_by = ?, manager_at = NOW(), review_note = ? WHERE pr_id = ? AND status = 'Pending'",
+            [$approve ? 'Budget check' : 'Rejected', $me['user_id'], $note ?: null, $pr['pr_id']]
+        );
+        $this->audit->log('log1.pr.' . $action, ['pr_no' => $pr['pr_no'], 'note' => $note]);   // same action names
+        if ($approve) {
+            $this->notify->permission(
+                'budget.check',
+                null,
+                'purchase_requests',
+                $pr['pr_id'],
+                'Budget check needed',
+                $pr['pr_no'] . ' (' . $pr['department_name'] . ', ' . Format::money($pr['estimated_total']) . ') was approved by the department head.'
+            );
+        }
+        // ... the requester's notification: unchanged, $this->notify->user(...)
+    }
+
+    // create(), budgetApprove(), budgetReject(), cancel(), find(), lines(), list(): copied the same way.
+}
+```
+
+### 9.6 React pages
+
+`resources/js/pages/log1/logistics/requests/index.tsx` (the lists):
+
+```tsx
+import { Head, Link } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+import AppLayout from '@/layouts/app-layout';
+import { Badge } from '@/components/hr/badge';
+import { PageTabs } from '@/components/hr/page-tabs';
+import { money } from '@/lib/format';
+
+type Row = {
+    pr_id: string;
+    pr_no: string;
+    department_name: string;
+    requester: string;
+    purpose: string;
+    estimated_total: string;
+    status: string;
+    over_budget: number;
+    po_no: string | null;
+};
+
+type Props = {
+    tab: string;
+    tabs: Record<string, { label: string; count: number | null }>;
+    requests: Row[];
+};
+
+const base = '/log1/logistics/requests';
+
+export default function PurchaseRequests({ tab, tabs, requests }: Props) {
+    return (
+        <>
+            <Head title={`Purchase Requests | ${tabs[tab].label}`} />
+            <PageTabs tabs={tabs} current={tab} href={(key) => (key === 'new' ? `${base}/create` : `${base}?tab=${key}`)} />
+
+            <div className="ui-table-scroll">
+                <table className="ui-table">
+                    <thead>
+                        <tr>
+                            <th>PR</th>
+                            <th>Department</th>
+                            <th>Purpose</th>
+                            <th className="hr-num">Estimate</th>
+                            <th>Status</th>
+                            <th>PO</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {requests.map((pr) => (
+                            <tr key={pr.pr_id}>
+                                <td data-label="PR">
+                                    <Link className="hr-link" href={`${base}/${pr.pr_id}`}>{pr.pr_no}</Link>
+                                </td>
+                                <td data-label="Department">{pr.department_name}</td>
+                                <td data-label="Purpose">{pr.purpose}</td>
+                                <td data-label="Estimate" className="hr-num">{money(pr.estimated_total)}</td>
+                                <td data-label="Status">
+                                    <Badge status={pr.status} /> {pr.over_budget ? <Badge status="Over budget" /> : null}
+                                </td>
+                                <td data-label="PO">{pr.po_no ?? '—'}</td>
+                            </tr>
+                        ))}
+                        {requests.length === 0 && (
+                            <tr>
+                                <td colSpan={6} className="hr-muted">No purchase requests here.</td>
+                            </tr>
+                        )}
+                    </tbody>
+                </table>
+            </div>
+        </>
+    );
+}
+
+PurchaseRequests.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;
+```
+
+`show.tsx`, the department head's approval card (the budget card follows the same pattern):
+
+```tsx
+import { useForm } from '@inertiajs/react';
+
+type Can = { review: boolean; budget: boolean; override: boolean; cancel: boolean };
+
+function ReviewCard({ prId, can }: { prId: string; can: Can }) {
+    const form = useForm({ note: '' });
+
+    const send = (decision: 'approve' | 'reject') => {
+        form.transform((data) => ({ ...data, decision }));
+        form.post(`/log1/logistics/requests/${prId}/review`, { preserveScroll: true, onSuccess: () => form.reset() });
+    };
+
+    if (!can.review) {
+        return null; // the server decides; this only hides a button it would refuse anyway
+    }
+
+    return (
+        <section className="hr-card">
+            <div className="hr-card-title">Department head approval</div>
+            <div className="hr-form">
+                <label className="hr-field">
+                    <span>Note (needed to reject)</span>
+                    <input value={form.data.note} maxLength={500} onChange={(e) => form.setData('note', e.target.value)} />
+                </label>
+                <div className="hr-actions">
+                    <button type="button" className="ui-button ui-button-primary" disabled={form.processing} onClick={() => send('approve')}>
+                        Approve
+                    </button>
+                    <button type="button" className="ui-button ui-button-secondary" disabled={form.processing} onClick={() => send('reject')}>
+                        Reject
+                    </button>
+                </div>
+            </div>
+        </section>
+    );
+}
+```
+
+"Approve over budget" uses `ConfirmDialog` with the same text as today ("Approve over budget?", "The reason and your
+name are saved in the audit trail."). Its route has the `step-up` middleware, so the password prompt appears as
+`data-step-up` does now.
+
+### 9.7 Feature tests
+
+Tests run on `atiera_db_test` with the demo seeds, inside a transaction that is rolled back after each test. The
+examples follow the demo script in [log1-fin.md](docs/log1-fin.md) §6.
+
+```php
+<?php
+
+use App\Models\User;
+use App\Support\Db;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+
+uses(DatabaseTransactions::class);   // never RefreshDatabase: it drops every table
+
+function demo(string $username): User
+{
+    return User::where('username', $username)->firstOrFail();
+}
+
+function prId(string $number): string
+{
+    return Db::val('SELECT pr_id FROM purchase_requests WHERE pr_no = ?', [$number]);
+}
+
+it('sends a request approved by the department head to the Finance budget check', function () {
+    $pr = prId('PR-DEMO-0001');
+
+    $this->actingAs(demo('demo.manager'))
+        ->post("/log1/logistics/requests/{$pr}/review", ['decision' => 'approve'])
+        ->assertRedirect("/log1/logistics/requests/{$pr}")
+        ->assertSessionHas('success');
+
+    expect(Db::val('SELECT status FROM purchase_requests WHERE pr_id = ?', [$pr]))->toBe('Budget check');
+});
+
+it('refuses a rejection without a reason, with the same message as before', function () {
+    $pr = prId('PR-DEMO-0001');
+
+    $this->actingAs(demo('demo.manager'))
+        ->post("/log1/logistics/requests/{$pr}/review", ['decision' => 'reject'])
+        ->assertSessionHas('danger', 'Write why the request is rejected.');
+
+    expect(Db::val('SELECT status FROM purchase_requests WHERE pr_id = ?', [$pr]))->toBe('Pending');
+});
+
+it('does not let an employee without purchase.approve decide', function () {
+    $this->actingAs(demo('demo.employee'))
+        ->post('/log1/logistics/requests/' . prId('PR-DEMO-0001') . '/review', ['decision' => 'approve'])
+        ->assertForbidden();
+});
+```
+
+### 9.8 Switch the page over
+
+1. All tests for the page pass, and the department's demo script gives the same results ([section 14](#14-proving-that-the-process-did-not-change)).
+2. Delete `'log1/logistics/requests.php' => …` from `legacy/app/Http/routes.php`.
+3. Add `'log1/logistics/requests.php' => 'log1/logistics/requests'` to `legacy/app/Http/redirects.php`. The old router
+   keeps the `?query`, and `index()` turns `?id=` and `?new=1` into the new addresses. Links in old notifications and
+   emails keep working.
+4. Set `inertia: true` for the page in the navigation config.
+5. Delete the old controller and view from `legacy/`. Keep the old service file until no old page uses it.
+6. New notifications link to the new address (`/log1/logistics/requests/{id}`).
+
+## 10. The flow of every department
+
+Each department below has:
+
+- its **flow**, which does not change;
+- the **rules that must not change** (the feature tests check these);
+- where it **lives in Laravel**.
+
+The full rules are in the department guides in `docs/`.
+
+Unless a row says otherwise:
+
+- addresses are `/<dept>/<module>/<page>` (the old address without `.php`);
+- controllers keep today's names under `App\Http\Controllers\<Dept>\<Module>\`;
+- services keep today's names under `App\<Dept>\<Module>\`;
+- React pages go in `resources/js/pages/<dept>/<module>/<page>/`.
+
+### 10.1 HR1 Talent Acquisition
+
+```text
+Manpower request (manager) ─► approved by another person, with the FIN 5100 salary budget check
+  ─► Job posting (recruiter) ─► Careers portal: applicant account, application, screening answers, privacy consent
+  ─► Screening ─► Interview (each panel member scores 1–5 and recommends)
+  ─► Offer: recruiter prepares, a different person approves and sends ─► applicant accepts
+  ─► Pre-employment requirements: uploaded, then verified or waived
+  ─► HIRE, in one transaction: employee + login + leave balances + government IDs + 201 file
+        + 10 onboarding tasks + month-3 and month-5 probation reviews + mandatory course enrolment
+  ─► Onboarding tasks ─► Probation review (manager rates, another person approves) ─► Regular
+Regular staff: appraisal cycle ─► goals (weights add up to 100%) ─► self-review ─► manager rating ─► HR approval ─► acknowledgment
+Side: Recognition wall
+```
+
+**Must not change:** every stage change is written to `application_stage_history`. **Hire** is enabled only when every
+requirement is verified or waived. Nobody approves their own requisition, offer, probation review or rating.
+Interviewers see only their own applicants (others get 403). Uploads are checked and stored privately.
+
+| Module | Pages | Services |
+| --- | --- | --- |
+| Recruitment | `requisitions`, `postings` | `RequisitionService`, `PostingService` |
+| Applicants | `pipeline`, `application`, `interviews`, `offers`; download `hr1/applicants/file.php` | `ApplicationService`, `InterviewService`, `PipelineService` |
+| Onboarding | `requirements`, `tasks`, `templates` | `RequirementService`, `TaskService`, `TemplateService` |
+| Performance | `appraisals`, `my-appraisal`, `probation` | `AppraisalService`, `SelfReviewService`, `ProbationService` |
+| Recognition | `wall` | `RecognitionService` |
+| Hire rule | (no page) | `hr1_hire()` in `app/Hr1/hr1.php` → `App\Hr1\Recruitment\HireService` |
+| Careers portal | `/careers/` (index, account, apply, my-applications, profile, file) | `applicant` guard; own session as today (`ATIERA_CAREERS`) |
+
+### 10.2 HR2 Talent Development
+
+```text
+Learning:    course ─► enrol ─► lessons ─► quiz (70% to pass) ─► certificate (CERT-YYYY-NNNNN)
+             └─► when every mandatory course is passed, the new hire's onboarding task completes by itself
+Training:    session ─► room or hall from ADM Facilities (clash and capacity checked; approved at once for
+             facility managers, otherwise Pending and the Administrative office is notified)
+             ─► estimated cost committed to the paying department's 5800 budget (over budget: budget.override + reason)
+             ─► participants (HR3: people on approved leave are skipped, shift clashes are flagged)
+             ─► attendance ─► completed; Finance's trainer bill replaces the commitment
+             Cancel ─► room booking cancelled and commitment released
+Competency:  library ─► required level per position ─► ratings (self, manager, HR) ─► gap report
+Succession:  plan for a key position ─► candidates with readiness and fit (candidates are not told)
+Self-service: home; document requests (COE, BIR 2316, payslip copy) issued by another HR person with a verification
+             code; profile change requests ─► approved ─► employee record updated; resignation ─► HR4 separation;
+             released payslips only
+```
+
+| Module | Pages | Services |
+| --- | --- | --- |
+| Learning | `courses`, `course`, `my-learning` | `CourseService`, `MyLearningService` |
+| Training | `sessions` | `SessionService` |
+| Competency | `library`, `assessments` | `LibraryService`, `AssessmentService` |
+| Succession | `plans` | `PlanService` |
+| Self-service (`ess`) | `home`, `documents`, `payslips`, `profile-requests`, `resign` | `HomeService`, `DocumentRequestService`, `ProfileRequestService`, `ResignationService` |
+| Document check (public) | `/verify/document.php` | **Keep this exact address**: it is printed on documents |
+
+### 10.3 HR3 Workforce
+
+HR3 is one pipeline that ends with clean, approved time for HR4 payroll ([hr3-processes.md](docs/hr3-processes.md)):
+
+```text
+1 PLAN        Staffing planner (CORE1 occupancy, CORE2 banquets) ─► auto-balance ─► roster ─► PUBLISH the week
+2 CAPTURE     Kiosk clock-in / clock-out (local Python face service, registered kiosk)
+3 EXCEPTIONS  exceptions · absences · corrections · overtime · official business · leave · shift requests
+4 CLOSE       Timesheets per cut-off (1–15, 16–end) ─► approve ─► HR closes the cut-off
+5 HAND-OFF    HR4 payroll computes from the approved timesheets
+Side flow:    Claims: Draft ─► Submitted (locked) ─► Endorsed by the manager ─► Approved by Finance/Admin ─► Paid in FIN
+```
+
+**Must not change:**
+
+- Nobody approves their own leave, overtime, official business, timesheet, correction or claim. A claim is also
+  never approved by the person who endorsed it.
+- Nothing changes on a date whose payroll is approved or released.
+- Only **Pending** timesheets are recalculated.
+- A shift change is refused on approved whole-day leave, on a day with a clock-in, or with less than `min_rest_hours`
+  of rest.
+- Leave checks: dates, backdating, overlap, gender, months of service, attachments, balance minus pending requests.
+- The settings in [hr3-processes.md](docs/hr3-processes.md) keep their keys and defaults.
+
+| Module | Pages | Services |
+| --- | --- | --- |
+| Shift | `add-shift`, `assign-shift`, `holiday`, `no-shift`, `pdfreport`, `publish`, `req-shift`, `shift-auto-balance`, `status-type`, `view-shift`; files: `calendar-feed`, `download-calendar`, `exportpdf`, `shift-schedulereport`, `discord-callback` | `ShiftService`, `RequestStatusService`, `HolidayService`, `RosterService`, `AutoBalanceService`, `NoShiftService`, `ScheduleListService`, `ShiftRequestService` |
+| Staffing | `planner` | `PlannerService` (+ `workforce.php` → `Availability`) |
+| Time & Attendance | `time`, `absence-management`, `corrections`, `exceptions`, `rules`; its JSON endpoints and the absence job | `AttendanceLogService`, `AbsenceService`, `CorrectionService`, `ExceptionService`, `RulesService` |
+| Time check | `set-office-location`; kiosk files `clockin-python`, `verify-python`, `geo-location` | `OfficeLocationService` (+ `kiosk.php`, `face-attendance.php`) |
+| Leave | `assign-leave`, `blackouts`, `calendar`, `leave-balance`, `employee-leave-balance`, `leave-type` | `LeaveRequestService`, `LeaveBlackoutService`, `LeaveCalendarService`, `LeaveBalanceService`, `LeaveTypeService` |
+| Overtime & OB | `requests`, `official-business` | `OvertimeRequestService`, `OfficialBusinessService` |
+| Timesheet & cut-off | `dashboard`, `timesheet`, `timesheet15day`, `timesheet-report`, `cutoff` | `TimesheetService`, `TimesheetExportService`, `PayPeriodService`, `TimesheetReportService`, `CutoffService`, `DashboardService` |
+| Claims | `claims`, `claims-view`, `employee-claims-list`, `employee-claims-detail`, `view-assign-claim`, `expenses-type` | `ClaimService`, `ExpenseTypeService` |
+
+**Keep exact addresses** for the clock-in kiosk (kiosk devices open it) and the calendar feed (staff subscribed to it
+in their calendar apps).
+
+### 10.4 HR4 Compensation and HCM
+
+```text
+Payroll:      period (1–15 or 16–end) ─► compute from approved HR3 timesheets, leave, holidays, approved overtime,
+              loans and benefits ─► approved by a different person ─► FIN releases the voucher
+              ─► period Released ─► payslips visible in Self-service
+              Also: 13th-month runs, service charge sharing, remittances (SSS, PhilHealth, Pag-IBIG, BIR), year-end
+Compensation: salary grades ─► adjustment proposed by one person, decided by another ─► salary and job history updated
+Benefits:     plans and types ─► enrolment request ─► HR decision ─► payroll deduction
+Loans:        request ─► HR approval ─► FIN payment voucher ─► payroll deductions; government loans from agency billings
+Diagnostics:  request ─► approve / return ─► confirm ─► reschedule / change clinic / cancel ─► complete ─► bill
+Separation:   resignation (Self-service) or termination ─► approve ─► clearance per area (Department, HR3, IT, Payroll,
+              Finance, Logistics; HR3 and LOG1 refuse while items are open) ─► exit interview
+              ─► complete: final pay (FIN voucher), status Terminated, login deactivated, future shifts removed, COE
+Analytics:    overview for one department or the company
+```
+
+**Must not change:** payroll figures to the centavo (Ella's payslip in
+[full-hr-testing-guide.md](docs/full-hr-testing-guide.md) scenario E is the test). Contribution tables are read by
+effective date. The person who computes payroll cannot approve or release it. Only released payslips are visible.
+
+| Module | Pages | Services |
+| --- | --- | --- |
+| Payroll | `periods`, `contributions`, `remittances`, `service-charge` | `PayrollPeriodService`, `PayrollRateService`, `RemittanceService`, `ServiceChargeService` (+ `hr4.php` → `PayrollComputeService`) |
+| Compensation | `grades`, `adjustments` | `GradeService`, `AdjustmentService` |
+| Benefits | `plans`, `types`, `my-benefits` | `PlanService`, `EnrollmentService` |
+| Loans | `my-loans`, `requests`, `types` | `LoanService`, `LoanTypeService` |
+| Diagnostics | `new`, `requests`, `reports`, `setup`; download `file.php` | `RequestService`, `ReportService`, `SetupService` |
+| Separation | `requests`, `types` | `SeparationService`, `TypeService` |
+| Analytics | `overview` | `OverviewService` |
+
+### 10.5 ADM Administrative
+
+```text
+Facilities: booking ─► clash and capacity check ─► approved by the Administrative office (own bookings approved at once)
+            Shared hall list with CORE2 banquets and HR2 training, so a hall is never double-booked
+Records:    upload with an access level (All staff, Department, Restricted) ─► new versions
+            ─► retention period ─► disposal (files deleted, register entry kept)
+Legal:      contracts, permits and licenses, cases ─► expiry and deadline warnings ─► notes ─► close; link to LOG1 suppliers
+Visitors:   pre-registration by the host (only for themselves) ─► check-in (badge, ID type) ─► host notified ─► check-out;
+            walk-ins check in at once; HR1 on-site interviews pre-register applicants
+```
+
+| Module | Pages | Services |
+| --- | --- | --- |
+| Administrative | `facilities`, `legal`, `records`, `visitors` | `FacilityService`, `LegalService`, `RecordService`, `VisitorService` |
+
+ADM is the **pilot department** ([section 13](#13-order-of-work)): four pages, clear rules, few links.
+
+### 10.6 CORE1 Hotel
+
+```text
+Reservation (walk-in, phone, email, agency, corporate, or an online request ─► confirm / decline)
+  ─► deposit (2300 Guest deposits) ─► room assignment
+  ─► CHECK-IN: clean or inspected free room, guest ID stored encrypted, deposit applied
+  ─► FOLIO: charges (restaurant from CORE2, minibar, laundry, LOG2 transfers), discounts, payments, refunds
+  ─► NIGHT AUDIT: tonight's room charge once per in-house guest; plans tomorrow's stay-over cleaning
+  ─► CHECK-OUT: posts any room nights not charged yet; needs a zero balance or "bill to company"
+       (FIN city-ledger invoice); room goes to housekeeping; feedback link
+Housekeeping: task ─► assign attendant (HR3 leave and shift check) ─► done ─► inspected ─► room ready to sell;
+              room problems ─► LOG1 work orders; amenities ─► LOG1 storerooms
+Lost & Found: logged by any employee ─► received into storage ─► matched to the owner
+              ─► released (claim code or courier) or disposed of after 180 days (approver + witness)
+```
+
+**Must not change:** a room type is never sold beyond its rooms that are not out of order. A blacklisted guest cannot
+book or check in. Each event posts exactly the lines in [core1-core2-log2.md](docs/core1-core2-log2.md) §4.
+
+| Module | Pages | Services |
+| --- | --- | --- |
+| Hotel | `frontdesk`, `reservations`, `rooms`, `housekeeping`, `guests`, `website`, `lost-found` | `FrontDeskService`, `ReservationService`, `RoomService`, `HousekeepingService`, `GuestService`, `WebsiteService`, `LostFoundService` |
+| Rules file | (no page) | `app/Core1/core1.php` → `App\Core1\Hotel\Folio` (`hotel_folio_post()`), rates and availability, deposits |
+| Guest website | `/booking/` (index, account, feedback, lost-found, photo) | `customer` guard; own session as today (`ATIERA_BOOKING`) |
+
+### 10.7 CORE2 Restaurant
+
+```text
+POS:       seat a table (or take-out / room service) ─► add dishes ─► send to the kitchen in one batch
+           ─► kitchen display: Start ─► Ready (red after 15 minutes) ─► served
+           ─► pay (cash with change, card, e-wallet) or charge to an in-house guest's room (CORE1 folio)
+           ─► closing the sale: revenue + recipe ingredients out of the outlet's storeroom + cost of sales, in one step
+           Voids and discounts: pos.supervise and a reason
+QR orders: guest scans a table or room code ─► orders on the phone (room: checks the guest's last name)
+           ─► server accepts (dishes added to the bill and sent to the kitchen) or rejects with a reason
+           ─► guest sees Received ─► Preparing ─► Ready / On the way ─► Served
+Tables:    bookings (no double booking within 2 hours); online requests from the guest website ─► confirm / decline
+Menu:      items, prices, "86" when sold out, recipes from LOG1 stock items with their food cost %
+Banquets:  inquiry ─► confirmed (books the ADM hall; refused if taken) ─► deposit (FIN official receipt)
+           ─► billed after the event for the final headcount (FIN invoice, deposit applied) or cancelled (hall released)
+```
+
+| Module | Pages | Services |
+| --- | --- | --- |
+| Restaurant | `pos`, `kitchen`, `tables`, `menu`, `qr`, `banquets` | `PosService`, `KitchenService`, `TableService`, `MenuService`, `QrService`, `BanquetService` |
+| Rules files | (no page) | `app/Core2/core2.php` → `App\Core2\Restaurant\SaleCloser` (`rest_close_sale()`), hall clash check |
+| QR ordering (guests) | `/booking/order.php?k=…` | **Keep this exact address**: it is printed on the tables and in the rooms |
+| Guest kiosk | `/kiosk/` | Own session as today (`ATIERA_KIOSK`) |
+
+The kitchen display refreshes every 20 seconds today; in React use Inertia's `usePoll` (or `router.reload({ only: ['orders'] })`
+on a timer) so only the orders are fetched again.
+
+### 10.8 LOG1 Logistics 1
+
+```text
+Purchasing: request ─► department head ─► Finance budget check (over budget: Finance Manager + reason)
+            ─► quotations (3 from ₱50,000; not the cheapest needs a reason) ─► purchase order
+               (accredited suppliers only; from ₱50,000 waits for the Finance Manager)
+            ─► receiving (partial allowed, never more than ordered; delivery rated) ─► FIN supplier bill (3-way match)
+Stock:      stock requests ─► issue slips ─► counts and adjustments (weighted average cost, every change through one function)
+Assets:     register ─► issued to employees (blocks HR4 clearance until returned) ─► work orders with parts
+            (technician checked against HR3 leave and shifts)
+Suppliers:  accreditation, rating from deliveries, linked ADM contracts and permits
+Documents:  logistics document register with attachments; can be filed in ADM Records
+```
+
+**Must not change:** nobody approves their own request or PO. Stock changes only through `log_stock_move()` (in Laravel:
+`StockLedger::move()`). Budget commitments move from PR to PO, and are freed when a PO closes or a PR is cancelled.
+
+| Module | Pages | Services |
+| --- | --- | --- |
+| Logistics | `requests`, `orders`, `inventory`, `assets`, `suppliers`, `documents` | `RequestService`, `OrderService`, `InventoryService`, `AssetService`, `SupplierService`, `DocumentService` |
+| Rules file | (no page) | `app/Log1/log1.php` → `App\Log1\Logistics\StockLedger` (`log_stock_move()`, `log_post_issue()`, `log_po_commit()`) |
+
+### 10.9 LOG2 Fleet
+
+```text
+Trip request (staff trip, guest transfer from the front desk, supplier pickup for a LOG1 PO, delivery)
+  ─► dispatcher assigns a vehicle and a driver: seats, overlapping trips, registration, insurance, license,
+     and HR3 (driver on approved leave: refused; no shift: overtime warning)
+  ─► driver starts ─► finishes with the odometer and any fuel bought
+  ─► a finished guest transfer adds its fee to the CORE1 folio; fuel posts to FIN and the department budget
+Vehicles & drivers: register, 30-day expiry warnings, maintenance as LOG1 work orders
+Fuel & costs: cost per vehicle, per km, per department, per trip type; guest-transfer revenue
+```
+
+| Module | Pages | Services |
+| --- | --- | --- |
+| Fleet | `trips`, `vehicles`, `costs` | `TripService`, `VehicleService` (+ `app/Log2/log2.php` checks) |
+
+### 10.10 FIN Financials
+
+```text
+Budgets:     per department and account: budget − committed − spent
+Payables:    supplier bill matched to PO and receiving (3-way match, within ₱1) or direct bill (budget checked)
+             ─► voucher ─► approved by someone other than the preparer ─► released by the cashier (bank, check, cash; EWT withheld)
+             HR vouchers (payroll, claims, final pay, loans) arrive automatically and are released the same way
+Receivables: invoices (city ledger, banquets) ─► collections
+Ledger:      system entries once per event (source + source_id unique); manual entries saved as Draft and posted
+             by a second person; reversal
+Reports:     trial balance, income statement, balance sheet, BIR 2307
+```
+
+**Must not change:** preparer ≠ approver for vouchers, POs and journal entries, even for an Admin. The trial balance
+stays balanced after every demo script.
+
+| Module | Pages | Services |
+| --- | --- | --- |
+| Financials | `budgets`, `ledger`, `payables`, `receivables`, `reports` | `BudgetService`, `LedgerService`, `PayablesService`, `ReceivablesService`, `ReportService` |
+| Rules file | (no page) | `app/Fin/fin.php` → `JournalPoster` (`fin_post()`), `BudgetGuard` (`fin_budget_*()`), `HrVoucherSync` (`fin_sync_hr_vouchers()`), `VoucherRelease` (`fin_release_voucher()`) |
+
+### 10.11 Shared (every department)
+
+| Feature | Flow that stays the same | Pages | Services |
+| --- | --- | --- | --- |
+| Employee (201 file) | Staff list, add or change an employee, departments, positions, employment types, job history, government IDs (encrypted), payroll bank account | `shared/employee/*` (8 pages) | `EmployeeService`, `NewEmployeeService`, `OrganizationService`, `ContractTypeService`, `JobHistoryService`, `GovernmentIdService` |
+| Roles & permissions | Roles, the permission matrix with scopes, user role assignments, the audit trail (read-only) | `shared/rbac/roles`, `matrix`, `assignments`, `audit-trail` | `RbacService`, `AuditTrailService` |
+| My approvals | One inbox for everything waiting for me; backup approvers while on leave; escalation after 3 days | `shared/approvals/inbox` | `ApprovalService` (+ `approvals.php`) |
+| Announcements | Post (managers: their own department only) ─► notified ─► "I have read this" ─► who read it | `shared/announcements/board` | `AnnouncementService` |
+| Helpdesk | Open ─► Assigned ─► In Progress ⇄ On Hold ─► Resolved ─► Closed by the requester (or reopened); SLA warning at 75%, breach escalated, held time excluded; links to a room, a Lost & Found item, LOG1 stock or a purchase request | `shared/helpdesk/new`, `my-tickets`, `queue`, `ticket`, `dashboard`, `admin` | `TicketService`, `SlaService`, `HelpdeskReportService` |
+| Executive | GM dashboard for every department; Live Office | `shared/executive/dashboard`, `live-office` (+ `live-office-feed.php` JSON) | `DashboardService` |
+| Settings | Approval limits, session timeout, security alerts, notification preferences and alerts, dropdown types, email log, chatbot review | `shared/settings/*` | `ApprovalRuleService`, `SessionTimeoutService`, `SecurityAlertService`, `NotificationPreferenceService`, `ConfigurableTypeService`, `NotificationAlertService`, `EmailLogService` |
+| User & sign-in | Profile, change password, user accounts, creating accounts, export passwords; sign-in with reCAPTCHA, lockout, email and device verification, 2FA, passkeys, QR sign-in, quick codes, step-up | `shared/user/*` (9 pages, 17 sign-in files) | `ProfileService`, `PasswordService`, `UserAccountService`, `AccountCreationService`, `ExportProtectionService`, `AccountSettingsService` (+ `login-security.php`, `passkeys.php`) |
+| Notifications, search, exports, help | Bell (per person and role), global search, table exports, system help | `include/*` (12 endpoints) | `Notifier`, search index, `Export` |
+| ATIERAbot | Reads live records within the user's permissions and row scope; never returns pay, contact details, ID numbers or bank details | `chatbot`, `api/chatbot.php`, chat history | `App\Services\Chatbot\*`, using `Access` for every dataset |
+
+### 10.12 Guest sites and devices
+
+These have their own sign-in (or none) and must keep their addresses, because guests, applicants and devices use them
+from outside:
+
+| Site | Address (keep) | Sign-in in Laravel |
+| --- | --- | --- |
+| Hotel website and booking requests | `/booking/` | `customer` guard (booking customer accounts) |
+| QR ordering | `/booking/order.php?k=` | None: the QR key, as today |
+| Careers portal | `/careers/` | `applicant` guard |
+| Guest kiosk assistant | `/kiosk/` | Its own short session, as today |
+| Clock-in kiosk | `/hr3/time-check/clockin-python.php` | Registered kiosk device, as today |
+| Document check | `/verify/document.php` | None |
+
+Laravel accepts `.php` in a route path (`Route::get('booking/order.php', …)`), so these addresses can stay exactly as
+they are.
+
+## 11. How the departments connect
+
+The departments connect through the shared database and direct function calls, not APIs
+([department-links.md](docs/department-links.md)). That stays the same: each shared function becomes a class method
+that the other departments call.
+
+```mermaid
+flowchart LR
+  HR1[HR1 hiring] -->|new employee, login| HR3[HR3 time, leave, shifts]
+  HR1 -->|manpower budget| FIN[FIN financials]
+  HR3 -->|timesheets, leave| HR4[HR4 payroll]
+  HR3 -->|claims| FIN
+  HR4 -->|payroll, final pay| FIN
+  HR3 -->|leave and shifts| LOG2[LOG2 fleet]
+  HR3 -->|leave and shifts| CORE1[CORE1 hotel]
+  HR3 -->|leave and shifts| LOG1[LOG1 supply chain]
+  HR3 -->|leave and shifts| HR2[HR2 training]
+  HR2 -->|training room| ADM[ADM facilities]
+  HR2 -->|training cost| FIN
+  CORE1 -->|occupancy, arrivals| PLAN[HR3 staffing planner]
+  CORE2[CORE2 restaurant] -->|banquet guests| PLAN
+  PLAN -->|shifts| HR3
+  CORE2 -->|room charges| CORE1
+  LOG2 -->|transfer fees| CORE1
+  CORE1 -->|work orders, amenities| LOG1
+  CORE2 -->|recipe stock| LOG1
+  CORE2 <-->|halls| ADM
+  LOG1 -->|budget check, bills| FIN
+  CORE1 -->|folios, invoices| FIN
+  CORE2 -->|sales, deposits| FIN
+  LOG2 -->|fuel| FIN
+  LOG1 -->|issued assets| HR4
+```
+
+| From → To | Today | In Laravel (suggested class) |
+| --- | --- | --- |
+| HR1 → HR3 | `hr1_hire()` | `App\Hr1\Recruitment\HireService::hire()` |
+| HR3 → HR4 | `hr4_compute_period()` | `App\Hr4\Payroll\PayrollComputeService::compute()` |
+| HR3, HR4 → FIN | `fin_sync_hr_vouchers()` | `App\Fin\Financials\HrVoucherSync::sync()` |
+| HR3 → LOG2, CORE1, LOG1, HR2 | `wf_check()`, `wf_options()` | `App\Hr3\Staffing\Availability::check()`, `::options()` |
+| CORE1, CORE2 → HR3 | `wf_staffing()` | `App\Hr3\Staffing\PlannerService` |
+| Every posting department → FIN | `fin_post()` | `App\Fin\Financials\JournalPoster::post()` |
+| LOG1, HR1, HR2, LOG2 → FIN budgets | `fin_budget_check()`, `fin_budget_record()` | `App\Fin\Financials\BudgetGuard` |
+| CORE2, LOG2 → CORE1 | `hotel_folio_post()` | `App\Core1\Hotel\Folio::post()` |
+| CORE2 → LOG1 | `rest_close_sale()` → `log_stock_move()` | `SaleCloser::close()` → `StockLedger::move()` |
+| CORE2, HR2 ↔ ADM | hall clash check | `App\Adm\Administrative\FacilityService` (one hall calendar) |
+| LOG1 → HR4 | clearance asset check | `App\Log1\Logistics\AssetService::issuedTo()` |
+| All → ATIERAbot | `HrModuleDataTools` | `App\Services\Chatbot\HrModuleDataTools` + `Access` |
+
+**Port these shared classes before the departments that call them** (phase 2 below). Until then, a Laravel page must
+**not** call an old helper function: the old helpers use their own mysqli connection, so their writes would not be part
+of Laravel's transaction. During the move, both copies (old function and new class) write the same tables in the same
+way. That is why features are frozen ([rule 2](#3-rules-for-the-whole-move)).
+
+## 12. Things that are not normal pages
+
+| Today | In Laravel |
+| --- | --- |
+| JSON endpoints (`include/get-notifications.php`, `search.php`, kiosk `api.php`, `live-office-feed.php`, time-attendance JSON) | Routes that return `response()->json([...])`. React calls them with `fetch`. Keep the old address while old pages still call it. |
+| Downloads and exports (`export-download.php`, `exportpdf.php`, private file downloads) | Controller actions that check access, then return `response()->download()` or `streamDownload()`. In React, use `<a href>`, not `<Link>`. |
+| Scheduled jobs (`tools/cron/*.php`, `tools/helpdesk-sla-check.php`, the absence job) | One Artisan command each, scheduled in `routes/console.php` (example below). |
+| Python face service (`python/face_service/`) | Unchanged. Laravel calls it with the `Http` client, as the PHP code does today. |
+| Discord notifications and the Discord callback | `Http` client; keep the callback address registered with Discord. |
+| Email (PHPMailer, `tools/cron/email-notifications.php`) | Laravel `Mail` (or the same PHPMailer wrapper), same templates. |
+| Backups (`app/System/backup.php`, `tools/backup-restore.php`) | An Artisan command with the same encryption and restore test. |
+| Demo seeds (`database/seeds/*.sql`) | Imported as today into the test database. |
+
+```php
+// routes/console.php: one line per old job, at the same times as your current Task Scheduler entries
+use Illuminate\Support\Facades\Schedule;
+
+Schedule::command('helpdesk:sla-check')->everyFiveMinutes();
+Schedule::command('hr3:attendance-exceptions')->dailyAt('01:00');
+Schedule::command('hr3:absences')->dailyAt('01:30');
+Schedule::command('approvals:escalate')->dailyAt('07:00');
+Schedule::command('notifications:email')->everyMinute();
+// discord-notifications, hr1-retention, lost-found-expiry, notification-reminders, backup-database: the same way
+```
+
+On Windows, Task Scheduler runs `php artisan schedule:run` every minute (program: `php.exe`, argument: the full path
+of `artisan` followed by `schedule:run`, start in: the project folder). Remove the old task entries when each job moves.
+
+## 13. Order of work
+
+Move a department only after the shared classes it calls are ported. Each phase ends with the system fully working.
+
+| Phase | What | Done when |
+| --- | --- | --- |
+| 0. Ready | Old system on PHP 8.3; Laravel app; legacy bridge; deploy | Every old page, kiosk and guest site works through Laravel's `public/`. CI is green. |
+| 1. Foundation | `User`, `Access` + Gate, the per-page checks, `Db`, `AuditTrail`, `Notifier`, `Settings`, `FieldCrypto`, `UploadStore`, `AppLayout` with sidebar, header, search and notifications, the small components | A test page in Laravel shows the same sidebar and menu for each demo account as the old pages. |
+| 2. Shared rules | `JournalPoster`, `BudgetGuard`, `HrVoucherSync`, `StockLedger`, `Availability`, `Folio`, `SaleCloser`, hall calendar | Their tests (copied from `tests/database/*`) pass: same rows written as the old functions. |
+| 3. Pilot: ADM | 4 pages | Demo scenario Q passes. Measure how long one page took, then plan the rest. |
+| 4. LOG2, LOG1, FIN | 14 pages | [log1-fin.md](docs/log1-fin.md) §6 and the LOG2 steps of [core1-core2-log2.md](docs/core1-core2-log2.md) §8 pass; the trial balance balances. |
+| 5. CORE1, CORE2 | 13 pages + booking site, QR ordering, guest kiosk | [core1-core2-log2.md](docs/core1-core2-log2.md) §8 passes; printed QR codes still work. |
+| 6. HR1, HR2, HR3, HR4 | 80 pages + careers portal, clock-in kiosk | [full-hr-testing-guide.md](docs/full-hr-testing-guide.md) passes. **Payroll:** compute one real period in both systems on a copy of the database and compare every payslip to the centavo before switching. |
+| 7. Shared pages | Employee, RBAC, approvals inbox, announcements, helpdesk, executive, settings, user accounts, search, exports, ATIERAbot | [helpdesk.md](docs/helpdesk.md), [approvals.md](docs/approvals.md) and the RBAC checks (scenario I) pass. |
+| 8. Sign-in and security | Login, reCAPTCHA, lockout, email and device verification, 2FA, passkeys, QR sign-in, quick codes, step-up | [login-security.md](docs/login-security.md) checks pass. Then delete `LegacySessionBridge` and set `LEGACY_BRIDGE=false`. |
+| 9. Clean-up | Delete `legacy/` and `public/legacy.php`; move the old-address redirects into Laravel; update `docs/`, Docker and CI | No request reaches old code. |
+
+## 14. Proving that the process did not change
+
+Use this checklist for each department before its old pages are deleted:
+
+1. **Every role, every page.** For each demo account, each page opens or gives 403 exactly as before. Each button
+   appears for the same people.
+2. **Every action has a feature test** for its main rule: who may do it, the status it moves to, the refusal messages,
+   and "never your own".
+3. **The demo script passes** (the department's "Try it with the demo accounts" section in `docs/`).
+4. **Same rows written.** Run the demo script on two copies of the test database, one with the old pages and one with
+   the new ones. Export the department's tables (and `fin_journal`, `notifications`, `user_audit_logs`) and compare
+   them, ignoring ids and times. They must match.
+5. **Money matches.** The FIN trial balance balances. For HR4, payslips match to the centavo.
+6. **Same people are told.** Notifications and emails go to the same people with the same text.
+7. **Old links work.** Bookmarks, old notifications, emails, QR codes, verification codes and calendar feeds open the
+   right new page.
+8. **ATIERAbot** gives the same answers for that department's example questions.
+
+**CI after the move:** PHP 8.3, Node 22, `composer install`, `npm ci && npm run build`, import the schema, migrations
+and demo seeds into MariaDB, then `php artisan migrate` and `php artisan test`. Keep running the old tests until the
+department's old code is gone. Use Laravel Pint with the `psr12` preset for code style (it replaces PHP CS Fixer).
+
+## 15. Mistakes to avoid
+
+| Mistake | What happens | Instead |
+| --- | --- | --- |
+| Running Laravel's default `users` migration, `migrate:fresh` or `RefreshDatabase` against `atiera_db` | Tables or all data are dropped | Edit the default migration ([6.2](#62-fix-laravels-default-migrations-before-the-first-migrate)); tests use `DatabaseTransactions` on `atiera_db_test`; back up first |
+| Using Laravel's `notifications` table or `database` channel | Clashes with our `notifications` table | Use `Notifier` |
+| Encrypting with Laravel's `Crypt` | Existing government IDs and bank accounts cannot be read | `FieldCrypto` with `HR_DATA_KEY` and `enc:v1:` |
+| Turning on the starter kit's two-factor | It overwrites `users.two_factor_secret`, and people are locked out | Port the existing 2FA in phase 8 |
+| Calling an old helper (`fin_post()`) from a Laravel page | Its writes run on another connection, outside the transaction | Port it to a class first ([section 11](#11-how-the-departments-connect)) |
+| Hiding a button in React and trusting that | Anyone can still send the request | `Gate::authorize()` in every action |
+| Using `<Link>` for downloads, exports, logout or old pages | Inertia shows an error box instead of the page | `<a href>` (full page load) |
+| Forgetting the time zone | Dates move by 8 hours | `Asia/Manila` in PHP and `+08:00` on the connection |
+| Forgetting UUID keys or missing `updated_at` | Eloquent errors on save | `$incrementing = false`, `$keyType = 'string'`, `$timestamps = false` |
+| Letting `FormRequest` show its default messages for business rules | "The note field is required." instead of "Write why the request is rejected." | Business rules and messages stay in the service |
+| Improving a rule while moving it | The old and new pages behave differently | Freeze; write the idea down for after the move |
+| Dropping an old address | QR codes, documents, calendar feeds and old notifications break | Redirect every old address, keeping the `?query` |
+| Leaving PHP runnable in `uploads/` | An uploaded script could run | The `.htaccess` deny rule in [7.1](#71-publiclegacyphp) |
+| Moving to PHP 8.4 or 8.5 at the same time | Extra warnings in the old code while you also move pages | PHP 8.3 first; upgrade PHP later |
+
+## 16. When the move is finished
+
+1. `legacy/` and `public/legacy.php` are deleted; `public/index.php` is Laravel's own again.
+2. The old-address list from `legacy/app/Http/redirects.php` (plus every moved `.php` page) lives in a Laravel
+   `LegacyAddressController` that answers 308 and keeps the `?query`. Keep it as long as old links may exist.
+3. `LegacySessionBridge` and `LEGACY_BRIDGE` are gone; Laravel owns sign-in.
+4. The `docs/` guides point at the new files: `architecture.md`, `folder-map.md` and `ui-architecture.md` are rewritten
+   for Laravel; the department guides keep their process sections as they are.
+5. `Dockerfile` uses `php:8.3-apache` (or newer) with a Node build step for Vite; CI runs `php artisan test`.
+6. **Only now**, plan improvements (Eloquent models, the starter kit's UI components, newer PHP), one department at a
+   time, each with its tests.
+
+## 17. References
+
+- Laravel 13 documentation: <https://laravel.com/docs/13.x>
+- Laravel 13 release notes (PHP 8.3 minimum): <https://laravel.com/docs/13.x/releases>
+- Laravel starter kits: <https://laravel.com/docs/13.x/starter-kits>
+- Inertia.js v3: <https://inertiajs.com/docs/v3/getting-started>
+- Inertia.js v3 upgrade guide: <https://inertiajs.com/docs/v3/getting-started/upgrade-guide>
+- PHP for Windows (Thread Safe builds for Apache): <https://windows.php.net/download/>
+- This project:
+  - [architecture.md](docs/architecture.md), [folder-map.md](docs/folder-map.md)
+  - [department-links.md](docs/department-links.md), [log1-fin.md](docs/log1-fin.md),
+    [core1-core2-log2.md](docs/core1-core2-log2.md), [hr3-processes.md](docs/hr3-processes.md)
+  - [full-hr-testing-guide.md](docs/full-hr-testing-guide.md), [helpdesk.md](docs/helpdesk.md),
+    [lost-and-found.md](docs/lost-and-found.md), [approvals.md](docs/approvals.md),
+    [login-security.md](docs/login-security.md)
