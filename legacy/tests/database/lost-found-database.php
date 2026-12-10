@@ -65,8 +65,11 @@ $check(preg_match('/^[A-HJ-NP-Z2-9]{6}$/', $code) === 1, 'claim codes have 6 una
 $check(LostFoundService::claimCodeHash('a', strtolower($code)) === LostFoundService::claimCodeHash('a', " $code "), 'claim codes ignore case and spaces');
 
 try {
-    $stay = hr_one("SELECT r.room_id, r.reservation_id, DATE_SUB(r.departure, INTERVAL 0 DAY) AS day FROM hotel_reservations r
-                     WHERE r.status = 'Checked out' AND r.room_id IS NOT NULL AND r.departure >= DATE_SUB(CURDATE(), INTERVAL 50 DAY) ORDER BY r.departure DESC LIMIT 1");
+    // Use an earlier checkout so the 11:00 discovery is in the past even when CI runs in the morning.
+    $stay = hr_one("SELECT r.room_id, r.reservation_id, r.departure AS day FROM hotel_reservations r
+                     WHERE r.status = 'Checked out' AND r.room_id IS NOT NULL
+                       AND r.departure >= DATE_SUB(CURDATE(), INTERVAL 50 DAY) AND r.departure < CURDATE()
+                     ORDER BY r.departure DESC LIMIT 1");
     $foundAt = $stay ? $stay['day'] . 'T11:00' : date('Y-m-d\TH:i', strtotime('-1 day'));
 
     // 1. A room attendant logs a phone left in a room.
