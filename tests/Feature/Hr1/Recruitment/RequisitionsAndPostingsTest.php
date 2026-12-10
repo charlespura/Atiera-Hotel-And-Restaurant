@@ -1,8 +1,11 @@
 <?php
 
+use App\Hr1\Recruitment\HireService;
 use App\Models\User;
+use App\Support\FieldCrypto;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 
 function hr1RecruitmentTables(): void
@@ -16,7 +19,12 @@ function hr1RecruitmentTables(): void
     Schema::create('users', function (Blueprint $table): void {
         $table->string('user_id')->primary();
         $table->string('username');
+        $table->string('email')->nullable()->unique();
+        $table->text('password_hash')->nullable();
         $table->boolean('is_active')->default(true);
+        $table->boolean('is_verified')->default(false);
+        $table->timestamp('created_at')->nullable();
+        $table->string('created_by')->nullable();
     });
     Schema::create('roles', function (Blueprint $table): void {
         $table->string('role_id')->primary();
@@ -35,6 +43,7 @@ function hr1RecruitmentTables(): void
     Schema::create('user_roles', function (Blueprint $table): void {
         $table->string('user_id');
         $table->string('role_id');
+        $table->string('assigned_by')->nullable();
         $table->primary(['user_id', 'role_id']);
     });
     Schema::create('departments', function (Blueprint $table): void {
@@ -43,16 +52,28 @@ function hr1RecruitmentTables(): void
     });
     Schema::create('employees', function (Blueprint $table): void {
         $table->string('employee_id')->primary();
-        $table->string('user_id');
+        $table->string('employee_code')->nullable()->unique();
+        $table->string('user_id')->nullable();
         $table->string('department_id')->nullable();
+        $table->string('position_id')->nullable();
+        $table->string('contract_type_id')->nullable();
         $table->string('first_name');
+        $table->string('middle_name')->nullable();
         $table->string('last_name');
+        $table->date('dob')->nullable();
+        $table->string('gender')->nullable();
+        $table->string('personal_email')->nullable();
+        $table->string('phone')->nullable();
+        $table->date('hire_date')->nullable();
+        $table->string('salary_currency')->default('PHP');
+        $table->decimal('salary_amount', 12, 2)->nullable();
         $table->unsignedTinyInteger('status')->default(1);
     });
     Schema::create('user_profiles', function (Blueprint $table): void {
         $table->string('user_id')->primary();
         $table->string('first_name');
         $table->string('last_name');
+        $table->string('phone')->nullable();
     });
     Schema::create('positions', function (Blueprint $table): void {
         $table->string('position_id')->primary();
@@ -243,6 +264,100 @@ function hr1RecruitmentTables(): void
         $table->timestamp('created_at')->useCurrent();
     });
 
+    Schema::create('employee_government_ids', function (Blueprint $table): void {
+        $table->string('employee_id')->primary();
+        $table->string('sss_no')->nullable();
+        $table->string('philhealth_no')->nullable();
+        $table->string('pagibig_no')->nullable();
+        $table->string('tin')->nullable();
+    });
+    Schema::create('employee_documents', function (Blueprint $table): void {
+        $table->string('doc_id')->primary();
+        $table->string('employee_id')->nullable();
+        $table->string('doc_type')->nullable();
+        $table->string('doc_name')->nullable();
+        $table->text('file_reference')->nullable();
+        $table->string('uploaded_by')->nullable();
+        $table->dateTime('uploaded_at')->nullable();
+    });
+    Schema::create('leave_types', function (Blueprint $table): void {
+        $table->increments('leave_type_id');
+        $table->string('leave_name');
+        $table->unsignedInteger('max_days_per_year')->default(0);
+        $table->string('gender')->default('Both');
+        $table->string('balance_rule')->default('yearly');
+        $table->unsignedInteger('min_service_months')->default(0);
+    });
+    Schema::create('employee_leave_balance', function (Blueprint $table): void {
+        $table->increments('id');
+        $table->string('employee_id');
+        $table->unsignedInteger('leave_type_id');
+        $table->unsignedSmallInteger('year');
+        $table->decimal('total_days', 5, 2)->default(0);
+        $table->decimal('used_days', 5, 2)->default(0);
+        $table->timestamp('created_at')->nullable();
+        $table->timestamp('updated_at')->nullable();
+        $table->unique(['employee_id', 'leave_type_id', 'year']);
+    });
+    Schema::create('onboarding_templates', function (Blueprint $table): void {
+        $table->string('template_id')->primary();
+        $table->string('title');
+        $table->string('owner_area');
+        $table->smallInteger('days_after_hire')->default(0);
+        $table->string('department_id')->default('');
+        $table->string('action_url')->nullable();
+        $table->smallInteger('sort_order')->default(0);
+        $table->boolean('is_active')->default(true);
+    });
+    Schema::create('onboarding_tasks', function (Blueprint $table): void {
+        $table->string('task_id')->primary();
+        $table->string('employee_id');
+        $table->string('template_id')->nullable();
+        $table->string('title');
+        $table->string('owner_area');
+        $table->string('action_url')->nullable();
+        $table->date('due_date')->nullable();
+        $table->dateTime('completed_at')->nullable();
+    });
+    Schema::create('courses', function (Blueprint $table): void {
+        $table->string('course_id')->primary();
+        $table->string('title');
+        $table->boolean('is_mandatory')->default(false);
+        $table->string('status')->default('Draft');
+    });
+    Schema::create('course_enrollments', function (Blueprint $table): void {
+        $table->string('enrollment_id')->primary();
+        $table->string('course_id');
+        $table->string('employee_id');
+        $table->string('status')->default('Enrolled');
+        $table->dateTime('enrolled_at')->nullable();
+        $table->unique(['course_id', 'employee_id']);
+    });
+    Schema::create('probation_reviews', function (Blueprint $table): void {
+        $table->string('review_id')->primary();
+        $table->string('employee_id');
+        $table->unsignedTinyInteger('review_month');
+        $table->date('due_date');
+    });
+    Schema::create('employee_job_history', function (Blueprint $table): void {
+        $table->string('history_id')->primary();
+        $table->string('employee_id');
+        $table->string('change_type');
+        $table->string('to_department_id')->nullable();
+        $table->string('to_position_id')->nullable();
+        $table->decimal('to_salary', 12, 2)->nullable();
+        $table->date('effective_date');
+        $table->string('remarks')->nullable();
+        $table->string('changed_by')->nullable();
+    });
+    Schema::create('password_resets', function (Blueprint $table): void {
+        $table->increments('id');
+        $table->string('user_id');
+        $table->string('token')->unique();
+        $table->dateTime('expires_at');
+    });
+
+    DB::table('roles')->insert(['role_id' => 'role-employee', 'name' => 'Employee']);
     DB::table('departments')->insert([
         ['department_id' => 'd1', 'name' => 'Human Resources'],
         ['department_id' => 'd2', 'name' => 'Finance'],
@@ -260,10 +375,10 @@ function hr1RecruitmentTables(): void
 function hr1RecruitmentUser(string $id, string $departmentId, array $permissions): User
 {
     DB::table('users')->insert(['user_id' => $id, 'username' => $id, 'is_active' => 1]);
-    DB::table('roles')->insert(['role_id' => 'role-' . $id, 'name' => 'Test ' . $id]);
-    DB::table('user_roles')->insert(['user_id' => $id, 'role_id' => 'role-' . $id]);
+    DB::table('roles')->insert(['role_id' => 'role-'.$id, 'name' => 'Test '.$id]);
+    DB::table('user_roles')->insert(['user_id' => $id, 'role_id' => 'role-'.$id]);
     DB::table('employees')->insert([
-        'employee_id' => 'employee-' . $id,
+        'employee_id' => 'employee-'.$id,
         'user_id' => $id,
         'department_id' => $departmentId,
         'first_name' => ucfirst($id),
@@ -279,17 +394,17 @@ function hr1RecruitmentUser(string $id, string $departmentId, array $permissions
         $permission = DB::table('permissions')->where('name', $name)->first();
         $permissionId = $permission?->permission_id;
         if ($permissionId === null) {
-            $permissionId = 'permission-' . substr(sha1($name), 0, 16);
+            $permissionId = 'permission-'.substr(sha1($name), 0, 16);
             DB::table('permissions')->insert(['permission_id' => $permissionId, 'name' => $name]);
         }
         DB::table('role_permissions')->insert([
-            'role_id' => 'role-' . $id,
+            'role_id' => 'role-'.$id,
             'permission_id' => $permissionId,
             'scope' => $scope,
         ]);
     }
 
-    return (new User())->forceFill(['user_id' => $id, 'is_active' => true, 'username' => $id]);
+    return (new User)->forceFill(['user_id' => $id, 'is_active' => true, 'username' => $id]);
 }
 
 function hr1RecruitmentRequest(string $id, string $requester, string $departmentId = 'd1', float $salary = 30000): void
@@ -310,9 +425,9 @@ function hr1RecruitmentRequest(string $id, string $requester, string $department
 
 function hr1RecruitmentApplication(string $id, string $departmentId = 'd1', string $stage = 'New'): void
 {
-    $requisitionId = 'req-' . $id;
-    $postingId = 'post-' . $id;
-    $applicantId = 'person-' . $id;
+    $requisitionId = 'req-'.$id;
+    $postingId = 'post-'.$id;
+    $applicantId = 'person-'.$id;
     hr1RecruitmentRequest($requisitionId, 'requester', $departmentId);
     DB::table('job_requisitions')->where('requisition_id', $requisitionId)->update(['status' => 'Approved']);
     DB::table('job_postings')->insert([
@@ -327,9 +442,9 @@ function hr1RecruitmentApplication(string $id, string $departmentId = 'd1', stri
     ]);
     DB::table('applications')->insert([
         'application_id' => $id, 'applicant_id' => $applicantId, 'posting_id' => $postingId,
-        'reference_no' => 'APP-' . $id, 'stage' => $stage,
+        'reference_no' => 'APP-'.$id, 'stage' => $stage,
         'answers' => json_encode(['answers' => ['Years of experience' => '5'], 'knockout_flags' => []]),
-        'resume_path' => 'applicants/2026/' . str_repeat('a', 32) . '.pdf', 'cover_letter' => 'I would like to join the team.',
+        'resume_path' => 'applicants/2026/'.str_repeat('a', 32).'.pdf', 'cover_letter' => 'I would like to join the team.',
     ]);
 }
 
@@ -390,7 +505,7 @@ it('keeps requisition approval, posting, and status changes in the same workflow
     expect(DB::table('user_audit_logs')->where('action', 'hr1.requisition.create')->exists())->toBeTrue();
 
     $this->from('/hr1/recruitment/requisitions')
-        ->post('/hr1/recruitment/requisitions/' . $requisition->requisition_id . '/review', [
+        ->post('/hr1/recruitment/requisitions/'.$requisition->requisition_id.'/review', [
             'decision' => 'approve',
         ])
         ->assertRedirect()
@@ -409,7 +524,7 @@ it('keeps requisition approval, posting, and status changes in the same workflow
         ->assertSessionHas('danger', 'Choose an approved manpower request.');
 
     $this->from('/hr1/recruitment/requisitions')
-        ->post('/hr1/recruitment/requisitions/' . $requisition->requisition_id . '/review', [
+        ->post('/hr1/recruitment/requisitions/'.$requisition->requisition_id.'/review', [
             'decision' => 'approve',
             'note' => 'Within the department budget.',
         ])
@@ -443,9 +558,9 @@ it('keeps requisition approval, posting, and status changes in the same workflow
         ->assertOk()
         ->assertInertia(fn ($page) => $page->component('hr1/recruitment/postings')->has('postings', 1));
 
-    $this->post('/hr1/recruitment/postings/' . $posting->posting_id . '/transition', ['action' => 'publish'])->assertRedirect();
+    $this->post('/hr1/recruitment/postings/'.$posting->posting_id.'/transition', ['action' => 'publish'])->assertRedirect();
     expect(DB::table('job_postings')->where('posting_id', $posting->posting_id)->value('status'))->toBe('Published');
-    $this->post('/hr1/recruitment/postings/' . $posting->posting_id . '/transition', ['action' => 'close'])->assertRedirect();
+    $this->post('/hr1/recruitment/postings/'.$posting->posting_id.'/transition', ['action' => 'close'])->assertRedirect();
     expect(DB::table('job_postings')->where('posting_id', $posting->posting_id)->value('status'))->toBe('Closed');
     expect(DB::table('user_audit_logs')->where('action', 'hr1.requisition.approve')->exists())->toBeTrue()
         ->and(DB::table('user_audit_logs')->where('action', 'hr1.posting.publish')->exists())->toBeTrue()
@@ -855,4 +970,212 @@ it('enforces document review rules and records the reviewing user', function ():
         'document_id' => 'requirement-no-file', 'decision' => 'waive', 'remarks' => 'Applicant will provide this later.',
     ])->assertRedirect()->assertSessionHas('success', 'Document marked Waived.');
     expect(DB::table('applicant_documents')->where('document_id', 'requirement-no-file')->value('status'))->toBe('Waived');
+});
+
+function hr1RecruitmentAcceptedOffer(string $applicationId, string $status = 'Accepted'): void
+{
+    DB::table('job_offers')->insert([
+        'offer_id' => 'offer-'.$applicationId,
+        'application_id' => $applicationId,
+        'position_id' => 'pos-1',
+        'contract_type_id' => 'ct-1',
+        'salary_amount' => 32000,
+        'start_date' => '2026-12-20',
+        'expires_at' => '2026-12-15',
+        'status' => $status,
+        'created_by' => 'offer-preparer',
+    ]);
+}
+
+function hr1RecruitmentRequiredDocuments(string $applicationId, string $photoStatus = 'Verified'): void
+{
+    foreach (HireService::REQUIRED_DOCUMENTS as $type => $label) {
+        $file = $type === 'Photo' && $photoStatus === 'Waived' ? null : 'applicants/private/'.strtolower($type).'.pdf';
+        DB::table('applicant_documents')->insert([
+            'document_id' => 'doc-'.$applicationId.'-'.$type,
+            'application_id' => $applicationId,
+            'doc_type' => $type,
+            'file_path' => $file,
+            'id_number' => $type === 'SSS' ? 'SSS-123456' : null,
+            'status' => $type === 'Photo' ? $photoStatus : 'Verified',
+        ]);
+    }
+}
+
+it('blocks hiring until an accepted offer and every required document is complete', function (): void {
+    $recruiter = hr1RecruitmentUser('hire-gate', 'd1', [
+        'recruitment.application.view' => 'all',
+        'recruitment.hire' => 'all',
+    ]);
+    hr1RecruitmentApplication('hire-gated-app', 'd1', 'Offer');
+
+    $this->actingAs($recruiter)->get('/hr1/applicants/application?id=hire-gated-app')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('canHire', true)
+            ->where('hireStatus.offer_accepted', false)
+            ->where('hireStatus.ready', false)
+            ->has('hireStatus.missing_requirements', 8));
+
+    $this->post('/hr1/applicants/application/actions', [
+        'application_id' => 'hire-gated-app', 'action' => 'hire',
+    ])->assertRedirect()
+        ->assertSessionHas('danger', 'The applicant has not accepted a job offer yet.');
+
+    hr1RecruitmentAcceptedOffer('hire-gated-app');
+    hr1RecruitmentRequiredDocuments('hire-gated-app');
+    DB::table('applicant_documents')
+        ->where('application_id', 'hire-gated-app')
+        ->where('doc_type', 'Photo')
+        ->update(['status' => 'Pending']);
+
+    $this->get('/hr1/applicants/application?id=hire-gated-app')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('hireStatus.offer_accepted', true)
+            ->where('hireStatus.ready', false)
+            ->where('hireStatus.missing_requirements', ['2x2 ID photo']));
+
+    $this->post('/hr1/applicants/application/actions', [
+        'application_id' => 'hire-gated-app', 'action' => 'hire',
+    ])->assertRedirect()
+        ->assertSessionHas('danger', 'Requirements not complete: 2x2 ID photo. Verify or waive each one first.');
+
+    expect(DB::table('employees')->where('employee_code', 'like', 'EMP%')->count())->toBe(0)
+        ->and(DB::table('applications')->where('application_id', 'hire-gated-app')->value('stage'))->toBe('Offer');
+});
+
+it('hires in one transaction, builds the employee setup, and safely accepts a retry', function (): void {
+    Mail::fake();
+    config(['atiera.data_key' => 'base64:'.base64_encode(str_repeat('k', 32))]);
+    $recruiter = hr1RecruitmentUser('hire-recruiter', 'd1', [
+        'recruitment.application.view' => 'all',
+        'recruitment.hire' => 'all',
+    ]);
+    hr1RecruitmentApplication('hire-complete-app', 'd1', 'Offer');
+    hr1RecruitmentAcceptedOffer('hire-complete-app');
+    hr1RecruitmentRequiredDocuments('hire-complete-app', 'Waived');
+
+    DB::table('leave_types')->insert([
+        ['leave_name' => 'Annual leave', 'max_days_per_year' => 12, 'gender' => 'Both', 'balance_rule' => 'yearly', 'min_service_months' => 0],
+        ['leave_name' => 'Maternity leave', 'max_days_per_year' => 105, 'gender' => 'Female', 'balance_rule' => 'per_event', 'min_service_months' => 0],
+        ['leave_name' => 'Solo parent leave', 'max_days_per_year' => 7, 'gender' => 'Both', 'balance_rule' => 'yearly', 'min_service_months' => 6],
+    ]);
+    $templates = [];
+    for ($i = 1; $i <= 10; $i++) {
+        $templates[] = [
+            'template_id' => 'hire-template-'.$i,
+            'title' => 'Onboarding item '.$i,
+            'owner_area' => $i % 2 === 0 ? 'HR2' : 'HR1',
+            'days_after_hire' => $i,
+            'department_id' => $i <= 5 ? '' : 'd1',
+            'sort_order' => $i,
+            'is_active' => true,
+        ];
+    }
+    $templates[] = [
+        'template_id' => 'hire-template-other',
+        'title' => 'Other department task',
+        'owner_area' => 'Department',
+        'days_after_hire' => 1,
+        'department_id' => 'd2',
+        'sort_order' => 11,
+        'is_active' => true,
+    ];
+    $templates[] = [
+        'template_id' => 'hire-template-inactive',
+        'title' => 'Inactive task',
+        'owner_area' => 'IT',
+        'days_after_hire' => 1,
+        'department_id' => '',
+        'sort_order' => 12,
+        'is_active' => false,
+    ];
+    DB::table('onboarding_templates')->insert($templates);
+    DB::table('courses')->insert([
+        ['course_id' => 'mandatory-published', 'title' => 'Safety', 'is_mandatory' => true, 'status' => 'Published'],
+        ['course_id' => 'mandatory-draft', 'title' => 'Draft', 'is_mandatory' => true, 'status' => 'Draft'],
+        ['course_id' => 'optional-published', 'title' => 'Optional', 'is_mandatory' => false, 'status' => 'Published'],
+    ]);
+
+    $this->actingAs($recruiter)->get('/hr1/applicants/application?id=hire-complete-app')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('hireStatus.ready', true));
+
+    $this->post('/hr1/applicants/application/actions', [
+        'application_id' => 'hire-complete-app', 'action' => 'hire',
+    ])->assertRedirect('/hr1/onboarding/tasks.php?employee='.DB::table('applications')
+        ->where('application_id', 'hire-complete-app')
+        ->value('employee_id'))
+        ->assertSessionHas('success');
+
+    $application = DB::table('applications')->where('application_id', 'hire-complete-app')->first();
+    $employee = DB::table('employees')->where('employee_id', $application->employee_id)->first();
+    $user = DB::table('users')->where('user_id', $employee->user_id)->first();
+    $storedSss = DB::table('employee_government_ids')->where('employee_id', $employee->employee_id)->value('sss_no');
+    $crypto = app(FieldCrypto::class);
+
+    expect($application->stage)->toBe('Hired')
+        ->and($employee->employee_code)->toStartWith('EMP'.now()->format('Y'))
+        ->and($employee->position_id)->toBe('pos-1')
+        ->and((float) $employee->salary_amount)->toBe(32000.0)
+        ->and($user->email)->toBe('ari@example.test')
+        ->and(DB::table('user_roles')->where('user_id', $user->user_id)->where('role_id', 'role-employee')->exists())->toBeTrue()
+        ->and($crypto->isEncrypted($storedSss))->toBeTrue()
+        ->and($crypto->decrypt($storedSss))->toBe('SSS-123456')
+        ->and(DB::table('employee_documents')->where('employee_id', $employee->employee_id)->count())->toBe(8)
+        ->and(DB::table('employee_leave_balance')->where('employee_id', $employee->employee_id)->count())->toBe(1)
+        ->and((float) DB::table('employee_leave_balance')->where('employee_id', $employee->employee_id)->value('total_days'))->toBe(12.0)
+        ->and(DB::table('onboarding_tasks')->where('employee_id', $employee->employee_id)->count())->toBe(10)
+        ->and(DB::table('onboarding_tasks')->where('template_id', 'hire-template-1')->value('due_date'))->toBe('2026-12-21')
+        ->and(DB::table('course_enrollments')->where('employee_id', $employee->employee_id)->count())->toBe(1)
+        ->and(DB::table('course_enrollments')->where('employee_id', $employee->employee_id)->value('course_id'))->toBe('mandatory-published')
+        ->and(DB::table('probation_reviews')->where('employee_id', $employee->employee_id)->pluck('review_month')->map(fn ($month) => (int) $month)->all())->toBe([3, 5])
+        ->and(DB::table('employee_job_history')->where('employee_id', $employee->employee_id)->value('change_type'))->toBe('Hire')
+        ->and(DB::table('user_audit_logs')->where('action', 'hr1.hire')->exists())->toBeTrue()
+        ->and(DB::table('application_stage_history')->where('application_id', 'hire-complete-app')->where('to_stage', 'Hired')->value('from_stage'))->toBe('Offer')
+        ->and(DB::table('job_postings')->where('posting_id', 'post-hire-complete-app')->value('status'))->toBe('Filled')
+        ->and(DB::table('password_resets')->where('user_id', $user->user_id)->count())->toBe(1)
+        ->and(strlen((string) DB::table('password_resets')->where('user_id', $user->user_id)->value('token')))->toBe(64);
+
+    $this->post('/hr1/applicants/application/actions', [
+        'application_id' => 'hire-complete-app', 'action' => 'hire',
+    ])->assertRedirect('/hr1/onboarding/tasks.php?employee='.$employee->employee_id)
+        ->assertSessionHas('info', 'This applicant was already hired.');
+
+    expect(DB::table('users')->where('email', 'ari@example.test')->count())->toBe(1)
+        ->and(DB::table('employees')->where('employee_id', $employee->employee_id)->count())->toBe(1)
+        ->and(DB::table('onboarding_tasks')->where('employee_id', $employee->employee_id)->count())->toBe(10)
+        ->and(DB::table('password_resets')->where('user_id', $user->user_id)->count())->toBe(1);
+});
+
+it('requires the hiring permission and rejects an email already used by staff', function (): void {
+    $viewer = hr1RecruitmentUser('hire-viewer', 'd1', ['recruitment.application.view' => 'all']);
+    hr1RecruitmentApplication('hire-permission-app', 'd1', 'Offer');
+    hr1RecruitmentAcceptedOffer('hire-permission-app');
+    hr1RecruitmentRequiredDocuments('hire-permission-app');
+    $this->actingAs($viewer)->post('/hr1/applicants/application/actions', [
+        'application_id' => 'hire-permission-app', 'action' => 'hire',
+    ])->assertForbidden();
+
+    $recruiter = hr1RecruitmentUser('hire-email-check', 'd1', [
+        'recruitment.application.view' => 'all',
+        'recruitment.hire' => 'all',
+    ]);
+    hr1RecruitmentApplication('hire-duplicate-email-app', 'd1', 'Offer');
+    hr1RecruitmentAcceptedOffer('hire-duplicate-email-app');
+    hr1RecruitmentRequiredDocuments('hire-duplicate-email-app');
+    DB::table('users')->insert([
+        'user_id' => 'existing-staff-email',
+        'username' => 'existing-staff-email',
+        'email' => 'ari@example.test',
+        'password_hash' => 'hashed',
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($recruiter)->post('/hr1/applicants/application/actions', [
+        'application_id' => 'hire-duplicate-email-app', 'action' => 'hire',
+    ])->assertRedirect()
+        ->assertSessionHas('danger', 'A staff account with the email ari@example.test already exists.');
+
+    expect(DB::table('applications')->where('application_id', 'hire-duplicate-email-app')->value('employee_id'))->toBeNull()
+        ->and(DB::table('employees')->where('employee_code', 'like', 'EMP%')->count())->toBe(0);
 });

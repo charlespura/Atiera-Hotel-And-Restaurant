@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Hr1\Applicants;
 
 use App\Exceptions\RuleViolation;
 use App\Hr1\Recruitment\ApplicationService;
+use App\Hr1\Recruitment\HireService;
+use App\Models\User;
 use App\Support\Access;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -14,9 +16,11 @@ use Inertia\Response;
 
 final class ApplicationController
 {
-    public function __construct(private ApplicationService $applications, private Access $access)
-    {
-    }
+    public function __construct(
+        private ApplicationService $applications,
+        private HireService $hire,
+        private Access $access,
+    ) {}
 
     public function show(Request $request): Response|RedirectResponse
     {
@@ -24,7 +28,7 @@ final class ApplicationController
         abort_unless($user, 401);
         $applicationId = $request->string('id')->trim()->toString();
         $application = $applicationId !== '' ? $this->applications->find($applicationId) : null;
-        if (!$application) {
+        if (! $application) {
             return redirect('/hr1/applicants/pipeline')->with('warning', 'Application not found.');
         }
 
@@ -36,16 +40,17 @@ final class ApplicationController
             unset($applicant['email'], $applicant['phone'], $applicant['dob'], $applicant['gender'], $applicant['address']);
         }
         $answers = json_decode((string) ($application['answers'] ?? ''), true);
-        if (!is_array($answers)) {
+        if (! is_array($answers)) {
             $answers = [];
         }
         $offers = $this->applications->offers($applicationId);
+        $hireStatus = $this->hire->readiness($applicationId);
 
         return Inertia::render('hr1/applicants/application', [
             'application' => $applicant,
             'answers' => $answers,
             'interviews' => $this->applications->interviews($applicationId),
-            'panels' => $this->applications->panels($applicationId, !$panelOnly),
+            'panels' => $this->applications->panels($applicationId, ! $panelOnly),
             'history' => $this->applications->history($applicationId),
             'employees' => $this->can($user, 'recruitment.interview.schedule', $target) ? $this->applications->employees() : [],
             'offers' => $offers,
@@ -54,11 +59,14 @@ final class ApplicationController
             'positions' => $this->applications->positions(),
             'myUserId' => (string) $user->user_id,
             'panelOnly' => $panelOnly,
-            'closed' => !in_array($application['stage'], ApplicationService::OPEN_STAGES, true),
+            'closed' => ! in_array($application['stage'], ApplicationService::OPEN_STAGES, true),
             'canMove' => $this->can($user, 'recruitment.application.move', $target),
             'canSchedule' => $this->can($user, 'recruitment.interview.schedule', $target),
             'canCreateOffer' => $this->can($user, 'recruitment.offer.create', $target),
             'canApproveOffer' => $this->can($user, 'recruitment.offer.approve', $target),
+            'canReviewRequirements' => $this->can($user, 'onboarding.document.verify', $target),
+            'canHire' => $this->can($user, 'recruitment.hire', $target),
+            'hireStatus' => $hireStatus,
             'movableStages' => ApplicationService::MOVABLE_STAGES,
             'rounds' => ApplicationService::ROUNDS,
             'modes' => ApplicationService::MODES,
@@ -72,19 +80,32 @@ final class ApplicationController
         abort_unless($user, 401);
         $applicationId = $request->string('application_id')->trim()->toString();
         $application = $applicationId !== '' ? $this->applications->find($applicationId) : null;
-        abort_if(!$application, 404);
+        abort_if(! $application, 404);
         $target = $this->applications->target($applicationId, (string) $application['department_id']);
         $this->authorize($user, 'recruitment.application.view', $target);
         $action = $request->string('action')->toString();
 
         try {
-            if (!in_array($application['stage'], ApplicationService::OPEN_STAGES, true)) {
-                throw new RuleViolation('This application is closed (' . $application['stage'] . ').');
+            if (! in_array($application['stage'], ApplicationService::OPEN_STAGES, true) && $action !== 'hire') {
+                throw new RuleViolation('This application is closed ('.$application['stage'].').');
+            }
+            if ($action === 'hire') {
+                $this->authorize($user, 'recruitment.hire', $target);
+                $result = $this->hire->hire($applicationId, $user);
+                $destination = '/hr1/onboarding/tasks.php?employee='.rawurlencode($result['employee_id']);
+                if ($result['already']) {
+                    return redirect($destination)->with('info', 'This applicant was already hired.');
+                }
+
+                return redirect($destination)->with(
+                    'success',
+                    'Hired! '.$result['employee_code'].' now appears in HR3 with onboarding tasks and probation reviews.',
+                );
             }
             if ($action === 'move') {
                 $this->authorize($user, 'recruitment.application.move', $target);
                 $input = $request->validate([
-                    'stage' => ['required', 'string', 'in:' . implode(',', ApplicationService::MOVABLE_STAGES)],
+                    'stage' => ['required', 'string', 'in:'.implode(',', ApplicationService::MOVABLE_STAGES)],
                     'assessment_score' => ['nullable', 'numeric', 'between:0,100'],
                     'note' => ['nullable', 'string', 'max:1000'],
                 ]);
@@ -125,7 +146,7 @@ final class ApplicationController
                 $this->authorize($user, 'recruitment.interview.schedule', $target);
                 $input = $request->validate([
                     'interview_id' => ['required', 'string', 'max:36'],
-                    'status' => ['required', 'string', 'in:' . implode(',', ApplicationService::INTERVIEW_STATUSES)],
+                    'status' => ['required', 'string', 'in:'.implode(',', ApplicationService::INTERVIEW_STATUSES)],
                 ]);
 
                 return back()->with('success', $this->applications->setInterviewStatus($applicationId, $input['interview_id'], $input['status']));
@@ -173,12 +194,12 @@ final class ApplicationController
         }
     }
 
-    private function authorize(\App\Models\User $user, string $permission, array $target): void
+    private function authorize(User $user, string $permission, array $target): void
     {
         abort_unless($this->access->can($user, $permission, $target), 403);
     }
 
-    private function can(\App\Models\User $user, string $permission, array $target): bool
+    private function can(User $user, string $permission, array $target): bool
     {
         return $this->access->can($user, $permission, $target);
     }

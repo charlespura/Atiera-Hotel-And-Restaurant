@@ -38,7 +38,8 @@ type Props = {
     interviews: Interview[]; panels: Record<string, PanelMember[]>; history: History[]; employees: Employee[];
     offers: Offer[]; activeOffer: Offer | null; contracts: Contract[]; positions: Position[]; myUserId: string;
     panelOnly: boolean; closed: boolean; canMove: boolean; canSchedule: boolean;
-    canCreateOffer: boolean; canApproveOffer: boolean; canReviewRequirements: boolean;
+    canCreateOffer: boolean; canApproveOffer: boolean; canReviewRequirements: boolean; canHire: boolean;
+    hireStatus: { offer_accepted: boolean; stage_open: boolean; missing_requirements: string[]; ready: boolean; already_hired: boolean };
     movableStages: string[]; rounds: string[]; modes: string[]; interviewStatuses: string[];
 };
 
@@ -319,6 +320,37 @@ function OffersSection({ props }: { props: Props }) {
         </CardContent>
     </Card>;
 }
+function HireSection({ props }: { props: Props }) {
+    const form = useForm({ application_id: props.application.application_id, action: 'hire' });
+
+    if (!props.canHire) return null;
+
+    return <Card>
+        <CardHeader><CardTitle>Hiring</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+            {props.hireStatus.already_hired
+                ? <p className="text-sm text-muted-foreground">This applicant already has an employee record.</p>
+                : <>
+                    {!props.hireStatus.stage_open && <p className="text-sm text-muted-foreground">This application is closed and cannot be hired.</p>}
+                    {!props.hireStatus.offer_accepted && <p className="text-sm text-muted-foreground">The applicant must accept an offer before hiring.</p>}
+                    {props.hireStatus.missing_requirements.length > 0 && <div className="text-sm">
+                        <p className="font-medium">Requirements still need verification or waiver:</p>
+                        <ul className="list-inside list-disc text-muted-foreground">
+                            {props.hireStatus.missing_requirements.map((label) => <li key={label}>{label}</li>)}
+                        </ul>
+                    </div>}
+                    {props.hireStatus.ready && <form onSubmit={(event) => {
+                        event.preventDefault();
+                        form.post(base + '/actions', { preserveScroll: true });
+                    }}>
+                        <Button disabled={form.processing}>Hire applicant</Button>
+                    </form>}
+                </>}
+            {props.canReviewRequirements && <Link className="text-sm underline underline-offset-4" href="/hr1/onboarding/requirements">Review pre-employment requirements</Link>}
+        </CardContent>
+    </Card>;
+}
+
 export default function Application(props: Props) {
     const flash = usePage<{ flash?: { success?: string; danger?: string; warning?: string; info?: string } }>().props.flash;
     const fullName = [props.application.first_name, props.application.last_name].join(' ');
@@ -331,7 +363,7 @@ export default function Application(props: Props) {
             {flash?.info && <div role="status" className="rounded-md border p-3 text-sm">{flash.info}</div>}
             {props.panelOnly && <p className="text-sm text-muted-foreground">You are viewing an applicant assigned to your interview panel.</p>}
             <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(300px,0.8fr)]">
-                <div className="space-y-4"><ApplicantDetails props={props} /><Interviews props={props} /><OffersSection props={props} /></div>
+                <div className="space-y-4"><ApplicantDetails props={props} /><Interviews props={props} /><OffersSection props={props} /><HireSection props={props} /></div>
                 <SidePanel props={props} />
             </div>
         </main>
