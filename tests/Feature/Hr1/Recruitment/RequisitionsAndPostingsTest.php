@@ -340,11 +340,119 @@ function hr1RecruitmentTables(): void
         $table->string('employee_id');
         $table->unsignedTinyInteger('review_month');
         $table->date('due_date');
+        $table->text('attendance_summary')->nullable();
+        $table->unsignedTinyInteger('rating')->nullable();
+        $table->string('recommendation')->nullable();
+        $table->text('comments')->nullable();
+        $table->string('reviewed_by')->nullable();
+        $table->dateTime('submitted_at')->nullable();
+        $table->string('approved_by')->nullable();
+        $table->dateTime('approved_at')->nullable();
+        $table->string('status')->default('Due');
+        $table->unique(['employee_id', 'review_month']);
+    });
+    Schema::create('appraisal_cycles', function (Blueprint $table): void {
+        $table->string('cycle_id')->primary();
+        $table->string('name')->unique();
+        $table->string('cycle_type');
+        $table->date('period_start');
+        $table->date('period_end');
+        $table->date('due_date');
+        $table->string('status')->default('Open');
+        $table->string('created_by')->nullable();
+        $table->dateTime('created_at')->useCurrent();
+        $table->dateTime('closed_at')->nullable();
+    });
+    Schema::create('appraisals', function (Blueprint $table): void {
+        $table->string('appraisal_id')->primary();
+        $table->string('cycle_id');
+        $table->string('employee_id');
+        $table->string('status')->default('Goal setting');
+        $table->text('self_comments')->nullable();
+        $table->dateTime('self_submitted_at')->nullable();
+        $table->decimal('final_score', 3, 2)->nullable();
+        $table->string('overall_rating')->nullable();
+        $table->text('strengths')->nullable();
+        $table->text('improvements')->nullable();
+        $table->string('recommendation')->nullable();
+        $table->text('attendance_summary')->nullable();
+        $table->string('reviewed_by')->nullable();
+        $table->dateTime('submitted_at')->nullable();
+        $table->string('return_note')->nullable();
+        $table->string('approved_by')->nullable();
+        $table->dateTime('approved_at')->nullable();
+        $table->dateTime('acknowledged_at')->nullable();
+        $table->string('employee_remarks')->nullable();
+        $table->dateTime('created_at')->useCurrent();
+        $table->unique(['cycle_id', 'employee_id']);
+    });
+    Schema::create('appraisal_goals', function (Blueprint $table): void {
+        $table->string('goal_id')->primary();
+        $table->string('appraisal_id');
+        $table->string('title');
+        $table->string('measure')->nullable();
+        $table->unsignedTinyInteger('weight');
+        $table->unsignedTinyInteger('self_score')->nullable();
+        $table->unsignedTinyInteger('manager_score')->nullable();
+        $table->smallInteger('sort_order')->default(0);
+    });
+    Schema::create('hr_configurable_types', function (Blueprint $table): void {
+        $table->string('type_id')->primary();
+        $table->string('group_key');
+        $table->string('name');
+        $table->boolean('is_active')->default(true);
+        $table->smallInteger('sort_order')->default(0);
+        $table->unique(['group_key', 'name']);
+    });
+    Schema::create('employee_schedules', function (Blueprint $table): void {
+        $table->string('schedule_id')->primary();
+        $table->string('employee_id');
+        $table->date('work_date');
+    });
+    Schema::create('attendance', function (Blueprint $table): void {
+        $table->string('attendance_id')->primary();
+        $table->string('user_id')->nullable();
+        $table->dateTime('clock_in')->nullable();
+    });
+    Schema::create('timesheet', function (Blueprint $table): void {
+        $table->string('timesheet_id')->primary();
+        $table->string('user_id')->nullable();
+        $table->date('period_start');
+        $table->integer('late_minutes')->default(0);
+        $table->decimal('undertime_hours', 7, 2)->default(0);
+    });
+    Schema::create('attendance_exceptions', function (Blueprint $table): void {
+        $table->string('exception_id')->primary();
+        $table->string('employee_id');
+        $table->date('work_date');
+        $table->string('severity');
+        $table->string('status');
+        $table->string('resolution')->nullable();
+    });
+    Schema::create('absences', function (Blueprint $table): void {
+        $table->string('absence_id')->primary();
+        $table->string('employee_id');
+        $table->date('absence_date');
+    });
+    Schema::create('leave_requests', function (Blueprint $table): void {
+        $table->string('request_id')->primary();
+        $table->string('employee_id');
+        $table->string('status');
+        $table->date('start_date');
+        $table->decimal('total_days', 5, 2)->default(0);
+    });
+    Schema::create('hr_separation_types', function (Blueprint $table): void {
+        $table->string('type_id')->primary();
+        $table->string('system_key')->nullable();
+        $table->string('name');
+        $table->boolean('is_active')->default(true);
     });
     Schema::create('employee_job_history', function (Blueprint $table): void {
         $table->string('history_id')->primary();
         $table->string('employee_id');
         $table->string('change_type');
+        $table->string('from_department_id')->nullable();
+        $table->string('from_position_id')->nullable();
         $table->string('to_department_id')->nullable();
         $table->string('to_position_id')->nullable();
         $table->decimal('to_salary', 12, 2)->nullable();
@@ -371,6 +479,12 @@ function hr1RecruitmentTables(): void
     DB::table('contract_types')->insert([
         ['contract_type_id' => 'ct-1', 'name' => 'Probationary', 'is_active' => 1, 'system_key' => 'probationary', 'is_probationary' => 1],
     ]);
+    DB::table('contract_types')->insert(['contract_type_id' => 'ct-regular', 'name' => 'Regular', 'is_active' => 1, 'system_key' => 'regular', 'is_probationary' => 0]);
+    DB::table('hr_configurable_types')->insert([
+        ['type_id' => 'cycle-annual', 'group_key' => 'appraisal_cycle', 'name' => 'Annual', 'is_active' => 1, 'sort_order' => 10],
+        ['type_id' => 'cycle-quarterly', 'group_key' => 'appraisal_cycle', 'name' => 'Quarterly', 'is_active' => 1, 'sort_order' => 20],
+    ]);
+    DB::table('hr_separation_types')->insert(['type_id' => 'separation-eoc', 'system_key' => 'end_of_contract', 'name' => 'End of Contract', 'is_active' => 1]);
     DB::table('fin_accounts')->insert(['account_code' => '5100', 'name' => 'Salaries and wages']);
 }
 
@@ -1353,4 +1467,138 @@ it('requires template management permission', function (): void {
     $viewer = hr1RecruitmentUser('template-viewer', 'd1', []);
     $this->actingAs($viewer)->get('/hr1/onboarding/templates')->assertForbidden();
     $this->post('/hr1/onboarding/templates', ['title' => 'Not allowed'])->assertForbidden();
+});
+
+it('runs an appraisal cycle through self-review, weighted manager rating, independent approval, and acknowledgement', function (): void {
+    $manager = hr1RecruitmentUser('perf-manager', 'd1', [
+        'performance.review' => 'department', 'performance.manage' => 'all',
+    ]);
+    $employee = hr1RecruitmentUser('perf-employee', 'd1', ['performance.self' => 'own']);
+    $approver = hr1RecruitmentUser('perf-approver', 'd1', ['performance.manage' => 'all']);
+    $probationary = hr1RecruitmentUser('perf-probation', 'd1', []);
+    DB::table('employees')->where('employee_id', 'employee-'.$probationary->user_id)->update(['contract_type_id' => 'ct-1']);
+
+    $periodStart = now()->subDays(30)->toDateString();
+    $this->actingAs($manager)->post('/hr1/performance/appraisals', [
+        'action' => 'create_cycle', 'name' => '2026 Annual Review', 'cycle_type' => 'Annual',
+        'period_start' => $periodStart, 'period_end' => now()->toDateString(), 'due_date' => now()->addDays(10)->toDateString(),
+    ])->assertRedirect()->assertSessionHas('success');
+
+    $cycleId = DB::table('appraisal_cycles')->where('name', '2026 Annual Review')->value('cycle_id');
+    $appraisalId = DB::table('appraisals')->where('cycle_id', $cycleId)->where('employee_id', 'employee-'.$employee->user_id)->value('appraisal_id');
+    expect(DB::table('appraisals')->where('cycle_id', $cycleId)->count())->toBe(3)
+        ->and(DB::table('appraisals')->where('cycle_id', $cycleId)->where('employee_id', 'employee-'.$probationary->user_id)->exists())->toBeFalse();
+
+    $this->get('/hr1/performance/appraisals?a='.$appraisalId)
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('hr1/performance/appraisals')
+            ->where('canReview', true)->where('weightUsed', 0)->where('appraisal.status', 'Goal setting'));
+    $this->post('/hr1/performance/appraisals', ['a' => $appraisalId, 'action' => 'load_standard'])
+        ->assertRedirect()->assertSessionHas('success');
+    $goals = DB::table('appraisal_goals')->where('appraisal_id', $appraisalId)->get();
+    expect($goals)->toHaveCount(5)->and($goals->sum('weight'))->toBe(100);
+
+    $this->post('/hr1/performance/appraisals', ['a' => $appraisalId, 'action' => 'send_self'])
+        ->assertRedirect()->assertSessionHas('success', 'Sent to Perf-employee Tester for self-review.');
+    expect(DB::table('appraisals')->where('appraisal_id', $appraisalId)->value('status'))->toBe('Self-review')
+        ->and(DB::table('notifications')->where('source_table', 'my_appraisal')->where('recipient_id', $employee->user_id)->exists())->toBeTrue();
+
+    $goalScores = $goals->mapWithKeys(fn ($goal) => [$goal->goal_id => '5'])->all();
+    $this->actingAs($employee)->get('/hr1/performance/my-appraisal?a='.$appraisalId)
+        ->assertOk()->assertInertia(fn ($page) => $page->component('hr1/performance/my-appraisal')->where('appraisal.status', 'Self-review'));
+    $this->post('/hr1/performance/my-appraisal', [
+        'a' => $appraisalId, 'action' => 'self_review', 'score' => $goalScores, 'self_comments' => 'I met my service goals.',
+    ])->assertRedirect()->assertSessionHas('success', 'Self-review sent to your manager.');
+    expect(DB::table('appraisals')->where('appraisal_id', $appraisalId)->value('status'))->toBe('Manager review')
+        ->and(DB::table('appraisal_goals')->where('appraisal_id', $appraisalId)->whereNull('self_score')->exists())->toBeFalse();
+
+    DB::table('employee_schedules')->insert(['schedule_id' => 'perf-schedule', 'employee_id' => 'employee-'.$employee->user_id, 'work_date' => now()->toDateString()]);
+    DB::table('attendance')->insert(['attendance_id' => 'perf-attendance', 'user_id' => $employee->user_id, 'clock_in' => now()]);
+    DB::table('timesheet')->insert(['timesheet_id' => 'perf-timesheet', 'user_id' => $employee->user_id, 'period_start' => $periodStart, 'late_minutes' => 12, 'undertime_hours' => 1.5]);
+    DB::table('attendance_exceptions')->insert(['exception_id' => 'perf-exception', 'employee_id' => 'employee-'.$employee->user_id, 'work_date' => now()->toDateString(), 'severity' => 'warning', 'status' => 'Open', 'resolution' => null]);
+    DB::table('absences')->insert(['absence_id' => 'perf-absence', 'employee_id' => 'employee-'.$employee->user_id, 'absence_date' => now()->toDateString()]);
+    DB::table('leave_requests')->insert(['request_id' => 'perf-leave', 'employee_id' => 'employee-'.$employee->user_id, 'status' => 'Approved', 'start_date' => now()->toDateString(), 'total_days' => 1]);
+
+    $managerScores = $goals->mapWithKeys(fn ($goal) => [$goal->goal_id => '4'])->all();
+    $this->actingAs($manager)->post('/hr1/performance/appraisals', [
+        'a' => $appraisalId, 'action' => 'submit_review', 'score' => $managerScores,
+        'recommendation' => 'Training', 'strengths' => 'Strong service', 'improvements' => 'Product knowledge',
+    ])->assertRedirect()->assertSessionHas('success', 'Rating submitted to HR for approval. Score: 4.00 (Exceeds expectations).');
+    $saved = DB::table('appraisals')->where('appraisal_id', $appraisalId)->first();
+    $attendanceSummary = json_decode($saved->attendance_summary, true);
+    expect((float) $saved->final_score)->toBe(4.0)
+        ->and($saved->overall_rating)->toBe('Exceeds expectations')
+        ->and($attendanceSummary['days_present'])->toBe(1)
+        ->and($attendanceSummary['anomalies'])->toBe(1)
+        ->and($attendanceSummary['absences'])->toBe(1)
+        ->and((float) $attendanceSummary['leave_days'])->toBe(1.0)
+        ->and(DB::table('notifications')->where('source_table', 'appraisals')->where('recipient_id', $approver->user_id)->exists())->toBeTrue();
+
+    $this->post('/hr1/performance/appraisals', ['a' => $appraisalId, 'action' => 'approve'])
+        ->assertRedirect()->assertSessionHas('danger', 'You rated this appraisal (or it is yours), so another HR approver must approve it.');
+    $this->actingAs($approver)->post('/hr1/performance/appraisals', ['a' => $appraisalId, 'action' => 'approve'])
+        ->assertRedirect()->assertSessionHas('success', 'Appraisal approved. Next: enroll the employee in a training session.');
+    expect(DB::table('appraisals')->where('appraisal_id', $appraisalId)->value('approved_by'))->toBe($approver->user_id)
+        ->and(DB::table('notifications')->where('source_table', 'my_appraisal')->where('recipient_id', $employee->user_id)->where('title', 'Your appraisal result is ready')->exists())->toBeTrue();
+
+    $this->actingAs($employee)->post('/hr1/performance/my-appraisal', [
+        'a' => $appraisalId, 'action' => 'acknowledge', 'employee_remarks' => 'I have read the result.',
+    ])->assertRedirect()->assertSessionHas('success', 'Thank you. Your acknowledgment is recorded.');
+    expect(DB::table('appraisals')->where('appraisal_id', $appraisalId)->value('employee_remarks'))->toBe('I have read the result.');
+
+    $this->get('/hr1/performance/myAppraisal.php?a='.$appraisalId)
+        ->assertRedirect('/hr1/performance/my-appraisal?a='.$appraisalId);
+    $this->actingAs($manager)->post('/hr1/performance/appraisals', [
+        'action' => 'close_cycle', 'cycle' => $cycleId,
+    ])->assertRedirect()->assertSessionHas('info', '2026 Annual Review closed. Unfinished appraisals are now locked.');
+});
+
+it('submits probation reviews, prevents self-approval, and regularizes only the final review', function (): void {
+    $manager = hr1RecruitmentUser('probation-manager', 'd1', [
+        'probation.review.submit' => 'department', 'probation.review.approve' => 'all',
+    ]);
+    $approver = hr1RecruitmentUser('probation-approver', 'd1', ['probation.review.approve' => 'all']);
+    $employee = hr1RecruitmentUser('probation-employee', 'd1', []);
+    DB::table('employees')->where('employee_id', 'employee-'.$employee->user_id)->update([
+        'contract_type_id' => 'ct-1', 'position_id' => 'pos-1', 'hire_date' => now()->subMonths(5)->toDateString(),
+    ]);
+    DB::table('probation_reviews')->insert([
+        'review_id' => 'probation-month-5', 'employee_id' => 'employee-'.$employee->user_id, 'review_month' => 5,
+        'due_date' => now()->toDateString(), 'status' => 'Due',
+    ]);
+
+    $this->actingAs($manager)->get('/hr1/performance/probation?review=probation-month-5')
+        ->assertOk()->assertInertia(fn ($page) => $page->component('hr1/performance/probation')
+        ->where('canSubmit', true)->where('review.status', 'Due'));
+    $this->post('/hr1/performance/probation', [
+        'review' => 'probation-month-5', 'tab' => 'due', 'action' => 'submit', 'rating' => 5,
+        'recommendation' => 'Regularize', 'comments' => 'Ready for regular employment.',
+    ])->assertRedirect()->assertSessionHas('success', 'Review submitted for HR approval.');
+    expect(DB::table('probation_reviews')->where('review_id', 'probation-month-5')->value('status'))->toBe('Submitted')
+        ->and(DB::table('notifications')->where('source_table', 'probation_reviews')->where('recipient_id', $approver->user_id)->exists())->toBeTrue();
+
+    $this->post('/hr1/performance/probation', [
+        'review' => 'probation-month-5', 'tab' => 'submitted', 'action' => 'approve',
+    ])->assertRedirect()->assertSessionHas('danger', 'You wrote this review, so another approver must approve it.');
+    $this->actingAs($approver)->post('/hr1/performance/probation', [
+        'review' => 'probation-month-5', 'tab' => 'submitted', 'action' => 'approve',
+    ])->assertRedirect()->assertSessionHas('success', 'Probation-employee Tester is now a Regular employee.');
+
+    expect(DB::table('employees')->where('employee_id', 'employee-'.$employee->user_id)->value('contract_type_id'))->toBe('ct-regular')
+        ->and(DB::table('employee_job_history')->where('employee_id', 'employee-'.$employee->user_id)->where('change_type', 'Regularization')->count())->toBe(1)
+        ->and(DB::table('probation_reviews')->where('review_id', 'probation-month-5')->value('approved_by'))->toBe($approver->user_id)
+        ->and(DB::table('notifications')->where('source_table', 'probation_reviews')->where('recipient_id', $employee->user_id)->where('title', 'You are now a regular employee')->exists())->toBeTrue();
+});
+
+it('blocks performance pages without their permission and redirects legacy performance addresses', function (): void {
+    $viewer = hr1RecruitmentUser('performance-viewer', 'd1', []);
+    $this->actingAs($viewer)->get('/hr1/performance/appraisals')->assertForbidden();
+    $this->get('/hr1/performance/my-appraisal')->assertForbidden();
+    $this->get('/hr1/performance/probation')->assertForbidden();
+
+    $manager = hr1RecruitmentUser('performance-legacy', 'd1', ['performance.review' => 'department']);
+    $this->actingAs($manager)->get('/hr1/performance/appraisals.php?tab=rate&cycle=cycle-1')
+        ->assertRedirect('/hr1/performance/appraisals?tab=rate&cycle=cycle-1');
+    $this->actingAs($manager)->get('/hr1/performance/probation.php?tab=all')
+        ->assertRedirect('/hr1/performance/probation?tab=all');
 });

@@ -42,6 +42,15 @@ export function AppSidebar() {
     if (permissions.includes('onboarding.template.manage')) {
         items.push({ title: 'Onboarding templates', href: '/hr1/onboarding/templates', icon: BookOpen });
     }
+    if (permissions.includes('performance.review') || permissions.includes('performance.manage')) {
+        items.push({ title: 'Performance appraisals', href: '/hr1/performance/appraisals', icon: ChartColumn });
+    }
+    if (permissions.includes('performance.self')) {
+        items.push({ title: 'My appraisal', href: '/hr1/performance/my-appraisal', icon: Users });
+    }
+    if (permissions.includes('probation.review.submit') || permissions.includes('probation.review.approve')) {
+        items.push({ title: 'Probation reviews', href: '/hr1/performance/probation', icon: CalendarDays });
+    }
     if (canOpenRequests) {
         items.push({ title: 'Purchase requests', href: '/log1/logistics/requests', icon: ClipboardList });
     }
