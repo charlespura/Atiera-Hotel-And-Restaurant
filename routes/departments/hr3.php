@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Hr3\Leave\LeaveBlackoutController;
 use App\Http\Controllers\Hr3\Leave\LeaveRequestController;
 use App\Http\Controllers\Hr3\Leave\LeaveTypeController;
 use Illuminate\Support\Facades\Route;
@@ -10,6 +11,13 @@ Route::middleware(['auth', 'session.checks', 'permission:leave.request,leave.app
 
 Route::get('/hr3/leave/assign-leave.php', [LeaveRequestController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr3.leave.requests.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:leave.approve'])
+    ->match(['get', 'post'], '/hr3/leave/blackouts', [LeaveBlackoutController::class, 'index'])
+    ->name('hr3.leave.blackouts');
+
+Route::get('/hr3/leave/blackouts.php', [LeaveBlackoutController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr3.leave.blackouts.legacy');
 
 Route::get('/hr3/leave/attachment/{id}', [LeaveRequestController::class, 'attachment'])
     ->whereNumber('id')->middleware(['auth', 'session.checks', 'permission:leave.request,leave.approve'])
