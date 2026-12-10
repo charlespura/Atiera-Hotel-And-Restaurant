@@ -56,9 +56,12 @@ final class PostingsController
             'publish' => ['required', 'in:0,1'],
         ]);
         $result = $this->postings->save(
-            ['user_id' => $request->user()->user_id], $input['posting_id'] ?? '', $input + [
+            ['user_id' => $request->user()->user_id],
+            $input['posting_id'] ?? '',
+            $input + [
                 'screening_questions' => '', 'location' => '', 'show_salary' => false, 'closes_at' => null,
-            ], $input['publish'] === '1',
+            ],
+            $input['publish'] === '1',
         );
 
         return back()->with('success', $result['message']);

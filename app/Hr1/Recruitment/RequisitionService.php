@@ -133,8 +133,12 @@ final class RequisitionService
             );
             $this->audit->log('hr1.requisition.create', ['requisition_id' => $id]);
             $this->notifier->permission(
-                'recruitment.requisition.approve', $departmentId, 'job_requisitions', $id,
-                'Manpower request needs approval', $me['name'] . ' requested ' . max(1, (int) $input['slots']) . ' headcount.',
+                'recruitment.requisition.approve',
+                $departmentId,
+                'job_requisitions',
+                $id,
+                'Manpower request needs approval',
+                $me['name'] . ' requested ' . max(1, (int) $input['slots']) . ' headcount.',
             );
         });
 
@@ -190,8 +194,12 @@ final class RequisitionService
         LaravelDB::transaction(function () use ($budget, $budgetReason, $me, $note, $requisition, $status): void {
             if (!$budget['ok']) {
                 $this->budgets->override(
-                    'job_requisitions', (string) $requisition['requisition_id'], (string) $requisition['department_id'],
-                    $budget, $budgetReason, $me,
+                    'job_requisitions',
+                    (string) $requisition['requisition_id'],
+                    (string) $requisition['department_id'],
+                    $budget,
+                    $budgetReason,
+                    $me,
                 );
                 Db::exec(
                     'UPDATE job_requisitions SET budget_override_by = ?, budget_override_reason = ? WHERE requisition_id = ?',
@@ -205,8 +213,12 @@ final class RequisitionService
             );
             $this->audit->log('hr1.requisition.' . ($status === 'Approved' ? 'approve' : 'reject'), ['requisition_id' => $requisition['requisition_id']]);
             $this->notifier->user(
-                'employee', (string) $requisition['requested_by'], null, 'job_requisitions',
-                (string) $requisition['requisition_id'], 'Manpower request ' . $status,
+                'employee',
+                (string) $requisition['requested_by'],
+                null,
+                'job_requisitions',
+                (string) $requisition['requisition_id'],
+                'Manpower request ' . $status,
                 'Your manpower request was ' . strtolower($status) . '.',
             );
         });

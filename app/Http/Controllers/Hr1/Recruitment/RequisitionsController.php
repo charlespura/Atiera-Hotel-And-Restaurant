@@ -118,8 +118,12 @@ final class RequisitionsController
         );
         $stepUpConfirmed = $overBudgetRoute && $stepUpUntil >= time();
         $message = $this->requisitions->decide(
-            $request->user(), $row, $input['decision'], $input['note'] ?? '',
-            $input['budget_reason'] ?? '', $stepUpConfirmed,
+            $request->user(),
+            $row,
+            $input['decision'],
+            $input['note'] ?? '',
+            $input['budget_reason'] ?? '',
+            $stepUpConfirmed,
         );
 
         return back()->with('success', $message);
