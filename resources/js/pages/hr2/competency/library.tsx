@@ -47,7 +47,7 @@ function RequiredLevels({ props }: { props: Props }) {
 export default function Library(props: Props) {
     const flash = usePage<{ flash?: { success?: string; info?: string; danger?: string } }>().props.flash;
     return <><Head title="Competency library" /><main className="space-y-6 p-4 md:p-6">
-        <header><h1 className="text-2xl font-semibold">Competency library</h1><p className="text-sm text-muted-foreground">Skills and behaviors the hotel expects</p></header>
+        <header><h1 className="text-2xl font-semibold">Competency library</h1><p className="text-sm text-muted-foreground">Skills and behaviors the hotel expects</p><Link className="text-sm underline" href="/hr2/competency/assessments">Competency assessments</Link></header>
         {(flash?.success || flash?.info || flash?.danger) && <p role={flash?.danger ? 'alert' : 'status'} className="rounded border p-3 text-sm">{flash.success || flash.info || flash.danger}</p>}
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="space-y-6"><Card><CardHeader><CardTitle>Competencies</CardTitle></CardHeader><CardContent><div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b"><th className="p-2">Competency</th><th className="p-2">Category</th><th className="p-2">Used by</th>{props.canManage && <th className="p-2">Actions</th>}</tr></thead><tbody>

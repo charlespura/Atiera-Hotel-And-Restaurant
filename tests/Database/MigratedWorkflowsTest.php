@@ -987,6 +987,86 @@ final class MigratedWorkflowsTest extends TestCase
         $this->assertDatabaseMissing('competency_assessments', ['competency_id' => $id]);
     }
 
+    public function test_hr2_assessments_enforce_scope_preserve_ratings_and_notify_the_correct_people(): void
+    {
+        $base = '/hr2/competency/assessments';
+        $employee = User::where('username', 'demo.employee')->firstOrFail();
+        $manager = User::where('username', 'demo.manager')->firstOrFail();
+        $admin = User::where('username', 'demo.admin')->firstOrFail();
+        $employeeId = $employee->employee->employee_id;
+        $department = $manager->employee->department_id;
+        $mysql = config('database.connections.mysql');
+        foreach ([$employee, $manager, $admin] as $viewer) {
+            $legacy = new Process([PHP_BINARY, '-r', <<<'PHP'
+                require 'tests/support/database-test.php';
+                $me = db_as($argv[1]);
+                $person = hr_employee($me['employee_id']);
+                $service = new Atiera\Hr2\Competency\AssessmentService();
+                echo json_encode([$service->latest($me['employee_id']), $service->competenciesFor($person['position_id']), $service->gapReport()], JSON_THROW_ON_ERROR);
+                PHP,
+                $viewer->username,
+            ], base_path('legacy'), [
+                'APP_ENV' => 'local', 'ATIERA_DB_TEST' => '1', 'LOCAL_DB_HOST' => $mysql['host'],
+                'LOCAL_DB_USER' => $mysql['username'], 'LOCAL_DB_PASS' => $mysql['password'], 'LOCAL_DB_NAME' => $mysql['database'],
+            ]);
+            $legacy->mustRun();
+            [$legacyLatest, $legacyCompetencies, $legacyGaps] = json_decode($legacy->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+            $service = app(\App\Hr2\Competency\AssessmentService::class);
+            $this->assertEquals($legacyLatest, $service->latest($viewer->employee->employee_id));
+            $this->assertEquals($legacyCompetencies, $service->competenciesFor($viewer->employee->position_id));
+            $this->assertEquals($legacyGaps, $service->gapReport($viewer));
+        }
+        $this->assertSame($department, $employee->employee->department_id);
+        $outside = DB::table('employees')->where('department_id', '<>', $department)->whereIn('status', [1, 2])->value('employee_id');
+        $this->assertNotNull($outside);
+        $competency = (string) Str::uuid();
+        DB::table('competencies')->insert(['competency_id' => $competency, 'name' => 'Assessment parity '.Str::uuid(), 'category' => 'Core']);
+        DB::table('position_competencies')->where('position_id', 'pos-steward')->delete();
+        DB::table('position_competencies')->insert(['position_id' => 'pos-steward', 'competency_id' => $competency, 'required_level' => 4]);
+        DB::table('employees')->whereIn('employee_id', [$employeeId, $outside])->update(['position_id' => 'pos-steward']);
+
+        $this->actingAs($employee)->get($base)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('hr2/competency/assessments')->where('assessorType', 'Self')->where('showGapReport', false)->has('gapReport', 0)->has('employees', 0));
+        $this->get($base.'?employee='.$manager->employee->employee_id)->assertForbidden();
+        $this->post($base, ['employee' => $outside, 'level' => [$competency => 5]])->assertForbidden();
+        $this->post($base, ['level' => [$competency => 9, 'no-such-competency' => 3]])
+            ->assertSessionHas('warning', 'Choose at least one rating.');
+        $this->assertSame(0, DB::table('competency_assessments')->where('competency_id', $competency)->count());
+        $this->post($base, ['level' => [$competency => 2, 'no-such-competency' => 3], 'assessor_type' => 'HR', 'notes' => str_repeat('a', 520)])
+            ->assertSessionHas('success', '1 rating(s) saved as a Self assessment.');
+        $self = DB::table('competency_assessments')->where('competency_id', $competency)->first();
+        $this->assertSame('Self', $self->assessor_type);
+        $this->assertSame($employeeId, $self->assessed_by);
+        $this->assertSame(500, strlen($self->notes));
+        DB::table('competency_assessments')->where('assessment_id', $self->assessment_id)->update(['assessed_at' => now()->subMinutes(3)]);
+        $this->assertDatabaseHas('notifications', ['source_table' => 'competency_assessments', 'source_id' => $employeeId, 'recipient_id' => $manager->user_id, 'title' => 'Self-assessment submitted']);
+        $this->assertDatabaseMissing('notifications', ['source_table' => 'competency_assessments', 'source_id' => $employeeId, 'recipient_id' => $admin->user_id, 'title' => 'Self-assessment submitted']);
+
+        $this->actingAs($manager)->get($base.'?employee='.$outside)->assertForbidden();
+        $this->post($base, ['employee' => $outside, 'level' => [$competency => 5]])->assertForbidden();
+        $this->post($base, ['employee' => $employeeId, 'level' => [$competency => 3], 'assessor_type' => 'Self'])
+            ->assertSessionHas('success', '1 rating(s) saved as a Manager assessment.');
+        $this->assertDatabaseHas('competency_assessments', ['employee_id' => $employeeId, 'competency_id' => $competency, 'assessor_type' => 'Manager', 'assessed_by' => $manager->employee->employee_id, 'level' => 3]);
+        DB::table('competency_assessments')->where('competency_id', $competency)->where('assessor_type', 'Manager')->update(['assessed_at' => now()->subMinutes(2)]);
+        $name = DB::table('competencies')->where('competency_id', $competency)->value('name');
+        $this->assertDatabaseHas('notifications', ['source_table' => 'competency_assessments', 'source_id' => $employeeId, 'recipient_id' => $employee->user_id,
+            'title' => 'Your competencies were rated', 'message' => 'Your manager rated 1 competency. Below what your position needs: '.$name.'. Ask about training in HR2 Learning.']);
+        $this->actingAs($employee)->post($base, ['level' => [$competency => 5]])->assertSessionHas('success');
+        $this->actingAs($manager)->get($base.'?employee='.$employeeId)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('latest.'.$competency.'.self.level', 5)->where('latest.'.$competency.'.official.level', 3)
+            ->where('gapReport', function ($rows) use ($employeeId, $outside): bool {
+                $rows = collect($rows);
+                return $rows->contains('employee_id', $employeeId) && ! $rows->contains('employee_id', $outside);
+            })->where('employees', fn ($rows) => ! collect($rows)->contains('employee_id', $outside)));
+        $this->actingAs($admin)->get($base.'?employee='.$outside)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('assessorType', 'HR'));
+        $this->post($base, ['employee' => $employeeId, 'level' => [$competency => 5]])->assertSessionHas('success', '1 rating(s) saved as a HR assessment.');
+        $this->get($base.'?employee='.$employeeId)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('latest.'.$competency.'.official.level', 5)
+            ->where('gapReport', fn ($rows) => ! collect($rows)->contains('employee_id', $employeeId)));
+        $this->assertDatabaseHas('notifications', ['source_table' => 'competency_assessments', 'source_id' => $employeeId, 'recipient_id' => $employee->user_id,
+            'title' => 'Your competencies were rated', 'message' => 'HR rated 1 competency. All meet what your position needs.']);
+    }
+
     public function test_hr1_demo_hiring_connects_the_careers_portal_to_hr3(): void
     {
         Mail::fake();
