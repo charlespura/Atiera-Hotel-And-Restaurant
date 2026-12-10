@@ -77,6 +77,9 @@ export function AppSidebar() {
     if (['trip.request', 'trip.dispatch', 'trip.drive'].some((permission) => permissions.includes(permission))) {
         items.push({ title: 'Trips', href: '/log2/fleet/trips', icon: Route });
     }
+    if (permissions.includes('guest.manage')) {
+        items.push({ title: 'Guests & feedback', href: '/core1/hotel/guests', icon: Users });
+    }
     const home = items[0]?.href;
 
     return (

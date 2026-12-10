@@ -4,6 +4,7 @@ namespace Tests\Database;
 
 use App\Fin\Financials\ReportService;
 use App\Models\User;
+use App\Support\FieldCrypto;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -759,6 +760,66 @@ final class MigratedWorkflowsTest extends TestCase
             'lines' => [['item_id' => 'item-oil', 'qty' => '1']]])->assertSessionHas('success');
         $no = DB::table('stock_requests')->where('helpdesk_ticket_id', 'tkt-test')->value('request_no');
         $this->assertDatabaseHas('helpdesk_history', ['ticket_id' => 'tkt-test', 'event_type' => 'stock_request', 'new_value' => $no]);
+    }
+
+    public function test_core1_guest_profiles_and_feedback_preserve_the_existing_rules(): void
+    {
+        $base = '/core1/hotel/guests';
+        $guest = 'guest-2';
+        $reservation = 'res-2';
+        $this->get($base . '.php?id=' . $guest)->assertStatus(308)->assertRedirect($base . '?id=' . $guest);
+        $this->get($base)->assertRedirect('/index.php');
+        $this->actingAs(User::findOrFail('user-employee'))->get($base)->assertForbidden();
+        $this->post($base . '/' . $guest, ['vip' => true])->assertForbidden();
+
+        config(['atiera.data_key' => 'base64:' . base64_encode(str_repeat('g', 32))]);
+        $idNumber = 'TEST-ID-4832';
+        $encrypted = app(FieldCrypto::class)->encrypt($idNumber);
+        DB::table('hotel_guests')->where('guest_id', $guest)->update(['id_type' => 'Passport', 'id_number' => $encrypted]);
+        $this->actingAs(User::findOrFail('user-frontdesk'));
+        $this->get($base . '?q=john.miller')->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('core1/hotel/guests')
+            ->has('guests', 1)
+            ->where('guests.0.guest_id', $guest)
+            ->missing('guests.0.id_number'));
+        $this->get($base . '?id=' . $guest)->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('core1/hotel/guests')
+            ->where('guest.masked_id', str_repeat("\u{2022}", strlen($idNumber) - 4) . '4832')
+            ->missing('guest.id_number')
+            ->where('stats.spent', 3200));
+
+        $this->post($base . '/' . $guest, ['blacklisted' => true])
+            ->assertSessionHas('danger', 'Write why the guest is blacklisted.');
+        $this->post($base . '/' . $guest, ['email' => 'invalid'])
+            ->assertSessionHas('danger', 'Enter a valid email address.');
+        $this->post($base . '/' . $guest, [
+            'email' => 'JOHN@EXAMPLE.TEST', 'vip' => true,
+            'blacklisted' => true, 'blacklist_reason' => 'Documented hotel incident', 'customer_id' => 'cust-acme',
+        ])->assertRedirect($base . '?id=' . $guest);
+        $this->assertDatabaseHas('hotel_guests', [
+            'guest_id' => $guest, 'first_name' => 'John', 'email' => 'john@example.test',
+            'vip' => 1, 'blacklisted' => 1, 'blacklist_reason' => 'Documented hotel incident',
+            'customer_id' => 'cust-acme', 'id_number' => $encrypted,
+        ]);
+
+        $feedback = $base . '/' . $guest . '/feedback';
+        $this->post($feedback, ['reservation_id' => $reservation, 'rating' => 5])
+            ->assertSessionHas('danger', 'Choose a finished stay and a rating from 1 to 5.');
+        DB::table('hotel_reservations')->whereIn('reservation_id', [$reservation, 'res-4'])->update(['status' => 'Checked out']);
+        $this->post($feedback, ['reservation_id' => 'res-4', 'rating' => 5])
+            ->assertSessionHas('danger', 'Choose a finished stay and a rating from 1 to 5.');
+        $this->post($feedback, ['reservation_id' => $reservation, 'rating' => 5, 'comments' => 'Helpful staff'])
+            ->assertRedirect($base . '?id=' . $guest);
+        $this->post($feedback, ['reservation_id' => $reservation, 'rating' => 4, 'comments' => 'Helpful reception'])
+            ->assertRedirect($base . '?id=' . $guest);
+
+        $this->assertSame(1, DB::table('hotel_feedback')->where('reservation_id', $reservation)->count());
+        $row = DB::table('hotel_feedback')->where('reservation_id', $reservation)->first();
+        $this->assertSame(4, (int) $row->rating);
+        $this->assertSame('Staff', $row->source);
+        $this->get($base . '?tab=feedback')->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('core1/hotel/guests')->where('tab', 'feedback')
+            ->where('feedback', fn ($rows) => collect($rows)->contains('feedback_id', $row->feedback_id)));
     }
 
     public function test_adm_pages_read_the_existing_schema(): void
