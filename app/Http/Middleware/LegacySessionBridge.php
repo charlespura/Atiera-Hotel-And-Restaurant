@@ -69,6 +69,8 @@ final class LegacySessionBridge
             'auth_seen_at' => (int) ($_SESSION['auth_seen_at'] ?? 0),
             'auth_method' => (string) ($_SESSION['auth_method'] ?? 'password'),
             'step_up_until' => (int) ($_SESSION['step_up_until'] ?? 0),
+            'password_verified_at' => (int) ($_SESSION['password_verified_at'] ?? 0),
+            'amounts_revealed' => ($_SESSION['amounts_revealed'] ?? false) === true,
         ] : null;
 
         if (session_status() === PHP_SESSION_ACTIVE) {

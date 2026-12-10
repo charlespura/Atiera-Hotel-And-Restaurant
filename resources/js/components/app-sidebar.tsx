@@ -24,6 +24,9 @@ export function AppSidebar() {
         'purchase.order',
     ].some((permission) => permissions.includes(permission));
     const items: NavItem[] = [];
+    if (permissions.includes('claims.view')) {
+        items.push({ title: 'File a claim', href: '/hr3/claims/claims', icon: Receipt });
+    }
     if (permissions.includes('claims.approve')) {
         items.push({ title: 'Claim expense types', href: '/hr3/claims/expenses-type', icon: Receipt });
     }

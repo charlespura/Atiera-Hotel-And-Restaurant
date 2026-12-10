@@ -10,6 +10,18 @@ use App\Http\Controllers\Hr3\Shift\AddShiftController;
 use App\Http\Controllers\Hr3\Shift\HolidayController;
 use Illuminate\Support\Facades\Route;
 
+Route::middleware(['auth', 'session.checks', 'permission:claims.view'])
+    ->match(['get', 'post'], '/hr3/claims/claims', [\App\Http\Controllers\Hr3\Claims\ClaimsController::class, 'index'])
+    ->name('hr3.claims.filing');
+Route::get('/hr3/claims/claims.php', [\App\Http\Controllers\Hr3\Claims\ClaimsController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr3.claims.filing.legacy');
+Route::get('/hr3/claims/attachments/{id}', [\App\Http\Controllers\Hr3\Claims\ClaimsController::class, 'attachment'])
+    ->middleware(['auth', 'session.checks', 'permission:claims.view'])->name('hr3.claims.attachment');
+Route::get('/include/hr3-file.php', function (\Illuminate\Http\Request $request) {
+    abort_unless($request->input('kind') === 'claim', 404);
+    return redirect('/hr3/claims/attachments/'.rawurlencode($request->string('id')->toString()), 308);
+})->middleware(['auth', 'session.checks', 'permission:claims.view']);
+
 Route::middleware(['auth', 'session.checks', 'permission:claims.approve'])
     ->match(['get', 'post'], '/hr3/claims/expenses-type', [\App\Http\Controllers\Hr3\Claims\ExpensesTypeController::class, 'index'])
     ->name('hr3.claims.expense-types');

@@ -63,6 +63,26 @@ Do not activate unfinished pages from a larger module in that commit.
 - Shift assignment and the remaining scheduling pages also remain pending; migrating expense types does not mark
   the scheduling module complete.
 
+### Latest continuation: HR3 claim filing and receipts (2026-12-11)
+
+- `/hr3/claims/claims` now uses `ClaimsController`, `ClaimService`, `ClaimWorkflow`, `ClaimsLock`, and
+  `resources/js/pages/hr3/claims/claims.tsx`. This change switches only claim filing and its receipt downloads.
+- Draft creation, expenses, receipts, submission, endorsement, approval, return, rejection and cancellation keep
+  their existing SQL, status transitions, validation messages, audit actions, notifications and permission scopes.
+  A claimant cannot decide their own claim; the endorser cannot also give final approval. FIN still pays approved claims.
+- Password checks last five minutes and share the existing database-backed lockout. Showing amounts requires
+  another password check; hiding amounts removes the values from server responses. Verification and visibility
+  stay synchronized with the legacy claim pages while they remain in use.
+- Receipt uploads keep private storage, file validation and record ownership checks. Existing claim receipt links
+  through `include/hr3-file.php?kind=claim&id=...` redirect to the protected Laravel download. Other HR file kinds
+  continue through legacy. Old claim-page GET/HEAD links keep their query string; existing legacy forms can submit.
+- Verification: `tests/Feature/Hr3/Claims/ClaimsFilingTest.php` covers permissions, password expiry/lockout,
+  amount hiding, expenses/receipts, approval separation, return/rejection/cancellation, redirects and native-session
+  compatibility. `tests/Database/Hr3ClaimsFilingTest.php` compares the legacy workflow and verifies the FIN voucher,
+  Paid status and balanced claim journal on a disposable test database.
+- Next Claims submodule: claims-to-review (`view-assign-claim`). Employee list/detail and the budget page/JSON
+  endpoint still use legacy. The separately saved bulk draft is reference material, not a completed migration.
+
 ## Contents
 
 1. [The short answer](#1-the-short-answer)
