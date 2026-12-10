@@ -102,8 +102,10 @@ final class RequestService
                 );
             }
             if ($helpdeskTicket) {
-                hr_exec("INSERT INTO helpdesk_history (history_id, ticket_id, actor_user_id, event_type, new_value, note) VALUES (?, ?, ?, 'purchase', ?, ?)",
-                    [hr_uuid(), $helpdeskTicketId, $me['user_id'], $number, 'Related purchase request created.']);
+                hr_exec(
+                    "INSERT INTO helpdesk_history (history_id, ticket_id, actor_user_id, event_type, new_value, note) VALUES (?, ?, ?, 'purchase', ?, ?)",
+                    [hr_uuid(), $helpdeskTicketId, $me['user_id'], $number, 'Related purchase request created.']
+                );
                 hr_audit('helpdesk.ticket.purchase_request', ['ticket_no' => $helpdeskTicket['ticket_no'], 'purchase_request' => $number]);
                 if ($helpdeskTicket['requester_user_id'] !== $me['user_id']) {
                     hr_notify('employee', $helpdeskTicket['requester_user_id'], $departmentId, 'helpdesk', $helpdeskTicketId, 'Related purchase request created', $number . ' was sent to the department head.');

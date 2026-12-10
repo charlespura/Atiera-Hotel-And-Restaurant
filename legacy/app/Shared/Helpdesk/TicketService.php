@@ -142,8 +142,10 @@ final class TicketService
                     }
                 }
             }
-            hr_exec('INSERT INTO helpdesk_tickets (ticket_id, ticket_no, requester_user_id, requester_employee_id, department_id, category_id, priority, title, description, estimated_cost, location, room_id, lost_item_id, room_previous_status, room_previous_note, attachment_path, response_due_at, resolve_due_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                [$id, $number, $me['user_id'], $me['employee_id'] ?: null, $departmentId, $categoryId, $priority, $title, $description, $estimatedCost, $location ?: null, $roomId ?: null, $lostItemId ?: null, $roomPreviousStatus, $roomPreviousNote, $attachment, $due['response_due_at'], $due['resolve_due_at']]);
+            hr_exec(
+                'INSERT INTO helpdesk_tickets (ticket_id, ticket_no, requester_user_id, requester_employee_id, department_id, category_id, priority, title, description, estimated_cost, location, room_id, lost_item_id, room_previous_status, room_previous_note, attachment_path, response_due_at, resolve_due_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                [$id, $number, $me['user_id'], $me['employee_id'] ?: null, $departmentId, $categoryId, $priority, $title, $description, $estimatedCost, $location ?: null, $roomId ?: null, $lostItemId ?: null, $roomPreviousStatus, $roomPreviousNote, $attachment, $due['response_due_at'], $due['resolve_due_at']]
+            );
             $this->history($id, $me['user_id'], 'created', null, $number, null, false);
             if ($lostItem) {
                 $this->history($id, $me['user_id'], 'lost_item', null, $lostItem['tag_no'], 'Helpdesk request linked to Lost & Found item ' . $lostItem['tag_no'] . '.', false);
@@ -517,8 +519,10 @@ final class TicketService
 
     private function history(string $ticketId, ?string $actor, string $type, ?string $old, ?string $new, ?string $note, bool $internal): void
     {
-        hr_exec('INSERT INTO helpdesk_history (history_id, ticket_id, actor_user_id, event_type, old_value, new_value, note, is_internal) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            [hr_uuid(), $ticketId, $actor ?: null, $type, $old, $new, $note, $internal ? 1 : 0]);
+        hr_exec(
+            'INSERT INTO helpdesk_history (history_id, ticket_id, actor_user_id, event_type, old_value, new_value, note, is_internal) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            [hr_uuid(), $ticketId, $actor ?: null, $type, $old, $new, $note, $internal ? 1 : 0]
+        );
     }
 
     private function restoreRoom(array $ticket, ?string $actorUserId): void
@@ -527,8 +531,10 @@ final class TicketService
             return;
         }
         $marker = 'Helpdesk ' . $ticket['ticket_no'] . ':';
-        $changed = hr_exec("UPDATE hotel_rooms SET housekeeping_status = ?, status_note = ? WHERE room_id = ? AND housekeeping_status = 'Out of order' AND status_note LIKE CONCAT(?, '%')",
-            [$ticket['room_previous_status'], $ticket['room_previous_note'] ?? null, $ticket['room_id'], $marker]);
+        $changed = hr_exec(
+            "UPDATE hotel_rooms SET housekeeping_status = ?, status_note = ? WHERE room_id = ? AND housekeeping_status = 'Out of order' AND status_note LIKE CONCAT(?, '%')",
+            [$ticket['room_previous_status'], $ticket['room_previous_note'] ?? null, $ticket['room_id'], $marker]
+        );
         if ($changed) {
             $this->history($ticket['ticket_id'], $actorUserId, 'room', 'Out of order', $ticket['room_previous_status'], 'Room ' . ($ticket['room_no'] ?? '') . ' returned to its previous status.', false);
             hr_audit('helpdesk.room.restore', ['ticket_no' => $ticket['ticket_no'], 'room' => $ticket['room_no'] ?? '']);

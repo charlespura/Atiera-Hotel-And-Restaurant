@@ -214,6 +214,7 @@ jobs:
 
       - name: Apply Laravel migrations and test the migrated workflows on MariaDB
         env:
+          APP_ENV: testing
           DB_CONNECTION: mysql
           DB_HOST: 127.0.0.1
           DB_DATABASE: atiera_db_test

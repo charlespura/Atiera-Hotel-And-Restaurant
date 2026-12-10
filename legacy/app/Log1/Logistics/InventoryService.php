@@ -63,8 +63,10 @@ final class InventoryService
                 hr_exec('INSERT INTO stock_request_lines (line_id, request_id, item_id, qty_requested) VALUES (?, ?, ?, ?)', [hr_uuid(), $id, $itemId, $qty]);
             }
             if ($helpdeskTicket) {
-                hr_exec("INSERT INTO helpdesk_history (history_id, ticket_id, actor_user_id, event_type, new_value, note) VALUES (?, ?, ?, 'stock_request', ?, ?)",
-                    [hr_uuid(), $helpdeskTicketId, $me['user_id'], $no, 'Related stock request created.']);
+                hr_exec(
+                    "INSERT INTO helpdesk_history (history_id, ticket_id, actor_user_id, event_type, new_value, note) VALUES (?, ?, ?, 'stock_request', ?, ?)",
+                    [hr_uuid(), $helpdeskTicketId, $me['user_id'], $no, 'Related stock request created.']
+                );
                 hr_audit('helpdesk.ticket.stock_request', ['ticket_no' => $helpdeskTicket['ticket_no'], 'stock_request' => $no]);
                 if ($helpdeskTicket['requester_user_id'] !== $me['user_id']) {
                     hr_notify('employee', $helpdeskTicket['requester_user_id'], $departmentId, 'helpdesk', $helpdeskTicketId, 'Related stock request created', $no . ' was sent to the storeroom.');

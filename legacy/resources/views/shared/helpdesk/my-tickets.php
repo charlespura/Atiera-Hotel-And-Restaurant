@@ -25,7 +25,10 @@
       <td data-label="Status"><?= hr_badge($t['status']) ?><?= $t['is_breached'] ? ' ' . hr_badge('Overdue') : '' ?></td>
       <td data-label="Updated"><?= hr_datetime($t['updated_at']) ?></td>
     </tr>
-  <?php endforeach; if (!$tickets) { echo hr_empty(6, 'You have not sent a request yet.'); } ?>
+  <?php endforeach;
+if (!$tickets) {
+    echo hr_empty(6, 'You have not sent a request yet.');
+} ?>
   </tbody></table></div>
 </section>
 

@@ -31,7 +31,10 @@
         <?php endif; ?>
       </div></td>
     </tr>
-  <?php endforeach; if (!$tickets) { echo hr_empty(7, 'No requests in this queue.'); } ?>
+  <?php endforeach;
+if (!$tickets) {
+    echo hr_empty(7, 'No requests in this queue.');
+} ?>
   </tbody></table></div>
 </section>
 

@@ -28,7 +28,10 @@ $csrf = hr_csrf_field();
         <td data-label="Status"><select name="is_active" form="<?= $formId ?>"><option value="1"<?= $c['is_active'] ? ' selected' : '' ?>>Active</option><option value="0"<?= $c['is_active'] ? '' : ' selected' ?>>Inactive</option></select></td>
         <td data-label=""><form method="post" id="<?= $formId ?>"><?= $csrf ?><input type="hidden" name="action" value="category"><input type="hidden" name="category_id" value="<?= hr_e($c['category_id']) ?>"><button class="ui-action" type="submit">Save</button></form></td>
       </tr>
-    <?php endforeach; if (!$categories) { echo hr_empty(4, 'No categories yet.'); } ?>
+    <?php endforeach;
+if (!$categories) {
+    echo hr_empty(4, 'No categories yet.');
+} ?>
     </tbody></table></div>
   </section>
 
@@ -46,7 +49,8 @@ $csrf = hr_csrf_field();
       <div class="hr-card-title">Target times (SLA)</div>
       <p class="hr-muted" style="margin-top:0">Hours to first answer and to fix, per priority. Changes apply to new requests.</p>
       <div class="ui-table-scroll"><table class="ui-table" data-no-datatable><thead><tr><th>Priority</th><th>Answer (h)</th><th>Fix (h)</th><th></th></tr></thead><tbody>
-      <?php foreach (SlaService::PRIORITIES as $p): $rule = $rules[$p] ?? ['response_hours' => 1, 'resolve_hours' => 4]; $formId = 'hdSla' . $p; ?>
+      <?php foreach (SlaService::PRIORITIES as $p): $rule = $rules[$p] ?? ['response_hours' => 1, 'resolve_hours' => 4];
+          $formId = 'hdSla' . $p; ?>
         <tr>
           <td data-label="Priority"><?= hr_badge($p) ?></td>
           <td data-label="Answer (h)"><input type="number" name="response_hours" form="<?= $formId ?>" min="1" max="720" value="<?= (int) $rule['response_hours'] ?>" required style="width:80px"></td>
