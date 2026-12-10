@@ -11,6 +11,12 @@ use App\Http\Controllers\Hr3\Shift\HolidayController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'session.checks', 'permission:claims.view'])
+    ->match(['get', 'post'], '/hr3/claims/employee-claims-detail', [\App\Http\Controllers\Hr3\Claims\EmployeeClaimsDetailController::class, 'index'])
+    ->name('hr3.claims.employee-detail');
+Route::get('/hr3/claims/employee-claims-detail.php', [\App\Http\Controllers\Hr3\Claims\EmployeeClaimsDetailController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr3.claims.employee-detail.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:claims.view'])
     ->match(['get', 'post'], '/hr3/claims/view-assign-claim', [\App\Http\Controllers\Hr3\Claims\ViewAssignClaimController::class, 'index'])
     ->name('hr3.claims.review');
 Route::get('/hr3/claims/view-assign-claim.php', [\App\Http\Controllers\Hr3\Claims\ViewAssignClaimController::class, 'legacy'])

@@ -101,6 +101,24 @@ Do not activate unfinished pages from a larger module in that commit.
 - Next Claims submodule: employee claims detail. Employee list and budget summary/JSON are also still pending;
   their saved bulk draft has not been activated.
 
+### Latest continuation: HR3 employee claims detail (2026-12-11)
+
+- `/hr3/claims/employee-claims-detail?employee_id=...` now uses `EmployeeClaimsDetailController`, the employee/history
+  queries in `ClaimService`, `ClaimsLock`, and `resources/js/pages/hr3/claims/employee-claims-detail.tsx`.
+- Both page entry and the selected employee are checked against `claims.view`; approval permission does not broaden
+  this page's viewing scope. Missing employees redirect to filing. Full history, status counts, currency, dates,
+  remarks and totals keep the legacy behavior, including inactive employees' history when the viewer is authorized.
+- Password/show-hide controls retain the employee selection. Locked responses omit the history; hidden responses
+  mask every amount and the total. Employee props contain only the identity, department and position shown on the
+  page, excluding payroll and contact fields. Claim decisions remain on the filing page.
+- Review links now use Inertia to open the detail page. Legacy employee-detail GET/HEAD links redirect with their
+  query string; the legacy employee list still works through those links.
+- Verification: `tests/Feature/Hr3/Claims/EmployeeClaimsDetailTest.php` covers scopes, all statuses, totals,
+  passwords, private fields, empty/missing employees, read-only behavior and redirects. The corresponding
+  `tests/Database/Hr3EmployeeClaimsDetailTest.php` compares temporary seven-status histories and page access with
+  legacy on disposable MariaDB; all sample records are rolled back.
+- Next Claims submodule: employee claims list. Budget summary and its protected JSON endpoint remain pending.
+
 ## Contents
 
 1. [The short answer](#1-the-short-answer)

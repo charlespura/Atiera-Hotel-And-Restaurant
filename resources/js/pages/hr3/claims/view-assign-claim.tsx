@@ -471,12 +471,12 @@ export default function ClaimsToReview(props: Props) {
                                                             )}
                                                         </td>
                                                         <td className="p-2">
-                                                            <a
+                                                            <Link
                                                                 className="underline"
-                                                                href={`/hr3/claims/employee-claims-detail.php?employee_id=${encodeURIComponent(employee.employee_id)}`}
+                                                                href={`/hr3/claims/employee-claims-detail?employee_id=${encodeURIComponent(employee.employee_id)}`}
                                                             >
                                                                 View claims
-                                                            </a>
+                                                            </Link>
                                                         </td>
                                                     </tr>
                                                 ),

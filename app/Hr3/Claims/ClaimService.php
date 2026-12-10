@@ -163,4 +163,18 @@ final class ClaimService
     {
         return Db::all('SELECT currency_code FROM currencies WHERE is_active = 1 ORDER BY currency_code');
     }
+
+    public function employee(string $employeeId): ?array
+    {
+        return Db::one('SELECT e.*, d.name AS department_name, p.title AS position_title FROM employees e
+                         LEFT JOIN departments d ON e.department_id = d.department_id LEFT JOIN positions p ON e.position_id = p.position_id
+                        WHERE e.employee_id = ?', [$employeeId]);
+    }
+
+    public function allClaimsOf(string $employeeId): array
+    {
+        return Db::all('SELECT c.claim_id, c.reference_id, et.event_name, c.currency_code, DATE(c.created_at) AS submitted_date, c.status, c.total_amount, c.remarks
+                         FROM claims c LEFT JOIN claim_event_types et ON c.event_type_id = et.event_type_id
+                        WHERE c.employee_id = ? ORDER BY c.created_at DESC', [$employeeId]);
+    }
 }
