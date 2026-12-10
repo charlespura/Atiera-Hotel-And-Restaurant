@@ -4,11 +4,28 @@ This guide explains how this project moves from its own PHP router and PHP views
 **Inertia.js v3** between server and browser, and **React** for the pages. It also shows how **every department keeps
 the same process**: the same steps, statuses, approvals, permissions, ledger postings and data.
 
-- **Status:** plan only. Nothing in the repository has been converted yet (written 2026-12-09).
+- **Status:** migration in progress on `laravel-13`. The implementation and department routes are the source of truth
+  for completed pages; the remaining sections below describe the migration plan (originally written 2026-12-09).
 - **Paths:** paths such as `app/Log1/Logistics/RequestService.php` are where the files are **today**. After
   [Step 0](#6-step-0-create-the-laravel-project) they are under `legacy/`.
 - **Business rules:** the department guides in `docs/` stay the description of each process. This guide does not change
   any rule; it only says where each rule will live.
+
+### Latest continuation: HR3 shift definitions (2026-12-10)
+
+- The HR3 leave pages were migrated in the preceding commits. Shift definitions now use
+  `app/Hr3/Shift/ShiftService.php`, `app/Http/Controllers/Hr3/Shift/AddShiftController.php` and
+  `resources/js/pages/hr3/shift/add-shift.tsx`, through `/hr3/shift/add-shift`.
+- `schedule.manage` with department scope can view; all scope can add, edit, switch on/off and delete.
+  Worked shifts keep their times, breaks and overnight setting. Assigned shifts cannot be deleted.
+  SQL, refusal messages, audit names and the existing database are preserved.
+- GET/HEAD requests to `/hr3/shift/add-shift.php` redirect with their query string. Already-open legacy forms
+  can still submit through the bridge. The old controller and view remain until the department's demo is complete.
+- Verification: `tests/Feature/Hr3/Shift/ShiftDefinitionsTest.php` covers permissions, mutations, audit events,
+  worked and future assignments, validation and old links. `tests/Database/Hr3ShiftDefinitionsTest.php` compares
+  lists and mutation results against the legacy service on a disposable seeded MariaDB database.
+- Next: the remaining HR3 scheduling pages (holidays and types, assignment, publishing, requests and auto-balance),
+  then attendance, timesheets, overtime/official business and claims. Payroll still requires the comparison in phase 6.
 
 ## Contents
 

@@ -6,7 +6,15 @@ use App\Http\Controllers\Hr3\Leave\LeaveBlackoutController;
 use App\Http\Controllers\Hr3\Leave\LeaveCalendarController;
 use App\Http\Controllers\Hr3\Leave\LeaveRequestController;
 use App\Http\Controllers\Hr3\Leave\LeaveTypeController;
+use App\Http\Controllers\Hr3\Shift\AddShiftController;
 use Illuminate\Support\Facades\Route;
+
+Route::middleware(['auth', 'session.checks', 'permission:schedule.manage'])
+    ->match(['get', 'post'], '/hr3/shift/add-shift', [AddShiftController::class, 'index'])
+    ->name('hr3.shift.definitions');
+
+Route::get('/hr3/shift/add-shift.php', [AddShiftController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr3.shift.definitions.legacy');
 
 Route::middleware(['auth', 'session.checks', 'permission:leave.request,leave.approve'])
     ->match(['get', 'post'], '/hr3/leave/assign-leave', [LeaveRequestController::class, 'index'])
