@@ -3,6 +3,7 @@
 use App\Http\Controllers\Hr1\Recruitment\RequisitionsController;
 use App\Http\Controllers\Hr1\Applicants\ApplicationController;
 use App\Http\Controllers\Hr1\Applicants\InterviewsController;
+use App\Http\Controllers\Hr1\Applicants\OffersController;
 use App\Http\Controllers\Hr1\Applicants\PipelineController;
 use App\Http\Controllers\Hr1\Recruitment\PostingsController;
 use Illuminate\Support\Facades\Route;
@@ -44,3 +45,7 @@ Route::middleware(['auth', 'session.checks', 'permission:recruitment.interview.s
         Route::get('/', 'index')->name('index');
         Route::post('/scorecards', 'submitScore')->middleware('permission:recruitment.interview.feedback')->name('scorecards.submit');
     });
+
+Route::middleware(['auth', 'session.checks', 'permission:recruitment.offer.create,recruitment.offer.approve'])
+    ->get('/hr1/applicants/offers', [OffersController::class, 'index'])
+    ->name('hr1.applicants.offers');

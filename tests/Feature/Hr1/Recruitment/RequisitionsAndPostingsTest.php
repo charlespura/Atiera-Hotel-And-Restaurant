@@ -145,6 +145,22 @@ function hr1RecruitmentTables(): void
         $table->dateTime('submitted_at')->nullable();
         $table->primary(['interview_id', 'employee_id']);
     });
+    Schema::create('job_offers', function (Blueprint $table): void {
+        $table->string('offer_id')->primary();
+        $table->string('application_id');
+        $table->string('position_id');
+        $table->string('contract_type_id');
+        $table->decimal('salary_amount', 12, 2);
+        $table->date('start_date');
+        $table->date('expires_at');
+        $table->text('notes')->nullable();
+        $table->string('status')->default('Pending Approval');
+        $table->string('created_by');
+        $table->string('approved_by')->nullable();
+        $table->dateTime('approved_at')->nullable();
+        $table->dateTime('responded_at')->nullable();
+        $table->timestamp('created_at')->useCurrent();
+    });
     Schema::create('application_stage_history', function (Blueprint $table): void {
         $table->string('id')->primary();
         $table->string('application_id');
@@ -650,4 +666,113 @@ it('shows schedulers only interviews in their department or panel scope from the
             ->where('canScore', false)
             ->has('scheduled', 1)
             ->where('scheduled.0.interview_id', 'schedule-visible-interview'));
+});
+
+it('prepares an offer, records the stage, and prevents its creator from approving it', function (): void {
+    $recruiter = hr1RecruitmentUser('offer-recruiter', 'd1', [
+        'recruitment.application.view' => 'department',
+        'recruitment.offer.create' => 'department',
+        'recruitment.offer.approve' => 'department',
+    ]);
+    hr1RecruitmentApplication('offer-application');
+
+    $this->actingAs($recruiter)->get('/hr1/applicants/application?id=offer-application')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('hr1/applicants/application')
+            ->where('canCreateOffer', true)
+            ->where('activeOffer', null)
+            ->has('offers', 0));
+
+    $this->from('/hr1/applicants/application?id=offer-application')->post('/hr1/applicants/application/actions', [
+        'application_id' => 'offer-application',
+        'action' => 'create_offer',
+        'position_id' => 'pos-1',
+        'contract_type_id' => 'ct-1',
+        'salary_amount' => '35000',
+        'start_date' => now()->addDays(14)->toDateString(),
+        'expires_at' => now()->addDays(7)->toDateString(),
+        'notes' => 'Please review the offer details.',
+    ])->assertRedirect()->assertSessionHas('success');
+
+    $offer = DB::table('job_offers')->where('application_id', 'offer-application')->first();
+    expect($offer)->not->toBeNull()
+        ->and($offer->status)->toBe('Pending Approval')
+        ->and($offer->created_by)->toBe('offer-recruiter')
+        ->and(DB::table('applications')->where('application_id', 'offer-application')->value('stage'))->toBe('Offer')
+        ->and(DB::table('application_stage_history')->where('application_id', 'offer-application')->count())->toBe(1)
+        ->and(DB::table('application_stage_history')->where('application_id', 'offer-application')->value('from_stage'))->toBe('New');
+
+    $this->from('/hr1/applicants/application?id=offer-application')->post('/hr1/applicants/application/actions', [
+        'application_id' => 'offer-application',
+        'action' => 'approve_offer',
+        'offer_id' => $offer->offer_id,
+    ])->assertRedirect()->assertSessionHas('danger', 'You prepared this offer, so someone else must approve it.');
+    expect(DB::table('job_offers')->where('offer_id', $offer->offer_id)->value('status'))->toBe('Pending Approval');
+});
+
+it('lets a different authorized person approve and send an offer', function (): void {
+    $recruiter = hr1RecruitmentUser('offer-creator', 'd1', [
+        'recruitment.application.view' => 'department',
+        'recruitment.offer.create' => 'department',
+    ]);
+    $approver = hr1RecruitmentUser('offer-approver', 'd1', [
+        'recruitment.application.view' => 'department',
+        'recruitment.offer.approve' => 'department',
+    ]);
+    hr1RecruitmentApplication('offer-approval-app');
+
+    $this->actingAs($recruiter)->post('/hr1/applicants/application/actions', [
+        'application_id' => 'offer-approval-app',
+        'action' => 'create_offer',
+        'position_id' => 'pos-1',
+        'contract_type_id' => 'ct-1',
+        'salary_amount' => '42000',
+        'start_date' => now()->addDays(14)->toDateString(),
+        'expires_at' => now()->addDays(7)->toDateString(),
+        'notes' => '',
+    ])->assertRedirect()->assertSessionHas('success');
+    $offerId = DB::table('job_offers')->where('application_id', 'offer-approval-app')->value('offer_id');
+
+    $this->actingAs($approver)->from('/hr1/applicants/application?id=offer-approval-app')->post('/hr1/applicants/application/actions', [
+        'application_id' => 'offer-approval-app',
+        'action' => 'approve_offer',
+        'offer_id' => $offerId,
+    ])->assertRedirect()->assertSessionHas('success', 'Offer approved and sent to the applicant.');
+
+    expect(DB::table('job_offers')->where('offer_id', $offerId)->value('status'))->toBe('Sent')
+        ->and(DB::table('job_offers')->where('offer_id', $offerId)->value('approved_by'))->toBe('offer-approver')
+        ->and(DB::table('application_stage_history')->where('application_id', 'offer-approval-app')->count())->toBe(2)
+        ->and(DB::table('application_stage_history')->where('application_id', 'offer-approval-app')->where('note', 'Offer approved and sent to the applicant')->exists())->toBeTrue();
+});
+
+it('filters offers by department and status for the offers list', function (): void {
+    $reviewer = hr1RecruitmentUser('offer-list-reviewer', 'd1', ['recruitment.offer.approve' => 'department']);
+    hr1RecruitmentApplication('offer-list-visible', 'd1');
+    hr1RecruitmentApplication('offer-list-hidden', 'd2');
+    DB::table('job_offers')->insert([
+        [
+            'offer_id' => 'offer-list-1', 'application_id' => 'offer-list-visible',
+            'position_id' => 'pos-1', 'contract_type_id' => 'ct-1', 'salary_amount' => 35000,
+            'start_date' => now()->addDays(14)->toDateString(), 'expires_at' => now()->addDays(7)->toDateString(),
+            'status' => 'Pending Approval', 'created_by' => 'offer-creator',
+        ],
+        [
+            'offer_id' => 'offer-list-2', 'application_id' => 'offer-list-hidden',
+            'position_id' => 'pos-2', 'contract_type_id' => 'ct-1', 'salary_amount' => 40000,
+            'start_date' => now()->addDays(14)->toDateString(), 'expires_at' => now()->addDays(7)->toDateString(),
+            'status' => 'Pending Approval', 'created_by' => 'offer-creator',
+        ],
+    ]);
+
+    $this->actingAs($reviewer)->get('/hr1/applicants/offers?status=Pending%20Approval')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('hr1/applicants/offers')
+            ->where('status', 'Pending Approval')
+            ->has('offers', 1)
+            ->where('offers.0.offer_id', 'offer-list-1')
+            ->where('offers.0.can_review', true));
+
+    $this->get('/hr1/applicants/offers?status=Sent')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('status', 'Sent')->has('offers', 0));
 });

@@ -13,6 +13,8 @@ type Applicant = {
     email?: string | null; phone?: string | null; dob?: string | null; gender?: string | null; address?: string | null;
     posting_title: string; posting_id: string; department_name: string | null; cover_letter: string | null;
     cover_letter_path: string | null; resume_path: string | null; employee_id: string | null;
+    requisition_position_id: string | null; requisition_contract_type_id: string | null;
+    salary_min: number | string | null; salary_max: number | string | null;
 };
 type Interview = {
     interview_id: string; round: string; scheduled_at: string; mode: string; location_or_link: string | null; status: string;
@@ -23,10 +25,20 @@ type PanelMember = {
 };
 type Employee = { employee_id: string; name: string; department_id: string | null };
 type History = { to_stage: string; note: string | null; changed_at: string; username: string | null };
+type Offer = {
+    offer_id: string; application_id: string; position_id: string; contract_type_id: string;
+    position_title: string | null; contract_name: string | null; salary_amount: number | string;
+    start_date: string; expires_at: string; notes: string | null; status: string; created_by: string;
+    created_at: string; prepared_by: string | null;
+};
+type Contract = { contract_type_id: string; name: string };
+type Position = { position_id: string; label: string };
 type Props = {
     application: Applicant; answers: { answers?: Record<string, string>; knockout_flags?: string[] };
     interviews: Interview[]; panels: Record<string, PanelMember[]>; history: History[]; employees: Employee[];
+    offers: Offer[]; activeOffer: Offer | null; contracts: Contract[]; positions: Position[]; myUserId: string;
     panelOnly: boolean; closed: boolean; canMove: boolean; canSchedule: boolean;
+    canCreateOffer: boolean; canApproveOffer: boolean;
     movableStages: string[]; rounds: string[]; modes: string[]; interviewStatuses: string[];
 };
 
@@ -34,6 +46,17 @@ const base = '/hr1/applicants/application';
 const control = 'w-full rounded-md border bg-background px-3 py-2 text-sm';
 const dateTime = new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short' });
 const dateOnly = new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium' });
+const money = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
+
+function dateAfter(days: number) {
+    const date = new Date();
+    date.setDate(date.getDate() + days);
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit',
+    }).formatToParts(date);
+    const part = (type: string) => parts.find((item) => item.type === type)?.value ?? '';
+    return `${part('year')}-${part('month')}-${part('day')}`;
+}
 
 function safeDate(value: string | null | undefined, withTime = false) {
     if (!value || value.startsWith('0000')) return '—';
@@ -160,8 +183,141 @@ function SidePanel({ props }: { props: Props }) {
     </div>;
 }
 
+function OfferActions({ props, offer }: { props: Props; offer: Offer }) {
+    const approveForm = useForm({
+        application_id: props.application.application_id,
+        action: 'approve_offer',
+        offer_id: offer.offer_id,
+        note: '',
+    });
+    const rejectForm = useForm({
+        application_id: props.application.application_id,
+        action: 'reject_offer',
+        offer_id: offer.offer_id,
+        note: '',
+    });
+    const withdrawForm = useForm({
+        application_id: props.application.application_id,
+        action: 'withdraw_offer',
+        offer_id: offer.offer_id,
+    });
+    const canReview = props.canApproveOffer && offer.created_by !== props.myUserId
+        && offer.status === 'Pending Approval' && !props.closed;
+    const canWithdraw = props.canCreateOffer && !props.closed
+        && ['Pending Approval', 'Sent'].includes(offer.status);
+
+
+    return <div className="space-y-2">
+        {offer.status === 'Pending Approval' && !props.closed && (
+            canReview
+                ? <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+                    <Input aria-label="Reason if rejecting" maxLength={300} placeholder="Reason if rejecting"
+                        value={rejectForm.data.note}
+                        onChange={(event) => {
+                            approveForm.setData('note', event.target.value);
+                            rejectForm.setData('note', event.target.value);
+                        }} />
+                    <Button disabled={approveForm.processing} onClick={() => approveForm.post(base + '/actions', { preserveScroll: true })}>Approve and send</Button>
+                    <Button variant="outline" disabled={rejectForm.processing} onClick={() => rejectForm.post(base + '/actions', { preserveScroll: true })}>Reject</Button>
+                </div>
+                : <p className="border-t pt-3 text-sm text-muted-foreground">
+                    Waiting for approval by a manager or HR admin other than the person who prepared it.
+                </p>
+        )}
+        {canWithdraw && <div className="border-t pt-3">
+            <Button variant="outline" disabled={withdrawForm.processing}
+                onClick={() => {
+                    if (window.confirm('Withdraw this offer? The applicant will no longer be able to accept it.')) {
+                        withdrawForm.post(base + '/actions', { preserveScroll: true });
+                    }
+                }}>
+                Withdraw offer
+            </Button>
+        </div>}
+    </div>;
+}
+
+function OffersSection({ props }: { props: Props }) {
+    const contracts = props.contracts;
+    const preferredContract = props.application.requisition_contract_type_id;
+    const form = useForm({
+        application_id: props.application.application_id,
+        action: 'create_offer',
+        position_id: props.application.requisition_position_id ?? props.positions[0]?.position_id ?? '',
+        contract_type_id: contracts.some((item) => item.contract_type_id === preferredContract)
+            ? (preferredContract ?? '')
+            : (contracts[0]?.contract_type_id ?? ''),
+        salary_amount: props.application.salary_min === null ? '' : String(props.application.salary_min),
+        start_date: dateAfter(14),
+        expires_at: dateAfter(7),
+        notes: '',
+    });
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        form.post(base + '/actions', { preserveScroll: true });
+    }
+
+    return <Card>
+        <CardHeader><CardTitle className="flex flex-wrap items-center justify-between gap-2">
+            Job offers
+            {(props.canCreateOffer || props.canApproveOffer) && <Link className="text-sm font-normal underline underline-offset-4" href="/hr1/applicants/offers">All offers</Link>}
+        </CardTitle></CardHeader>
+        <CardContent className="space-y-4">
+            {props.offers.length === 0
+                ? <p className="text-sm text-muted-foreground">No offer yet.</p>
+                : <div className="space-y-3">{props.offers.map((offer) => <article key={offer.offer_id} className="space-y-3 rounded-lg border p-3">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div><strong>{offer.position_title ?? 'Position'} <span className="font-normal text-muted-foreground">({offer.contract_name ?? 'Employment type'})</span></strong>
+                            <p className="text-sm text-muted-foreground">Prepared by {offer.prepared_by ?? offer.created_by} - {safeDate(offer.created_at, true)}</p>
+                        </div>
+                        <Badge variant="secondary">{offer.status}</Badge>
+                    </div>
+                    <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[140px_1fr]">
+                        <dt className="text-muted-foreground">Salary</dt><dd>{money.format(Number(offer.salary_amount))} / month</dd>
+                        <dt className="text-muted-foreground">Start date</dt><dd>{safeDate(offer.start_date)}</dd>
+                        <dt className="text-muted-foreground">Answer by</dt><dd>{safeDate(offer.expires_at)}</dd>
+                        {offer.notes && <><dt className="text-muted-foreground">Notes</dt><dd className="whitespace-pre-wrap">{offer.notes}</dd></>}
+                    </dl>
+                    <OfferActions props={props} offer={offer} />
+                </article>)}</div>
+            }
+            {!props.closed && !props.activeOffer && props.canCreateOffer && <form className="space-y-3 border-t pt-4" onSubmit={submit}>
+                <h3 className="font-medium">Prepare an offer</h3>
+                <div className="grid gap-3 sm:grid-cols-2">
+                    <Field label="Position" error={form.errors.position_id}>
+                        <select className={control} required value={form.data.position_id} onChange={(event) => form.setData('position_id', event.target.value)}>
+                            {props.positions.map((position) => <option key={position.position_id} value={position.position_id}>{position.label}</option>)}
+                        </select>
+                    </Field>
+                    <Field label="Employment type" error={form.errors.contract_type_id}>
+                        <select className={control} required value={form.data.contract_type_id} onChange={(event) => form.setData('contract_type_id', event.target.value)}>
+                            {contracts.map((contract) => <option key={contract.contract_type_id} value={contract.contract_type_id}>{contract.name}</option>)}
+                        </select>
+                    </Field>
+                    <Field label="Monthly salary (PHP)" error={form.errors.salary_amount}>
+                        <Input type="number" min="0.01" step="0.01" required value={form.data.salary_amount} onChange={(event) => form.setData('salary_amount', event.target.value)} />
+                        {props.application.salary_min && <span className="text-xs text-muted-foreground">
+                            Approved range: {money.format(Number(props.application.salary_min))} - {money.format(Number(props.application.salary_max))}
+                        </span>}
+                    </Field>
+                    <Field label="Start date" error={form.errors.start_date}>
+                        <Input type="date" required value={form.data.start_date} onChange={(event) => form.setData('start_date', event.target.value)} />
+                    </Field>
+                    <Field label="Answer by" error={form.errors.expires_at}>
+                        <Input type="date" required value={form.data.expires_at} onChange={(event) => form.setData('expires_at', event.target.value)} />
+                    </Field>
+                </div>
+                <Field label="Notes for the applicant" error={form.errors.notes}>
+                    <textarea className={control + ' min-h-20'} maxLength={1000} value={form.data.notes} onChange={(event) => form.setData('notes', event.target.value)} />
+                </Field>
+                <Button disabled={form.processing || props.positions.length === 0 || contracts.length === 0}>Create offer (needs approval)</Button>
+            </form>}
+        </CardContent>
+    </Card>;
+}
 export default function Application(props: Props) {
-    const flash = usePage<{ flash?: { success?: string; danger?: string; warning?: string } }>().props.flash;
+    const flash = usePage<{ flash?: { success?: string; danger?: string; warning?: string; info?: string } }>().props.flash;
     const fullName = [props.application.first_name, props.application.last_name].join(' ');
     return <>
         <Head title={`Application · ${fullName}`} />
@@ -169,9 +325,10 @@ export default function Application(props: Props) {
             <Link className="text-sm underline underline-offset-4" href={'/hr1/applicants/pipeline?posting=' + encodeURIComponent(props.application.posting_id)}>← Applicant pipeline</Link>
             {flash?.success && <div role="status" className="rounded-md border border-green-600/30 bg-green-600/10 p-3 text-sm">{flash.success}</div>}
             {(flash?.danger || flash?.warning) && <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm">{flash.danger ?? flash.warning}</div>}
+            {flash?.info && <div role="status" className="rounded-md border p-3 text-sm">{flash.info}</div>}
             {props.panelOnly && <p className="text-sm text-muted-foreground">You are viewing an applicant assigned to your interview panel.</p>}
             <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(300px,0.8fr)]">
-                <div className="space-y-4"><ApplicantDetails props={props} /><Interviews props={props} /></div>
+                <div className="space-y-4"><ApplicantDetails props={props} /><Interviews props={props} /><OffersSection props={props} /></div>
                 <SidePanel props={props} />
             </div>
         </main>

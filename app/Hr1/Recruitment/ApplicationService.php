@@ -9,9 +9,12 @@ use App\Support\Db;
 use App\Support\Me;
 use App\Support\Notifications\Notifier;
 use Illuminate\Support\Facades\DB as LaravelDB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use DateTimeImmutable;
+use Throwable;
 
 /** HR1 applicant detail, stage history, and interview scheduling. */
 final class ApplicationService
@@ -243,6 +246,176 @@ final class ApplicationService
         });
 
         return 'Interview marked ' . $status . '.';
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function offers(string $applicationId): array
+    {
+        return Db::all(
+            'SELECT o.*, p.title AS position_title, c.name AS contract_name, u.username AS prepared_by
+               FROM job_offers o
+               LEFT JOIN positions p ON p.position_id = o.position_id
+               LEFT JOIN contract_types c ON c.contract_type_id = o.contract_type_id
+               LEFT JOIN users u ON u.user_id = o.created_by
+              WHERE o.application_id = ? ORDER BY o.created_at DESC',
+            [$applicationId],
+        );
+    }
+
+    public static function activeOffer(array $offers): ?array
+    {
+        foreach ($offers as $offer) {
+            if (in_array($offer['status'], ['Pending Approval', 'Approved', 'Sent', 'Accepted'], true)) {
+                return $offer;
+            }
+        }
+
+        return null;
+    }
+
+    /** @return list<array{contract_type_id: string, name: string}> */
+    public function contracts(): array
+    {
+        return Db::all("SELECT contract_type_id, name FROM contract_types WHERE is_active = 1 AND name <> '' ORDER BY name");
+    }
+
+    /** @return list<array{position_id: string, label: string}> */
+    public function positions(): array
+    {
+        return Db::all(
+            "SELECT p.position_id, CONCAT(p.title, IFNULL(CONCAT(' · ', d.name), '')) AS label
+               FROM positions p LEFT JOIN departments d ON d.department_id = p.department_id ORDER BY p.title",
+        );
+    }
+
+    /** Prepare an offer and send it for approval by another person. */
+    public function createOffer(array $application, User $user, array $input): string
+    {
+        $applicationId = (string) $application['application_id'];
+        if (Db::val(
+            "SELECT 1 FROM job_offers WHERE application_id = ? AND status IN ('Pending Approval','Approved','Sent','Accepted')",
+            [$applicationId],
+        )) {
+            throw new RuleViolation('There is already an active offer. Withdraw it first.');
+        }
+
+        $start = (string) ($input['start_date'] ?? '');
+        $expires = (string) ($input['expires_at'] ?? '');
+        $salary = (float) ($input['salary_amount'] ?? 0);
+        $positionId = trim((string) ($input['position_id'] ?? ''));
+        $contractTypeId = trim((string) ($input['contract_type_id'] ?? ''));
+        if ($start === '' || $expires === '' || $salary <= 0 || $positionId === '' || $contractTypeId === '') {
+            throw new RuleViolation('Position, employment type, salary, start date and answer-by date are required.');
+        }
+        if (!Db::val('SELECT 1 FROM contract_types WHERE contract_type_id = ? AND is_active = 1', [$contractTypeId])) {
+            throw new RuleViolation('Choose an active employment type.');
+        }
+        if ($expires < now()->toDateString()) {
+            throw new RuleViolation('The answer-by date is in the past.');
+        }
+
+        $me = Me::of($user);
+        $offerId = (string) Str::uuid();
+        LaravelDB::transaction(function () use ($application, $input, $me, $offerId, $start, $expires, $salary, $positionId, $contractTypeId): void {
+            Db::exec(
+                'INSERT INTO job_offers (offer_id, application_id, position_id, contract_type_id, salary_amount, start_date, expires_at, notes, created_by)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                [
+                    $offerId, $application['application_id'], $positionId, $contractTypeId, $salary, $start, $expires,
+                    ($input['notes'] ?? '') !== '' ? $input['notes'] : null, $me['user_id'],
+                ],
+            );
+            $this->moveStage(
+                $application,
+                'Offer',
+                'Offer prepared: PHP ' . number_format($salary, 2) . ' / month, start ' . $start,
+                (string) $me['user_id'],
+            );
+        });
+        $this->notifier->permission(
+            'recruitment.offer.approve',
+            (string) $application['department_id'],
+            'job_offers',
+            $offerId,
+            'Job offer needs approval',
+            'Offer for ' . $application['first_name'] . ' ' . $application['last_name'] . ' (' . $application['posting_title'] . ').',
+        );
+        $this->audit->log('hr1.offer.create', ['offer_id' => $offerId, 'application_id' => $applicationId]);
+
+        return 'Offer created. A manager or HR admin (not you) must approve it before the applicant sees it.';
+    }
+
+    /** @return array{0: 'success'|'info', 1: string} */
+    public function decideOffer(array $application, User $user, string $offerId, bool $approve, string $note): array
+    {
+        $applicationId = (string) $application['application_id'];
+        $offer = Db::one(
+            "SELECT * FROM job_offers WHERE offer_id = ? AND application_id = ? AND status = 'Pending Approval'",
+            [$offerId, $applicationId],
+        );
+        if (!$offer) {
+            throw new RuleViolation('This offer is not waiting for approval.');
+        }
+        if ((string) $offer['created_by'] === (string) $user->user_id) {
+            throw new RuleViolation('You prepared this offer, so someone else must approve it.');
+        }
+
+        $status = $approve ? 'Sent' : 'Rejected';
+        $historyNote = $approve
+            ? 'Offer approved and sent to the applicant'
+            : 'Offer approval rejected: ' . ($note !== '' ? $note : 'no reason given');
+        LaravelDB::transaction(function () use ($applicationId, $offer, $user, $status, $historyNote): void {
+            Db::exec(
+                'UPDATE job_offers SET status = ?, approved_by = ?, approved_at = CURRENT_TIMESTAMP WHERE offer_id = ?',
+                [$status, $user->user_id, $offer['offer_id']],
+            );
+            $this->moveStage(
+                ['application_id' => $applicationId, 'stage' => 'Offer'],
+                'Offer',
+                $historyNote,
+                (string) $user->user_id,
+            );
+        });
+        $this->audit->log('hr1.offer.' . ($approve ? 'approve' : 'reject'), ['offer_id' => $offer['offer_id']]);
+
+        if ($approve && !empty($application['email'])) {
+            $url = url('/careers/my-applications.php?id=' . rawurlencode($applicationId));
+            $body = '<p>Congratulations! We would like to offer you the ' . e((string) $application['posting_title'])
+                . ' position.</p><p><a href="' . e($url) . '">Review and answer your offer</a> on the ATIERA careers portal.</p>';
+            try {
+                Mail::html($body, static function ($message) use ($application, $url): void {
+                    $message->to((string) $application['email'])
+                        ->subject('You have a job offer from ATIERA')
+                        ->text('Congratulations! Review your job offer at ' . $url);
+                });
+            } catch (Throwable $exception) {
+                Log::warning('HR1 offer email could not be sent.', ['exception' => $exception, 'application_id' => $applicationId]);
+            }
+        }
+
+        return $approve
+            ? ['success', 'Offer approved and sent to the applicant.']
+            : ['info', 'Offer rejected. The recruiter can prepare a new one.'];
+    }
+
+    public function withdrawOffer(string $applicationId, string $offerId, User $user): void
+    {
+        LaravelDB::transaction(function () use ($applicationId, $offerId, $user): void {
+            $changed = Db::exec(
+                "UPDATE job_offers SET status = 'Withdrawn' WHERE offer_id = ? AND application_id = ? AND status IN ('Pending Approval','Approved','Sent')",
+                [$offerId, $applicationId],
+            );
+            if ($changed === 0) {
+                throw new RuleViolation('This offer can no longer be withdrawn.');
+            }
+            $this->moveStage(
+                ['application_id' => $applicationId, 'stage' => 'Offer'],
+                'Offer',
+                'Offer withdrawn',
+                (string) $user->user_id,
+            );
+        });
+        $this->audit->log('hr1.offer.withdraw', ['offer_id' => $offerId, 'application_id' => $applicationId]);
     }
 
     private function moveStage(array $application, string $stage, string $note, string $userId): void

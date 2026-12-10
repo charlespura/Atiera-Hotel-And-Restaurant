@@ -39,6 +39,7 @@ final class ApplicationController
         if (!is_array($answers)) {
             $answers = [];
         }
+        $offers = $this->applications->offers($applicationId);
 
         return Inertia::render('hr1/applicants/application', [
             'application' => $applicant,
@@ -47,10 +48,17 @@ final class ApplicationController
             'panels' => $this->applications->panels($applicationId, !$panelOnly),
             'history' => $this->applications->history($applicationId),
             'employees' => $this->can($user, 'recruitment.interview.schedule', $target) ? $this->applications->employees() : [],
+            'offers' => $offers,
+            'activeOffer' => ApplicationService::activeOffer($offers),
+            'contracts' => $this->applications->contracts(),
+            'positions' => $this->applications->positions(),
+            'myUserId' => (string) $user->user_id,
             'panelOnly' => $panelOnly,
             'closed' => !in_array($application['stage'], ApplicationService::OPEN_STAGES, true),
             'canMove' => $this->can($user, 'recruitment.application.move', $target),
             'canSchedule' => $this->can($user, 'recruitment.interview.schedule', $target),
+            'canCreateOffer' => $this->can($user, 'recruitment.offer.create', $target),
+            'canApproveOffer' => $this->can($user, 'recruitment.offer.approve', $target),
             'movableStages' => ApplicationService::MOVABLE_STAGES,
             'rounds' => ApplicationService::ROUNDS,
             'modes' => ApplicationService::MODES,
@@ -121,6 +129,42 @@ final class ApplicationController
                 ]);
 
                 return back()->with('success', $this->applications->setInterviewStatus($applicationId, $input['interview_id'], $input['status']));
+            }
+            if ($action === 'create_offer') {
+                $this->authorize($user, 'recruitment.offer.create', $target);
+                $input = $request->validate([
+                    'position_id' => ['required', 'string', 'max:36'],
+                    'contract_type_id' => ['required', 'string', 'max:36'],
+                    'salary_amount' => ['required', 'numeric', 'gt:0'],
+                    'start_date' => ['required', 'date_format:Y-m-d'],
+                    'expires_at' => ['required', 'date_format:Y-m-d'],
+                    'notes' => ['nullable', 'string', 'max:1000'],
+                ]);
+
+                return back()->with('success', $this->applications->createOffer($application, $user, $input));
+            }
+            if ($action === 'approve_offer' || $action === 'reject_offer') {
+                $this->authorize($user, 'recruitment.offer.approve', $target);
+                $input = $request->validate([
+                    'offer_id' => ['required', 'string', 'max:36'],
+                    'note' => ['nullable', 'string', 'max:300'],
+                ]);
+                [$type, $message] = $this->applications->decideOffer(
+                    $application,
+                    $user,
+                    $input['offer_id'],
+                    $action === 'approve_offer',
+                    (string) ($input['note'] ?? ''),
+                );
+
+                return back()->with($type, $message);
+            }
+            if ($action === 'withdraw_offer') {
+                $this->authorize($user, 'recruitment.offer.create', $target);
+                $input = $request->validate(['offer_id' => ['required', 'string', 'max:36']]);
+                $this->applications->withdrawOffer($applicationId, $input['offer_id'], $user);
+
+                return back()->with('info', 'Offer withdrawn.');
             }
 
             throw new RuleViolation('Unknown application action.');
