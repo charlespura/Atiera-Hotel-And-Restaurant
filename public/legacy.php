@@ -16,6 +16,10 @@ if ($legacyPublic === false || str_contains($legacyPath, "\0")) {
 if (in_array($legacyPath, [
     'adm/administrative/facilities.php', 'adm/administrative/legal.php',
     'core1/hotel/guests.php', 'core1/hotel/rooms.php',
+    'core1/hotel/reservations.php', 'core1/hotel/frontdesk.php', 'core1/hotel/housekeeping.php',
+    'core1/hotel/website.php', 'core1/hotel/lost-found.php',
+    'core2/restaurant/banquets.php', 'core2/restaurant/kitchen.php', 'core2/restaurant/menu.php',
+    'core2/restaurant/pos.php', 'core2/restaurant/qr.php', 'core2/restaurant/tables.php',
     'adm/administrative/visitors.php', 'adm/administrative/records.php',
     'log1/logistics/requests.php', 'fin/financials/budgets.php', 'fin/financials/reports.php', 'log2/fleet/costs.php', 'log2/fleet/vehicles.php', 'log2/fleet/trips.php', 'fin/financials/ledger.php', 'fin/financials/payables.php', 'fin/financials/receivables.php', 'log1/logistics/suppliers.php', 'log1/logistics/documents.php', 'log1/logistics/inventory.php', 'log1/logistics/orders.php', 'log1/logistics/assets.php',
 ], true)
