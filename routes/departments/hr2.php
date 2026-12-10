@@ -3,6 +3,7 @@
 use App\Http\Controllers\Hr2\Competency\AssessmentsController;
 use App\Http\Controllers\Hr2\Competency\LibraryController;
 use App\Http\Controllers\Hr2\Ess\HomeController;
+use App\Http\Controllers\Hr2\Ess\PayslipsController;
 use App\Http\Controllers\Hr2\Learning\CourseController;
 use App\Http\Controllers\Hr2\Learning\CoursesController;
 use App\Http\Controllers\Hr2\Learning\MyLearningController;
@@ -38,6 +39,10 @@ Route::middleware(['auth', 'session.checks', 'permission:learning.course.enroll,
 Route::middleware(['auth', 'session.checks', 'permission:ess.profile.update'])
     ->get('/hr2/ess/home', [HomeController::class, 'index'])
     ->name('hr2.ess.home');
+
+Route::middleware(['auth', 'session.checks', 'permission:payslip.view'])
+    ->get('/hr2/ess/payslips', [PayslipsController::class, 'index'])
+    ->name('hr2.ess.payslips');
 
 Route::middleware(['auth', 'session.checks', 'permission:training.session.manage,training.attendance.mark'])
     ->match(['get', 'post'], '/hr2/training/sessions', [SessionsController::class, 'show'])
