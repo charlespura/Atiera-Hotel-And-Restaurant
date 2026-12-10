@@ -87,6 +87,26 @@ final class TaskService
             ->update(['completed_at' => null, 'completed_by' => null]);
     }
 
+    /** Complete the course-linked onboarding task when every published mandatory course is done. */
+    public function completeLearningTask(string $employeeId, string $userId): void
+    {
+        $remaining = (int) Db::val("SELECT COUNT(*) FROM courses c LEFT JOIN course_enrollments x
+            ON x.course_id = c.course_id AND x.employee_id = ?
+            WHERE c.is_mandatory = 1 AND c.status = 'Published' AND (x.status IS NULL OR x.status <> 'Completed')", [$employeeId]);
+        if ($remaining !== 0) {
+            return;
+        }
+
+        $changed = LaravelDB::table('onboarding_tasks')
+            ->where('employee_id', $employeeId)
+            ->where('action_url', '/hr2/learning/my-learning.php')
+            ->whereNull('completed_at')
+            ->update(['completed_at' => now(), 'completed_by' => $userId]);
+        if ($changed > 0) {
+            $this->notifyFinished($employeeId);
+        }
+    }
+
     public function add(string $employeeId, string $title, string $area, ?string $dueDate): void
     {
         $title = trim($title);

@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Hr2\Competency\AssessmentsController;
 use App\Http\Controllers\Hr2\Competency\LibraryController;
+use App\Http\Controllers\Hr2\Learning\CourseController;
+use App\Http\Controllers\Hr2\Learning\CoursesController;
 use App\Http\Controllers\Hr2\Learning\MyLearningController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,3 +21,14 @@ Route::middleware(['auth', 'session.checks', 'permission:competency.assess'])
 Route::middleware(['auth', 'session.checks', 'permission:learning.course.enroll'])
     ->match(['get', 'post'], '/hr2/learning/my-learning', [MyLearningController::class, 'index'])
     ->name('hr2.learning.my-learning');
+
+Route::middleware(['auth', 'session.checks', 'permission:learning.course.enroll,learning.course.manage'])
+    ->get('/hr2/learning/courses', [CoursesController::class, 'index'])
+    ->name('hr2.learning.courses');
+Route::middleware(['auth', 'session.checks', 'permission:learning.course.enroll,learning.course.manage'])
+    ->post('/hr2/learning/courses', [CoursesController::class, 'act'])
+    ->name('hr2.learning.courses.actions');
+
+Route::middleware(['auth', 'session.checks', 'permission:learning.course.enroll,learning.course.manage'])
+    ->match(['get', 'post'], '/hr2/learning/course', [CourseController::class, 'show'])
+    ->name('hr2.learning.course');

@@ -38,7 +38,7 @@ export default function MyLearning(props: Props) {
         </main></>;
     }
     return <><Head title="My learning" /><main className="space-y-6 p-4 md:p-6">
-        <header><h1 className="text-2xl font-semibold">My learning</h1><p className="text-sm text-muted-foreground">Your courses, certificates and training sessions</p><Link className="text-sm underline" href="/hr2/learning/courses.php">Browse courses</Link></header>
+        <header><h1 className="text-2xl font-semibold">My learning</h1><p className="text-sm text-muted-foreground">Your courses, certificates and training sessions</p><Link className="text-sm underline" href="/hr2/learning/courses">Browse courses</Link></header>
         {(flash?.success || flash?.warning) && <p role="status" className="rounded border p-3 text-sm">{flash.success || flash.warning}</p>}
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
             <Card><CardHeader><CardTitle>My courses</CardTitle></CardHeader><CardContent><div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b"><th className="p-2">Course</th><th className="p-2">Status</th><th className="p-2">Score</th><th className="p-2">Certificate</th></tr></thead><tbody>

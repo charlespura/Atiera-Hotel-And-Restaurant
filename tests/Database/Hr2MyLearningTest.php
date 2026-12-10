@@ -70,4 +70,53 @@ final class Hr2MyLearningTest extends TestCase
             ->assertSessionHasErrors('rating');
         $this->assertDatabaseHas('training_participants', ['session_id' => $sessionId, 'employee_id' => $employeeId, 'rating' => 5]);
     }
+
+    public function test_course_catalog_hides_unpublished_courses_and_enrolled_employee_can_pass_the_quiz(): void
+    {
+        $employee = User::findOrFail('user-employee');
+        $admin = User::findOrFail('user-admin');
+        $employeeId = DB::table('employees')->where('user_id', $employee->user_id)->value('employee_id');
+        $publishedId = (string) Str::uuid();
+        $draftId = (string) Str::uuid();
+        DB::table('courses')->insert([
+            ['course_id' => $publishedId, 'title' => 'Published learning test', 'status' => 'Published', 'passing_score' => 70],
+            ['course_id' => $draftId, 'title' => 'Draft learning test', 'status' => 'Draft', 'passing_score' => 70],
+        ]);
+        $questionId = (string) Str::uuid();
+        DB::table('course_questions')->insert([
+            'question_id' => $questionId, 'course_id' => $publishedId, 'question' => 'Which answer is correct?',
+            'choices' => json_encode(['Wrong', 'Correct']), 'correct_index' => 1,
+        ]);
+        $lessonId = (string) Str::uuid();
+        DB::table('course_lessons')->insert([
+            'lesson_id' => $lessonId, 'course_id' => $publishedId, 'title' => 'Test lesson', 'content' => 'Lesson content',
+        ]);
+
+        $this->actingAs($employee)->get('/hr2/learning/courses')
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('hr2/learning/courses')
+                ->where('courses', fn ($courses) => $courses->contains(fn (array $course) => $course['course_id'] === $publishedId)
+                    && ! $courses->contains(fn (array $course) => $course['course_id'] === $draftId)));
+        $this->get('/hr2/learning/course?id='.$publishedId)
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('hr2/learning/course')
+                ->where('lessons.0.lesson_id', $lessonId)->has('questions', 0));
+
+        $this->post('/hr2/learning/courses', ['action' => 'enroll', 'course_id' => $publishedId])
+            ->assertRedirect('/hr2/learning/course?id='.$publishedId);
+        $this->get('/hr2/learning/course?id='.$publishedId)
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('questions', 1)
+                ->where('questions.0.choices.1', 'Correct')->missing('questions.0.correct_index'));
+        $this->post('/hr2/learning/course?id='.$publishedId, ['action' => 'submit_quiz', 'answer' => [$questionId => 1]])
+            ->assertSessionHas('success');
+        $this->assertDatabaseHas('course_enrollments', [
+            'course_id' => $publishedId, 'employee_id' => $employeeId, 'status' => 'Completed', 'score' => 100, 'attempts' => 1,
+        ]);
+
+        $this->actingAs($admin)->get('/hr2/learning/courses')
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('courses', fn ($courses) => $courses->contains(fn (array $course) => $course['course_id'] === $draftId)));
+        $this->post('/hr2/learning/courses', [
+            'action' => 'save', 'title' => 'Course created by manager', 'description' => '', 'category' => 'General',
+            'passing_score' => 70, 'status' => 'Draft', 'is_mandatory' => false,
+        ])->assertRedirect();
+        $this->assertDatabaseHas('courses', ['title' => 'Course created by manager', 'status' => 'Draft']);
+    }
 }
