@@ -22,6 +22,9 @@ if ($legacyPath === 'include/hr3-file.php' && ($_GET['kind'] ?? '') === 'claim')
 if ($legacyPath === 'hr3/staffing/planner.php') {
     return false;
 }
+if ($legacyPath === 'hr3/time-attendance/rules.php') {
+    return false;
+}
 if (in_array($legacyPath, [
     'hr3/claims/claims-view.php',
     'hr3/claims/employee-claims-list.php',
