@@ -496,6 +496,115 @@ final class Hr4Schema
         }
     }
 
+    /** Diagnostic scheduling: clinics, packages, requests and their history, plus the profile columns the form reads. */
+    public static function diagnostics(): void
+    {
+        self::shared();
+        Schema::table('users', function (Blueprint $table) {
+            $table->string('email')->nullable();
+        });
+        Schema::table('departments', function (Blueprint $table) {
+            $table->string('code')->nullable();
+        });
+        Schema::table('employees', function (Blueprint $table) {
+            $table->date('dob')->nullable();
+            $table->string('gender')->nullable();
+            $table->string('phone')->nullable();
+            $table->string('personal_email')->nullable();
+        });
+        if (! Schema::hasTable('positions')) {
+            Schema::create('positions', function (Blueprint $table) {
+                $table->string('position_id')->primary();
+                $table->string('title');
+                $table->string('grade')->nullable();
+                $table->string('department_id')->nullable();
+                $table->boolean('is_managerial')->default(false);
+            });
+        }
+        if (! Schema::hasTable('notification_department_status')) {
+            Schema::create('notification_department_status', function (Blueprint $table) {
+                $table->string('department')->primary();
+                $table->boolean('is_enabled')->default(true);
+            });
+        }
+        Schema::create('erp_settings', function (Blueprint $table) {
+            $table->string('setting_key')->primary();
+            $table->string('value')->nullable();
+            $table->string('description')->nullable();
+        });
+        Schema::create('diag_branches', function (Blueprint $table) {
+            $table->string('branch_id')->primary();
+            $table->string('code')->unique();
+            $table->string('name');
+            $table->string('region');
+            $table->string('contact_no');
+            $table->string('email');
+            $table->string('address');
+            $table->boolean('is_active')->default(true);
+            $table->timestamp('created_at')->useCurrent();
+            $table->timestamp('updated_at')->nullable();
+        });
+        Schema::create('diag_packages', function (Blueprint $table) {
+            $table->string('package_id')->primary();
+            $table->string('code')->unique();
+            $table->string('name');
+            $table->string('tier')->unique();
+            $table->text('tests');
+            $table->boolean('is_active')->default(true);
+        });
+        Schema::create('diag_requests', function (Blueprint $table) {
+            $table->string('request_id')->primary();
+            $table->integer('seq')->nullable();
+            $table->string('ref_no')->nullable()->unique();
+            $table->string('employee_id');
+            $table->string('department_id')->nullable();
+            $table->string('branch_id');
+            $table->date('schedule_date');
+            $table->string('patient_name');
+            $table->integer('age')->nullable();
+            $table->string('gender')->nullable();
+            $table->string('position_title')->nullable();
+            $table->string('cost_center')->nullable();
+            $table->string('mobile')->nullable();
+            $table->string('email')->nullable();
+            $table->string('package_id')->nullable();
+            $table->string('status')->default('For Approval');
+            $table->string('latest_note')->nullable();
+            $table->date('proposed_date')->nullable();
+            $table->string('referral_file')->nullable();
+            $table->string('referral_sent_to')->nullable();
+            $table->string('signatory_name')->nullable();
+            $table->string('approved_by')->nullable();
+            $table->timestamp('approved_at')->nullable();
+            $table->string('endorsed_by')->nullable();
+            $table->timestamp('endorsed_at')->nullable();
+            $table->date('actual_checkup_date')->nullable();
+            $table->string('routing_slip_file')->nullable();
+            $table->string('routing_slip_name')->nullable();
+            $table->timestamp('completed_at')->nullable();
+            $table->string('soa_ref')->nullable();
+            $table->date('soa_date')->nullable();
+            $table->decimal('soa_amount', 12, 2)->nullable();
+            $table->date('soa_due_date')->nullable();
+            $table->string('billed_by')->nullable();
+            $table->timestamp('billed_at')->nullable();
+            $table->string('created_by')->nullable();
+            $table->timestamp('created_at')->useCurrent();
+            $table->timestamp('updated_at')->nullable();
+        });
+        // MariaDB numbers seq with AUTO_INCREMENT; SQLite only does that for the primary key.
+        DB::unprepared('CREATE TRIGGER diag_requests_seq AFTER INSERT ON diag_requests WHEN NEW.seq IS NULL BEGIN
+            UPDATE diag_requests SET seq = (SELECT COALESCE(MAX(seq), 0) + 1 FROM diag_requests) WHERE request_id = NEW.request_id; END');
+        Schema::create('diag_request_events', function (Blueprint $table) {
+            $table->string('event_id')->primary();
+            $table->string('request_id');
+            $table->string('action');
+            $table->text('note')->nullable();
+            $table->string('actor_id')->nullable();
+            $table->timestamp('created_at')->useCurrent();
+        });
+    }
+
     public static function user(string $id, array $grants = []): User
     {
         DB::table('users')->insert(['user_id' => $id, 'username' => $id]);

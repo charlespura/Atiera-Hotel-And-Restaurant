@@ -324,6 +324,22 @@ Feature tests share `tests/Feature/Hr4/Hr4Schema.php`; MariaDB parity tests shar
   in FIN → Payments. `Payroll\PeriodsController`, `payroll/periods.tsx`. Tests: `PeriodsTest`, `Hr4PayrollPeriodsTest`
   (two December payrolls computed, the first recomputed, and the 13th-month run, every payslip column, loan lines,
   absences, SIL conversion, service charge pools and statuses, plus create, approve rules and the page, against legacy).
+- **Diagnostic scheduling** (`/hr4/diagnostics/setup` with `diagnostic.setup`; `/new` with `diagnostic.request`;
+  `/requests` with `diagnostic.request`, `diagnostic.approve` or `diagnostic.bill`; `/reports` with `diagnostic.bill`;
+  `/file` for the referral slip, routing slip and signature images): `App\Hr4\Diagnostics\Diagnostics` (the legacy
+  `diagnostics.php` helpers: status steps, ref numbers, profile, tier and package, signatory, mpdf referral slip, email),
+  `SetupService`, `RequestService`, `ReportService`, four controllers and `hr4/diagnostics/{setup,new,requests,reports}.tsx`,
+  with the legacy wording and rules (no self-approval, approver and billing steps checked against the request's
+  employee before they run, one open request per employee). Settings stay in `erp_settings` (`diag_*`), saved with an
+  upsert in place of `ON DUPLICATE KEY UPDATE`; the ref number reads the row's `seq` back instead of `insert_id`.
+  Uploads go through `UploadStore`; files stay in `storage/private/hr`. The referral email uses Laravel `Mail` (skipped
+  on a local machine, like `hr_is_local()`); the legacy "dev" flash with the slip link becomes a notice on the request
+  page. `Diagnostics` is scoped per request so the controller sees those notices. Exports use the legacy protected
+  export (`diagnostics`). The `.php` pages, `file.php` included, redirect to the new routes. Forms post through the
+  shared `resources/js/lib/form-post.ts` (confirm text, the pressed button's value, multipart files). Tests:
+  `Hr4/Diagnostics/DiagnosticsTest` and `Hr4DiagnosticsTest` (submit, approve with the automatic package, clinic change,
+  date sent back, confirm, SOA, list, reports, history, notifications and audit, against legacy; the routing-slip upload
+  is covered by the SQLite test only).
 
 ## Contents
 

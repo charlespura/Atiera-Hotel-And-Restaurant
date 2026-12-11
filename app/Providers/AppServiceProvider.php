@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Hr4\Diagnostics\Diagnostics;
 use App\Models\User;
 use App\Services\Careers\ApplicantSessionService;
 use App\Support\Access;
@@ -19,6 +20,8 @@ final class AppServiceProvider extends ServiceProvider
         $this->app->scoped(Access::class);
         $this->app->scoped(AuditTrail::class);
         $this->app->scoped(Notifier::class);
+        // One per request, so the controller sees the referral emails that were not sent.
+        $this->app->scoped(Diagnostics::class);
     }
 
     public function boot(): void

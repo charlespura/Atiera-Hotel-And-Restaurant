@@ -6,6 +6,11 @@ use App\Http\Controllers\Hr4\Benefits\PlansController as BenefitPlansController;
 use App\Http\Controllers\Hr4\Benefits\TypesController as BenefitTypesController;
 use App\Http\Controllers\Hr4\Compensation\AdjustmentsController;
 use App\Http\Controllers\Hr4\Compensation\GradesController;
+use App\Http\Controllers\Hr4\Diagnostics\FileController as DiagnosticFileController;
+use App\Http\Controllers\Hr4\Diagnostics\NewController as DiagnosticNewController;
+use App\Http\Controllers\Hr4\Diagnostics\ReportsController as DiagnosticReportsController;
+use App\Http\Controllers\Hr4\Diagnostics\RequestsController as DiagnosticRequestsController;
+use App\Http\Controllers\Hr4\Diagnostics\SetupController as DiagnosticSetupController;
 use App\Http\Controllers\Hr4\Loans\MyLoansController;
 use App\Http\Controllers\Hr4\Loans\RequestsController as LoanRequestsController;
 use App\Http\Controllers\Hr4\Loans\TypesController as LoanTypesController;
@@ -106,3 +111,33 @@ Route::post('/hr4/payroll/periods/reopen', [PayrollPeriodsController::class, 're
     ->middleware(['auth', 'session.checks', 'permission:payroll.approve', 'step-up:send payroll back'])->name('hr4.payroll.periods.reopen');
 Route::get('/hr4/payroll/periods.php', [PayrollPeriodsController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr4.payroll.periods.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:diagnostic.setup'])
+    ->match(['get', 'post'], '/hr4/diagnostics/setup', [DiagnosticSetupController::class, 'index'])
+    ->name('hr4.diagnostics.setup');
+Route::get('/hr4/diagnostics/setup.php', [DiagnosticSetupController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr4.diagnostics.setup.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:diagnostic.request'])
+    ->match(['get', 'post'], '/hr4/diagnostics/new', [DiagnosticNewController::class, 'index'])
+    ->name('hr4.diagnostics.new');
+Route::get('/hr4/diagnostics/new.php', [DiagnosticNewController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr4.diagnostics.new.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:diagnostic.request,diagnostic.approve,diagnostic.bill'])
+    ->match(['get', 'post'], '/hr4/diagnostics/requests', [DiagnosticRequestsController::class, 'index'])
+    ->name('hr4.diagnostics.requests');
+Route::get('/hr4/diagnostics/requests.php', [DiagnosticRequestsController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr4.diagnostics.requests.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:diagnostic.bill'])
+    ->get('/hr4/diagnostics/reports', [DiagnosticReportsController::class, 'index'])
+    ->name('hr4.diagnostics.reports');
+Route::get('/hr4/diagnostics/reports.php', [DiagnosticReportsController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr4.diagnostics.reports.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:diagnostic.request,diagnostic.approve,diagnostic.bill,diagnostic.setup'])
+    ->get('/hr4/diagnostics/file', [DiagnosticFileController::class, 'show'])
+    ->name('hr4.diagnostics.file');
+Route::get('/hr4/diagnostics/file.php', [DiagnosticFileController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr4.diagnostics.file.legacy');

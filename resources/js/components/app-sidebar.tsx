@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Award, LayoutDashboard, BedDouble, BookOpen, Wrench, CalendarDays, CalendarRange, HandCoins, ChartColumn, ClipboardList, FileStack, Files, Fuel, Package, Percent, Receipt, Route, Scale, ShoppingCart, Store, Truck, Users, Wallet } from 'lucide-react';
+import { Award, LayoutDashboard, BedDouble, BookOpen, Wrench, CalendarDays, CalendarRange, HandCoins, ChartColumn, ClipboardList, FileStack, Files, Fuel, Package, Percent, Receipt, Route, Scale, ShoppingCart, Stethoscope, Store, Truck, Users, Wallet } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -124,6 +124,15 @@ export function AppSidebar() {
     }
     if (permissions.includes('analytics.view')) {
         items.push({ title: 'HR analytics', href: '/hr4/analytics/overview', icon: ChartColumn });
+    }
+    if (['diagnostic.request', 'diagnostic.approve', 'diagnostic.bill'].some((permission) => permissions.includes(permission))) {
+        items.push({ title: 'Check-ups', href: '/hr4/diagnostics/requests', icon: Stethoscope });
+    }
+    if (permissions.includes('diagnostic.setup')) {
+        items.push({ title: 'Clinic setup', href: '/hr4/diagnostics/setup', icon: Stethoscope });
+    }
+    if (permissions.includes('diagnostic.bill')) {
+        items.push({ title: 'Check-up billing', href: '/hr4/diagnostics/reports', icon: Receipt });
     }
     if (canOpenRequests) {
         items.push({ title: 'Purchase requests', href: '/log1/logistics/requests', icon: ClipboardList });
