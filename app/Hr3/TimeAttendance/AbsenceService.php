@@ -171,7 +171,7 @@ final class AbsenceService
      *
      * @return array{count: int, from: string, to: string}
      */
-    public function detect(User $user, string $start, string $end): array
+    public function detect(?User $user, string $start, string $end): array
     {
         if ($end < $start) {
             [$start, $end] = [$end, $start];
@@ -199,7 +199,9 @@ final class AbsenceService
                 ->whereColumn('a.schedule_id', 'es.schedule_id')->whereNotNull('a.clock_in'))
             ->whereNotExists(fn ($query) => $query->selectRaw('1')->from('absences as ab')
                 ->whereColumn('ab.schedule_id', 'es.schedule_id'));
-        $this->applyScope($candidates, $user, 'attendance.correction.approve', 'e');
+        if ($user) {
+            $this->applyScope($candidates, $user, 'attendance.correction.approve', 'e');
+        }
         $candidates = $candidates
             ->get([
                 'es.schedule_id', 'es.employee_id', 'es.work_date', 's.start_time', 's.end_time', 's.is_overnight',
@@ -361,6 +363,10 @@ final class AbsenceService
                 'half_day' => (float) $absence->days === 0.5 ? 'AM' : null,
                 'reason' => $reason !== '' ? $reason : 'Filed for an absence',
             ], (string) $actor->user_id, $actorEmployeeId, true);
+            $leave = $this->leaves->find($leaveId);
+            if (! $leave || $leave['status'] !== 'Approved') {
+                return 'Leave filed; it covers the absence once the employee’s approver approves it.';
+            }
             DB::table('attendance_exceptions')->where('type', 'absent')->where('schedule_id', $absence->schedule_id)
                 ->whereIn('status', ['Open', 'Explained'])->update([
                     'status' => 'Resolved',
@@ -370,11 +376,7 @@ final class AbsenceService
                     'resolved_at' => now(),
                 ]);
 
-            $leave = $this->leaves->find($leaveId);
-
-            return $leave && $leave['status'] === 'Approved'
-                ? 'Covered by leave ('.$leave['total_days'].' day from the balance).'
-                : 'Leave filed; it covers the absence once the employee’s approver approves it.';
+            return 'Covered by leave ('.$leave['total_days'].' day from the balance).';
         } else {
             throw new RuleViolation('Choose what to do with the absence.');
         }

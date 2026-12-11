@@ -31,7 +31,7 @@ if ($legacyPath === 'hr3/time-attendance/time.php') {
 if ($legacyPath === 'hr3/time-attendance/absence-management.php') {
     return false;
 }
-if (in_array($legacyPath, ['hr3/time-attendance/corrections.php', 'hr3/time-attendance/correction-days.php'], true)) {
+if (in_array($legacyPath, ['hr3/time-attendance/corrections.php', 'hr3/time-attendance/correction-days.php', 'hr3/time-attendance/exceptions.php'], true)) {
     return false;
 }
 if (in_array($legacyPath, [

@@ -14,6 +14,7 @@ use App\Http\Controllers\Hr3\Shift\RosterController;
 use App\Http\Controllers\Hr3\Shift\ScheduleExportController;
 use App\Http\Controllers\Hr3\TimeAttendance\AbsenceManagementController;
 use App\Http\Controllers\Hr3\TimeAttendance\CorrectionsController;
+use App\Http\Controllers\Hr3\TimeAttendance\ExceptionsController;
 use App\Http\Controllers\Hr3\TimeAttendance\RulesController;
 use App\Http\Controllers\Hr3\TimeAttendance\TimeController;
 use Illuminate\Support\Facades\Route;
@@ -44,6 +45,14 @@ Route::post('/hr3/time-attendance/corrections.php', [CorrectionsController::clas
 Route::get('/hr3/time-attendance/correction-days.php', [CorrectionsController::class, 'days'])
     ->middleware(['auth', 'session.checks', 'permission:attendance.correction.request,attendance.correction.approve'])
     ->name('hr3.time-attendance.correction-days');
+
+Route::middleware(['auth', 'session.checks', 'permission:attendance.view'])
+    ->match(['get', 'post'], '/hr3/time-attendance/exceptions', [ExceptionsController::class, 'index'])
+    ->name('hr3.time-attendance.exceptions');
+Route::get('/hr3/time-attendance/exceptions.php', [ExceptionsController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr3.time-attendance.exceptions.legacy');
+Route::post('/hr3/time-attendance/exceptions.php', [ExceptionsController::class, 'index'])
+    ->middleware(['auth', 'session.checks', 'permission:attendance.view']);
 
 Route::middleware(['auth', 'session.checks', 'permission:attendance.correction.approve'])
     ->match(['get', 'post'], '/hr3/time-attendance/rules', [RulesController::class, 'index'])

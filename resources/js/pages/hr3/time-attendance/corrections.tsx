@@ -59,7 +59,7 @@ export default function Corrections(props: Props) {
                 {(flash?.success || flash?.danger) && <p className="rounded border p-3 text-sm" role={flash.danger ? 'alert' : 'status'}>{flash.danger || flash.success}</p>}
 
                 {(props.canFile || props.canEnterForOthers) && (
-                    <section className="max-w-3xl space-y-4 rounded-lg border p-5">
+                    <section id="correctionForm" className="max-w-3xl space-y-4 rounded-lg border p-5">
                         <h2 className="text-lg font-medium">{props.hrEntry ? 'Enter a correction for an employee' : 'Request or enter a correction'}</h2>
                         <form onSubmit={(event) => submit(event, 'file')} className="grid gap-4 sm:grid-cols-2">
                             {props.canEnterForOthers && <label className="space-y-1 text-sm"><span className="block">Employee</span>
