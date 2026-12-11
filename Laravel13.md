@@ -275,6 +275,14 @@ Feature tests share `tests/Feature/Hr4/Hr4Schema.php`; MariaDB parity tests shar
   `Lookups::employees()` takes an optional `Access::scopeWhere()` filter for `hr_employee_options($permission)`. The
   legacy parity harness turns audits off, so audits are checked in the feature test. Tests: `LoanRequestsTest`,
   `Hr4LoanRequestsTest`.
+- **HR analytics** (`/hr4/analytics/overview`, `analytics.view`): `Analytics\OverviewService` keeps the legacy
+  MariaDB queries word for word, except that the payroll query groups by `pp.period_id, pp.name, pp.end_date`, because
+  Laravel's strict MySQL mode turns on `ONLY_FULL_GROUP_BY` (same rows, since `period_id` is the key). Managers see their
+  own department (`Access::for()['department_id']` in place of `$_SESSION['department_id']`). The Chart.js CDN charts
+  are drawn as SVG and bars in `analytics/overview.tsx`, each with the same "Show data" table. The class is not final
+  so the sqlite feature test can stub the queries; `Hr4AnalyticsOverviewTest` adds payroll, recruitment, separation and
+  attendance rows on both sides and compares every figure and chart for all three periods, with and without the
+  department limit. Tests: `AnalyticsOverviewTest`, `Hr4AnalyticsOverviewTest`.
 
 ## Contents
 

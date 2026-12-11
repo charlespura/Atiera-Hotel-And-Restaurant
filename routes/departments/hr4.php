@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Hr4\Analytics\OverviewController as AnalyticsOverviewController;
 use App\Http\Controllers\Hr4\Benefits\MyBenefitsController;
 use App\Http\Controllers\Hr4\Benefits\PlansController as BenefitPlansController;
 use App\Http\Controllers\Hr4\Benefits\TypesController as BenefitTypesController;
@@ -67,3 +68,9 @@ Route::middleware(['auth', 'session.checks', 'permission:loan.approve,loan.manag
     ->name('hr4.loans.requests');
 Route::get('/hr4/loans/requests.php', [LoanRequestsController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr4.loans.requests.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:analytics.view'])
+    ->get('/hr4/analytics/overview', [AnalyticsOverviewController::class, 'index'])
+    ->name('hr4.analytics.overview');
+Route::get('/hr4/analytics/overview.php', [AnalyticsOverviewController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr4.analytics.overview.legacy');
