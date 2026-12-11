@@ -9,6 +9,7 @@ use App\Http\Controllers\Hr3\Leave\LeaveTypeController;
 use App\Http\Controllers\Hr3\Shift\AddShiftController;
 use App\Http\Controllers\Hr3\Shift\HolidayController;
 use App\Http\Controllers\Hr3\Shift\NoShiftController;
+use App\Http\Controllers\Hr3\Shift\PdfreportController;
 use App\Http\Controllers\Hr3\Shift\RosterController;
 use Illuminate\Support\Facades\Route;
 
@@ -83,6 +84,20 @@ Route::middleware(['auth', 'session.checks', 'permission:schedule.manage'])
 
 Route::get('/hr3/shift/no-shift.php', [NoShiftController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr3.shift.no-shift.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:schedule.manage'])
+    ->get('/hr3/shift/pdfreport', [PdfreportController::class, 'index'])
+    ->name('hr3.shift.pdfreport');
+
+Route::get('/hr3/shift/pdfreport.php', [PdfreportController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr3.shift.pdfreport.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:schedule.manage'])
+    ->post('/hr3/shift/exportpdf', [PdfreportController::class, 'export'])
+    ->name('hr3.shift.exportpdf');
+
+Route::get('/hr3/shift/exportpdf.php', [PdfreportController::class, 'legacyExport'])
+    ->middleware(['auth', 'session.checks'])->name('hr3.shift.exportpdf.legacy');
 
 Route::get('/hr3/shift/discord-connect', [RosterController::class, 'discordConnect'])
     ->middleware(['auth', 'session.checks', 'permission:schedule.view,schedule.manage'])

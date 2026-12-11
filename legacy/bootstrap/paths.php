@@ -120,9 +120,11 @@ function app_current_page(): string
     return str_replace(DIRECTORY_SEPARATOR, '/', substr($file, strlen($public) + 1));
 }
 
-function app_path($relative = '')
-{
-    return APP_ROOT . ($relative === '' ? '' : '/' . ltrim($relative, '/\\'));
+if (!function_exists('app_path')) {
+    function app_path($relative = '')
+    {
+        return APP_ROOT . ($relative === '' ? '' : '/' . ltrim($relative, '/\\'));
+    }
 }
 
 function app_storage_path($relative = '')

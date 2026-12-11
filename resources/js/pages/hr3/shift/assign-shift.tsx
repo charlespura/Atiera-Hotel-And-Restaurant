@@ -160,7 +160,7 @@ function ManagerRoster(props: Required<Pick<Props, 'week' | 'monday' | 'shifts' 
 
         {week.employees.length > 0 ? <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
             <Card>
-                <CardHeader><CardTitle>Schedule <a className="float-right text-sm font-normal underline" href={`/hr3/shift/pdfreport.php?${new URLSearchParams({ department, role: position, week_start: monday })}`} target="_blank" rel="noreferrer">PDF</a></CardTitle></CardHeader>
+                <CardHeader><CardTitle>Schedule <a className="float-right text-sm font-normal underline" href={`/hr3/shift/pdfreport?${new URLSearchParams({ department, role: position, week_start: monday })}`} target="_blank" rel="noreferrer">PDF</a></CardTitle></CardHeader>
                 <CardContent className="space-y-4">
                     <form id="rosterForm" onSubmit={(event) => { event.preventDefault(); submit('save'); }}>
                         <div className="overflow-x-auto"><table className="w-full min-w-[1050px] text-left text-sm">

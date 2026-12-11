@@ -334,4 +334,95 @@ final class RosterTest extends TestCase
         $this->actingAs($manager)->get($this->base.'.php?week_start='.$this->monday())
             ->assertStatus(308)->assertRedirect($this->base.'?week_start='.$this->monday());
     }
+
+    public function test_shift_report_shows_a_week_for_the_selected_position(): void
+    {
+        $manager = $this->user('manager', 'all');
+        $monday = $this->monday();
+        $tuesday = CarbonImmutable::parse($monday)->addDay()->toDateString();
+        DB::table('employee_schedules')->insert([
+            [
+                'schedule_id' => 'schedule-work',
+                'employee_id' => 'employee-1',
+                'shift_id' => 'shift-day',
+                'work_date' => $monday,
+                'status' => 'scheduled',
+                'rest_day_work' => 0,
+                'assigned_by' => 'manager',
+                'notes' => 'Training',
+            ],
+            [
+                'schedule_id' => 'schedule-rest',
+                'employee_id' => 'employee-1',
+                'shift_id' => null,
+                'work_date' => $tuesday,
+                'status' => 'rest_day',
+                'rest_day_work' => 0,
+                'assigned_by' => 'manager',
+                'notes' => null,
+            ],
+        ]);
+        $requestedDay = CarbonImmutable::parse($monday)->addDays(3)->toDateString();
+
+        $this->actingAs($manager)->get('/hr3/shift/pdfreport?department=department-1&role=position-1&week_start='.$requestedDay)
+            ->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('hr3/shift/pdfreport')
+            ->where('report.department', 'Front Office')
+            ->where('report.position', 'Reception')
+            ->where('report.days.0', $monday)
+            ->where('report.days.6', CarbonImmutable::parse($monday)->addDays(6)->toDateString())
+            ->where('report.rows.0.name', 'Taylor Staff')
+            ->where('report.rows.0.cells.0.0', 'DAY (08:00–17:00)')
+            ->where('report.rows.0.cells.0.1', 'Training')
+            ->where('report.rows.0.cells.1.0', 'Rest day')
+            ->where('report.rows.0.cells.2.0', 'Off'));
+    }
+
+    public function test_department_manager_cannot_read_another_departments_shift_report(): void
+    {
+        $manager = $this->user('department-manager', 'department');
+        DB::table('employees')->insert([
+            'employee_id' => 'manager-employee',
+            'user_id' => 'department-manager',
+            'first_name' => 'Department',
+            'last_name' => 'Manager',
+            'department_id' => 'department-1',
+            'position_id' => 'position-1',
+        ]);
+        DB::table('departments')->insert(['department_id' => 'department-2', 'name' => 'Housekeeping']);
+        DB::table('positions')->insert(['position_id' => 'position-2', 'title' => 'Room Attendant']);
+        DB::table('employees')->insert([
+            'employee_id' => 'employee-2',
+            'user_id' => 'other-user',
+            'first_name' => 'Morgan',
+            'last_name' => 'Other',
+            'department_id' => 'department-2',
+            'position_id' => 'position-2',
+        ]);
+
+        $this->actingAs($manager)->get('/hr3/shift/pdfreport?department=department-2&role=position-2&week_start='.$this->monday())
+            ->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('report.department', 'Front Office')
+            ->where('report.rows', []));
+    }
+
+    public function test_only_department_or_all_schedule_managers_can_view_or_export_the_report(): void
+    {
+        $own = $this->user('own-manager', 'own');
+        $this->actingAs($own)->get('/hr3/shift/pdfreport')->assertForbidden();
+        $this->actingAs($own)->post('/hr3/shift/exportpdf', [
+            'role' => 'position-1',
+            'week_start' => $this->monday(),
+        ])->assertForbidden();
+    }
+
+    public function test_legacy_shift_report_url_redirects_to_laravel(): void
+    {
+        $manager = $this->user('manager', 'all');
+        $query = '?department=department-1&role=position-1&week_start='.$this->monday();
+
+        $this->actingAs($manager)->get('/hr3/shift/pdfreport.php'.$query)
+            ->assertStatus(308)
+            ->assertRedirect('/hr3/shift/pdfreport'.$query);
+    }
 }
