@@ -232,6 +232,35 @@ final class Hr4Schema
             $table->timestamp('closed_at')->nullable();
             $table->timestamp('created_at')->useCurrent();
         });
+        Schema::create('employee_loan_deductions', function (Blueprint $table) {
+            $table->string('deduction_id')->primary();
+            $table->string('loan_id');
+            $table->string('period_id')->nullable();
+            $table->string('separation_id')->nullable();
+            $table->string('payslip_id')->nullable();
+            $table->decimal('amount', 12, 2);
+        });
+        if (! Schema::hasTable('payroll_periods')) {
+            Schema::create('payroll_periods', function (Blueprint $table) {
+                $table->string('period_id')->primary();
+                $table->string('name')->nullable();
+                $table->string('status')->default('Draft');
+            });
+        }
+        if (! Schema::hasTable('payroll_settings')) {
+            Schema::create('payroll_settings', function (Blueprint $table) {
+                $table->string('setting_key')->primary();
+                $table->string('value');
+            });
+        }
+        if (! Schema::hasTable('erp_sequences')) {
+            Schema::create('erp_sequences', function (Blueprint $table) {
+                $table->string('prefix');
+                $table->integer('year');
+                $table->integer('last_no');
+                $table->primary(['prefix', 'year']);
+            });
+        }
         DB::table('fin_accounts')->insert([
             ['account_code' => '1010', 'name' => 'Cash on hand', 'type' => 'Asset', 'is_cash' => 1, 'is_active' => 1],
             ['account_code' => '1120', 'name' => 'Employee receivables', 'type' => 'Asset', 'is_cash' => 0, 'is_active' => 1],

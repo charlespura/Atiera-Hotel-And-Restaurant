@@ -263,6 +263,11 @@ Feature tests share `tests/Feature/Hr4/Hr4Schema.php`; MariaDB parity tests shar
   `loan.manage` at scope `all`. Company loans need an active non-cash Asset account, government loans a Liability
   account and an agency (SSS and Pag-IBIG spellings are normalised). A type used by loans only changes availability;
   deleting it deactivates it. Audits `hr4.loan_type.*`. Tests: `LoanTypesTest`, `Hr4LoanTypesTest`.
+- **My loans** (`/hr4/loans/my-loans`, `loan.request`): `Loans\LoanService` (request, cancelOwn, mine, limits,
+  schedule and the request rules from legacy `loans.php`), `Loans\MyLoansController`, `loans/my-loans.tsx`. Loan
+  numbers come from `BudgetGuard::nextNumber('LN')` (same `erp_sequences` row as `erp_next_no`); limits read
+  `payroll_settings` like `hr_setting()`. The schedule is worked out on the server. Tests: `MyLoansTest`,
+  `Hr4MyLoansTest`.
 
 ## Contents
 

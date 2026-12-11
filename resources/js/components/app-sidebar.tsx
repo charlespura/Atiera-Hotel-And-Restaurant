@@ -87,6 +87,9 @@ export function AppSidebar() {
     if (permissions.includes('recognition.post')) {
         items.push({ title: 'Recognition wall', href: '/hr1/recognition/wall', icon: Award });
     }
+    if (permissions.includes('loan.request')) {
+        items.push({ title: 'My loans', href: '/hr4/loans/my-loans', icon: HandCoins });
+    }
     if (permissions.includes('benefits.enroll')) {
         items.push({ title: 'My benefits', href: '/hr4/benefits/my-benefits', icon: HandCoins });
     }
