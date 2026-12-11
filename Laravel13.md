@@ -240,6 +240,11 @@ Feature tests share `tests/Feature/Hr4/Hr4Schema.php`; MariaDB parity tests shar
   included), `Hr4\Benefits\TypesController`, `resources/js/pages/hr4/benefits/types.tsx`. Company-wide
   `benefits.manage` only. A type used by plans keeps its name and is deactivated instead of deleted (info message),
   with the same `hr4.benefit_type.*` audit events. Tests: `BenefitTypesTest`, `Hr4BenefitTypesTest`.
+- **Benefit plans** (`/hr4/benefits/plans`): `EnrollmentService` (the whole legacy service, the employee's
+  request and cancel included), `Hr4\Benefits\PlansController`, `plans.tsx`. Any `benefits.manage` scope, as
+  before. The plan form opens on the page instead of a modal and keeps what was typed after an error. The
+  `ON DUPLICATE KEY UPDATE` writes became read-then-write on the `one_per_plan` key (same rows, also runs on SQLite).
+  Tests: `BenefitPlansTest`, `Hr4BenefitPlansTest`.
 
 ## Contents
 
