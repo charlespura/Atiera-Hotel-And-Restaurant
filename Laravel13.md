@@ -227,6 +227,20 @@ Do not activate unfinished pages from a larger module in that commit.
   compares every block with the legacy functions for 17 demo accounts across all departments, the department filter
   and period, and renders the page for a manager and an employee on disposable MariaDB (inside rolled-back transactions).
 
+### Latest continuation: HR4 Compensation and HCM (2026-12-11)
+
+HR4 moves one page per commit, in this order: benefit types, plans, my benefits; salary grades, adjustments;
+separation types; loan types, my loans, loan requests; analytics; payroll contributions, remittances,
+service charge, periods; diagnostics setup, new, requests, reports; separation requests. Each page keeps its
+`.php` address as a 308 redirect for GET/HEAD links, and forms already open on a legacy page still post there.
+Feature tests share `tests/Feature/Hr4/Hr4Schema.php`; MariaDB parity tests share `tests/Database/Hr4Parity.php`
+(the legacy side runs as a demo account inside `hr_tx()` and is rolled back).
+
+- **Benefit types** (`/hr4/benefits/types`): `App\Hr4\Benefits\PlanService` (the whole legacy service, plans
+  included), `Hr4\Benefits\TypesController`, `resources/js/pages/hr4/benefits/types.tsx`. Company-wide
+  `benefits.manage` only. A type used by plans keeps its name and is deactivated instead of deleted (info message),
+  with the same `hr4.benefit_type.*` audit events. Tests: `BenefitTypesTest`, `Hr4BenefitTypesTest`.
+
 ## Contents
 
 1. [The short answer](#1-the-short-answer)
