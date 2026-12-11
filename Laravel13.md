@@ -259,6 +259,10 @@ Feature tests share `tests/Feature/Hr4/Hr4Schema.php`; MariaDB parity tests shar
   `separation/types.tsx`. Only `separation.approve` at scope `all` can open it. A type used by separations keeps its
   name and is deactivated instead of deleted; workflow types (`system_key`: Resignation, End of Contract) stay active
   and cannot be removed. Audits `hr4.separation_type.*`. Tests: `SeparationTypesTest`, `Hr4SeparationTypesTest`.
+- **Loan types** (`/hr4/loans/types`): `Loans\LoanTypeService`, `Loans\TypesController`, `loans/types.tsx`. Only
+  `loan.manage` at scope `all`. Company loans need an active non-cash Asset account, government loans a Liability
+  account and an agency (SSS and Pag-IBIG spellings are normalised). A type used by loans only changes availability;
+  deleting it deactivates it. Audits `hr4.loan_type.*`. Tests: `LoanTypesTest`, `Hr4LoanTypesTest`.
 
 ## Contents
 

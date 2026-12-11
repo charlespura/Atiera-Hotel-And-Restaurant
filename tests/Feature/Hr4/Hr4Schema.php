@@ -190,6 +190,57 @@ final class Hr4Schema
         });
     }
 
+    public static function loans(): void
+    {
+        self::shared();
+        if (! Schema::hasTable('fin_accounts')) {
+            Schema::create('fin_accounts', function (Blueprint $table) {
+                $table->string('account_code')->primary();
+                $table->string('name');
+                $table->string('type');
+                $table->boolean('is_cash')->default(false);
+                $table->boolean('is_active')->default(true);
+                $table->string('description')->nullable();
+            });
+        }
+        Schema::create('hr_loan_types', function (Blueprint $table) {
+            $table->string('loan_type_id')->primary();
+            $table->string('name')->unique();
+            $table->string('category');
+            $table->string('agency')->default('None');
+            $table->string('account_code');
+            $table->boolean('is_active')->default(true);
+            $table->timestamp('created_at')->useCurrent();
+        });
+        Schema::create('employee_loans', function (Blueprint $table) {
+            $table->string('loan_id')->primary();
+            $table->string('loan_no')->unique();
+            $table->string('employee_id');
+            $table->string('loan_type');
+            $table->decimal('principal', 12, 2);
+            $table->decimal('installment', 12, 2);
+            $table->smallInteger('installments');
+            $table->string('reference_no')->nullable();
+            $table->string('reason')->nullable();
+            $table->date('start_date')->nullable();
+            $table->string('status')->default('Pending');
+            $table->string('requested_by')->nullable();
+            $table->string('reviewed_by')->nullable();
+            $table->timestamp('reviewed_at')->nullable();
+            $table->string('review_note')->nullable();
+            $table->timestamp('released_at')->nullable();
+            $table->timestamp('closed_at')->nullable();
+            $table->timestamp('created_at')->useCurrent();
+        });
+        DB::table('fin_accounts')->insert([
+            ['account_code' => '1010', 'name' => 'Cash on hand', 'type' => 'Asset', 'is_cash' => 1, 'is_active' => 1],
+            ['account_code' => '1120', 'name' => 'Employee receivables', 'type' => 'Asset', 'is_cash' => 0, 'is_active' => 1],
+            ['account_code' => '2115', 'name' => 'SSS loans payable', 'type' => 'Liability', 'is_cash' => 0, 'is_active' => 1],
+            ['account_code' => '2199', 'name' => 'Old payable', 'type' => 'Liability', 'is_cash' => 0, 'is_active' => 0],
+            ['account_code' => '4000', 'name' => 'Revenue', 'type' => 'Revenue', 'is_cash' => 0, 'is_active' => 1],
+        ]);
+    }
+
     /** A user whose one role grants each permission => scope given ('none' grants nothing). */
     public static function user(string $id, array $grants = []): User
     {

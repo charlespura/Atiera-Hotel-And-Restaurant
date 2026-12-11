@@ -101,6 +101,9 @@ export function AppSidebar() {
     if (permissions.includes('separation.approve')) {
         items.push({ title: 'Separation types', href: '/hr4/separation/types', icon: Wallet });
     }
+    if (permissions.includes('loan.manage')) {
+        items.push({ title: 'Loan types', href: '/hr4/loans/types', icon: Wallet });
+    }
     if (canOpenRequests) {
         items.push({ title: 'Purchase requests', href: '/log1/logistics/requests', icon: ClipboardList });
     }

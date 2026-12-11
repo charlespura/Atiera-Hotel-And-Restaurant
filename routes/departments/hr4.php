@@ -5,6 +5,7 @@ use App\Http\Controllers\Hr4\Benefits\PlansController as BenefitPlansController;
 use App\Http\Controllers\Hr4\Benefits\TypesController as BenefitTypesController;
 use App\Http\Controllers\Hr4\Compensation\AdjustmentsController;
 use App\Http\Controllers\Hr4\Compensation\GradesController;
+use App\Http\Controllers\Hr4\Loans\TypesController as LoanTypesController;
 use App\Http\Controllers\Hr4\Separation\TypesController as SeparationTypesController;
 use Illuminate\Support\Facades\Route;
 
@@ -46,3 +47,9 @@ Route::middleware(['auth', 'session.checks', 'permission:separation.approve'])
     ->name('hr4.separation.types');
 Route::get('/hr4/separation/types.php', [SeparationTypesController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr4.separation.types.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:loan.manage'])
+    ->match(['get', 'post'], '/hr4/loans/types', [LoanTypesController::class, 'index'])
+    ->name('hr4.loans.types');
+Route::get('/hr4/loans/types.php', [LoanTypesController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr4.loans.types.legacy');
