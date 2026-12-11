@@ -1059,4 +1059,100 @@ final class RosterTest extends TestCase
             ->assertStatus(308)
             ->assertRedirect('/hr3/shift/status-type'.$query);
     }
+
+    public function test_department_schedule_includes_rest_days_and_applies_filters(): void
+    {
+        $manager = $this->user('manager', 'all');
+        $today = CarbonImmutable::today()->toDateString();
+        $tomorrow = CarbonImmutable::tomorrow()->toDateString();
+        DB::table('employee_schedules')->insert([
+            [
+                'schedule_id' => 'view-rest-day',
+                'employee_id' => 'employee-1',
+                'shift_id' => null,
+                'work_date' => $today,
+                'status' => 'rest_day',
+                'assigned_by' => 'manager',
+                'notes' => null,
+            ],
+            [
+                'schedule_id' => 'view-work-day',
+                'employee_id' => 'employee-1',
+                'shift_id' => 'shift-day',
+                'work_date' => $tomorrow,
+                'status' => 'scheduled',
+                'assigned_by' => 'manager',
+                'notes' => 'Training',
+            ],
+        ]);
+
+        $this->actingAs($manager)->get('/hr3/shift/view-shift?status=rest_day')
+            ->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('hr3/shift/view-shift')
+            ->where('stats.total', 2)
+            ->where('stats.today', 1)
+            ->where('stats.week', 2)
+            ->where('stats.rest', 1)
+            ->where('pagination.total', 1)
+            ->where('rows.0.date', $today)
+            ->where('rows.0.status', 'rest_day')
+            ->where('rows.0.shiftCode', null));
+    }
+
+    public function test_department_manager_sees_only_their_department_schedule(): void
+    {
+        $manager = $this->user('department-manager', 'department');
+        DB::table('employees')->insert([
+            'employee_id' => 'department-manager-employee',
+            'user_id' => 'department-manager',
+            'first_name' => 'Department',
+            'last_name' => 'Manager',
+            'department_id' => 'department-1',
+            'position_id' => 'position-1',
+        ]);
+        DB::table('departments')->insert(['department_id' => 'department-2', 'name' => 'Housekeeping']);
+        DB::table('positions')->insert(['position_id' => 'position-2', 'title' => 'Room Attendant']);
+        DB::table('employees')->insert([
+            'employee_id' => 'employee-2',
+            'first_name' => 'Morgan',
+            'last_name' => 'Other',
+            'department_id' => 'department-2',
+            'position_id' => 'position-2',
+        ]);
+        DB::table('employee_schedules')->insert([
+            [
+                'schedule_id' => 'own-department-schedule',
+                'employee_id' => 'employee-1',
+                'shift_id' => 'shift-day',
+                'work_date' => CarbonImmutable::today()->toDateString(),
+                'status' => 'scheduled',
+                'assigned_by' => 'manager',
+            ],
+            [
+                'schedule_id' => 'foreign-department-schedule',
+                'employee_id' => 'employee-2',
+                'shift_id' => 'shift-day',
+                'work_date' => CarbonImmutable::today()->toDateString(),
+                'status' => 'scheduled',
+                'assigned_by' => 'manager',
+            ],
+        ]);
+
+        $this->actingAs($manager)->get('/hr3/shift/view-shift')
+            ->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('scope', 'department')
+            ->where('stats.total', 1)
+            ->where('pagination.total', 1)
+            ->where('rows.0.employee', 'Taylor Staff'));
+    }
+
+    public function test_legacy_department_schedule_url_redirects_to_laravel(): void
+    {
+        $manager = $this->user('manager', 'all');
+        $query = '?status=rest_day';
+
+        $this->actingAs($manager)->get('/hr3/shift/view-shift.php'.$query)
+            ->assertStatus(308)
+            ->assertRedirect('/hr3/shift/view-shift'.$query);
+    }
 }

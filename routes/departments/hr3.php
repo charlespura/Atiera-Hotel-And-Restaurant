@@ -127,6 +127,13 @@ Route::middleware(['auth', 'session.checks', 'permission:schedule.manage'])
 Route::get('/hr3/shift/status-type.php', [\App\Http\Controllers\Hr3\Shift\StatusTypeController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr3.shift.status-types.legacy');
 
+Route::middleware(['auth', 'session.checks', 'permission:schedule.manage'])
+    ->get('/hr3/shift/view-shift', [\App\Http\Controllers\Hr3\Shift\ViewShiftController::class, 'index'])
+    ->name('hr3.shift.view');
+
+Route::get('/hr3/shift/view-shift.php', [\App\Http\Controllers\Hr3\Shift\ViewShiftController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr3.shift.view.legacy');
+
 Route::get('/hr3/shift/discord-connect', [RosterController::class, 'discordConnect'])
     ->middleware(['auth', 'session.checks', 'permission:schedule.view,schedule.manage'])
     ->name('hr3.shift.discord-connect');
