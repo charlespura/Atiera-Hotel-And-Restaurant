@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Award, LayoutDashboard, BedDouble, BookOpen, Wrench, CalendarDays, HandCoins, ChartColumn, ClipboardList, FileStack, Files, Fuel, Package, Percent, Receipt, Route, Scale, ShoppingCart, Store, Truck, Users, Wallet } from 'lucide-react';
+import { Award, LayoutDashboard, BedDouble, BookOpen, Wrench, CalendarDays, CalendarRange, HandCoins, ChartColumn, ClipboardList, FileStack, Files, Fuel, Package, Percent, Receipt, Route, Scale, ShoppingCart, Store, Truck, Users, Wallet } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -109,6 +109,9 @@ export function AppSidebar() {
     }
     if (permissions.includes('loan.manage')) {
         items.push({ title: 'Loan types', href: '/hr4/loans/types', icon: Wallet });
+    }
+    if (['payroll.run', 'payroll.approve', 'payroll.release'].some((permission) => permissions.includes(permission))) {
+        items.push({ title: 'Payroll periods', href: '/hr4/payroll/periods', icon: CalendarRange });
     }
     if (permissions.includes('payroll.run') || permissions.includes('payroll.approve')) {
         items.push({ title: 'Payroll rates', href: '/hr4/payroll/contributions', icon: Wallet });

@@ -309,6 +309,21 @@ Feature tests share `tests/Feature/Hr4/Hr4Schema.php`; MariaDB parity tests shar
   `Hr4ServiceChargeTest` (collection, days worked, two payrolls' shares and pools, waiting, the page lists and both
   saves, against legacy). The HR analytics parity test now puts departments with equal headcounts in name order on
   both sides, because MySQL returns those ties in no fixed order.
+- **Payroll periods** (`/hr4/payroll/periods`, `payroll.run`, `payroll.approve` or `payroll.release`; create and
+  compute need `payroll.run`): `Payroll\PayrollCompute` ports `hr4_compute_period()` (basic pay, approved HR3
+  timesheets, unpaid leave by counted dates, unexcused absences saved on the absence, night differential, holiday and
+  rest-day premiums by pay rule, SIL conversion, overtime capped by approved requests, late/undertime minus official
+  business and half-day leave, service charge shares, statutory and employer shares, benefits, withholding tax, the
+  December year-end adjustment with its refund cap, loan installments and the HR3-records check),
+  `hr4_compute_thirteenth_month()`, `hr4_year_end_adjustment()`, `hr4_excused_hours()` and `hr4_unscheduled()` with the
+  legacy SQL and rounding. `Loans\LoanAccounts::payrollDeductions()` ports `loan_payroll_deductions()`.
+  `Payroll\PayrollPeriodService` keeps create, compute (audited), approve (FIN voucher through `HrVoucherSync`, a
+  `disbursement.release` notification, audited) and send back. Approve and send back post to their own routes,
+  `/hr4/payroll/periods/approve` and `/reopen`, with `permission:payroll.approve` and the `step-up` middleware
+  (`approve payroll`, `send payroll back`), as FIN does. A compute's success and warnings show together. Release stays
+  in FIN → Payments. `Payroll\PeriodsController`, `payroll/periods.tsx`. Tests: `PeriodsTest`, `Hr4PayrollPeriodsTest`
+  (two December payrolls computed, the first recomputed, and the 13th-month run, every payslip column, loan lines,
+  absences, SIL conversion, service charge pools and statuses, plus create, approve rules and the page, against legacy).
 
 ## Contents
 

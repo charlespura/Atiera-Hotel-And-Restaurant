@@ -370,6 +370,110 @@ final class Hr4Schema
         });
     }
 
+    /** Everything payroll computation reads from HR3 and HR4, on top of serviceCharge(), benefits() and loans(). */
+    public static function periods(): void
+    {
+        self::serviceCharge();
+        self::benefits();
+        self::loans();
+        $pdo = DB::connection()->getPdo();
+        $pdo->sqliteCreateFunction('CONCAT', fn (...$parts) => implode('', $parts));
+        $pdo->sqliteCreateFunction('YEAR', fn ($date) => $date === null ? null : (int) substr((string) $date, 0, 4));
+        Schema::table('attendance', function (Blueprint $table) {
+            $table->string('employee_id')->nullable();
+            $table->string('schedule_id')->nullable();
+            $table->decimal('hours_worked', 6, 2)->nullable();
+        });
+        Schema::create('timesheet', function (Blueprint $table) {
+            $table->string('timesheet_id')->primary();
+            $table->string('user_id')->nullable();
+            $table->string('employee_id')->nullable();
+            $table->date('period_start');
+            $table->decimal('total_hours', 6, 2)->default(0);
+            $table->decimal('overtime_hours', 6, 2)->default(0);
+            $table->decimal('undertime_hours', 6, 2)->default(0);
+            $table->integer('late_minutes')->default(0);
+            $table->string('status')->default('Pending');
+        });
+        Schema::create('timesheet_cutoffs', function (Blueprint $table) {
+            $table->string('cutoff_id')->primary();
+            $table->string('status');
+            $table->date('period_start');
+            $table->date('period_end');
+            $table->string('closed_by')->nullable();
+            $table->dateTime('closed_at')->nullable();
+            $table->string('override_reason')->nullable();
+            $table->text('checklist')->nullable();
+            $table->string('reopened_by')->nullable();
+            $table->dateTime('reopened_at')->nullable();
+            $table->string('reopen_reason')->nullable();
+        });
+        Schema::create('holiday_types', function (Blueprint $table) {
+            $table->string('holiday_type_id')->primary();
+            $table->string('pay_rule');
+        });
+        Schema::create('holidays', function (Blueprint $table) {
+            $table->string('holiday_id')->primary();
+            $table->string('holiday_type_id');
+            $table->date('holiday_date');
+            $table->string('status')->default('Active');
+        });
+        Schema::create('leave_types', function (Blueprint $table) {
+            $table->string('leave_type_id')->primary();
+            $table->boolean('is_paid')->default(true);
+        });
+        Schema::create('leave_requests', function (Blueprint $table) {
+            $table->string('leave_id')->primary();
+            $table->string('employee_id');
+            $table->string('leave_type_id');
+            $table->date('start_date');
+            $table->date('end_date');
+            $table->string('half_day')->nullable();
+            $table->text('counted_dates')->nullable();
+            $table->string('status');
+        });
+        Schema::create('absences', function (Blueprint $table) {
+            $table->string('absence_id')->primary();
+            $table->string('employee_id');
+            $table->date('absence_date');
+            $table->decimal('days', 4, 2)->default(1);
+            $table->string('status')->default('Recorded');
+            $table->string('absence_type')->default('Unexcused');
+            $table->string('payroll_period_id')->nullable();
+            $table->decimal('deducted_amount', 12, 2)->default(0);
+            $table->boolean('penalty_applied')->default(false);
+        });
+        Schema::create('employee_schedules', function (Blueprint $table) {
+            $table->string('schedule_id')->primary();
+            $table->string('employee_id');
+            $table->date('work_date');
+            $table->string('shift_id')->nullable();
+            $table->string('status')->default('scheduled');
+            $table->boolean('rest_day_work')->default(false);
+        });
+        Schema::create('employee_leave_balance', function (Blueprint $table) {
+            $table->id();
+            $table->string('employee_id');
+            $table->decimal('converted_days', 6, 2)->default(0);
+            $table->string('converted_period_id')->nullable();
+            $table->dateTime('closed_at')->nullable();
+        });
+        Schema::create('overtime_requests', function (Blueprint $table) {
+            $table->string('request_id')->primary();
+            $table->string('employee_id');
+            $table->date('work_date');
+            $table->decimal('hours', 6, 2);
+            $table->string('status');
+        });
+        Schema::create('ob_requests', function (Blueprint $table) {
+            $table->string('ob_id')->primary();
+            $table->string('employee_id');
+            $table->date('work_date');
+            $table->decimal('hours', 6, 2);
+            $table->string('status');
+        });
+    }
+
     private static function payrollPeriods(): void
     {
         if (! Schema::hasTable('payroll_periods')) {

@@ -49,6 +49,32 @@ final class LoanAccounts
         return strncmp($type, 'SSS ', 4) === 0 ? '2115' : '2135';
     }
 
+    /**
+     * loan_payroll_deductions(): this payroll's installment of each active loan of the employee, company loans
+     * last, never more than the pay that is left ($available). Returns [loan_id => amount].
+     */
+    public function payrollDeductions(string $employeeId, array $period, float $available): array
+    {
+        $loans = Db::all('SELECT l.* FROM employee_loans l '.self::TYPE_JOIN."
+                           WHERE l.employee_id = ? AND l.status = 'Active' AND (l.start_date IS NULL OR l.start_date <= ?)
+                           ORDER BY ".self::CATEGORY_SQL." = 'Company', l.created_at", [$employeeId, $period['end_date']]);
+        $deductions = [];
+        foreach ($loans as $loan) {
+            // Every other payroll's deduction counts, released or not, so two open periods never take the same installment.
+            $taken = (float) Db::val(
+                'SELECT COALESCE(SUM(amount), 0) FROM employee_loan_deductions WHERE loan_id = ? AND (period_id IS NULL OR period_id <> ?)',
+                [$loan['loan_id'], $period['period_id']]
+            );
+            $amount = round(min((float) $loan['installment'], (float) $loan['principal'] - $taken, $available), 2);
+            if ($amount >= 0.01) {
+                $deductions[$loan['loan_id']] = $amount;
+                $available -= $amount;
+            }
+        }
+
+        return $deductions;
+    }
+
     /** Deductions of released payrolls and from final pay. */
     public function paid(string $loanId): float
     {

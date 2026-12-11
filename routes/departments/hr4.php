@@ -10,6 +10,7 @@ use App\Http\Controllers\Hr4\Loans\MyLoansController;
 use App\Http\Controllers\Hr4\Loans\RequestsController as LoanRequestsController;
 use App\Http\Controllers\Hr4\Loans\TypesController as LoanTypesController;
 use App\Http\Controllers\Hr4\Payroll\ContributionsController;
+use App\Http\Controllers\Hr4\Payroll\PeriodsController as PayrollPeriodsController;
 use App\Http\Controllers\Hr4\Payroll\RemittancesController;
 use App\Http\Controllers\Hr4\Payroll\ServiceChargeController;
 use App\Http\Controllers\Hr4\Separation\TypesController as SeparationTypesController;
@@ -95,3 +96,13 @@ Route::middleware(['auth', 'session.checks', 'permission:payroll.run,payroll.app
     ->name('hr4.payroll.service-charge');
 Route::get('/hr4/payroll/service-charge.php', [ServiceChargeController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr4.payroll.service-charge.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:payroll.run,payroll.approve,payroll.release'])
+    ->match(['get', 'post'], '/hr4/payroll/periods', [PayrollPeriodsController::class, 'index'])
+    ->name('hr4.payroll.periods');
+Route::post('/hr4/payroll/periods/approve', [PayrollPeriodsController::class, 'approve'])
+    ->middleware(['auth', 'session.checks', 'permission:payroll.approve', 'step-up:approve payroll'])->name('hr4.payroll.periods.approve');
+Route::post('/hr4/payroll/periods/reopen', [PayrollPeriodsController::class, 'reopen'])
+    ->middleware(['auth', 'session.checks', 'permission:payroll.approve', 'step-up:send payroll back'])->name('hr4.payroll.periods.reopen');
+Route::get('/hr4/payroll/periods.php', [PayrollPeriodsController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr4.payroll.periods.legacy');
