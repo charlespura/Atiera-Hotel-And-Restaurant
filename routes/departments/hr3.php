@@ -20,6 +20,7 @@ use App\Http\Controllers\Hr3\TimeAttendance\ExceptionsController;
 use App\Http\Controllers\Hr3\TimeAttendance\RulesController;
 use App\Http\Controllers\Hr3\TimeAttendance\TimeController;
 use App\Http\Controllers\Hr3\TimeCheck\OfficeLocationController;
+use App\Http\Controllers\Hr3\Timesheet\TimesheetController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'session.checks', 'permission:attendance.view'])
@@ -284,3 +285,12 @@ Route::middleware(['auth', 'session.checks', 'permission:leave.approve'])
 
 Route::get('/hr3/leave/leave-type.php', [LeaveTypeController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr3.leave.types.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:timesheet.view'])
+    ->match(['get', 'post'], '/hr3/timesheet/timesheet', [TimesheetController::class, 'index'])
+    ->name('hr3.timesheet.list');
+Route::get('/hr3/timesheet/timesheet.php', [TimesheetController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr3.timesheet.list.legacy');
+Route::post('/hr3/timesheet/timesheet.php', [TimesheetController::class, 'index'])
+    ->middleware(['auth', 'session.checks', 'permission:timesheet.view']);
+

@@ -39,6 +39,9 @@ export function AppSidebar() {
     if (permissions.includes('ob.request') || permissions.includes('ob.approve')) {
         items.push({ title: 'Official business', href: '/hr3/overtime/official-business', icon: CalendarDays });
     }
+    if (permissions.includes('timesheet.view')) {
+        items.push({ title: 'Timesheets', href: '/hr3/timesheet/timesheet', icon: ClipboardList });
+    }
     if (permissions.includes('schedule.view') || permissions.includes('schedule.manage')) {
         items.push({ title: 'Assign shift', href: '/hr3/shift/assign-shift', icon: CalendarDays });
     }

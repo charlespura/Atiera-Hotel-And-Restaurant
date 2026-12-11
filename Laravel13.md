@@ -135,6 +135,25 @@ Do not activate unfinished pages from a larger module in that commit.
   compares three demo scopes with legacy using temporary employee/claim records, rolled back on disposable MariaDB.
 - Next Claims submodule: budget summary and its protected JSON endpoint. This is the remaining Claims page.
 
+### Latest continuation: HR3 timesheet list (2026-12-11)
+
+- `/hr3/timesheet/timesheet` now uses `TimesheetController`, `App\Hr3\Timesheet\TimesheetService` and
+  `resources/js/pages/hr3/timesheet/timesheet.tsx`. The timesheet rules from legacy `app/Hr3/time.php` live in
+  `TimeRules` (day arithmetic, payroll and cut-off locks, holidays) and `TimesheetSync` (attendance and approved leave
+  become Pending timesheets; Approved, Rejected and locked dates are never recalculated). `TimesheetNotices` keeps the
+  waiting, decided and changed messages, and `TimesheetExportService` keeps the protected PDF, Excel and CSV downloads.
+- `timesheet.view` opens the page; everyone sees their own. `timesheet.approve` at department or all scope approves
+  or rejects one or many Pending timesheets, never their own, never outside their department, never on a date whose
+  payroll is approved or whose cut-off is closed. Flash messages, skip reasons, audit names and notifications match legacy.
+- The sync writes rows by reading first and then updating Pending rows or inserting new ones, instead of MariaDB's
+  `ON DUPLICATE KEY UPDATE`, so the same code runs on SQLite in tests. Approved official business still covers
+  absences through the existing `AbsenceService`. Notifications are sent during the request, not at shutdown.
+- Old GET/HEAD links to `timesheet.php` redirect with their query string; already-open legacy forms can still submit.
+- Verification: `tests/Feature/Hr3/Timesheet/TimesheetTest.php` covers the day arithmetic, sync, missing clock-out,
+  locks, leave timesheets, scopes, decisions, notifications, form messages and old links.
+  `tests/Database/Hr3TimesheetTest.php` compares the rules, day results and list with the legacy code on disposable MariaDB.
+- Next: the 15-day cut-off review, the timesheet report, the cut-off page and the HR3 dashboard.
+
 ## Contents
 
 1. [The short answer](#1-the-short-answer)
