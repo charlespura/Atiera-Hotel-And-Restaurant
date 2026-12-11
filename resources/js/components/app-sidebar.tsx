@@ -110,6 +110,9 @@ export function AppSidebar() {
     if (permissions.includes('loan.manage')) {
         items.push({ title: 'Loan types', href: '/hr4/loans/types', icon: Wallet });
     }
+    if (permissions.includes('payroll.run') || permissions.includes('payroll.approve')) {
+        items.push({ title: 'Payroll rates', href: '/hr4/payroll/contributions', icon: Wallet });
+    }
     if (permissions.includes('analytics.view')) {
         items.push({ title: 'HR analytics', href: '/hr4/analytics/overview', icon: ChartColumn });
     }

@@ -9,6 +9,7 @@ use App\Http\Controllers\Hr4\Compensation\GradesController;
 use App\Http\Controllers\Hr4\Loans\MyLoansController;
 use App\Http\Controllers\Hr4\Loans\RequestsController as LoanRequestsController;
 use App\Http\Controllers\Hr4\Loans\TypesController as LoanTypesController;
+use App\Http\Controllers\Hr4\Payroll\ContributionsController;
 use App\Http\Controllers\Hr4\Separation\TypesController as SeparationTypesController;
 use Illuminate\Support\Facades\Route;
 
@@ -74,3 +75,9 @@ Route::middleware(['auth', 'session.checks', 'permission:analytics.view'])
     ->name('hr4.analytics.overview');
 Route::get('/hr4/analytics/overview.php', [AnalyticsOverviewController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr4.analytics.overview.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:payroll.run,payroll.approve'])
+    ->match(['get', 'post'], '/hr4/payroll/contributions', [ContributionsController::class, 'index'])
+    ->name('hr4.payroll.contributions');
+Route::get('/hr4/payroll/contributions.php', [ContributionsController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr4.payroll.contributions.legacy');

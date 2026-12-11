@@ -251,6 +251,7 @@ final class Hr4Schema
             Schema::create('payroll_settings', function (Blueprint $table) {
                 $table->string('setting_key')->primary();
                 $table->string('value');
+                $table->string('label')->nullable();
             });
         }
         if (! Schema::hasTable('fin_vouchers')) {
@@ -279,6 +280,28 @@ final class Hr4Schema
     }
 
     /** A user whose one role grants each permission => scope given ('none' grants nothing). */
+    /** Payroll settings and the tax brackets (rates page and payroll computation). */
+    public static function payroll(): void
+    {
+        if (! Schema::hasTable('payroll_settings')) {
+            Schema::create('payroll_settings', function (Blueprint $table) {
+                $table->string('setting_key')->primary();
+                $table->string('value');
+                $table->string('label')->nullable();
+            });
+        }
+        foreach (['tax_brackets', 'annual_tax_brackets'] as $name) {
+            if (! Schema::hasTable($name)) {
+                Schema::create($name, function (Blueprint $table) {
+                    $table->string('bracket_id')->primary();
+                    $table->decimal('lower_bound', 14, 2);
+                    $table->decimal('base_tax', 14, 2);
+                    $table->decimal('rate', 6, 4);
+                });
+            }
+        }
+    }
+
     public static function user(string $id, array $grants = []): User
     {
         DB::table('users')->insert(['user_id' => $id, 'username' => $id]);

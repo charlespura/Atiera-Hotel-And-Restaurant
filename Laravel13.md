@@ -283,6 +283,14 @@ Feature tests share `tests/Feature/Hr4/Hr4Schema.php`; MariaDB parity tests shar
   so the sqlite feature test can stub the queries; `Hr4AnalyticsOverviewTest` adds payroll, recruitment, separation and
   attendance rows on both sides and compares every figure and chart for all three periods, with and without the
   department limit. Tests: `AnalyticsOverviewTest`, `Hr4AnalyticsOverviewTest`.
+- **Payroll rates** (`/hr4/payroll/contributions`, `payroll.run` or `payroll.approve`; only `payroll.approve` saves):
+  `Payroll\PayrollRules` holds the arithmetic from `app/Hr4/hr4.php` (`hr_setting`, `hr4_statutory`,
+  `hr4_employer_shares`, `hr4_withholding_tax`, `hr4_annual_tax`, `hr4_overlap_days`, `hr4_night_hours`) with the
+  same rounding, for this page and the payroll computation that follows. `Payroll\PayrollRateService`,
+  `Payroll\ContributionsController`, `payroll/contributions.tsx`. Setting values and bracket rates are formatted in
+  PHP as the legacy page printed them (trailing zeros dropped, rate × 100), so the page shows the same numbers.
+  `Hr4PayrollRatesTest` compares contributions, employer shares and both taxes for a spread of salaries, the example
+  payslip and a save against legacy. Tests: `PayrollRatesTest`, `Hr4PayrollRatesTest`.
 
 ## Contents
 
