@@ -5,6 +5,7 @@ use App\Http\Controllers\Hr4\Benefits\PlansController as BenefitPlansController;
 use App\Http\Controllers\Hr4\Benefits\TypesController as BenefitTypesController;
 use App\Http\Controllers\Hr4\Compensation\AdjustmentsController;
 use App\Http\Controllers\Hr4\Compensation\GradesController;
+use App\Http\Controllers\Hr4\Separation\TypesController as SeparationTypesController;
 use Illuminate\Support\Facades\Route;
 
 // HR4 Compensation and HCM. Each page keeps a .php address that redirects (308) for old links;
@@ -39,3 +40,9 @@ Route::middleware(['auth', 'session.checks', 'permission:compensation.manage,com
     ->name('hr4.compensation.adjustments');
 Route::get('/hr4/compensation/adjustments.php', [AdjustmentsController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr4.compensation.adjustments.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:separation.approve'])
+    ->match(['get', 'post'], '/hr4/separation/types', [SeparationTypesController::class, 'index'])
+    ->name('hr4.separation.types');
+Route::get('/hr4/separation/types.php', [SeparationTypesController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr4.separation.types.legacy');

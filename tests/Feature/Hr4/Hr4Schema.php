@@ -160,6 +160,36 @@ final class Hr4Schema
         });
     }
 
+    public static function separation(): void
+    {
+        self::shared();
+        Schema::create('hr_separation_types', function (Blueprint $table) {
+            $table->string('separation_type_id')->primary();
+            $table->string('name')->unique();
+            $table->string('system_key')->nullable()->unique();
+            $table->boolean('is_active')->default(true);
+            $table->timestamp('created_at')->useCurrent();
+        });
+        Schema::create('separations', function (Blueprint $table) {
+            $table->string('separation_id')->primary();
+            $table->string('employee_id');
+            $table->string('type');
+            $table->text('reason')->default('');
+            $table->date('last_day')->nullable();
+            $table->string('status')->default('Pending');
+            $table->string('filed_by')->default('');
+            $table->string('approved_by')->nullable();
+            $table->timestamp('approved_at')->nullable();
+            $table->decimal('other_deductions', 12, 2)->default(0);
+            $table->decimal('final_pay_amount', 12, 2)->nullable();
+            $table->text('final_pay_breakdown')->nullable();
+            $table->string('completed_by')->nullable();
+            $table->timestamp('completed_at')->nullable();
+            $table->timestamp('created_at')->useCurrent();
+            $table->timestamp('final_pay_paid_at')->nullable();
+        });
+    }
+
     /** A user whose one role grants each permission => scope given ('none' grants nothing). */
     public static function user(string $id, array $grants = []): User
     {

@@ -255,6 +255,10 @@ Feature tests share `tests/Feature/Hr4/Hr4Schema.php`; MariaDB parity tests shar
   `compensation/adjustments.tsx`. Proposing needs `compensation.manage`, deciding `compensation.approve`, and the
   person who proposed cannot decide. Approval updates the salary and writes the job history in one transaction,
   with the `hr4.compensation.*` audit event. Tests: `SalaryAdjustmentsTest`, `Hr4SalaryAdjustmentsTest`.
+- **Separation types** (`/hr4/separation/types`): `Separation\TypeService`, `Separation\TypesController`,
+  `separation/types.tsx`. Only `separation.approve` at scope `all` can open it. A type used by separations keeps its
+  name and is deactivated instead of deleted; workflow types (`system_key`: Resignation, End of Contract) stay active
+  and cannot be removed. Audits `hr4.separation_type.*`. Tests: `SeparationTypesTest`, `Hr4SeparationTypesTest`.
 
 ## Contents
 

@@ -98,6 +98,9 @@ export function AppSidebar() {
         items.push({ title: 'Salary grades', href: '/hr4/compensation/grades', icon: Wallet });
         items.push({ title: 'Salary adjustments', href: '/hr4/compensation/adjustments', icon: Wallet });
     }
+    if (permissions.includes('separation.approve')) {
+        items.push({ title: 'Separation types', href: '/hr4/separation/types', icon: Wallet });
+    }
     if (canOpenRequests) {
         items.push({ title: 'Purchase requests', href: '/log1/logistics/requests', icon: ClipboardList });
     }
