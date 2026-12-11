@@ -3,6 +3,7 @@
 namespace Tests\Feature\Hr3\Shift;
 
 use App\Hr3\Shift\RosterService;
+use App\Hr3\Shift\ScheduleExportService;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Schema\Blueprint;
@@ -1251,5 +1252,72 @@ final class RosterTest extends TestCase
             ->assertHeader('Content-Type', 'text/calendar; charset=utf-8')
             ->assertHeader('Content-Disposition', 'attachment; filename="schedule_'.now()->format('Y_m').'.ics"')
             ->assertSeeText('Shift DAY');
+    }
+
+    public function test_schedule_report_applies_legacy_filters_to_scoped_rows(): void
+    {
+        $manager = $this->user('manager', 'all');
+        $date = CarbonImmutable::today()->toDateString();
+        DB::table('employee_schedules')->insert([
+            [
+                'schedule_id' => 'report-match',
+                'employee_id' => 'employee-1',
+                'shift_id' => 'shift-day',
+                'work_date' => $date,
+                'status' => 'scheduled',
+                'notes' => 'Morning briefing',
+            ],
+            [
+                'schedule_id' => 'report-other',
+                'employee_id' => 'employee-1',
+                'shift_id' => 'shift-early',
+                'work_date' => CarbonImmutable::parse($date)->addDay()->toDateString(),
+                'status' => 'scheduled',
+                'notes' => 'Opening duties',
+            ],
+        ]);
+
+        $rows = app(ScheduleExportService::class)->rows($manager, [
+            'date' => $date,
+            'employee' => 'Taylor',
+            'shift' => 'Day shift',
+            'status' => 'sched',
+            'notes' => 'brief',
+        ]);
+
+        $this->assertSame([[
+            'date' => $date,
+            'employee' => 'Taylor Staff',
+            'shift' => 'DAY - Day shift',
+            'time' => '08:00 - 17:00',
+            'status' => 'scheduled',
+            'notes' => 'Morning briefing',
+        ]], $rows);
+    }
+
+    public function test_schedule_view_report_hides_unpublished_weeks_until_published(): void
+    {
+        $employee = $this->user('staff-user', 'own', 'schedule.view');
+        $monday = $this->monday();
+        $date = CarbonImmutable::parse($monday)->addDays(2)->toDateString();
+        DB::table('erp_settings')->insert(['setting_key' => 'roster_publish_from', 'value' => $monday]);
+        DB::table('employee_schedules')->insert([
+            'schedule_id' => 'report-unpublished',
+            'employee_id' => 'employee-1',
+            'shift_id' => 'shift-day',
+            'work_date' => $date,
+            'status' => 'scheduled',
+            'notes' => 'Confidential draft',
+        ]);
+        $filters = ['date' => '', 'employee' => '', 'shift' => '', 'status' => '', 'notes' => ''];
+        $service = app(ScheduleExportService::class);
+
+        $this->assertSame([], $service->rows($employee, $filters));
+        DB::table('schedule_publications')->insert([
+            'publication_id' => 'report-published',
+            'department_id' => 'department-1',
+            'week_start' => $monday,
+        ]);
+        $this->assertCount(1, $service->rows($employee, $filters));
     }
 }

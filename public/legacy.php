@@ -27,7 +27,7 @@ if (in_array($legacyPath, [
     'hr3/claims/claims.php',
     'hr3/claims/expenses-type.php',
     'hr3/shift/add-shift.php', 'hr3/shift/holiday.php', 'hr3/shift/assign-shift.php', 'hr3/shift/no-shift.php',
-    'hr3/shift/pdfreport.php', 'hr3/shift/exportpdf.php',
+    'hr3/shift/pdfreport.php', 'hr3/shift/shift-schedulereport.php', 'hr3/shift/exportpdf.php',
     'hr3/shift/publish.php',
     'hr3/shift/req-shift.php',
     'hr3/shift/shift-auto-balance.php',

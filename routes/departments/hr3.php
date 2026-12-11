@@ -11,6 +11,7 @@ use App\Http\Controllers\Hr3\Shift\HolidayController;
 use App\Http\Controllers\Hr3\Shift\NoShiftController;
 use App\Http\Controllers\Hr3\Shift\PdfreportController;
 use App\Http\Controllers\Hr3\Shift\RosterController;
+use App\Http\Controllers\Hr3\Shift\ScheduleExportController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'session.checks', 'permission:claims.approve'])
@@ -91,6 +92,10 @@ Route::middleware(['auth', 'session.checks', 'permission:schedule.manage'])
 
 Route::get('/hr3/shift/pdfreport.php', [PdfreportController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr3.shift.pdfreport.legacy');
+
+Route::get('/hr3/shift/shift-schedulereport.php', ScheduleExportController::class)
+    ->middleware(['auth', 'session.checks', 'permission:schedule.view,schedule.manage'])
+    ->name('hr3.shift.schedule-report');
 
 Route::middleware(['auth', 'session.checks', 'permission:schedule.manage'])
     ->post('/hr3/shift/exportpdf', [PdfreportController::class, 'export'])
