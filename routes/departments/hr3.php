@@ -13,6 +13,7 @@ use App\Http\Controllers\Hr3\Shift\PdfreportController;
 use App\Http\Controllers\Hr3\Shift\RosterController;
 use App\Http\Controllers\Hr3\Shift\ScheduleExportController;
 use App\Http\Controllers\Hr3\TimeAttendance\AbsenceManagementController;
+use App\Http\Controllers\Hr3\TimeAttendance\CorrectionsController;
 use App\Http\Controllers\Hr3\TimeAttendance\RulesController;
 use App\Http\Controllers\Hr3\TimeAttendance\TimeController;
 use Illuminate\Support\Facades\Route;
@@ -32,6 +33,17 @@ Route::get('/hr3/time-attendance/absence-management.php', [AbsenceManagementCont
     ->middleware(['auth', 'session.checks'])->name('hr3.time-attendance.absences.legacy');
 Route::post('/hr3/time-attendance/absence-management.php', [AbsenceManagementController::class, 'index'])
     ->middleware(['auth', 'session.checks', 'permission:attendance.view']);
+
+Route::middleware(['auth', 'session.checks', 'permission:attendance.correction.request,attendance.correction.approve'])
+    ->match(['get', 'post'], '/hr3/time-attendance/corrections', [CorrectionsController::class, 'index'])
+    ->name('hr3.time-attendance.corrections');
+Route::get('/hr3/time-attendance/corrections.php', [CorrectionsController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr3.time-attendance.corrections.legacy');
+Route::post('/hr3/time-attendance/corrections.php', [CorrectionsController::class, 'index'])
+    ->middleware(['auth', 'session.checks', 'permission:attendance.correction.request,attendance.correction.approve']);
+Route::get('/hr3/time-attendance/correction-days.php', [CorrectionsController::class, 'days'])
+    ->middleware(['auth', 'session.checks', 'permission:attendance.correction.request,attendance.correction.approve'])
+    ->name('hr3.time-attendance.correction-days');
 
 Route::middleware(['auth', 'session.checks', 'permission:attendance.correction.approve'])
     ->match(['get', 'post'], '/hr3/time-attendance/rules', [RulesController::class, 'index'])
