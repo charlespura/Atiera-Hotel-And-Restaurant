@@ -99,6 +99,13 @@ Route::middleware(['auth', 'session.checks', 'permission:schedule.manage'])
 Route::get('/hr3/shift/exportpdf.php', [PdfreportController::class, 'legacyExport'])
     ->middleware(['auth', 'session.checks'])->name('hr3.shift.exportpdf.legacy');
 
+Route::middleware(['auth', 'session.checks', 'permission:schedule.manage'])
+    ->match(['get', 'post'], '/hr3/shift/publish', [\App\Http\Controllers\Hr3\Shift\PublishController::class, 'index'])
+    ->name('hr3.shift.publish');
+
+Route::get('/hr3/shift/publish.php', [\App\Http\Controllers\Hr3\Shift\PublishController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr3.shift.publish.legacy');
+
 Route::get('/hr3/shift/discord-connect', [RosterController::class, 'discordConnect'])
     ->middleware(['auth', 'session.checks', 'permission:schedule.view,schedule.manage'])
     ->name('hr3.shift.discord-connect');

@@ -314,6 +314,275 @@ final class RosterService
         return (bool) Db::val('SELECT 1 FROM schedule_publications WHERE department_id = ? AND week_start = ?', [$department, $monday]);
     }
 
+    /**
+     * @return array{
+     *     dates: list<string>,
+     *     department: string,
+     *     departmentId: string,
+     *     monday: string,
+     *     needsPublishing: bool,
+     *     publication: array<string, mixed>|null,
+     *     publishFrom: string,
+     *     sunday: string,
+     *     weekIsOver: bool,
+     *     upcoming: list<array{monday: string, published: bool, publication: array<string, mixed>|null}>,
+     *     week: array{people: list<array<string, mixed>>, no_schedule: list<string>, shifts: int, rest_days: int, gaps: array<string, list<array{0: string, 1: int, 2: int}>>}
+     * }
+     */
+    public function publicationOverview(User $user, string $departmentId, string $monday): array
+    {
+        abort_unless($this->access->can($user, 'schedule.manage', ['department_id' => $departmentId]), 403);
+        abort_unless($this->departmentExists($departmentId), 404);
+
+        $publishFrom = $this->publishFrom();
+        $publication = $this->publicationRecord($departmentId, $monday);
+        $upcoming = [];
+        $currentMonday = CarbonImmutable::today()->startOfWeek();
+        for ($offset = 0; $offset < 6; $offset++) {
+            $weekStart = $currentMonday->addWeeks($offset)->toDateString();
+            $weekPublication = $this->publicationRecord($departmentId, $weekStart);
+            $upcoming[] = [
+                'monday' => $weekStart,
+                'published' => $weekStart < $publishFrom || $weekPublication !== null,
+                'publication' => $weekPublication,
+            ];
+        }
+
+        return [
+            'dates' => array_map(
+                static fn (int $offset): string => CarbonImmutable::parse($monday)->addDays($offset)->toDateString(),
+                range(0, 6),
+            ),
+            'department' => (string) Db::val('SELECT name FROM departments WHERE department_id = ?', [$departmentId]),
+            'departmentId' => $departmentId,
+            'monday' => $monday,
+            'needsPublishing' => $monday >= $publishFrom,
+            'publication' => $publication,
+            'publishFrom' => $publishFrom,
+            'sunday' => CarbonImmutable::parse($monday)->addDays(6)->toDateString(),
+            'weekIsOver' => CarbonImmutable::parse($monday)->addDays(6)->toDateString() < CarbonImmutable::today()->toDateString(),
+            'upcoming' => $upcoming,
+            'week' => $this->publicationWeek($departmentId, $monday),
+        ];
+    }
+
+    /** @return array{ok: bool, message: string, notified: int} */
+    public function publishWeek(User $user, string $departmentId, string $monday): array
+    {
+        $monday = self::monday($monday);
+        if (! $this->departmentExists($departmentId)) {
+            return ['ok' => false, 'message' => 'Choose a department.', 'notified' => 0];
+        }
+        if (! $this->access->can($user, 'schedule.manage', ['department_id' => $departmentId])) {
+            return ['ok' => false, 'message' => 'You can publish only your own department\'s roster.', 'notified' => 0];
+        }
+
+        $sunday = CarbonImmutable::parse($monday)->addDays(6)->toDateString();
+        if ($sunday < CarbonImmutable::today()->toDateString()) {
+            return ['ok' => false, 'message' => 'That week is over.', 'notified' => 0];
+        }
+        $publishFrom = $this->publishFrom();
+        if ($monday < $publishFrom) {
+            return [
+                'ok' => false,
+                'message' => 'Staff already see that week: rosters are published from the week of '.CarbonImmutable::parse($publishFrom)->format('M j, Y').'.',
+                'notified' => 0,
+            ];
+        }
+        if ($this->publicationRecord($departmentId, $monday) !== null) {
+            return ['ok' => false, 'message' => 'That week is already published. Changes now tell each employee at once.', 'notified' => 0];
+        }
+
+        $week = $this->publicationWeek($departmentId, $monday);
+        if ($week['shifts'] === 0) {
+            return ['ok' => false, 'message' => 'Nobody has a shift that week yet. Build the roster first.', 'notified' => 0];
+        }
+
+        $result = LaravelDB::transaction(function () use ($user, $departmentId, $monday): array {
+            $inserted = LaravelDB::table('schedule_publications')->insertOrIgnore([
+                'publication_id' => (string) Str::uuid(),
+                'department_id' => $departmentId,
+                'week_start' => $monday,
+                'published_by' => $user->user_id,
+                'published_at' => now(),
+                'people_notified' => 0,
+            ]);
+            if ($inserted !== 1) {
+                return ['ok' => false, 'message' => 'That week was just published by someone else.', 'notified' => 0];
+            }
+
+            $notified = 0;
+            foreach ($this->publicationWeek($departmentId, $monday)['people'] as $person) {
+                if ($person['days'] !== [] && $this->notifyScheduleWeek((string) $person['employee_id'], $monday, (string) $user->user_id, true)) {
+                    $notified++;
+                }
+            }
+            LaravelDB::table('schedule_publications')
+                ->where('department_id', $departmentId)
+                ->where('week_start', $monday)
+                ->update(['people_notified' => $notified]);
+
+            return ['ok' => true, 'message' => "Roster published. $notified employee(s) were sent their week.", 'notified' => $notified];
+        });
+
+        if ($result['ok']) {
+            $this->audit->log('hr3.roster.publish', [
+                'department_id' => $departmentId,
+                'week_start' => $monday,
+                'notified' => $result['notified'],
+            ], [
+                'description' => 'Published the roster of '.(string) Db::val('SELECT name FROM departments WHERE department_id = ?', [$departmentId]).' for the week of '.$monday,
+            ]);
+        }
+
+        return $result;
+    }
+
+    /** @return array{people: list<array<string, mixed>>, no_schedule: list<string>, shifts: int, rest_days: int, gaps: array<string, list<array{0: string, 1: int, 2: int}>>} */
+    private function publicationWeek(string $departmentId, string $monday): array
+    {
+        $sunday = CarbonImmutable::parse($monday)->addDays(6)->toDateString();
+        $people = [];
+        foreach (Db::all(
+            "SELECT e.employee_id, CONCAT(e.first_name, ' ', e.last_name) AS name, p.title AS position
+               FROM employees e LEFT JOIN positions p ON p.position_id = e.position_id
+              WHERE e.department_id = ? AND e.status IN (1, 2)
+                AND (e.hire_date IS NULL OR e.hire_date <= ?)
+                AND (e.end_date IS NULL OR e.end_date >= ?)
+              ORDER BY name",
+            [$departmentId, $sunday, $monday],
+        ) as $person) {
+            $employeeId = (string) $person['employee_id'];
+            $people[$employeeId] = $person + ['days' => [], 'shifts' => 0, 'leave_days' => 0];
+        }
+
+        $out = ['people' => [], 'no_schedule' => [], 'shifts' => 0, 'rest_days' => 0, 'gaps' => []];
+        if ($people === []) {
+            return $out;
+        }
+
+        $employeeIds = array_keys($people);
+        $marks = implode(', ', array_fill(0, count($employeeIds), '?'));
+        foreach (Db::all(
+            "SELECT es.employee_id, es.work_date, es.status, es.shift_id, s.shift_code
+               FROM employee_schedules es LEFT JOIN shifts s ON s.shift_id = es.shift_id
+              WHERE es.work_date BETWEEN ? AND ? AND es.employee_id IN ($marks)",
+            [$monday, $sunday, ...$employeeIds],
+        ) as $schedule) {
+            $employeeId = (string) $schedule['employee_id'];
+            if ($schedule['status'] === 'scheduled' && $schedule['shift_id'] !== null) {
+                $people[$employeeId]['days'][$schedule['work_date']] = (string) ($schedule['shift_code'] ?? '');
+                $people[$employeeId]['shifts']++;
+                $out['shifts']++;
+            } elseif ($schedule['status'] === 'rest_day') {
+                $people[$employeeId]['days'][$schedule['work_date']] = 'Rest';
+                $out['rest_days']++;
+            }
+        }
+
+        foreach (Db::all(
+            "SELECT employee_id, start_date, end_date, half_day, counted_dates
+               FROM leave_requests
+              WHERE status = 'Approved' AND end_date >= ? AND start_date <= ? AND employee_id IN ($marks)",
+            [$monday, $sunday, ...$employeeIds],
+        ) as $leave) {
+            if (! empty($leave['half_day'])) {
+                continue;
+            }
+            $countedDates = json_decode((string) ($leave['counted_dates'] ?? ''), true);
+            $leaveDates = is_array($countedDates)
+                ? $countedDates
+                : array_map(
+                    static fn (int $offset): string => CarbonImmutable::parse($leave['start_date'])->addDays($offset)->toDateString(),
+                    range(0, (int) CarbonImmutable::parse($leave['start_date'])->diffInDays(CarbonImmutable::parse($leave['end_date']))),
+                );
+            foreach ($leaveDates as $date) {
+                if (is_string($date) && $date >= $monday && $date <= $sunday) {
+                    $employeeId = (string) $leave['employee_id'];
+                    $people[$employeeId]['days'][$date] = 'Leave';
+                    $people[$employeeId]['leave_days']++;
+                }
+            }
+        }
+
+        foreach ($people as $person) {
+            if ($person['days'] === []) {
+                $out['no_schedule'][] = $person['name'];
+            }
+        }
+        $out['people'] = array_values($people);
+        $out['gaps'] = $this->staffingGaps($departmentId, $monday);
+
+        return $out;
+    }
+
+    /** @return array<string, list<array{0: string, 1: int, 2: int}>> */
+    private function staffingGaps(string $departmentId, string $monday): array
+    {
+        $settings = array_column(Db::all('SELECT setting_key, value FROM erp_settings'), 'value', 'setting_key');
+        $areas = [
+            'housekeeping' => ['Housekeeping', 'staffing_dept_housekeeping'],
+            'frontoffice' => ['Front Office', 'staffing_dept_frontoffice'],
+            'fnb' => ['Food & Beverage', 'staffing_dept_fnb'],
+        ];
+        $areas = array_filter($areas, static fn (array $area): bool => (string) ($settings[$area[1]] ?? '') === $departmentId);
+        if ($areas === []) {
+            return [];
+        }
+
+        $perAttendant = max(1, (int) ($settings['staffing_rooms_per_attendant'] ?? 14));
+        $perAgent = max(1, (int) ($settings['staffing_arrivals_per_agent'] ?? 20));
+        $perServer = max(1, (int) ($settings['staffing_guests_per_server'] ?? 15));
+        $hasRooms = (bool) Db::val('SELECT 1 FROM hotel_rooms WHERE is_active = 1 LIMIT 1');
+        $nextMonday = CarbonImmutable::parse($monday)->addDays(7)->toDateString();
+        $stays = Db::all(
+            "SELECT arrival, departure FROM hotel_reservations
+              WHERE status IN ('Confirmed', 'Checked in', 'Checked out') AND departure >= ? AND arrival <= ?",
+            [$monday, $nextMonday],
+        );
+        $out = [];
+        for ($offset = 0; $offset < 7; $offset++) {
+            $day = CarbonImmutable::parse($monday)->addDays($offset);
+            $date = $day->toDateString();
+            $previous = $day->subDay()->toDateString();
+            $toClean = count(array_filter($stays, static fn (array $stay): bool => $stay['arrival'] <= $previous && $stay['departure'] > $previous));
+            $arrivals = count(array_filter($stays, static fn (array $stay): bool => $stay['arrival'] === $date));
+            $banquet = Db::one(
+                "SELECT COUNT(*) AS n, COALESCE(SUM(pax), 0) AS pax FROM rest_events WHERE status = 'Confirmed' AND event_date = ?",
+                [$date],
+            ) ?? ['n' => 0, 'pax' => 0];
+            $needs = [
+                'housekeeping' => $hasRooms ? max($toClean > 0 ? 1 : 0, (int) ceil($toClean / $perAttendant)) : 0,
+                'frontoffice' => $hasRooms ? (int) ($settings['staffing_frontoffice_base'] ?? 3) + (int) ceil($arrivals / $perAgent) : 0,
+                'fnb' => (int) ($settings['staffing_fnb_base'] ?? 4) + (int) ceil((int) $banquet['pax'] / $perServer),
+            ];
+            foreach ($areas as $key => [$label]) {
+                $scheduled = (int) (Db::val(
+                    'SELECT COUNT(*) FROM employee_schedules es JOIN employees e ON e.employee_id = es.employee_id
+                      WHERE es.work_date = ? AND es.shift_id IS NOT NULL AND e.department_id = ?',
+                    [$date, $departmentId],
+                ) ?? 0);
+                $need = $needs[$key];
+                if ($need > $scheduled) {
+                    $out[$date][] = [$label, $need, $scheduled];
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /** @return array<string, mixed>|null */
+    private function publicationRecord(string $departmentId, string $monday): ?array
+    {
+        return Db::one(
+            'SELECT p.*, u.username AS published_by_name
+               FROM schedule_publications p LEFT JOIN users u ON u.user_id = p.published_by
+              WHERE p.department_id = ? AND p.week_start = ?',
+            [$departmentId, $monday],
+        );
+    }
+
     public function calendarFeedUrl(string $employeeId, bool $reset = false): ?string
     {
         if ($employeeId === '' || ! LaravelDB::getSchemaBuilder()->hasTable('calendar_feed_tokens')) {
@@ -555,7 +824,7 @@ final class RosterService
         ]);
     }
 
-    private function publishFrom(): string
+    public function publishFrom(): string
     {
         try {
             return (string) (Db::val("SELECT value FROM erp_settings WHERE setting_key = 'roster_publish_from'") ?? '9999-12-31');
@@ -566,12 +835,12 @@ final class RosterService
         }
     }
 
-    private function notifyScheduleWeek(string $employeeId, string $monday, string $actor, bool $published): void
+    private function notifyScheduleWeek(string $employeeId, string $monday, string $actor, bool $published): bool
     {
         try {
             $employee = Db::one('SELECT e.user_id, e.department_id FROM employees e WHERE e.employee_id = ?', [$employeeId]);
             if (! $employee || ! $employee['user_id'] || (string) $employee['user_id'] === $actor) {
-                return;
+                return false;
             }
 
             $sunday = CarbonImmutable::parse($monday)->addDays(6)->toDateString();
@@ -613,13 +882,33 @@ final class RosterService
                     'title' => $title, 'message' => $message, 'created_at' => now(),
                 ]);
 
-                return;
+                return true;
             }
 
-            $this->notifier->user('employee', (string) $employee['user_id'], (string) $employee['department_id'],
-                'employee_schedules', $sourceId, $title, $message, true, false);
+            $notificationCount = fn (): int => LaravelDB::table('notifications')
+                ->where('recipient_role', 'employee')
+                ->where('recipient_id', (string) $employee['user_id'])
+                ->where('source_table', 'employee_schedules')
+                ->where('source_id', $sourceId)
+                ->count();
+            $existingCount = $notificationCount();
+            $this->notifier->user(
+                'employee',
+                (string) $employee['user_id'],
+                (string) $employee['department_id'],
+                'employee_schedules',
+                $sourceId,
+                $title,
+                $message,
+                true,
+                false,
+            );
+
+            return $notificationCount() > $existingCount;
         } catch (Throwable $exception) {
             Log::warning('HR3 schedule notification failed; the roster was saved.', ['exception' => $exception]);
+
+            return false;
         }
     }
 

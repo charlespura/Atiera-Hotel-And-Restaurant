@@ -60,6 +60,9 @@ final class RosterTest extends TestCase
             $table->string('last_name');
             $table->string('department_id')->nullable();
             $table->string('position_id')->nullable();
+            $table->integer('status')->default(1);
+            $table->date('hire_date')->nullable();
+            $table->date('end_date')->nullable();
         });
         Schema::create('shifts', function (Blueprint $table) {
             $table->string('shift_id')->primary();
@@ -144,6 +147,26 @@ final class RosterTest extends TestCase
             $table->string('publication_id')->primary();
             $table->string('department_id');
             $table->date('week_start');
+            $table->string('published_by')->nullable();
+            $table->dateTime('published_at')->nullable();
+            $table->integer('people_notified')->default(0);
+            $table->unique(['department_id', 'week_start']);
+        });
+        Schema::create('hotel_rooms', function (Blueprint $table) {
+            $table->string('room_id')->primary();
+            $table->boolean('is_active')->default(true);
+        });
+        Schema::create('hotel_reservations', function (Blueprint $table) {
+            $table->string('reservation_id')->primary();
+            $table->date('arrival');
+            $table->date('departure');
+            $table->string('status');
+        });
+        Schema::create('rest_events', function (Blueprint $table) {
+            $table->string('event_id')->primary();
+            $table->date('event_date');
+            $table->string('status');
+            $table->integer('pax')->default(0);
         });
         Schema::create('employee_discord', function (Blueprint $table) {
             $table->string('employee_id')->primary();
@@ -424,5 +447,182 @@ final class RosterTest extends TestCase
         $this->actingAs($manager)->get('/hr3/shift/pdfreport.php'.$query)
             ->assertStatus(308)
             ->assertRedirect('/hr3/shift/pdfreport'.$query);
+    }
+
+    public function test_publish_page_shows_roster_leave_and_week_status(): void
+    {
+        $manager = $this->user('manager', 'all');
+        $monday = $this->monday();
+        $tuesday = CarbonImmutable::parse($monday)->addDay()->toDateString();
+        $wednesday = CarbonImmutable::parse($monday)->addDays(2)->toDateString();
+        DB::table('erp_settings')->insert(['setting_key' => 'roster_publish_from', 'value' => $monday]);
+        DB::table('employee_schedules')->insert([
+            [
+                'schedule_id' => 'publish-work',
+                'employee_id' => 'employee-1',
+                'shift_id' => 'shift-day',
+                'work_date' => $monday,
+                'status' => 'scheduled',
+                'assigned_by' => 'manager',
+            ],
+            [
+                'schedule_id' => 'publish-rest',
+                'employee_id' => 'employee-1',
+                'shift_id' => null,
+                'work_date' => $tuesday,
+                'status' => 'rest_day',
+                'assigned_by' => 'manager',
+            ],
+        ]);
+        DB::table('leave_requests')->insert([
+            'leave_request_id' => 'publish-leave',
+            'employee_id' => 'employee-1',
+            'leave_type_id' => 'leave-annual',
+            'start_date' => $wednesday,
+            'end_date' => $wednesday,
+            'status' => 'Approved',
+        ]);
+
+        $this->actingAs($manager)->get('/hr3/shift/publish?department=department-1&week='.$monday)
+            ->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('hr3/shift/publish')
+            ->where('overview.department', 'Front Office')
+            ->where('overview.monday', $monday)
+            ->where('overview.needsPublishing', true)
+            ->where('overview.week.shifts', 1)
+            ->where('overview.week.rest_days', 1)
+            ->where('overview.week.people.0.days.'.$monday, 'DAY')
+            ->where('overview.week.people.0.days.'.$tuesday, 'Rest')
+            ->where('overview.week.people.0.days.'.$wednesday, 'Leave')
+            ->has('overview.upcoming', 6));
+    }
+
+    public function test_publish_notifies_scheduled_employees_and_rejects_a_duplicate(): void
+    {
+        $manager = $this->user('manager', 'all');
+        $monday = $this->monday();
+        DB::table('erp_settings')->insert(['setting_key' => 'roster_publish_from', 'value' => $monday]);
+        DB::table('employee_schedules')->insert([
+            'schedule_id' => 'publish-work',
+            'employee_id' => 'employee-1',
+            'shift_id' => 'shift-day',
+            'work_date' => $monday,
+            'status' => 'scheduled',
+            'assigned_by' => 'manager',
+        ]);
+        $data = ['action' => 'publish', 'department' => 'department-1', 'week' => $monday];
+        $url = '/hr3/shift/publish?department=department-1&week='.$monday;
+
+        $this->actingAs($manager)->post('/hr3/shift/publish', $data)
+            ->assertRedirect($url)
+            ->assertSessionHas('success', 'Roster published. 1 employee(s) were sent their week.');
+
+        $this->assertDatabaseHas('schedule_publications', [
+            'department_id' => 'department-1',
+            'week_start' => $monday,
+            'published_by' => 'manager',
+            'people_notified' => 1,
+        ]);
+        $this->assertDatabaseHas('notifications', [
+            'recipient_id' => 'staff-user',
+            'source_table' => 'employee_schedules',
+            'source_id' => 'week:employee-1:'.$monday,
+        ]);
+        $this->assertDatabaseHas('user_audit_logs', ['action' => 'hr3.roster.publish']);
+
+        $this->post('/hr3/shift/publish', $data)
+            ->assertSessionHas('danger', 'That week is already published. Changes now tell each employee at once.');
+        $this->assertDatabaseCount('schedule_publications', 1);
+    }
+
+    public function test_publish_overview_includes_staffing_planner_gaps(): void
+    {
+        $manager = $this->user('manager', 'all');
+        $monday = $this->monday();
+        DB::table('erp_settings')->insert([
+            ['setting_key' => 'roster_publish_from', 'value' => $monday],
+            ['setting_key' => 'staffing_dept_frontoffice', 'value' => 'department-1'],
+            ['setting_key' => 'staffing_frontoffice_base', 'value' => '1'],
+            ['setting_key' => 'staffing_arrivals_per_agent', 'value' => '20'],
+        ]);
+        DB::table('hotel_rooms')->insert(['room_id' => 'room-1', 'is_active' => 1]);
+        DB::table('hotel_reservations')->insert([
+            'reservation_id' => 'arrival-1',
+            'arrival' => $monday,
+            'departure' => CarbonImmutable::parse($monday)->addDay()->toDateString(),
+            'status' => 'Confirmed',
+        ]);
+        DB::table('employee_schedules')->insert([
+            'schedule_id' => 'publish-work',
+            'employee_id' => 'employee-1',
+            'shift_id' => 'shift-day',
+            'work_date' => $monday,
+            'status' => 'scheduled',
+            'assigned_by' => 'manager',
+        ]);
+
+        $this->actingAs($manager)->get('/hr3/shift/publish?department=department-1&week='.$monday)
+            ->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('overview.week.gaps.'.$monday.'.0.0', 'Front Office')
+            ->where('overview.week.gaps.'.$monday.'.0.1', 2)
+            ->where('overview.week.gaps.'.$monday.'.0.2', 1));
+    }
+
+    public function test_publish_refuses_weeks_before_the_publish_start_or_without_shifts(): void
+    {
+        $manager = $this->user('manager', 'all');
+        $monday = $this->monday();
+        $nextMonday = CarbonImmutable::parse($monday)->addWeek()->toDateString();
+        DB::table('erp_settings')->insert(['setting_key' => 'roster_publish_from', 'value' => $nextMonday]);
+
+        $this->actingAs($manager)->post('/hr3/shift/publish', [
+            'action' => 'publish', 'department' => 'department-1', 'week' => $monday,
+        ])->assertSessionHas('danger', 'Staff already see that week: rosters are published from the week of '.CarbonImmutable::parse($nextMonday)->format('M j, Y').'.');
+        $this->assertDatabaseCount('schedule_publications', 0);
+
+        DB::table('erp_settings')->where('setting_key', 'roster_publish_from')->update(['value' => $monday]);
+        $this->post('/hr3/shift/publish', [
+            'action' => 'publish', 'department' => 'department-1', 'week' => $monday,
+        ])->assertSessionHas('danger', 'Nobody has a shift that week yet. Build the roster first.');
+        $this->assertDatabaseCount('schedule_publications', 0);
+    }
+
+    public function test_department_manager_cannot_publish_another_departments_roster(): void
+    {
+        $manager = $this->user('department-manager', 'department');
+        DB::table('employees')->insert([
+            'employee_id' => 'manager-employee',
+            'user_id' => 'department-manager',
+            'first_name' => 'Department',
+            'last_name' => 'Manager',
+            'department_id' => 'department-1',
+            'position_id' => 'position-1',
+        ]);
+        DB::table('departments')->insert(['department_id' => 'department-2', 'name' => 'Housekeeping']);
+        $monday = $this->monday();
+        DB::table('erp_settings')->insert(['setting_key' => 'roster_publish_from', 'value' => $monday]);
+        DB::table('employee_schedules')->insert([
+            'schedule_id' => 'foreign-work',
+            'employee_id' => 'employee-1',
+            'shift_id' => 'shift-day',
+            'work_date' => $monday,
+            'status' => 'scheduled',
+            'assigned_by' => 'manager',
+        ]);
+
+        $this->actingAs($manager)->post('/hr3/shift/publish', [
+            'action' => 'publish', 'department' => 'department-2', 'week' => $monday,
+        ])->assertSessionHas('danger', 'You can publish only your own department\'s roster.');
+        $this->assertDatabaseCount('schedule_publications', 0);
+    }
+
+    public function test_legacy_publish_url_redirects_to_laravel(): void
+    {
+        $manager = $this->user('manager', 'all');
+        $query = '?department=department-1&week='.$this->monday();
+
+        $this->actingAs($manager)->get('/hr3/shift/publish.php'.$query)
+            ->assertStatus(308)
+            ->assertRedirect('/hr3/shift/publish'.$query);
     }
 }
