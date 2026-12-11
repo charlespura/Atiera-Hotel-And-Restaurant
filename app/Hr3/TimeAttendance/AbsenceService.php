@@ -318,6 +318,73 @@ final class AbsenceService
         return ['count' => $created, 'from' => $start, 'to' => $end];
     }
 
+    public function coverApprovedOfficialBusiness(string $requestId): int
+    {
+        $request = DB::table('ob_requests')->where('request_id', $requestId)->first(['employee_id', 'work_date']);
+        if (! $request) {
+            return 0;
+        }
+        $rows = DB::table('absences as a')->join('ob_requests as o', function ($join): void {
+            $join->on('o.employee_id', '=', 'a.employee_id')
+                ->on('o.work_date', '=', 'a.absence_date')
+                ->where('o.status', 'Approved');
+        })->where('a.employee_id', $request->employee_id)->where('a.absence_date', $request->work_date)
+            ->where('a.status', 'Recorded')->where('a.absence_type', 'Unexcused')
+            ->whereNull('a.reviewed_at')->whereNull('a.payroll_period_id')->where('a.days', '>', 0)
+            ->groupBy('a.absence_id', 'a.absence_date', 'a.days', 'a.leave_request_id', 'a.schedule_id')
+            ->get([
+                'a.absence_id', 'a.absence_date', 'a.days', 'a.leave_request_id', 'a.schedule_id',
+                DB::raw('MAX(o.whole_day) AS whole_day'),
+                DB::raw('SUM(o.hours) AS hours'),
+                DB::raw('MIN(o.destination) AS destination'),
+            ]);
+        $halfDayHours = max(0.5, (float) $this->settings->get('hours_per_day', 8) / 2);
+        $changed = 0;
+        $excusedAbsences = [];
+        foreach ($rows as $row) {
+            $date = (string) $row->absence_date;
+            if ($this->locked($date)) {
+                continue;
+            }
+            $covered = (int) $row->whole_day === 1
+                ? 99.0
+                : floor(round((float) $row->hours / $halfDayHours, 2)) * 0.5;
+            $left = max(0.0, ($row->leave_request_id !== null ? 0.5 : 1.0) - $covered);
+            if ($left <= 0) {
+                $updated = DB::table('absences')->where('absence_id', $row->absence_id)->where('status', 'Recorded')
+                    ->update([
+                        'absence_type' => 'Official Business',
+                        'status' => 'Excused',
+                        'reason' => mb_substr('Covered by approved official business: '.$row->destination, 0, 500),
+                    ]);
+                if ($updated > 0) {
+                    $changed += $updated;
+                    $excusedAbsences[] = (string) $row->absence_id;
+                }
+            } elseif ($left < (float) $row->days) {
+                $changed += DB::table('absences')->where('absence_id', $row->absence_id)->where('status', 'Recorded')
+                    ->update([
+                        'days' => $left,
+                        'reason' => 'Half a day not covered by the approved official business ('.rtrim(rtrim(number_format((float) $row->hours, 2), '0'), '.').' h)',
+                    ]);
+            }
+        }
+        if ($excusedAbsences !== [] && Schema::hasTable('attendance_exceptions')) {
+            $scheduleIds = DB::table('absences')->whereIn('absence_id', $excusedAbsences)->pluck('schedule_id')->filter()->all();
+            if ($scheduleIds !== []) {
+                DB::table('attendance_exceptions')->where('type', 'absent')->whereIn('status', ['Open', 'Explained'])
+                    ->whereIn('schedule_id', $scheduleIds)->update([
+                        'status' => 'Resolved',
+                        'resolution' => 'excused',
+                        'resolution_note' => 'Covered by approved official business',
+                        'resolved_at' => now(),
+                    ]);
+            }
+        }
+
+        return $changed;
+    }
+
     public function decide(string $absenceId, string $decision, string $reason, int $leaveTypeId, User $actor): string
     {
         $absence = DB::table('absences as a')->join('employees as e', 'e.employee_id', '=', 'a.employee_id')

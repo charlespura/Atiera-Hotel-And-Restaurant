@@ -33,6 +33,12 @@ export function AppSidebar() {
         items.push({ title: 'Claim expense types', href: '/hr3/claims/expenses-type', icon: Receipt });
         items.push({ title: 'Claim budget summary', href: '/hr3/claims/claims-view', icon: Wallet });
     }
+    if (permissions.includes('overtime.request') || permissions.includes('overtime.approve')) {
+        items.push({ title: 'Overtime', href: '/hr3/overtime/requests', icon: CalendarDays });
+    }
+    if (permissions.includes('ob.request') || permissions.includes('ob.approve')) {
+        items.push({ title: 'Official business', href: '/hr3/overtime/official-business', icon: CalendarDays });
+    }
     if (permissions.includes('schedule.view') || permissions.includes('schedule.manage')) {
         items.push({ title: 'Assign shift', href: '/hr3/shift/assign-shift', icon: CalendarDays });
     }

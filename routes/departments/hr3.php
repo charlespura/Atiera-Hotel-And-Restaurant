@@ -6,6 +6,8 @@ use App\Http\Controllers\Hr3\Leave\LeaveBlackoutController;
 use App\Http\Controllers\Hr3\Leave\LeaveCalendarController;
 use App\Http\Controllers\Hr3\Leave\LeaveRequestController;
 use App\Http\Controllers\Hr3\Leave\LeaveTypeController;
+use App\Http\Controllers\Hr3\Overtime\OfficialBusinessController;
+use App\Http\Controllers\Hr3\Overtime\RequestsController;
 use App\Http\Controllers\Hr3\Shift\AddShiftController;
 use App\Http\Controllers\Hr3\Shift\HolidayController;
 use App\Http\Controllers\Hr3\Shift\NoShiftController;
@@ -72,6 +74,22 @@ Route::get('/hr3/time-check/set-office-location.php', [OfficeLocationController:
     ->middleware(['auth', 'session.checks'])->name('hr3.time-check.office-locations.legacy');
 Route::post('/hr3/time-check/set-office-location.php', [OfficeLocationController::class, 'index'])
     ->middleware(['auth', 'session.checks', 'permission:user.manage', 'step-up:change office locations kiosks or network settings']);
+
+Route::middleware(['auth', 'session.checks', 'permission:overtime.request,overtime.approve'])
+    ->match(['get', 'post'], '/hr3/overtime/requests', [RequestsController::class, 'index'])
+    ->name('hr3.overtime.requests');
+Route::get('/hr3/overtime/requests.php', [RequestsController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr3.overtime.requests.legacy');
+Route::post('/hr3/overtime/requests.php', [RequestsController::class, 'index'])
+    ->middleware(['auth', 'session.checks', 'permission:overtime.request,overtime.approve']);
+
+Route::middleware(['auth', 'session.checks', 'permission:ob.request,ob.approve'])
+    ->match(['get', 'post'], '/hr3/overtime/official-business', [OfficialBusinessController::class, 'index'])
+    ->name('hr3.overtime.official-business');
+Route::get('/hr3/overtime/official-business.php', [OfficialBusinessController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr3.overtime.official-business.legacy');
+Route::post('/hr3/overtime/official-business.php', [OfficialBusinessController::class, 'index'])
+    ->middleware(['auth', 'session.checks', 'permission:ob.request,ob.approve']);
 
 Route::middleware(['auth', 'session.checks', 'permission:claims.approve'])
     ->match(['get', 'post'], '/hr3/claims/claims-view', [\App\Http\Controllers\Hr3\Claims\ClaimsViewController::class, 'index'])
