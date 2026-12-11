@@ -63,6 +63,7 @@ import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { StatusBadge } from '@/components/erp';
 import { cn } from '@/lib/utils';
+import AppLayout from '@/layouts/app-layout';
 
 type Tone = 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'purple';
 type Todo = {
@@ -2425,3 +2426,5 @@ export default function Dashboard(props: Props) {
         </>
     );
 }
+
+Dashboard.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

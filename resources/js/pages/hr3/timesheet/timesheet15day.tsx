@@ -1,4 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+import AppLayout from '@/layouts/app-layout';
 
 type Period = {
     start: string;
@@ -436,3 +438,5 @@ function Stat({
         </div>
     );
 }
+
+CutoffReview.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

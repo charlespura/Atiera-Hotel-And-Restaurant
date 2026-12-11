@@ -1,5 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
+import type { ReactNode } from 'react';
+import AppLayout from '@/layouts/app-layout';
 
 type Option = { value: string; label: string };
 
@@ -493,3 +495,5 @@ function Stat({
         </div>
     );
 }
+
+Timesheets.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

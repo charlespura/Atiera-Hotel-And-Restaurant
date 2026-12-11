@@ -1,6 +1,8 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import type { ReactNode } from 'react';
+import AppLayout from '@/layouts/app-layout';
 
 type PeriodOption = { start: string; label: string; state: string };
 
@@ -421,3 +423,5 @@ export default function Cutoff(props: Props) {
         </>
     );
 }
+
+Cutoff.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;
