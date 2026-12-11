@@ -17,6 +17,7 @@ use App\Http\Controllers\Hr3\TimeAttendance\CorrectionsController;
 use App\Http\Controllers\Hr3\TimeAttendance\ExceptionsController;
 use App\Http\Controllers\Hr3\TimeAttendance\RulesController;
 use App\Http\Controllers\Hr3\TimeAttendance\TimeController;
+use App\Http\Controllers\Hr3\TimeCheck\OfficeLocationController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'session.checks', 'permission:attendance.view'])
@@ -61,6 +62,16 @@ Route::get('/hr3/time-attendance/rules.php', [RulesController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr3.time-attendance.rules.legacy');
 Route::post('/hr3/time-attendance/rules.php', [RulesController::class, 'index'])
     ->middleware(['auth', 'session.checks', 'permission:attendance.correction.approve']);
+
+Route::get('/hr3/time-check/set-office-location', [OfficeLocationController::class, 'index'])
+    ->middleware(['auth', 'session.checks', 'permission:user.manage'])
+    ->name('hr3.time-check.office-locations');
+Route::post('/hr3/time-check/set-office-location', [OfficeLocationController::class, 'index'])
+    ->middleware(['auth', 'session.checks', 'permission:user.manage', 'step-up:change office locations kiosks or network settings']);
+Route::get('/hr3/time-check/set-office-location.php', [OfficeLocationController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr3.time-check.office-locations.legacy');
+Route::post('/hr3/time-check/set-office-location.php', [OfficeLocationController::class, 'index'])
+    ->middleware(['auth', 'session.checks', 'permission:user.manage', 'step-up:change office locations kiosks or network settings']);
 
 Route::middleware(['auth', 'session.checks', 'permission:claims.approve'])
     ->match(['get', 'post'], '/hr3/claims/claims-view', [\App\Http\Controllers\Hr3\Claims\ClaimsViewController::class, 'index'])

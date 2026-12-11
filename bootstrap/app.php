@@ -23,7 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'PHPSESSID', 'ATIERA_CAREERS']);
+        $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'PHPSESSID', 'ATIERA_CAREERS', 'atiera_kiosk']);
         $middleware->redirectGuestsTo('/index.php');
 
         $middleware->web(append: [
