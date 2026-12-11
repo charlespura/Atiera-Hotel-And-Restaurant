@@ -25,6 +25,9 @@ if ($legacyPath === 'hr3/staffing/planner.php') {
 if ($legacyPath === 'hr3/time-attendance/rules.php') {
     return false;
 }
+if ($legacyPath === 'hr3/time-attendance/time.php') {
+    return false;
+}
 if (in_array($legacyPath, [
     'hr3/claims/claims-view.php',
     'hr3/claims/employee-claims-list.php',

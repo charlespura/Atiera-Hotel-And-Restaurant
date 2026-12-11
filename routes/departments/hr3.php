@@ -13,7 +13,16 @@ use App\Http\Controllers\Hr3\Shift\PdfreportController;
 use App\Http\Controllers\Hr3\Shift\RosterController;
 use App\Http\Controllers\Hr3\Shift\ScheduleExportController;
 use App\Http\Controllers\Hr3\TimeAttendance\RulesController;
+use App\Http\Controllers\Hr3\TimeAttendance\TimeController;
 use Illuminate\Support\Facades\Route;
+
+Route::middleware(['auth', 'session.checks', 'permission:attendance.view'])
+    ->match(['get', 'post'], '/hr3/time-attendance/time', [TimeController::class, 'index'])
+    ->name('hr3.time-attendance.time');
+Route::get('/hr3/time-attendance/time.php', [TimeController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr3.time-attendance.time.legacy');
+Route::post('/hr3/time-attendance/time.php', [TimeController::class, 'index'])
+    ->middleware(['auth', 'session.checks', 'permission:attendance.view']);
 
 Route::middleware(['auth', 'session.checks', 'permission:attendance.correction.approve'])
     ->match(['get', 'post'], '/hr3/time-attendance/rules', [RulesController::class, 'index'])
