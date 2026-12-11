@@ -5,6 +5,7 @@ namespace Tests\Feature\Hr3\Shift;
 use App\Hr3\Shift\DiscordLinkService;
 use App\Hr3\Shift\RosterService;
 use App\Hr3\Shift\ScheduleExportService;
+use App\Hr3\Staffing\PlannerService;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Schema\Blueprint;
@@ -1367,5 +1368,96 @@ final class RosterTest extends TestCase
         $this->assertSame('This Discord link has expired. Open Connect with Discord again.', $result['message']);
         Http::assertNothingSent();
         $this->assertDatabaseCount('employee_discord', 0);
+    }
+
+    public function test_staffing_planner_calculates_occupancy_arrivals_banquets_and_staff_gaps(): void
+    {
+        $this->user('manager', 'all');
+        $today = CarbonImmutable::today();
+        $date = $today->toDateString();
+        DB::table('hotel_rooms')->insert(['room_id' => 'planner-room', 'is_active' => 1]);
+        DB::table('hotel_reservations')->insert([
+            ['reservation_id' => 'planner-stay', 'arrival' => $today->subDay()->toDateString(), 'departure' => $today->addDay()->toDateString(), 'status' => 'Checked in'],
+            ['reservation_id' => 'planner-arrival', 'arrival' => $date, 'departure' => $today->addDay()->toDateString(), 'status' => 'Confirmed'],
+            ['reservation_id' => 'planner-departure', 'arrival' => $today->subDay()->toDateString(), 'departure' => $date, 'status' => 'Checked out'],
+        ]);
+        DB::table('rest_events')->insert([
+            ['event_id' => 'planner-banquet', 'event_date' => $date, 'status' => 'Confirmed', 'pax' => 31],
+            ['event_id' => 'planner-cancelled', 'event_date' => $date, 'status' => 'Cancelled', 'pax' => 99],
+        ]);
+        DB::table('employee_schedules')->insert([
+            'schedule_id' => 'planner-existing',
+            'employee_id' => 'employee-1',
+            'shift_id' => 'shift-day',
+            'work_date' => $date,
+            'status' => 'scheduled',
+            'assigned_by' => 'manager',
+        ]);
+        foreach ([
+            'staffing_rooms_per_attendant' => '1',
+            'staffing_frontoffice_base' => '1',
+            'staffing_arrivals_per_agent' => '1',
+            'staffing_fnb_base' => '2',
+            'staffing_guests_per_server' => '10',
+            'staffing_dept_housekeeping' => 'department-1',
+            'staffing_dept_frontoffice' => 'department-1',
+            'staffing_dept_fnb' => 'department-1',
+        ] as $key => $value) {
+            DB::table('erp_settings')->insert(['setting_key' => $key, 'value' => $value]);
+        }
+
+        $day = app(PlannerService::class)->dashboard($date)['days'][0];
+
+        $this->assertSame(2, $day['inHouse']);
+        $this->assertSame(2, $day['toClean']);
+        $this->assertSame(1, $day['arrivals']);
+        $this->assertSame(1, $day['departures']);
+        $this->assertSame(1, $day['banquets']);
+        $this->assertSame(31, $day['banquetGuests']);
+        $this->assertSame(['scheduled' => 1, 'need' => 2, 'gap' => 1], array_intersect_key(
+            $day['areas']['housekeeping'],
+            array_flip(['scheduled', 'need', 'gap']),
+        ));
+        $this->assertSame(2, $day['areas']['frontoffice']['need']);
+        $this->assertSame(6, $day['areas']['fnb']['need']);
+    }
+
+    public function test_staffing_planner_assigns_free_employee_through_roster_rules_and_notifies(): void
+    {
+        $manager = $this->user('manager', 'all');
+        $date = CarbonImmutable::today()->toDateString();
+        DB::table('erp_settings')->insert(['setting_key' => 'staffing_dept_fnb', 'value' => 'department-1']);
+        $planner = app(PlannerService::class);
+
+        $this->assertSame('employee-1', $planner->freeEmployees('department-1', $date)[0]['id']);
+        $flashes = $planner->assign($manager, $date, 'fnb', 'shift-day', ['employee-1']);
+
+        $this->assertSame('success', $flashes[0]['type']);
+        $this->assertDatabaseHas('employee_schedules', [
+            'employee_id' => 'employee-1',
+            'work_date' => $date,
+            'shift_id' => 'shift-day',
+            'status' => 'scheduled',
+            'notes' => 'Staffing planner: Food & Beverage (4 per day + 1 per 15 banquet guests)',
+        ]);
+        $this->assertDatabaseHas('notifications', [
+            'recipient_id' => 'staff-user',
+            'source_table' => 'employee_schedules',
+            'source_id' => 'week:employee-1:'.$this->monday(),
+        ]);
+    }
+
+    public function test_all_department_scheduler_can_open_staffing_planner(): void
+    {
+        $manager = $this->user('manager', 'all');
+
+        $this->actingAs($manager)->get('/hr3/staffing/planner')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('hr3/staffing/planner')
+                ->where('all', true)
+                ->has('days', 7)
+                ->has('areas.housekeeping')
+                ->has('settings.staffing_rooms_per_attendant'));
     }
 }

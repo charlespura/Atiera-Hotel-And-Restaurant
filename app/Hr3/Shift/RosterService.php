@@ -213,6 +213,70 @@ final class RosterService
         return ['saved' => $saved, 'errors' => $errors, 'warnings' => $warnings];
     }
 
+    /**
+     * Assign a free employee from the staffing planner through the same schedule checks and persistence
+     * used by the roster.
+     *
+     * @return array{saved: bool, errors: list<string>, warnings: list<string>, rest_day_work: int}
+     */
+    public function assignStaffingShift(User $user, string $employeeId, string $date, string $shiftId, string $note): array
+    {
+        $person = Db::one(
+            "SELECT employee_id, department_id, CONCAT(first_name, ' ', last_name) AS fullname
+               FROM employees WHERE employee_id = ? AND status IN (1, 2)",
+            [$employeeId],
+        );
+        if (! $person || ! $this->access->can($user, 'schedule.manage', $person)) {
+            return ['saved' => false, 'errors' => ['This employee is outside your schedule scope or is no longer active.'], 'warnings' => [], 'rest_day_work' => 0];
+        }
+
+        if (! in_array($shiftId, array_column($this->activeShifts(), 'shift_id'), true)) {
+            return ['saved' => false, 'errors' => ['Choose an active shift.'], 'warnings' => [], 'rest_day_work' => 0];
+        }
+        if (Db::val(
+            'SELECT 1 FROM employee_schedules WHERE employee_id = ? AND work_date = ? AND shift_id IS NOT NULL LIMIT 1',
+            [$employeeId, $date],
+        )) {
+            return ['saved' => false, 'errors' => [(string) $person['fullname'].' is already scheduled that day.'], 'warnings' => [], 'rest_day_work' => 0];
+        }
+
+        $week = ['holidays' => $this->holidaysBetween($date, $date), 'leave' => []];
+        if (self::locked($week, $employeeId, $date)) {
+            return ['saved' => false, 'errors' => ['An unpaid holiday locks this schedule.'], 'warnings' => [], 'rest_day_work' => 0];
+        }
+
+        $check = $this->checkSchedule($user, $employeeId, $date, $shiftId);
+        if ($check['errors'] !== []) {
+            return ['saved' => false, 'errors' => $check['errors'], 'warnings' => $check['warnings'], 'rest_day_work' => 0];
+        }
+
+        $this->persistSchedule($user, $employeeId, $date, $shiftId, (int) $check['rest_day_work']);
+        LaravelDB::table('employee_schedules')
+            ->where('employee_id', $employeeId)
+            ->where('work_date', $date)
+            ->where(fn ($query) => $query->whereNull('notes')->orWhere('notes', ''))
+            ->update(['notes' => mb_substr(trim($note), 0, 500), 'updated_at' => now()]);
+        $this->audit->log('shift.schedule.save', [
+            'employee_id' => $employeeId,
+            'work_date' => $date,
+            'shift_id' => $shiftId,
+            'rest_day_work' => $check['rest_day_work'],
+            'warnings' => $check['warnings'],
+        ], ['description' => 'Staffing planner assigned a shift on '.$date]);
+
+        $monday = self::monday($date);
+        if ($this->isPublished((string) $person['department_id'], $monday)) {
+            $this->notifyScheduleWeek($employeeId, $monday, (string) $user->user_id, false);
+        }
+
+        return [
+            'saved' => true,
+            'errors' => [],
+            'warnings' => $check['warnings'],
+            'rest_day_work' => (int) $check['rest_day_work'],
+        ];
+    }
+
     public function saveNotes(User $user, array $week, array $notes): int
     {
         $people = array_column($week['employees'], null, 'employee_id');

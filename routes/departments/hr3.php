@@ -154,6 +154,15 @@ Route::get('/hr3/shift/discord-callback.php', \App\Http\Controllers\Hr3\Shift\Di
     ->middleware(['auth', 'session.checks'])
     ->name('hr3.shift.discord-callback');
 
+Route::middleware(['auth', 'session.checks', 'permission:schedule.manage'])
+    ->match(['get', 'post'], '/hr3/staffing/planner', [\App\Http\Controllers\Hr3\Staffing\PlannerController::class, 'index'])
+    ->name('hr3.staffing.planner');
+
+Route::get('/hr3/staffing/planner.php', [\App\Http\Controllers\Hr3\Staffing\PlannerController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks', 'permission:schedule.manage'])->name('hr3.staffing.planner.legacy');
+Route::post('/hr3/staffing/planner.php', [\App\Http\Controllers\Hr3\Staffing\PlannerController::class, 'index'])
+    ->middleware(['auth', 'session.checks', 'permission:schedule.manage']);
+
 Route::middleware(['auth', 'session.checks', 'permission:leave.request,leave.approve'])
     ->match(['get', 'post'], '/hr3/leave/assign-leave', [LeaveRequestController::class, 'index'])
     ->name('hr3.leave.requests');
