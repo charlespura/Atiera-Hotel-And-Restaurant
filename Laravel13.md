@@ -300,6 +300,15 @@ Feature tests share `tests/Feature/Hr4/Hr4Schema.php`; MariaDB parity tests shar
   legacy page. The legacy PDF / Excel table exports are not ported yet (no page has them in Laravel).
   `Payroll\RemittancesController`, `payroll/remittances.tsx`. Tests: `RemittancesTest`, `Hr4RemittancesTest` (every
   report for two months and an invalid month, with full and masked IDs, plus the employer save, against legacy).
+- **Service charge** (`/hr4/payroll/service-charge`, `payroll.run` or `payroll.approve`; only `payroll.approve` saves):
+  `Payroll\ServiceChargeRules` ports `service-charge.php` (rate, bill types, banquets, collected, days worked, the
+  per-payroll distribution rounded down to the centavo, the pool row and what is waiting), reading `erp_settings`
+  only as `erp_setting()` did; the payroll computation will use it. `Payroll\ServiceChargeService` keeps the page's
+  lists and the settings and managerial-position saves (`upsert` instead of `ON DUPLICATE KEY`).
+  `Payroll\ServiceChargeController`, `payroll/service-charge.tsx`. Tests: `ServiceChargeTest`,
+  `Hr4ServiceChargeTest` (collection, days worked, two payrolls' shares and pools, waiting, the page lists and both
+  saves, against legacy). The HR analytics parity test now puts departments with equal headcounts in name order on
+  both sides, because MySQL returns those ties in no fixed order.
 
 ## Contents
 

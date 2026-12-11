@@ -11,6 +11,7 @@ use App\Http\Controllers\Hr4\Loans\RequestsController as LoanRequestsController;
 use App\Http\Controllers\Hr4\Loans\TypesController as LoanTypesController;
 use App\Http\Controllers\Hr4\Payroll\ContributionsController;
 use App\Http\Controllers\Hr4\Payroll\RemittancesController;
+use App\Http\Controllers\Hr4\Payroll\ServiceChargeController;
 use App\Http\Controllers\Hr4\Separation\TypesController as SeparationTypesController;
 use Illuminate\Support\Facades\Route;
 
@@ -88,3 +89,9 @@ Route::middleware(['auth', 'session.checks', 'permission:payroll.run,payroll.app
     ->name('hr4.payroll.remittances');
 Route::get('/hr4/payroll/remittances.php', [RemittancesController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr4.payroll.remittances.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:payroll.run,payroll.approve'])
+    ->match(['get', 'post'], '/hr4/payroll/service-charge', [ServiceChargeController::class, 'index'])
+    ->name('hr4.payroll.service-charge');
+Route::get('/hr4/payroll/service-charge.php', [ServiceChargeController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr4.payroll.service-charge.legacy');

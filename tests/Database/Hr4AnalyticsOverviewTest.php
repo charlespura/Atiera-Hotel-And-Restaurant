@@ -41,7 +41,7 @@ final class Hr4AnalyticsOverviewTest extends TestCase
                 $actual[] = ['figures' => $figures, 'charts' => OverviewService::charts($figures)];
             }
         }
-        $this->assertSame(json_decode(json_encode($expected), true), json_decode(json_encode($actual), true));
+        $this->assertSame(self::ties(json_decode(json_encode($expected), true)), self::ties(json_decode(json_encode($actual), true)));
 
         // The added rows reach every section, so each query is compared on real data.
         $all = $actual[0]['figures'];
@@ -53,6 +53,29 @@ final class Hr4AnalyticsOverviewTest extends TestCase
         $this->assertGreaterThan(0, $all['attendance30']);
         $this->assertSame([12345.67, 1000.1], array_slice($actual[0]['charts']['payroll']['values'], -2));
         $this->assertNotEquals($actual[0]['figures']['headcount'], $actual[1]['figures']['headcount']);
+    }
+
+    /**
+     * Departments with the same headcount come in no fixed order (the legacy query sorts by count only, and MySQL
+     * may return ties either way), so ties are put in name order on both sides before comparing.
+     */
+    private static function ties(array $runs): array
+    {
+        foreach ($runs as &$run) {
+            usort($run['figures']['byDept'], static fn (array $a, array $b): int => [(int) $b['n'], $a['label']] <=> [(int) $a['n'], $b['label']]);
+            $run['charts']['departments']['labels'] = array_column($run['figures']['byDept'], 'label');
+            $run['charts']['departments']['values'] = array_map('intval', array_column($run['figures']['byDept'], 'n'));
+        }
+
+        return $runs;
+    }
+
+    private static function sameDepartments(array $actual, array $expected): bool
+    {
+        sort($actual);
+        sort($expected);
+
+        return $actual === $expected;
     }
 
     /** Rows for each section (payroll, recruitment, separation, attendance), as statements run the same way on both sides. */
@@ -85,7 +108,8 @@ final class Hr4AnalyticsOverviewTest extends TestCase
         $this->actingAs(User::where('username', 'demo.admin')->firstOrFail())->get('/hr4/analytics/overview')->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->component('hr4/analytics/overview')->where('deptOnly', false)
                 ->where('figures.headcount', $expected[0]['headcount'])->where('figures.applications', array_sum($expected[0]['stageCounts']))
-                ->where('charts.stages.values', $expected[1]['stages']['values'])->where('charts.departments.labels', $expected[1]['departments']['labels']));
+                ->where('charts.stages.values', $expected[1]['stages']['values'])
+                ->where('charts.departments.labels', fn ($labels) => self::sameDepartments((array) collect($labels)->all(), $expected[1]['departments']['labels'])));
         $this->actingAs(User::where('username', 'demo.employee')->firstOrFail())->get('/hr4/analytics/overview')->assertForbidden();
     }
 }

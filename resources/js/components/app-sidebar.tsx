@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Award, LayoutDashboard, BedDouble, BookOpen, Wrench, CalendarDays, HandCoins, ChartColumn, ClipboardList, FileStack, Files, Fuel, Package, Receipt, Route, Scale, ShoppingCart, Store, Truck, Users, Wallet } from 'lucide-react';
+import { Award, LayoutDashboard, BedDouble, BookOpen, Wrench, CalendarDays, HandCoins, ChartColumn, ClipboardList, FileStack, Files, Fuel, Package, Percent, Receipt, Route, Scale, ShoppingCart, Store, Truck, Users, Wallet } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -115,6 +115,9 @@ export function AppSidebar() {
     }
     if (['payroll.run', 'payroll.approve', 'fin.reports.view'].some((permission) => permissions.includes(permission))) {
         items.push({ title: 'Government remittances', href: '/hr4/payroll/remittances', icon: FileStack });
+    }
+    if (permissions.includes('payroll.run') || permissions.includes('payroll.approve')) {
+        items.push({ title: 'Service charge', href: '/hr4/payroll/service-charge', icon: Percent });
     }
     if (permissions.includes('analytics.view')) {
         items.push({ title: 'HR analytics', href: '/hr4/analytics/overview', icon: ChartColumn });

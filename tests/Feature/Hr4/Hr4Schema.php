@@ -94,6 +94,7 @@ final class Hr4Schema
             $table->string('title');
             $table->string('grade')->nullable();
             $table->string('department_id')->nullable();
+            $table->boolean('is_managerial')->default(false);
         });
         Schema::create('salary_grades', function (Blueprint $table) {
             $table->string('grade_id')->primary();
@@ -332,6 +333,41 @@ final class Hr4Schema
                 });
             }
         }
+    }
+
+    /** Restaurant bills, banquets, attendance and the service charge pools, on top of payroll() and compensation(). */
+    public static function serviceCharge(): void
+    {
+        self::compensation();
+        self::payroll();
+        Schema::create('rest_orders', function (Blueprint $table) {
+            $table->string('order_id')->primary();
+            $table->string('status');
+            $table->dateTime('closed_at')->nullable();
+            $table->decimal('service_charge_net', 12, 2)->default(0);
+        });
+        Schema::create('rest_events', function (Blueprint $table) {
+            $table->string('event_id')->primary();
+            $table->string('status');
+            $table->date('event_date');
+            $table->decimal('service_charge_net', 12, 2)->default(0);
+        });
+        Schema::create('attendance', function (Blueprint $table) {
+            $table->string('attendance_id')->primary();
+            $table->string('user_id');
+            $table->dateTime('clock_in');
+            $table->dateTime('clock_out')->nullable();
+        });
+        Schema::create('service_charge_pools', function (Blueprint $table) {
+            $table->string('period_id')->primary();
+            foreach (['collected', 'available', 'distributed', 'carried'] as $column) {
+                $table->decimal($column, 12, 2)->default(0);
+            }
+            $table->integer('covered_count')->default(0);
+            $table->decimal('total_days', 8, 2)->default(0);
+            $table->decimal('per_day', 12, 4)->default(0);
+            $table->dateTime('computed_at')->nullable();
+        });
     }
 
     private static function payrollPeriods(): void
