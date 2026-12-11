@@ -185,6 +185,25 @@ Do not activate unfinished pages from a larger module in that commit.
   department's employee, access and old links. `tests/Database/Hr3TimesheetTest.php` compares the employee lists and
   rows with the legacy service on disposable MariaDB.
 
+### Latest continuation: HR3 cut-off and hand-off to payroll (2026-12-11)
+
+- `/hr3/timesheet/cutoff` now uses `CutoffController`, `App\Hr3\Timesheet\CutoffService` and
+  `resources/js/pages/hr3/timesheet/cutoff.tsx`. The service carries the rules of legacy `app/Hr3/Timesheet/cutoff.php`:
+  the periods, the checklist, closing, reopening and `payrollStatus()` (for the HR4 payroll page later).
+- Entry needs `timesheet.approve` at department or all scope, or `payroll.run`, as in legacy. Managers see their
+  department's checklist; HR and payroll pick a department or everyone. Only HR (`timesheet.approve` all) closes a
+  finished period, with an override reason when items are open, and reopens it with a reason until a regular payroll
+  for those dates is approved. The messages, audit actions (`timesheet.cutoff.close` / `.reopen`) and the `payroll.run`
+  notifications match legacy.
+- "Check again" and closing run the absence check (`AbsenceService::detect`), the timesheet sync and the attendance
+  exception check (`ExceptionService::recheckScheduled`), in the legacy order. The exception check runs the absence
+  check once more on its own; it does nothing the second time.
+- Old GET/HEAD links to `cutoff.php` redirect with their query string; posts to `cutoff.php` still work.
+- Verification: `tests/Feature/Hr3/Timesheet/CutoffTest.php` covers access, scope, the default period, the checklist
+  counts, closing with and without open items, reopening and the payroll-approved block.
+  `tests/Database/Hr3TimesheetTest.php` compares the checklists, periods and payroll status line with legacy on
+  disposable MariaDB, and closes and reopens a period there inside a rolled-back transaction.
+
 ## Contents
 
 1. [The short answer](#1-the-short-answer)

@@ -55,21 +55,24 @@ final class TimesheetSchema
         });
         Schema::create('payroll_periods', function (Blueprint $table): void {
             $table->increments('payroll_period_id');
+            $table->string('name')->nullable();
             $table->string('run_type');
             $table->string('status');
             $table->date('start_date');
             $table->date('end_date');
         });
         Schema::create('timesheet_cutoffs', function (Blueprint $table): void {
-            $table->increments('cutoff_id');
+            $table->string('cutoff_id')->primary();
             $table->string('status');
             $table->date('period_start');
             $table->date('period_end');
             $table->string('closed_by')->nullable();
             $table->dateTime('closed_at')->nullable();
+            $table->string('override_reason')->nullable();
+            $table->text('checklist')->nullable();
             $table->string('reopened_by')->nullable();
             $table->dateTime('reopened_at')->nullable();
-            $table->text('note')->nullable();
+            $table->string('reopen_reason')->nullable();
         });
         Schema::create('timesheet', function (Blueprint $table): void {
             $table->string('timesheet_id')->primary();
@@ -123,6 +126,8 @@ final class TimesheetSchema
             $table->dateTime('break_in')->nullable();
             $table->dateTime('break_out')->nullable();
             $table->decimal('hours_worked', 5, 2)->nullable();
+            $table->decimal('clock_in_match', 5, 2)->nullable();
+            $table->decimal('clock_out_match', 5, 2)->nullable();
             $table->dateTime('updated_at')->nullable();
         });
         Schema::create('leave_types', function (Blueprint $table): void {
@@ -163,7 +168,14 @@ final class TimesheetSchema
         });
         Schema::create('attendance_exceptions', function (Blueprint $table): void {
             $table->string('exception_id')->primary();
+            $table->string('employee_id')->nullable();
+            $table->date('work_date')->nullable();
+            $table->string('severity')->nullable();
             $table->string('type');
+            $table->string('owner')->nullable();
+            $table->text('summary')->nullable();
+            $table->text('employee_note')->nullable();
+            $table->string('resolved_by')->nullable();
             $table->string('schedule_id')->nullable();
             $table->string('status');
             $table->string('resolution')->nullable();
@@ -172,13 +184,15 @@ final class TimesheetSchema
         });
         Schema::create('holiday_types', function (Blueprint $table): void {
             $table->increments('holiday_type_id');
-            $table->string('name');
+            $table->string('type_name');
+            $table->string('pay_rule')->default('none');
         });
         Schema::create('holidays', function (Blueprint $table): void {
             $table->increments('holiday_id');
             $table->unsignedInteger('holiday_type_id');
-            $table->string('name');
+            $table->string('holiday_name');
             $table->date('holiday_date');
+            $table->string('status')->default('Active');
         });
         Schema::create('notifications', function (Blueprint $table): void {
             $table->bigIncrements('notification_id');

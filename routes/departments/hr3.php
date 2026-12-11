@@ -20,6 +20,7 @@ use App\Http\Controllers\Hr3\TimeAttendance\ExceptionsController;
 use App\Http\Controllers\Hr3\TimeAttendance\RulesController;
 use App\Http\Controllers\Hr3\TimeAttendance\TimeController;
 use App\Http\Controllers\Hr3\TimeCheck\OfficeLocationController;
+use App\Http\Controllers\Hr3\Timesheet\CutoffController;
 use App\Http\Controllers\Hr3\Timesheet\Timesheet15dayController;
 use App\Http\Controllers\Hr3\Timesheet\TimesheetController;
 use App\Http\Controllers\Hr3\Timesheet\TimesheetReportController;
@@ -309,3 +310,11 @@ Route::middleware(['auth', 'session.checks', 'permission:timesheet.view'])
     ->name('hr3.timesheet.report');
 Route::get('/hr3/timesheet/timesheet-report.php', [TimesheetReportController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr3.timesheet.report.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:timesheet.approve,payroll.run'])
+    ->match(['get', 'post'], '/hr3/timesheet/cutoff', [CutoffController::class, 'index'])
+    ->name('hr3.timesheet.cutoff');
+Route::get('/hr3/timesheet/cutoff.php', [CutoffController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr3.timesheet.cutoff.legacy');
+Route::post('/hr3/timesheet/cutoff.php', [CutoffController::class, 'index'])
+    ->middleware(['auth', 'session.checks', 'permission:timesheet.approve,payroll.run']);

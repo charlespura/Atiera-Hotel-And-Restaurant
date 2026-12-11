@@ -2,6 +2,7 @@
 
 namespace Tests\Database;
 
+use App\Hr3\Timesheet\CutoffService;
 use App\Hr3\Timesheet\PayPeriodService;
 use App\Hr3\Timesheet\TimeRules;
 use App\Hr3\Timesheet\TimesheetReportService;
@@ -112,6 +113,45 @@ final class Hr3TimesheetTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page->component('hr3/timesheet/timesheet15day')->where('scope', 'department')->where('canEdit', true));
         $this->actingAs($hr)->get('/hr3/timesheet/timesheet15day?period=2026-11-01')->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->where('scope', 'all')->where('detail.start', '2026-11-01')->where('detail.end', '2026-11-15'));
+    }
+
+    public function test_the_cut_off_checklist_matches_legacy_and_hr_can_close_it(): void
+    {
+        $manager = User::where('username', 'demo.manager')->firstOrFail();
+        $department = (string) DB::table('employees')->where('user_id', $manager->user_id)->value('department_id');
+        $periods = [['2026-11-01', '2026-11-15'], ['2026-11-16', '2026-11-30'], ['2026-12-01', '2026-12-15']];
+        $legacy = $this->legacy(<<<'PHP'
+            require 'app/System/hr.php';
+            require 'app/Hr3/Timesheet/cutoff.php';
+            [$periods, $department] = json_decode($argv[1], true);
+            $out = [];
+            foreach ($periods as [$start, $end]) {
+                $out[] = [hr3_cutoff_checklist($start, $end), hr3_cutoff_checklist($start, $end, $department)];
+            }
+            echo json_encode([$out, hr3_cutoff_periods(8, '2026-12-11'), hr3_cutoff_payroll_status('2026-11-01', '2026-11-30')], JSON_THROW_ON_ERROR);
+            PHP, [$periods, $department]);
+
+        $cutoffs = app(CutoffService::class);
+        foreach ($periods as $i => [$start, $end]) {
+            $this->assertSame($legacy[0][$i][0], $cutoffs->checklist($start, $end), "$start everyone");
+            $this->assertSame($legacy[0][$i][1], $cutoffs->checklist($start, $end, $department), "$start department");
+        }
+        $this->assertSame($legacy[1], $cutoffs->periods(8, '2026-12-11'));
+        $this->assertSame($legacy[2], $cutoffs->payrollStatus('2026-11-01', '2026-11-30'));
+
+        // Access as legacy: the manager, HR and payroll open it; an employee does not. HR closes a finished period
+        // (the refresh runs the absence, timesheet and exception checks on MariaDB), then reopens it.
+        $this->actingAs(User::where('username', 'demo.employee')->firstOrFail())->get('/hr3/timesheet/cutoff')->assertForbidden();
+        $this->actingAs($manager)->get('/hr3/timesheet/cutoff?start=2026-11-01')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('hr3/timesheet/cutoff')->where('departmentId', $department)->where('hr', false));
+        $this->actingAs(User::where('username', 'demo.payroll')->firstOrFail())->get('/hr3/timesheet/cutoff')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('canRefresh', false));
+        $this->actingAs(User::where('username', 'demo.hr3admin')->firstOrFail())
+            ->post('/hr3/timesheet/cutoff', ['action' => 'close', 'start' => '2026-11-01', 'override' => 'Parity test'])
+            ->assertSessionHas('success', 'Cut-off Nov 1–15 closed. Its HR3 records are now final and payroll was told.');
+        $this->assertSame('Closed', DB::table('timesheet_cutoffs')->where('period_start', '2026-11-01')->value('status'));
+        $this->post('/hr3/timesheet/cutoff', ['action' => 'reopen', 'start' => '2026-11-01', 'reason' => 'Parity test'])
+            ->assertSessionHas('success', 'Cut-off Nov 1–15 reopened. HR3 records of those dates can change again.');
     }
 
     /** Run $code in the legacy app against the same database; $argv[1] is $input as JSON. */
