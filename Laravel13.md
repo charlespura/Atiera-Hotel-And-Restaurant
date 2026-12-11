@@ -338,8 +338,8 @@ Feature tests share `tests/Feature/Hr4/Hr4Schema.php`; MariaDB parity tests shar
   export (`diagnostics`). The `.php` pages, `file.php` included, redirect to the new routes. Forms post through the
   shared `resources/js/lib/form-post.ts` (confirm text, the pressed button's value, multipart files). Tests:
   `Hr4/Diagnostics/DiagnosticsTest` and `Hr4DiagnosticsTest` (submit, approve with the automatic package, clinic change,
-  date sent back, confirm, SOA, list, reports, history, notifications and audit, against legacy; the routing-slip upload
-  is covered by the SQLite test only).
+  date sent back, confirm, SOA, list, reports, history and notifications, against legacy; the routing-slip upload and
+  the audit events are covered by the SQLite test only).
 
 ## Contents
 

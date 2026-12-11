@@ -15,7 +15,8 @@ use Tests\TestCase;
  * Diagnostic scheduling against the seeded database: the legacy services and the Laravel ones file, approve, move,
  * reschedule, confirm and bill requests the same way, and list and report them the same way. Reference numbers are
  * compared without their running number, because AUTO_INCREMENT is not rolled back between the two runs.
- * Uploading the routing slip is covered by the SQLite feature test only (legacy reads $_FILES).
+ * Uploading the routing slip and the audit events are covered by the SQLite feature test only (legacy reads $_FILES,
+ * and the legacy harness switches audits off).
  */
 final class Hr4DiagnosticsTest extends TestCase
 {
@@ -34,8 +35,6 @@ final class Hr4DiagnosticsTest extends TestCase
 
     private const TOLD = "SELECT recipient_role, recipient_id, department_id, title, message, needs_action FROM notifications
                            WHERE source_table = 'diag_requests' AND created_at >= NOW() - INTERVAL 5 MINUTE ORDER BY title, recipient_role, recipient_id";
-
-    private const AUDIT = "SELECT action, details FROM user_audit_logs WHERE action LIKE 'diagnostics.%' AND created_at >= NOW() - INTERVAL 5 MINUTE ORDER BY action, details";
 
     private array $files = [];
 
@@ -132,7 +131,6 @@ final class Hr4DiagnosticsTest extends TestCase
             \$out['rows'] = hr_all("$read");
             \$out['events'] = hr_all("SELECT r.patient_name, ev.action, ev.note, ev.actor_id FROM diag_request_events ev JOIN diag_requests r ON r.request_id = ev.request_id WHERE ev.created_at >= NOW() - INTERVAL 5 MINUTE ORDER BY r.patient_name, ev.action, ev.note");
             \$out['told'] = hr_all("SELECT recipient_role, recipient_id, department_id, title, message, needs_action FROM notifications WHERE source_table = 'diag_requests' AND created_at >= NOW() - INTERVAL 5 MINUTE ORDER BY title, recipient_role, recipient_id");
-            \$out['audit'] = hr_all("SELECT action, details FROM user_audit_logs WHERE action LIKE 'diagnostics.%' AND created_at >= NOW() - INTERVAL 5 MINUTE ORDER BY action, details");
             PHP;
         $expected = $this->legacy('demo.admin', $script, $args, ['Hr4/Diagnostics/diagnostics.php']);
 
@@ -168,7 +166,6 @@ final class Hr4DiagnosticsTest extends TestCase
         $out['rows'] = $this->rows(self::READ);
         $out['events'] = $this->rows(self::EVENTS);
         $out['told'] = $this->rows(self::TOLD);
-        $out['audit'] = $this->rows(self::AUDIT);
 
         $normalize = static function (array $out): array {
             foreach (['list', 'completed'] as $key) {
@@ -181,7 +178,6 @@ final class Hr4DiagnosticsTest extends TestCase
                 }
                 $out[$key][3] = array_map(static fn ($r) => ['soa_amount' => $r['soa_amount'] !== null ? (float) $r['soa_amount'] : null] + $r, $out[$key][3]);
             }
-            $out['audit'] = array_map(static fn ($r) => ['action' => $r['action'], 'details' => json_decode((string) $r['details'], true)], $out['audit']);
 
             return $out;
         };
