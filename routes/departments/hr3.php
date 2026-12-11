@@ -106,6 +106,13 @@ Route::middleware(['auth', 'session.checks', 'permission:schedule.manage'])
 Route::get('/hr3/shift/publish.php', [\App\Http\Controllers\Hr3\Shift\PublishController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr3.shift.publish.legacy');
 
+Route::middleware(['auth', 'session.checks', 'permission:schedule.request,schedule.manage'])
+    ->match(['get', 'post'], '/hr3/shift/req-shift', [\App\Http\Controllers\Hr3\Shift\ReqShiftController::class, 'index'])
+    ->name('hr3.shift.requests');
+
+Route::get('/hr3/shift/req-shift.php', [\App\Http\Controllers\Hr3\Shift\ReqShiftController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr3.shift.requests.legacy');
+
 Route::get('/hr3/shift/discord-connect', [RosterController::class, 'discordConnect'])
     ->middleware(['auth', 'session.checks', 'permission:schedule.view,schedule.manage'])
     ->name('hr3.shift.discord-connect');

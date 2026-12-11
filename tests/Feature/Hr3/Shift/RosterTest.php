@@ -86,6 +86,34 @@ final class RosterTest extends TestCase
             $table->timestamps();
             $table->unique(['employee_id', 'work_date']);
         });
+        Schema::create('request_types', function (Blueprint $table) {
+            $table->string('type_id')->primary();
+            $table->string('type_name')->unique();
+            $table->string('behavior_key')->nullable();
+            $table->boolean('is_active')->default(true);
+        });
+        Schema::create('request_statuses', function (Blueprint $table) {
+            $table->string('status_id')->primary();
+            $table->string('status_name')->unique();
+        });
+        Schema::create('employee_shift_requests', function (Blueprint $table) {
+            $table->string('request_id')->primary();
+            $table->string('employee_id');
+            $table->string('shift_id')->nullable();
+            $table->string('swap_employee_id')->nullable();
+            $table->string('peer_status')->nullable();
+            $table->dateTime('peer_at')->nullable();
+            $table->date('request_date');
+            $table->date('other_date')->nullable();
+            $table->string('request_type_id');
+            $table->string('status_id');
+            $table->text('notes')->nullable();
+            $table->string('filed_by')->nullable();
+            $table->string('approver_id')->nullable();
+            $table->dateTime('approved_at')->nullable();
+            $table->string('review_note')->nullable();
+            $table->timestamps();
+        });
         Schema::create('attendance', function (Blueprint $table) {
             $table->string('attendance_id')->primary();
             $table->string('schedule_id');
@@ -205,7 +233,20 @@ final class RosterTest extends TestCase
 
         DB::table('permissions')->insert([
             ['permission_id' => 'schedule-manage', 'name' => 'schedule.manage'],
+            ['permission_id' => 'schedule-request', 'name' => 'schedule.request'],
             ['permission_id' => 'schedule-view', 'name' => 'schedule.view'],
+        ]);
+        DB::table('request_statuses')->insert([
+            ['status_id' => 'status-pending', 'status_name' => 'pending'],
+            ['status_id' => 'status-approved', 'status_name' => 'approved'],
+            ['status_id' => 'status-rejected', 'status_name' => 'rejected'],
+            ['status_id' => 'status-cancelled', 'status_name' => 'cancelled'],
+        ]);
+        DB::table('request_types')->insert([
+            ['type_id' => 'type-day-off', 'type_name' => 'day_off', 'behavior_key' => 'day_off', 'is_active' => 1],
+            ['type_id' => 'type-swap', 'type_name' => 'swap', 'behavior_key' => 'swap', 'is_active' => 1],
+            ['type_id' => 'type-extra', 'type_name' => 'extra_shift', 'behavior_key' => 'extra_shift', 'is_active' => 1],
+            ['type_id' => 'type-half-day', 'type_name' => 'half day', 'behavior_key' => 'half_day', 'is_active' => 0],
         ]);
         DB::table('departments')->insert(['department_id' => 'department-1', 'name' => 'Front Office']);
         DB::table('positions')->insert(['position_id' => 'position-1', 'title' => 'Reception']);
@@ -227,7 +268,11 @@ final class RosterTest extends TestCase
         DB::table('user_roles')->insert(['role_id' => $id, 'user_id' => $id]);
         DB::table('role_permissions')->insert([
             'role_id' => $id,
-            'permission_id' => $permission === 'schedule.view' ? 'schedule-view' : 'schedule-manage',
+            'permission_id' => match ($permission) {
+                'schedule.view' => 'schedule-view',
+                'schedule.request' => 'schedule-request',
+                default => 'schedule-manage',
+            },
             'scope' => $scope,
         ]);
 
@@ -624,5 +669,158 @@ final class RosterTest extends TestCase
         $this->actingAs($manager)->get('/hr3/shift/publish.php'.$query)
             ->assertStatus(308)
             ->assertRedirect('/hr3/shift/publish'.$query);
+    }
+
+    public function test_employee_can_file_and_manager_can_approve_an_extra_shift(): void
+    {
+        $employee = $this->user('staff-user', 'own', 'schedule.request');
+        $manager = $this->user('manager', 'department');
+        DB::table('employees')->insert([
+            'employee_id' => 'manager-employee',
+            'user_id' => 'manager',
+            'first_name' => 'Schedule',
+            'last_name' => 'Manager',
+            'department_id' => 'department-1',
+            'position_id' => 'position-1',
+        ]);
+        $date = CarbonImmutable::today()->addDay()->toDateString();
+
+        $this->actingAs($employee)->post('/hr3/shift/req-shift', [
+            'action' => 'file',
+            'request_type' => 'extra_shift',
+            'request_date' => $date,
+            'shift_id' => 'shift-day',
+        ])->assertRedirect('/hr3/shift/req-shift?tab=mine')
+            ->assertSessionHas('success', 'Shift request sent to your manager.');
+
+        $requestId = (string) DB::table('employee_shift_requests')->value('request_id');
+        $this->assertDatabaseHas('notifications', [
+            'recipient_id' => 'manager',
+            'source_table' => 'employee_shift_requests',
+            'source_id' => $requestId,
+        ]);
+
+        $this->actingAs($manager)->post('/hr3/shift/req-shift', [
+            'action' => 'approve',
+            'request_id' => $requestId,
+        ])->assertRedirect('/hr3/shift/req-shift?id='.$requestId)
+            ->assertSessionHas('success', 'Request approved and applied to the schedule.');
+
+        $this->assertDatabaseHas('employee_shift_requests', [
+            'request_id' => $requestId,
+            'status_id' => 'status-approved',
+            'approver_id' => 'manager-employee',
+        ]);
+        $this->assertDatabaseHas('employee_schedules', [
+            'employee_id' => 'employee-1',
+            'work_date' => $date,
+            'shift_id' => 'shift-day',
+            'status' => 'scheduled',
+        ]);
+        $this->assertDatabaseHas('notifications', [
+            'recipient_id' => 'staff-user',
+            'source_table' => 'employee_shift_requests',
+            'source_id' => $requestId,
+        ]);
+    }
+
+    public function test_swap_requires_peer_acceptance_then_applies_both_schedules(): void
+    {
+        $employee = $this->user('staff-user', 'own', 'schedule.request');
+        $coworker = $this->user('coworker-user', 'own', 'schedule.request');
+        $manager = $this->user('manager', 'department');
+        DB::table('employees')->insert([
+            'employee_id' => 'manager-employee',
+            'user_id' => 'manager',
+            'first_name' => 'Schedule',
+            'last_name' => 'Manager',
+            'department_id' => 'department-1',
+            'position_id' => 'position-1',
+        ]);
+        DB::table('employees')->insert([
+            'employee_id' => 'employee-2',
+            'user_id' => 'coworker-user',
+            'first_name' => 'Morgan',
+            'last_name' => 'Coworker',
+            'department_id' => 'department-1',
+            'position_id' => 'position-1',
+        ]);
+        $date = CarbonImmutable::today()->addDay()->toDateString();
+        DB::table('employee_schedules')->insert([
+            [
+                'schedule_id' => 'swap-work',
+                'employee_id' => 'employee-1',
+                'shift_id' => 'shift-day',
+                'work_date' => $date,
+                'status' => 'scheduled',
+                'assigned_by' => 'manager',
+            ],
+            [
+                'schedule_id' => 'swap-rest',
+                'employee_id' => 'employee-2',
+                'shift_id' => null,
+                'work_date' => $date,
+                'status' => 'rest_day',
+                'assigned_by' => 'manager',
+            ],
+        ]);
+
+        $this->actingAs($employee)->post('/hr3/shift/req-shift', [
+            'action' => 'file',
+            'request_type' => 'swap',
+            'request_date' => $date,
+            'swap_employee_id' => 'employee-2',
+        ])->assertSessionHas('success', 'Swap request sent. Morgan Coworker accepts it first, then your manager approves it.');
+        $requestId = (string) DB::table('employee_shift_requests')->value('request_id');
+
+        $this->actingAs($coworker)->post('/hr3/shift/req-shift', [
+            'action' => 'peer_accept',
+            'request_id' => $requestId,
+        ])->assertSessionHas('success', 'Swap accepted. It now waits for the manager.');
+
+        $this->actingAs($manager)->post('/hr3/shift/req-shift', [
+            'action' => 'approve',
+            'request_id' => $requestId,
+        ])->assertSessionHas('success');
+
+        $this->assertDatabaseHas('employee_shift_requests', [
+            'request_id' => $requestId,
+            'peer_status' => 'Accepted',
+            'status_id' => 'status-approved',
+        ]);
+        $this->assertDatabaseHas('employee_schedules', [
+            'employee_id' => 'employee-1',
+            'work_date' => $date,
+            'status' => 'rest_day',
+            'shift_id' => null,
+        ]);
+        $this->assertDatabaseHas('employee_schedules', [
+            'employee_id' => 'employee-2',
+            'work_date' => $date,
+            'status' => 'scheduled',
+            'shift_id' => 'shift-day',
+        ]);
+    }
+
+    public function test_legacy_shift_request_url_redirects_to_laravel(): void
+    {
+        $employee = $this->user('staff-user', 'own', 'schedule.request');
+        $this->actingAs($employee)->get('/hr3/shift/req-shift.php?tab=mine')
+            ->assertStatus(308)
+            ->assertRedirect('/hr3/shift/req-shift?tab=mine');
+    }
+
+    public function test_employee_can_open_their_shift_request_page(): void
+    {
+        $employee = $this->user('staff-user', 'own', 'schedule.request');
+
+        $this->actingAs($employee)->get('/hr3/shift/req-shift')
+            ->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('hr3/shift/req-shift')
+            ->where('isApprover', false)
+            ->where('employeeId', 'employee-1')
+            ->where('tab', 'mine')
+            ->has('requestTypes', 3)
+            ->has('rows', 0));
     }
 }

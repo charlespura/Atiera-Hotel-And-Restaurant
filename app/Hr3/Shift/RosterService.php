@@ -241,6 +241,87 @@ final class RosterService
         return $saved;
     }
 
+    /**
+     * @param  list<array{0: string, 1: string, 2: string|null}>  $changes
+     * @return array{errors: list<string>, warnings: list<string>}
+     */
+    public function requestScheduleChanges(User $user, array $changes, bool $swap = false, bool $apply = false): array
+    {
+        $validated = [];
+        $errors = [];
+        $warnings = [];
+        foreach ($changes as [$employeeId, $date, $value]) {
+            $employee = Db::one('SELECT employee_id, department_id FROM employees WHERE employee_id = ?', [$employeeId]);
+            $requester = $this->access->for($user);
+            $requesterDepartment = $requester['department_id'] ?? null;
+            $sameDepartmentSwap = $swap
+                && $this->access->scope($user, 'schedule.request') !== null
+                && $requesterDepartment !== null
+                && $employee
+                && (string) $employee['department_id'] === (string) $requesterDepartment;
+            if (
+                ! $employee
+                || (
+                    ! $this->access->can($user, 'schedule.manage', $employee)
+                    && ! $this->access->can($user, 'schedule.request', $employee)
+                    && ! $sameDepartmentSwap
+                )
+            ) {
+                $errors[] = 'You cannot change this employee\'s schedule.';
+
+                continue;
+            }
+
+            $check = $this->checkSchedule($user, $employeeId, $date, $value, $swap);
+            if ($check['errors'] !== []) {
+                $errors = [...$errors, ...$check['errors']];
+
+                continue;
+            }
+            $validated[] = [$employeeId, $date, $value, (int) $check['rest_day_work']];
+            $warnings = [...$warnings, ...$check['warnings']];
+        }
+        $errors = array_values(array_unique($errors));
+        $warnings = array_values(array_unique($warnings));
+        if ($errors !== [] || ! $apply) {
+            return ['errors' => $errors, 'warnings' => $warnings];
+        }
+
+        $changed = [];
+        foreach ($validated as [$employeeId, $date, $value, $restDayWork]) {
+            $this->persistSchedule($user, $employeeId, $date, $value ?? '', $restDayWork);
+            if ($value === null || $value === 'rest') {
+                LaravelDB::table('absences')
+                    ->where('employee_id', $employeeId)
+                    ->where('absence_date', $date)
+                    ->whereNull('payroll_period_id')
+                    ->delete();
+            }
+
+            $this->audit->log('shift.schedule.save', [
+                'employee_id' => $employeeId,
+                'work_date' => $date,
+                'shift_id' => $value === 'rest' ? null : $value,
+                'rest_day_work' => $restDayWork,
+                'warnings' => $warnings,
+            ], [
+                'description' => 'Schedule of '.$date.': '.($value === null ? 'removed' : ($value === 'rest' ? 'rest day' : 'shift')),
+            ]);
+            $changed[$employeeId][self::monday($date)] = true;
+        }
+
+        foreach ($changed as $employeeId => $weeks) {
+            $departmentId = (string) (Db::val('SELECT department_id FROM employees WHERE employee_id = ?', [$employeeId]) ?? '');
+            foreach (array_keys($weeks) as $monday) {
+                if ($this->isPublished($departmentId, $monday)) {
+                    $this->notifyScheduleWeek((string) $employeeId, $monday, (string) $user->user_id, false);
+                }
+            }
+        }
+
+        return ['errors' => [], 'warnings' => $warnings];
+    }
+
     public function mySchedule(string $employeeId, string $monthStart, string $monthEnd): array
     {
         if ($employeeId === '') {
@@ -601,7 +682,7 @@ final class RosterService
         return url('/hr3/shift/calendar-feed.php?t='.rawurlencode((string) $token));
     }
 
-    private function checkSchedule(User $user, string $employeeId, string $date, ?string $shiftId): array
+    private function checkSchedule(User $user, string $employeeId, string $date, ?string $shiftId, bool $skipRestHours = false): array
     {
         $out = ['errors' => [], 'warnings' => [], 'rest_day_work' => 0];
         $day = CarbonImmutable::createFromFormat('!Y-m-d', $date);
@@ -652,7 +733,7 @@ final class RosterService
 
         $window = $this->shiftWindow($date, $shift['start_time'], $shift['end_time'], (bool) $shift['is_overnight']);
         $minRest = $this->minRestHours();
-        foreach ([-1, 1] as $step) {
+        foreach ($skipRestHours ? [] : [-1, 1] as $step) {
             $otherDate = $day->addDays($step)->toDateString();
             $other = $around[$otherDate] ?? null;
             if ($this->dayKind($other) !== 'work') {
