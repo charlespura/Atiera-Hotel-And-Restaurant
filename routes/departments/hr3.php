@@ -134,6 +134,13 @@ Route::middleware(['auth', 'session.checks', 'permission:schedule.manage'])
 Route::get('/hr3/shift/view-shift.php', [\App\Http\Controllers\Hr3\Shift\ViewShiftController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr3.shift.view.legacy');
 
+Route::get('/hr3/shift/calendar-feed.php', [\App\Http\Controllers\Hr3\Shift\CalendarController::class, 'feed'])
+    ->name('hr3.shift.calendar-feed');
+
+Route::middleware(['auth', 'session.checks', 'permission:schedule.view,schedule.manage'])
+    ->get('/hr3/shift/download-calendar.php', [\App\Http\Controllers\Hr3\Shift\CalendarController::class, 'download'])
+    ->name('hr3.shift.download-calendar');
+
 Route::get('/hr3/shift/discord-connect', [RosterController::class, 'discordConnect'])
     ->middleware(['auth', 'session.checks', 'permission:schedule.view,schedule.manage'])
     ->name('hr3.shift.discord-connect');

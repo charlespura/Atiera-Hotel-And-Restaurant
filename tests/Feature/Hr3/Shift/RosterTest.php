@@ -144,6 +144,7 @@ final class RosterTest extends TestCase
         });
         Schema::create('holiday_types', function (Blueprint $table) {
             $table->string('holiday_type_id')->primary();
+            $table->string('type_name');
             $table->string('color_code');
             $table->boolean('is_paid');
         });
@@ -152,6 +153,7 @@ final class RosterTest extends TestCase
             $table->string('holiday_type_id');
             $table->string('holiday_name');
             $table->date('holiday_date');
+            $table->text('description')->nullable();
             $table->string('status');
         });
         Schema::create('payroll_periods', function (Blueprint $table) {
@@ -203,6 +205,12 @@ final class RosterTest extends TestCase
         Schema::create('employee_discord', function (Blueprint $table) {
             $table->string('employee_id')->primary();
             $table->string('discord_id')->nullable();
+        });
+        Schema::create('calendar_feed_tokens', function (Blueprint $table) {
+            $table->string('employee_id')->primary();
+            $table->string('token', 48)->unique();
+            $table->timestamps();
+            $table->dateTime('last_used_at')->nullable();
         });
         Schema::create('notifications', function (Blueprint $table) {
             $table->increments('notification_id');
@@ -1154,5 +1162,94 @@ final class RosterTest extends TestCase
         $this->actingAs($manager)->get('/hr3/shift/view-shift.php'.$query)
             ->assertStatus(308)
             ->assertRedirect('/hr3/shift/view-shift'.$query);
+    }
+
+    public function test_private_calendar_feed_has_published_events_and_invalidates_inactive_employee_links(): void
+    {
+        $monday = $this->monday();
+        $shiftDate = CarbonImmutable::parse($monday)->addDay()->toDateString();
+        $holidayDate = CarbonImmutable::parse($monday)->addDays(2)->toDateString();
+        $draftDate = CarbonImmutable::parse($monday)->addWeek()->addDay()->toDateString();
+        $token = str_repeat('a', 48);
+        DB::table('erp_settings')->insert(['setting_key' => 'roster_publish_from', 'value' => $monday]);
+        DB::table('schedule_publications')->insert([
+            'publication_id' => 'calendar-published-week',
+            'department_id' => 'department-1',
+            'week_start' => $monday,
+        ]);
+        DB::table('employee_schedules')->insert([
+            [
+                'schedule_id' => 'calendar-published-shift',
+                'employee_id' => 'employee-1',
+                'shift_id' => 'shift-day',
+                'work_date' => $shiftDate,
+                'status' => 'scheduled',
+                'assigned_by' => 'manager',
+                'notes' => "Coffee, training\nTeam",
+            ],
+            [
+                'schedule_id' => 'calendar-draft-shift',
+                'employee_id' => 'employee-1',
+                'shift_id' => 'shift-early',
+                'work_date' => $draftDate,
+                'status' => 'scheduled',
+                'assigned_by' => 'manager',
+                'notes' => null,
+            ],
+        ]);
+        DB::table('holiday_types')->insert([
+            'holiday_type_id' => 'holiday-national',
+            'type_name' => 'National',
+            'color_code' => '#123456',
+            'is_paid' => 1,
+        ]);
+        DB::table('holidays')->insert([
+            'holiday_id' => 'calendar-holiday',
+            'holiday_type_id' => 'holiday-national',
+            'holiday_name' => 'Founders Day',
+            'holiday_date' => $holidayDate,
+            'description' => 'Company, celebration',
+            'status' => 'Active',
+        ]);
+        DB::table('calendar_feed_tokens')->insert([
+            'employee_id' => 'employee-1',
+            'token' => $token,
+            'created_at' => now(),
+        ]);
+
+        $this->get('/hr3/shift/calendar-feed.php?t='.$token)
+            ->assertOk()
+            ->assertHeader('Content-Type', 'text/calendar; charset=utf-8')
+            ->assertHeader('Cache-Control', 'max-age=900, private')
+            ->assertSeeText('Shift DAY')
+            ->assertSeeText('Notes: Coffee\\, training\\nTeam')
+            ->assertSeeText('SUMMARY:Founders Day')
+            ->assertDontSeeText('Shift EARLY');
+
+        $this->assertNotNull(DB::table('calendar_feed_tokens')->where('token', $token)->value('last_used_at'));
+
+        $this->get('/hr3/shift/calendar-feed.php?t='.str_repeat('0', 48))->assertNotFound();
+        DB::table('employees')->where('employee_id', 'employee-1')->update(['status' => 0]);
+        $this->get('/hr3/shift/calendar-feed.php?t='.$token)->assertNotFound();
+    }
+
+    public function test_employee_can_download_their_schedule_as_a_calendar_file(): void
+    {
+        $employee = $this->user('staff-user', 'own', 'schedule.view');
+        $today = CarbonImmutable::today()->toDateString();
+        DB::table('employee_schedules')->insert([
+            'schedule_id' => 'calendar-download-shift',
+            'employee_id' => 'employee-1',
+            'shift_id' => 'shift-day',
+            'work_date' => $today,
+            'status' => 'scheduled',
+            'assigned_by' => 'manager',
+        ]);
+
+        $this->actingAs($employee)->get('/hr3/shift/download-calendar.php?month='.now()->format('m').'&year='.now()->format('Y'))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'text/calendar; charset=utf-8')
+            ->assertHeader('Content-Disposition', 'attachment; filename="schedule_'.now()->format('Y_m').'.ics"')
+            ->assertSeeText('Shift DAY');
     }
 }
