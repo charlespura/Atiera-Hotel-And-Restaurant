@@ -21,6 +21,7 @@ use App\Http\Controllers\Hr3\TimeAttendance\RulesController;
 use App\Http\Controllers\Hr3\TimeAttendance\TimeController;
 use App\Http\Controllers\Hr3\TimeCheck\OfficeLocationController;
 use App\Http\Controllers\Hr3\Timesheet\CutoffController;
+use App\Http\Controllers\Hr3\Timesheet\DashboardController;
 use App\Http\Controllers\Hr3\Timesheet\Timesheet15dayController;
 use App\Http\Controllers\Hr3\Timesheet\TimesheetController;
 use App\Http\Controllers\Hr3\Timesheet\TimesheetReportController;
@@ -318,3 +319,10 @@ Route::get('/hr3/timesheet/cutoff.php', [CutoffController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr3.timesheet.cutoff.legacy');
 Route::post('/hr3/timesheet/cutoff.php', [CutoffController::class, 'index'])
     ->middleware(['auth', 'session.checks', 'permission:timesheet.approve,payroll.run']);
+
+// The home dashboard: every signed-in person; each block checks its own permission.
+Route::middleware(['auth', 'session.checks'])
+    ->get('/hr3/timesheet/dashboard', [DashboardController::class, 'index'])
+    ->name('hr3.timesheet.dashboard');
+Route::get('/hr3/timesheet/dashboard.php', [DashboardController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr3.timesheet.dashboard.legacy');

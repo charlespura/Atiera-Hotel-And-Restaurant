@@ -152,7 +152,7 @@ Do not activate unfinished pages from a larger module in that commit.
 - Verification: `tests/Feature/Hr3/Timesheet/TimesheetTest.php` covers the day arithmetic, sync, missing clock-out,
   locks, leave timesheets, scopes, decisions, notifications, form messages and old links.
   `tests/Database/Hr3TimesheetTest.php` compares the rules, day results and list with the legacy code on disposable MariaDB.
-- Next: the 15-day cut-off review, the timesheet report, the cut-off page and the HR3 dashboard.
+- Next: the 15-day cut-off review, the timesheet report, the cut-off page and the HR3 dashboard (all done below).
 
 ### Latest continuation: HR3 cut-off review (15-day timesheet) (2026-12-11)
 
@@ -203,6 +203,29 @@ Do not activate unfinished pages from a larger module in that commit.
   counts, closing with and without open items, reopening and the payroll-approved block.
   `tests/Database/Hr3TimesheetTest.php` compares the checklists, periods and payroll status line with legacy on
   disposable MariaDB, and closes and reopens a period there inside a rolled-back transaction.
+
+### Latest continuation: HR3 dashboard (2026-12-11)
+
+- `/hr3/timesheet/dashboard`, the home page after sign-in, now uses `DashboardController`,
+  `App\Hr3\Timesheet\DashboardService` (My day, workforce, personal view; legacy `dash_my_day()`, `dash_workforce()`,
+  `dash_personal()`), `App\Hr3\Timesheet\DashboardOverview` (department snapshot, "Needs your attention" and quick
+  actions; legacy `dash_overview()`, `dash_quick_actions()`) and `resources/js/pages/hr3/timesheet/dashboard.tsx`.
+  It opens for every signed-in person; each block checks its own permission and scope, as in legacy. HR3 is now
+  fully on Laravel.
+- Shared ports used by the dashboard and kept for the phase 7 shared pages: `App\Shared\Approvals\ApprovalInbox`
+  (`approvals_for_me()`, `approvals_link()`, the escalation days), `App\Shared\Notifications\NotificationRoutes`
+  (notification meta and `hr_notification_link()`) and `App\Shared\Navigation\PageAccess` (`app_page_exists()`,
+  `hr_notification_page_allowed()`, `dash_link()`, `hr_scope_at_least()`). Links stay on the old `.php` addresses,
+  which open the legacy page or redirect to its Laravel page.
+- The two charts and the today ring are drawn as SVG in the page instead of Chart.js from a CDN, so no new package was
+  added; each chart keeps its "Show as table". Filters apply on change, the snapshot search and group chips work in
+  the page (the chosen chip is no longer remembered per browser), and the last net pay is not sent to people without
+  `payslip.view` (legacy loaded it and hid it).
+- Old GET/HEAD links to `dashboard.php` redirect with their query string. A "Dashboard" link heads the sidebar.
+- Verification: `tests/Feature/Hr3/Timesheet/DashboardTest.php` covers sign-in, the old address, the late/absent rule
+  with grace minutes, the time labels, the display role and page links. `tests/Database/Hr3DashboardTest.php`
+  compares every block with the legacy functions for 17 demo accounts across all departments, the department filter
+  and period, and renders the page for a manager and an employee on disposable MariaDB (inside rolled-back transactions).
 
 ## Contents
 
