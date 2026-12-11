@@ -30,6 +30,7 @@ if (in_array($legacyPath, [
     'hr3/shift/pdfreport.php', 'hr3/shift/exportpdf.php',
     'hr3/shift/publish.php',
     'hr3/shift/req-shift.php',
+    'hr3/shift/shift-auto-balance.php',
     'adm/administrative/facilities.php', 'adm/administrative/legal.php',
     'core1/hotel/guests.php', 'core1/hotel/rooms.php',
     'core1/hotel/reservations.php', 'core1/hotel/frontdesk.php', 'core1/hotel/housekeeping.php',

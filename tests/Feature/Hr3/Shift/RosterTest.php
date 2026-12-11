@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Hr3\Shift;
 
+use App\Hr3\Shift\RosterService;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Schema\Blueprint;
@@ -822,5 +823,141 @@ final class RosterTest extends TestCase
             ->where('tab', 'mine')
             ->has('requestTypes', 3)
             ->has('rows', 0));
+    }
+
+    public function test_auto_balance_rotates_shifts_and_staggers_rest_days(): void
+    {
+        $manager = $this->user('manager', 'all');
+        DB::table('employees')->insert([
+            'employee_id' => 'employee-2',
+            'user_id' => 'other-user',
+            'first_name' => 'Morgan',
+            'last_name' => 'Coworker',
+            'department_id' => 'department-1',
+            'position_id' => 'position-1',
+        ]);
+        DB::table('shifts')->insert([
+            ['shift_id' => 'auto-day', 'shift_code' => 'DAY', 'name' => 'Day', 'start_time' => '08:00:00', 'end_time' => '17:00:00', 'break_minutes' => 60, 'is_overnight' => 0, 'is_active' => 1],
+            ['shift_id' => 'auto-night', 'shift_code' => 'NIGHT', 'name' => 'Night', 'start_time' => '17:00:00', 'end_time' => '02:00:00', 'break_minutes' => 0, 'is_overnight' => 1, 'is_active' => 1],
+        ]);
+        $start = CarbonImmutable::today();
+        $secondWeekTuesday = $start->startOfWeek()->addWeek()->addDay()->toDateString();
+        $firstWeekSunday = $start->startOfWeek()->addDays(6)->toDateString();
+        $weekCount = intdiv(
+            (int) $start->startOfWeek()->diffInDays($start->addDays(13)->startOfWeek()),
+            7,
+        ) + 1;
+
+        $this->actingAs($manager)->get('/hr3/shift/shift-auto-balance?department_id=department-1&position_id=position-1')
+            ->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('hr3/shift/shift-auto-balance')
+            ->where('departmentId', 'department-1')
+            ->where('people.0.restDay', 'Monday')
+            ->where('people.1.restDay', 'Tuesday')
+            ->has('shifts', 2));
+
+        $this->actingAs($manager)->post('/hr3/shift/shift-auto-balance', [
+            'department_id' => 'department-1',
+            'position_id' => 'position-1',
+            'start_date' => $start->toDateString(),
+            'duration_days' => 14,
+            'shift_ids' => ['auto-day', 'auto-night'],
+        ])->assertRedirect('/hr3/shift/shift-auto-balance?department_id=department-1&position_id=position-1')
+            ->assertSessionHas('success');
+
+        $firstWeekShift = DB::table('employee_schedules')
+            ->where('employee_id', 'employee-2')
+            ->whereBetween('work_date', [$start->toDateString(), $firstWeekSunday])
+            ->where('status', 'scheduled')
+            ->orderBy('work_date')
+            ->value('shift_id');
+        $secondWeekShift = DB::table('employee_schedules')
+            ->where('employee_id', 'employee-2')
+            ->where('work_date', $secondWeekTuesday)
+            ->value('shift_id');
+        $this->assertNotSame($firstWeekShift, $secondWeekShift);
+        $this->assertContains($secondWeekShift, ['auto-day', 'auto-night']);
+        $this->assertDatabaseCount('employee_schedules', 28);
+        $this->assertContains(
+            DB::table('employee_schedules')->where('status', 'rest_day')->count(),
+            [4, 5],
+        );
+        $this->assertSame(
+            2 * $weekCount,
+            DB::table('notifications')->where('source_table', 'employee_schedules')->count(),
+        );
+        $this->assertDatabaseHas('user_audit_logs', ['action' => 'shift.autobalance']);
+    }
+
+    public function test_auto_balance_keeps_existing_schedules_without_replace(): void
+    {
+        $manager = $this->user('manager', 'all');
+        DB::table('shifts')->insert([
+            ['shift_id' => 'auto-day', 'shift_code' => 'DAY', 'name' => 'Day', 'start_time' => '08:00:00', 'end_time' => '17:00:00', 'break_minutes' => 60, 'is_overnight' => 0, 'is_active' => 1],
+            ['shift_id' => 'auto-night', 'shift_code' => 'NIGHT', 'name' => 'Night', 'start_time' => '17:00:00', 'end_time' => '02:00:00', 'break_minutes' => 0, 'is_overnight' => 1, 'is_active' => 1],
+        ]);
+        $start = CarbonImmutable::today()->toDateString();
+        DB::table('employee_schedules')->insert([
+            'schedule_id' => 'auto-existing',
+            'employee_id' => 'employee-1',
+            'shift_id' => 'auto-night',
+            'work_date' => $start,
+            'status' => 'scheduled',
+            'assigned_by' => 'manager',
+        ]);
+
+        $this->actingAs($manager)->post('/hr3/shift/shift-auto-balance', [
+            'department_id' => 'department-1',
+            'position_id' => 'position-1',
+            'start_date' => $start,
+            'duration_days' => 1,
+            'shift_ids' => ['auto-day'],
+        ])->assertSessionHas('success', 'Auto-balance done from '.$start.' for 1 days: 0 shift(s), 0 rest day(s), 1 day(s) already scheduled kept.');
+
+        $this->assertDatabaseHas('employee_schedules', [
+            'employee_id' => 'employee-1',
+            'work_date' => $start,
+            'shift_id' => 'auto-night',
+            'status' => 'scheduled',
+        ]);
+    }
+
+    public function test_auto_balance_turns_a_short_rest_violation_into_a_rest_day(): void
+    {
+        $manager = $this->user('manager', 'all');
+        $sunday = CarbonImmutable::today()->startOfWeek()->addDays(6)->toDateString();
+        $monday = CarbonImmutable::parse($sunday)->addDay()->toDateString();
+        DB::table('employee_schedules')->insert([
+            'schedule_id' => 'auto-previous-shift',
+            'employee_id' => 'employee-1',
+            'shift_id' => 'shift-day',
+            'work_date' => $sunday,
+            'status' => 'scheduled',
+            'assigned_by' => 'manager',
+        ]);
+
+        $result = app(RosterService::class)->autoBalanceSchedule($manager, [
+            ['employee_id' => 'employee-1', 'date' => $monday, 'value' => 'shift-early'],
+        ], true);
+
+        $this->assertSame(1, $result['rest']);
+        $this->assertSame(0, $result['shift']);
+        $this->assertSame(0, $result['skipped']);
+        $this->assertDatabaseHas('employee_schedules', [
+            'employee_id' => 'employee-1',
+            'work_date' => $monday,
+            'shift_id' => null,
+            'status' => 'rest_day',
+        ]);
+    }
+
+    public function test_legacy_auto_balance_url_redirects_to_laravel(): void
+    {
+        $manager = $this->user('manager', 'all');
+        $query = '?department_id=department-1&position_id=position-1';
+
+        $this->actingAs($manager)->get('/hr3/shift/shift-auto-balance.php'.$query)
+            ->assertStatus(308)
+            ->assertRedirect('/hr3/shift/shift-auto-balance'.$query);
     }
 }

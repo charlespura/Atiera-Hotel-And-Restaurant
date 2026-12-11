@@ -113,6 +113,13 @@ Route::middleware(['auth', 'session.checks', 'permission:schedule.request,schedu
 Route::get('/hr3/shift/req-shift.php', [\App\Http\Controllers\Hr3\Shift\ReqShiftController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr3.shift.requests.legacy');
 
+Route::middleware(['auth', 'session.checks', 'permission:schedule.manage'])
+    ->match(['get', 'post'], '/hr3/shift/shift-auto-balance', [\App\Http\Controllers\Hr3\Shift\AutoBalanceController::class, 'index'])
+    ->name('hr3.shift.auto-balance');
+
+Route::get('/hr3/shift/shift-auto-balance.php', [\App\Http\Controllers\Hr3\Shift\AutoBalanceController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr3.shift.auto-balance.legacy');
+
 Route::get('/hr3/shift/discord-connect', [RosterController::class, 'discordConnect'])
     ->middleware(['auth', 'session.checks', 'permission:schedule.view,schedule.manage'])
     ->name('hr3.shift.discord-connect');

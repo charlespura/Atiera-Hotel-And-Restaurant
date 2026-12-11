@@ -322,6 +322,115 @@ final class RosterService
         return ['errors' => [], 'warnings' => $warnings];
     }
 
+    /**
+     * @param  list<array{employee_id: string, date: string, value: string}>  $changes
+     * @return array{shift: int, rest: int, kept: int, skipped: int, reasons: array<string, true>}
+     */
+    public function autoBalanceSchedule(User $user, array $changes, bool $replace): array
+    {
+        $counts = ['shift' => 0, 'rest' => 0, 'kept' => 0, 'skipped' => 0];
+        $reasons = [];
+        $weeks = [];
+        $changed = [];
+
+        foreach ($changes as $change) {
+            $employeeId = $change['employee_id'];
+            $date = $change['date'];
+            $value = $change['value'];
+            $employee = Db::one('SELECT employee_id, department_id, position_id FROM employees WHERE employee_id = ?', [$employeeId]);
+
+            if (! $employee || ! $this->access->can($user, 'schedule.manage', $employee)) {
+                $counts['skipped']++;
+                $reasons['You cannot change this employee\'s schedule.'] = true;
+
+                continue;
+            }
+
+            $departmentId = (string) $employee['department_id'];
+            $positionId = (string) $employee['position_id'];
+            $monday = self::monday($date);
+            $weeks[$departmentId][$positionId][$monday] ??= $this->week($departmentId, $positionId, $monday);
+            $week = &$weeks[$departmentId][$positionId][$monday];
+            $current = (string) ($week['cells'][$employeeId][$date] ?? '');
+
+            if (! $replace && $current !== '') {
+                $counts['kept']++;
+                unset($week);
+
+                continue;
+            }
+
+            if (self::locked($week, $employeeId, $date)) {
+                $counts['skipped']++;
+                $reasons['Approved leave or an unpaid holiday prevents this schedule change.'] = true;
+                unset($week);
+
+                continue;
+            }
+
+            if ($current === $value) {
+                $counts[$value === 'rest' ? 'rest' : 'shift']++;
+                unset($week);
+
+                continue;
+            }
+
+            $check = $this->checkSchedule($user, $employeeId, $date, $value);
+            if ($check['errors'] !== [] && $value !== 'rest' && array_filter(
+                $check['errors'],
+                static fn ($error): bool => is_string($error) && str_contains($error, 'of rest'),
+            ) !== []) {
+                $restCheck = $this->checkSchedule($user, $employeeId, $date, 'rest');
+                if ($restCheck['errors'] === []) {
+                    $value = 'rest';
+                    $check = $restCheck;
+                }
+            }
+
+            if ($check['errors'] !== []) {
+                $counts['skipped']++;
+                $reasons[(string) ($check['errors'][0] ?? 'Skipped')] = true;
+                unset($week);
+
+                continue;
+            }
+
+            $this->persistSchedule($user, $employeeId, $date, $value, (int) $check['rest_day_work']);
+            if ($value === 'rest') {
+                LaravelDB::table('absences')
+                    ->where('employee_id', $employeeId)
+                    ->where('absence_date', $date)
+                    ->whereNull('payroll_period_id')
+                    ->delete();
+            }
+
+            $this->audit->log('shift.schedule.save', [
+                'employee_id' => $employeeId,
+                'work_date' => $date,
+                'shift_id' => $value === 'rest' ? null : $value,
+                'rest_day_work' => $check['rest_day_work'],
+                'warnings' => $check['warnings'],
+            ], [
+                'description' => 'Schedule of '.$date.': '.($value === 'rest' ? 'rest day' : 'shift'),
+            ]);
+
+            $week['cells'][$employeeId][$date] = $value === 'rest' ? 'rest' : $value;
+            $changed[$employeeId][$monday] = $departmentId;
+            $counts[$value === 'rest' ? 'rest' : 'shift']++;
+            unset($week);
+        }
+
+        foreach ($changed as $employeeId => $employeeWeeks) {
+            foreach ($employeeWeeks as $monday => $departmentId) {
+                if ($this->isPublished($departmentId, $monday)) {
+                    $this->notifyScheduleWeek((string) $employeeId, $monday, (string) $user->user_id, false);
+                }
+            }
+        }
+
+        return $counts + ['reasons' => $reasons];
+    }
+
     public function mySchedule(string $employeeId, string $monthStart, string $monthEnd): array
     {
         if ($employeeId === '') {
