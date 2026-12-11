@@ -67,7 +67,7 @@ export default function Shifts({ shifts, canEdit, editing }: Props) {
                 {canEdit && <td className="p-2"><div className="flex gap-2"><ShiftAction shift={shift} action="toggle_active" />{Number(shift.used) === 0 && <ShiftAction shift={shift} action="delete" />}</div></td>}
             </tr>)}</tbody>
         </table>{shifts.length === 0 && <p className="py-5 text-sm text-muted-foreground">No shifts yet.</p>}</div></CardContent></Card>
-        {canEdit && <Card><CardHeader><CardTitle>How shifts work</CardTitle></CardHeader><CardContent><ol className="list-inside list-decimal space-y-2 text-sm"><li>Shifts are assigned to employees in <a className="underline" href="/hr3/shift/assign-shift.php">Assign shift</a>.</li><li>A shift&apos;s times are used for late, undertime and overtime, so they cannot change once it was worked.</li><li>Switch a shift off to stop offering it; its history stays.</li></ol></CardContent></Card>}
+        {canEdit && <Card><CardHeader><CardTitle>How shifts work</CardTitle></CardHeader><CardContent><ol className="list-inside list-decimal space-y-2 text-sm"><li>Shifts are assigned to employees in <a className="underline" href="/hr3/shift/assign-shift">Assign shift</a>.</li><li>A shift&apos;s times are used for late, undertime and overtime, so they cannot change once it was worked.</li><li>Switch a shift off to stop offering it; its history stays.</li></ol></CardContent></Card>}
     </main></>;
 }
 

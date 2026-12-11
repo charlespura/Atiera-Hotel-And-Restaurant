@@ -33,6 +33,9 @@ export function AppSidebar() {
         items.push({ title: 'Claim expense types', href: '/hr3/claims/expenses-type', icon: Receipt });
         items.push({ title: 'Claim budget summary', href: '/hr3/claims/claims-view', icon: Wallet });
     }
+    if (permissions.includes('schedule.view') || permissions.includes('schedule.manage')) {
+        items.push({ title: 'Assign shift', href: '/hr3/shift/assign-shift', icon: CalendarDays });
+    }
     if (permissions.includes('schedule.manage')) {
         items.push({ title: 'Shifts', href: '/hr3/shift/add-shift', icon: CalendarDays });
         items.push({ title: 'Holidays', href: '/hr3/shift/holiday', icon: CalendarDays });

@@ -26,7 +26,7 @@ if (in_array($legacyPath, [
     'hr3/claims/view-assign-claim.php',
     'hr3/claims/claims.php',
     'hr3/claims/expenses-type.php',
-    'hr3/shift/add-shift.php', 'hr3/shift/holiday.php',
+    'hr3/shift/add-shift.php', 'hr3/shift/holiday.php', 'hr3/shift/assign-shift.php',
     'adm/administrative/facilities.php', 'adm/administrative/legal.php',
     'core1/hotel/guests.php', 'core1/hotel/rooms.php',
     'core1/hotel/reservations.php', 'core1/hotel/frontdesk.php', 'core1/hotel/housekeeping.php',

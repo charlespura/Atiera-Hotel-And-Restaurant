@@ -1,0 +1,337 @@
+<?php
+
+namespace Tests\Feature\Hr3\Shift;
+
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Inertia\Testing\AssertableInertia;
+use Tests\TestCase;
+
+final class RosterTest extends TestCase
+{
+    private string $base = '/hr3/shift/assign-shift';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+        $pdo = DB::connection()->getPdo();
+        $pdo->sqliteCreateFunction('CURDATE', fn () => now()->toDateString());
+        $pdo->sqliteCreateFunction('CONCAT', fn (...$parts) => implode('', $parts));
+
+        Schema::create('users', function (Blueprint $table) {
+            $table->string('user_id')->primary();
+            $table->string('username');
+            $table->boolean('is_active')->default(true);
+        });
+        Schema::create('roles', function (Blueprint $table) {
+            $table->string('role_id')->primary();
+            $table->string('name');
+        });
+        Schema::create('permissions', function (Blueprint $table) {
+            $table->string('permission_id')->primary();
+            $table->string('name');
+        });
+        Schema::create('role_permissions', function (Blueprint $table) {
+            $table->string('role_id');
+            $table->string('permission_id');
+            $table->string('scope');
+        });
+        Schema::create('user_roles', function (Blueprint $table) {
+            $table->string('role_id');
+            $table->string('user_id');
+        });
+        Schema::create('departments', function (Blueprint $table) {
+            $table->string('department_id')->primary();
+            $table->string('name');
+        });
+        Schema::create('positions', function (Blueprint $table) {
+            $table->string('position_id')->primary();
+            $table->string('title');
+        });
+        Schema::create('employees', function (Blueprint $table) {
+            $table->string('employee_id')->primary();
+            $table->string('user_id')->nullable();
+            $table->string('employee_code')->nullable();
+            $table->string('first_name');
+            $table->string('last_name');
+            $table->string('department_id')->nullable();
+            $table->string('position_id')->nullable();
+        });
+        Schema::create('shifts', function (Blueprint $table) {
+            $table->string('shift_id')->primary();
+            $table->string('shift_code');
+            $table->string('name');
+            $table->time('start_time');
+            $table->time('end_time');
+            $table->integer('break_minutes')->default(0);
+            $table->boolean('is_overnight')->default(false);
+            $table->boolean('is_active')->default(true);
+        });
+        Schema::create('employee_schedules', function (Blueprint $table) {
+            $table->string('schedule_id')->primary();
+            $table->string('employee_id');
+            $table->string('shift_id')->nullable();
+            $table->date('work_date');
+            $table->string('status')->default('scheduled');
+            $table->boolean('rest_day_work')->default(false);
+            $table->string('assigned_by')->nullable();
+            $table->text('notes')->nullable();
+            $table->timestamps();
+            $table->unique(['employee_id', 'work_date']);
+        });
+        Schema::create('attendance', function (Blueprint $table) {
+            $table->string('attendance_id')->primary();
+            $table->string('schedule_id');
+            $table->dateTime('clock_in')->nullable();
+        });
+        Schema::create('absences', function (Blueprint $table) {
+            $table->string('employee_id');
+            $table->date('absence_date');
+            $table->string('payroll_period_id')->nullable();
+        });
+        Schema::create('leave_types', function (Blueprint $table) {
+            $table->string('leave_type_id')->primary();
+            $table->string('leave_name');
+        });
+        Schema::create('leave_requests', function (Blueprint $table) {
+            $table->string('leave_request_id')->primary();
+            $table->string('employee_id');
+            $table->string('leave_type_id');
+            $table->date('start_date');
+            $table->date('end_date');
+            $table->string('half_day')->nullable();
+            $table->text('counted_dates')->nullable();
+            $table->string('status');
+        });
+        Schema::create('holiday_types', function (Blueprint $table) {
+            $table->string('holiday_type_id')->primary();
+            $table->string('color_code');
+            $table->boolean('is_paid');
+        });
+        Schema::create('holidays', function (Blueprint $table) {
+            $table->string('holiday_id')->primary();
+            $table->string('holiday_type_id');
+            $table->string('holiday_name');
+            $table->date('holiday_date');
+            $table->string('status');
+        });
+        Schema::create('payroll_periods', function (Blueprint $table) {
+            $table->string('period_id')->primary();
+            $table->date('start_date');
+            $table->date('end_date');
+            $table->string('run_type');
+            $table->string('status');
+        });
+        Schema::create('timesheet_cutoffs', function (Blueprint $table) {
+            $table->string('cutoff_id')->primary();
+            $table->date('period_start');
+            $table->date('period_end');
+            $table->string('status');
+        });
+        Schema::create('payroll_settings', function (Blueprint $table) {
+            $table->string('setting_key')->primary();
+            $table->string('value');
+        });
+        Schema::create('erp_settings', function (Blueprint $table) {
+            $table->string('setting_key')->primary();
+            $table->string('value');
+        });
+        Schema::create('schedule_publications', function (Blueprint $table) {
+            $table->string('publication_id')->primary();
+            $table->string('department_id');
+            $table->date('week_start');
+        });
+        Schema::create('employee_discord', function (Blueprint $table) {
+            $table->string('employee_id')->primary();
+            $table->string('discord_id')->nullable();
+        });
+        Schema::create('notifications', function (Blueprint $table) {
+            $table->increments('notification_id');
+            $table->string('recipient_role');
+            $table->string('recipient_id');
+            $table->string('department_id')->nullable();
+            $table->string('source_table');
+            $table->string('source_id');
+            $table->string('title');
+            $table->text('message');
+            $table->boolean('is_enabled')->default(true);
+            $table->boolean('needs_action')->default(false);
+            $table->boolean('is_read')->default(false);
+            $table->timestamps();
+        });
+        Schema::create('email_log', function (Blueprint $table) {
+            $table->increments('email_id');
+            $table->integer('notification_id');
+        });
+        Schema::create('discord_notification_log', function (Blueprint $table) {
+            $table->increments('log_id');
+            $table->integer('notification_id');
+        });
+        Schema::create('user_audit_logs', function (Blueprint $table) {
+            $table->string('audit_id')->primary();
+            $table->string('actor_user_id')->nullable();
+            $table->string('target_user_id')->nullable();
+            $table->string('action');
+            $table->text('details');
+            $table->timestamp('created_at')->nullable();
+        });
+
+        DB::table('permissions')->insert([
+            ['permission_id' => 'schedule-manage', 'name' => 'schedule.manage'],
+            ['permission_id' => 'schedule-view', 'name' => 'schedule.view'],
+        ]);
+        DB::table('departments')->insert(['department_id' => 'department-1', 'name' => 'Front Office']);
+        DB::table('positions')->insert(['position_id' => 'position-1', 'title' => 'Reception']);
+        DB::table('employees')->insert([
+            'employee_id' => 'employee-1', 'user_id' => 'staff-user', 'employee_code' => 'EMP-01',
+            'first_name' => 'Taylor', 'last_name' => 'Staff', 'department_id' => 'department-1', 'position_id' => 'position-1',
+        ]);
+        DB::table('shifts')->insert([
+            ['shift_id' => 'shift-day', 'shift_code' => 'DAY', 'name' => 'Day shift', 'start_time' => '08:00:00', 'end_time' => '17:00:00', 'break_minutes' => 60, 'is_active' => 1],
+            ['shift_id' => 'shift-early', 'shift_code' => 'EARLY', 'name' => 'Early shift', 'start_time' => '00:00:00', 'end_time' => '09:00:00', 'break_minutes' => 0, 'is_active' => 1],
+        ]);
+        DB::table('payroll_settings')->insert(['setting_key' => 'min_rest_hours', 'value' => '8']);
+    }
+
+    private function user(string $id, string $scope, string $permission = 'schedule.manage'): User
+    {
+        DB::table('users')->insert(['user_id' => $id, 'username' => $id]);
+        DB::table('roles')->insert(['role_id' => $id, 'name' => $id]);
+        DB::table('user_roles')->insert(['role_id' => $id, 'user_id' => $id]);
+        DB::table('role_permissions')->insert([
+            'role_id' => $id,
+            'permission_id' => $permission === 'schedule.view' ? 'schedule-view' : 'schedule-manage',
+            'scope' => $scope,
+        ]);
+
+        return User::findOrFail($id);
+    }
+
+    private function monday(): string
+    {
+        return CarbonImmutable::today()->startOfWeek()->toDateString();
+    }
+
+    public function test_manager_can_view_and_save_a_weekly_roster_with_audit_and_notification(): void
+    {
+        $manager = $this->user('manager', 'all');
+        $monday = $this->monday();
+        $date = CarbonImmutable::parse($monday)->addDays(2)->toDateString();
+
+        $this->actingAs($manager)->get($this->base.'?department=department-1&role=position-1&week_start='.$monday)
+            ->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('hr3/shift/assign-shift')
+            ->where('isManager', true)
+            ->where('week.employees.0.employee_id', 'employee-1'));
+
+        $this->actingAs($manager)->post($this->base, [
+            'action' => 'save', 'department' => 'department-1', 'role' => 'position-1', 'week_start' => $monday,
+            'cell' => ['employee-1' => [$date => 'shift-day']],
+        ])->assertRedirect()->assertSessionHas('success', '1 schedule cell(s) saved. The employees are told about their new schedule.');
+
+        $this->assertDatabaseHas('employee_schedules', [
+            'employee_id' => 'employee-1', 'work_date' => $date, 'shift_id' => 'shift-day', 'status' => 'scheduled', 'assigned_by' => 'manager',
+        ]);
+        $this->assertDatabaseHas('notifications', [
+            'recipient_id' => 'staff-user', 'source_table' => 'employee_schedules', 'source_id' => 'week:employee-1:'.$monday,
+        ]);
+        $this->assertDatabaseHas('user_audit_logs', ['action' => 'shift.schedule.save']);
+    }
+
+    public function test_whole_day_leave_and_short_rest_prevent_invalid_assignments(): void
+    {
+        $manager = $this->user('manager', 'all');
+        $monday = $this->monday();
+        $date = CarbonImmutable::parse($monday)->addDays(3)->toDateString();
+        DB::table('leave_types')->insert(['leave_type_id' => 'leave-annual', 'leave_name' => 'Annual leave']);
+        DB::table('leave_requests')->insert([
+            'leave_request_id' => 'leave-1', 'employee_id' => 'employee-1', 'leave_type_id' => 'leave-annual',
+            'start_date' => $date, 'end_date' => $date, 'status' => 'Approved',
+        ]);
+
+        $this->actingAs($manager)->post($this->base, [
+            'action' => 'save', 'department' => 'department-1', 'role' => 'position-1', 'week_start' => $monday,
+            'cell' => ['employee-1' => [$date => 'shift-day']],
+        ])->assertSessionHas('info', 'Nothing changed.');
+        $this->assertDatabaseCount('employee_schedules', 0);
+
+        DB::table('leave_requests')->delete();
+        $previous = CarbonImmutable::parse($date)->subDay()->toDateString();
+        DB::table('employee_schedules')->insert([
+            'schedule_id' => 'schedule-previous', 'employee_id' => 'employee-1', 'shift_id' => 'shift-day',
+            'work_date' => $previous, 'status' => 'scheduled', 'rest_day_work' => 0, 'assigned_by' => 'manager',
+        ]);
+        $this->actingAs($manager)->post($this->base, [
+            'action' => 'save', 'department' => 'department-1', 'role' => 'position-1', 'week_start' => $monday,
+            'cell' => ['employee-1' => [$date => 'shift-early']],
+        ])->assertSessionHas('danger');
+        $this->assertDatabaseMissing('employee_schedules', ['employee_id' => 'employee-1', 'work_date' => $date]);
+    }
+
+    public function test_employee_only_sees_their_own_published_month(): void
+    {
+        $employee = $this->user('staff-user', 'own', 'schedule.view');
+        $this->actingAs($employee)->get($this->base)
+            ->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('hr3/shift/assign-shift')
+            ->where('isManager', false)
+            ->has('mine'));
+    }
+
+    public function test_saving_a_note_does_not_change_the_existing_shift(): void
+    {
+        $manager = $this->user('manager', 'all');
+        $monday = $this->monday();
+        $date = CarbonImmutable::parse($monday)->addDays(2)->toDateString();
+        DB::table('employee_schedules')->insert([
+            'schedule_id' => 'schedule-existing', 'employee_id' => 'employee-1', 'shift_id' => 'shift-day',
+            'work_date' => $date, 'status' => 'scheduled', 'rest_day_work' => 0, 'assigned_by' => 'manager',
+        ]);
+
+        $this->actingAs($manager)->post($this->base, [
+            'action' => 'save', 'department' => 'department-1', 'role' => 'position-1', 'week_start' => $monday,
+            'cell' => ['employee-1' => [$date => 'shift-day']],
+            'note' => ['employee-1' => [$date => 'Training']],
+        ])->assertSessionHas('success', '0 schedule cell(s) and 1 note(s) saved. The employees are told about their new schedule.');
+
+        $this->assertDatabaseHas('employee_schedules', [
+            'employee_id' => 'employee-1', 'work_date' => $date, 'shift_id' => 'shift-day',
+            'status' => 'scheduled', 'notes' => 'Training',
+        ]);
+    }
+
+    public function test_department_manager_cannot_save_a_forged_foreign_department_roster(): void
+    {
+        $manager = $this->user('department-manager', 'department');
+        DB::table('employees')->insert([
+            'employee_id' => 'manager-employee', 'user_id' => 'department-manager', 'first_name' => 'Department',
+            'last_name' => 'Manager', 'department_id' => 'department-1', 'position_id' => 'position-1',
+        ]);
+        DB::table('departments')->insert(['department_id' => 'department-2', 'name' => 'Housekeeping']);
+        DB::table('positions')->insert(['position_id' => 'position-2', 'title' => 'Room Attendant']);
+        DB::table('employees')->insert([
+            'employee_id' => 'employee-2', 'user_id' => 'other-user', 'first_name' => 'Morgan',
+            'last_name' => 'Other', 'department_id' => 'department-2', 'position_id' => 'position-2',
+        ]);
+        $monday = $this->monday();
+        $date = CarbonImmutable::parse($monday)->addDays(2)->toDateString();
+
+        $this->actingAs($manager)->post($this->base, [
+            'action' => 'save', 'department' => 'department-2', 'role' => 'position-2', 'week_start' => $monday,
+            'cell' => ['employee-2' => [$date => 'shift-day']],
+        ])->assertSessionHas('info', 'Nothing changed.');
+
+        $this->assertDatabaseMissing('employee_schedules', ['employee_id' => 'employee-2', 'work_date' => $date]);
+    }
+
+    public function test_legacy_php_url_redirects_to_the_laravel_roster(): void
+    {
+        $manager = $this->user('manager', 'all');
+        $this->actingAs($manager)->get($this->base.'.php?week_start='.$this->monday())
+            ->assertStatus(308)->assertRedirect($this->base.'?week_start='.$this->monday());
+    }
+}

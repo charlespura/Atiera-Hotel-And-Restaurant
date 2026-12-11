@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'discord' => [
+        'client_id' => env('DISCORD_CLIENT_ID', '1418948681310404670'),
+        'redirect_uri' => env('DISCORD_REDIRECT_URI', ''),
+    ],
+
 ];
