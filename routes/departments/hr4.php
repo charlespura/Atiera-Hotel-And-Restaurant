@@ -3,6 +3,7 @@
 use App\Http\Controllers\Hr4\Benefits\MyBenefitsController;
 use App\Http\Controllers\Hr4\Benefits\PlansController as BenefitPlansController;
 use App\Http\Controllers\Hr4\Benefits\TypesController as BenefitTypesController;
+use App\Http\Controllers\Hr4\Compensation\AdjustmentsController;
 use App\Http\Controllers\Hr4\Compensation\GradesController;
 use Illuminate\Support\Facades\Route;
 
@@ -32,3 +33,9 @@ Route::middleware(['auth', 'session.checks', 'permission:compensation.manage,com
     ->name('hr4.compensation.grades');
 Route::get('/hr4/compensation/grades.php', [GradesController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr4.compensation.grades.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:compensation.manage,compensation.approve'])
+    ->match(['get', 'post'], '/hr4/compensation/adjustments', [AdjustmentsController::class, 'index'])
+    ->name('hr4.compensation.adjustments');
+Route::get('/hr4/compensation/adjustments.php', [AdjustmentsController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr4.compensation.adjustments.legacy');

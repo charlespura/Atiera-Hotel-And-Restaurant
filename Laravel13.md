@@ -251,6 +251,10 @@ Feature tests share `tests/Feature/Hr4/Hr4Schema.php`; MariaDB parity tests shar
 - **Salary grades** (`/hr4/compensation/grades`): `App\Hr4\Compensation\GradeService`, `GradesController`,
   `compensation/grades.tsx`. `compensation.manage` or `compensation.approve` (both may edit, as before). Position
   grades still save when the dropdown changes. Tests: `SalaryGradesTest`, `Hr4SalaryGradesTest`.
+- **Salary adjustments** (`/hr4/compensation/adjustments`): `AdjustmentService`, `AdjustmentsController`,
+  `compensation/adjustments.tsx`. Proposing needs `compensation.manage`, deciding `compensation.approve`, and the
+  person who proposed cannot decide. Approval updates the salary and writes the job history in one transaction,
+  with the `hr4.compensation.*` audit event. Tests: `SalaryAdjustmentsTest`, `Hr4SalaryAdjustmentsTest`.
 
 ## Contents
 

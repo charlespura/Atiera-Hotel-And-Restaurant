@@ -59,7 +59,7 @@ if (in_array($legacyPath, [
     'hr3/shift/view-shift.php',
     'hr3/shift/calendar-feed.php', 'hr3/shift/download-calendar.php', 'hr3/shift/discord-callback.php',
     'hr4/benefits/types.php', 'hr4/benefits/plans.php', 'hr4/benefits/my-benefits.php',
-    'hr4/compensation/grades.php',
+    'hr4/compensation/grades.php', 'hr4/compensation/adjustments.php',
     'adm/administrative/facilities.php', 'adm/administrative/legal.php',
     'core1/hotel/guests.php', 'core1/hotel/rooms.php',
     'core1/hotel/reservations.php', 'core1/hotel/frontdesk.php', 'core1/hotel/housekeeping.php',

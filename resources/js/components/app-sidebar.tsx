@@ -96,6 +96,7 @@ export function AppSidebar() {
     }
     if (permissions.includes('compensation.manage') || permissions.includes('compensation.approve')) {
         items.push({ title: 'Salary grades', href: '/hr4/compensation/grades', icon: Wallet });
+        items.push({ title: 'Salary adjustments', href: '/hr4/compensation/adjustments', icon: Wallet });
     }
     if (canOpenRequests) {
         items.push({ title: 'Purchase requests', href: '/log1/logistics/requests', icon: ClipboardList });
