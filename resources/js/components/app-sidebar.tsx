@@ -31,6 +31,7 @@ export function AppSidebar() {
     }
     if (permissions.includes('claims.approve')) {
         items.push({ title: 'Claim expense types', href: '/hr3/claims/expenses-type', icon: Receipt });
+        items.push({ title: 'Claim budget summary', href: '/hr3/claims/claims-view', icon: Wallet });
     }
     if (permissions.includes('schedule.manage')) {
         items.push({ title: 'Shifts', href: '/hr3/shift/add-shift', icon: CalendarDays });

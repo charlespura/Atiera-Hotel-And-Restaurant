@@ -10,6 +10,14 @@ use App\Http\Controllers\Hr3\Shift\AddShiftController;
 use App\Http\Controllers\Hr3\Shift\HolidayController;
 use Illuminate\Support\Facades\Route;
 
+Route::middleware(['auth', 'session.checks', 'permission:claims.approve'])
+    ->match(['get', 'post'], '/hr3/claims/claims-view', [\App\Http\Controllers\Hr3\Claims\ClaimsViewController::class, 'index'])
+    ->name('hr3.claims.budgets');
+Route::get('/hr3/claims/claims-view.php', [\App\Http\Controllers\Hr3\Claims\ClaimsViewController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr3.claims.budgets.legacy');
+Route::any('/hr3/claims/claims-summary.php', [\App\Http\Controllers\Hr3\Claims\ClaimsSummaryController::class, 'index'])
+    ->middleware(\App\Http\Middleware\ClaimsSummarySession::class)->name('hr3.claims.budget-summary');
+
 Route::get('/hr3/claims/employee-claims-list', [\App\Http\Controllers\Hr3\Claims\EmployeeClaimsListController::class, 'index'])
     ->middleware(['auth', 'session.checks', 'permission:claims.view'])->name('hr3.claims.employee-list');
 Route::get('/hr3/claims/employee-claims-list.php', [\App\Http\Controllers\Hr3\Claims\EmployeeClaimsListController::class, 'legacy'])

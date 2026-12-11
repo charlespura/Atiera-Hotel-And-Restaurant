@@ -13,10 +13,14 @@ if ($legacyPublic === false || str_contains($legacyPath, "\0")) {
 }
 
 // Old page links are redirected by Laravel. Legacy forms already open in a tab can still submit.
+if ($legacyPath === 'hr3/claims/claims-summary.php') {
+    return false;
+}
 if ($legacyPath === 'include/hr3-file.php' && ($_GET['kind'] ?? '') === 'claim') {
     return false;
 }
 if (in_array($legacyPath, [
+    'hr3/claims/claims-view.php',
     'hr3/claims/employee-claims-list.php',
     'hr3/claims/employee-claims-detail.php',
     'hr3/claims/view-assign-claim.php',

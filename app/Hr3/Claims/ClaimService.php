@@ -3,6 +3,7 @@
 namespace App\Hr3\Claims;
 
 use App\Support\Db;
+use Illuminate\Support\Facades\DB as LaravelDB;
 
 /** Read models for claim filing, scoped review lists, expenses and receipts. */
 final class ClaimService
@@ -213,5 +214,34 @@ final class ClaimService
         }
         $query .= ' GROUP BY e.employee_id, e.first_name, e.last_name, e.department_id, d.name ORDER BY employee_name';
         return Db::all($query, $params);
+    }
+
+    public function budgets(): array
+    {
+        return Db::all('SELECT id, department_code, period, currency, total_budget, allocated, spent, updated_at FROM department_budget_summary ORDER BY department_code, period');
+    }
+
+    public function budgetPeriods(string $departmentCode): array
+    {
+        return Db::all("SELECT period, currency, total_budget, allocated, spent, updated_at FROM department_budget_summary WHERE department_code = ? ORDER BY FIELD(period,'monthly','quarterly','semi-annually','annually','yearly')", [$departmentCode]);
+    }
+
+    public function saveBudget(string $department, string $period, string $currency, float $total, float $allocated, float $spent): void
+    {
+        LaravelDB::table('department_budget_summary')->upsert([
+            'department_code' => $department, 'period' => $period, 'currency' => $currency,
+            'total_budget' => $total, 'allocated' => $allocated, 'spent' => $spent,
+        ], ['department_code', 'period'], ['currency', 'total_budget', 'allocated', 'spent']);
+    }
+
+    public function updateBudget(string $department, string $period, array $values): void
+    {
+        LaravelDB::table('department_budget_summary')->where('department_code', $department)->where('period', $period)
+            ->update(array_intersect_key($values, array_flip(['total_budget', 'allocated', 'spent'])));
+    }
+
+    public function deleteBudget(string $department, string $period): void
+    {
+        Db::exec('DELETE FROM department_budget_summary WHERE department_code = ? AND period = ?', [$department, $period]);
     }
 }
