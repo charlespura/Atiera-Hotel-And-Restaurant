@@ -2,9 +2,7 @@
 
 namespace Tests\Feature\Hr4\Benefits;
 
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia;
 use Tests\Feature\Hr4\Hr4Schema;
 use Tests\TestCase;
@@ -18,48 +16,7 @@ final class BenefitPlansTest extends TestCase
         parent::setUp();
         $this->withoutVite();
         Hr4Schema::access();
-        Schema::create('departments', function (Blueprint $table) {
-            $table->string('department_id')->primary();
-            $table->string('name');
-        });
-        Schema::create('hr_benefit_types', function (Blueprint $table) {
-            $table->string('benefit_type_id')->primary();
-            $table->string('name')->unique();
-            $table->boolean('is_active')->default(true);
-        });
-        Schema::create('benefit_plans', function (Blueprint $table) {
-            $table->string('plan_id')->primary();
-            $table->string('name')->unique();
-            $table->string('provider')->nullable();
-            $table->string('type');
-            $table->text('coverage')->nullable();
-            $table->decimal('employee_share')->default(0);
-            $table->decimal('employer_share')->default(0);
-            $table->boolean('is_active')->default(true);
-        });
-        Schema::create('benefit_enrollments', function (Blueprint $table) {
-            $table->string('enrollment_id')->primary();
-            $table->string('plan_id');
-            $table->string('employee_id');
-            $table->integer('dependents')->default(0);
-            $table->string('status')->default('Pending');
-            $table->timestamp('requested_at')->useCurrent();
-            $table->string('decided_by')->nullable();
-            $table->timestamp('decided_at')->nullable();
-            $table->unique(['plan_id', 'employee_id']);
-        });
-        Schema::create('notifications', function (Blueprint $table) {
-            $table->id();
-            $table->string('recipient_role');
-            $table->string('recipient_id')->nullable();
-            $table->string('department_id')->nullable();
-            $table->string('source_table');
-            $table->string('source_id');
-            $table->string('title');
-            $table->text('message');
-            $table->boolean('is_enabled')->default(true);
-            $table->boolean('needs_action')->default(false);
-        });
+        Hr4Schema::benefits();
         DB::table('hr_benefit_types')->insert([['benefit_type_id' => 't1', 'name' => 'HMO', 'is_active' => 1], ['benefit_type_id' => 't2', 'name' => 'Old', 'is_active' => 0]]);
         DB::table('employees')->insert(['employee_id' => 'e1', 'user_id' => 'staff', 'first_name' => 'Ella', 'last_name' => 'Cruz', 'status' => 1]);
         DB::table('users')->insert(['user_id' => 'staff', 'username' => 'staff']);

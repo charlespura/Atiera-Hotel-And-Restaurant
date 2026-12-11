@@ -245,6 +245,9 @@ Feature tests share `tests/Feature/Hr4/Hr4Schema.php`; MariaDB parity tests shar
   before. The plan form opens on the page instead of a modal and keeps what was typed after an error. The
   `ON DUPLICATE KEY UPDATE` writes became read-then-write on the `one_per_plan` key (same rows, also runs on SQLite).
   Tests: `BenefitPlansTest`, `Hr4BenefitPlansTest`.
+- **My benefits** (`/hr4/benefits/my-benefits`): `Hr4\Benefits\MyBenefitsController`, `my-benefits.tsx`, using
+  `EnrollmentService::plansFor/request/cancelOwn`. `benefits.enroll`; HR is told of each request as before.
+  Tests: `MyBenefitsTest`, `Hr4MyBenefitsTest`.
 
 ## Contents
 

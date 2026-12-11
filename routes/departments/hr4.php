@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Hr4\Benefits\MyBenefitsController;
 use App\Http\Controllers\Hr4\Benefits\PlansController as BenefitPlansController;
 use App\Http\Controllers\Hr4\Benefits\TypesController as BenefitTypesController;
 use Illuminate\Support\Facades\Route;
@@ -18,3 +19,9 @@ Route::middleware(['auth', 'session.checks', 'permission:benefits.manage'])
     ->name('hr4.benefits.plans');
 Route::get('/hr4/benefits/plans.php', [BenefitPlansController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr4.benefits.plans.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:benefits.enroll'])
+    ->match(['get', 'post'], '/hr4/benefits/my-benefits', [MyBenefitsController::class, 'index'])
+    ->name('hr4.benefits.my-benefits');
+Route::get('/hr4/benefits/my-benefits.php', [MyBenefitsController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr4.benefits.my-benefits.legacy');

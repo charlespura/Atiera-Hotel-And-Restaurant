@@ -56,6 +56,53 @@ final class Hr4Schema
         });
     }
 
+    /** Departments, benefit types, plans, enrolments and the notification bell. */
+    public static function benefits(): void
+    {
+        Schema::create('departments', function (Blueprint $table) {
+            $table->string('department_id')->primary();
+            $table->string('name');
+        });
+        Schema::create('hr_benefit_types', function (Blueprint $table) {
+            $table->string('benefit_type_id')->primary();
+            $table->string('name')->unique();
+            $table->boolean('is_active')->default(true);
+        });
+        Schema::create('benefit_plans', function (Blueprint $table) {
+            $table->string('plan_id')->primary();
+            $table->string('name')->unique();
+            $table->string('provider')->nullable();
+            $table->string('type');
+            $table->text('coverage')->nullable();
+            $table->decimal('employee_share')->default(0);
+            $table->decimal('employer_share')->default(0);
+            $table->boolean('is_active')->default(true);
+        });
+        Schema::create('benefit_enrollments', function (Blueprint $table) {
+            $table->string('enrollment_id')->primary();
+            $table->string('plan_id');
+            $table->string('employee_id');
+            $table->integer('dependents')->default(0);
+            $table->string('status')->default('Pending');
+            $table->timestamp('requested_at')->useCurrent();
+            $table->string('decided_by')->nullable();
+            $table->timestamp('decided_at')->nullable();
+            $table->unique(['plan_id', 'employee_id']);
+        });
+        Schema::create('notifications', function (Blueprint $table) {
+            $table->id();
+            $table->string('recipient_role');
+            $table->string('recipient_id')->nullable();
+            $table->string('department_id')->nullable();
+            $table->string('source_table');
+            $table->string('source_id');
+            $table->string('title');
+            $table->text('message');
+            $table->boolean('is_enabled')->default(true);
+            $table->boolean('needs_action')->default(false);
+        });
+    }
+
     /** A user whose one role grants each permission => scope given ('none' grants nothing). */
     public static function user(string $id, array $grants = []): User
     {
