@@ -46,7 +46,7 @@ trait Hr4Parity
             }
             echo json_encode($out, JSON_THROW_ON_ERROR);
             PHP;
-        $process = new Process([PHP_BINARY, '-r', $code, '--', json_encode(['__user' => $username] + $args, JSON_THROW_ON_ERROR)], base_path('legacy'), [
+        $process = new Process([PHP_BINARY, '-d', 'display_errors=stderr', '-r', $code, '--', json_encode(['__user' => $username] + $args, JSON_THROW_ON_ERROR)], base_path('legacy'), [
             'APP_ENV' => 'local', 'ATIERA_DB_TEST' => '1', 'LOCAL_DB_HOST' => $mysql['host'],
             'LOCAL_DB_USER' => $mysql['username'], 'LOCAL_DB_PASS' => $mysql['password'], 'LOCAL_DB_NAME' => $mysql['database'],
         ]);

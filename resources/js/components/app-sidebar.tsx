@@ -113,6 +113,9 @@ export function AppSidebar() {
     if (permissions.includes('payroll.run') || permissions.includes('payroll.approve')) {
         items.push({ title: 'Payroll rates', href: '/hr4/payroll/contributions', icon: Wallet });
     }
+    if (['payroll.run', 'payroll.approve', 'fin.reports.view'].some((permission) => permissions.includes(permission))) {
+        items.push({ title: 'Government remittances', href: '/hr4/payroll/remittances', icon: FileStack });
+    }
     if (permissions.includes('analytics.view')) {
         items.push({ title: 'HR analytics', href: '/hr4/analytics/overview', icon: ChartColumn });
     }

@@ -42,8 +42,11 @@ final class Hr4Schema
             $table->string('user_id')->nullable();
             $table->string('department_id')->nullable();
             $table->string('first_name')->nullable();
+            $table->string('middle_name')->nullable();
             $table->string('last_name')->nullable();
             $table->string('employee_code')->nullable();
+            $table->date('hire_date')->nullable();
+            $table->date('end_date')->nullable();
             $table->string('status')->nullable();
             $table->string('position_id')->nullable();
             $table->decimal('salary_amount', 12, 2)->nullable();
@@ -240,13 +243,7 @@ final class Hr4Schema
             $table->string('payslip_id')->nullable();
             $table->decimal('amount', 12, 2);
         });
-        if (! Schema::hasTable('payroll_periods')) {
-            Schema::create('payroll_periods', function (Blueprint $table) {
-                $table->string('period_id')->primary();
-                $table->string('name')->nullable();
-                $table->string('status')->default('Draft');
-            });
-        }
+        self::payrollPeriods();
         if (! Schema::hasTable('payroll_settings')) {
             Schema::create('payroll_settings', function (Blueprint $table) {
                 $table->string('setting_key')->primary();
@@ -283,6 +280,41 @@ final class Hr4Schema
     /** Payroll settings and the tax brackets (rates page and payroll computation). */
     public static function payroll(): void
     {
+        self::payrollPeriods();
+        if (! Schema::hasTable('payslips')) {
+            Schema::create('payslips', function (Blueprint $table) {
+                $table->string('payslip_id')->primary();
+                $table->string('period_id');
+                $table->string('employee_id');
+                foreach (['monthly_salary', 'regular_hours', 'overtime_hours', 'night_diff_hours', 'holiday_hours', 'rest_day_hours', 'undertime_hours',
+                    'unpaid_leave_days', 'absent_days', 'basic_pay', 'overtime_pay', 'night_diff_pay', 'holiday_pay', 'rest_day_pay', 'leave_conversion_days',
+                    'leave_conversion_pay', 'service_charge', 'service_charge_days', 'late_undertime_deduction', 'unpaid_leave_deduction', 'absence_deduction',
+                    'gross_pay', 'sss', 'philhealth', 'pagibig', 'sss_msc', 'sss_er', 'sss_ec', 'philhealth_er', 'pagibig_er', 'withholding_tax',
+                    'tax_adjustment', 'benefit_deductions', 'loan_deductions', 'total_deductions', 'net_pay'] as $column) {
+                    $table->decimal($column, 12, 2)->default(0);
+                }
+                $table->integer('late_minutes')->default(0);
+                $table->smallInteger('timesheet_count')->default(0);
+                $table->string('notes')->nullable();
+                $table->timestamp('created_at')->useCurrent();
+            });
+        }
+        if (! Schema::hasTable('employee_government_ids')) {
+            Schema::create('employee_government_ids', function (Blueprint $table) {
+                $table->string('employee_id')->primary();
+                $table->string('sss_no')->nullable();
+                $table->string('philhealth_no')->nullable();
+                $table->string('pagibig_no')->nullable();
+                $table->string('tin')->nullable();
+            });
+        }
+        if (! Schema::hasTable('erp_settings')) {
+            Schema::create('erp_settings', function (Blueprint $table) {
+                $table->string('setting_key')->primary();
+                $table->string('value');
+                $table->string('description')->nullable();
+            });
+        }
         if (! Schema::hasTable('payroll_settings')) {
             Schema::create('payroll_settings', function (Blueprint $table) {
                 $table->string('setting_key')->primary();
@@ -299,6 +331,28 @@ final class Hr4Schema
                     $table->decimal('rate', 6, 4);
                 });
             }
+        }
+    }
+
+    private static function payrollPeriods(): void
+    {
+        if (! Schema::hasTable('payroll_periods')) {
+            Schema::create('payroll_periods', function (Blueprint $table) {
+                $table->string('period_id')->primary();
+                $table->string('name')->nullable();
+                $table->string('run_type')->default('Regular');
+                $table->date('start_date')->nullable();
+                $table->date('end_date')->nullable();
+                $table->date('pay_date')->nullable();
+                $table->string('status')->default('Open');
+                $table->string('computed_by')->nullable();
+                $table->timestamp('computed_at')->nullable();
+                $table->string('approved_by')->nullable();
+                $table->timestamp('approved_at')->nullable();
+                $table->string('released_by')->nullable();
+                $table->timestamp('released_at')->nullable();
+                $table->timestamp('created_at')->useCurrent();
+            });
         }
     }
 

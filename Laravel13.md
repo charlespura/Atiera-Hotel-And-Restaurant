@@ -291,6 +291,15 @@ Feature tests share `tests/Feature/Hr4/Hr4Schema.php`; MariaDB parity tests shar
   PHP as the legacy page printed them (trailing zeros dropped, rate × 100), so the page shows the same numbers.
   `Hr4PayrollRatesTest` compares contributions, employer shares and both taxes for a spread of salaries, the example
   payslip and a save against legacy. Tests: `PayrollRatesTest`, `Hr4PayrollRatesTest`.
+- **Government remittances** (`/hr4/payroll/remittances`, `payroll.run`, `payroll.approve` or `fin.reports.view`;
+  only `payroll.approve` saves the employer details): `Payroll\RemittanceService` ports `remittances.php` (SSS R3 with
+  the MPF split, PhilHealth RF-1, Pag-IBIG MCRF, SSS / Pag-IBIG / other loan lists, BIR 1601-C and the yearly
+  alphalist) from released payslips only, with the government IDs masked unless `employee.sensitive.view` is `all`.
+  `Loans\LoanAccounts::AGENCY_SQL` names a loan's agency. The loan query's `GROUP BY` lists every selected column for
+  MySQL strict mode, and the employer details are saved with `upsert`. `?module=fin` only changes the title, as in the
+  legacy page. The legacy PDF / Excel table exports are not ported yet (no page has them in Laravel).
+  `Payroll\RemittancesController`, `payroll/remittances.tsx`. Tests: `RemittancesTest`, `Hr4RemittancesTest` (every
+  report for two months and an invalid month, with full and masked IDs, plus the employer save, against legacy).
 
 ## Contents
 

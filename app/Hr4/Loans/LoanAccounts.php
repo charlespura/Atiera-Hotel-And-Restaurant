@@ -13,19 +13,22 @@ use App\Support\Notifications\Notifier;
 final class LoanAccounts
 {
     public const TYPE_JOIN = 'LEFT JOIN hr_loan_types t ON t.name = l.loan_type';
+
     public const CATEGORY_SQL = "COALESCE(t.category, CASE WHEN l.loan_type IN ('Cash advance', 'Salary loan') THEN 'Company' ELSE 'Government' END)";
+
+    /** The agency of a government loan (LOAN_AGENCY_SQL): its type's agency, else guessed from the name. */
+    public const AGENCY_SQL = "COALESCE(t.agency, CASE WHEN l.loan_type LIKE 'SSS %' THEN 'SSS' WHEN l.loan_type LIKE 'Pag-IBIG %' THEN 'Pag-IBIG' ELSE 'Other' END)";
+
     public const ACCOUNT_SQL = "COALESCE(t.account_code, CASE WHEN l.loan_type IN ('Cash advance', 'Salary loan') THEN '1120' WHEN l.loan_type LIKE 'SSS %' THEN '2115' ELSE '2135' END)";
 
     /** @var array<string, ?array> */
     private array $types = [];
 
-    public function __construct(private Notifier $notifier)
-    {
-    }
+    public function __construct(private Notifier $notifier) {}
 
     public function typeInfo(string $type): ?array
     {
-        if (!array_key_exists($type, $this->types)) {
+        if (! array_key_exists($type, $this->types)) {
             $this->types[$type] = Db::one('SELECT * FROM hr_loan_types WHERE name = ?', [$type]);
         }
 
@@ -76,9 +79,9 @@ final class LoanAccounts
     public function finalPayByAccount(string $separationId): array
     {
         $byAccount = [];
-        foreach (Db::all('SELECT ' . self::ACCOUNT_SQL . ' AS account_code, SUM(d.amount) AS amount FROM employee_loan_deductions d
-                            JOIN employee_loans l ON l.loan_id = d.loan_id ' . self::TYPE_JOIN . '
-                           WHERE d.separation_id = ? GROUP BY ' . self::ACCOUNT_SQL, [$separationId]) as $row) {
+        foreach (Db::all('SELECT '.self::ACCOUNT_SQL.' AS account_code, SUM(d.amount) AS amount FROM employee_loan_deductions d
+                            JOIN employee_loans l ON l.loan_id = d.loan_id '.self::TYPE_JOIN.'
+                           WHERE d.separation_id = ? GROUP BY '.self::ACCOUNT_SQL, [$separationId]) as $row) {
             $byAccount[$row['account_code']] = round((float) $row['amount'], 2);
         }
 
@@ -94,7 +97,7 @@ final class LoanAccounts
                 Db::exec("UPDATE employee_loans SET status = 'Paid', closed_at = ? WHERE loan_id = ? AND status = 'Active'", [date('Y-m-d H:i:s'), $loan['loan_id']]);
                 if ($loan['user_id']) {
                     $this->notifier->user('employee', $loan['user_id'], null, 'employee_loans', $loan['loan_id'], 'Loan fully paid',
-                        $loan['loan_type'] . ' ' . $loan['loan_no'] . ' (' . Format::money($loan['principal']) . ') is fully paid. Nothing more is deducted.');
+                        $loan['loan_type'].' '.$loan['loan_no'].' ('.Format::money($loan['principal']).') is fully paid. Nothing more is deducted.');
                 }
             }
         }
