@@ -37,6 +37,7 @@ export function AppSidebar() {
         items.push({ title: 'Assign shift', href: '/hr3/shift/assign-shift', icon: CalendarDays });
     }
     if (permissions.includes('schedule.manage')) {
+        items.push({ title: 'No shift', href: '/hr3/shift/no-shift', icon: CalendarDays });
         items.push({ title: 'Shifts', href: '/hr3/shift/add-shift', icon: CalendarDays });
         items.push({ title: 'Holidays', href: '/hr3/shift/holiday', icon: CalendarDays });
     }

@@ -8,6 +8,7 @@ use App\Http\Controllers\Hr3\Leave\LeaveRequestController;
 use App\Http\Controllers\Hr3\Leave\LeaveTypeController;
 use App\Http\Controllers\Hr3\Shift\AddShiftController;
 use App\Http\Controllers\Hr3\Shift\HolidayController;
+use App\Http\Controllers\Hr3\Shift\NoShiftController;
 use App\Http\Controllers\Hr3\Shift\RosterController;
 use Illuminate\Support\Facades\Route;
 
@@ -75,6 +76,13 @@ Route::middleware(['auth', 'session.checks', 'permission:schedule.view,schedule.
 
 Route::get('/hr3/shift/assign-shift.php', [RosterController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr3.shift.roster.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:schedule.manage'])
+    ->get('/hr3/shift/no-shift', [NoShiftController::class, 'index'])
+    ->name('hr3.shift.no-shift');
+
+Route::get('/hr3/shift/no-shift.php', [NoShiftController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr3.shift.no-shift.legacy');
 
 Route::get('/hr3/shift/discord-connect', [RosterController::class, 'discordConnect'])
     ->middleware(['auth', 'session.checks', 'permission:schedule.view,schedule.manage'])
