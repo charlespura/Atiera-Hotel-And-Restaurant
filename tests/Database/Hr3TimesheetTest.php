@@ -4,6 +4,7 @@ namespace Tests\Database;
 
 use App\Hr3\Timesheet\PayPeriodService;
 use App\Hr3\Timesheet\TimeRules;
+use App\Hr3\Timesheet\TimesheetReportService;
 use App\Hr3\Timesheet\TimesheetService;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -65,6 +66,34 @@ final class Hr3TimesheetTest extends TestCase
             return array_map(static fn (array $row): array => array_map(static fn ($v) => is_numeric($v) ? round((float) $v, 2) : $v, $row), $rows);
         };
         $this->assertSame($sort($legacyTotals), $sort(app(PayPeriodService::class)->totals('all', '', self::NO_FILTER)));
+    }
+
+    public function test_the_employee_report_matches_legacy(): void
+    {
+        $manager = User::where('username', 'demo.manager')->firstOrFail();
+        $department = (string) DB::table('employees')->where('user_id', $manager->user_id)->value('department_id');
+        $legacy = $this->legacy(<<<'PHP'
+            require 'app/System/hr.php';
+            require 'vendor/autoload.php';
+            [$department] = json_decode($argv[1], true);
+            $report = new Atiera\Hr3\Timesheet\TimesheetReportService();
+            echo json_encode([
+                $report->employees('all', null),
+                $report->employees('department', $department),
+                $report->rows('all', null, '', '', '2026-11-01', '2026-11-15'),
+                $report->rows('department', $department, '', '', '', ''),
+            ], JSON_THROW_ON_ERROR);
+            PHP, [$department]);
+
+        $report = app(TimesheetReportService::class);
+        $this->assertEquals($legacy[0], $report->employees('all', null));
+        $this->assertEquals($legacy[1], $report->employees('department', $department));
+        $this->assertEquals($legacy[2], $report->rows('all', null, '', '', '2026-11-01', '2026-11-15'));
+        $this->assertEquals($legacy[3], $report->rows('department', $department, '', '', '', ''));
+
+        $this->actingAs($manager)->get('/hr3/timesheet/timesheet-report')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('hr3/timesheet/timesheet-report'));
+        $this->actingAs(User::where('username', 'demo.employee')->firstOrFail())->get('/hr3/timesheet/timesheet-report')->assertForbidden();
     }
 
     public function test_seeded_people_open_the_timesheet_pages_with_their_legacy_access(): void

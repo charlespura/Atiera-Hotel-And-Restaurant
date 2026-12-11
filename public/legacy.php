@@ -40,7 +40,7 @@ if ($legacyPath === 'hr3/time-check/set-office-location.php') {
 if (in_array($legacyPath, ['hr3/overtime/requests.php', 'hr3/overtime/official-business.php'], true)) {
     return false;
 }
-if ($legacyPath === 'hr3/timesheet/timesheet.php' || $legacyPath === 'hr3/timesheet/timesheet15day.php') {
+if (in_array($legacyPath, ['hr3/timesheet/timesheet.php', 'hr3/timesheet/timesheet15day.php', 'hr3/timesheet/timesheet-report.php'], true)) {
     return false;
 }
 if (in_array($legacyPath, [

@@ -44,6 +44,7 @@ export function AppSidebar() {
     }
     if (permissions.includes('timesheet.approve')) {
         items.push({ title: 'Cut-off review', href: '/hr3/timesheet/timesheet15day', icon: ClipboardList });
+        items.push({ title: 'Timesheet report', href: '/hr3/timesheet/timesheet-report', icon: ClipboardList });
     }
     if (permissions.includes('schedule.view') || permissions.includes('schedule.manage')) {
         items.push({ title: 'Assign shift', href: '/hr3/shift/assign-shift', icon: CalendarDays });

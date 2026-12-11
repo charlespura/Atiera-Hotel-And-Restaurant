@@ -85,16 +85,20 @@ final class TimesheetExportService
 
     /**
      * Send ready-made report $html as a protected A4 PDF (one-time password, watermark, export register), as the
-     * legacy 15-day and period reports did. The download ends the request.
+     * legacy 15-day and employee reports did. $margins: left, right, top, bottom in mm. The download ends the request.
+     *
+     * @param  array<string, mixed>  $meta
+     * @param  array{0: int, 1: int, 2: int, 3: int}  $margins
      */
-    public function sendPdf(string $key, string $label, string $html, string $filename): void
+    public function sendPdf(string $key, string $label, string $html, string $filename, array $meta = [], array $margins = [10, 10, 15, 15]): void
     {
         require_once base_path('legacy/app/System/export.php');
-        $pdf = new Mpdf(['format' => 'A4', 'margin_left' => 10, 'margin_right' => 10, 'margin_top' => 15, 'margin_bottom' => 15, 'tempDir' => $this->pdfTempDirectory()]);
+        [$left, $right, $top, $bottom] = $margins;
+        $pdf = new Mpdf(['format' => 'A4', 'margin_left' => $left, 'margin_right' => $right, 'margin_top' => $top, 'margin_bottom' => $bottom, 'tempDir' => $this->pdfTempDirectory()]);
         $export = $this->call('hr_export_begin', [$key, 'pdf', $label]);
         $this->call('hr_export_protect_mpdf', [$pdf, $export]);
         $pdf->WriteHTML($html);
-        $this->call('hr_export_finish_mpdf', [$pdf, $export, $filename]);
+        $this->call('hr_export_finish_mpdf', [$pdf, $export, $filename, $meta]);
     }
 
     private function pdfTempDirectory(): string

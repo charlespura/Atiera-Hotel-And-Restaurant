@@ -171,6 +171,20 @@ Do not activate unfinished pages from a larger module in that commit.
   breakdown, period decisions with skips and locks, messages, access and old links. `tests/Database/Hr3TimesheetTest.php`
   also compares the period totals with the legacy service and opens the page as the seeded manager and HR3 admin.
 
+### Latest continuation: HR3 timesheet report (2026-12-11)
+
+- `/hr3/timesheet/timesheet-report` now uses `TimesheetReportController`, `App\Hr3\Timesheet\TimesheetReportService`
+  and `resources/js/pages/hr3/timesheet/timesheet-report.tsx`.
+- Entry needs `timesheet.view` at department or all scope, as in legacy page access. Managers pick from their
+  department and HR from everyone (`timesheet.approve` view scope); employees without a login are left out of the
+  picker. The totals, approved count, date-range note, empty states and `?download_pdf=1` protected PDF match legacy.
+- The sidebar link is shown to `timesheet.approve` holders, because the shared page data lists permission names but
+  not scopes; people with department `timesheet.view` but no approval permission can still open the address.
+- Old GET/HEAD links to `timesheet-report.php` redirect with their query string. The page has no forms.
+- Verification: `tests/Feature/Hr3/Timesheet/TimesheetReportTest.php` covers the picker, scope, totals, another
+  department's employee, access and old links. `tests/Database/Hr3TimesheetTest.php` compares the employee lists and
+  rows with the legacy service on disposable MariaDB.
+
 ## Contents
 
 1. [The short answer](#1-the-short-answer)
