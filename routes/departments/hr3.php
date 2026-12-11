@@ -150,6 +150,10 @@ Route::get('/hr3/shift/discord-connect', [RosterController::class, 'discordConne
     ->middleware(['auth', 'session.checks', 'permission:schedule.view,schedule.manage'])
     ->name('hr3.shift.discord-connect');
 
+Route::get('/hr3/shift/discord-callback.php', \App\Http\Controllers\Hr3\Shift\DiscordCallbackController::class)
+    ->middleware(['auth', 'session.checks'])
+    ->name('hr3.shift.discord-callback');
+
 Route::middleware(['auth', 'session.checks', 'permission:leave.request,leave.approve'])
     ->match(['get', 'post'], '/hr3/leave/assign-leave', [LeaveRequestController::class, 'index'])
     ->name('hr3.leave.requests');

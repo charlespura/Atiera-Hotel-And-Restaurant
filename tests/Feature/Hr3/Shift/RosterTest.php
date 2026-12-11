@@ -2,12 +2,15 @@
 
 namespace Tests\Feature\Hr3\Shift;
 
+use App\Hr3\Shift\DiscordLinkService;
 use App\Hr3\Shift\RosterService;
 use App\Hr3\Shift\ScheduleExportService;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
@@ -204,8 +207,11 @@ final class RosterTest extends TestCase
             $table->integer('pax')->default(0);
         });
         Schema::create('employee_discord', function (Blueprint $table) {
-            $table->string('employee_id')->primary();
-            $table->string('discord_id')->nullable();
+            $table->string('employee_discord_id')->primary();
+            $table->string('employee_id')->unique();
+            $table->string('discord_id')->unique();
+            $table->string('username')->nullable();
+            $table->timestamps();
         });
         Schema::create('calendar_feed_tokens', function (Blueprint $table) {
             $table->string('employee_id')->primary();
@@ -1319,5 +1325,47 @@ final class RosterTest extends TestCase
             'week_start' => $monday,
         ]);
         $this->assertCount(1, $service->rows($employee, $filters));
+    }
+
+    public function test_discord_callback_links_account_and_keeps_link_when_welcome_dm_fails(): void
+    {
+        Config::set([
+            'services.discord.client_id' => 'client-id',
+            'services.discord.client_secret' => 'client-secret',
+            'services.discord.redirect_uri' => 'https://example.test/hr3/shift/discord-callback.php',
+            'services.discord.bot_token' => 'bot-token',
+        ]);
+        Http::fake([
+            'https://discord.com/api/oauth2/token' => Http::response(['access_token' => 'access-token']),
+            'https://discord.com/api/users/@me' => Http::response([
+                'id' => '987654321',
+                'username' => 'charles',
+                'discriminator' => '1234',
+            ]),
+            'https://discord.com/api/v10/users/@me/channels' => Http::response(['id' => 'channel-1']),
+            'https://discord.com/api/v10/channels/channel-1/messages' => Http::response([], 500),
+        ]);
+
+        $result = app(DiscordLinkService::class)->complete('employee-1', 'one-time-state', 'one-time-state', 'oauth-code');
+
+        $this->assertSame(['ok' => true, 'message' => 'Discord connected as charles#1234.'], $result);
+        $this->assertDatabaseHas('employee_discord', [
+            'employee_id' => 'employee-1',
+            'discord_id' => '987654321',
+            'username' => 'charles#1234',
+        ]);
+        Http::assertSentCount(4);
+    }
+
+    public function test_discord_callback_rejects_replayed_or_mismatched_state_before_network_requests(): void
+    {
+        Http::fake();
+
+        $result = app(DiscordLinkService::class)->complete('employee-1', 'expected-state', 'wrong-state', 'oauth-code');
+
+        $this->assertFalse($result['ok']);
+        $this->assertSame('This Discord link has expired. Open Connect with Discord again.', $result['message']);
+        Http::assertNothingSent();
+        $this->assertDatabaseCount('employee_discord', 0);
     }
 }

@@ -37,7 +37,9 @@ return [
 
     'discord' => [
         'client_id' => env('DISCORD_CLIENT_ID', '1418948681310404670'),
+        'client_secret' => env('DISCORD_CLIENT_SECRET', ''),
         'redirect_uri' => env('DISCORD_REDIRECT_URI', ''),
+        'bot_token' => env('DISCORD_BOT_TOKEN', ''),
     ],
 
 ];
