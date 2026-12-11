@@ -248,6 +248,9 @@ Feature tests share `tests/Feature/Hr4/Hr4Schema.php`; MariaDB parity tests shar
 - **My benefits** (`/hr4/benefits/my-benefits`): `Hr4\Benefits\MyBenefitsController`, `my-benefits.tsx`, using
   `EnrollmentService::plansFor/request/cancelOwn`. `benefits.enroll`; HR is told of each request as before.
   Tests: `MyBenefitsTest`, `Hr4MyBenefitsTest`.
+- **Salary grades** (`/hr4/compensation/grades`): `App\Hr4\Compensation\GradeService`, `GradesController`,
+  `compensation/grades.tsx`. `compensation.manage` or `compensation.approve` (both may edit, as before). Position
+  grades still save when the dropdown changes. Tests: `SalaryGradesTest`, `Hr4SalaryGradesTest`.
 
 ## Contents
 

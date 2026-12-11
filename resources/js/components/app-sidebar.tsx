@@ -94,6 +94,9 @@ export function AppSidebar() {
         items.push({ title: 'Benefit plans', href: '/hr4/benefits/plans', icon: HandCoins });
         items.push({ title: 'Benefit types', href: '/hr4/benefits/types', icon: HandCoins });
     }
+    if (permissions.includes('compensation.manage') || permissions.includes('compensation.approve')) {
+        items.push({ title: 'Salary grades', href: '/hr4/compensation/grades', icon: Wallet });
+    }
     if (canOpenRequests) {
         items.push({ title: 'Purchase requests', href: '/log1/logistics/requests', icon: ClipboardList });
     }

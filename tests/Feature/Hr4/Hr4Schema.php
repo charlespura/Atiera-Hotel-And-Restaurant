@@ -45,6 +45,8 @@ final class Hr4Schema
             $table->string('last_name')->nullable();
             $table->string('employee_code')->nullable();
             $table->string('status')->nullable();
+            $table->string('position_id')->nullable();
+            $table->decimal('salary_amount', 12, 2)->nullable();
         });
         Schema::create('user_audit_logs', function (Blueprint $table) {
             $table->string('audit_id')->primary();
@@ -56,13 +58,80 @@ final class Hr4Schema
         });
     }
 
-    /** Departments, benefit types, plans, enrolments and the notification bell. */
-    public static function benefits(): void
+    /** Departments and the notification bell (created once). */
+    public static function shared(): void
     {
+        if (Schema::hasTable('departments')) {
+            return;
+        }
         Schema::create('departments', function (Blueprint $table) {
             $table->string('department_id')->primary();
             $table->string('name');
         });
+        Schema::create('notifications', function (Blueprint $table) {
+            $table->id();
+            $table->string('recipient_role');
+            $table->string('recipient_id')->nullable();
+            $table->string('department_id')->nullable();
+            $table->string('source_table');
+            $table->string('source_id');
+            $table->string('title');
+            $table->text('message');
+            $table->boolean('is_enabled')->default(true);
+            $table->boolean('needs_action')->default(false);
+        });
+    }
+
+    /** Positions, salary grades, adjustments and job history. */
+    public static function compensation(): void
+    {
+        self::shared();
+        Schema::create('positions', function (Blueprint $table) {
+            $table->string('position_id')->primary();
+            $table->string('title');
+            $table->string('grade')->nullable();
+            $table->string('department_id')->nullable();
+        });
+        Schema::create('salary_grades', function (Blueprint $table) {
+            $table->string('grade_id')->primary();
+            $table->string('code')->unique();
+            $table->string('name');
+            $table->decimal('min_salary', 12, 2);
+            $table->decimal('max_salary', 12, 2);
+        });
+        Schema::create('compensation_adjustments', function (Blueprint $table) {
+            $table->string('adjustment_id')->primary();
+            $table->string('employee_id');
+            $table->decimal('current_salary', 12, 2);
+            $table->decimal('proposed_salary', 12, 2);
+            $table->string('reason');
+            $table->date('effective_date');
+            $table->string('status')->default('Pending');
+            $table->string('requested_by')->nullable();
+            $table->string('approved_by')->nullable();
+            $table->timestamp('decided_at')->nullable();
+            $table->timestamp('created_at')->useCurrent();
+        });
+        Schema::create('employee_job_history', function (Blueprint $table) {
+            $table->string('history_id')->primary();
+            $table->string('employee_id');
+            $table->string('change_type');
+            $table->string('from_department_id')->nullable();
+            $table->string('to_department_id')->nullable();
+            $table->string('from_position_id')->nullable();
+            $table->string('to_position_id')->nullable();
+            $table->decimal('from_salary', 12, 2)->nullable();
+            $table->decimal('to_salary', 12, 2)->nullable();
+            $table->date('effective_date');
+            $table->string('remarks')->nullable();
+            $table->string('changed_by')->nullable();
+        });
+    }
+
+    /** Benefit types, plans and enrolments. */
+    public static function benefits(): void
+    {
+        self::shared();
         Schema::create('hr_benefit_types', function (Blueprint $table) {
             $table->string('benefit_type_id')->primary();
             $table->string('name')->unique();
@@ -88,18 +157,6 @@ final class Hr4Schema
             $table->string('decided_by')->nullable();
             $table->timestamp('decided_at')->nullable();
             $table->unique(['plan_id', 'employee_id']);
-        });
-        Schema::create('notifications', function (Blueprint $table) {
-            $table->id();
-            $table->string('recipient_role');
-            $table->string('recipient_id')->nullable();
-            $table->string('department_id')->nullable();
-            $table->string('source_table');
-            $table->string('source_id');
-            $table->string('title');
-            $table->text('message');
-            $table->boolean('is_enabled')->default(true);
-            $table->boolean('needs_action')->default(false);
         });
     }
 
