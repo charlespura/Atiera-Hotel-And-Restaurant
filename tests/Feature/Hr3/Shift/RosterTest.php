@@ -96,6 +96,9 @@ final class RosterTest extends TestCase
         Schema::create('request_statuses', function (Blueprint $table) {
             $table->string('status_id')->primary();
             $table->string('status_name')->unique();
+            $table->text('description')->nullable();
+            $table->boolean('is_active')->default(true);
+            $table->timestamps();
         });
         Schema::create('employee_shift_requests', function (Blueprint $table) {
             $table->string('request_id')->primary();
@@ -959,5 +962,101 @@ final class RosterTest extends TestCase
         $this->actingAs($manager)->get('/hr3/shift/shift-auto-balance.php'.$query)
             ->assertStatus(308)
             ->assertRedirect('/hr3/shift/shift-auto-balance'.$query);
+    }
+
+    public function test_shift_status_page_locks_builtin_names_and_prevents_deletion(): void
+    {
+        $manager = $this->user('manager', 'all');
+
+        $this->actingAs($manager)->get('/hr3/shift/status-type')
+            ->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('hr3/shift/status-type')
+            ->has('statuses', 4)
+            ->where('editing', null));
+
+        $this->actingAs($manager)->get('/hr3/shift/status-type?edit=status-pending')
+            ->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('editingSystem', true)
+            ->where('editing.status_name', 'pending'));
+
+        $this->actingAs($manager)->post('/hr3/shift/status-type', [
+            'action' => 'save',
+            'status_id' => 'status-pending',
+            'status_name' => 'renamed',
+            'description' => 'Waiting for manager review',
+            'is_active' => 0,
+        ])->assertRedirect('/hr3/shift/status-type')
+            ->assertSessionHas('success', 'Status updated.');
+
+        $this->assertDatabaseHas('request_statuses', [
+            'status_id' => 'status-pending',
+            'status_name' => 'pending',
+            'description' => 'Waiting for manager review',
+            'is_active' => 0,
+        ]);
+
+        $this->actingAs($manager)->post('/hr3/shift/status-type', [
+            'action' => 'delete',
+            'status_id' => 'status-pending',
+        ])->assertSessionHas('danger', 'Pending, approved, rejected and cancelled are used by the shift request process and can\'t be deleted.');
+
+        $this->assertDatabaseHas('request_statuses', ['status_id' => 'status-pending']);
+    }
+
+    public function test_custom_shift_statuses_are_unique_and_used_statuses_are_retained(): void
+    {
+        $manager = $this->user('manager', 'all');
+
+        $this->actingAs($manager)->post('/hr3/shift/status-type', [
+            'action' => 'save',
+            'status_name' => 'Review',
+            'description' => 'Waiting for additional review',
+            'is_active' => 1,
+        ])->assertRedirect('/hr3/shift/status-type')
+            ->assertSessionHas('success', 'Status Review added.');
+
+        $statusId = (string) DB::table('request_statuses')->where('status_name', 'Review')->value('status_id');
+        DB::table('employee_shift_requests')->insert([
+            'request_id' => 'used-review',
+            'employee_id' => 'employee-1',
+            'request_date' => CarbonImmutable::today()->toDateString(),
+            'request_type_id' => 'type-day-off',
+            'status_id' => $statusId,
+        ]);
+
+        $this->actingAs($manager)->post('/hr3/shift/status-type', [
+            'action' => 'delete',
+            'status_id' => $statusId,
+        ])->assertSessionHas('danger', 'This status is used by shift requests, so it is kept for the record. Make it inactive instead.');
+
+        $this->actingAs($manager)->post('/hr3/shift/status-type', [
+            'action' => 'save',
+            'status_id' => $statusId,
+            'status_name' => 'Review',
+            'description' => 'Retained for history',
+            'is_active' => 0,
+        ])->assertSessionHas('success', 'Status updated.');
+
+        $this->assertDatabaseHas('request_statuses', [
+            'status_id' => $statusId,
+            'status_name' => 'Review',
+            'description' => 'Retained for history',
+            'is_active' => 0,
+        ]);
+
+        $this->actingAs($manager)->post('/hr3/shift/status-type', [
+            'action' => 'save',
+            'status_name' => 'PENDING',
+        ])->assertSessionHas('danger', 'A status with the same name already exists.');
+    }
+
+    public function test_legacy_shift_status_url_redirects_to_laravel(): void
+    {
+        $manager = $this->user('manager', 'all');
+        $query = '?edit=status-pending';
+
+        $this->actingAs($manager)->get('/hr3/shift/status-type.php'.$query)
+            ->assertStatus(308)
+            ->assertRedirect('/hr3/shift/status-type'.$query);
     }
 }
