@@ -83,6 +83,20 @@ final class TimesheetExportService
         }
     }
 
+    /**
+     * Send ready-made report $html as a protected A4 PDF (one-time password, watermark, export register), as the
+     * legacy 15-day and period reports did. The download ends the request.
+     */
+    public function sendPdf(string $key, string $label, string $html, string $filename): void
+    {
+        require_once base_path('legacy/app/System/export.php');
+        $pdf = new Mpdf(['format' => 'A4', 'margin_left' => 10, 'margin_right' => 10, 'margin_top' => 15, 'margin_bottom' => 15, 'tempDir' => $this->pdfTempDirectory()]);
+        $export = $this->call('hr_export_begin', [$key, 'pdf', $label]);
+        $this->call('hr_export_protect_mpdf', [$pdf, $export]);
+        $pdf->WriteHTML($html);
+        $this->call('hr_export_finish_mpdf', [$pdf, $export, $filename]);
+    }
+
     private function pdfTempDirectory(): string
     {
         $directory = storage_path('framework/cache/mpdf');

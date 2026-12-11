@@ -2,6 +2,7 @@
 
 namespace Tests\Database;
 
+use App\Hr3\Timesheet\PayPeriodService;
 use App\Hr3\Timesheet\TimeRules;
 use App\Hr3\Timesheet\TimesheetService;
 use App\Models\User;
@@ -29,7 +30,7 @@ final class Hr3TimesheetTest extends TestCase
         $this->withoutVite();
     }
 
-    public function test_the_day_rules_and_list_match_legacy(): void
+    public function test_the_day_rules_list_and_pay_periods_match_legacy(): void
     {
         $shift = ['work_date' => '2026-11-03', 'start_time' => '22:00:00', 'end_time' => '06:00:00', 'break_minutes' => 60, 'is_overnight' => 1];
         $days = [
@@ -45,10 +46,11 @@ final class Hr3TimesheetTest extends TestCase
             echo json_encode([
                 array_map(fn ($day) => hr3_day_result($shift, $day, $rules), $days),
                 (new Atiera\Hr3\Timesheet\TimesheetService())->rows('all', '', null, $filter),
+                (new Atiera\Hr3\Timesheet\PayPeriodService())->totals('all', '', $filter),
                 $rules,
             ], JSON_THROW_ON_ERROR);
             PHP, [$shift, $days, self::NO_FILTER]);
-        [$legacyDays, $legacyRows, $legacyRules] = $legacy;
+        [$legacyDays, $legacyRows, $legacyTotals, $legacyRules] = $legacy;
 
         $rules = app(TimeRules::class)->rules();
         $this->assertEquals($legacyRules, $rules);
@@ -57,6 +59,12 @@ final class Hr3TimesheetTest extends TestCase
         }
         $this->assertEquals($legacyRows, app(TimesheetService::class)->rows('all', '', null, self::NO_FILTER));
 
+        $sort = static function (array $rows): array {
+            usort($rows, static fn (array $a, array $b): int => [$b['period_start_15'], $a['user_id']] <=> [$a['period_start_15'], $b['user_id']]);
+
+            return array_map(static fn (array $row): array => array_map(static fn ($v) => is_numeric($v) ? round((float) $v, 2) : $v, $row), $rows);
+        };
+        $this->assertSame($sort($legacyTotals), $sort(app(PayPeriodService::class)->totals('all', '', self::NO_FILTER)));
     }
 
     public function test_seeded_people_open_the_timesheet_pages_with_their_legacy_access(): void
@@ -67,11 +75,14 @@ final class Hr3TimesheetTest extends TestCase
 
         $this->actingAs($employee)->get('/hr3/timesheet/timesheet?start_date=2026-11-01&end_date=2026-11-15')->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->component('hr3/timesheet/timesheet')->where('scope', 'own')->where('canEdit', false));
-
+        $this->get('/hr3/timesheet/timesheet15day')->assertForbidden();
         $this->actingAs($manager)->get('/hr3/timesheet/timesheet')->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->where('scope', 'department')->where('canEdit', true));
-        $this->actingAs($hr)->get('/hr3/timesheet/timesheet')->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page->where('scope', 'all')->where('canEdit', true));
+
+        $this->actingAs($manager)->get('/hr3/timesheet/timesheet15day')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('hr3/timesheet/timesheet15day')->where('scope', 'department')->where('canEdit', true));
+        $this->actingAs($hr)->get('/hr3/timesheet/timesheet15day?period=2026-11-01')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('scope', 'all')->where('detail.start', '2026-11-01')->where('detail.end', '2026-11-15'));
     }
 
     /** Run $code in the legacy app against the same database; $argv[1] is $input as JSON. */

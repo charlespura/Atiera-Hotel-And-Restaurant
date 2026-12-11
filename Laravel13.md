@@ -154,6 +154,23 @@ Do not activate unfinished pages from a larger module in that commit.
   `tests/Database/Hr3TimesheetTest.php` compares the rules, day results and list with the legacy code on disposable MariaDB.
 - Next: the 15-day cut-off review, the timesheet report, the cut-off page and the HR3 dashboard.
 
+### Latest continuation: HR3 cut-off review (15-day timesheet) (2026-12-11)
+
+- `/hr3/timesheet/timesheet15day` now uses `Timesheet15dayController`, `App\Hr3\Timesheet\PayPeriodService` and
+  `resources/js/pages/hr3/timesheet/timesheet15day.tsx`.
+- Entry needs `timesheet.approve` at department or all scope, as in legacy page access. The list shows the
+  semi-monthly pay periods (1–15, 16 to month end) with employees, timesheets, pending, hours and a Mixed status;
+  `?period=` shows one period's employees. Approving or rejecting a period decides its Pending timesheets through the
+  same rules as the list (own, outside the department and payroll-locked dates are skipped), with the legacy messages,
+  `timesheet.period.*` audit events and one notification per employee. `?view_pdf` / `?download_pdf` still give the
+  protected PDF of period totals.
+- Legacy grouped periods with MariaDB's `IF`, `DATE_FORMAT` and `LAST_DAY`; the service now reads the rows and groups
+  them by `TimeRules::halfMonth()`, which gives the same periods and totals on MariaDB and SQLite.
+- Old GET/HEAD links to `timesheet15day.php` redirect with their query string; already-open legacy forms can submit.
+- Verification: `tests/Feature/Hr3/Timesheet/Timesheet15dayTest.php` covers periods, Mixed status, the employee
+  breakdown, period decisions with skips and locks, messages, access and old links. `tests/Database/Hr3TimesheetTest.php`
+  also compares the period totals with the legacy service and opens the page as the seeded manager and HR3 admin.
+
 ## Contents
 
 1. [The short answer](#1-the-short-answer)

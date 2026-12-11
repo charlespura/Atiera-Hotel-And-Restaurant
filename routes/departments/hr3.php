@@ -20,6 +20,7 @@ use App\Http\Controllers\Hr3\TimeAttendance\ExceptionsController;
 use App\Http\Controllers\Hr3\TimeAttendance\RulesController;
 use App\Http\Controllers\Hr3\TimeAttendance\TimeController;
 use App\Http\Controllers\Hr3\TimeCheck\OfficeLocationController;
+use App\Http\Controllers\Hr3\Timesheet\Timesheet15dayController;
 use App\Http\Controllers\Hr3\Timesheet\TimesheetController;
 use Illuminate\Support\Facades\Route;
 
@@ -294,3 +295,10 @@ Route::get('/hr3/timesheet/timesheet.php', [TimesheetController::class, 'legacy'
 Route::post('/hr3/timesheet/timesheet.php', [TimesheetController::class, 'index'])
     ->middleware(['auth', 'session.checks', 'permission:timesheet.view']);
 
+Route::middleware(['auth', 'session.checks', 'permission:timesheet.approve'])
+    ->match(['get', 'post'], '/hr3/timesheet/timesheet15day', [Timesheet15dayController::class, 'index'])
+    ->name('hr3.timesheet.periods');
+Route::get('/hr3/timesheet/timesheet15day.php', [Timesheet15dayController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr3.timesheet.periods.legacy');
+Route::post('/hr3/timesheet/timesheet15day.php', [Timesheet15dayController::class, 'index'])
+    ->middleware(['auth', 'session.checks', 'permission:timesheet.approve']);
