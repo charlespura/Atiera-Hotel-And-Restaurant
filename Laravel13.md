@@ -268,6 +268,13 @@ Feature tests share `tests/Feature/Hr4/Hr4Schema.php`; MariaDB parity tests shar
   numbers come from `BudgetGuard::nextNumber('LN')` (same `erp_sequences` row as `erp_next_no`); limits read
   `payroll_settings` like `hr_setting()`. The schedule is worked out on the server. Tests: `MyLoansTest`,
   `Hr4MyLoansTest`.
+- **Loans and cash advances** (`/hr4/loans/requests`, `loan.approve` or `loan.manage`): `LoanService` gains decide,
+  cancel, stop, addGovernment, approvalQueues, list and outstanding; `Loans\RequestsController`, `loans/requests.tsx`.
+  Approving or cancelling runs `HrVoucherSync::sync()` in place of `fin_sync_hr_vouchers()`, so the FIN payment voucher
+  is created or voided as before. Each action checks the permission against the loan's employee (`hr_target`).
+  `Lookups::employees()` takes an optional `Access::scopeWhere()` filter for `hr_employee_options($permission)`. The
+  legacy parity harness turns audits off, so audits are checked in the feature test. Tests: `LoanRequestsTest`,
+  `Hr4LoanRequestsTest`.
 
 ## Contents
 

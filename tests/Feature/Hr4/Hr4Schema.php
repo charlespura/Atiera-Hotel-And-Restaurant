@@ -253,6 +253,14 @@ final class Hr4Schema
                 $table->string('value');
             });
         }
+        if (! Schema::hasTable('fin_vouchers')) {
+            Schema::create('fin_vouchers', function (Blueprint $table) {
+                $table->string('voucher_id')->primary();
+                $table->string('source_type')->nullable();
+                $table->string('source_id')->nullable();
+                $table->string('status')->default('Approved');
+            });
+        }
         if (! Schema::hasTable('erp_sequences')) {
             Schema::create('erp_sequences', function (Blueprint $table) {
                 $table->string('prefix');

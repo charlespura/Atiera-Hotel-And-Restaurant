@@ -42,17 +42,23 @@ final class Lookups
         return Db::all('SELECT department_id, name FROM departments ORDER BY name');
     }
 
-    /** hr_employee_options() without a permission filter: active employees, labelled "Name · Department". */
-    public static function employees(bool $activeOnly = true): array
+    /**
+     * hr_employee_options(): active employees, labelled "Name · Department". $scope is an Access::scopeWhere()
+     * result on alias e, for hr_employee_options($permission); without it every employee is listed.
+     *
+     * @param  array{0: string, 1: array<int, string>}|null  $scope
+     */
+    public static function employees(bool $activeOnly = true, ?array $scope = null): array
     {
         return array_map(static fn (array $row): array => [
             'value' => $row['employee_id'],
-            'label' => $row['full_name'] . ' · ' . ($row['department_name'] ?? 'No department'),
+            'label' => $row['full_name'].' · '.($row['department_name'] ?? 'No department'),
         ], Db::all(
             "SELECT e.employee_id, CONCAT(e.first_name, ' ', e.last_name) AS full_name, d.name AS department_name
                FROM employees e LEFT JOIN departments d ON d.department_id = e.department_id
-              WHERE 1 = 1" . ($activeOnly ? ' AND e.status IN (1, 2)' : '') . '
+              WHERE ".($scope[0] ?? '1 = 1').($activeOnly ? ' AND e.status IN (1, 2)' : '').'
               ORDER BY e.first_name, e.last_name',
+            $scope[1] ?? [],
         ));
     }
 
