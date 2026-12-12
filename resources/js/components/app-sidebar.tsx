@@ -231,6 +231,9 @@ export function AppSidebar() {
     if (permissions.includes('system.settings.manage')) {
         items.push({ title: 'Approval limits', href: '/shared/settings/approval-rules', icon: Wrench });
     }
+    if (permissions.includes('report.password.manage')) {
+        items.push({ title: 'Export protection', href: '/shared/user/pdf-report-password', icon: Wrench });
+    }
     const home = items[0]?.href;
 
     return (

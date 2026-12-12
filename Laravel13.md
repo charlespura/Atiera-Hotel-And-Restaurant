@@ -506,10 +506,24 @@ The employee pages are done (the standalone `update-employee.php` and `delete-em
   rename for custom roles. Tests: `Shared/Rbac/RbacTest`, `SharedRbacTest` (lists and order match legacy).
 - **Audit trail** (`/shared/rbac/audit-trail`, audit.view): `App\Shared\Rbac\AuditTrailService` (filters, portable
   date range and totals, the group and module labels from `app/System/audit.php`), server-paged list of 50, one entry
-  with names behind its ids. `?export=pdf|xlsx|csv` asks for the Laravel step-up first, then still uses the legacy
-  export library (`legacy/app/System/export.php`, like the timesheet export) until the exports are ported. The legacy
-  export query gained the `audit_id` tiebreaker the list already used. Tests: `Shared/Rbac/AuditTrailPageTest`,
-  `SharedRbacTest::test_audit_trail_lists_match_legacy`.
+  with names behind its ids. `?export=pdf|xlsx|csv` goes through `ProtectedExport` (below; the report's default level
+  is "confirm", so the Laravel step-up comes first). The legacy export query gained the `audit_id` tiebreaker the list
+  already used. Tests: `Shared/Rbac/AuditTrailPageTest` (including a real PDF and Excel export that opens only with its
+  password), `SharedRbacTest::test_audit_trail_lists_match_legacy`.
+- **Protected exports and Settings > Export protection** (`/shared/user/pdf-report-password`, GET `/include/export-download.php`):
+  `App\Support\Exports\ProtectedExport` is the port of `legacy/app/System/export.php` (the report list and default
+  levels, export IDs `EXP-YYMMDD-XXXX`, watermark, one-time password per file: PDF locked with mPDF, Excel / CSV in an
+  AES-256 ZIP, the "Export ready" page `resources/views/exports/ready.blade.php`, the `report_exports` register with the
+  password encrypted by `FieldCrypto`, 24-hour download for the creator only, cleanup, audits `export.*`). Files stay
+  under `legacy/storage/private/exports` (new `legacy_storage` disk), so the legacy export pages and the Laravel
+  download read the same rows. The HR3 timesheet, 15-day, timesheet report, schedule, shift report and attendance
+  report exports (`TimesheetReportLayout` holds the timesheet PDF layout), the HR4 diagnostics ledger and the audit
+  trail now use it instead of `require`-ing the legacy file, so they no longer need the legacy session.
+  `Shared\User\ExportProtectionService` and `ExportProtectionController` with `shared/user/pdf-report-password.tsx`:
+  admins and managers open it (legacy page access), `report.password.manage` changes the levels and looks up the
+  password of a recent export (audited `export.password.view`); sidebar link for `report.password.manage`. The export
+  tests build real files, so `phpunit.xml` sets `memory_limit` to 512M (the full run peaks near PHP's default 128 MB).
+  Tests: `Exports/ProtectedExportTest`, `Exports/ExportProtectionPageTest`. No MariaDB parity test yet.
 
 ## Contents
 
@@ -1241,7 +1255,7 @@ Port each as a class with the **same rules and the same tables**:
 | `app/System/crypto.php` | `App\Support\FieldCrypto` (copy it) | `enc:v1:` format and `HR_DATA_KEY`. **Do not** use Laravel's `Crypt`: it uses `APP_KEY` and could not read the existing data. |
 | `hr_store_upload()`, `hr_validate_uploaded_pdf()`, `hr_scan_uploaded_file()` | `App\Support\Files\UploadStore` | The same checks: a renamed non-PDF is refused, images are re-encoded, size limits. |
 | `hr_send_private_file()` | A controller action that checks access, then `response()->download()` | Private files stay under `storage/private/…`. During the move, point a Laravel disk at `legacy/storage/private`. |
-| `app/System/export.php` (CSV, Excel, PDF, export passwords) | `App\Support\Export\*`, same mPDF and PhpSpreadsheet | Per-report export passwords and the export log. |
+| `app/System/export.php` (CSV, Excel, PDF, export passwords) | `App\Support\Exports\ProtectedExport`, same mPDF and PhpSpreadsheet | Per-report export passwords and the export log. |
 | `hr_send_mail()` (PHPMailer) | Laravel `Mail` (or the same PHPMailer wrapper first) | Same templates and recipients. |
 
 ### 8.6 The `Db` class: ported SQL stays the same

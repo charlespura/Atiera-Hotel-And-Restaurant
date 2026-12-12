@@ -2,12 +2,17 @@
 
 namespace Tests\Feature\Shared\Rbac;
 
+use App\Support\FieldCrypto;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use Tests\Feature\Exports\ExportSchema;
 use Tests\Feature\Hr4\Hr4Schema;
 use Tests\TestCase;
+use ZipArchive;
 
 final class AuditTrailPageTest extends TestCase
 {
@@ -72,6 +77,51 @@ final class AuditTrailPageTest extends TestCase
         $this->actingAs(Hr4Schema::user('u-staff'));
         $this->get($this->base)->assertForbidden();
         $this->get('/shared/rbac/audit-trail.php?actor=x')->assertStatus(308)->assertRedirect($this->base.'?actor=x');
+    }
+
+    public function test_a_confirmed_export_gives_files_that_open_only_with_their_password(): void
+    {
+        $this->upgrade();
+        $root = ExportSchema::create();
+        $this->actingAs(Hr4Schema::user('u-hr', ['audit.view' => 'all']));
+        try {
+            // PDF: the "Export ready" page shows the password; the downloaded file is encrypted with it.
+            $page = $this->withSession(['step_up_until' => time() + 600])->get($this->base.'?export=pdf')->assertOk()->assertSee('Your export is ready');
+            $row = DB::table('report_exports')->where('format', 'pdf')->first();
+            $this->assertSame('confirm', $row->protection);
+            $password = app(FieldCrypto::class)->decrypt($row->password_encrypted);
+            $page->assertSee($password);
+            $file = $this->get('/include/export-download.php?id='.$row->export_id)->assertOk()->assertDownload($row->file_name)
+                ->baseResponse->getFile()->getPathname();
+            $pdf = (string) file_get_contents($file);
+            $this->assertStringStartsWith('%PDF', $pdf);
+            $this->assertStringContainsString('/Encrypt', $pdf);
+            if (trim((string) shell_exec('command -v pdftotext 2>/dev/null')) !== '') {
+                // Poppler, where installed: no text without the password, the audit rows with it.
+                exec('pdftotext '.escapeshellarg($file).' - 2>/dev/null', $locked, $lockedStatus);
+                exec('pdftotext -upw '.escapeshellarg($password).' '.escapeshellarg($file).' - 2>/dev/null', $text, $openedStatus);
+                $this->assertNotSame(0, $lockedStatus);
+                $this->assertSame(0, $openedStatus);
+                $this->assertStringContainsString('Approved leave', implode("\n", $text));
+            }
+
+            // Excel: a ZIP locked with AES-256 holding the workbook, which opens with that export's password.
+            $this->get($this->base.'?export=xlsx')->assertOk()->assertSee('Your export is ready');
+            $row = DB::table('report_exports')->where('format', 'xlsx')->first();
+            $zip = new ZipArchive;
+            $this->assertTrue($zip->open($root.'/'.$row->file_path) === true);
+            $this->assertFalse($zip->getFromIndex(0));
+            $zip->setPassword(app(FieldCrypto::class)->decrypt($row->password_encrypted));
+            $workbook = (string) tempnam(sys_get_temp_dir(), 'xlsx');
+            file_put_contents($workbook, (string) $zip->getFromIndex(0));
+            $zip->close();
+            $sheet = IOFactory::load($workbook)->getActiveSheet();
+            unlink($workbook);
+            $this->assertSame('Audit trail', $sheet->getCell('A1')->getValue());
+            $this->assertContains('Approved leave', array_merge(...$sheet->toArray()));
+        } finally {
+            File::deleteDirectory($root);
+        }
     }
 
     public function test_without_the_upgrade_the_page_says_so(): void
