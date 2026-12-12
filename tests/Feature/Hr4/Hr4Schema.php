@@ -194,6 +194,58 @@ final class Hr4Schema
         });
     }
 
+    /** Separation requests: everything the clearance checks and the final pay read, on top of the payroll tables. */
+    public static function separationRequests(): void
+    {
+        self::separation();
+        self::periods(); // with compensation(): positions and job history
+        Schema::create('clearance_items', function (Blueprint $table) {
+            $table->id();
+            $table->string('separation_id');
+            $table->string('area');
+            $table->string('status')->default('Pending');
+            $table->string('remarks')->nullable();
+            $table->string('signed_by')->nullable();
+            $table->timestamp('signed_at')->nullable();
+            $table->unique(['separation_id', 'area']);
+        });
+        Schema::create('exit_interviews', function (Blueprint $table) {
+            $table->string('separation_id')->primary();
+            $table->string('main_reason');
+            $table->tinyInteger('rating_job');
+            $table->tinyInteger('rating_manager');
+            $table->tinyInteger('rating_pay');
+            $table->boolean('would_return')->default(false);
+            $table->text('comments')->nullable();
+        });
+        Schema::create('claims', function (Blueprint $table) {
+            $table->string('claim_id')->primary();
+            $table->string('employee_id');
+            $table->string('status');
+        });
+        Schema::create('assets', function (Blueprint $table) {
+            $table->string('asset_id')->primary();
+            $table->string('asset_tag');
+            $table->string('name');
+            $table->string('employee_id')->nullable();
+            $table->string('status');
+        });
+        Schema::table('leave_types', function (Blueprint $table) {
+            $table->string('leave_name')->default('');
+        });
+        Schema::table('employee_leave_balance', function (Blueprint $table) {
+            $table->string('leave_type_id')->nullable();
+            $table->integer('year')->nullable();
+            $table->decimal('total_days', 6, 2)->default(0);
+            $table->decimal('used_days', 6, 2)->default(0);
+        });
+        foreach (['voucher_no', 'released_at'] as $column) {
+            if (! Schema::hasColumn('fin_vouchers', $column)) {
+                Schema::table('fin_vouchers', fn (Blueprint $table) => $table->string($column)->nullable());
+            }
+        }
+    }
+
     public static function loans(): void
     {
         self::shared();

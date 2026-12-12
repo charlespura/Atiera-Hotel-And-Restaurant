@@ -18,6 +18,7 @@ use App\Http\Controllers\Hr4\Payroll\ContributionsController;
 use App\Http\Controllers\Hr4\Payroll\PeriodsController as PayrollPeriodsController;
 use App\Http\Controllers\Hr4\Payroll\RemittancesController;
 use App\Http\Controllers\Hr4\Payroll\ServiceChargeController;
+use App\Http\Controllers\Hr4\Separation\RequestsController as SeparationRequestsController;
 use App\Http\Controllers\Hr4\Separation\TypesController as SeparationTypesController;
 use Illuminate\Support\Facades\Route;
 
@@ -59,6 +60,15 @@ Route::middleware(['auth', 'session.checks', 'permission:separation.approve'])
     ->name('hr4.separation.types');
 Route::get('/hr4/separation/types.php', [SeparationTypesController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr4.separation.types.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:separation.clearance.sign,separation.approve'])
+    ->match(['get', 'post'], '/hr4/separation/requests', [SeparationRequestsController::class, 'index'])
+    ->name('hr4.separation.requests');
+Route::post('/hr4/separation/requests/complete', [SeparationRequestsController::class, 'complete'])
+    ->middleware(['auth', 'session.checks', 'permission:separation.approve', 'step-up:complete a separation and deactivate the employee account'])
+    ->name('hr4.separation.requests.complete');
+Route::get('/hr4/separation/requests.php', [SeparationRequestsController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr4.separation.requests.legacy');
 
 Route::middleware(['auth', 'session.checks', 'permission:loan.manage'])
     ->match(['get', 'post'], '/hr4/loans/types', [LoanTypesController::class, 'index'])

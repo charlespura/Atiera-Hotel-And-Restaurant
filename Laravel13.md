@@ -340,14 +340,23 @@ Feature tests share `tests/Feature/Hr4/Hr4Schema.php`; MariaDB parity tests shar
   `Hr4/Diagnostics/DiagnosticsTest` and `Hr4DiagnosticsTest` (submit, approve with the automatic package, clinic change,
   date sent back, confirm, SOA, list, reports, history and notifications, against legacy; the routing-slip upload and
   the audit events are covered by the SQLite test only).
-- **Separation requests (in progress, not routed yet)**: `App\Hr4\Separation\SeparationService` ports the legacy
-  `SeparationService` with the final pay helpers of `hr4.php` (`hr4_final_pay`, `hr4_hr3_clearance_issues`,
-  `hr4_complete_separation`) and LOG1's open assets; `LoanAccounts` gains `openCompanyBalances()` and
-  `settleFinalPay()` (`loan_open_company_balances`, `loan_settle_final_pay`). Still to do: the controller
-  (`/hr4/separation/requests`, complete behind `step-up:complete a separation and deactivate the employee account`),
-  `hr4/separation/requests.tsx` with the printable certificate, the `.php` redirect, `public/legacy.php` entry, sidebar
-  item and the SQLite and MariaDB tests. Until then the legacy page keeps serving `/hr4/separation/requests.php`. A
-  one-off MariaDB check matched legacy final pay, HR3 issues, open assets and open company loans for 8 demo employees.
+- **Separation requests** (`/hr4/separation/requests`): `App\Hr4\Separation\SeparationService` (the legacy
+  service with the final pay helpers of `hr4.php`: `hr4_final_pay`, `hr4_hr3_clearance_issues`,
+  `hr4_complete_separation`, and LOG1's open assets; `LoanAccounts::openCompanyBalances()` and `settleFinalPay()`),
+  `Separation\RequestsController`, `separation/requests.tsx` with the printable certificate of employment (`?coe=1`,
+  the app logo instead of the legacy `picture/logo2.png`). `separation.clearance.sign` or `separation.approve` opens
+  it; a signer only opens employees within their clearance scope and signs only the areas `canSign()` allows.
+  Recording, approving/rejecting, the exit interview and deductions need `separation.approve`. Completing posts to
+  `/hr4/separation/requests/complete` behind `step-up:complete a separation and deactivate the employee account`
+  (employee Terminated, account deactivated, later shifts removed, loans settled, final pay as a FIN voucher, or a
+  journal entry when loans take all of it). Messages and the `hr4.separation.complete` audit are unchanged; the
+  complete confirmation is a browser confirm. Tests: `SeparationRequestsTest` (permissions and scope, every action and
+  message, step-up, completion effects, certificate) and `Hr4SeparationRequestsTest` (two employees through the whole
+  flow against legacy, one with a final pay voucher and one whose loans take all of it, the second completed through
+  the route). On MySQL the audit row uses its own connection, so the parity test points `audit` at the test
+  connection (the deactivated user row is locked by the test transaction).
+
+**HR4 is complete:** all 19 pages run on Laravel.
 
 ## Contents
 
