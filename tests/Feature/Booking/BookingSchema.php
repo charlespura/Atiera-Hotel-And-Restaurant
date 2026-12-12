@@ -284,4 +284,42 @@ final class BookingSchema
             $table->dateTime('created_at')->useCurrent();
         });
     }
+
+    /** The landing page (on top of base(), qr() and accounts()). */
+    public static function home(): void
+    {
+        Schema::table('hotel_room_types', function (Blueprint $table) {
+            $table->string('code')->nullable();
+            $table->decimal('base_rate', 12, 2)->default(0);
+            $table->decimal('extra_person_rate', 12, 2)->default(0);
+            $table->integer('sort_order')->default(0);
+            $table->string('description')->nullable();
+            $table->string('bed')->nullable();
+            $table->integer('size_sqm')->nullable();
+        });
+        Schema::table('hotel_reservations', function (Blueprint $table) {
+            $table->integer('adults')->default(1);
+            $table->decimal('rate', 12, 2)->default(0);
+            $table->string('source')->nullable();
+            $table->string('special_requests')->nullable();
+        });
+        Schema::table('hotel_guests', fn (Blueprint $table) => $table->timestamp('created_at')->useCurrent());
+        Schema::table('hotel_rooms', function (Blueprint $table) {
+            $table->string('type_id')->nullable();
+            $table->string('housekeeping_status')->default('Clean');
+        });
+        Schema::create('hotel_rates', function (Blueprint $table) {
+            $table->string('type_id');
+            $table->date('start_date');
+            $table->date('end_date');
+            $table->decimal('rate', 12, 2);
+        });
+        Schema::create('facilities', function (Blueprint $table) {
+            $table->string('facility_id')->primary();
+            $table->string('name');
+            $table->string('type');
+            $table->integer('capacity')->default(0);
+            $table->boolean('is_active')->default(true);
+        });
+    }
 }

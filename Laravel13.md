@@ -412,6 +412,14 @@ numbers, the guest account in the Laravel session with the 30-minute idle sign-o
   sign-out, the 30-minute idle sign-out, and the list of room and table requests made with the email. The signed-in
   guest is kept in the Laravel session now, so guests signed in on the old page sign in once more.
   Test: `Booking/GuestAccountTest`.
+- **Landing page**: `Booking\HomeController` (`/booking/` and `index.php`): the stay planner with free rooms and the
+  stay price, the room request (`HotelOperations` availability, quote and guest), the table request, the "My booking"
+  lookup. Its view `resources/views/booking/index.php` is the legacy markup as a plain PHP view (helper calls replaced),
+  between the `booking._open` / `booking._close` partials. Test: `Booking/HomePageTest`.
+
+Checked against the legacy site on the same database: every guest page renders the same HTML apart from the form
+token and file version stamps (landing page in four states, account, register, forgot, lost & found, its status,
+feedback, order).
 
 ## Contents
 

@@ -48,7 +48,7 @@
         <label class="site-field"><span>Mobile (optional)</span><input name="phone" {!! \App\Core1\Booking\BookingSite::mobileAttrs() !!} value="{{ $form['phone'] }}"></label>
       </div>
       <div class="site-row">
-        <label class="site-field"><span>What kind of item</span><select name="category"><option value="">Not sure</option>@foreach ($categories as $category)<option value="{{ $category }}" @selected((string) $form['category'] === $category)>{{ $category }}</option>@endforeach</select></label>
+        <label class="site-field"><span>What kind of item</span><select name="category"><option value="">Not sure</option>@foreach ($categories as $category)<option value="{{ $category }}"{{ (string) $form['category'] === $category ? ' selected' : '' }}>{{ $category }}</option>@endforeach</select></label>
         <label class="site-field"><span>Day you lost it</span><input type="date" name="lost_on" max="{{ date('Y-m-d') }}" min="{{ date('Y-m-d', strtotime('-1 year')) }}" value="{{ $form['lost_on'] }}"></label>
       </div>
       <label class="site-field"><span>Describe it</span><textarea name="description" rows="3" required maxlength="500" placeholder="Colour, brand, size, anything special about it">{{ $form['description'] }}</textarea></label>

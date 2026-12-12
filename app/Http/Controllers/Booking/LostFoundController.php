@@ -74,7 +74,7 @@ final class LostFoundController
 
         return view('booking.lost-found', [
             'view' => $view,
-            'form' => (array) $session->pull('lost_found_form', []) + array_fill_keys(self::FIELDS, '') + ['lost_on' => date('Y-m-d')],
+            'form' => (array) $session->pull('lost_found_form', []) + ['lost_on' => date('Y-m-d')] + array_fill_keys(self::FIELDS, ''),
             'ref' => $session->get('lost_found_ref'),
             'status' => $session->pull('lost_found_status'),
             'categories' => Lookups::types('lost_item_category'),

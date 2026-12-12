@@ -41,7 +41,7 @@ if (in_array($legacyPath, ['hr3/overtime/requests.php', 'hr3/overtime/official-b
     return false;
 }
 // The guest website pages Laravel serves (routes/booking.php).
-if (in_array($legacyPath, ['booking/photo.php', 'booking/feedback.php', 'booking/lost-found.php', 'booking/order.php', 'booking/account.php'], true)) {
+if (in_array($legacyPath, ['booking/photo.php', 'booking/feedback.php', 'booking/lost-found.php', 'booking/order.php', 'booking/account.php', 'booking/index.php', 'booking/', 'booking'], true)) {
     return false;
 }
 if (in_array($legacyPath, ['hr3/time-check/clockin-python.php', 'hr3/time-check/geo-location.php', 'hr3/time-check/verify-python.php'], true)) {

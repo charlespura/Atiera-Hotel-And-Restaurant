@@ -2,6 +2,7 @@
 
 namespace App\Core1\Booking;
 
+use App\Core2\Restaurant\QrGuestService;
 use App\Support\Db;
 use App\Support\RateLimit;
 use App\Support\Settings;
@@ -124,6 +125,42 @@ final class BookingSite
         $session->put('booking_customer_last_activity', now()->getTimestamp());
 
         return $customer;
+    }
+
+    private const SAMPLE_ROOM_PHOTOS = [
+        'suite' => ['room-suite-1.jpg', 'room-suite-2.jpg'],
+        'deluxe' => ['room-deluxe-1.jpg', 'room-deluxe-2.jpg'],
+        'standard' => ['room-standard-1.jpg', 'room-standard-2.jpg'],
+    ];
+
+    /** @return list<array<string, mixed>> site_photos(): one owner's photos in order, with their URL */
+    public static function photos(string $ownerType, string $ownerId): array
+    {
+        return array_map(static fn (array $r): array => $r + ['url' => QrGuestService::photoUrl((string) $r['file'])],
+            Db::all('SELECT photo_id, file, caption FROM site_photos WHERE owner_type = ? AND owner_id = ? ORDER BY sort_order, created_at', [$ownerType, $ownerId]));
+    }
+
+    /**
+     * @param  array<string, mixed>  $type
+     * @return list<array<string, mixed>> site_room_photos(): a room type's photos, or sample photos picked by its name
+     */
+    public static function roomPhotos(array $type): array
+    {
+        if ($photos = self::photos('room_type', (string) $type['type_id'])) {
+            return $photos;
+        }
+        $name = mb_strtolower($type['name'].' '.($type['code'] ?? ''));
+        $set = str_contains($name, 'suite') ? 'suite' : (str_contains($name, 'deluxe') || str_contains($name, 'family') ? 'deluxe' : 'standard');
+
+        return array_map(static fn (string $f): array => ['photo_id' => null, 'file' => "asset:$f", 'caption' => $type['name'],
+            'url' => QrGuestService::photoUrl("asset:$f"), 'sample' => true], self::SAMPLE_ROOM_PHOTOS[$set]);
+    }
+
+    /** @return list<array<string, mixed>> site_outlets(): outlets shown on the website, with their photos */
+    public static function outlets(): array
+    {
+        return array_map(static fn (array $o): array => $o + ['photos' => self::photos('outlet', (string) $o['outlet_id'])],
+            Db::all('SELECT * FROM rest_outlets WHERE is_active = 1 AND show_online = 1 ORDER BY takes_bookings DESC, name'));
     }
 
     /** hr_send_mail(): one HTML email; false (and logged) when it cannot be sent. */
