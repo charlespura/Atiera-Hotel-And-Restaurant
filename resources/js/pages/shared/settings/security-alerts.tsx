@@ -102,7 +102,7 @@ export default function SecurityAlerts(props: Props) {
                                                 <br />
                                                 <a
                                                     className={linkClass}
-                                                    href={`/shared/rbac/audit-trail.php?actor=${encodeURIComponent(a.actor_user_id)}`}
+                                                    href={`/shared/rbac/audit-trail?actor=${encodeURIComponent(a.actor_user_id)}`}
                                                 >
                                                     Activity
                                                 </a>

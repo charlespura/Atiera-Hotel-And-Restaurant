@@ -70,7 +70,7 @@ final class AuditTrailService
     /** Entries matching the filters, newest first, at most $limit. */
     public function entries(string $whereSql, array $params, int $limit): array
     {
-        return hr_all('SELECT ' . self::COLUMNS . " FROM user_audit_logs l WHERE $whereSql ORDER BY l.created_at DESC LIMIT $limit", $params);
+        return hr_all('SELECT ' . self::COLUMNS . " FROM user_audit_logs l WHERE $whereSql ORDER BY l.created_at DESC, l.audit_id DESC LIMIT $limit", $params);
     }
 
     /** One entry with its details decoded, and the names of the employees and users it mentions: [entry, names]. */

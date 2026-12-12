@@ -11,6 +11,7 @@ use App\Http\Controllers\Shared\Employee\JobHistoryController;
 use App\Http\Controllers\Shared\Employee\PositionTypeController;
 use App\Http\Controllers\Shared\Employee\ViewPersonalDetailsController;
 use App\Http\Controllers\Shared\Helpdesk\HelpdeskController;
+use App\Http\Controllers\Shared\Rbac\AuditTrailController;
 use App\Http\Controllers\Shared\Rbac\RbacController;
 use App\Http\Controllers\Shared\Settings\ApprovalRulesController;
 use App\Http\Controllers\Shared\Settings\EmailDashboardController;
@@ -121,3 +122,5 @@ Route::get('/shared/rbac/{page}.php', [RbacController::class, 'legacy'])->whereI
     ->middleware(['auth', 'session.checks'])->name('shared.rbac.legacy');
 Route::get('/shared/user/role-type.php', [RbacController::class, 'roleTypes'])->middleware(['auth', 'session.checks'])->name('shared.user.role-type.legacy');
 Route::get('/shared/user/role-type', [RbacController::class, 'roleTypes'])->middleware(['auth', 'session.checks'])->name('shared.user.role-type');
+Route::get('/shared/rbac/audit-trail', [AuditTrailController::class, 'index'])->middleware(['auth', 'session.checks', 'permission:audit.view'])->name('shared.rbac.audit-trail');
+Route::get('/shared/rbac/audit-trail.php', [AuditTrailController::class, 'legacy'])->middleware(['auth', 'session.checks'])->name('shared.rbac.audit-trail.legacy');

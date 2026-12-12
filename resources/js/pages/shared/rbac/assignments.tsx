@@ -152,7 +152,7 @@ export default function Assignments(props: Props) {
                                                 <br />
                                                 <a
                                                     className={linkClass}
-                                                    href={`/shared/rbac/audit-trail.php?actor=${encodeURIComponent(u.user_id)}`}
+                                                    href={`/shared/rbac/audit-trail?actor=${encodeURIComponent(u.user_id)}`}
                                                 >
                                                     <small>Activity</small>
                                                 </a>

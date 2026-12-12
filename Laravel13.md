@@ -504,6 +504,12 @@ The employee pages are done (the standalone `update-employee.php` and `delete-em
   `GROUP_CONCAT` a second query. The old **Settings > Role types** page (`shared/user/role-type.php`) let company-wide
   `role.assign` rename or delete any role, built-in ones too, with no audit; it now redirects to Roles, which gained a
   rename for custom roles. Tests: `Shared/Rbac/RbacTest`, `SharedRbacTest` (lists and order match legacy).
+- **Audit trail** (`/shared/rbac/audit-trail`, audit.view): `App\Shared\Rbac\AuditTrailService` (filters, portable
+  date range and totals, the group and module labels from `app/System/audit.php`), server-paged list of 50, one entry
+  with names behind its ids. `?export=pdf|xlsx|csv` asks for the Laravel step-up first, then still uses the legacy
+  export library (`legacy/app/System/export.php`, like the timesheet export) until the exports are ported. The legacy
+  export query gained the `audit_id` tiebreaker the list already used. Tests: `Shared/Rbac/AuditTrailPageTest`,
+  `SharedRbacTest::test_audit_trail_lists_match_legacy`.
 
 ## Contents
 
