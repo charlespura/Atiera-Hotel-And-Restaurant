@@ -629,7 +629,7 @@ function dash_workforce(string $scope, string $department, int $days, bool $with
                       LEFT JOIN departments d ON d.department_id = e.department_id
                       LEFT JOIN (SELECT schedule_id, MIN(clock_in) first_in FROM attendance WHERE clock_in >= ? GROUP BY schedule_id) a ON a.schedule_id = es.schedule_id
                      WHERE es.work_date BETWEEN ? AND ? AND e.status IN (1, 2) AND $w
-                     ORDER BY es.work_date, starts", [date('Y-m-d', strtotime("$from -1 day")), $from, $today, ...$p]);
+                     ORDER BY es.work_date, starts, name, es.employee_id", [date('Y-m-d', strtotime("$from -1 day")), $from, $today, ...$p]);
 
     $trend = [];
     for ($t = strtotime($from); $t <= strtotime($today); $t = strtotime('+1 day', $t)) {
