@@ -487,6 +487,11 @@ The employee pages are done (the standalone `update-employee.php` and `delete-em
   everyone or a department, managers to their own; optional PDF through `UploadStore`; notifies the audience; "I have
   read this"; archive; who-read-it report). `?file=` opens the attachment for its audience only, `?report=` shows the
   acknowledgments. The stored file path is no longer sent to the browser. Test: `Shared/Announcements/BoardTest`.
+- **Settings: approval limits, security alerts, email dashboard** (`/shared/settings/approval-rules`,
+  `security-alerts`, `email-dashboard`): `App\Shared\Settings\{ApprovalRuleService,SecurityAlertService,EmailLogService}`.
+  Saving the limits is a separate POST route behind `step-up:change payment and manager approval limits`. The email
+  totals use PHP dates instead of `CURDATE()` / `DATE_SUB()`, and the alerts use `CASE` instead of `FIELD()`, so the
+  SQLite tests run them. Test: `Shared/Settings/SettingsPagesTest`.
 
 ## Contents
 

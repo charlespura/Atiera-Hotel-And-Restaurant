@@ -217,6 +217,12 @@ export function AppSidebar() {
         items.push({ title: 'Helpdesk dashboard', href: '/shared/helpdesk/dashboard', icon: ChartColumn });
         items.push({ title: 'Helpdesk settings', href: '/shared/helpdesk/admin', icon: Wrench });
     }
+    if (permissions.includes('security.alerts.receive')) {
+        items.push({ title: 'Security alerts', href: '/shared/settings/security-alerts', icon: Wrench });
+    }
+    if (permissions.includes('system.settings.manage')) {
+        items.push({ title: 'Approval limits', href: '/shared/settings/approval-rules', icon: Wrench });
+    }
     const home = items[0]?.href;
 
     return (

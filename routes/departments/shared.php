@@ -11,6 +11,9 @@ use App\Http\Controllers\Shared\Employee\JobHistoryController;
 use App\Http\Controllers\Shared\Employee\PositionTypeController;
 use App\Http\Controllers\Shared\Employee\ViewPersonalDetailsController;
 use App\Http\Controllers\Shared\Helpdesk\HelpdeskController;
+use App\Http\Controllers\Shared\Settings\ApprovalRulesController;
+use App\Http\Controllers\Shared\Settings\EmailDashboardController;
+use App\Http\Controllers\Shared\Settings\SecurityAlertsController;
 use Illuminate\Support\Facades\Route;
 
 // Shared pages (employee, RBAC, approvals, announcements, helpdesk, executive, settings, user). Each page keeps its
@@ -83,3 +86,16 @@ Route::get('/shared/approvals/inbox.php', [InboxController::class, 'legacy'])->m
 
 Route::middleware(['auth', 'session.checks'])->match(['get', 'post'], '/shared/announcements/board', [BoardController::class, 'index'])->name('shared.announcements.board');
 Route::get('/shared/announcements/board.php', [BoardController::class, 'legacy'])->middleware(['auth', 'session.checks'])->name('shared.announcements.board.legacy');
+
+// Settings
+Route::middleware(['auth', 'session.checks', 'permission:system.settings.manage'])->group(function (): void {
+    Route::get('/shared/settings/approval-rules', [ApprovalRulesController::class, 'index'])->name('shared.settings.approval-rules');
+    Route::post('/shared/settings/approval-rules', [ApprovalRulesController::class, 'save'])
+        ->middleware('step-up:change payment and manager approval limits')->name('shared.settings.approval-rules.save');
+});
+Route::get('/shared/settings/approval-rules.php', [ApprovalRulesController::class, 'legacy'])->middleware(['auth', 'session.checks'])->name('shared.settings.approval-rules.legacy');
+Route::middleware(['auth', 'session.checks', 'permission:security.alerts.receive'])
+    ->match(['get', 'post'], '/shared/settings/security-alerts', [SecurityAlertsController::class, 'index'])->name('shared.settings.security-alerts');
+Route::get('/shared/settings/security-alerts.php', [SecurityAlertsController::class, 'legacy'])->middleware(['auth', 'session.checks'])->name('shared.settings.security-alerts.legacy');
+Route::get('/shared/settings/email-dashboard', [EmailDashboardController::class, 'index'])->middleware(['auth', 'session.checks'])->name('shared.settings.email-dashboard');
+Route::get('/shared/settings/email-dashboard.php', [EmailDashboardController::class, 'legacy'])->middleware(['auth', 'session.checks'])->name('shared.settings.email-dashboard.legacy');
