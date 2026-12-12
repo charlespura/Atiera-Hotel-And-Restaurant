@@ -479,6 +479,10 @@ The employee pages are done (the standalone `update-employee.php` and `delete-em
   five minutes) and `HelpdeskReportService` (MySQL date functions). One `HelpdeskController`; private photos through
   `PrivateFile`. The workflow SQL is portable (no `FIELD()`, `<=>`, `INSERT IGNORE … UUID()`), so it also runs in the
   SQLite feature tests. Tests: `Shared/Helpdesk/HelpdeskTest`, `SharedHelpdeskTest` (dashboard, queue, SLA rules).
+- **My approvals** (`/shared/approvals/inbox`): the existing `ApprovalInbox::forMe()` plus the new
+  `Shared\Approvals\BackupApprovers` (own backup with the department / company-wide rule, dates or approved leave,
+  HR's list of everyone's backups for `approval.delegate.manage`, audits `approvals.backup.*`, notices).
+  Tests: `Shared/Approvals/InboxTest`, `SharedApprovalsTest` (counts, backup choices and permissions for demo approvers).
 
 ## Contents
 

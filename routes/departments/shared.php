@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Shared\Approvals\InboxController;
 use App\Http\Controllers\Shared\Employee\AddemployeeController;
 use App\Http\Controllers\Shared\Employee\ContractTypeController;
 use App\Http\Controllers\Shared\Employee\DepartmentTypeController;
@@ -75,3 +76,6 @@ Route::middleware(['auth', 'session.checks'])->prefix('shared/helpdesk')->name('
     Route::get('/dashboard', 'dashboard')->name('dashboard');
     Route::get('/{page}.php', 'legacy')->whereIn('page', ['new', 'my-tickets', 'queue', 'ticket', 'admin', 'dashboard'])->name('legacy');
 });
+
+Route::middleware(['auth', 'session.checks'])->match(['get', 'post'], '/shared/approvals/inbox', [InboxController::class, 'index'])->name('shared.approvals.inbox');
+Route::get('/shared/approvals/inbox.php', [InboxController::class, 'legacy'])->middleware(['auth', 'session.checks'])->name('shared.approvals.inbox.legacy');

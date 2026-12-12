@@ -205,6 +205,7 @@ export function AppSidebar() {
         items.push({ title: 'Departments', href: '/shared/employee/department-type', icon: Users });
         items.push({ title: 'Positions', href: '/shared/employee/position-type', icon: Users });
     }
+    items.push({ title: 'My approvals', href: '/shared/approvals/inbox', icon: ClipboardList });
     if (permissions.includes('helpdesk.create')) {
         items.push({ title: 'Helpdesk requests', href: '/shared/helpdesk/my-tickets', icon: ClipboardList });
     }
