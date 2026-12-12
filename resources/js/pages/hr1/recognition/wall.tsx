@@ -100,7 +100,7 @@ export default function RecognitionWall(props: Props) {
                         <CardHeader><CardTitle className="flex items-center gap-2"><Heart className="size-5" />Recognize a co-worker</CardTitle></CardHeader>
                         <CardContent>
                             <PostForm employees={props.employees} badges={props.badges} />
-                            {props.canManageBadges && <p className="mt-3 text-xs"><Link className="underline underline-offset-4" href="/shared/settings/configurable-types.php?group=recognition_badge">Manage recognition badges</Link></p>}
+                            {props.canManageBadges && <p className="mt-3 text-xs"><Link className="underline underline-offset-4" href="/shared/settings/configurable-types?group=recognition_badge">Manage recognition badges</Link></p>}
                         </CardContent>
                     </Card>
                     <Card>

@@ -579,6 +579,15 @@ The employee pages are done (the standalone `update-employee.php` and `delete-em
   Sidebar "Create account". Tests: `Shared/User/CreateUserTest`, parity `Database/SharedCreateUserTest`.
 
 The user pages are done except **Sign-in & security**, which moves with Phase 8.
+- **Dropdown types** (`/shared/settings/configurable-types`; each group's permission at its minimum scope, company-wide
+  by default): `Shared\Settings\ConfigurableTypeService` (`GROUPS` = `hr_configurable_type_groups()`, usage by name and by
+  id for the mirrored groups, save / remove with the legacy rules and messages, mirror tables `request_types` and
+  `claim_event_types` kept in step, audits `configurable_type.*`) and `ConfigurableTypesController` with
+  `shared/settings/configurable-types.tsx`. The "More HR3 settings" links are a fixed list of the HR3 tabs marked
+  `configure` (same permissions and scopes). Changes: form errors come back as validation errors (`type`), the mirror
+  `updated_at` uses PHP time instead of `NOW()`, every "Manage types" link points at the new address, sidebar
+  "Dropdown types". Tests: `Shared/Settings/ConfigurableTypesTest`, parity `Database/SharedConfigurableTypesTest`
+  (every group's list and usage, add / duplicate / empty / remove).
 
 ## Contents
 

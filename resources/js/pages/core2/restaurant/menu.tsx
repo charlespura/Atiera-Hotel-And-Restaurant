@@ -155,7 +155,7 @@ function DishEditor({ data }: { data: MenuTabData }) {
                                     ))}
                                 </select>
                                 {data.canManageCategories && (
-                                    <Link className={linkClass} href="/shared/settings/configurable-types.php?group=restaurant_category">
+                                    <Link className={linkClass} href="/shared/settings/configurable-types?group=restaurant_category">
                                         Manage categories
                                     </Link>
                                 )}

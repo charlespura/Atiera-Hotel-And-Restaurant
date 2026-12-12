@@ -134,7 +134,7 @@ function VehicleForm({ view, vehicleTypes, fuelTypes, canManageTypes, department
         form.post(base, { preserveScroll: true });
     }
     const manage = (group: string) => canManageTypes
-        ? <> · <a className={linkClass} href={'/shared/settings/configurable-types.php?group=' + group}>Manage types</a></>
+        ? <> · <a className={linkClass} href={'/shared/settings/configurable-types?group=' + group}>Manage types</a></>
         : null;
 
     return <Panel title={v ? 'Edit ' + v.plate_no : 'Register a vehicle'}>

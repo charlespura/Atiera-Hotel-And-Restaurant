@@ -238,6 +238,12 @@ export function AppSidebar() {
     if (permissions.includes('system.settings.manage')) {
         items.push({ title: 'Approval limits', href: '/shared/settings/approval-rules', icon: Wrench });
     }
+    const dropdownPermissions = ['performance.manage', 'recognition.moderate', 'legal.manage', 'menu.manage', 'vehicle.manage', 'records.manage', 'facility.manage',
+        'visitor.manage', 'supplier.manage', 'asset.manage', 'banquet.manage', 'competency.manage', 'receivables.manage', 'announcement.manage', 'lostfound.manage',
+        'housekeeping.manage', 'schedule.manage', 'claims.approve'];
+    if (dropdownPermissions.some((permission) => permissions.includes(permission))) {
+        items.push({ title: 'Dropdown types', href: '/shared/settings/configurable-types', icon: Wrench });
+    }
     if (permissions.includes('report.password.manage')) {
         items.push({ title: 'Export protection', href: '/shared/user/pdf-report-password', icon: Wrench });
     }

@@ -88,7 +88,7 @@ function Registration({ canManage, canManageTypes, defaultExpected, hosts, idTyp
                 <Field label="Type of ID shown" error={form.errors.id_type}>
                     <IdSelect idTypes={idTypes} value={form.data.id_type} onChange={(value) => form.setData('id_type', value)} />
                 </Field>
-                {canManageTypes && <a className="text-sm underline underline-offset-4" href="/shared/settings/configurable-types.php?group=visitor_id_type">Manage visitor ID types</a>}
+                {canManageTypes && <a className="text-sm underline underline-offset-4" href="/shared/settings/configurable-types?group=visitor_id_type">Manage visitor ID types</a>}
             </>}
             <Button disabled={form.processing}>{canManage ? 'Register visitor' : 'Pre-register visitor'}</Button>
         </form>

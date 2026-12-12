@@ -264,7 +264,7 @@ function CustomerForm({ editing, types, canManageTypes }: { editing: Customer | 
 
     return <form onSubmit={submit} className="space-y-3">
         <Field label="Name"><Input required maxLength={160} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} /></Field>
-        <Field label={<>Type{canManageTypes && <> · <a className={linkClass} href="/shared/settings/configurable-types.php?group=customer_type">Manage types</a></>}</>}>
+        <Field label={<>Type{canManageTypes && <> · <a className={linkClass} href="/shared/settings/configurable-types?group=customer_type">Manage types</a></>}</>}>
             <Select options={types} value={form.data.type} onChange={(e) => form.setData('type', e.target.value)} />
         </Field>
         <Field label="Contact person"><Input maxLength={128} value={form.data.contact_person} onChange={(e) => form.setData('contact_person', e.target.value)} /></Field>

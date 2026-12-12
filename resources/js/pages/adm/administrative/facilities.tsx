@@ -160,7 +160,7 @@ function FacilityForm({ editing, from, types, canManageTypes }: Pick<Props, 'edi
                     {choices.map((type) => <option key={type}>{type}</option>)}
                 </select>
             </Field>
-            {canManageTypes && <a className={linkClass + ' text-sm'} href="/shared/settings/configurable-types.php?group=facility_type">Manage facility types</a>}
+            {canManageTypes && <a className={linkClass + ' text-sm'} href="/shared/settings/configurable-types?group=facility_type">Manage facility types</a>}
             <Field label="Location" error={form.errors.location}>
                 <Input maxLength={128} value={form.data.location} onChange={(e) => form.setData('location', e.target.value)} />
             </Field>

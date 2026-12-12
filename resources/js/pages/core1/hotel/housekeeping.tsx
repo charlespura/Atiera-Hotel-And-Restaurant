@@ -306,7 +306,7 @@ export default function Housekeeping({
                                         ))}
                                     </select>
                                     {planData.canManageTypes && (
-                                        <Link className={linkClass} href="/shared/settings/configurable-types.php?group=housekeeping_task">
+                                        <Link className={linkClass} href="/shared/settings/configurable-types?group=housekeeping_task">
                                             Manage types
                                         </Link>
                                     )}

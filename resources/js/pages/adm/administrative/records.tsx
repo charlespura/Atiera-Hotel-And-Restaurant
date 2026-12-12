@@ -65,7 +65,7 @@ function Upload({ uploadCategories, accessLevels, departments, canManageCategori
             <Field label="Category" error={form.errors.category}>
                 <Select required options={uploadCategories} value={form.data.category} onChange={(e) => form.setData('category', e.target.value)} />
             </Field>
-            {canManageCategories && <a className={link + ' text-sm'} href="/shared/settings/configurable-types.php?group=record_category">Manage record categories</a>}
+            {canManageCategories && <a className={link + ' text-sm'} href="/shared/settings/configurable-types?group=record_category">Manage record categories</a>}
             <Field label="Who can see it" error={form.errors.access}>
                 <Select options={accessLevels} value={form.data.access} onChange={(e) => form.setData('access', e.target.value)} />
             </Field>

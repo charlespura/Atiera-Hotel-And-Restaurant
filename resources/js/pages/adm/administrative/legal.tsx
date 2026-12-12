@@ -86,7 +86,7 @@ function Editor({ editing, formTypes, options, canManageTypes }: Pick<Props, 'ed
                         {formTypes.map((type) => <option key={type}>{type}</option>)}
                     </select>
                 </Field>
-                {canManageTypes && <a className={link + ' text-sm'} href="/shared/settings/configurable-types.php?group=legal_type">Manage legal types</a>}
+                {canManageTypes && <a className={link + ' text-sm'} href="/shared/settings/configurable-types?group=legal_type">Manage legal types</a>}
                 <Field label="Title" error={form.errors.title}>
                     <Input required maxLength={200} value={form.data.title} onChange={(e) => form.setData('title', e.target.value)} />
                 </Field>

@@ -15,6 +15,7 @@ use App\Http\Controllers\Shared\Helpdesk\HelpdeskController;
 use App\Http\Controllers\Shared\Rbac\AuditTrailController;
 use App\Http\Controllers\Shared\Rbac\RbacController;
 use App\Http\Controllers\Shared\Settings\ApprovalRulesController;
+use App\Http\Controllers\Shared\Settings\ConfigurableTypesController;
 use App\Http\Controllers\Shared\Settings\EmailDashboardController;
 use App\Http\Controllers\Shared\Settings\NotificationPreferencesController;
 use App\Http\Controllers\Shared\Settings\SecurityAlertsController;
@@ -171,4 +172,10 @@ Route::middleware(['auth', 'session.checks'])->group(function (): void {
     Route::get('/shared/user/create-user', [CreateUserController::class, 'index'])->name('shared.user.create-user');
     Route::post('/shared/user/create-user', [CreateUserController::class, 'store'])->name('shared.user.create-user.store');
     Route::get('/shared/user/create-user.php', [CreateUserController::class, 'legacy'])->name('shared.user.create-user.legacy');
+});
+
+// Settings > Dropdown types: each group's permission, checked in the controller.
+Route::middleware(['auth', 'session.checks'])->group(function (): void {
+    Route::match(['get', 'post'], '/shared/settings/configurable-types', [ConfigurableTypesController::class, 'index'])->name('shared.settings.configurable-types');
+    Route::get('/shared/settings/configurable-types.php', [ConfigurableTypesController::class, 'legacy'])->name('shared.settings.configurable-types.legacy');
 });
