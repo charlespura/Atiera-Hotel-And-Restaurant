@@ -159,6 +159,12 @@ final class TaskService
         );
     }
 
+    /** hr_notify_onboarding_finished(): tell HR when every onboarding task of the employee is done (other pages close tasks too). */
+    public function notifyIfFinished(string $employeeId): void
+    {
+        $this->notifyFinished($employeeId);
+    }
+
     private function notifyFinished(string $employeeId): void
     {
         $counts = Db::one(

@@ -450,6 +450,11 @@ Shared pages live in `routes/departments/shared.php`, `App\Shared\…`, `Http\Co
   transfer, promotion or demotion (master record + history, audit `hr4.employee.*`, notices). Salaries are left out of
   the page data for viewers without `employee.sensitive.view` (legacy only hid them on screen).
   Test: `Shared/Employee/JobHistoryTest`.
+- **Government IDs and bank account** (`/shared/employee/government-ids`): `Shared\Employee\GovernmentIdService`
+  (encrypted with `FieldCrypto`, a change to an existing bank account waits for another HR person, onboarding tasks
+  closed, audits `hr4.employee.government_ids` / `bank.change.*`). Bank changes and confirmations need a fresh step-up
+  through the new `App\Support\StepUp` (only when bank details are sent, as before). Viewers who cannot edit get
+  masked numbers only. Test: `Shared/Employee/GovernmentIdsTest`.
 
 ## Contents
 

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Shared\Employee\ContractTypeController;
 use App\Http\Controllers\Shared\Employee\DepartmentTypeController;
+use App\Http\Controllers\Shared\Employee\GovernmentIdsController;
 use App\Http\Controllers\Shared\Employee\JobHistoryController;
 use App\Http\Controllers\Shared\Employee\PositionTypeController;
 use Illuminate\Support\Facades\Route;
@@ -34,3 +35,9 @@ Route::middleware(['auth', 'session.checks', 'permission:employee.view'])
     ->name('shared.employee.job-history');
 Route::get('/shared/employee/job-history.php', [JobHistoryController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('shared.employee.job-history.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:employee.sensitive.view'])
+    ->match(['get', 'post'], '/shared/employee/government-ids', [GovernmentIdsController::class, 'index'])
+    ->name('shared.employee.government-ids');
+Route::get('/shared/employee/government-ids.php', [GovernmentIdsController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('shared.employee.government-ids.legacy');

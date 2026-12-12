@@ -259,7 +259,7 @@ export default function JobHistory(props: Props) {
                                     <p>
                                         <a
                                             className={linkClass}
-                                            href={`/shared/employee/government-ids.php?employee=${encodeURIComponent(props.employeeId)}`}
+                                            href={`/shared/employee/government-ids?employee=${encodeURIComponent(props.employeeId)}`}
                                         >
                                             Government IDs and bank account →
                                         </a>
