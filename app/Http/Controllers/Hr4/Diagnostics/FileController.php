@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Hr4\Diagnostics;
 
 use App\Hr4\Diagnostics\Diagnostics;
 use App\Support\Access;
+use App\Support\PrivateFile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -50,18 +51,9 @@ final class FileController
         return $this->send($diagnostics, $relative, $name);
     }
 
-    /** hr_send_private_file(): PDFs and images open in the browser, Word files download. */
+    /** hr_send_private_file() (the Diagnostics argument keeps the call sites unchanged). */
     private function send(Diagnostics $diagnostics, string $relative, string $downloadName): BinaryFileResponse
     {
-        abort_unless((bool) preg_match('~^[a-z]+/\d{4}/[a-f0-9]{32}\.(pdf|docx?|jpe?g|png)$~', $relative), 404, 'File not found.');
-        $path = $diagnostics->privatePath($relative);
-        abort_unless(is_file($path), 404, 'File not found.');
-        $extension = pathinfo($relative, PATHINFO_EXTENSION);
-        $safeName = preg_replace('/[^A-Za-z0-9._-]/', '_', $downloadName).'.'.$extension;
-        $headers = ['X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store'];
-
-        return in_array($extension, ['pdf', 'jpg', 'jpeg', 'png'], true)
-            ? response()->file($path, $headers + ['Content-Disposition' => 'inline; filename="'.$safeName.'"'])
-            : response()->download($path, $safeName, $headers);
+        return PrivateFile::send($relative, $downloadName);
     }
 }

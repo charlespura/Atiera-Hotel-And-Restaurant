@@ -142,8 +142,8 @@ function ApplicantDetails({ props }: { props: Props }) {
     const fullName = [applicant.first_name, applicant.middle_name, applicant.last_name].filter(Boolean).join(' ');
     const answers = props.answers.answers ?? {};
     const flags = props.answers.knockout_flags ?? [];
-    const resume = '/hr1/applicants/file.php?application=' + encodeURIComponent(applicant.application_id);
-    const coverFile = '/hr1/applicants/file.php?application=' + encodeURIComponent(applicant.application_id) + '&file=cover';
+    const resume = '/hr1/applicants/file?application=' + encodeURIComponent(applicant.application_id);
+    const coverFile = '/hr1/applicants/file?application=' + encodeURIComponent(applicant.application_id) + '&file=cover';
     return <Card>
         <CardHeader><div className="flex flex-wrap items-start justify-between gap-3"><div><CardTitle className="flex flex-wrap items-center gap-2">{fullName}<Badge>{applicant.stage}</Badge></CardTitle><p className="mt-1 text-sm text-muted-foreground">{applicant.posting_title} · {applicant.department_name ?? 'Department'}</p></div>
             <div className="flex gap-2"><a className="inline-flex h-9 items-center rounded-md border px-3 text-sm" href={resume} target="_blank" rel="noopener">Open resume</a>{applicant.cover_letter_path && <a className="inline-flex h-9 items-center rounded-md border px-3 text-sm" href={coverFile} target="_blank" rel="noopener">Cover letter file</a>}</div>

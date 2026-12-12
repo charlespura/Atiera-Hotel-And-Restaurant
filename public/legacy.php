@@ -44,6 +44,7 @@ if (in_array($legacyPath, ['hr3/timesheet/timesheet.php', 'hr3/timesheet/timeshe
     return false;
 }
 if (in_array($legacyPath, [
+    'hr1/applicants/file.php',
     'hr3/claims/claims-view.php',
     'hr3/claims/employee-claims-list.php',
     'hr3/claims/employee-claims-detail.php',

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Hr1\Applicants\ApplicationController;
+use App\Http\Controllers\Hr1\Applicants\FileController as ApplicantFileController;
 use App\Http\Controllers\Hr1\Applicants\InterviewsController;
 use App\Http\Controllers\Hr1\Applicants\OffersController;
 use App\Http\Controllers\Hr1\Applicants\PipelineController;
@@ -113,3 +114,9 @@ Route::middleware(['auth', 'session.checks', 'permission:onboarding.document.ver
         Route::get('/', 'index')->name('index');
         Route::post('/review', 'review')->name('review');
     });
+
+// Private HR files (résumés, cover letters, requirements, 201-file documents); each kind checks its own permission.
+Route::get('/hr1/applicants/file', [ApplicantFileController::class, 'show'])
+    ->middleware(['auth', 'session.checks'])->name('hr1.applicants.file');
+Route::get('/hr1/applicants/file.php', [ApplicantFileController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr1.applicants.file.legacy');

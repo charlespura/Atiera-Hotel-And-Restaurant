@@ -358,6 +358,18 @@ Feature tests share `tests/Feature/Hr4/Hr4Schema.php`; MariaDB parity tests shar
 
 **HR4 is complete:** all 19 pages run on Laravel.
 
+### Latest continuation: Phase 6 leftovers (2026-12-12)
+
+The standalone HR files that are not in `legacy/app/Http/routes.php` move one per commit.
+
+- **HR1 private file download** (`/hr1/applicants/file`): `Hr1\Applicants\FileController` sends résumés and cover
+  letters (`recruitment.application.view` on the application, so the interview panel can open them), pre-employment
+  requirements (`onboarding.document.verify`) and 201-file documents (`employee.sensitive.view` on the employee).
+  `App\Support\PrivateFile` is the shared `hr_send_private_file()` (Diagnostics files use it too). The `.php` address
+  redirects (308). Test: `Hr1/Applicants/ApplicantFileTest`.
+- Still to do: HR3 attendance report PDF, absence detection cron, and the clock-in kiosk (`clockin-python`,
+  `verify-python`, `geo-location`, exact addresses kept).
+
 ## Contents
 
 1. [The short answer](#1-the-short-answer)

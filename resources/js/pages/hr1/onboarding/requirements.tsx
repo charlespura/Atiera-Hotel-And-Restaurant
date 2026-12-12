@@ -85,7 +85,7 @@ export default function Requirements(props: Props) {
                                 <td className="p-2">{document.document_label}<span className="block text-xs text-muted-foreground">{document.status}</span></td>
                                 <td className="p-2">{document.id_number || '-'}</td>
                                 <td className="p-2">{document.file_path
-                                    ? <a className="underline underline-offset-4" href={'/hr1/applicants/file.php?document=' + encodeURIComponent(document.document_id)} target="_blank" rel="noopener">Open</a>
+                                    ? <a className="underline underline-offset-4" href={'/hr1/applicants/file?document=' + encodeURIComponent(document.document_id)} target="_blank" rel="noopener">Open</a>
                                     : <span className="text-muted-foreground">-</span>}</td>
                                 <td className="p-2">{dateLabel(document.updated_at)}</td>
                                 <td className="w-[280px] p-2"><ReviewDocument document={document} /></td>
