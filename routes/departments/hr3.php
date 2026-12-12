@@ -29,6 +29,7 @@ use App\Http\Controllers\Hr3\Shift\ScheduleExportController;
 use App\Http\Controllers\Hr3\Shift\StatusTypeController;
 use App\Http\Controllers\Hr3\Shift\ViewShiftController;
 use App\Http\Controllers\Hr3\Staffing\PlannerController;
+use App\Http\Controllers\Hr3\TimeAttendance\AbsenceDetectionController;
 use App\Http\Controllers\Hr3\TimeAttendance\AbsenceManagementController;
 use App\Http\Controllers\Hr3\TimeAttendance\AttendanceReportController;
 use App\Http\Controllers\Hr3\TimeAttendance\CorrectionsController;
@@ -350,3 +351,7 @@ Route::get('/hr3/time-attendance/employee-attendance-report', [AttendanceReportC
     ->middleware(['auth', 'session.checks', 'permission:attendance.view'])->name('hr3.time-attendance.report');
 Route::get('/hr3/time-attendance/employee-attendance-report.php', [AttendanceReportController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr3.time-attendance.report.legacy');
+
+// Absence detection run from the browser (JSON, same address as before; the command line is hr3:detect-absences).
+Route::get('/hr3/time-attendance/cronjob-absence.php', AbsenceDetectionController::class)
+    ->middleware(['auth', 'session.checks'])->name('hr3.time-attendance.detect-absences');

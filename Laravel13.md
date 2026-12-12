@@ -372,7 +372,12 @@ The standalone HR files that are not in `legacy/app/Http/routes.php` move one pe
   `AttendanceReportController`; the legacy export protection through `TimesheetExportService::sendPdf()` (now with
   an orientation). The Attendance log links to the new address; the `.php` address redirects (308). Test:
   `Hr3/TimeAttendance/AttendanceReportTest`.
-- Still to do: absence detection cron, and the clock-in kiosk (`clockin-python`,
+- **HR3 absence detection runner** (`cronjob-absence.php`): `AbsenceDetection` (dates, `all`, `stats`, windows of 92
+  days over `AbsenceService::detect()`), the command `php artisan hr3:detect-absences [all|start end|stats ...]`
+  and `AbsenceDetectionController`, which keeps the browser address `/hr3/time-attendance/cronjob-absence.php` and its
+  JSON for attendance approvers (signed-out requests now go to sign-in instead of a 403 JSON). The daily
+  `hr3:attendance-exceptions` schedule already detects absences. Tests in `AbsenceManagementTest`.
+- Still to do: the clock-in kiosk (`clockin-python`,
   `verify-python`, `geo-location`, exact addresses kept).
 
 ## Contents

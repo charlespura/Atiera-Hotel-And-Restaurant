@@ -370,4 +370,64 @@ final class AbsenceManagementTest extends TestCase
         $this->assertDatabaseHas('absences', ['absence_id' => 'own-absence', 'absence_type' => 'Unexcused']);
         $this->assertDatabaseHas('absences', ['absence_id' => 'locked-absence', 'absence_type' => 'Unexcused']);
     }
+
+    private function obTable(): void
+    {
+        Schema::create('ob_requests', function (Blueprint $table) {
+            $table->increments('request_id');
+            $table->string('employee_id');
+            $table->date('work_date');
+            $table->string('status');
+            $table->boolean('whole_day')->default(false);
+            $table->decimal('hours', 5, 2)->default(0);
+            $table->string('destination')->default('');
+        });
+    }
+
+    public function test_the_browser_detection_endpoint_keeps_the_legacy_address_and_answers(): void
+    {
+        $url = '/hr3/time-attendance/cronjob-absence.php';
+        $this->travelTo(CarbonImmutable::today()->setTime(23, 0));
+        $this->obTable();
+        $yesterday = CarbonImmutable::yesterday()->toDateString();
+        $this->employee('worker', 'dept-a');
+        $this->schedule('worker', $yesterday, 'schedule-worker');
+
+        $this->actingAs($this->user('own', 'dept-a', 'own'))->getJson($url.'?run_cron=1')->assertForbidden()
+            ->assertExactJson(['success' => false, 'error' => 'Only attendance approvers can run absence detection.']);
+        $this->actingAs($this->user('hr', 'dept-a'));
+        $this->getJson($url)->assertStatus(400)->assertExactJson(['success' => false, 'error' => 'Nothing to do.']);
+
+        $today = CarbonImmutable::today()->toDateString();
+        $this->getJson($url.'?run_cron=1')->assertOk()->assertExactJson([
+            'success' => true, 'detected' => 1, 'start_date' => $yesterday, 'end_date' => $today,
+            'message' => "Absence detection completed for $yesterday to $today",
+        ]);
+        $this->assertDatabaseHas('absences', ['schedule_id' => 'schedule-worker', 'auto_detected' => 1, 'status' => 'Recorded']);
+        $this->getJson($url.'?run_cron=1&action=stats&start_date='.$yesterday)->assertOk()
+            ->assertJsonPath('stats.total', 1)->assertJsonPath('stats.unexcused', 1)->assertJsonPath('start_date', $yesterday);
+        // A browser run covers at most 92 days.
+        $this->getJson($url.'?run_cron=1&start_date=2020-01-01&end_date='.$today)
+            ->assertJsonPath('start_date', CarbonImmutable::today()->subDays(92)->toDateString());
+        $this->travelBack();
+    }
+
+    public function test_the_command_scans_all_dates_in_windows_and_reports_stats(): void
+    {
+        $this->travelTo(CarbonImmutable::today()->setTime(23, 0));
+        $this->obTable();
+        $old = CarbonImmutable::today()->subDays(200)->toDateString();
+        $recent = CarbonImmutable::yesterday()->toDateString();
+        $this->employee('worker', 'dept-a');
+        $this->schedule('worker', $old, 'schedule-old');
+        $this->schedule('worker', $recent, 'schedule-recent');
+
+        $this->artisan('hr3:detect-absences', ['action' => 'all'])->assertSuccessful()
+            ->expectsOutputToContain('"detected": 2');
+        $this->assertSame(2, DB::table('absences')->count());
+        $this->artisan('hr3:detect-absences', ['action' => $recent])->assertSuccessful()->expectsOutputToContain('"detected": 0');
+        $this->artisan('hr3:detect-absences', ['action' => 'stats', 'start' => $old, 'end' => $recent])->assertSuccessful()
+            ->expectsOutputToContain('"start_date": "'.$old.'"');
+        $this->travelBack();
+    }
 }
