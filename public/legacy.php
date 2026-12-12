@@ -52,7 +52,7 @@ if (in_array($legacyPath, ['hr3/timesheet/timesheet.php', 'hr3/timesheet/timeshe
     return false;
 }
 if (in_array($legacyPath, [
-    'hr1/applicants/file.php', 'shared/employee/contract-type.php', 'shared/employee/department-type.php', 'shared/employee/position-type.php', 'shared/employee/job-history.php', 'shared/employee/government-ids.php', 'hr3/time-attendance/employee-attendance-report.php', 'hr3/time-attendance/cronjob-absence.php',
+    'hr1/applicants/file.php', 'shared/employee/contract-type.php', 'shared/employee/department-type.php', 'shared/employee/position-type.php', 'shared/employee/job-history.php', 'shared/employee/government-ids.php', 'shared/employee/employee.php', 'hr3/time-attendance/employee-attendance-report.php', 'hr3/time-attendance/cronjob-absence.php',
     'hr3/claims/claims-view.php',
     'hr3/claims/employee-claims-list.php',
     'hr3/claims/employee-claims-detail.php',

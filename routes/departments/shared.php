@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Shared\Employee\ContractTypeController;
 use App\Http\Controllers\Shared\Employee\DepartmentTypeController;
+use App\Http\Controllers\Shared\Employee\EmployeeController;
 use App\Http\Controllers\Shared\Employee\GovernmentIdsController;
 use App\Http\Controllers\Shared\Employee\JobHistoryController;
 use App\Http\Controllers\Shared\Employee\PositionTypeController;
@@ -41,3 +42,10 @@ Route::middleware(['auth', 'session.checks', 'permission:employee.sensitive.view
     ->name('shared.employee.government-ids');
 Route::get('/shared/employee/government-ids.php', [GovernmentIdsController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('shared.employee.government-ids.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:employee.view'])
+    ->get('/shared/employee/employee', [EmployeeController::class, 'index'])->name('shared.employee.employee');
+Route::post('/shared/employee/delete-employee', [EmployeeController::class, 'delete'])
+    ->middleware(['auth', 'session.checks', 'permission:employee.edit'])->name('shared.employee.delete');
+Route::get('/shared/employee/employee.php', [EmployeeController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('shared.employee.employee.legacy');

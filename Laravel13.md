@@ -455,6 +455,10 @@ Shared pages live in `routes/departments/shared.php`, `App\Shared\…`, `Http\Co
   closed, audits `hr4.employee.government_ids` / `bank.change.*`). Bank changes and confirmations need a fresh step-up
   through the new `App\Support\StepUp` (only when bank details are sent, as before). Viewers who cannot edit get
   masked numbers only. Test: `Shared/Employee/GovernmentIdsTest`.
+- **Employee list and delete** (`/shared/employee/employee`, POST `/shared/employee/delete-employee`):
+  `Shared\Employee\EmployeeService::search()` in the `employee.view` scope with the name, department and position
+  filters; company-wide `employee.edit` deletes one or several (audit `employee.employee.delete`). A failed delete says
+  the employee still has linked records instead of showing the database error. Test: `Shared/Employee/EmployeeListTest`.
 
 ## Contents
 
