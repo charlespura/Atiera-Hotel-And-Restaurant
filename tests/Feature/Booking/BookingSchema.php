@@ -246,4 +246,42 @@ final class BookingSchema
             $table->string('kitchen_status')->default('Queued');
         });
     }
+
+    /** Guest accounts and table requests (on top of base() and qr()). */
+    public static function accounts(): void
+    {
+        Schema::create('booking_customers', function (Blueprint $table) {
+            $table->string('customer_id')->primary();
+            $table->string('email')->unique();
+            $table->string('password_hash');
+            $table->string('first_name');
+            $table->string('last_name');
+            $table->string('phone')->nullable();
+            $table->dateTime('consent_accepted_at')->nullable();
+            $table->dateTime('email_verified_at')->nullable();
+            $table->string('verify_token_hash')->nullable();
+            $table->dateTime('verify_expires_at')->nullable();
+            $table->string('reset_token_hash')->nullable();
+            $table->dateTime('reset_expires_at')->nullable();
+        });
+        Schema::table('hotel_reservations', function (Blueprint $table) {
+            $table->decimal('stay_total', 12, 2)->default(0);
+            $table->dateTime('created_at')->nullable();
+        });
+        Schema::create('rest_table_bookings', function (Blueprint $table) {
+            $table->string('booking_id')->primary();
+            $table->string('booking_no');
+            $table->string('outlet_id');
+            $table->string('guest_name');
+            $table->string('phone')->nullable();
+            $table->string('email')->nullable();
+            $table->integer('party_size');
+            $table->dateTime('reserved_at');
+            $table->string('status');
+            $table->string('source')->nullable();
+            $table->string('notes')->nullable();
+            $table->string('review_note')->nullable();
+            $table->dateTime('created_at')->useCurrent();
+        });
+    }
 }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Booking\AccountController;
 use App\Http\Controllers\Booking\FeedbackController;
 use App\Http\Controllers\Booking\LostFoundController;
 use App\Http\Controllers\Booking\OrderController;
@@ -12,3 +13,4 @@ Route::get('/booking/photo.php', PhotoController::class)->name('booking.photo');
 Route::match(['get', 'post'], '/booking/feedback.php', FeedbackController::class)->name('booking.feedback');
 Route::match(['get', 'post'], '/booking/lost-found.php', LostFoundController::class)->name('booking.lost-found');
 Route::match(['get', 'post'], '/booking/order.php', OrderController::class)->name('booking.order');
+Route::match(['get', 'post'], '/booking/account.php', AccountController::class)->name('booking.account');

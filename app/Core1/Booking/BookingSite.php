@@ -6,6 +6,9 @@ use App\Support\Db;
 use App\Support\RateLimit;
 use App\Support\Settings;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 /**
  * The public guest website /booking/ (legacy app/Core1/Hotel/booking.php and site.php): guests are not staff users,
@@ -105,7 +108,7 @@ final class BookingSite
         if (! is_string($id) || $id === '') {
             return null;
         }
-        if (time() - (int) $session->get('booking_customer_last_activity', time()) > self::IDLE_SECONDS) {
+        if (now()->getTimestamp() - (int) $session->get('booking_customer_last_activity', now()->getTimestamp()) > self::IDLE_SECONDS) {
             $session->forget(['booking_customer_id', 'booking_customer_last_activity']);
             $session->migrate(true);
             $this->flash('info', 'You were signed out after 30 minutes without activity. Sign in again to continue.');
@@ -118,9 +121,65 @@ final class BookingSite
 
             return null;
         }
-        $session->put('booking_customer_last_activity', time());
+        $session->put('booking_customer_last_activity', now()->getTimestamp());
 
         return $customer;
+    }
+
+    /** hr_send_mail(): one HTML email; false (and logged) when it cannot be sent. */
+    public static function mail(string $to, string $subject, string $html): bool
+    {
+        try {
+            Mail::html($html, static function ($message) use ($to, $subject): void {
+                $message->to($to)->subject($subject);
+            });
+
+            return true;
+        } catch (Throwable $error) {
+            Log::error('Guest website email could not be sent: '.$error->getMessage());
+
+            return false;
+        }
+    }
+
+    /** booking_customer_send_link(): account links; local development shows the link on screen instead of mailing it. */
+    public function sendLink(string $to, string $subject, string $intro, string $buttonLabel, string $url): bool
+    {
+        if (app()->environment('local')) {
+            Log::info("Local guest account email to $to ($subject): $url");
+            $this->flash('dev', "Local development: use this link for $to:", $url);
+
+            return true;
+        }
+        $html = '<p>'.e($intro).'</p><p><a href="'.e($url).'" style="display:inline-block;padding:10px 18px;background:#315b99;color:#fff;border-radius:8px;text-decoration:none">'
+            .e($buttonLabel).'</a></p><p style="color:#68758b;font-size:13px">'.e($url).'</p>';
+        if (self::mail($to, $subject, $html)) {
+            return true;
+        }
+        Log::error("Guest account email could not be sent to $to ($subject).");
+        $this->flash('warning', 'We could not send that email right now. Please contact ATIERA for help.');
+
+        return false;
+    }
+
+    /** @param array{customer_id: string, email: string, first_name: string} $customer a single-use verification link (one day) */
+    public function sendVerification(array $customer): void
+    {
+        $token = bin2hex(random_bytes(32));
+        Db::exec('UPDATE booking_customers SET verify_token_hash = ?, verify_expires_at = ? WHERE customer_id = ?',
+            [hash('sha256', $token), now()->addDay()->format('Y-m-d H:i:s'), $customer['customer_id']]);
+        $this->sendLink($customer['email'], 'Verify your ATIERA guest account',
+            'Hi '.$customer['first_name'].', confirm your email address to finish creating your guest account. If you did not create this account, ignore this email.',
+            'Verify email', url('/booking/account.php?action=verify&token='.$token));
+    }
+
+    /** Sign this browser in to a guest account (a new session id first). */
+    public function signIn(string $customerId): void
+    {
+        $session = $this->request->session();
+        $session->regenerate(true);
+        $session->put('booking_customer_id', $customerId);
+        $session->put('booking_customer_last_activity', now()->getTimestamp());
     }
 
     /** booking_asset(): a public file's URL with its modified time, so browsers pick up changes. */

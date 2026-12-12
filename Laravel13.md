@@ -407,6 +407,11 @@ numbers, the guest account in the Laravel session with the 30-minute idle sign-o
 - **QR ordering for guests**: `Booking\OrderController` (`order.php`) on the new `App\Core2\Restaurant\QrGuestService`
   (the guest half of `qr-ordering.php`: target, room stay and last-name check, opening hours, menu, cart, totals with
   service charge, placing the order, guest status; staff accept in `QrService` as before). Test: `Booking/QrOrderTest`.
+- **Guest accounts**: `Booking\AccountController` (`account.php`): sign-up (same checks and messages), the emailed
+  verification and reset links (hashed tokens, 1 day / 1 hour; local development shows the link on screen), sign-in,
+  sign-out, the 30-minute idle sign-out, and the list of room and table requests made with the email. The signed-in
+  guest is kept in the Laravel session now, so guests signed in on the old page sign in once more.
+  Test: `Booking/GuestAccountTest`.
 
 ## Contents
 
