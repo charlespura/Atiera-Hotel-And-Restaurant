@@ -15,6 +15,7 @@ use App\Http\Controllers\Shared\Helpdesk\HelpdeskController;
 use App\Http\Controllers\Shared\Rbac\AuditTrailController;
 use App\Http\Controllers\Shared\Rbac\RbacController;
 use App\Http\Controllers\Shared\Settings\ApprovalRulesController;
+use App\Http\Controllers\Shared\Settings\ChatbotReviewController;
 use App\Http\Controllers\Shared\Settings\ConfigurableTypesController;
 use App\Http\Controllers\Shared\Settings\EmailDashboardController;
 use App\Http\Controllers\Shared\Settings\NotificationManagementController;
@@ -198,3 +199,10 @@ Route::middleware(['auth', 'session.checks'])->controller(NotificationsControlle
     Route::post('/shared/notifications/read', 'read')->name('shared.notifications.read');
     Route::post('/shared/notifications/read-all', 'readAll')->name('shared.notifications.read-all');
 });
+
+// Settings > ATIERAbot review: chatbot.review.
+Route::middleware(['auth', 'session.checks', 'permission:chatbot.review'])->group(function (): void {
+    Route::get('/shared/settings/chatbot-review', [ChatbotReviewController::class, 'index'])->name('shared.settings.chatbot-review');
+    Route::post('/shared/settings/chatbot-review', [ChatbotReviewController::class, 'save'])->name('shared.settings.chatbot-review.save');
+});
+Route::get('/shared/settings/chatbot-review.php', [ChatbotReviewController::class, 'legacy'])->middleware(['auth', 'session.checks'])->name('shared.settings.chatbot-review.legacy');

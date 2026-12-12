@@ -607,6 +607,14 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
   legacy header's bell (it sends the legacy form token) until Phase 9. `unreadNotifications` is now a real shared prop
   (the sidebar shows "Notifications (n)"). A click opens the link with a full page load, since it may still be a legacy
   page. Tests: `Shared/Settings/NotificationsTest`, parity `Database/SharedNotificationsTest`.
+- **ATIERAbot review** (`/shared/settings/chatbot-review`; `chatbot.review` route middleware):
+  `Shared\Settings\ChatbotReviewService` (the store and the review rules of `ChatbotReview`: statuses, reasons, the
+  evaluation test case with its legacy messages, `casesFile()`) and `ChatbotReviewController` with
+  `shared/settings/chatbot-review.tsx` (status cards, list by 50, one answer with the decision form, test-case JSON
+  download, audits `chatbot.review_updated` / `chatbot.review_cases_exported`). `redact()` and `sourceTitles()` stay
+  with the chatbot itself (moved later). Changes: the purge and `reviewed_at` use PHP time; a wrong test case comes
+  back as a `review` validation error with the form kept; the test-case fields are disabled unless the status is Test
+  case. Sidebar "ATIERAbot review". Tests: `Shared/Settings/ChatbotReviewTest`, parity `Database/SharedChatbotReviewTest`.
 
 ## Contents
 

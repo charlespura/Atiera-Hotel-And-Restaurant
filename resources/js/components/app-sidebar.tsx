@@ -246,6 +246,9 @@ export function AppSidebar() {
     if (dropdownPermissions.some((permission) => permissions.includes(permission))) {
         items.push({ title: 'Dropdown types', href: '/shared/settings/configurable-types', icon: Wrench });
     }
+    if (permissions.includes('chatbot.review')) {
+        items.push({ title: 'ATIERAbot review', href: '/shared/settings/chatbot-review', icon: Wrench });
+    }
     if (permissions.includes('report.password.manage')) {
         items.push({ title: 'Export protection', href: '/shared/user/pdf-report-password', icon: Wrench });
     }
