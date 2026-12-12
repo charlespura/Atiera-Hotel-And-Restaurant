@@ -557,6 +557,17 @@ The employee pages are done (the standalone `update-employee.php` and `delete-em
   list keeps a stored value outside the list. **Sign-in & security** (`security.php`) waits for Phase 8: it uses the
   same TOTP, recovery code, passkey and trusted-browser code as the sign-in pages. Tests: `Shared/User/ProfileTest`,
   parity `Database/SharedProfileTest`.
+- **User accounts** (`/shared/user/user-profile`; admins and managers view, the legacy page-access rule; company-wide
+  `user.manage` acts through POST): `Shared\User\UserAccountService` (the list with `ua_status()` and its columns, roles
+  from a second query, the totals with PHP dates, `blockReason()` = `ua_account_block_reason()`, profile and face photo
+  edit, delete) on top of `UserAccounts` (invite, one-time password, turn on / off). `UploadStore::storeFace()` is
+  `hr3_store_face()` (JPG / PNG / WebP, cleaned, scanned, `private:faces/<hex>.<ext>`). Step-up for one-time password,
+  turn on / off and delete, after the block check (legacy order). Changes: the edit checks the phone (11 digits) and the
+  timezone (legacy saved anything), creates the profile row when missing (legacy's UPDATE did nothing), and is audited
+  `user.profile.update`; delete runs in one transaction, is audited `user.delete` and says so when other records still
+  point to the account; the one-time password shows in a notice instead of a flash string; the photo is checked before
+  anything is saved. Sidebar "User accounts" for `user.manage`. Tests: `Shared/User/UserAccountsTest`, parity
+  `Database/SharedUserAccountsTest`.
 
 ## Contents
 

@@ -321,7 +321,7 @@ export default function Profile(props: Props) {
                         )}
                         {props.canManageAccount && (
                             <Button asChild variant="outline">
-                                <a href="/shared/user/user-profile.php">
+                                <a href="/shared/user/user-profile">
                                     Manage account
                                 </a>
                             </Button>

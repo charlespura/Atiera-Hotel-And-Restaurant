@@ -24,6 +24,7 @@ use App\Http\Controllers\Shared\User\ExportProtectionController;
 use App\Http\Controllers\Shared\User\ProfileController;
 use App\Http\Controllers\Shared\User\SettingController;
 use App\Http\Controllers\Shared\User\UserLogController;
+use App\Http\Controllers\Shared\User\UserProfileController;
 use Illuminate\Support\Facades\Route;
 
 // Shared pages (employee, RBAC, approvals, announcements, helpdesk, executive, settings, user). Each page keeps its
@@ -156,3 +157,10 @@ Route::get('/shared/user/setting.php', [SettingController::class, 'legacy'])->mi
 // My profile: anyone signed in (edit own details, request a change, see what HR keeps).
 Route::middleware(['auth', 'session.checks'])->match(['get', 'post'], '/shared/user/profile', [ProfileController::class, 'index'])->name('shared.user.profile');
 Route::get('/shared/user/profile.php', [ProfileController::class, 'legacy'])->middleware(['auth', 'session.checks'])->name('shared.user.profile.legacy');
+
+// User accounts: admins and managers view (checked in the controller); company-wide user.manage acts.
+Route::middleware(['auth', 'session.checks'])->group(function (): void {
+    Route::get('/shared/user/user-profile', [UserProfileController::class, 'index'])->name('shared.user.user-profile');
+    Route::post('/shared/user/user-profile', [UserProfileController::class, 'act'])->name('shared.user.user-profile.act');
+    Route::get('/shared/user/user-profile.php', [UserProfileController::class, 'legacy'])->name('shared.user.user-profile.legacy');
+});
