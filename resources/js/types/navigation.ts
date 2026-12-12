@@ -11,4 +11,6 @@ export type NavItem = {
     href: NonNullable<InertiaLinkProps['href']>;
     icon?: LucideIcon | null;
     isActive?: boolean;
+    /** A full page load: the page is not an Inertia page (Live Office). */
+    reload?: boolean;
 };

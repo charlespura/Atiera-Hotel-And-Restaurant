@@ -625,6 +625,18 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
   before, as `strtotime('-1 month')` on the 1st). The "Open" links go to the Laravel addresses. Sidebar "GM dashboard".
   Tests: `Shared/Executive/DashboardTest`, parity `Database/SharedExecutiveDashboardTest` (this month and two months
   ago, every figure).
+- **Live Office** (`/shared/executive/live-office`, feed `/shared/executive/live-office/feed` and the old
+  `live-office-feed.php` address; `executive.dashboard.view`): `Shared\Executive\LiveOffice` (= `live-office.php`: zones,
+  scenes, staff and status, online users, viewing, events after a cursor, today's counts) and `Shared\Executive\Presence`
+  (= `presence.php`, with the page titles of `hr-pages.php`). The page is a **full Blade page**
+  (`resources/views/executive/live-office.blade.php`, the legacy markup and styles with the theme tokens it needs), not an
+  Inertia page, so the unchanged 3D scene (copied to `public/assets/js/live-office.js`, three.js from the import map)
+  keeps its own timers and listeners; the sidebar item uses the new `NavItem.reload` (a normal link). **New:**
+  `RecordPresence` middleware notes the page on every Laravel page load (GET answered with HTML or an Inertia page, not
+  partial reloads or JSON) as `<path>.php`, so people on Laravel pages show up in the Live Office again (only legacy pages
+  did before). The Live Office feed and the bell feed are "passive" routes in `EnsureSessionIsValid` (polling does not
+  count as activity, as before). `AuditTrail::group()` is now public static. Delete `legacy/public/assets/js/live-office.js`
+  with legacy/. Tests: `Shared/Executive/LiveOfficeTest`, parity `Database/SharedLiveOfficeTest`.
 
 ## Contents
 

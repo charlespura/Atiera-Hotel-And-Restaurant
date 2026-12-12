@@ -207,6 +207,7 @@ export function AppSidebar() {
     }
     if (permissions.includes('executive.dashboard.view')) {
         items.push({ title: 'GM dashboard', href: '/shared/executive/dashboard', icon: ChartColumn });
+        items.push({ title: 'Live Office', href: '/shared/executive/live-office', icon: Users, reload: true });
     }
     items.push({ title: unreadNotifications ? `Notifications (${unreadNotifications > 99 ? '99+' : unreadNotifications})` : 'Notifications', href: '/shared/settings/view-notification', icon: Bell });
     items.push({ title: 'Announcements', href: '/shared/announcements/board', icon: Megaphone });

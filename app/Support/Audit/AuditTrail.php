@@ -61,7 +61,7 @@ final class AuditTrail
                 'actor_user_id' => $actor['user_id'] ?? null,
                 'target_user_id' => $options['target_user_id'] ?? null,
                 'action' => $action,
-                'action_group' => $this->group($action),
+                'action_group' => self::group($action),
                 'module' => substr($module, 0, 64),
                 'description' => mb_substr($description, 0, 255),
                 'status' => ($options['status'] ?? 'success') === 'failed' ? 'failed' : 'success',
@@ -306,7 +306,8 @@ final class AuditTrail
         return $text . ($facts === [] ? '' : ': ' . implode(', ', $facts));
     }
 
-    private function group(string $action): string
+    /** app_audit_group(): the kind of action (login, logout, reject, approve, delete, create, update or other). */
+    public static function group(string $action): string
     {
         $parts = explode('.', $action);
         $last = (string) end($parts);

@@ -11,6 +11,7 @@ use App\Http\Controllers\Shared\Employee\JobHistoryController;
 use App\Http\Controllers\Shared\Employee\PositionTypeController;
 use App\Http\Controllers\Shared\Employee\ViewPersonalDetailsController;
 use App\Http\Controllers\Shared\Executive\DashboardController as ExecutiveDashboardController;
+use App\Http\Controllers\Shared\Executive\LiveOfficeController;
 use App\Http\Controllers\Shared\Exports\ExportDownloadController;
 use App\Http\Controllers\Shared\Helpdesk\HelpdeskController;
 use App\Http\Controllers\Shared\Rbac\AuditTrailController;
@@ -212,3 +213,11 @@ Route::get('/shared/settings/chatbot-review.php', [ChatbotReviewController::clas
 Route::get('/shared/executive/dashboard', [ExecutiveDashboardController::class, 'index'])->middleware(['auth', 'session.checks', 'permission:executive.dashboard.view'])
     ->name('shared.executive.dashboard');
 Route::get('/shared/executive/dashboard.php', [ExecutiveDashboardController::class, 'legacy'])->middleware(['auth', 'session.checks'])->name('shared.executive.dashboard.legacy');
+
+// Live Office: executive.dashboard.view. The feed is polled every few seconds and does not count as activity.
+Route::middleware(['auth', 'session.checks', 'permission:executive.dashboard.view'])->group(function (): void {
+    Route::get('/shared/executive/live-office', [LiveOfficeController::class, 'index'])->name('shared.executive.live-office');
+    Route::get('/shared/executive/live-office/feed', [LiveOfficeController::class, 'feed'])->name('shared.executive.live-office.feed');
+    Route::get('/shared/executive/live-office-feed.php', [LiveOfficeController::class, 'feed'])->name('shared.executive.live-office.feed.legacy');
+});
+Route::get('/shared/executive/live-office.php', [LiveOfficeController::class, 'legacy'])->middleware(['auth', 'session.checks'])->name('shared.executive.live-office.legacy');

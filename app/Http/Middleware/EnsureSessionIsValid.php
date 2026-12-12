@@ -15,6 +15,9 @@ final class EnsureSessionIsValid
 {
     private const IDLE_DEFAULT_MINUTES = 15;
     private const IDLE_MIN_MINUTES = 5;
+    /** Routes that poll in the background and must not count as activity. */
+    private const PASSIVE_ROUTES = ['shared.notifications.feed', 'shared.executive.live-office.feed', 'shared.executive.live-office.feed.legacy'];
+
     private const IDLE_MAX_MINUTES = 60;
     private const IDLE_STRICT_MAX_MINUTES = 15;
 
@@ -64,7 +67,10 @@ final class EnsureSessionIsValid
                 return $this->restricted($request, '/shared/user/security.php?setup=2fa', 'Set up two-factor authentication first (Sign-in & security).');
             }
 
-            $this->touchLegacySession($legacy, $request);
+            // Polling (the bell, the Live Office feed) is not activity: someone who leaves a page open is still signed out.
+            if (! $request->routeIs(...self::PASSIVE_ROUTES)) {
+                $this->touchLegacySession($legacy, $request);
+            }
         }
 
         $response = $next($request);
