@@ -119,4 +119,76 @@ final class SettingsPagesTest extends TestCase
         $this->actingAs(Hr4Schema::user('u-dept', ['user.manage' => 'department']));
         $this->get('/shared/settings/email-dashboard')->assertForbidden();
     }
+
+    public function test_the_session_timeout_is_saved_after_step_up(): void
+    {
+        $this->actingAs(Hr4Schema::user('u-admin', ['system.settings.manage' => 'all', 'security.2fa.required' => 'all']));
+        $this->get('/shared/settings/session-timeout')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('shared/settings/session-timeout')
+            ->where('ready', false)->where('current', 15)->where('strictRoles', ['u-admin']));
+        Schema::create('system_settings', function (Blueprint $t) {
+            $t->string('setting_key')->primary();
+            $t->string('setting_value');
+            $t->string('updated_by')->nullable();
+        });
+        DB::table('system_settings')->insert(['setting_key' => 'session_idle_minutes', 'setting_value' => '25']);
+        $this->get('/shared/settings/session-timeout')->assertInertia(fn (AssertableInertia $page) => $page->where('ready', true)->where('current', 25)
+            ->where('choices', [5, 10, 15, 20, 25, 30, 45, 60]));
+
+        $this->withSession(['step_up_until' => 0])->post('/shared/settings/session-timeout', ['minutes' => '30'])->assertRedirectContains('/shared/user/step-up');
+        $this->withSession(['step_up_until' => time() + 600]);
+        $this->post('/shared/settings/session-timeout', ['minutes' => '90'])->assertSessionHas('danger', 'Choose between 5 and 60 minutes.');
+        $this->post('/shared/settings/session-timeout', ['minutes' => '30'])->assertRedirect('/shared/settings/session-timeout')
+            ->assertSessionHas('success', "Session timeout set to 30 minutes. It applies from each person's next page.");
+        $this->assertDatabaseHas('system_settings', ['setting_key' => 'session_idle_minutes', 'setting_value' => '30', 'updated_by' => 'u-admin']);
+        $this->assertDatabaseHas('user_audit_logs', ['action' => 'settings.idle_timeout_changed']);
+        $this->post('/shared/settings/session-timeout', ['minutes' => '30'])->assertSessionHas('info', 'Nothing changed.');
+
+        $this->actingAs(Hr4Schema::user('u-staff'));
+        $this->get('/shared/settings/session-timeout')->assertForbidden();
+        $this->get('/shared/settings/session-timeout.php')->assertStatus(308);
+    }
+
+    public function test_notification_preferences_save_switches_and_keep_discord_when_not_connected(): void
+    {
+        Hr4Schema::shared();
+        Schema::table('users', fn (Blueprint $t) => $t->string('email')->nullable());
+        Schema::create('notification_preferences', function (Blueprint $t) {
+            $t->string('user_id')->primary();
+            $t->string('employee_id')->nullable();
+            foreach (['is_email_enabled', 'is_in_app_enabled', 'is_discord_enabled'] as $c) {
+                $t->boolean($c)->default(true);
+            }
+        });
+        $this->actingAs(Hr4Schema::user('u-me'));
+        DB::table('users')->where('user_id', 'u-me')->update(['email' => 'me@example.test']);
+        DB::table('employees')->insert(['employee_id' => 'e-me', 'user_id' => 'u-me', 'first_name' => 'Me', 'last_name' => 'Self', 'status' => '1']);
+        DB::table('notification_preferences')->insert(['user_id' => 'u-me', 'is_email_enabled' => 1, 'is_in_app_enabled' => 1, 'is_discord_enabled' => 0]);
+
+        $this->get('/shared/settings/notification-preferences')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('shared/settings/notification-preferences')
+            ->where('prefs.discord', false)->where('prefs.departments.HR1.bell', true)->where('discordConnected', false)->where('signInEmail', 'me@example.test')
+            ->has('departments', 13)->where('departments.0', ['code' => 'HR1', 'chip' => 'HR1', 'name' => 'Talent Acquisition'])
+            ->where('departments.2', ['code' => 'Self-Service', 'chip' => '', 'name' => 'Self-Service']));
+
+        // No department table yet: the "everything" switches are still saved.
+        $this->post('/shared/settings/notification-preferences', ['all' => ['bell' => '1', 'discord' => '1']])
+            ->assertSessionHas('warning', 'Your switches for everything are saved. The per-department switches need the 20261206_notification_upgrade.sql migration.');
+        $this->assertDatabaseHas('notification_preferences', ['user_id' => 'u-me', 'employee_id' => 'e-me', 'is_in_app_enabled' => 1, 'is_email_enabled' => 0, 'is_discord_enabled' => 0]);
+
+        Schema::create('notification_department_preferences', function (Blueprint $t) {
+            $t->string('user_id');
+            $t->string('department');
+            foreach (['is_email_enabled', 'is_in_app_enabled', 'is_discord_enabled'] as $c) {
+                $t->boolean($c)->default(true);
+            }
+            $t->primary(['user_id', 'department']);
+        });
+        $this->post('/shared/settings/notification-preferences', ['all' => ['bell' => '1', 'email' => '1'], 'dept' => ['HR1' => ['bell' => '1'], 'FIN' => ['email' => '1', 'bell' => '1']]])
+            ->assertRedirect('/shared/settings/notification-preferences')->assertSessionHas('success', 'Your notification preferences are saved.');
+        $this->assertSame(13, DB::table('notification_department_preferences')->count());
+        $this->assertDatabaseHas('notification_department_preferences', ['department' => 'HR1', 'is_in_app_enabled' => 1, 'is_email_enabled' => 0, 'is_discord_enabled' => 1]);
+        $this->assertDatabaseHas('notification_department_preferences', ['department' => 'CORE1', 'is_in_app_enabled' => 0, 'is_email_enabled' => 0]);
+        $this->get('/shared/settings/notification-preferences')->assertInertia(fn (AssertableInertia $page) => $page->where('prefs.email', true)
+            ->where('prefs.departments.FIN.email', true)->where('prefs.departments.HR1.email', false));
+        $this->get('/shared/settings/notification-preferences.php')->assertStatus(308);
+    }
 }

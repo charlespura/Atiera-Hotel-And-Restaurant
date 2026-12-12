@@ -492,6 +492,11 @@ The employee pages are done (the standalone `update-employee.php` and `delete-em
   Saving the limits is a separate POST route behind `step-up:change payment and manager approval limits`. The email
   totals use PHP dates instead of `CURDATE()` / `DATE_SUB()`, and the alerts use `CASE` instead of `FIELD()`, so the
   SQLite tests run them. Test: `Shared/Settings/SettingsPagesTest`.
+- **Settings: session timeout, notification preferences** (`/shared/settings/session-timeout`,
+  `notification-preferences`): `SessionTimeoutService` (5–60 minutes, audited, save behind
+  `step-up:change the session timeout`; `EnsureSessionIsValid` still applies it) and `NotificationPreferenceService`
+  (Bell / Email / Discord for everything and per department; Discord switches kept while Discord is not connected;
+  saving without the department table keeps the "everything" switches and warns). Same test file.
 
 ## Contents
 
