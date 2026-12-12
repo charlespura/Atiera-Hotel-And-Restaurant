@@ -19,7 +19,9 @@ use App\Http\Controllers\Shared\Rbac\RbacController;
 use App\Http\Controllers\Shared\Settings\ApprovalRulesController;
 use App\Http\Controllers\Shared\Settings\ChatbotReviewController;
 use App\Http\Controllers\Shared\Settings\ConfigurableTypesController;
+use App\Http\Controllers\Shared\Settings\DiscordConsoleController;
 use App\Http\Controllers\Shared\Settings\EmailDashboardController;
+use App\Http\Controllers\Shared\Settings\EmailSettingsController;
 use App\Http\Controllers\Shared\Settings\NotificationManagementController;
 use App\Http\Controllers\Shared\Settings\NotificationPreferencesController;
 use App\Http\Controllers\Shared\Settings\NotificationsController;
@@ -229,4 +231,17 @@ Route::middleware(['auth', 'session.checks'])->controller(SystemController::clas
     Route::get('/shared/settings/system-health', 'health')->name('shared.settings.system-health');
     Route::post('/shared/settings/system-health', 'act')->name('shared.settings.system-health.act');
     Route::get('/shared/settings/{page}.php', 'legacy')->whereIn('page', ['module-name', 'system-health'])->name('shared.settings.system.legacy');
+});
+
+// Email and Discord notification settings: company-wide user.manage, checked in the controllers. The old Discord job
+// page and its include now open the Discord console (the job itself is php artisan notifications:discord).
+Route::middleware(['auth', 'session.checks'])->group(function (): void {
+    Route::get('/shared/settings/email-notification', [EmailSettingsController::class, 'index'])->name('shared.settings.email-notification');
+    Route::post('/shared/settings/email-notification/send', [EmailSettingsController::class, 'send'])->name('shared.settings.email-notification.send');
+    Route::get('/shared/settings/email-notification.php', [EmailSettingsController::class, 'legacy'])->name('shared.settings.email-notification.legacy');
+    Route::get('/shared/settings/discord-management-notification', [DiscordConsoleController::class, 'index'])->name('shared.settings.discord');
+    Route::post('/shared/settings/discord-management-notification/send', [DiscordConsoleController::class, 'send'])->name('shared.settings.discord.send');
+    foreach (['discord-management-notification', 'process-discord-notifications-cron', 'send-discord-notification'] as $old) {
+        Route::get("/shared/settings/$old.php", [DiscordConsoleController::class, 'legacy'])->name("shared.settings.discord.legacy.$old");
+    }
 });

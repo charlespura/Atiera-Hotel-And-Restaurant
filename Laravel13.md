@@ -648,6 +648,12 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
   (download after a step-up), "Run now" through `CronJobs::runNow()` (Artisan), the face switch, 10-second refresh with
   partial reloads. Tests: `Shared/Settings/SystemPagesTest`, parity `Database/SystemStatusTest` (department status, and a
   real backup restored into `atiera_db_test_restore`).
+- **Email and Discord notification settings** (`/shared/settings/email-notification`, `/discord-management-notification`;
+  company-wide `user.manage`): `EmailSettingsController` (summary, Send now after a step-up, `?view=1` logs, `?diagnose=1`,
+  `?stats=1` JSON) and `DiscordConsoleController` (connected people, waiting notifications, send ticked / all / test after
+  a step-up, last 50 sent). The old `process-discord-notifications-cron.php` and `send-discord-notification.php` addresses
+  open the console; the job itself is `php artisan notifications:discord`. Change: the console's discord_log rows now keep
+  the recipient (legacy passed it under the wrong key). Test: `Shared/Settings/DeliverySettingsTest`.
 
 ## Contents
 
