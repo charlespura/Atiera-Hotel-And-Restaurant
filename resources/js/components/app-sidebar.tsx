@@ -199,6 +199,8 @@ export function AppSidebar() {
     }
     if (permissions.includes('employee.edit')) {
         items.push({ title: 'Employment types', href: '/shared/employee/contract-type', icon: Users });
+        items.push({ title: 'Departments', href: '/shared/employee/department-type', icon: Users });
+        items.push({ title: 'Positions', href: '/shared/employee/position-type', icon: Users });
     }
     const home = items[0]?.href;
 

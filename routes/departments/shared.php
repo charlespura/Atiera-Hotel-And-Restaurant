@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Shared\Employee\ContractTypeController;
+use App\Http\Controllers\Shared\Employee\DepartmentTypeController;
+use App\Http\Controllers\Shared\Employee\PositionTypeController;
 use Illuminate\Support\Facades\Route;
 
 // Shared pages (employee, RBAC, approvals, announcements, helpdesk, executive, settings, user). Each page keeps its
@@ -11,3 +13,17 @@ Route::middleware(['auth', 'session.checks', 'permission:employee.edit'])
     ->name('shared.employee.contract-type');
 Route::get('/shared/employee/contract-type.php', [ContractTypeController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('shared.employee.contract-type.legacy');
+
+// Company-wide employee editors only (legacy page access: employee.edit at scope all).
+Route::middleware(['auth', 'session.checks', 'permission:employee.edit'])
+    ->match(['get', 'post'], '/shared/employee/department-type', [DepartmentTypeController::class, 'index'])
+    ->name('shared.employee.department-type');
+Route::get('/shared/employee/department-type.php', [DepartmentTypeController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('shared.employee.department-type.legacy');
+
+// Company-wide employee editors only (legacy page access: employee.edit at scope all).
+Route::middleware(['auth', 'session.checks', 'permission:employee.edit'])
+    ->match(['get', 'post'], '/shared/employee/position-type', [PositionTypeController::class, 'index'])
+    ->name('shared.employee.position-type');
+Route::get('/shared/employee/position-type.php', [PositionTypeController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('shared.employee.position-type.legacy');

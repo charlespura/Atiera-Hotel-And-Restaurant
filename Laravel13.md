@@ -441,6 +441,10 @@ Shared pages live in `routes/departments/shared.php`, `App\Shared\…`, `Http\Co
   `ContractTypeController`, `shared/employee/contract-type.tsx`. Company-wide `employee.edit` only; built-in types
   keep their name and probation setting, used types keep the probation setting and are deactivated instead of
   deleted; audits `hr1.contract_type.*`. Tests: `Shared/Employee/ContractTypeTest`, `SharedContractTypesTest`.
+- **Departments and positions** (`/shared/employee/department-type`, `/position-type`): `Shared\Employee\OrganizationService`
+  and two controllers; company-wide `employee.edit` (the legacy page-access rule), same plain add / edit / delete as
+  before (a position's unknown department means every department). The legacy modals became a side panel.
+  Test: `Shared/Employee/OrganizationTypesTest`.
 
 ## Contents
 
