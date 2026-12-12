@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\SiteController;
 use Illuminate\Support\Facades\Route;
 
 require __DIR__.'/careers.php';
@@ -22,3 +23,16 @@ Route::get('/settings/appearance', fn () => redirect('/shared/user/profile'));
 if (app()->environment(['local', 'testing'])) {
     Route::inertia('/_migration/preview', 'migration-preview')->name('migration.preview');
 }
+
+// Site pages outside the departments (legacy verify/document.php, app-shell.php, fullscreen.php, not-found.php,
+// config/heartbeat.php, skill-and-technology.php, shared/employee/update-employee.php).
+Route::get('/verify/document.php', [SiteController::class, 'verify'])->name('site.verify-document');
+Route::get('/skill-and-technology.php', [SiteController::class, 'technology'])->name('site.technology');
+Route::get('/config/heartbeat.php', [SiteController::class, 'heartbeat'])->name('site.heartbeat');
+Route::middleware(['auth', 'session.checks'])->group(function (): void {
+    Route::match(['get', 'head', 'post'], '/app-shell.php', [SiteController::class, 'appShell'])->name('site.app-shell');
+    Route::get('/fullscreen.php', [SiteController::class, 'home'])->name('site.fullscreen');
+    Route::get('/not-found.php', [SiteController::class, 'home'])->name('site.not-found');
+    Route::get('/shared/employee/update-employee.php', fn () => redirect('/shared/employee/view-personal-details'.(request()->getQueryString() ? '?'.request()->getQueryString() : ''), 308))
+        ->name('site.update-employee');
+});

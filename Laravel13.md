@@ -664,6 +664,11 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
   tables and sends the rows on screen (paged lists export the page shown). The legacy pages keep their own
   `update-fullscreen-pref.php` and `export-table.php` (legacy form token) until Phase 9. Tests: `Shared/HeaderTest`,
   parity `Database/SharedHeaderTest` (search for two accounts).
+- **Site leftovers** (`SiteController`, `routes/web.php`): `verify/document.php` is a public Blade page
+  (`verify-document.blade.php`; 20 checks per session and 60 per address in 10 minutes via `RateLimiter`),
+  `skill-and-technology.php` an Inertia page (`resources/data/technology.json`), `app-shell.php?page=` a safe redirect,
+  `fullscreen.php` / `not-found.php` go to the dashboard, `config/heartbeat.php` answers 204 (the heartbeat list is
+  read-only history now), `shared/employee/update-employee.php` 308s to the employee details page. Test: `SiteTest`.
 
 ## Contents
 
