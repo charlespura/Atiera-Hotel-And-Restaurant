@@ -273,7 +273,7 @@ export default function UserProfile(props: Props) {
                     <h1 className="text-2xl font-semibold">User accounts</h1>
                     {props.canInvite && (
                         <Button asChild>
-                            <a href="/shared/user/create-user.php">
+                            <a href="/shared/user/create-user">
                                 {props.canManage
                                     ? "Create account"
                                     : "Create account for my department"}

@@ -568,6 +568,17 @@ The employee pages are done (the standalone `update-employee.php` and `delete-em
   point to the account; the one-time password shows in a notice instead of a flash string; the photo is checked before
   anything is saved. Sidebar "User accounts" for `user.manage`. Tests: `Shared/User/UserAccountsTest`, parity
   `Database/SharedUserAccountsTest`.
+- **Create account** (`/shared/user/create-user`; `user.invite` for a department, company-wide `user.invite` /
+  `user.manage` for everyone): `Shared\User\AccountCreationService` (`departmentArea()`, `suggestedRoles()`, the employees
+  without an account in the creator's reach, `createMany()` up to 50) on top of `UserAccounts::createAccount()`;
+  `CreateUserController` with `shared/user/create-user.tsx` (One person: who, access, sign-in, review; Several people:
+  the same roles for everyone ticked). Every create needs a fresh step-up. Changes: the page shows "Confirm it's you"
+  before the form is filled when the step-up is not fresh (legacy asked after submit, which lost the typed form); errors
+  come back as `form` validation errors with the input kept; results are flashed once (`account_results`). The
+  "no longer employed" filter is `(e.status IS NULL OR e.status <> 4)` (same result as legacy `COALESCE`, portable).
+  Sidebar "Create account". Tests: `Shared/User/CreateUserTest`, parity `Database/SharedCreateUserTest`.
+
+The user pages are done except **Sign-in & security**, which moves with Phase 8.
 
 ## Contents
 

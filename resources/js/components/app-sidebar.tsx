@@ -225,6 +225,9 @@ export function AppSidebar() {
         items.push({ title: 'User roles', href: '/shared/rbac/assignments', icon: Users });
         items.push({ title: 'Permission matrix', href: '/shared/rbac/matrix', icon: Users });
     }
+    if (permissions.includes('user.invite') || permissions.includes('user.manage')) {
+        items.push({ title: 'Create account', href: '/shared/user/create-user', icon: Users });
+    }
     if (permissions.includes('user.manage')) {
         items.push({ title: 'User accounts', href: '/shared/user/user-profile', icon: Users });
         items.push({ title: 'Login logs', href: '/shared/user/user-log', icon: FileStack });

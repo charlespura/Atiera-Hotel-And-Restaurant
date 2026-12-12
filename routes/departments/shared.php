@@ -20,6 +20,7 @@ use App\Http\Controllers\Shared\Settings\NotificationPreferencesController;
 use App\Http\Controllers\Shared\Settings\SecurityAlertsController;
 use App\Http\Controllers\Shared\Settings\SessionTimeoutController;
 use App\Http\Controllers\Shared\User\ChangePasswordController;
+use App\Http\Controllers\Shared\User\CreateUserController;
 use App\Http\Controllers\Shared\User\ExportProtectionController;
 use App\Http\Controllers\Shared\User\ProfileController;
 use App\Http\Controllers\Shared\User\SettingController;
@@ -163,4 +164,11 @@ Route::middleware(['auth', 'session.checks'])->group(function (): void {
     Route::get('/shared/user/user-profile', [UserProfileController::class, 'index'])->name('shared.user.user-profile');
     Route::post('/shared/user/user-profile', [UserProfileController::class, 'act'])->name('shared.user.user-profile.act');
     Route::get('/shared/user/user-profile.php', [UserProfileController::class, 'legacy'])->name('shared.user.user-profile.legacy');
+});
+
+// Create account: user.invite (own department) or company-wide user.invite / user.manage, checked in the controller.
+Route::middleware(['auth', 'session.checks'])->group(function (): void {
+    Route::get('/shared/user/create-user', [CreateUserController::class, 'index'])->name('shared.user.create-user');
+    Route::post('/shared/user/create-user', [CreateUserController::class, 'store'])->name('shared.user.create-user.store');
+    Route::get('/shared/user/create-user.php', [CreateUserController::class, 'legacy'])->name('shared.user.create-user.legacy');
 });
