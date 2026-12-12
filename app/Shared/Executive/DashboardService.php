@@ -53,7 +53,7 @@ final class DashboardService
         $today = ($today ?? CarbonImmutable::today())->startOfDay();
         $revenue = $this->revenue($from, $to);
         $labor = $this->labor($from, $to);
-        $waiting = $this->waiting($today);
+        $waiting = $this->waiting(); // ages count from now, not from midnight
 
         return [
             'rooms' => $this->rooms($from, $to),
