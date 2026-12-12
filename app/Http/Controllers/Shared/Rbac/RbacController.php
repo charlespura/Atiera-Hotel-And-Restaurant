@@ -1,0 +1,152 @@
+<?php
+
+namespace App\Http\Controllers\Shared\Rbac;
+
+use App\Exceptions\RuleViolation;
+use App\Shared\Rbac\RbacService;
+use App\Support\Access;
+use App\Support\StepUp;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Roles & permissions (legacy shared/rbac/roles.php, matrix.php, assignments.php; role.assign or rbac.manage to view).
+ *   Roles: rbac.manage creates, renames (custom roles), describes and deletes unused custom roles.
+ *   Matrix: each role's scope per permission; rbac.manage edits any role but Super Admin.
+ *   User roles: role.assign adds and removes roles (Admin and Super Admin need rbac.manage; never your own).
+ * Creating or deleting a role, changing a role's permissions and changing someone's roles ask for a fresh step-up.
+ */
+final class RbacController
+{
+    public function __construct(private RbacService $rbac, private Access $access) {}
+
+    public function legacy(Request $request, string $page): RedirectResponse
+    {
+        return redirect('/shared/rbac/'.$page.($request->getQueryString() ? '?'.$request->getQueryString() : ''), 308);
+    }
+
+    /** The old Settings > Role types page: the Roles page does the same with the Super Admin rules and an audit trail. */
+    public function roleTypes(): RedirectResponse
+    {
+        return redirect('/shared/rbac/roles', 308);
+    }
+
+    public function roles(Request $request): Response|RedirectResponse
+    {
+        $canManage = $this->access->can($request->user(), 'rbac.manage');
+        if ($request->isMethod('post')) {
+            abort_unless($canManage, 403);
+            $text = static fn (string $key): string => is_string($v = $request->input($key)) ? trim($v) : '';
+            $action = $text('action');
+            $back = redirect('/shared/rbac/roles');
+            if (in_array($action, ['create', 'delete'], true) && ! StepUp::fresh($request)) {
+                return StepUp::redirect($action === 'create' ? 'create a role' : 'delete a role', '/shared/rbac/roles');
+            }
+            try {
+                if ($action === 'create') {
+                    [$id, $name] = $this->rbac->createRole($text('name'), mb_substr($text('description'), 0, 255));
+
+                    // A new role starts with no permissions: open it in the matrix to give it some.
+                    return redirect('/shared/rbac/matrix?role='.rawurlencode($id))->with('success', "Role \"$name\" created with no permissions. Choose what it can do below.");
+                }
+                if ($action === 'rename') {
+                    [$from, $to] = $this->rbac->renameRole($text('role_id'), $text('name'));
+
+                    return $back->with('success', "Renamed \"$from\" to \"$to\".");
+                }
+                if ($action === 'describe') {
+                    $this->rbac->describeRole($text('role_id'), $text('description'));
+
+                    return $back->with('success', 'Description saved.');
+                }
+                if ($action === 'delete') {
+                    return $back->with('info', 'Role "'.$this->rbac->deleteRole($text('role_id')).'" deleted.');
+                }
+            } catch (RuleViolation $error) {
+                return $back->with('danger', $error->getMessage());
+            }
+
+            return $back;
+        }
+
+        return Inertia::render('shared/rbac/roles', [
+            'roles' => array_map(static fn (array $r): array => [
+                'role_id' => $r['role_id'], 'name' => $r['name'], 'description' => $r['description'],
+                'users' => (int) $r['users'], 'perms' => (int) $r['perms'], 'builtIn' => in_array($r['name'], RbacService::BUILT_IN, true),
+            ], $this->rbac->rolesWithCounts()),
+            'canManage' => $canManage,
+        ]);
+    }
+
+    public function matrix(Request $request): Response|RedirectResponse
+    {
+        $canManage = $this->access->can($request->user(), 'rbac.manage');
+        if ($request->isMethod('post')) {
+            abort_unless($canManage, 403);
+            $roleId = is_string($r = $request->input('role_id')) ? $r : '';
+            $back = redirect('/shared/rbac/matrix?role='.rawurlencode($roleId));
+            if (! StepUp::fresh($request)) {
+                return StepUp::redirect('change role permissions', '/shared/rbac/matrix?role='.rawurlencode($roleId));
+            }
+            try {
+                $role = $this->rbac->editableRole($roleId);
+            } catch (RuleViolation $error) {
+                return $back->with('danger', $error->getMessage());
+            }
+            $changes = $this->rbac->savePermissions($role, is_array($s = $request->input('scope')) ? $s : []);
+
+            return $back->with('success', "Saved $changes change(s) for {$role['name']}. They apply on the users' next click.");
+        }
+
+        $editRole = is_string($r = $request->query('role')) ? $r : '';
+
+        return Inertia::render('shared/rbac/matrix', [
+            'roles' => $this->rbac->matrixRoles(),
+            'permissions' => $this->rbac->permissions(),
+            'grants' => (object) $this->rbac->grants(),
+            'canManage' => $canManage,
+            'editRole' => $canManage ? $editRole : '',
+        ]);
+    }
+
+    public function assignments(Request $request): Response|RedirectResponse
+    {
+        $user = $request->user();
+        $canManage = $this->access->can($user, 'rbac.manage');
+        $search = is_string($q = $request->query('q')) ? trim($q) : '';
+        $roleFilter = is_string($r = $request->query('role')) ? $r : '';
+        $self = '/shared/rbac/assignments'.(($qs = http_build_query(array_filter(['q' => $search, 'role' => $roleFilter]))) ? '?'.$qs : '');
+
+        if ($request->isMethod('post')) {
+            $action = is_string($a = $request->input('action')) ? $a : '';
+            if (! StepUp::fresh($request)) {
+                return StepUp::redirect($action === 'add' ? 'add this role' : 'remove this role', $self);
+            }
+            try {
+                [$roleName, $username] = $this->rbac->assign(
+                    is_string($u = $request->input('user_id')) ? $u : '',
+                    is_string($r = $request->input('role_id')) ? $r : '',
+                    $action,
+                    (string) $user->user_id,
+                    $canManage,
+                );
+            } catch (RuleViolation $error) {
+                return redirect($self)->with('danger', $error->getMessage());
+            }
+
+            return redirect($self)->with('success', ($action === 'add' ? "Added $roleName to " : "Removed $roleName from ").$username.'. It applies on their next click.');
+        }
+
+        return Inertia::render('shared/rbac/assignments', [
+            'users' => array_map(static fn (array $u): array => ['is_active' => (bool) $u['is_active']] + $u, $this->rbac->users($search, $roleFilter)),
+            'roles' => $this->rbac->rolesByName(),
+            'protected' => RbacService::PROTECTED,
+            'canManage' => $canManage,
+            'canSeeAudit' => $this->access->can($user, 'audit.view'),
+            'filters' => ['q' => $search, 'role' => $roleFilter],
+            'me' => (string) $user->user_id,
+        ]);
+    }
+}

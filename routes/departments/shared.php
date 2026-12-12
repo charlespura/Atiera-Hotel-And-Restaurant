@@ -11,6 +11,7 @@ use App\Http\Controllers\Shared\Employee\JobHistoryController;
 use App\Http\Controllers\Shared\Employee\PositionTypeController;
 use App\Http\Controllers\Shared\Employee\ViewPersonalDetailsController;
 use App\Http\Controllers\Shared\Helpdesk\HelpdeskController;
+use App\Http\Controllers\Shared\Rbac\RbacController;
 use App\Http\Controllers\Shared\Settings\ApprovalRulesController;
 use App\Http\Controllers\Shared\Settings\EmailDashboardController;
 use App\Http\Controllers\Shared\Settings\NotificationPreferencesController;
@@ -109,3 +110,14 @@ Route::middleware(['auth', 'session.checks'])->match(['get', 'post'], '/shared/s
     ->name('shared.settings.notification-preferences');
 Route::get('/shared/settings/notification-preferences.php', [NotificationPreferencesController::class, 'legacy'])->middleware(['auth', 'session.checks'])
     ->name('shared.settings.notification-preferences.legacy');
+
+// Roles & permissions: role.assign or rbac.manage to view; each action checks the rest.
+Route::middleware(['auth', 'session.checks', 'permission:role.assign,rbac.manage'])->prefix('shared/rbac')->name('shared.rbac.')->controller(RbacController::class)->group(function (): void {
+    Route::match(['get', 'post'], '/roles', 'roles')->name('roles');
+    Route::match(['get', 'post'], '/matrix', 'matrix')->name('matrix');
+    Route::match(['get', 'post'], '/assignments', 'assignments')->name('assignments');
+});
+Route::get('/shared/rbac/{page}.php', [RbacController::class, 'legacy'])->whereIn('page', ['roles', 'matrix', 'assignments'])
+    ->middleware(['auth', 'session.checks'])->name('shared.rbac.legacy');
+Route::get('/shared/user/role-type.php', [RbacController::class, 'roleTypes'])->middleware(['auth', 'session.checks'])->name('shared.user.role-type.legacy');
+Route::get('/shared/user/role-type', [RbacController::class, 'roleTypes'])->middleware(['auth', 'session.checks'])->name('shared.user.role-type');

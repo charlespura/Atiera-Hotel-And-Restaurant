@@ -1,0 +1,256 @@
+import { Head, router } from "@inertiajs/react";
+import { useState } from "react";
+import type { FormEvent, ReactNode } from "react";
+import {
+    DataTable,
+    Field,
+    FlashMessage,
+    linkClass,
+    Panel,
+    Select,
+    StatusBadge,
+} from "@/components/erp";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import AppLayout from "@/layouts/app-layout";
+
+type User = {
+    user_id: string;
+    username: string;
+    email: string | null;
+    is_active: boolean;
+    name: string | null;
+    department_name: string | null;
+    role_ids: string[];
+};
+type Props = {
+    users: User[];
+    roles: { role_id: string; name: string }[];
+    protected: string[];
+    canManage: boolean;
+    canSeeAudit: boolean;
+    filters: { q: string; role: string };
+    me: string;
+};
+
+const base = "/shared/rbac/assignments";
+
+function AddRole({
+    user,
+    choices,
+    url,
+}: {
+    user: User;
+    choices: Props["roles"];
+    url: string;
+}) {
+    const [roleId, setRoleId] = useState("");
+    return (
+        <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+                e.preventDefault();
+                router.post(
+                    url,
+                    { action: "add", user_id: user.user_id, role_id: roleId },
+                    { preserveScroll: true },
+                );
+            }}
+        >
+            <Select
+                required
+                aria-label={`Role to add to ${user.username}`}
+                blank="Role…"
+                options={choices.map((r) => ({
+                    value: r.role_id,
+                    label: r.name,
+                }))}
+                value={roleId}
+                onChange={(e) => setRoleId(e.target.value)}
+            />
+            <Button size="sm" variant="outline">
+                Add
+            </Button>
+        </form>
+    );
+}
+
+export default function Assignments(props: Props) {
+    const [q, setQ] = useState(props.filters.q);
+    const [role, setRole] = useState(props.filters.role);
+    const names = Object.fromEntries(
+        props.roles.map((r) => [r.role_id, r.name]),
+    );
+    const canTouch = (name: string) =>
+        !props.protected.includes(name) || props.canManage;
+    const query = new URLSearchParams(
+        Object.entries(props.filters).filter(([, v]) => v !== ""),
+    ).toString();
+    const url = query ? `${base}?${query}` : base;
+    function filter(event: FormEvent) {
+        event.preventDefault();
+        router.get(
+            base,
+            Object.fromEntries(
+                Object.entries({ q, role }).filter(([, v]) => v !== ""),
+            ),
+        );
+    }
+    return (
+        <>
+            <Head title="User roles" />
+            <main className="space-y-4 p-4 md:p-6">
+                <h1 className="text-2xl font-semibold">User roles</h1>
+                <FlashMessage />
+                <Panel>
+                    <form
+                        onSubmit={filter}
+                        className="flex flex-wrap items-end gap-3"
+                    >
+                        <Field label="Search" className="max-w-xs">
+                            <Input
+                                value={q}
+                                placeholder="Username, email or name"
+                                onChange={(e) => setQ(e.target.value)}
+                            />
+                        </Field>
+                        <Field label="Role" className="max-w-xs">
+                            <Select
+                                blank="Any role"
+                                options={props.roles.map((r) => ({
+                                    value: r.role_id,
+                                    label: r.name,
+                                }))}
+                                value={role}
+                                onChange={(e) => setRole(e.target.value)}
+                            />
+                        </Field>
+                        <Button>Filter</Button>
+                    </form>
+                </Panel>
+                <Panel title="User roles · give each person every role they need; Employee covers self-service">
+                    <DataTable
+                        label="User roles"
+                        rows={props.users}
+                        rowKey={(u) => u.user_id}
+                        empty="No users match."
+                        columns={[
+                            {
+                                label: "User",
+                                cell: (u) => (
+                                    <>
+                                        <strong>{u.username}</strong>{" "}
+                                        {!u.is_active && (
+                                            <StatusBadge status="Terminated" />
+                                        )}
+                                        <br />
+                                        <small className="text-muted-foreground">
+                                            {u.email}
+                                        </small>
+                                        {props.canSeeAudit && (
+                                            <>
+                                                <br />
+                                                <a
+                                                    className={linkClass}
+                                                    href={`/shared/rbac/audit-trail.php?actor=${encodeURIComponent(u.user_id)}`}
+                                                >
+                                                    <small>Activity</small>
+                                                </a>
+                                            </>
+                                        )}
+                                    </>
+                                ),
+                            },
+                            {
+                                label: "Employee",
+                                cell: (u) => (
+                                    <>
+                                        {u.name?.trim() || "—"}
+                                        <br />
+                                        <small className="text-muted-foreground">
+                                            {u.department_name}
+                                        </small>
+                                    </>
+                                ),
+                            },
+                            {
+                                label: "Roles",
+                                cell: (u) =>
+                                    u.role_ids.length === 0 ? (
+                                        <span className="text-muted-foreground">
+                                            No role (cannot use HR modules)
+                                        </span>
+                                    ) : (
+                                        <span className="flex flex-wrap gap-1">
+                                            {u.role_ids.map((id) => {
+                                                const name = names[id] ?? "?";
+                                                return (
+                                                    <span
+                                                        key={id}
+                                                        className="inline-flex items-center gap-1 rounded bg-muted px-2 py-0.5 text-xs font-medium"
+                                                    >
+                                                        {name}
+                                                        {canTouch(name) &&
+                                                            u.user_id !==
+                                                                props.me && (
+                                                                <button
+                                                                    type="button"
+                                                                    aria-label={`Remove ${name}`}
+                                                                    title={`Remove ${name}`}
+                                                                    onClick={() =>
+                                                                        window.confirm(
+                                                                            `Remove ${name} from ${u.username}?`,
+                                                                        ) &&
+                                                                        router.post(
+                                                                            url,
+                                                                            {
+                                                                                action: "remove",
+                                                                                user_id:
+                                                                                    u.user_id,
+                                                                                role_id:
+                                                                                    id,
+                                                                            },
+                                                                            {
+                                                                                preserveScroll: true,
+                                                                            },
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    ×
+                                                                </button>
+                                                            )}
+                                                    </span>
+                                                );
+                                            })}
+                                        </span>
+                                    ),
+                            },
+                            {
+                                label: "Add role",
+                                cell: (u) =>
+                                    u.user_id === props.me ? (
+                                        <span className="text-sm text-muted-foreground">
+                                            Your own account
+                                        </span>
+                                    ) : (
+                                        <AddRole
+                                            user={u}
+                                            url={url}
+                                            choices={props.roles.filter(
+                                                (r) =>
+                                                    !u.role_ids.includes(
+                                                        r.role_id,
+                                                    ) && canTouch(r.name),
+                                            )}
+                                        />
+                                    ),
+                            },
+                        ]}
+                    />
+                </Panel>
+            </main>
+        </>
+    );
+}
+
+Assignments.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

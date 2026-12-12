@@ -497,6 +497,13 @@ The employee pages are done (the standalone `update-employee.php` and `delete-em
   `step-up:change the session timeout`; `EnsureSessionIsValid` still applies it) and `NotificationPreferenceService`
   (Bell / Email / Discord for everything and per department; Discord switches kept while Discord is not connected;
   saving without the department table keeps the "everything" switches and warns). Same test file.
+- **Roles & permissions** (`/shared/rbac/roles`, `matrix`, `assignments`): `App\Shared\Rbac\RbacService` and one
+  `RbacController` (role.assign or rbac.manage to view; rbac.manage creates, renames custom roles, describes, deletes,
+  edits the matrix; Admin / Super Admin only by rbac.manage; never your own roles; one Super Admin stays). Step-up for
+  create / delete, matrix saves and role changes (`StepUp::fresh` in the controller). `FIELD()` became `CASE`,
+  `GROUP_CONCAT` a second query. The old **Settings > Role types** page (`shared/user/role-type.php`) let company-wide
+  `role.assign` rename or delete any role, built-in ones too, with no audit; it now redirects to Roles, which gained a
+  rename for custom roles. Tests: `Shared/Rbac/RbacTest`, `SharedRbacTest` (lists and order match legacy).
 
 ## Contents
 

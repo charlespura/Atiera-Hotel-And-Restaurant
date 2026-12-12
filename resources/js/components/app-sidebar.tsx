@@ -220,6 +220,11 @@ export function AppSidebar() {
     if (permissions.includes('security.alerts.receive')) {
         items.push({ title: 'Security alerts', href: '/shared/settings/security-alerts', icon: Wrench });
     }
+    if (permissions.includes('role.assign') || permissions.includes('rbac.manage')) {
+        items.push({ title: 'Roles', href: '/shared/rbac/roles', icon: Users });
+        items.push({ title: 'User roles', href: '/shared/rbac/assignments', icon: Users });
+        items.push({ title: 'Permission matrix', href: '/shared/rbac/matrix', icon: Users });
+    }
     if (permissions.includes('system.settings.manage')) {
         items.push({ title: 'Approval limits', href: '/shared/settings/approval-rules', icon: Wrench });
     }
