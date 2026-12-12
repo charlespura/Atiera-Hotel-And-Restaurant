@@ -367,7 +367,12 @@ The standalone HR files that are not in `legacy/app/Http/routes.php` move one pe
   requirements (`onboarding.document.verify`) and 201-file documents (`employee.sensitive.view` on the employee).
   `App\Support\PrivateFile` is the shared `hr_send_private_file()` (Diagnostics files use it too). The `.php` address
   redirects (308). Test: `Hr1/Applicants/ApplicantFileTest`.
-- Still to do: HR3 attendance report PDF, absence detection cron, and the clock-in kiosk (`clockin-python`,
+- **HR3 attendance report PDF** (`/hr3/time-attendance/employee-attendance-report`): `AttendanceReportService` (the
+  legacy query in the `attendance.view` scope, the three date messages as 400 text, the same landscape layout) and
+  `AttendanceReportController`; the legacy export protection through `TimesheetExportService::sendPdf()` (now with
+  an orientation). The Attendance log links to the new address; the `.php` address redirects (308). Test:
+  `Hr3/TimeAttendance/AttendanceReportTest`.
+- Still to do: absence detection cron, and the clock-in kiosk (`clockin-python`,
   `verify-python`, `geo-location`, exact addresses kept).
 
 ## Contents

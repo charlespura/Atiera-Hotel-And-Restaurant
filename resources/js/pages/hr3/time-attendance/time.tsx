@@ -399,7 +399,7 @@ export default function AttendanceLog(props: Props) {
                                 </a>
                                 <a
                                     className="rounded-md border px-4 py-2"
-                                    href={`/hr3/time-attendance/employee-attendance-report.php?${new URLSearchParams({ start: props.from, end: props.to })}`}
+                                    href={`/hr3/time-attendance/employee-attendance-report?${new URLSearchParams({ start: props.from, end: props.to })}`}
                                 >
                                     Export PDF
                                 </a>

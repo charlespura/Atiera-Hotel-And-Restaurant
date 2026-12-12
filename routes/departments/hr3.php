@@ -1,5 +1,12 @@
 <?php
 
+use App\Http\Controllers\Hr3\Claims\ClaimsController;
+use App\Http\Controllers\Hr3\Claims\ClaimsSummaryController;
+use App\Http\Controllers\Hr3\Claims\ClaimsViewController;
+use App\Http\Controllers\Hr3\Claims\EmployeeClaimsDetailController;
+use App\Http\Controllers\Hr3\Claims\EmployeeClaimsListController;
+use App\Http\Controllers\Hr3\Claims\ExpensesTypeController;
+use App\Http\Controllers\Hr3\Claims\ViewAssignClaimController;
 use App\Http\Controllers\Hr3\Leave\EmployeeLeaveBalanceController;
 use App\Http\Controllers\Hr3\Leave\LeaveBalanceController;
 use App\Http\Controllers\Hr3\Leave\LeaveBlackoutController;
@@ -9,12 +16,21 @@ use App\Http\Controllers\Hr3\Leave\LeaveTypeController;
 use App\Http\Controllers\Hr3\Overtime\OfficialBusinessController;
 use App\Http\Controllers\Hr3\Overtime\RequestsController;
 use App\Http\Controllers\Hr3\Shift\AddShiftController;
+use App\Http\Controllers\Hr3\Shift\AutoBalanceController;
+use App\Http\Controllers\Hr3\Shift\CalendarController;
+use App\Http\Controllers\Hr3\Shift\DiscordCallbackController;
 use App\Http\Controllers\Hr3\Shift\HolidayController;
 use App\Http\Controllers\Hr3\Shift\NoShiftController;
 use App\Http\Controllers\Hr3\Shift\PdfreportController;
+use App\Http\Controllers\Hr3\Shift\PublishController;
+use App\Http\Controllers\Hr3\Shift\ReqShiftController;
 use App\Http\Controllers\Hr3\Shift\RosterController;
 use App\Http\Controllers\Hr3\Shift\ScheduleExportController;
+use App\Http\Controllers\Hr3\Shift\StatusTypeController;
+use App\Http\Controllers\Hr3\Shift\ViewShiftController;
+use App\Http\Controllers\Hr3\Staffing\PlannerController;
 use App\Http\Controllers\Hr3\TimeAttendance\AbsenceManagementController;
+use App\Http\Controllers\Hr3\TimeAttendance\AttendanceReportController;
 use App\Http\Controllers\Hr3\TimeAttendance\CorrectionsController;
 use App\Http\Controllers\Hr3\TimeAttendance\ExceptionsController;
 use App\Http\Controllers\Hr3\TimeAttendance\RulesController;
@@ -25,6 +41,8 @@ use App\Http\Controllers\Hr3\Timesheet\DashboardController;
 use App\Http\Controllers\Hr3\Timesheet\Timesheet15dayController;
 use App\Http\Controllers\Hr3\Timesheet\TimesheetController;
 use App\Http\Controllers\Hr3\Timesheet\TimesheetReportController;
+use App\Http\Middleware\ClaimsSummarySession;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'session.checks', 'permission:attendance.view'])
@@ -97,47 +115,48 @@ Route::post('/hr3/overtime/official-business.php', [OfficialBusinessController::
     ->middleware(['auth', 'session.checks', 'permission:ob.request,ob.approve']);
 
 Route::middleware(['auth', 'session.checks', 'permission:claims.approve'])
-    ->match(['get', 'post'], '/hr3/claims/claims-view', [\App\Http\Controllers\Hr3\Claims\ClaimsViewController::class, 'index'])
+    ->match(['get', 'post'], '/hr3/claims/claims-view', [ClaimsViewController::class, 'index'])
     ->name('hr3.claims.budgets');
-Route::get('/hr3/claims/claims-view.php', [\App\Http\Controllers\Hr3\Claims\ClaimsViewController::class, 'legacy'])
+Route::get('/hr3/claims/claims-view.php', [ClaimsViewController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr3.claims.budgets.legacy');
-Route::any('/hr3/claims/claims-summary.php', [\App\Http\Controllers\Hr3\Claims\ClaimsSummaryController::class, 'index'])
-    ->middleware(\App\Http\Middleware\ClaimsSummarySession::class)->name('hr3.claims.budget-summary');
+Route::any('/hr3/claims/claims-summary.php', [ClaimsSummaryController::class, 'index'])
+    ->middleware(ClaimsSummarySession::class)->name('hr3.claims.budget-summary');
 
-Route::get('/hr3/claims/employee-claims-list', [\App\Http\Controllers\Hr3\Claims\EmployeeClaimsListController::class, 'index'])
+Route::get('/hr3/claims/employee-claims-list', [EmployeeClaimsListController::class, 'index'])
     ->middleware(['auth', 'session.checks', 'permission:claims.view'])->name('hr3.claims.employee-list');
-Route::get('/hr3/claims/employee-claims-list.php', [\App\Http\Controllers\Hr3\Claims\EmployeeClaimsListController::class, 'legacy'])
+Route::get('/hr3/claims/employee-claims-list.php', [EmployeeClaimsListController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr3.claims.employee-list.legacy');
 
 Route::middleware(['auth', 'session.checks', 'permission:claims.view'])
-    ->match(['get', 'post'], '/hr3/claims/employee-claims-detail', [\App\Http\Controllers\Hr3\Claims\EmployeeClaimsDetailController::class, 'index'])
+    ->match(['get', 'post'], '/hr3/claims/employee-claims-detail', [EmployeeClaimsDetailController::class, 'index'])
     ->name('hr3.claims.employee-detail');
-Route::get('/hr3/claims/employee-claims-detail.php', [\App\Http\Controllers\Hr3\Claims\EmployeeClaimsDetailController::class, 'legacy'])
+Route::get('/hr3/claims/employee-claims-detail.php', [EmployeeClaimsDetailController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr3.claims.employee-detail.legacy');
 
 Route::middleware(['auth', 'session.checks', 'permission:claims.view'])
-    ->match(['get', 'post'], '/hr3/claims/view-assign-claim', [\App\Http\Controllers\Hr3\Claims\ViewAssignClaimController::class, 'index'])
+    ->match(['get', 'post'], '/hr3/claims/view-assign-claim', [ViewAssignClaimController::class, 'index'])
     ->name('hr3.claims.review');
-Route::get('/hr3/claims/view-assign-claim.php', [\App\Http\Controllers\Hr3\Claims\ViewAssignClaimController::class, 'legacy'])
+Route::get('/hr3/claims/view-assign-claim.php', [ViewAssignClaimController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr3.claims.review.legacy');
 
 Route::middleware(['auth', 'session.checks', 'permission:claims.view'])
-    ->match(['get', 'post'], '/hr3/claims/claims', [\App\Http\Controllers\Hr3\Claims\ClaimsController::class, 'index'])
+    ->match(['get', 'post'], '/hr3/claims/claims', [ClaimsController::class, 'index'])
     ->name('hr3.claims.filing');
-Route::get('/hr3/claims/claims.php', [\App\Http\Controllers\Hr3\Claims\ClaimsController::class, 'legacy'])
+Route::get('/hr3/claims/claims.php', [ClaimsController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr3.claims.filing.legacy');
-Route::get('/hr3/claims/attachments/{id}', [\App\Http\Controllers\Hr3\Claims\ClaimsController::class, 'attachment'])
+Route::get('/hr3/claims/attachments/{id}', [ClaimsController::class, 'attachment'])
     ->middleware(['auth', 'session.checks', 'permission:claims.view'])->name('hr3.claims.attachment');
-Route::get('/include/hr3-file.php', function (\Illuminate\Http\Request $request) {
+Route::get('/include/hr3-file.php', function (Request $request) {
     abort_unless($request->input('kind') === 'claim', 404);
+
     return redirect('/hr3/claims/attachments/'.rawurlencode($request->string('id')->toString()), 308);
 })->middleware(['auth', 'session.checks', 'permission:claims.view']);
 
 Route::middleware(['auth', 'session.checks', 'permission:claims.approve'])
-    ->match(['get', 'post'], '/hr3/claims/expenses-type', [\App\Http\Controllers\Hr3\Claims\ExpensesTypeController::class, 'index'])
+    ->match(['get', 'post'], '/hr3/claims/expenses-type', [ExpensesTypeController::class, 'index'])
     ->name('hr3.claims.expense-types');
 
-Route::get('/hr3/claims/expenses-type.php', [\App\Http\Controllers\Hr3\Claims\ExpensesTypeController::class, 'legacy'])
+Route::get('/hr3/claims/expenses-type.php', [ExpensesTypeController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr3.claims.expense-types.legacy');
 
 Route::middleware(['auth', 'session.checks', 'permission:schedule.manage'])
@@ -187,62 +206,62 @@ Route::get('/hr3/shift/exportpdf.php', [PdfreportController::class, 'legacyExpor
     ->middleware(['auth', 'session.checks'])->name('hr3.shift.exportpdf.legacy');
 
 Route::middleware(['auth', 'session.checks', 'permission:schedule.manage'])
-    ->match(['get', 'post'], '/hr3/shift/publish', [\App\Http\Controllers\Hr3\Shift\PublishController::class, 'index'])
+    ->match(['get', 'post'], '/hr3/shift/publish', [PublishController::class, 'index'])
     ->name('hr3.shift.publish');
 
-Route::get('/hr3/shift/publish.php', [\App\Http\Controllers\Hr3\Shift\PublishController::class, 'legacy'])
+Route::get('/hr3/shift/publish.php', [PublishController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr3.shift.publish.legacy');
 
 Route::middleware(['auth', 'session.checks', 'permission:schedule.request,schedule.manage'])
-    ->match(['get', 'post'], '/hr3/shift/req-shift', [\App\Http\Controllers\Hr3\Shift\ReqShiftController::class, 'index'])
+    ->match(['get', 'post'], '/hr3/shift/req-shift', [ReqShiftController::class, 'index'])
     ->name('hr3.shift.requests');
 
-Route::get('/hr3/shift/req-shift.php', [\App\Http\Controllers\Hr3\Shift\ReqShiftController::class, 'legacy'])
+Route::get('/hr3/shift/req-shift.php', [ReqShiftController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr3.shift.requests.legacy');
 
 Route::middleware(['auth', 'session.checks', 'permission:schedule.manage'])
-    ->match(['get', 'post'], '/hr3/shift/shift-auto-balance', [\App\Http\Controllers\Hr3\Shift\AutoBalanceController::class, 'index'])
+    ->match(['get', 'post'], '/hr3/shift/shift-auto-balance', [AutoBalanceController::class, 'index'])
     ->name('hr3.shift.auto-balance');
 
-Route::get('/hr3/shift/shift-auto-balance.php', [\App\Http\Controllers\Hr3\Shift\AutoBalanceController::class, 'legacy'])
+Route::get('/hr3/shift/shift-auto-balance.php', [AutoBalanceController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr3.shift.auto-balance.legacy');
 
 Route::middleware(['auth', 'session.checks', 'permission:schedule.manage'])
-    ->match(['get', 'post'], '/hr3/shift/status-type', [\App\Http\Controllers\Hr3\Shift\StatusTypeController::class, 'index'])
+    ->match(['get', 'post'], '/hr3/shift/status-type', [StatusTypeController::class, 'index'])
     ->name('hr3.shift.status-types');
 
-Route::get('/hr3/shift/status-type.php', [\App\Http\Controllers\Hr3\Shift\StatusTypeController::class, 'legacy'])
+Route::get('/hr3/shift/status-type.php', [StatusTypeController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr3.shift.status-types.legacy');
 
 Route::middleware(['auth', 'session.checks', 'permission:schedule.manage'])
-    ->get('/hr3/shift/view-shift', [\App\Http\Controllers\Hr3\Shift\ViewShiftController::class, 'index'])
+    ->get('/hr3/shift/view-shift', [ViewShiftController::class, 'index'])
     ->name('hr3.shift.view');
 
-Route::get('/hr3/shift/view-shift.php', [\App\Http\Controllers\Hr3\Shift\ViewShiftController::class, 'legacy'])
+Route::get('/hr3/shift/view-shift.php', [ViewShiftController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr3.shift.view.legacy');
 
-Route::get('/hr3/shift/calendar-feed.php', [\App\Http\Controllers\Hr3\Shift\CalendarController::class, 'feed'])
+Route::get('/hr3/shift/calendar-feed.php', [CalendarController::class, 'feed'])
     ->name('hr3.shift.calendar-feed');
 
 Route::middleware(['auth', 'session.checks', 'permission:schedule.view,schedule.manage'])
-    ->get('/hr3/shift/download-calendar.php', [\App\Http\Controllers\Hr3\Shift\CalendarController::class, 'download'])
+    ->get('/hr3/shift/download-calendar.php', [CalendarController::class, 'download'])
     ->name('hr3.shift.download-calendar');
 
 Route::get('/hr3/shift/discord-connect', [RosterController::class, 'discordConnect'])
     ->middleware(['auth', 'session.checks', 'permission:schedule.view,schedule.manage'])
     ->name('hr3.shift.discord-connect');
 
-Route::get('/hr3/shift/discord-callback.php', \App\Http\Controllers\Hr3\Shift\DiscordCallbackController::class)
+Route::get('/hr3/shift/discord-callback.php', DiscordCallbackController::class)
     ->middleware(['auth', 'session.checks'])
     ->name('hr3.shift.discord-callback');
 
 Route::middleware(['auth', 'session.checks', 'permission:schedule.manage'])
-    ->match(['get', 'post'], '/hr3/staffing/planner', [\App\Http\Controllers\Hr3\Staffing\PlannerController::class, 'index'])
+    ->match(['get', 'post'], '/hr3/staffing/planner', [PlannerController::class, 'index'])
     ->name('hr3.staffing.planner');
 
-Route::get('/hr3/staffing/planner.php', [\App\Http\Controllers\Hr3\Staffing\PlannerController::class, 'legacy'])
+Route::get('/hr3/staffing/planner.php', [PlannerController::class, 'legacy'])
     ->middleware(['auth', 'session.checks', 'permission:schedule.manage'])->name('hr3.staffing.planner.legacy');
-Route::post('/hr3/staffing/planner.php', [\App\Http\Controllers\Hr3\Staffing\PlannerController::class, 'index'])
+Route::post('/hr3/staffing/planner.php', [PlannerController::class, 'index'])
     ->middleware(['auth', 'session.checks', 'permission:schedule.manage']);
 
 Route::middleware(['auth', 'session.checks', 'permission:leave.request,leave.approve'])
@@ -326,3 +345,8 @@ Route::middleware(['auth', 'session.checks'])
     ->name('hr3.timesheet.dashboard');
 Route::get('/hr3/timesheet/dashboard.php', [DashboardController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('hr3.timesheet.dashboard.legacy');
+
+Route::get('/hr3/time-attendance/employee-attendance-report', [AttendanceReportController::class, 'show'])
+    ->middleware(['auth', 'session.checks', 'permission:attendance.view'])->name('hr3.time-attendance.report');
+Route::get('/hr3/time-attendance/employee-attendance-report.php', [AttendanceReportController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('hr3.time-attendance.report.legacy');
