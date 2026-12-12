@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('hr3:attendance-exceptions')->dailyAt('01:00');
+Schedule::command('helpdesk:sla-check')->everyFiveMinutes()->withoutOverlapping();

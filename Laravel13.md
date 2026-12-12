@@ -472,6 +472,14 @@ Shared pages live in `routes/departments/shared.php`, `App\Shared\…`, `Http\Co
 
 The employee pages are done (the standalone `update-employee.php` and `delete-employee.php` are replaced too).
 
+- **Helpdesk** (`/shared/helpdesk/new`, `my-tickets`, `queue`, `ticket`, `admin`, `dashboard`):
+  `App\Shared\Helpdesk\TicketService` (requests to a department, assign / pick up, status workflow with SLA pauses,
+  comments and internal notes, cancel / confirm / reopen, a hotel room taken out of order and given back, categories,
+  SLA rules), `SlaService` (deadlines, 75% warnings, breach escalation; `php artisan helpdesk:sla-check`, scheduled every
+  five minutes) and `HelpdeskReportService` (MySQL date functions). One `HelpdeskController`; private photos through
+  `PrivateFile`. The workflow SQL is portable (no `FIELD()`, `<=>`, `INSERT IGNORE … UUID()`), so it also runs in the
+  SQLite feature tests. Tests: `Shared/Helpdesk/HelpdeskTest`, `SharedHelpdeskTest` (dashboard, queue, SLA rules).
+
 ## Contents
 
 1. [The short answer](#1-the-short-answer)

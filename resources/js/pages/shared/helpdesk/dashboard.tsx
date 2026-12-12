@@ -1,0 +1,133 @@
+import { Head } from "@inertiajs/react";
+import type { ReactNode } from "react";
+import { DataTable, Panel, Stat, Stats } from "@/components/erp";
+import AppLayout from "@/layouts/app-layout";
+
+type Props = {
+    departments: {
+        department_id: string;
+        name: string;
+        open_tickets: number | string | null;
+        breached_tickets: number | string | null;
+    }[];
+    summary: {
+        total: number;
+        open_count: number;
+        breaches: number;
+        breach_percent: number;
+        avg_resolution_minutes: number | null;
+    };
+    categories: {
+        name: string;
+        department_name: string;
+        total: number | string;
+    }[];
+    handlers: {
+        name: string;
+        resolved_count: number | string;
+        avg_resolution_minutes: number | string | null;
+    }[];
+};
+
+const duration = (minutes: number | string | null) => {
+    if (minutes === null) return "—";
+    const m = Math.round(Number(minutes));
+    return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
+};
+
+export default function HelpdeskDashboard({
+    departments,
+    summary,
+    categories,
+    handlers,
+}: Props) {
+    return (
+        <>
+            <Head title="Helpdesk dashboard" />
+            <main className="space-y-4 p-4 md:p-6">
+                <h1 className="text-2xl font-semibold">Helpdesk dashboard</h1>
+                <Stats>
+                    <Stat label="Tickets" value={summary.total} />
+                    <Stat label="Open" value={summary.open_count} />
+                    <Stat
+                        label="Past target time"
+                        value={summary.breaches}
+                        detail={`${summary.breach_percent}% of tickets`}
+                    />
+                    <Stat
+                        label="Average resolution"
+                        value={duration(summary.avg_resolution_minutes)}
+                    />
+                </Stats>
+                <div className="grid gap-4 lg:grid-cols-2">
+                    <Panel title="By department">
+                        <DataTable
+                            label="By department"
+                            rows={departments}
+                            rowKey={(d) => d.department_id}
+                            empty="No departments."
+                            columns={[
+                                { label: "Department", cell: (d) => d.name },
+                                {
+                                    label: "Open",
+                                    numeric: true,
+                                    cell: (d) => Number(d.open_tickets ?? 0),
+                                },
+                                {
+                                    label: "Overdue",
+                                    numeric: true,
+                                    cell: (d) =>
+                                        Number(d.breached_tickets ?? 0),
+                                },
+                            ]}
+                        />
+                    </Panel>
+                    <Panel title="Top categories">
+                        <DataTable
+                            label="Top categories"
+                            rows={categories}
+                            rowKey={(c) => `${c.department_name}-${c.name}`}
+                            empty="No categories."
+                            columns={[
+                                {
+                                    label: "Category",
+                                    cell: (c) =>
+                                        `${c.name} · ${c.department_name}`,
+                                },
+                                {
+                                    label: "Tickets",
+                                    numeric: true,
+                                    cell: (c) => Number(c.total),
+                                },
+                            ]}
+                        />
+                    </Panel>
+                    <Panel title="Handlers">
+                        <DataTable
+                            label="Handlers"
+                            rows={handlers}
+                            rowKey={(h) => h.name}
+                            empty="No resolved tickets yet."
+                            columns={[
+                                { label: "Handler", cell: (h) => h.name },
+                                {
+                                    label: "Resolved",
+                                    numeric: true,
+                                    cell: (h) => Number(h.resolved_count),
+                                },
+                                {
+                                    label: "Average time",
+                                    numeric: true,
+                                    cell: (h) =>
+                                        duration(h.avg_resolution_minutes),
+                                },
+                            ]}
+                        />
+                    </Panel>
+                </div>
+            </main>
+        </>
+    );
+}
+
+HelpdeskDashboard.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

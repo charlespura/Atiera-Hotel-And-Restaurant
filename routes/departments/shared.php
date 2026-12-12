@@ -8,6 +8,7 @@ use App\Http\Controllers\Shared\Employee\GovernmentIdsController;
 use App\Http\Controllers\Shared\Employee\JobHistoryController;
 use App\Http\Controllers\Shared\Employee\PositionTypeController;
 use App\Http\Controllers\Shared\Employee\ViewPersonalDetailsController;
+use App\Http\Controllers\Shared\Helpdesk\HelpdeskController;
 use Illuminate\Support\Facades\Route;
 
 // Shared pages (employee, RBAC, approvals, announcements, helpdesk, executive, settings, user). Each page keeps its
@@ -63,3 +64,14 @@ Route::middleware(['auth', 'session.checks', 'permission:employee.edit'])
     ->name('shared.employee.add');
 Route::get('/shared/employee/addemployee.php', [AddemployeeController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('shared.employee.add.legacy');
+
+// Helpdesk: each page checks its own permission (requesters, department handlers, helpdesk admins).
+Route::middleware(['auth', 'session.checks'])->prefix('shared/helpdesk')->name('shared.helpdesk.')->controller(HelpdeskController::class)->group(function (): void {
+    Route::match(['get', 'post'], '/new', 'create')->name('new');
+    Route::get('/my-tickets', 'myTickets')->name('my-tickets');
+    Route::get('/queue', 'queue')->name('queue');
+    Route::match(['get', 'post'], '/ticket', 'ticket')->name('ticket');
+    Route::match(['get', 'post'], '/admin', 'admin')->name('admin');
+    Route::get('/dashboard', 'dashboard')->name('dashboard');
+    Route::get('/{page}.php', 'legacy')->whereIn('page', ['new', 'my-tickets', 'queue', 'ticket', 'admin', 'dashboard'])->name('legacy');
+});

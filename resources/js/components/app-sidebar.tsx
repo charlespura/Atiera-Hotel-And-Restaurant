@@ -205,6 +205,16 @@ export function AppSidebar() {
         items.push({ title: 'Departments', href: '/shared/employee/department-type', icon: Users });
         items.push({ title: 'Positions', href: '/shared/employee/position-type', icon: Users });
     }
+    if (permissions.includes('helpdesk.create')) {
+        items.push({ title: 'Helpdesk requests', href: '/shared/helpdesk/my-tickets', icon: ClipboardList });
+    }
+    if (permissions.includes('helpdesk.handle') || permissions.includes('helpdesk.admin')) {
+        items.push({ title: 'Helpdesk queue', href: '/shared/helpdesk/queue', icon: ClipboardList });
+    }
+    if (permissions.includes('helpdesk.admin')) {
+        items.push({ title: 'Helpdesk dashboard', href: '/shared/helpdesk/dashboard', icon: ChartColumn });
+        items.push({ title: 'Helpdesk settings', href: '/shared/helpdesk/admin', icon: Wrench });
+    }
     const home = items[0]?.href;
 
     return (
