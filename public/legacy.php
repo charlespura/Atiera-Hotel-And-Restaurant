@@ -12,6 +12,10 @@ if ($legacyPublic === false || str_contains($legacyPath, "\0")) {
     return false;
 }
 
+// Old page addresses Laravel redirects (resources/data/legacy-addresses.php).
+if (isset((require dirname(__DIR__) . '/resources/data/legacy-addresses.php')[$legacyPath])) {
+    return false;
+}
 // Old page links are redirected by Laravel. Legacy forms already open in a tab can still submit.
 if ($legacyPath === 'hr3/claims/claims-summary.php') {
     return false;

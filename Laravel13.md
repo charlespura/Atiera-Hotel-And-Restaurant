@@ -684,9 +684,13 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
   `ChatbotReviewService`. Fixed: `GroqClient` (ported earlier for the kiosk) rejected every tool call because
   `stdClass` was not imported. Tests: `Shared/ChatbotTest`, parity `Database/ChatbotParityTest` (tools, links and
   shortcuts for admin/manager/employee; preview + confirm of leave, claim draft and shift assignment).
-  **Phase 9 note**: many old `.php` page addresses (e.g. `hr2/ess/payslips.php`, `hr1/recruitment/requisitions.php`)
-  still open the legacy page; each needs a Laravel 308 to its Laravel address before `legacy/` is deleted. The legacy
-  `tests/php/chatbot-*.php` checks pass against the Laravel classes and should be ported when legacy tests go.
+  The legacy `tests/php/chatbot-*.php` checks pass against the Laravel classes and should be ported when legacy tests go.
+- **Old page addresses** (`LegacyAddressController`, `resources/data/legacy-addresses.php`, 130 entries): the renamed
+  pages of the legacy `app/Http/redirects.php` and the 19 pages whose old `.php` address still opened the legacy page
+  (HR1 recruitment/applicants/onboarding, HR2 ESS/learning/competency/succession/training) answer with a 308 to their
+  Laravel address, keeping the query (GET, HEAD and POST, as legacy `router.php`). `public/legacy.php` hands them to
+  Laravel. After this, only the sign-in steps and a few legacy-page helpers still reach legacy code. Test:
+  `LegacyAddressTest` (every target is a Laravel route, except the sign-in steps that move in Phase 8).
 
 ## Contents
 

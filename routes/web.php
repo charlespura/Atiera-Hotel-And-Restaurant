@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\LegacyAddressController;
 use App\Http\Controllers\SiteController;
 use Illuminate\Support\Facades\Route;
 
@@ -36,3 +37,8 @@ Route::middleware(['auth', 'session.checks'])->group(function (): void {
     Route::get('/shared/employee/update-employee.php', fn () => redirect('/shared/employee/view-personal-details'.(request()->getQueryString() ? '?'.request()->getQueryString() : ''), 308))
         ->name('site.update-employee');
 });
+
+// Old page addresses: renamed pages and the .php address of pages that moved to Laravel (308, query kept).
+foreach (require resource_path('data/legacy-addresses.php') as $from => $to) {
+    Route::match(['get', 'head', 'post'], '/'.$from, LegacyAddressController::class)->defaults('to', $to);
+}
