@@ -35,6 +35,14 @@ return [
         ],
     ],
 
+    // Groq for ATIERAbot and the kiosk AI helper (legacy GROQ_* settings in .env).
+    'groq' => [
+        'key' => env('GROQ_API_CHATBOT', ''),
+        'chatbot_model' => env('GROQ_CHATBOT_MODEL', 'openai/gpt-oss-120b'),
+        'kiosk_model' => env('GROQ_KIOSK_MODEL'),
+        'fallback_model' => env('GROQ_CHATBOT_FALLBACK_MODEL', 'openai/gpt-oss-20b'),
+    ],
+
     // The Python face service of the clock-in kiosk (legacy python/face_service). Loopback only; see App\Hr3\TimeCheck\FaceService.
     'face' => [
         'url' => env('FACE_SERVICE_URL', 'http://127.0.0.1:5001'),

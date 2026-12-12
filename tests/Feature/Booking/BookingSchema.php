@@ -322,4 +322,19 @@ final class BookingSchema
             $table->boolean('is_active')->default(true);
         });
     }
+
+    /** The self-service kiosk devices (on top of the other tables). */
+    public static function kiosk(): void
+    {
+        Schema::create('guest_kiosks', function (Blueprint $table) {
+            $table->string('kiosk_id')->primary();
+            $table->string('name');
+            $table->string('device_key');
+            $table->string('outlet_id')->nullable();
+            $table->boolean('takes_rooms')->default(false);
+            $table->boolean('is_active')->default(true);
+            $table->dateTime('last_seen_at')->nullable();
+        });
+        Schema::table('hotel_room_types', fn (Blueprint $table) => $table->string('amenities')->nullable());
+    }
 }

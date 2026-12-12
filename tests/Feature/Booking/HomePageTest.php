@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Booking;
 
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -13,7 +13,7 @@ final class HomePageTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->withoutMiddleware(ValidateCsrfToken::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
         config(['mail.default' => 'array']);
         BookingSchema::base();
         BookingSchema::qr();

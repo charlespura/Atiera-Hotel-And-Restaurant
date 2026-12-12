@@ -3,7 +3,7 @@
 namespace Tests\Feature\Booking;
 
 use App\Core2\Restaurant\QrGuestService;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -18,7 +18,7 @@ final class QrOrderTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->withoutMiddleware(ValidateCsrfToken::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
         BookingSchema::base();
         BookingSchema::qr();
         $this->tableKey = str_repeat('a', 32);

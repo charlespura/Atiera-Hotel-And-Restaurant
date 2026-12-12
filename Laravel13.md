@@ -421,6 +421,17 @@ Checked against the legacy site on the same database: every guest page renders t
 token and file version stamps (landing page in four states, account, register, forgot, lost & found, its status,
 feedback, order).
 
+- **Self-service kiosk** (`/kiosk/`, `api.php`, `status.php`, exact addresses kept for kiosk screens):
+  `Kiosk\GuestKioskController` on `App\Core1\Booking\GuestKiosk` (`guest-kiosk.php`: device key, menu with AI codes,
+  cart in the session, food orders into the QR queue paid at the counter, stay checks, free rooms, room requests).
+  `api.php` checks the kiosk session's token itself (excluded from `PreventRequestForgery`) so an expired screen gets
+  the `{code: token}` answer with a fresh token, as `assets/js/kiosk.js` expects. The AI helper uses
+  `App\Services\Kiosk\KioskAssistant` with `App\Services\Chatbot\GroqClient`, `ChatbotProviderBudget`,
+  `ChatbotStorage` (now `storage/chatbot`) and `GroqRateLimitException`, ported for ATIERAbot too
+  (`services.groq.*`). Only rule messages are passed back to the model. Test: `Booking/GuestKioskTest`.
+
+**Phase 5 is complete:** the guest website and the kiosk run on Laravel.
+
 ## Contents
 
 1. [The short answer](#1-the-short-answer)

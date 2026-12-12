@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Booking;
 
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
@@ -12,7 +12,7 @@ final class BookingPagesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->withoutMiddleware(ValidateCsrfToken::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
         BookingSchema::base();
         DB::table('hotel_guests')->insert(['guest_id' => 'g1', 'first_name' => 'Lia', 'last_name' => 'Tan']);
         DB::table('hotel_room_types')->insert(['type_id' => 't1', 'name' => 'Deluxe']);

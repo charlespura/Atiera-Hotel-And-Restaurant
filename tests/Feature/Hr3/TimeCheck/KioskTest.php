@@ -7,7 +7,7 @@ use App\Hr3\TimeCheck\KioskGuard;
 use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
@@ -23,7 +23,7 @@ final class KioskTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->withoutMiddleware(ValidateCsrfToken::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
         $this->private = sys_get_temp_dir().'/kiosk-test-'.bin2hex(random_bytes(4));
         config(['filesystems.disks.legacy_private.root' => $this->private, 'services.face.token' => str_repeat('t', 32), 'services.face.url' => 'http://127.0.0.1:5001']);
         Schema::create('users', function (Blueprint $table) {
