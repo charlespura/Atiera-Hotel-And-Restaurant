@@ -669,6 +669,24 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
   `skill-and-technology.php` an Inertia page (`resources/data/technology.json`), `app-shell.php?page=` a safe redirect,
   `fullscreen.php` / `not-found.php` go to the dashboard, `config/heartbeat.php` answers 204 (the heartbeat list is
   read-only history now), `shared/employee/update-employee.php` 308s to the employee details page. Test: `SiteTest`.
+- **ATIERAbot** (`App\Services\Chatbot`, `Shared\ChatbotController`): the legacy services are ported with their SQL
+  unchanged (tools read through `Db`; `DbHrActionStore` is the confirmation store). `ChatbotHr3` gives the write tools
+  the HR3 rules and notifications on the Laravel services (leave and schedule notices after commit, correction
+  decisions through `CorrectionService::decide`, `RosterService::notifyScheduleChanged`). `ChatbotIdentity` reads the
+  employee, roles and permissions fresh on every message (`Access`). Addresses: `POST /api/chatbot.php` (JSON or
+  NDJSON progress, confirm, feedback), `/get-chat-history.php`, `/save-chat-history.php`, `/chatbot.php` (the panel on
+  its own page), `/api/chatbot-api.php` and `/api/chatbotApi.php` (the two chatbot actions, else 410). The panel is
+  `resources/views/chatbot/widget.blade.php`, included by `app.blade.php` on staff pages outside the React root, so it
+  stays open between Inertia visits; it never breaks a page (`ChatbotWidget::data` returns null on any error). The
+  page catalog is `resources/data/hr-module-pages.php`; knowledge is `resources/chatbot/knowledge`. Changes: CSRF is
+  Laravel's token (no separate `chatbot_csrf`); page links are checked against Laravel routes, and a page whose old
+  `.php` address is not a Laravel route is linked at its Laravel address; `redact()` / `sourceTitles()` / `add()` are in
+  `ChatbotReviewService`. Fixed: `GroqClient` (ported earlier for the kiosk) rejected every tool call because
+  `stdClass` was not imported. Tests: `Shared/ChatbotTest`, parity `Database/ChatbotParityTest` (tools, links and
+  shortcuts for admin/manager/employee; preview + confirm of leave, claim draft and shift assignment).
+  **Phase 9 note**: many old `.php` page addresses (e.g. `hr2/ess/payslips.php`, `hr1/recruitment/requisitions.php`)
+  still open the legacy page; each needs a Laravel 308 to its Laravel address before `legacy/` is deleted. The legacy
+  `tests/php/chatbot-*.php` checks pass against the Laravel classes and should be ported when legacy tests go.
 
 ## Contents
 

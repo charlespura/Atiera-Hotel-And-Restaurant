@@ -44,5 +44,9 @@
     </head>
     <body class="font-sans antialiased">
         <x-inertia::app />
+        {{-- ATIERAbot floats on every staff page, outside the React app so it stays open between page visits. --}}
+        @if (preg_match('~^(adm|core1|core2|fin|hr[1-4]|log1|log2|shared)/~', $page['component'] ?? '') && ($chatbot = \App\Services\Chatbot\ChatbotWidget::data(request())))
+            @include('chatbot.widget')
+        @endif
     </body>
 </html>

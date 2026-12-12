@@ -6,6 +6,7 @@ namespace App\Services\Chatbot;
 
 use JsonException;
 use RuntimeException;
+use stdClass;
 use Throwable;
 
 /** Server-side Groq adapter. The optional transport supports offline checks. */

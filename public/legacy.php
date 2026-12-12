@@ -48,6 +48,10 @@ if (in_array($legacyPath, ['booking/photo.php', 'booking/feedback.php', 'booking
 if (in_array($legacyPath, ['hr3/time-check/clockin-python.php', 'hr3/time-check/geo-location.php', 'hr3/time-check/verify-python.php'], true)) {
     return false;
 }
+// ATIERAbot (routes/departments/shared.php): its endpoints take POST at these addresses.
+if (in_array($legacyPath, ['api/chatbot.php', 'api/chatbot-api.php', 'api/chatbotApi.php', 'get-chat-history.php', 'save-chat-history.php', 'chatbot.php'], true)) {
+    return false;
+}
 if (in_array($legacyPath, ['hr3/timesheet/timesheet.php', 'hr3/timesheet/timesheet15day.php', 'hr3/timesheet/timesheet-report.php', 'hr3/timesheet/cutoff.php', 'hr3/timesheet/dashboard.php'], true)) {
     return false;
 }

@@ -5,6 +5,7 @@ namespace App\Shared\Settings;
 use App\Exceptions\RuleViolation;
 use App\Support\Db;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB as Query;
 use Throwable;
 
 /**
@@ -33,6 +34,10 @@ final class ChatbotReviewService
 
     public const QUESTION_LIMIT = 2000;
 
+    public const ANSWER_LIMIT = 4000;
+
+    public const NOTE_LIMIT = 500;
+
     /** Whether database/migrations/20261223_chatbot_review.sql is imported. */
     public function ready(): bool
     {
@@ -43,6 +48,77 @@ final class ChatbotReviewService
         } catch (Throwable) {
             return false;
         }
+    }
+
+    /** Save one shared answer (the asker's own choice after marking it Incorrect). False when it was already shared. */
+    public function add(array $item): bool
+    {
+        $this->purge();
+
+        return Query::table('chatbot_review_items')->insertOrIgnore([
+            'review_id' => $item['review_id'], 'user_id' => $item['user_id'], 'asker_role' => $item['asker_role'] ?? null,
+            'reason' => $item['reason'], 'user_note' => $item['user_note'] ?? null, 'question' => $item['question'], 'answer' => $item['answer'],
+            'intent' => $item['intent'] ?? null, 'provider' => $item['provider'] ?? null,
+            'sources' => json_encode(array_values($item['sources'] ?? []), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+            'expires_at' => CarbonImmutable::now()->addDays(self::RETENTION_DAYS)->format('Y-m-d H:i:s'),
+        ]) === 1;
+    }
+
+    /**
+     * Hide personal details before anything is kept for review: the asker's own name, emails, phone numbers,
+     * long ID-like numbers (government, bank and employee numbers), UUIDs and peso amounts. Dates and times stay,
+     * since they are often what was wrong. Names of other people in an answer cannot be found reliably, which is
+     * why only reviewers with chatbot.review read these and they are deleted after RETENTION_DAYS.
+     *
+     * @param  string[]  $names  words to hide as [name] (the asker's first and last name)
+     */
+    public static function redact(string $text, array $names = [], int $limit = 4000): string
+    {
+        if (! preg_match('//u', $text)) {
+            $text = mb_convert_encoding($text, 'UTF-8', 'UTF-8');
+        }
+        $text = preg_replace('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/u', '', $text);
+        $patterns = [
+            '/[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}/iu' => '[email]',
+            '/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/iu' => '[id]',
+            '/(?:₱|\b(?:PHP|Php)(?=\s?-?\d))\s?-?\d[\d,]*(?:\.\d+)?/u' => '[amount]',
+            '/(?<![\w.])(?:\+?63|0)\s?9\d{2}[\s\-]?\d{3}[\s\-]?\d{4}(?!\w)/u' => '[phone]',
+            // Government ID shapes such as 34-1234567-8, 123-456-789-000 or 1234-5678-9012; dates such as
+            // 2026-12-03 and year ranges such as 2025-2026 are left alone.
+            '/\b\d{2,4}(?:-\d{3,9}){1,3}-\d{1,4}\b/u' => '[number]',
+            '/\b\d{7,}\b/u' => '[number]',
+        ];
+        $text = preg_replace(array_keys($patterns), array_values($patterns), $text);
+        $words = [];
+        foreach ($names as $name) {
+            foreach (preg_split('/\s+/u', trim((string) $name)) ?: [] as $word) {
+                if (mb_strlen($word) >= 2) {
+                    $words[] = preg_quote($word, '/');
+                }
+            }
+        }
+        if ($words) {
+            usort($words, static fn ($a, $b) => strlen($b) <=> strlen($a));
+            $text = preg_replace('/(?<!\pL)(?:'.implode('|', array_unique($words)).')(?!\pL)/iu', '[name]', $text);
+            $text = preg_replace('/\[name\](?:\s+\[name\])+/u', '[name]', $text);
+        }
+        $text = trim($text);
+
+        return mb_strlen($text) > $limit ? rtrim(mb_substr($text, 0, $limit - 1)).'…' : $text;
+    }
+
+    /** The cited guide titles of an answer, at most five, for the reviewer. */
+    public static function sourceTitles($sources): array
+    {
+        $titles = [];
+        foreach (is_array($sources) ? $sources : [] as $source) {
+            $title = is_array($source) ? ($source['title'] ?? '') : '';
+            if (is_string($title) && $title !== '') {
+                $titles[] = mb_substr($title, 0, 150);
+            }
+        }
+
+        return array_slice(array_values(array_unique($titles)), 0, 5);
     }
 
     /** Deletes what is past its 90 days. */

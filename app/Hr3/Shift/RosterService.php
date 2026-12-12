@@ -1089,6 +1089,12 @@ final class RosterService
         }
     }
 
+    /** A schedule change made outside the roster (ATIERAbot): the same one-message-per-week notice. */
+    public function notifyScheduleChanged(string $employeeId, string $monday, string $actor): bool
+    {
+        return $this->notifyScheduleWeek($employeeId, $monday, $actor, false);
+    }
+
     private function notifyScheduleWeek(string $employeeId, string $monday, string $actor, bool $published): bool
     {
         try {

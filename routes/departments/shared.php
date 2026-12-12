@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Shared\Announcements\BoardController;
 use App\Http\Controllers\Shared\Approvals\InboxController;
+use App\Http\Controllers\Shared\ChatbotController;
 use App\Http\Controllers\Shared\Employee\AddemployeeController;
 use App\Http\Controllers\Shared\Employee\ContractTypeController;
 use App\Http\Controllers\Shared\Employee\DepartmentTypeController;
@@ -256,4 +257,14 @@ Route::middleware(['auth', 'session.checks'])->group(function (): void {
     Route::post('/shared/exports/table', [HeaderController::class, 'exportTable'])->name('shared.exports.table');
     Route::get('/shared/help', [HelpController::class, 'index'])->name('shared.help');
     Route::get('/include/system-help.php', [HelpController::class, 'legacy'])->name('shared.help.legacy');
+});
+
+// ATIERAbot: the assistant on every staff page (resources/views/chatbot/widget.blade.php) and its old addresses.
+Route::middleware(['auth', 'session.checks'])->group(function (): void {
+    Route::post('/api/chatbot.php', [ChatbotController::class, 'message'])->name('shared.chatbot.message');
+    Route::match(['get', 'post'], '/api/chatbot-api.php', [ChatbotController::class, 'legacyApi'])->name('shared.chatbot.legacy-api');
+    Route::match(['get', 'post'], '/api/chatbotApi.php', [ChatbotController::class, 'legacyApi'])->name('shared.chatbot.legacy-api-old');
+    Route::get('/get-chat-history.php', [ChatbotController::class, 'history'])->name('shared.chatbot.history');
+    Route::post('/save-chat-history.php', [ChatbotController::class, 'saveHistory'])->name('shared.chatbot.history.save');
+    Route::get('/chatbot.php', [ChatbotController::class, 'page'])->name('shared.chatbot.page');
 });
