@@ -74,6 +74,7 @@ final class BookingSchema
             $table->string('file');
             $table->string('caption')->nullable();
             $table->integer('sort_order')->default(0);
+            $table->timestamp('created_at')->useCurrent();
         });
         Schema::create('hotel_guests', function (Blueprint $table) {
             $table->string('guest_id')->primary();
@@ -152,6 +153,97 @@ final class BookingSchema
             $table->string('created_by')->nullable();
             $table->dateTime('closed_at')->nullable();
             $table->dateTime('created_at')->useCurrent();
+        });
+    }
+
+    /** QR ordering (on top of base(); base() has hotel_guests and site_photos). */
+    public static function qr(): void
+    {
+        if (! Schema::hasTable('erp_sequences')) {
+            Schema::create('erp_sequences', function (Blueprint $table) {
+                $table->string('prefix');
+                $table->unsignedSmallInteger('year');
+                $table->unsignedInteger('last_no')->default(0);
+                $table->primary(['prefix', 'year']);
+            });
+        }
+        if (! Schema::hasTable('hr_configurable_types')) {
+            Schema::create('hr_configurable_types', function (Blueprint $table) {
+                $table->string('type_id')->primary();
+                $table->string('group_key');
+                $table->string('name');
+                $table->integer('sort_order')->default(0);
+                $table->boolean('is_active')->default(true);
+            });
+        }
+        Schema::table('hotel_reservations', fn (Blueprint $table) => $table->string('room_id')->nullable());
+        Schema::create('rest_outlets', function (Blueprint $table) {
+            $table->string('outlet_id')->primary();
+            $table->string('name');
+            $table->time('opens_at')->nullable();
+            $table->time('closes_at')->nullable();
+            $table->boolean('is_active')->default(true);
+            $table->boolean('show_online')->default(true);
+            $table->boolean('takes_bookings')->default(true);
+        });
+        Schema::create('rest_tables', function (Blueprint $table) {
+            $table->string('table_id')->primary();
+            $table->string('outlet_id');
+            $table->string('name');
+            $table->string('qr_key')->nullable();
+            $table->boolean('is_active')->default(true);
+        });
+        Schema::create('hotel_rooms', function (Blueprint $table) {
+            $table->string('room_id')->primary();
+            $table->string('room_no');
+            $table->string('qr_key')->nullable();
+            $table->boolean('is_active')->default(true);
+        });
+        Schema::create('rest_menu_items', function (Blueprint $table) {
+            $table->string('menu_item_id')->primary();
+            $table->string('name');
+            $table->string('category');
+            $table->string('kind')->default('Food');
+            $table->decimal('price', 12, 2);
+            $table->string('description')->nullable();
+            $table->boolean('is_available')->default(true);
+        });
+        Schema::create('rest_qr_orders', function (Blueprint $table) {
+            $table->string('qr_order_id')->primary();
+            $table->string('ref_no');
+            $table->string('outlet_id');
+            $table->string('order_type');
+            $table->string('table_id')->nullable();
+            $table->string('room_id')->nullable();
+            $table->string('kiosk_id')->nullable();
+            $table->string('reservation_id')->nullable();
+            $table->string('guest_name')->nullable();
+            $table->string('note')->nullable();
+            $table->decimal('subtotal', 12, 2)->default(0);
+            $table->string('guest_token');
+            $table->string('status')->default('Pending');
+            $table->string('reject_reason')->nullable();
+            $table->dateTime('handled_at')->nullable();
+            $table->dateTime('created_at')->useCurrent();
+        });
+        Schema::create('rest_qr_order_lines', function (Blueprint $table) {
+            $table->string('line_id')->primary();
+            $table->string('qr_order_id');
+            $table->string('menu_item_id');
+            $table->string('name');
+            $table->string('kind');
+            $table->integer('qty');
+            $table->decimal('unit_price', 12, 2);
+            $table->string('notes')->nullable();
+        });
+        Schema::create('rest_order_lines', function (Blueprint $table) {
+            $table->string('line_id')->primary();
+            $table->string('qr_order_id')->nullable();
+            $table->string('name');
+            $table->integer('qty');
+            $table->decimal('unit_price', 12, 2);
+            $table->string('notes')->nullable();
+            $table->string('kitchen_status')->default('Queued');
         });
     }
 }

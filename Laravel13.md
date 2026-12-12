@@ -404,6 +404,9 @@ numbers, the guest account in the Laravel session with the 30-minute idle sign-o
   check) through `LostFoundService::createInquiry()` and the status check through the new
   `LostFoundService::guestStatus()`. Only rule messages reach the guest; database errors are not shown.
   Test: `Booking/LostFoundGuestTest`.
+- **QR ordering for guests**: `Booking\OrderController` (`order.php`) on the new `App\Core2\Restaurant\QrGuestService`
+  (the guest half of `qr-ordering.php`: target, room stay and last-name check, opening hours, menu, cart, totals with
+  service charge, placing the order, guest status; staff accept in `QrService` as before). Test: `Booking/QrOrderTest`.
 
 ## Contents
 
