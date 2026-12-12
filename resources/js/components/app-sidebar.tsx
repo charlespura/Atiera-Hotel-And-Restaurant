@@ -197,6 +197,9 @@ export function AppSidebar() {
     if (permissions.includes('guest.manage')) {
         items.push({ title: 'Guests & feedback', href: '/core1/hotel/guests', icon: Users });
     }
+    if (permissions.includes('employee.edit')) {
+        items.push({ title: 'Employment types', href: '/shared/employee/contract-type', icon: Users });
+    }
     const home = items[0]?.href;
 
     return (

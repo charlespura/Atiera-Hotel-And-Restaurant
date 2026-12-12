@@ -432,6 +432,16 @@ feedback, order).
 
 **Phase 5 is complete:** the guest website and the kiosk run on Laravel.
 
+### Latest continuation: Phase 7, shared pages (2026-12-12)
+
+Shared pages live in `routes/departments/shared.php`, `App\Shared\…`, `Http\Controllers\Shared\…` and
+`resources/js/pages/shared/…`; each keeps its `.php` address as a 308 redirect.
+
+- **Employment types** (`/shared/employee/contract-type`): `Shared\Employee\ContractTypeService`,
+  `ContractTypeController`, `shared/employee/contract-type.tsx`. Company-wide `employee.edit` only; built-in types
+  keep their name and probation setting, used types keep the probation setting and are deactivated instead of
+  deleted; audits `hr1.contract_type.*`. Tests: `Shared/Employee/ContractTypeTest`, `SharedContractTypesTest`.
+
 ## Contents
 
 1. [The short answer](#1-the-short-answer)
