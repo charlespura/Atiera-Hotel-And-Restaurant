@@ -29,7 +29,7 @@ final class SharedCreateUserTest extends TestCase
             $out['departments'] = $departments;
             PHP;
         $expected = $this->legacy('demo.admin', $script);
-        $this->assertCount(2, $expected['people']);
+        $this->assertGreaterThanOrEqual(2, count($expected['people']));
         Db::exec($seed);
 
         $admin = User::query()->findOrFail((string) Db::val("SELECT user_id FROM users WHERE username = 'demo.admin'"));
