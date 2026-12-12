@@ -654,6 +654,16 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
   a step-up, last 50 sent). The old `process-discord-notifications-cron.php` and `send-discord-notification.php` addresses
   open the console; the job itself is `php artisan notifications:discord`. Change: the console's discord_log rows now keep
   the recipient (legacy passed it under the wrong key). Test: `Shared/Settings/DeliverySettingsTest`.
+- **Header tools and System Help**: the Laravel header (`components/header-tools.tsx` in `app-sidebar-header.tsx`) now has
+  what the legacy header had: page search (`SearchIndex` = `search-index.php`, served at `/include/search.php`), the
+  notification bell (polls every 30 s), the server clock with today's details (`ClockInfo` = `clock-info.php`, at
+  `/include/clock-info.php`), System Help (`/shared/help`, guides in `resources/data/help-guides.php`, the narrated
+  walkthrough, the ATIERAbot commands; `include/system-help.php` 308s) and full screen (`POST /shared/header/fullscreen`).
+  The PDF / Excel table export (`table-export.js`) became an **Export** menu in the header on report pages
+  (`tableExport` shared prop from `ProtectedExport::REPORTS`, `POST /shared/exports/table`): it lists the page's report
+  tables and sends the rows on screen (paged lists export the page shown). The legacy pages keep their own
+  `update-fullscreen-pref.php` and `export-table.php` (legacy form token) until Phase 9. Tests: `Shared/HeaderTest`,
+  parity `Database/SharedHeaderTest` (search for two accounts).
 
 ## Contents
 

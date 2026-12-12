@@ -13,6 +13,8 @@ use App\Http\Controllers\Shared\Employee\ViewPersonalDetailsController;
 use App\Http\Controllers\Shared\Executive\DashboardController as ExecutiveDashboardController;
 use App\Http\Controllers\Shared\Executive\LiveOfficeController;
 use App\Http\Controllers\Shared\Exports\ExportDownloadController;
+use App\Http\Controllers\Shared\HeaderController;
+use App\Http\Controllers\Shared\HelpController;
 use App\Http\Controllers\Shared\Helpdesk\HelpdeskController;
 use App\Http\Controllers\Shared\Rbac\AuditTrailController;
 use App\Http\Controllers\Shared\Rbac\RbacController;
@@ -244,4 +246,14 @@ Route::middleware(['auth', 'session.checks'])->group(function (): void {
     foreach (['discord-management-notification', 'process-discord-notifications-cron', 'send-discord-notification'] as $old) {
         Route::get("/shared/settings/$old.php", [DiscordConsoleController::class, 'legacy'])->name("shared.settings.discord.legacy.$old");
     }
+});
+
+// The header: search, clock, full screen, table export (the legacy pages keep their own POST endpoints), and System Help.
+Route::middleware(['auth', 'session.checks'])->group(function (): void {
+    Route::get('/include/search.php', [HeaderController::class, 'search'])->name('shared.header.search');
+    Route::get('/include/clock-info.php', [HeaderController::class, 'clock'])->name('shared.header.clock');
+    Route::post('/shared/header/fullscreen', [HeaderController::class, 'fullscreen'])->name('shared.header.fullscreen');
+    Route::post('/shared/exports/table', [HeaderController::class, 'exportTable'])->name('shared.exports.table');
+    Route::get('/shared/help', [HelpController::class, 'index'])->name('shared.help');
+    Route::get('/include/system-help.php', [HelpController::class, 'legacy'])->name('shared.help.legacy');
 });

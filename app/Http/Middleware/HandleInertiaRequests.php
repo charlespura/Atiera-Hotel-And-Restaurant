@@ -2,8 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Controllers\Shared\HeaderController;
 use App\Shared\Notifications\NotificationFeed;
 use App\Support\Access;
+use App\Support\Exports\ProtectedExport;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -43,6 +45,14 @@ class HandleInertiaRequests extends Middleware
                 } catch (\Throwable) {
                     return 0; // the notifications tables are not installed
                 }
+            },
+            'serverNow' => fn (): int => (int) round(microtime(true) * 1000),
+            // PDF / Excel buttons above the tables of a report page (ProtectedExport::REPORTS lists the pages).
+            'tableExport' => function () use ($request, $user): ?array {
+                $report = $user ? HeaderController::reportFor(HeaderController::page('/'.$request->path())) : null;
+
+                return $report ? ['endpoint' => route('shared.exports.table', absolute: false), 'token' => csrf_token(),
+                    'level' => app(ProtectedExport::class)->level($report[0])] : null;
             },
             'sidebarOpen' => ! $request->hasCookie('sidebar_state')
                 || $request->cookie('sidebar_state') === 'true',

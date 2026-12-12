@@ -13,6 +13,8 @@ declare module '@inertiajs/core' {
             auth: Auth;
             sidebarOpen: boolean;
             unreadNotifications: number;
+            serverNow: number;
+            tableExport: { endpoint: string; token: string; level: string } | null;
             [key: string]: unknown;
         };
     }

@@ -218,11 +218,17 @@ final class PageAccess
         if ($this->atLeast($user, 'user.manage', 'all')) {
             return 'all';
         }
+
+        return $this->hr3Scope($user) === 'department' ? 'department' : 'own';
+    }
+
+    /** hr_hr3_scope(): 'all' approves leave AND manages schedules company-wide, 'department' either one for a department, else 'own'. */
+    public function hr3Scope(User $user): string
+    {
         $leave = $this->viewScope($user, 'leave.approve');
         $schedule = $this->viewScope($user, 'schedule.manage');
-        $hr3 = $leave === 'all' && $schedule === 'all' ? 'all' : ($leave !== 'own' || $schedule !== 'own' ? 'department' : 'own');
 
-        return $hr3 === 'department' ? 'department' : 'own';
+        return $leave === 'all' && $schedule === 'all' ? 'all' : ($leave !== 'own' || $schedule !== 'own' ? 'department' : 'own');
     }
 
     /** hr_scope_at_least(). */
