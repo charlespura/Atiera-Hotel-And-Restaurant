@@ -340,6 +340,14 @@ Feature tests share `tests/Feature/Hr4/Hr4Schema.php`; MariaDB parity tests shar
   `Hr4/Diagnostics/DiagnosticsTest` and `Hr4DiagnosticsTest` (submit, approve with the automatic package, clinic change,
   date sent back, confirm, SOA, list, reports, history and notifications, against legacy; the routing-slip upload and
   the audit events are covered by the SQLite test only).
+- **Separation requests (in progress, not routed yet)**: `App\Hr4\Separation\SeparationService` ports the legacy
+  `SeparationService` with the final pay helpers of `hr4.php` (`hr4_final_pay`, `hr4_hr3_clearance_issues`,
+  `hr4_complete_separation`) and LOG1's open assets; `LoanAccounts` gains `openCompanyBalances()` and
+  `settleFinalPay()` (`loan_open_company_balances`, `loan_settle_final_pay`). Still to do: the controller
+  (`/hr4/separation/requests`, complete behind `step-up:complete a separation and deactivate the employee account`),
+  `hr4/separation/requests.tsx` with the printable certificate, the `.php` redirect, `public/legacy.php` entry, sidebar
+  item and the SQLite and MariaDB tests. Until then the legacy page keeps serving `/hr4/separation/requests.php`. A
+  one-off MariaDB check matched legacy final pay, HR3 issues, open assets and open company loans for 8 demo employees.
 
 ## Contents
 

@@ -5,6 +5,7 @@ namespace App\Hr4\Loans;
 use App\Support\Db;
 use App\Support\Format;
 use App\Support\Notifications\Notifier;
+use Illuminate\Support\Str;
 
 /**
  * HR4 loan rules FIN needs when it pays payroll, loans and final pay (legacy app/Hr4/Loans/loans.php).
@@ -86,6 +87,53 @@ final class LoanAccounts
     public function balance(array $loan): float
     {
         return round(max(0, (float) $loan['principal'] - $this->paid($loan['loan_id'])), 2);
+    }
+
+    /** loan_open_company_balances(): company loans a leaving employee still owes, each with its 'balance', oldest first. */
+    public function openCompanyBalances(string $employeeId): array
+    {
+        $loans = [];
+        foreach (Db::all('SELECT l.* FROM employee_loans l '.self::TYPE_JOIN."
+                           WHERE l.employee_id = ? AND l.status = 'Active' AND ".self::CATEGORY_SQL." = 'Company' ORDER BY l.created_at", [$employeeId]) as $loan) {
+            $loan['balance'] = $this->balance($loan);
+            if ($loan['balance'] >= 0.01) {
+                $loans[] = $loan;
+            }
+        }
+
+        return $loans;
+    }
+
+    /**
+     * loan_settle_final_pay(): final pay is completed, so $amount (the final pay's loan deduction) comes off the open
+     * company loans, which close; government loans stop (their balance is settled with the agency) and loans not yet
+     * released are cancelled.
+     */
+    public function settleFinalPay(string $separationId, string $employeeId, float $amount): void
+    {
+        $now = date('Y-m-d H:i:s');
+        foreach ($this->openCompanyBalances($employeeId) as $loan) {
+            $take = round(min($loan['balance'], $amount), 2);
+            if ($take >= 0.01) {
+                Db::exec('INSERT INTO employee_loan_deductions (deduction_id, loan_id, separation_id, amount) VALUES (?, ?, ?, ?)',
+                    [(string) Str::uuid(), $loan['loan_id'], $separationId, $take]);
+                $amount -= $take;
+            }
+            $left = round($loan['balance'] - $take, 2);
+            Db::exec('UPDATE employee_loans SET status = ?, closed_at = ?, review_note = ? WHERE loan_id = ?', [
+                $left < 0.01 ? 'Paid' : 'Stopped', $now,
+                $left < 0.01 ? 'Settled from final pay.' : 'Final pay covered '.Format::money($take).'; '.Format::money($left).' is still owed to the company.',
+                $loan['loan_id'],
+            ]);
+        }
+        // An UPDATE with a JOIN is written differently in MariaDB and SQLite, so the government loans are picked first.
+        foreach (Db::all('SELECT l.loan_id FROM employee_loans l '.self::TYPE_JOIN."
+                           WHERE l.employee_id = ? AND l.status = 'Active' AND ".self::CATEGORY_SQL." = 'Government'", [$employeeId]) as $loan) {
+            Db::exec("UPDATE employee_loans SET status = 'Stopped', closed_at = ?, review_note = 'Employee separated: settle the remaining balance with the agency.' WHERE loan_id = ?",
+                [$now, $loan['loan_id']]);
+        }
+        Db::exec("UPDATE employee_loans SET status = 'Cancelled', review_note = 'Employee separated before the money was released.'
+                   WHERE employee_id = ? AND status IN ('Pending', 'Approved')", [$employeeId]);
     }
 
     /** A period's loan deductions by the account they are credited to. */
