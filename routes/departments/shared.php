@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Shared\Employee\ContractTypeController;
 use App\Http\Controllers\Shared\Employee\DepartmentTypeController;
+use App\Http\Controllers\Shared\Employee\JobHistoryController;
 use App\Http\Controllers\Shared\Employee\PositionTypeController;
 use Illuminate\Support\Facades\Route;
 
@@ -27,3 +28,9 @@ Route::middleware(['auth', 'session.checks', 'permission:employee.edit'])
     ->name('shared.employee.position-type');
 Route::get('/shared/employee/position-type.php', [PositionTypeController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('shared.employee.position-type.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:employee.view'])
+    ->match(['get', 'post'], '/shared/employee/job-history', [JobHistoryController::class, 'index'])
+    ->name('shared.employee.job-history');
+Route::get('/shared/employee/job-history.php', [JobHistoryController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('shared.employee.job-history.legacy');

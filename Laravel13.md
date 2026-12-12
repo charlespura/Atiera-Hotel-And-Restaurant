@@ -445,6 +445,11 @@ Shared pages live in `routes/departments/shared.php`, `App\Shared\…`, `Http\Co
   and two controllers; company-wide `employee.edit` (the legacy page-access rule), same plain add / edit / delete as
   before (a position's unknown department means every department). The legacy modals became a side panel.
   Test: `Shared/Employee/OrganizationTypesTest`.
+- **201 file and job history** (`/shared/employee/job-history`): `Shared\Employee\JobHistoryService` and
+  `EmployeeRecords` (`hr_employee()`, position options); `employee.view` in scope, `employee.status.change` records a
+  transfer, promotion or demotion (master record + history, audit `hr4.employee.*`, notices). Salaries are left out of
+  the page data for viewers without `employee.sensitive.view` (legacy only hid them on screen).
+  Test: `Shared/Employee/JobHistoryTest`.
 
 ## Contents
 
