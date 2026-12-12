@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Award, LayoutDashboard, BedDouble, BookOpen, Wrench, CalendarDays, CalendarRange, HandCoins, ChartColumn, ClipboardList, FileStack, Files, Fuel, Package, Percent, Receipt, Route, Scale, ShoppingCart, Stethoscope, Store, Truck, Users, Wallet } from 'lucide-react';
+import { Award, LayoutDashboard, BedDouble, BookOpen, Wrench, CalendarDays, CalendarRange, HandCoins, ChartColumn, ClipboardList, FileStack, Files, Fuel, Megaphone, Package, Percent, Receipt, Route, Scale, ShoppingCart, Stethoscope, Store, Truck, Users, Wallet } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -205,6 +205,7 @@ export function AppSidebar() {
         items.push({ title: 'Departments', href: '/shared/employee/department-type', icon: Users });
         items.push({ title: 'Positions', href: '/shared/employee/position-type', icon: Users });
     }
+    items.push({ title: 'Announcements', href: '/shared/announcements/board', icon: Megaphone });
     items.push({ title: 'My approvals', href: '/shared/approvals/inbox', icon: ClipboardList });
     if (permissions.includes('helpdesk.create')) {
         items.push({ title: 'Helpdesk requests', href: '/shared/helpdesk/my-tickets', icon: ClipboardList });

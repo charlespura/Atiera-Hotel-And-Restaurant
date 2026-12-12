@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Shared\Announcements\BoardController;
 use App\Http\Controllers\Shared\Approvals\InboxController;
 use App\Http\Controllers\Shared\Employee\AddemployeeController;
 use App\Http\Controllers\Shared\Employee\ContractTypeController;
@@ -79,3 +80,6 @@ Route::middleware(['auth', 'session.checks'])->prefix('shared/helpdesk')->name('
 
 Route::middleware(['auth', 'session.checks'])->match(['get', 'post'], '/shared/approvals/inbox', [InboxController::class, 'index'])->name('shared.approvals.inbox');
 Route::get('/shared/approvals/inbox.php', [InboxController::class, 'legacy'])->middleware(['auth', 'session.checks'])->name('shared.approvals.inbox.legacy');
+
+Route::middleware(['auth', 'session.checks'])->match(['get', 'post'], '/shared/announcements/board', [BoardController::class, 'index'])->name('shared.announcements.board');
+Route::get('/shared/announcements/board.php', [BoardController::class, 'legacy'])->middleware(['auth', 'session.checks'])->name('shared.announcements.board.legacy');

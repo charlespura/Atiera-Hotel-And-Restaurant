@@ -483,6 +483,10 @@ The employee pages are done (the standalone `update-employee.php` and `delete-em
   `Shared\Approvals\BackupApprovers` (own backup with the department / company-wide rule, dates or approved leave,
   HR's list of everyone's backups for `approval.delegate.manage`, audits `approvals.backup.*`, notices).
   Tests: `Shared/Approvals/InboxTest`, `SharedApprovalsTest` (counts, backup choices and permissions for demo approvers).
+- **Announcements** (`/shared/announcements/board`): `App\Shared\Announcements\AnnouncementService` (HR posts to
+  everyone or a department, managers to their own; optional PDF through `UploadStore`; notifies the audience; "I have
+  read this"; archive; who-read-it report). `?file=` opens the attachment for its audience only, `?report=` shows the
+  acknowledgments. The stored file path is no longer sent to the browser. Test: `Shared/Announcements/BoardTest`.
 
 ## Contents
 
