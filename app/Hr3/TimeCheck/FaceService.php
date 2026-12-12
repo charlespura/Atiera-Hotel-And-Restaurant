@@ -52,6 +52,56 @@ final class FaceService
         return (string) $this->settings->get('face_service_enabled', '1') !== '0';
     }
 
+    /** hr3_face_service_set_enabled(): flip the switch (System Health); the helper starts or stops Python to match. */
+    public function setEnabled(bool $on, ?string $userId): void
+    {
+        $this->put('face_service_enabled', $on ? '1' : '0', $userId);
+    }
+
+    /** hr3_face_helper_check_in(): the helper (python/face_service/watch.sh via php artisan face:switch) is alive. */
+    public function helperCheckIn(): void
+    {
+        $this->put('face_service_helper_seen', (string) time(), null);
+    }
+
+    /** Seconds since the helper last checked in; null when it never has. */
+    public function helperSeenAgo(): ?int
+    {
+        $this->settings->forget('face_service_helper_seen');
+        $seen = $this->settings->get('face_service_helper_seen');
+
+        return is_numeric($seen) ? max(0, time() - (int) $seen) : null;
+    }
+
+    /** hr3_face_service_state(): running / starting / stopping / off / no_helper / not_set_up, in words, for System Health. */
+    public function state(): array
+    {
+        $this->settings->forget('face_service_enabled');
+        $enabled = $this->enabled();
+        $seenAgo = $this->helperSeenAgo();
+        $helper = $seenAgo !== null && $seenAgo <= 30;
+        $problem = $this->setupProblem();
+        $up = $problem === '' && $this->call('GET', '/health', null, 3)['ok'];
+        [$state, $text] = match (true) {
+            $problem !== '' => ['not_set_up', 'Not set up: '.$problem],
+            $up && $enabled => ['running', 'Running. Face clock-in works.'],
+            $up => ['stopping', $helper ? 'Turning off…' : 'Still running: the helper that turns it off is not installed (see below).'],
+            $enabled && $helper => ['starting', 'Starting… The very first start installs packages and downloads models, which can take a few minutes.'],
+            $enabled => ['no_helper', 'Not running: the helper that starts it is not installed or not running (see below).'],
+            default => ['off', 'Turned off. Staff cannot clock in by face; HR enters the attendance.'],
+        };
+
+        return ['state' => $state, 'text' => $text, 'enabled' => $enabled, 'running' => $up, 'helper' => $helper, 'helper_seen_ago' => $seenAgo];
+    }
+
+    private function put(string $key, string $value, ?string $userId): void
+    {
+        if (Db::exec('UPDATE system_settings SET setting_value = ?, updated_by = ? WHERE setting_key = ?', [$value, $userId, $key]) === 0 && ! Db::val('SELECT 1 FROM system_settings WHERE setting_key = ?', [$key])) {
+            Db::exec('INSERT INTO system_settings (setting_key, setting_value, updated_by) VALUES (?, ?, ?)', [$key, $value, $userId]);
+        }
+        $this->settings->forget($key);
+    }
+
     /**
      * @param  array<string, mixed>|null  $body
      * @return array{ok: bool, status: int, data: array<string, mixed>|null, error: string}

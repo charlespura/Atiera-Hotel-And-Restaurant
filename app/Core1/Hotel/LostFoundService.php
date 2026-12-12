@@ -666,6 +666,12 @@ final class LostFoundService
         return $note;
     }
 
+    /** Items whose hold date has passed (for the daily job, php artisan lostfound:expire). */
+    public function expired(): array
+    {
+        return Db::all("SELECT item_id, tag_no, category, description FROM lost_items WHERE status = 'In storage' AND hold_until < ? ORDER BY hold_until", [date('Y-m-d')]);
+    }
+
     public function proposeDisposal(?array $item, ?array $me, string $reason): void
     {
         $this->expect($item, ['In storage']);
