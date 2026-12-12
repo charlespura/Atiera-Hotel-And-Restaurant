@@ -225,6 +225,9 @@ export function AppSidebar() {
         items.push({ title: 'User roles', href: '/shared/rbac/assignments', icon: Users });
         items.push({ title: 'Permission matrix', href: '/shared/rbac/matrix', icon: Users });
     }
+    if (permissions.includes('user.manage')) {
+        items.push({ title: 'Login logs', href: '/shared/user/user-log', icon: FileStack });
+    }
     if (permissions.includes('audit.view')) {
         items.push({ title: 'Audit trail', href: '/shared/rbac/audit-trail', icon: FileStack });
     }

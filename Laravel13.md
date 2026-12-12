@@ -535,6 +535,12 @@ The employee pages are done (the standalone `update-employee.php` and `delete-em
   Changes: errors and success come back as flash messages after a redirect; the generator uses `crypto.getRandomValues`
   and a fair shuffle instead of `Math.random`; the 5-second sign-out is a GET to `/logout.php` (the legacy fallback)
   instead of the CSRF POST. Tests: `Shared/User/ChangePasswordTest`, parity `Database/SharedChangePasswordTest`.
+- **User log** (`/shared/user/user-log`; admins and managers, the legacy page-access rule): `Shared\User\UserLogService`
+  (30 days of successful and failed sign-ins counted in PHP, the legacy "100.00" / "0.00" rates when nobody tried; the
+  list server-paged by 50 with the roles from a second query instead of `GROUP_CONCAT`) and `UserLogController` with
+  `shared/user/user-log.tsx`. Changes: the search matches every word (legacy matched the whole text against
+  `CONCAT_WS`), a Result filter and Sort by / Order replace the DataTables column sort, the bars can be focused with the
+  keyboard. Sidebar "Login logs" for `user.manage`. Tests: `Shared/User/UserLogTest`, parity `Database/SharedUserLogTest`.
 
 ## Contents
 

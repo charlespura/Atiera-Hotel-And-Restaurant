@@ -21,6 +21,7 @@ use App\Http\Controllers\Shared\Settings\SecurityAlertsController;
 use App\Http\Controllers\Shared\Settings\SessionTimeoutController;
 use App\Http\Controllers\Shared\User\ChangePasswordController;
 use App\Http\Controllers\Shared\User\ExportProtectionController;
+use App\Http\Controllers\Shared\User\UserLogController;
 use Illuminate\Support\Facades\Route;
 
 // Shared pages (employee, RBAC, approvals, announcements, helpdesk, executive, settings, user). Each page keeps its
@@ -140,3 +141,7 @@ Route::middleware(['auth', 'session.checks'])->match(['get', 'post'], '/shared/u
     ->name('shared.user.change-password');
 Route::get('/shared/user/change-password.php', [ChangePasswordController::class, 'legacy'])->middleware(['auth', 'session.checks'])
     ->name('shared.user.change-password.legacy');
+
+// User log (login logs): admins and managers (the legacy page-access rule, checked in the controller).
+Route::get('/shared/user/user-log', [UserLogController::class, 'index'])->middleware(['auth', 'session.checks'])->name('shared.user.user-log');
+Route::get('/shared/user/user-log.php', [UserLogController::class, 'legacy'])->middleware(['auth', 'session.checks'])->name('shared.user.user-log.legacy');

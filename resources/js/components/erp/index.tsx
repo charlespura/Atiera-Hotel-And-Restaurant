@@ -7,10 +7,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 
 const TONES: Record<string, string[]> = {
-    success: ['Approved', 'Active', 'Verified', 'Completed', 'Hired', 'Accepted', 'Released', 'Published', 'Cleared', 'Present', 'Ready now', 'Done', 'Regularize', 'Hire', 'Ready', 'Acknowledged', 'Inside',
+    success: ['Approved', 'Success', 'Active', 'Verified', 'Completed', 'Hired', 'Accepted', 'Released', 'Published', 'Cleared', 'Present', 'Ready now', 'Done', 'Regularize', 'Hire', 'Ready', 'Acknowledged', 'Inside',
         'Accredited', 'Received', 'Paid', 'Posted', 'Matched', 'In use', 'Within budget', 'Good', 'Billed / Closed', 'Confirmed', 'Checked in', 'Checked out', 'Clean', 'Inspected',
         'Available', 'Served', 'Seated', 'Charged to room', 'Resolved', 'Fixed', 'Claimed', 'Shipped'],
-    warning: ['Pending', 'Submitted', 'Due', 'Pending Approval', 'Screening', 'Scheduled', 'Computed', 'Clearance', 'Enrolled', 'Invited', 'Assessment', 'Hold', 'Medium', '1-2 years', 'Required', 'Conflict', 'Expected', 'Filed late', 'Self-review', 'Manager review',
+    warning: ['Pending', 'Not verified', 'Submitted', 'Due', 'Pending Approval', 'Screening', 'Scheduled', 'Computed', 'Clearance', 'Enrolled', 'Invited', 'Assessment', 'Hold', 'Medium', '1-2 years', 'Required', 'Conflict', 'Expected', 'Filed late', 'Self-review', 'Manager review',
         'Budget check', 'Pending approval', 'Partially received', 'Partially issued', 'Partially paid', 'Unpaid', 'In progress', 'Under repair', 'Low stock', 'Fair', 'Dirty',
         'For Approval', 'Requested', 'Reopened', 'No PO', 'Preparing', 'Inquiry', 'Under maintenance', 'Reported', 'For disposal'],
     danger: ['Rejected', 'Declined', 'Terminated', 'Failed', 'Absent', 'Cancelled', 'Expired', 'No-show', 'Withdrawn', 'Returned', 'High', 'Reject', 'Do not regularize', 'Overdue',
