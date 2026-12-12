@@ -459,6 +459,12 @@ Shared pages live in `routes/departments/shared.php`, `App\Shared\…`, `Http\Co
   `Shared\Employee\EmployeeService::search()` in the `employee.view` scope with the name, department and position
   filters; company-wide `employee.edit` deletes one or several (audit `employee.employee.delete`). A failed delete says
   the employee still has linked records instead of showing the database error. Test: `Shared/Employee/EmployeeListTest`.
+- **Employee details and edit** (`/shared/employee/view-personal-details`, replacing `update-employee.php` too):
+  `EmployeeService::update()` with the legacy checks (position in the department unless unchanged, active employment
+  type, date checks), the account phone sync, and `App\Shared\User\UserAccounts` turning the account off when the
+  status becomes Terminated (sessions ended, remembered devices forgotten, audit `user.disable`). Read-only for other
+  viewers; the salary is shown only with `employee.sensitive.view` (legacy showed it to every viewer).
+  Test: `Shared/Employee/PersonalDetailsTest`.
 
 ## Contents
 

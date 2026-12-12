@@ -198,7 +198,7 @@ export default function Employees(props: Props) {
                                 <div className="flex gap-2">
                                     <a
                                         className={linkClass}
-                                        href={`/shared/employee/view-personal-details.php?id=${encodeURIComponent(r.employee_id)}`}
+                                        href={`/shared/employee/view-personal-details?id=${encodeURIComponent(r.employee_id)}`}
                                     >
                                         Open
                                     </a>

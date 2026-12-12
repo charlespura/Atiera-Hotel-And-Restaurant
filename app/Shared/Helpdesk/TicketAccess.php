@@ -9,9 +9,7 @@ use App\Support\Db;
 /** Which helpdesk tickets a user may see (TicketService::requireVisible): the requester, its handlers and helpdesk admins. */
 final class TicketAccess
 {
-    public function __construct(private Access $access)
-    {
-    }
+    public function __construct(private Access $access) {}
 
     /** The ticket when $user may see it, otherwise null. */
     public function visible(User $user, string $ticketId): ?array

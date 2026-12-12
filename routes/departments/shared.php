@@ -6,6 +6,7 @@ use App\Http\Controllers\Shared\Employee\EmployeeController;
 use App\Http\Controllers\Shared\Employee\GovernmentIdsController;
 use App\Http\Controllers\Shared\Employee\JobHistoryController;
 use App\Http\Controllers\Shared\Employee\PositionTypeController;
+use App\Http\Controllers\Shared\Employee\ViewPersonalDetailsController;
 use Illuminate\Support\Facades\Route;
 
 // Shared pages (employee, RBAC, approvals, announcements, helpdesk, executive, settings, user). Each page keeps its
@@ -49,3 +50,9 @@ Route::post('/shared/employee/delete-employee', [EmployeeController::class, 'del
     ->middleware(['auth', 'session.checks', 'permission:employee.edit'])->name('shared.employee.delete');
 Route::get('/shared/employee/employee.php', [EmployeeController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('shared.employee.employee.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:employee.view'])
+    ->match(['get', 'post'], '/shared/employee/view-personal-details', [ViewPersonalDetailsController::class, 'index'])
+    ->name('shared.employee.details');
+Route::get('/shared/employee/view-personal-details.php', [ViewPersonalDetailsController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('shared.employee.details.legacy');
