@@ -4,6 +4,7 @@ namespace App\Shared\Notifications;
 
 use App\Models\User;
 use App\Shared\Navigation\PageAccess;
+use App\Shared\Settings\NotificationPreferenceService;
 
 /**
  * What each notification type looks like and which page it opens (legacy app/Shared/Notifications/notification-meta.php
@@ -102,6 +103,45 @@ final class NotificationRoutes
         [$module, $icon, $tone] = self::metaMap()[strtolower($source)] ?? ['ATIERA', 'bell', 'neutral'];
 
         return ['module' => $module, 'department' => explode(' · ', $module)[0], 'icon' => $icon, 'tone' => $tone];
+    }
+
+    /**
+     * hr_notification_departments_sql(): SQL condition and parameters for "the notification's type belongs to one of
+     * $departments" (codes of NotificationPreferenceService::DEPARTMENTS). 'ATIERA' matches every type not listed under
+     * another department, so a new type still matches it. $column must be a trusted column name.
+     *
+     * @param  list<string>  $departments
+     * @return array{0: string, 1: list<string>}
+     */
+    public static function departmentsSql(array $departments, string $column = 'source_table'): array
+    {
+        $departments = array_values(array_intersect(array_keys(NotificationPreferenceService::DEPARTMENTS), $departments));
+        if (! $departments) {
+            return ['1 = 0', []];
+        }
+        $listed = [];
+        $in = [];
+        foreach (self::metaMap() as $source => [$module]) {
+            $department = explode(' · ', $module)[0];
+            if ($department !== 'ATIERA') {
+                $listed[] = $source;
+            }
+            if ($department !== 'ATIERA' && in_array($department, $departments, true)) {
+                $in[] = $source;
+            }
+        }
+        $parts = [];
+        $params = [];
+        if ($in) {
+            $parts[] = "$column IN (".implode(',', array_fill(0, count($in), '?')).')';
+            array_push($params, ...$in);
+        }
+        if (in_array('ATIERA', $departments, true)) {
+            $parts[] = "$column NOT IN (".implode(',', array_fill(0, count($listed), '?')).')';
+            array_push($params, ...$listed);
+        }
+
+        return ['('.implode(' OR ', $parts).')', $params];
     }
 
     /**

@@ -17,6 +17,7 @@ use App\Http\Controllers\Shared\Rbac\RbacController;
 use App\Http\Controllers\Shared\Settings\ApprovalRulesController;
 use App\Http\Controllers\Shared\Settings\ConfigurableTypesController;
 use App\Http\Controllers\Shared\Settings\EmailDashboardController;
+use App\Http\Controllers\Shared\Settings\NotificationManagementController;
 use App\Http\Controllers\Shared\Settings\NotificationPreferencesController;
 use App\Http\Controllers\Shared\Settings\SecurityAlertsController;
 use App\Http\Controllers\Shared\Settings\SessionTimeoutController;
@@ -178,4 +179,10 @@ Route::middleware(['auth', 'session.checks'])->group(function (): void {
 Route::middleware(['auth', 'session.checks'])->group(function (): void {
     Route::match(['get', 'post'], '/shared/settings/configurable-types', [ConfigurableTypesController::class, 'index'])->name('shared.settings.configurable-types');
     Route::get('/shared/settings/configurable-types.php', [ConfigurableTypesController::class, 'legacy'])->name('shared.settings.configurable-types.legacy');
+});
+
+// Settings > Notification management: company-wide user.manage, checked in the controller.
+Route::middleware(['auth', 'session.checks'])->group(function (): void {
+    Route::match(['get', 'post'], '/shared/settings/notification-management', [NotificationManagementController::class, 'index'])->name('shared.settings.notification-management');
+    Route::get('/shared/settings/notification-management.php', [NotificationManagementController::class, 'legacy'])->name('shared.settings.notification-management.legacy');
 });

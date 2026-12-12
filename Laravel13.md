@@ -588,6 +588,15 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
   `updated_at` uses PHP time instead of `NOW()`, every "Manage types" link points at the new address, sidebar
   "Dropdown types". Tests: `Shared/Settings/ConfigurableTypesTest`, parity `Database/SharedConfigurableTypesTest`
   (every group's list and usage, add / duplicate / empty / remove).
+- **Notification management** (`/shared/settings/notification-management`; company-wide `user.manage`, the legacy
+  controller's rule): `Shared\Settings\NotificationAlertService` (type labels, department switch that also covers the
+  existing notifications, one notification's switch, filters, who a notification is about and who received it, one
+  query per table) and `NotificationRoutes::departmentsSql()` (= `hr_notification_departments_sql()`, 'ATIERA' is
+  everything not listed). Server-paged by 25, newest first. Changes: a search box (title / message, the legacy table
+  search) replaces the DataTables column sort; the "last N days" filter and the names use PHP instead of
+  `NOW() - INTERVAL` and `CONCAT_WS`; the department switch is an UPDATE-or-INSERT in a transaction instead of
+  `ON DUPLICATE KEY`. Sidebar "Notification management" for `user.manage`. Tests:
+  `Shared/Settings/NotificationManagementTest`, parity `Database/SharedNotificationManagementTest`.
 
 ## Contents
 

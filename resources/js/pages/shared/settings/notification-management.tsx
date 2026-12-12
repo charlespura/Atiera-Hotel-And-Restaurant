@@ -1,0 +1,341 @@
+import { Head, Link, router } from "@inertiajs/react";
+import { useState } from "react";
+import type { FormEvent, ReactNode } from "react";
+import {
+    DataTable,
+    Field,
+    Pager,
+    Panel,
+    query,
+    Select,
+    StatusBadge,
+} from "@/components/erp";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import AppLayout from "@/layouts/app-layout";
+import { date } from "@/lib/format";
+
+type Filters = {
+    type: string;
+    department: string;
+    alerts: string;
+    read: string;
+    days: string;
+    q: string;
+};
+type Row = {
+    notification_id: number;
+    title: string;
+    message: string;
+    type: string;
+    department: string;
+    about: string | null;
+    about_department: string | null;
+    sent_to: string;
+    created_at: string;
+    is_read: boolean;
+    is_enabled: boolean;
+};
+type Props = {
+    departments: Record<string, string>;
+    departmentOn: Record<string, boolean>;
+    types: { value: string; label: string }[];
+    filters: Filters;
+    rows: Row[];
+    total: number;
+    page: number;
+    pages: number;
+};
+
+const base = "/shared/settings/notification-management";
+const time = (value: string) =>
+    new Date(value.replace(" ", "T")).toLocaleTimeString([], {
+        hour: "numeric",
+        minute: "2-digit",
+    });
+
+export default function NotificationManagement(props: Props) {
+    const [f, setF] = useState(props.filters);
+    const set = (key: keyof Filters) => (e: { target: { value: string } }) =>
+        setF({ ...f, [key]: e.target.value });
+    const back = base + query({ ...props.filters, page: props.page });
+    function filter(event: FormEvent) {
+        event.preventDefault();
+        router.get(base + query({ ...f }));
+    }
+    function toggleDepartment(code: string, label: string, on: boolean) {
+        const message = on
+            ? `Turn off alerts for ${label}? No email, Discord or pop-up alerts for ${label} notifications, for anyone, including the ones already there. They still show in the bell.`
+            : `Turn on alerts for ${label}? Every ${label} notification gets its alerts back, including ones turned off one by one. People who turned a channel off for themselves keep their choice.`;
+        if (window.confirm(message)) {
+            router.post(
+                back,
+                { department: code, alerts: on ? "off" : "on" },
+                { preserveScroll: true },
+            );
+        }
+    }
+    function toggleOne(row: Row) {
+        router.post(
+            back,
+            {
+                notification_id: row.notification_id,
+                alerts: row.is_enabled ? "off" : "on",
+            },
+            { preserveScroll: true },
+        );
+    }
+    const filtered = Object.values(props.filters).some(Boolean);
+    return (
+        <>
+            <Head title="Notification management" />
+            <main className="space-y-4 p-4 md:p-6">
+                <h1 className="text-2xl font-semibold">
+                    Notification management
+                </h1>
+                <Panel title="Alerts by department">
+                    <p className="mb-3 text-sm text-muted-foreground">
+                        Alerts are the email, Discord and browser pop-up
+                        messages. The bell inside ATIERA always shows every
+                        notification. Each person can also choose per department
+                        in{" "}
+                        <Link
+                            className="font-medium underline underline-offset-4"
+                            href="/shared/settings/notification-preferences"
+                        >
+                            Notification preferences
+                        </Link>
+                        .
+                    </p>
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        {Object.entries(props.departments).map(
+                            ([code, label]) => {
+                                const on = props.departmentOn[code] ?? true;
+                                return (
+                                    <div
+                                        key={code}
+                                        className="flex items-center justify-between gap-3 rounded-lg border p-3"
+                                    >
+                                        <div>
+                                            <strong className="block text-sm">
+                                                {label}
+                                            </strong>
+                                            <StatusBadge
+                                                status={
+                                                    on
+                                                        ? "Alerts on"
+                                                        : "Alerts off"
+                                                }
+                                            />
+                                        </div>
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            aria-label={`Turn ${on ? "off" : "on"} alerts for ${label}`}
+                                            onClick={() =>
+                                                toggleDepartment(
+                                                    code,
+                                                    label,
+                                                    on,
+                                                )
+                                            }
+                                        >
+                                            Turn {on ? "off" : "on"}
+                                        </Button>
+                                    </div>
+                                );
+                            },
+                        )}
+                    </div>
+                </Panel>
+                <Panel
+                    title={`Notifications · ${props.total.toLocaleString()} · newest first`}
+                >
+                    <form
+                        onSubmit={filter}
+                        className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7"
+                    >
+                        <Field label="Search" className="xl:col-span-2">
+                            <Input
+                                value={f.q}
+                                placeholder="Title or message"
+                                onChange={set("q")}
+                            />
+                        </Field>
+                        <Field label="Type">
+                            <Select
+                                blank="All types"
+                                options={props.types}
+                                value={f.type}
+                                onChange={set("type")}
+                            />
+                        </Field>
+                        <Field label="Department">
+                            <Select
+                                blank="All departments"
+                                options={Object.entries(props.departments).map(
+                                    ([value, label]) => ({ value, label }),
+                                )}
+                                value={f.department}
+                                onChange={set("department")}
+                            />
+                        </Field>
+                        <Field label="Alerts">
+                            <Select
+                                blank="On and off"
+                                options={[
+                                    { value: "on", label: "Alerts on" },
+                                    { value: "off", label: "Alerts off" },
+                                ]}
+                                value={f.alerts}
+                                onChange={set("alerts")}
+                            />
+                        </Field>
+                        <Field label="Read">
+                            <Select
+                                blank="Read and unread"
+                                options={[
+                                    { value: "unread", label: "Unread" },
+                                    { value: "read", label: "Read" },
+                                ]}
+                                value={f.read}
+                                onChange={set("read")}
+                            />
+                        </Field>
+                        <Field label="Date">
+                            <Select
+                                blank="Any time"
+                                options={[
+                                    { value: "7", label: "Last 7 days" },
+                                    { value: "30", label: "Last 30 days" },
+                                    { value: "90", label: "Last 90 days" },
+                                ]}
+                                value={f.days}
+                                onChange={set("days")}
+                            />
+                        </Field>
+                        <div className="flex items-end gap-2">
+                            <Button>Apply</Button>
+                            {filtered && (
+                                <Button asChild variant="outline">
+                                    <Link href={base}>Clear</Link>
+                                </Button>
+                            )}
+                        </div>
+                    </form>
+                    <DataTable
+                        label="Notifications"
+                        rows={props.rows}
+                        rowKey={(r) => String(r.notification_id)}
+                        empty="No notifications match these filters."
+                        columns={[
+                            {
+                                label: "Notification",
+                                cell: (r) => (
+                                    <div
+                                        className={`max-w-md ${r.is_enabled ? "" : "opacity-60"}`}
+                                    >
+                                        <div className="font-medium">
+                                            {r.title}
+                                        </div>
+                                        <div
+                                            className="line-clamp-2 text-xs text-muted-foreground"
+                                            title={r.message}
+                                        >
+                                            {r.message}
+                                        </div>
+                                    </div>
+                                ),
+                            },
+                            {
+                                label: "Type",
+                                cell: (r) => (
+                                    <>
+                                        {r.type}
+                                        <div className="text-xs text-muted-foreground">
+                                            {r.department}
+                                        </div>
+                                    </>
+                                ),
+                            },
+                            {
+                                label: "About",
+                                cell: (r) =>
+                                    r.about ? (
+                                        <>
+                                            {r.about}
+                                            {r.about_department && (
+                                                <div className="text-xs text-muted-foreground">
+                                                    {r.about_department}
+                                                </div>
+                                            )}
+                                        </>
+                                    ) : (
+                                        <span className="text-muted-foreground">
+                                            —
+                                        </span>
+                                    ),
+                            },
+                            { label: "Sent to", cell: (r) => r.sent_to },
+                            {
+                                label: "Date",
+                                cell: (r) => (
+                                    <span className="whitespace-nowrap">
+                                        {date(r.created_at)}
+                                        <div className="text-xs text-muted-foreground">
+                                            {time(r.created_at)}
+                                        </div>
+                                    </span>
+                                ),
+                            },
+                            {
+                                label: "Read",
+                                cell: (r) => (
+                                    <StatusBadge
+                                        status={r.is_read ? "Read" : "Unread"}
+                                    />
+                                ),
+                            },
+                            {
+                                label: "Alerts",
+                                cell: (r) => (
+                                    <StatusBadge
+                                        status={r.is_enabled ? "On" : "Off"}
+                                    />
+                                ),
+                            },
+                            {
+                                label: "Action",
+                                cell: (r) => (
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        className="whitespace-nowrap"
+                                        aria-label={`Turn ${r.is_enabled ? "off" : "on"} alerts for: ${r.title}`}
+                                        onClick={() => toggleOne(r)}
+                                    >
+                                        Turn {r.is_enabled ? "off" : "on"}
+                                    </Button>
+                                ),
+                            },
+                        ]}
+                    />
+                    <div className="mt-3">
+                        <Pager
+                            page={props.page}
+                            pages={props.pages}
+                            total={props.total}
+                            href={(page) =>
+                                base + query({ ...props.filters, page })
+                            }
+                        />
+                    </div>
+                </Panel>
+            </main>
+        </>
+    );
+}
+
+NotificationManagement.layout = (page: ReactNode) => (
+    <AppLayout>{page}</AppLayout>
+);
