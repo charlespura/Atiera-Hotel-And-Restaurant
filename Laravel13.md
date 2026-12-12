@@ -615,6 +615,16 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
   with the chatbot itself (moved later). Changes: the purge and `reviewed_at` use PHP time; a wrong test case comes
   back as a `review` validation error with the form kept; the test-case fields are disabled unless the status is Test
   case. Sidebar "ATIERAbot review". Tests: `Shared/Settings/ChatbotReviewTest`, parity `Database/SharedChatbotReviewTest`.
+- **GM dashboard** (`/shared/executive/dashboard`; `executive.dashboard.view` route middleware):
+  `Shared\Executive\DashboardService` (= `DashboardService` + `executive.php`: period, revenue by stream from the ledger,
+  labor, rooms / ADR / RevPAR with the VAT split, restaurant, today, money with `LedgerService::balance()`, logistics with
+  `StockLedger::lowStock()`, waiting from `ApprovalInbox::sources()` (a source whose SQL cannot run is skipped, as
+  before), 30-day trend) and `Shared\Executive\DashboardController` with `shared/executive/dashboard.tsx`. Chart.js is
+  replaced by two inline SVG charts (stacked revenue bars with the validated three-colour palette and a legend, an
+  occupancy line) with hover read-outs and "Show as table". Dates use Carbon (`subMonthNoOverflow` for the month
+  before, as `strtotime('-1 month')` on the 1st). The "Open" links go to the Laravel addresses. Sidebar "GM dashboard".
+  Tests: `Shared/Executive/DashboardTest`, parity `Database/SharedExecutiveDashboardTest` (this month and two months
+  ago, every figure).
 
 ## Contents
 
