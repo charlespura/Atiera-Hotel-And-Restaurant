@@ -5,9 +5,9 @@ namespace App\Hr3\Shift;
 use App\Models\User;
 use App\Support\Access;
 use App\Support\Db;
+use App\Support\Exports\ProtectedExport;
 use Carbon\CarbonImmutable;
 use Mpdf\Mpdf;
-use RuntimeException;
 
 /**
  * @phpstan-type ShiftReportCell array{0: string, 1: string}
@@ -23,7 +23,7 @@ use RuntimeException;
  */
 final class ShiftReportService
 {
-    public function __construct(private Access $access) {}
+    public function __construct(private Access $access, private ProtectedExport $exports) {}
 
     /** @return ShiftReport */
     public function report(User $user, string $requestedDepartment, string $position, string $monday): array
@@ -107,11 +107,9 @@ final class ShiftReportService
     }
 
     /** @param ShiftReport $report */
-    public function sendPdf(array $report): void
+    public function sendPdf(array $report): never
     {
-        require_once base_path('legacy/app/System/export.php');
-
-        $export = $this->exportContext($this->callLegacyExport('hr_export_begin', ['shift_report', 'pdf', 'Shift report']));
+        $export = $this->exports->begin('shift_report', 'pdf', 'Shift report');
         $pdf = new Mpdf([
             'mode' => 'utf-8',
             'format' => 'A4-L',
@@ -120,100 +118,18 @@ final class ShiftReportService
             'margin_right' => 10,
             'margin_top' => 12,
             'margin_bottom' => 14,
-            'tempDir' => $this->pdfTempDirectory(),
+            'tempDir' => ProtectedExport::pdfTempDirectory(),
         ]);
-        $this->callLegacyExport('hr_export_protect_mpdf', [$pdf, $export]);
+        $this->exports->protectMpdf($pdf, $export);
         $pdf->WriteHTML($this->pdfHtml($report));
-
-        $week = $report['days'][0];
-        $this->callLegacyExport('hr_export_finish_mpdf', [
-            $pdf,
-            $export,
-            'ShiftReport_'.CarbonImmutable::today()->format('Ymd').'.pdf',
-            [
-                'rows' => count($report['rows']),
-                'filters' => [
-                    'Department' => $report['department'],
-                    'Position' => $report['position'] ?: 'All positions',
-                    'Week' => $week,
-                ],
+        $this->exports->finishMpdf($pdf, $export, 'ShiftReport_'.CarbonImmutable::today()->format('Ymd').'.pdf', [
+            'rows' => count($report['rows']),
+            'filters' => [
+                'Department' => $report['department'],
+                'Position' => $report['position'] ?: 'All positions',
+                'Week' => $report['days'][0],
             ],
         ]);
-    }
-
-    /**
-     * @return array{
-     *     id: string,
-     *     key: string,
-     *     label: string,
-     *     format: string,
-     *     level: string,
-     *     password: ?string,
-     *     user_id: string,
-     *     by: string,
-     *     role: string,
-     *     at: string
-     * }
-     */
-    private function exportContext(mixed $context): array
-    {
-        if (! is_array($context)) {
-            throw new RuntimeException('The protected PDF export could not be initialized.');
-        }
-
-        $id = $context['id'] ?? null;
-        $key = $context['key'] ?? null;
-        $label = $context['label'] ?? null;
-        $format = $context['format'] ?? null;
-        $level = $context['level'] ?? null;
-        $userId = $context['user_id'] ?? null;
-        $by = $context['by'] ?? null;
-        $role = $context['role'] ?? null;
-        $at = $context['at'] ?? null;
-        $password = $context['password'] ?? null;
-        if (
-            ! is_string($id) || ! is_string($key) || ! is_string($label) || ! is_string($format)
-            || ! is_string($level) || ! is_string($userId) || ! is_string($by) || ! is_string($role)
-            || ! is_string($at) || ($password !== null && ! is_string($password))
-        ) {
-            throw new RuntimeException('The protected PDF export returned invalid metadata.');
-        }
-
-        return [
-            'id' => $id,
-            'key' => $key,
-            'label' => $label,
-            'format' => $format,
-            'level' => $level,
-            'password' => $password,
-            'user_id' => $userId,
-            'by' => $by,
-            'role' => $role,
-            'at' => $at,
-        ];
-    }
-
-    /** @param list<mixed> $arguments */
-    private function callLegacyExport(string $function, array $arguments): mixed
-    {
-        if (! is_callable($function)) {
-            throw new RuntimeException('The protected PDF export is not available.');
-        }
-
-        return call_user_func_array($function, $arguments);
-    }
-
-    private function pdfTempDirectory(): string
-    {
-        $directory = storage_path('framework/cache/mpdf');
-        if (! is_dir($directory) && ! mkdir($directory, 0770, true) && ! is_dir($directory)) {
-            throw new RuntimeException('The PDF cache directory could not be created.');
-        }
-        if (! is_writable($directory)) {
-            throw new RuntimeException('The PDF cache directory is not writable.');
-        }
-
-        return $directory;
     }
 
     /** @param ShiftReport $report */

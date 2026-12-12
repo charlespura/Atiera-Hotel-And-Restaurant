@@ -12,8 +12,6 @@ final class ScheduleExportController
     {
         /** @var User $user */
         $user = $request->user();
-        $legacy = $request->attributes->get('atiera.legacy_session');
-        abort_unless(is_array($legacy) && $legacy['user_id'] === $user->user_id, 403, 'Sign in again before exporting this report.');
 
         $validated = $request->validate([
             'filter_date' => ['nullable', 'date_format:Y-m-d'],

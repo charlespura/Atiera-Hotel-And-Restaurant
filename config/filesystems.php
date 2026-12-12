@@ -38,6 +38,13 @@ return [
             'report' => false,
         ],
 
+        // The old storage/ folder: protected exports keep their file_path relative to it (report_exports).
+        'legacy_storage' => [
+            'driver' => 'local',
+            'root' => base_path('legacy/storage'),
+            'throw' => true,
+        ],
+
         'legacy_private' => [
             'driver' => 'local',
             'root' => base_path('legacy/storage/private/hr'),

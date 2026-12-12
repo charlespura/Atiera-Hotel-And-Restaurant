@@ -4,14 +4,15 @@ namespace App\Hr3\Shift;
 
 use App\Models\User;
 use App\Support\Access;
+use App\Support\Exports\ProtectedExport;
 use Illuminate\Support\Facades\DB as LaravelDB;
-use RuntimeException;
 
 final class ScheduleExportService
 {
     public function __construct(
         private Access $access,
         private RosterService $roster,
+        private ProtectedExport $exports,
     ) {}
 
     /**
@@ -110,16 +111,14 @@ final class ScheduleExportService
      * @param  list<array{date: string, employee: string, shift: string, time: string, status: string, notes: string}>  $rows
      * @param  array{date: string, employee: string, shift: string, status: string, notes: string}  $filters
      */
-    public function sendPdf(array $rows, array $filters): void
+    public function sendPdf(array $rows, array $filters): never
     {
-        require_once base_path('legacy/app/System/export.php');
-        $export = $this->exportContext($this->callLegacyExport('hr_export_begin', ['shift_report', 'pdf', 'Shift and schedule report']));
-        $tableRows = array_map(static fn (array $row): array => array_values($row), $rows);
-        $this->callLegacyExport('hr_export_table', [
+        $export = $this->exports->begin('shift_report', 'pdf', 'Shift and schedule report');
+        $this->exports->table(
             $export,
             'Employee Shift Schedule',
             ['Date', 'Employee', 'Shift', 'Time', 'Status', 'Notes'],
-            $tableRows,
+            array_map(static fn (array $row): array => array_values($row), $rows),
             [
                 'filters' => array_filter([
                     'Date' => $filters['date'],
@@ -128,71 +127,8 @@ final class ScheduleExportService
                     'Status' => $filters['status'],
                     'Notes' => $filters['notes'],
                 ], static fn (string $value): bool => $value !== ''),
-                'rows_note' => count($rows).' schedule row(s)',
             ],
-        ]);
-    }
-
-    /**
-     * @return array{
-     *     id: string,
-     *     key: string,
-     *     label: string,
-     *     format: string,
-     *     level: string,
-     *     password: ?string,
-     *     user_id: string,
-     *     by: string,
-     *     role: string,
-     *     at: string
-     * }
-     */
-    private function exportContext(mixed $context): array
-    {
-        if (! is_array($context)) {
-            throw new RuntimeException('The protected PDF export could not be initialized.');
-        }
-
-        $id = $context['id'] ?? null;
-        $key = $context['key'] ?? null;
-        $label = $context['label'] ?? null;
-        $format = $context['format'] ?? null;
-        $level = $context['level'] ?? null;
-        $userId = $context['user_id'] ?? null;
-        $by = $context['by'] ?? null;
-        $role = $context['role'] ?? null;
-        $at = $context['at'] ?? null;
-        $password = $context['password'] ?? null;
-        if (
-            ! is_string($id) || ! is_string($key) || ! is_string($label) || ! is_string($format)
-            || ! is_string($level) || ! is_string($userId) || ! is_string($by) || ! is_string($role)
-            || ! is_string($at) || ($password !== null && ! is_string($password))
-        ) {
-            throw new RuntimeException('The protected PDF export returned invalid metadata.');
-        }
-
-        return [
-            'id' => $id,
-            'key' => $key,
-            'label' => $label,
-            'format' => $format,
-            'level' => $level,
-            'password' => $password,
-            'user_id' => $userId,
-            'by' => $by,
-            'role' => $role,
-            'at' => $at,
-        ];
-    }
-
-    /** @param list<mixed> $arguments */
-    private function callLegacyExport(string $function, array $arguments): mixed
-    {
-        if (! is_callable($function)) {
-            throw new RuntimeException('The protected PDF export is not available.');
-        }
-
-        return call_user_func_array($function, $arguments);
+        );
     }
 
     private function scopeRank(?string $scope): int

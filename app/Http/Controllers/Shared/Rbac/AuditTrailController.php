@@ -3,13 +3,12 @@
 namespace App\Http\Controllers\Shared\Rbac;
 
 use App\Shared\Rbac\AuditTrailService;
-use App\Support\StepUp;
+use App\Support\Exports\ProtectedExport;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
-use RuntimeException;
 
 /**
  * Audit trail (legacy shared/rbac/audit-trail.php; audit.view): every add, change, delete, approve, reject, sign-in
@@ -57,11 +56,6 @@ final class AuditTrailController
 
         $export = $get('export');
         if (in_array($export, ['csv', 'pdf', 'xlsx'], true)) {
-            // The audit trail export asks "confirm it's you"; the Laravel step-up page does that (and tells the
-            // legacy session), so the legacy password form never has to post back to this GET-only page.
-            if (! StepUp::fresh($request)) {
-                return StepUp::redirect('export the audit trail', $request->getRequestUri());
-            }
             $this->export($audit, $export, $filters, $whereSql, $params, $channels);
         }
 
@@ -102,14 +96,11 @@ final class AuditTrailController
         ];
     }
 
-    /** Sends the filtered list as a protected PDF, Excel or CSV file (the legacy export library; ends the request). */
-    private function export(AuditTrailService $audit, string $format, array $filters, string $whereSql, array $params, array $channels): void
+    /** Sends the filtered list as a protected PDF, Excel or CSV file (asks to confirm identity first; ends the request). */
+    private function export(AuditTrailService $audit, string $format, array $filters, string $whereSql, array $params, array $channels): never
     {
-        require_once base_path('legacy/app/System/export.php');
-        if (! function_exists('hr_export_begin') || ! function_exists('hr_export_table')) {
-            throw new RuntimeException('The protected export is not available.');
-        }
-        $export = hr_export_begin('audit_trail', $format, 'Audit trail');
+        $exports = app(ProtectedExport::class);
+        $export = $exports->begin('audit_trail', $format, 'Audit trail');
         $table = [];
         foreach ($audit->entries($whereSql, $params, $format === 'pdf' ? 2000 : 20000) as $r) {
             $table[] = [
@@ -128,7 +119,7 @@ final class AuditTrailController
                 default => $value,
             };
         }
-        hr_export_table($export, 'Audit trail', ['Date and time', 'User', 'Channel', 'Action type', 'Module', 'What happened', 'Result', 'IP address'], $table, [
+        $exports->table($export, 'Audit trail', ['Date and time', 'User', 'Channel', 'Action type', 'Module', 'What happened', 'Result', 'IP address'], $table, [
             'filters' => $shown,
             'subtitle' => date('M j, Y', (int) strtotime($filters['from'])).' to '.date('M j, Y', (int) strtotime($filters['to'])),
         ]);

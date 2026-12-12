@@ -44,8 +44,6 @@ final class PdfreportController
         /** @var User $user */
         $user = $request->user();
         $report = $this->report($request, $service, $access, $user);
-        $legacy = $request->attributes->get('atiera.legacy_session');
-        abort_unless(is_array($legacy) && $legacy['user_id'] === $user->user_id, 403, 'Sign in again before exporting this report.');
 
         $service->sendPdf($report);
     }

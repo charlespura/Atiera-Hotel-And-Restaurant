@@ -29,8 +29,6 @@ final class AttendanceReportController
         if (($error = $report->dateError($start, $end)) !== null) {
             return response($error, 400)->header('Content-Type', 'text/plain; charset=utf-8');
         }
-        $legacy = $request->attributes->get('atiera.legacy_session');
-        abort_unless(is_array($legacy) && $legacy['user_id'] === $request->user()->user_id, 403, 'Sign in again before exporting this report.');
 
         $rows = $report->rows($request->user(), $employee, $start, $end);
         $generated = (new \DateTimeImmutable('now', new \DateTimeZone('Asia/Manila')))->format('Y-m-d H:i');

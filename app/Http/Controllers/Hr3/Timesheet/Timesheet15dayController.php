@@ -61,8 +61,6 @@ final class Timesheet15dayController
         $text = static fn (string $key): string => is_string($query[$key] ?? null) ? trim($query[$key]) : '';
 
         if ($request->isMethod('get') && ($request->has('view_pdf') || $request->has('download_pdf'))) {
-            $legacy = $request->attributes->get('atiera.legacy_session');
-            abort_unless(is_array($legacy) && $legacy['user_id'] === $user->user_id, 403, 'Sign in again before exporting this report.');
             $rows = $payPeriods->totals($scope, (string) $user->user_id, [
                 'employee_name' => $text('employee_name'), 'department' => $text('department'), 'position' => $text('position'),
                 'status' => $text('status'), 'start_date' => $text('start_date'), 'end_date' => $text('end_date'),

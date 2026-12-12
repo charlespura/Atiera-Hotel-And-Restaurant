@@ -4,12 +4,12 @@ namespace App\Http\Controllers\Hr4\Diagnostics;
 
 use App\Hr4\Diagnostics\Diagnostics;
 use App\Hr4\Diagnostics\ReportService;
+use App\Support\Exports\ProtectedExport;
 use App\Support\Lookups;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
-use RuntimeException;
 
 /**
  * HR4 Diagnostic Scheduling: Reports & Billing Analytics (legacy hr4/diagnostics/reports.php). Totals, utilization
@@ -51,8 +51,6 @@ final class ReportsController
 
         $export = strtolower($this->text($request, 'export'));
         if (in_array($export, ['csv', 'xlsx'], true)) {
-            $legacy = $request->attributes->get('atiera.legacy_session');
-            abort_unless(is_array($legacy) && $legacy['user_id'] === $user->user_id, 403, 'Sign in again before exporting this report.');
             $this->export($export, $ledger, $totals, $filterLabels);
 
             return null;
@@ -73,20 +71,15 @@ final class ReportsController
         ]);
     }
 
-    /** Streams the ledger through the legacy protected export (logged, and password-protected per Settings → Export protection). */
-    private function export(string $format, array $ledger, array $totals, array $filterLabels): void
+    /** Sends the ledger as a protected export (registered, and password-protected per Settings → Export protection). */
+    private function export(string $format, array $ledger, array $totals, array $filterLabels): never
     {
-        require_once base_path('legacy/app/System/export.php');
-        foreach (['hr_export_begin', 'hr_export_table'] as $function) {
-            if (! is_callable($function)) {
-                throw new RuntimeException('The protected export is not available.');
-            }
-        }
-        $context = hr_export_begin('diagnostics', $format, 'Diagnostic & SOA ledger');
+        $exports = app(ProtectedExport::class);
+        $context = $exports->begin('diagnostics', $format, 'Diagnostic & SOA ledger');
         $rows = array_map(static fn (array $r): array => [$r['ref_no'], $r['patient_name'], $r['cost_center'], $r['branch_name'], $r['schedule_date'], $r['actual_checkup_date'] ?? '',
             $r['status'], $r['soa_ref'] ?? '', $r['soa_date'] ?? '', $r['soa_amount'] !== null && $r['status'] === Diagnostics::BILLED ? number_format((float) $r['soa_amount'], 2, '.', '') : '',
             $r['soa_due_date'] ?? ''], $ledger);
-        hr_export_table(
+        $exports->table(
             $context,
             'Diagnostic Scheduling & SOA Billing Report',
             ['Ref #', 'Patient name', 'Cost center', 'Diagnostic branch', 'Schedule date', 'Actual check-up', 'Status', 'SOA ref #', 'SOA date', 'Amount (PHP)', 'Due date'],

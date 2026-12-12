@@ -10,6 +10,7 @@ use App\Http\Controllers\Shared\Employee\GovernmentIdsController;
 use App\Http\Controllers\Shared\Employee\JobHistoryController;
 use App\Http\Controllers\Shared\Employee\PositionTypeController;
 use App\Http\Controllers\Shared\Employee\ViewPersonalDetailsController;
+use App\Http\Controllers\Shared\Exports\ExportDownloadController;
 use App\Http\Controllers\Shared\Helpdesk\HelpdeskController;
 use App\Http\Controllers\Shared\Rbac\AuditTrailController;
 use App\Http\Controllers\Shared\Rbac\RbacController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\Shared\Settings\EmailDashboardController;
 use App\Http\Controllers\Shared\Settings\NotificationPreferencesController;
 use App\Http\Controllers\Shared\Settings\SecurityAlertsController;
 use App\Http\Controllers\Shared\Settings\SessionTimeoutController;
+use App\Http\Controllers\Shared\User\ExportProtectionController;
 use Illuminate\Support\Facades\Route;
 
 // Shared pages (employee, RBAC, approvals, announcements, helpdesk, executive, settings, user). Each page keeps its
@@ -124,3 +126,10 @@ Route::get('/shared/user/role-type.php', [RbacController::class, 'roleTypes'])->
 Route::get('/shared/user/role-type', [RbacController::class, 'roleTypes'])->middleware(['auth', 'session.checks'])->name('shared.user.role-type');
 Route::get('/shared/rbac/audit-trail', [AuditTrailController::class, 'index'])->middleware(['auth', 'session.checks', 'permission:audit.view'])->name('shared.rbac.audit-trail');
 Route::get('/shared/rbac/audit-trail.php', [AuditTrailController::class, 'legacy'])->middleware(['auth', 'session.checks'])->name('shared.rbac.audit-trail.legacy');
+
+// Protected exports: the "Export ready" page's download link, at the legacy address the old pages also print.
+Route::get('/include/export-download.php', ExportDownloadController::class)->middleware(['auth', 'session.checks'])->name('shared.exports.download');
+Route::middleware(['auth', 'session.checks'])->match(['get', 'post'], '/shared/user/pdf-report-password', [ExportProtectionController::class, 'index'])
+    ->name('shared.user.pdf-report-password');
+Route::get('/shared/user/pdf-report-password.php', [ExportProtectionController::class, 'legacy'])->middleware(['auth', 'session.checks'])
+    ->name('shared.user.pdf-report-password.legacy');

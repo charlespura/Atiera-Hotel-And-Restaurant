@@ -5,7 +5,9 @@ namespace Tests\Feature\Hr3\TimeAttendance;
 use App\Hr3\TimeAttendance\AttendanceReportService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
+use Tests\Feature\Exports\ExportSchema;
 use Tests\Feature\Hr4\Hr4Schema;
 use Tests\TestCase;
 
@@ -74,8 +76,11 @@ final class AttendanceReportTest extends TestCase
         $this->get($this->base.'?start=2026-12-05&end=2026-12-01')->assertStatus(400)
             ->assertSeeText('The From date is after the To date. Fix the dates on the Attendance log, then export again.');
         $this->get($this->base.'?start=2025-01-01&end=2026-12-01')->assertStatus(400)->assertSeeText('Export at most one year at a time.');
-        // Valid dates go on to the protected export, which needs the legacy sign-in session.
-        $this->get($this->base.'?start=2026-12-01&end=2026-12-02')->assertForbidden();
+        // Valid dates go on to the protected export: a locked PDF and its one-time password.
+        $root = ExportSchema::create();
+        $this->get($this->base.'?start=2026-12-01&end=2026-12-02')->assertOk()->assertSee('Your export is ready');
+        $this->assertDatabaseHas('report_exports', ['report_key' => 'attendance_report', 'format' => 'pdf', 'protection' => 'password']);
+        File::deleteDirectory($root);
 
         $this->get('/hr3/time-attendance/employee-attendance-report.php?start=2026-12-01')->assertStatus(308)
             ->assertRedirect($this->base.'?start=2026-12-01');
