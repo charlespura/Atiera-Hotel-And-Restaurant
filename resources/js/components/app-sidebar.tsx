@@ -236,6 +236,8 @@ export function AppSidebar() {
     if (permissions.includes('user.manage')) {
         items.push({ title: 'User accounts', href: '/shared/user/user-profile', icon: Users });
         items.push({ title: 'Login logs', href: '/shared/user/user-log', icon: FileStack });
+        items.push({ title: 'System status', href: '/shared/settings/system-status', icon: Wrench });
+        items.push({ title: 'Monitoring & Maintenance', href: '/shared/settings/system-health', icon: Wrench });
         items.push({ title: 'Notification management', href: '/shared/settings/notification-management', icon: Wrench });
     }
     if (permissions.includes('audit.view')) {

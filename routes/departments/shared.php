@@ -25,6 +25,7 @@ use App\Http\Controllers\Shared\Settings\NotificationPreferencesController;
 use App\Http\Controllers\Shared\Settings\NotificationsController;
 use App\Http\Controllers\Shared\Settings\SecurityAlertsController;
 use App\Http\Controllers\Shared\Settings\SessionTimeoutController;
+use App\Http\Controllers\Shared\Settings\SystemController;
 use App\Http\Controllers\Shared\User\ChangePasswordController;
 use App\Http\Controllers\Shared\User\CreateUserController;
 use App\Http\Controllers\Shared\User\ExportProtectionController;
@@ -221,3 +222,11 @@ Route::middleware(['auth', 'session.checks', 'permission:executive.dashboard.vie
     Route::get('/shared/executive/live-office-feed.php', [LiveOfficeController::class, 'feed'])->name('shared.executive.live-office.feed.legacy');
 });
 Route::get('/shared/executive/live-office.php', [LiveOfficeController::class, 'legacy'])->middleware(['auth', 'session.checks'])->name('shared.executive.live-office.legacy');
+
+// System status and Monitoring & Maintenance: company-wide user.manage, checked in the controller.
+Route::middleware(['auth', 'session.checks'])->controller(SystemController::class)->group(function (): void {
+    Route::get('/shared/settings/system-status', 'status')->name('shared.settings.system-status');
+    Route::get('/shared/settings/system-health', 'health')->name('shared.settings.system-health');
+    Route::post('/shared/settings/system-health', 'act')->name('shared.settings.system-health.act');
+    Route::get('/shared/settings/{page}.php', 'legacy')->whereIn('page', ['module-name', 'system-health'])->name('shared.settings.system.legacy');
+});

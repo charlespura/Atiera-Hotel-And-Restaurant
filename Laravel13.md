@@ -637,6 +637,17 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
   did before). The Live Office feed and the bell feed are "passive" routes in `EnsureSessionIsValid` (polling does not
   count as activity, as before). `AuditTrail::group()` is now public static. Delete `legacy/public/assets/js/live-office.js`
   with legacy/. Tests: `Shared/Executive/LiveOfficeTest`, parity `Database/SharedLiveOfficeTest`.
+- **Scheduled jobs and backups** (artisan): `backup:run`, `backup:tool`, `approvals:escalate`, `hr1:retention`,
+  `lostfound:expire`, `notifications:reminders`, `notifications:email`, `notifications:discord`, `face:switch`, all in
+  `routes/console.php` (`php artisan schedule:run` every minute replaces the crontab of `tools/cron/*.php`).
+  `App\System\Backup\Backup` keeps the legacy file format (tested both ways). `TrackedCommand` / `App\System\CronJobs`
+  write the same `cron_status.json`. Shared files live under `config('atiera.data_root')` (default `legacy/storage`, moved in
+  Phase 9). The face helper (`python/face_service/watch.sh`) must call `php artisan face:switch` once legacy/ is gone.
+- **System status and Monitoring & Maintenance** (`/shared/settings/system-status`, `/system-health`; company-wide
+  `user.manage`): `App\System\SystemStatus` (= `system-status.php`, ages in PHP) and `Settings\SystemController`; backups
+  (download after a step-up), "Run now" through `CronJobs::runNow()` (Artisan), the face switch, 10-second refresh with
+  partial reloads. Tests: `Shared/Settings/SystemPagesTest`, parity `Database/SystemStatusTest` (department status, and a
+  real backup restored into `atiera_db_test_restore`).
 
 ## Contents
 
