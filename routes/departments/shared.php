@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Shared\Employee\AddemployeeController;
 use App\Http\Controllers\Shared\Employee\ContractTypeController;
 use App\Http\Controllers\Shared\Employee\DepartmentTypeController;
 use App\Http\Controllers\Shared\Employee\EmployeeController;
@@ -56,3 +57,9 @@ Route::middleware(['auth', 'session.checks', 'permission:employee.view'])
     ->name('shared.employee.details');
 Route::get('/shared/employee/view-personal-details.php', [ViewPersonalDetailsController::class, 'legacy'])
     ->middleware(['auth', 'session.checks'])->name('shared.employee.details.legacy');
+
+Route::middleware(['auth', 'session.checks', 'permission:employee.edit'])
+    ->match(['get', 'post'], '/shared/employee/addemployee', [AddemployeeController::class, 'index'])
+    ->name('shared.employee.add');
+Route::get('/shared/employee/addemployee.php', [AddemployeeController::class, 'legacy'])
+    ->middleware(['auth', 'session.checks'])->name('shared.employee.add.legacy');

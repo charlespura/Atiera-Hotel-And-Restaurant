@@ -81,7 +81,7 @@ export default function Employees(props: Props) {
                     <h1 className="text-2xl font-semibold">Employees</h1>
                     {props.canDelete && (
                         <Button asChild>
-                            <a href="/shared/employee/addemployee.php">
+                            <a href="/shared/employee/addemployee">
                                 Add employee
                             </a>
                         </Button>

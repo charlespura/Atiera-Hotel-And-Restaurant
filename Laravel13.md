@@ -465,6 +465,12 @@ Shared pages live in `routes/departments/shared.php`, `App\Shared\…`, `Http\Co
   status becomes Terminated (sessions ended, remembered devices forgotten, audit `user.disable`). Read-only for other
   viewers; the salary is shown only with `employee.sensitive.view` (legacy showed it to every viewer).
   Test: `Shared/Employee/PersonalDetailsTest`.
+- **Add employee** (`/shared/employee/addemployee`): `Shared\Employee\NewEmployeeService` with every legacy check and
+  message, and the optional sign-in account through `App\Shared\User\UserAccounts::createAccount()` (the account rules
+  of `user-accounts.php`: creator scope, role blocks, username suggestion, emailed invite or one-time password, audits
+  `user.create`, `rbac.role.add`, `user.invite.sent`), ready for the Create user page. Test: `Shared/Employee/AddEmployeeTest`.
+
+The employee pages are done (the standalone `update-employee.php` and `delete-employee.php` are replaced too).
 
 ## Contents
 
