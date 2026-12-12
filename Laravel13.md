@@ -541,6 +541,13 @@ The employee pages are done (the standalone `update-employee.php` and `delete-em
   `shared/user/user-log.tsx`. Changes: the search matches every word (legacy matched the whole text against
   `CONCAT_WS`), a Result filter and Sort by / Order replace the DataTables column sort, the bars can be focused with the
   keyboard. Sidebar "Login logs" for `user.manage`. Tests: `Shared/User/UserLogTest`, parity `Database/SharedUserLogTest`.
+- **My settings** (`/shared/user/setting`; anyone signed in): `Shared\User\AccountSettingsService` (two-factor status,
+  linked Discord account, the ATIERAbot answers this person shared: purge past 90 days, list, delete all with the audit
+  `chatbot.review_shared_deleted`) and `SettingController` with `shared/user/setting.tsx`. "Connect with Discord" is
+  GET `/shared/user/setting/discord-connect`; the state-and-back step moved into `DiscordLinkService::start()`, which the
+  Roster uses too, and the callback returns to `setting.php` (308 here). Changes: an account without an employee record
+  gets the page with a note instead of a redirect / "employee_id not found" error; the Settings module heartbeat is not
+  kept; the user menu has "My profile" (still `profile.php`) and "Settings". Test: `Shared/User/SettingTest`.
 
 ## Contents
 

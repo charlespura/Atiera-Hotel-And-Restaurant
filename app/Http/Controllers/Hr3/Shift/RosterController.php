@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Hr3\Shift;
 
+use App\Hr3\Shift\DiscordLinkService;
 use App\Hr3\Shift\RosterService;
 use App\Models\User;
 use App\Support\Access;
@@ -183,7 +184,7 @@ final class RosterController
         ]);
     }
 
-    public function discordConnect(Request $request, Access $access): RedirectResponse
+    public function discordConnect(Request $request, Access $access, DiscordLinkService $discord): RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
@@ -191,24 +192,7 @@ final class RosterController
         $legacy = $request->attributes->get('atiera.legacy_session');
         abort_unless(is_array($legacy), 403);
 
-        $state = bin2hex(random_bytes(16));
-        $clientId = (string) config('services.discord.client_id', '');
-        $redirectUri = (string) config('services.discord.redirect_uri', '');
-        abort_if($clientId === '' || $redirectUri === '', 503, 'Discord OAuth is not configured.');
-        $this->writeLegacySession($legacy, [
-            'discord_oauth_state' => $state,
-            'discord_oauth_back' => self::BASE,
-        ]);
-        $query = http_build_query([
-            'client_id' => $clientId,
-            'redirect_uri' => $redirectUri,
-            'response_type' => 'code',
-            'scope' => 'identify bot applications.commands',
-            'permissions' => '2147592672',
-            'state' => $state,
-        ], '', '&', PHP_QUERY_RFC3986);
-
-        return redirect()->away('https://discord.com/oauth2/authorize?'.$query);
+        return redirect()->away($discord->start($legacy, self::BASE));
     }
 
     private function backUrl(string $department, string $position, string $monday, bool $ownDepartment): string
@@ -220,25 +204,5 @@ final class RosterController
         ], static fn ($value) => $value !== null);
 
         return self::BASE.($query !== [] ? '?'.http_build_query($query) : '');
-    }
-
-    /** @param array<string, mixed> $legacy @param array<string, mixed> $values */
-    private function writeLegacySession(array $legacy, array $values): void
-    {
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            session_write_close();
-        }
-        if (session_id() !== $legacy['session_id']) {
-            session_id($legacy['session_id']);
-        }
-        if (! @session_start(['cache_limiter' => ''])) {
-            abort(500, 'Could not update the legacy session.');
-        }
-        if ((string) ($_SESSION['user_id'] ?? '') === (string) $legacy['user_id']) {
-            foreach ($values as $key => $value) {
-                $_SESSION[$key] = $value;
-            }
-        }
-        session_write_close();
     }
 }

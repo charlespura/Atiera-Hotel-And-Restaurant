@@ -1,13 +1,13 @@
-import { KeyRound, LogOut, Settings } from 'lucide-react';
+import { KeyRound, LogOut, Settings, UserRound } from "lucide-react";
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
     DropdownMenuLabel,
     DropdownMenuSeparator,
-} from '@/components/ui/dropdown-menu';
-import { UserInfo } from '@/components/user-info';
-import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
-import type { User } from '@/types';
+} from "@/components/ui/dropdown-menu";
+import { UserInfo } from "@/components/user-info";
+import { useMobileNavigation } from "@/hooks/use-mobile-navigation";
+import type { User } from "@/types";
 
 type Props = {
     user: User;
@@ -29,6 +29,16 @@ export function UserMenuContent({ user }: Props) {
                     <a
                         className="block w-full cursor-pointer"
                         href="/shared/user/profile.php"
+                        onClick={cleanup}
+                    >
+                        <UserRound className="mr-2" />
+                        My profile
+                    </a>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                    <a
+                        className="block w-full cursor-pointer"
+                        href="/shared/user/setting"
                         onClick={cleanup}
                     >
                         <Settings className="mr-2" />

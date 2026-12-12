@@ -44,7 +44,7 @@ export default function NotificationPreferences(props: Props) {
         ) : (
             <>
                 Not connected yet ·{" "}
-                <a className={linkClass} href="/shared/user/setting.php">
+                <a className={linkClass} href="/shared/user/setting">
                     Connect Discord
                 </a>
             </>

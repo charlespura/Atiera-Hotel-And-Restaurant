@@ -21,6 +21,7 @@ use App\Http\Controllers\Shared\Settings\SecurityAlertsController;
 use App\Http\Controllers\Shared\Settings\SessionTimeoutController;
 use App\Http\Controllers\Shared\User\ChangePasswordController;
 use App\Http\Controllers\Shared\User\ExportProtectionController;
+use App\Http\Controllers\Shared\User\SettingController;
 use App\Http\Controllers\Shared\User\UserLogController;
 use Illuminate\Support\Facades\Route;
 
@@ -145,3 +146,8 @@ Route::get('/shared/user/change-password.php', [ChangePasswordController::class,
 // User log (login logs): admins and managers (the legacy page-access rule, checked in the controller).
 Route::get('/shared/user/user-log', [UserLogController::class, 'index'])->middleware(['auth', 'session.checks'])->name('shared.user.user-log');
 Route::get('/shared/user/user-log.php', [UserLogController::class, 'legacy'])->middleware(['auth', 'session.checks'])->name('shared.user.user-log.legacy');
+
+// My settings: anyone signed in (Sign-in & security link, shared ATIERAbot answers, Discord).
+Route::middleware(['auth', 'session.checks'])->match(['get', 'post'], '/shared/user/setting', [SettingController::class, 'index'])->name('shared.user.setting');
+Route::get('/shared/user/setting/discord-connect', [SettingController::class, 'discordConnect'])->middleware(['auth', 'session.checks'])->name('shared.user.setting.discord-connect');
+Route::get('/shared/user/setting.php', [SettingController::class, 'legacy'])->middleware(['auth', 'session.checks'])->name('shared.user.setting.legacy');
