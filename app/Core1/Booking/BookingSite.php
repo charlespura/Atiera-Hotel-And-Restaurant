@@ -1,0 +1,163 @@
+<?php
+
+namespace App\Core1\Booking;
+
+use App\Support\Db;
+use App\Support\RateLimit;
+use App\Support\Settings;
+use Illuminate\Http\Request;
+
+/**
+ * The public guest website /booking/ (legacy app/Core1/Hotel/booking.php and site.php): guests are not staff users,
+ * no sidebar, no RBAC, its own look (assets/css/site.css, "Hearth"). Page state (flash messages, form tokens,
+ * attempt counts) lives in the Laravel session; a signed-in guest account is booking_customer_id there, signed out
+ * after 30 minutes without activity.
+ */
+final class BookingSite
+{
+    public const MOBILE_HINT = 'Philippine mobile (09171234567 or +639171234567), or + and the country code for a number abroad.';
+
+    public const IDLE_SECONDS = 1800;
+
+    public function __construct(private Settings $settings, private Request $request) {}
+
+    /** @return array<string, mixed> site_info() */
+    public function info(): array
+    {
+        $get = fn (string $key, string $default): string => (string) ($this->settings->get($key, $default) ?? $default);
+
+        return [
+            'tagline' => $get('site_tagline', 'Warm stays, honest food.'),
+            'intro' => $get('site_intro', ''),
+            'highlights' => array_values(array_filter(array_map('trim', explode('|', $get('site_highlights', ''))))),
+            'events' => $get('site_events_text', ''),
+            'address' => $get('site_address', ''),
+            'phone' => $get('site_phone', ''),
+            'email' => $get('site_email', ''),
+            'sample' => $get('site_info_is_sample', '0') === '1',
+            'checkin' => $get('hotel_checkin_time', '14:00'),
+            'checkout' => $get('hotel_checkout_time', '12:00'),
+            'deposit_nights' => (int) $get('hotel_deposit_nights', '1'),
+            'max_party' => max(1, (int) $get('site_table_max_party', '12')),
+        ];
+    }
+
+    /** hr_flash(): a message shown at the top of the next page. */
+    public function flash(string $type, string $message, ?string $link = null): void
+    {
+        $this->request->session()->push('booking_flash', ['type' => $type, 'message' => $message, 'link' => $link]);
+    }
+
+    /** @return list<array{type: string, message: string, link: ?string}> the messages to show now (and forget) */
+    public function takeFlashes(): array
+    {
+        $messages = (array) $this->request->session()->pull('booking_flash', []);
+
+        return array_map(static fn (array $flash): array => [
+            'type' => in_array($flash['type'] ?? '', ['success', 'info', 'warning', 'danger', 'dev'], true) ? $flash['type'] : 'info',
+            'message' => (string) ($flash['message'] ?? ''),
+            'link' => $flash['link'] ?? null,
+        ], $messages);
+    }
+
+    /**
+     * booking_rate_limited(): $max attempts per $seconds for $key, per browser session and per address in the database
+     * (a script that drops its cookie gets a new session every time). Many guests share one address (hotel Wi-Fi), so
+     * the address may make four times as many attempts.
+     */
+    public function rateLimited(string $key, int $max = 5, int $seconds = 600): bool
+    {
+        $now = time();
+        $session = $this->request->session();
+        $hits = array_values(array_filter((array) $session->get('booking_rate.'.$key, []), static fn ($t) => $t > $now - $seconds));
+        $hits[] = $now;
+        $session->put('booking_rate.'.$key, $hits);
+
+        return count($hits) > $max || RateLimit::hit('booking_'.$key, $max * 4, $seconds, (string) $this->request->server('REMOTE_ADDR', ''));
+    }
+
+    /** booking_mobile_normalize(): +639XXXXXXXXX for Philippine mobiles, + and 8 to 15 digits abroad, or null. */
+    public static function mobile(string $phone): ?string
+    {
+        $phone = (string) preg_replace('/[\s\-().]/', '', $phone);
+        if (preg_match('/^09\d{9}$/D', $phone)) {
+            return '+63'.substr($phone, 1);
+        }
+        if (str_starts_with($phone, '+63')) {
+            return preg_match('/^\+639\d{9}$/D', $phone) ? $phone : null;
+        }
+
+        return preg_match('/^\+[1-9]\d{7,14}$/D', $phone) ? $phone : null;
+    }
+
+    /** booking_mobile_attrs() */
+    public static function mobileAttrs(): string
+    {
+        return 'type="tel" maxlength="16" pattern="09[0-9]{9}|\+639[0-9]{9}|\+(?!63)[1-9][0-9]{7,14}"'
+            .' title="'.e(self::MOBILE_HINT).'" placeholder="09171234567" autocomplete="tel" inputmode="tel" data-mobile';
+    }
+
+    /** @return array<string, mixed>|null booking_customer(): the verified guest account signed in to this session */
+    public function customer(): ?array
+    {
+        $session = $this->request->session();
+        $id = $session->get('booking_customer_id');
+        if (! is_string($id) || $id === '') {
+            return null;
+        }
+        if (time() - (int) $session->get('booking_customer_last_activity', time()) > self::IDLE_SECONDS) {
+            $session->forget(['booking_customer_id', 'booking_customer_last_activity']);
+            $session->migrate(true);
+            $this->flash('info', 'You were signed out after 30 minutes without activity. Sign in again to continue.');
+
+            return null;
+        }
+        $customer = Db::one('SELECT customer_id, email, first_name, last_name, phone, email_verified_at FROM booking_customers WHERE customer_id = ?', [$id]);
+        if (! $customer || empty($customer['email_verified_at'])) {
+            $session->forget(['booking_customer_id', 'booking_customer_last_activity']);
+
+            return null;
+        }
+        $session->put('booking_customer_last_activity', time());
+
+        return $customer;
+    }
+
+    /** booking_asset(): a public file's URL with its modified time, so browsers pick up changes. */
+    public static function asset(string $path): string
+    {
+        $file = base_path('legacy/public/'.ltrim($path, '/'));
+
+        return asset(ltrim($path, '/')).'?v='.(is_file($file) ? filemtime($file) : 1);
+    }
+
+    /** @param array<string, mixed> $outlet site_table_slots(): half-hour times from opening to one hour before closing */
+    public static function tableSlots(array $outlet): array
+    {
+        if (! $outlet['opens_at'] || ! $outlet['closes_at']) {
+            return [];
+        }
+        $open = strtotime('2000-01-01 '.$outlet['opens_at']);
+        $close = strtotime('2000-01-01 '.$outlet['closes_at']);
+        $slots = [];
+        for ($t = (int) ceil($open / 1800) * 1800; $t <= $close - 3600; $t += 1800) {
+            $slots[] = date('H:i', $t);
+        }
+
+        return $slots;
+    }
+
+    /** @param array<string, mixed> $outlet site_hours(): "6:30 AM – 10:00 PM", or "Open 24 hours" */
+    public static function hours(array $outlet): string
+    {
+        if (! $outlet['opens_at'] || ! $outlet['closes_at']) {
+            return '';
+        }
+        if ($outlet['opens_at'] === '00:00:00' && $outlet['closes_at'] >= '23:59:00') {
+            return 'Open 24 hours';
+        }
+        $close = $outlet['closes_at'] >= '23:59:00' ? 'midnight' : date('g:i A', strtotime((string) $outlet['closes_at']));
+
+        return date('g:i A', strtotime((string) $outlet['opens_at'])).' – '.$close;
+    }
+}

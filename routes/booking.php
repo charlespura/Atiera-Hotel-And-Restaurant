@@ -1,0 +1,10 @@
+<?php
+
+use App\Http\Controllers\Booking\FeedbackController;
+use App\Http\Controllers\Booking\PhotoController;
+use Illuminate\Support\Facades\Route;
+
+// The public guest website (legacy public/booking/). No staff sign-in; the old addresses are kept (printed links,
+// emails and bookmarks point at them).
+Route::get('/booking/photo.php', PhotoController::class)->name('booking.photo');
+Route::match(['get', 'post'], '/booking/feedback.php', FeedbackController::class)->name('booking.feedback');

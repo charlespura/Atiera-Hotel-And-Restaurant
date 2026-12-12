@@ -40,6 +40,10 @@ if ($legacyPath === 'hr3/time-check/set-office-location.php') {
 if (in_array($legacyPath, ['hr3/overtime/requests.php', 'hr3/overtime/official-business.php'], true)) {
     return false;
 }
+// The guest website pages Laravel serves (routes/booking.php).
+if (in_array($legacyPath, ['booking/photo.php', 'booking/feedback.php'], true)) {
+    return false;
+}
 if (in_array($legacyPath, ['hr3/time-check/clockin-python.php', 'hr3/time-check/geo-location.php', 'hr3/time-check/verify-python.php'], true)) {
     return false;
 }

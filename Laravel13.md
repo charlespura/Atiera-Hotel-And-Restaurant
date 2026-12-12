@@ -390,6 +390,17 @@ The standalone HR files that are not in `legacy/app/Http/routes.php` move one pe
 payroll period in both systems on a copy of the real database and compare every payslip (the MariaDB parity tests do
 this on the demo data).
 
+### Latest continuation: Phase 5 leftovers, the guest website (2026-12-12)
+
+`/booking/` keeps its addresses (emails, printed links). `App\Core1\Booking\BookingSite` is `booking.php` and
+`site.php` (site info with the legacy defaults, flash messages, attempt limits per session and per address, mobile
+numbers, the guest account in the Laravel session with the 30-minute idle sign-out, table slots, opening hours);
+`resources/views/booking/layout.blade.php` is `booking_head/open/close`. Routes in `routes/booking.php`.
+
+- **Photos and feedback**: `Booking\PhotoController` (`photo.php`, only files registered in `site_photos`) and
+  `Booking\FeedbackController` (`feedback.php`, once per checked-out stay, low ratings tell guest managers).
+  Test: `Booking/BookingPagesTest`.
+
 ## Contents
 
 1. [The short answer](#1-the-short-answer)
