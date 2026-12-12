@@ -19,6 +19,7 @@ use App\Http\Controllers\Shared\Settings\ConfigurableTypesController;
 use App\Http\Controllers\Shared\Settings\EmailDashboardController;
 use App\Http\Controllers\Shared\Settings\NotificationManagementController;
 use App\Http\Controllers\Shared\Settings\NotificationPreferencesController;
+use App\Http\Controllers\Shared\Settings\NotificationsController;
 use App\Http\Controllers\Shared\Settings\SecurityAlertsController;
 use App\Http\Controllers\Shared\Settings\SessionTimeoutController;
 use App\Http\Controllers\Shared\User\ChangePasswordController;
@@ -185,4 +186,15 @@ Route::middleware(['auth', 'session.checks'])->group(function (): void {
 Route::middleware(['auth', 'session.checks'])->group(function (): void {
     Route::match(['get', 'post'], '/shared/settings/notification-management', [NotificationManagementController::class, 'index'])->name('shared.settings.notification-management');
     Route::get('/shared/settings/notification-management.php', [NotificationManagementController::class, 'legacy'])->name('shared.settings.notification-management.legacy');
+});
+
+// Notifications page and the bell (anyone signed in). The legacy pages keep include/mark-as-read.php and
+// mark-all-as-read.php (legacy form token) until legacy/ is deleted.
+Route::middleware(['auth', 'session.checks'])->controller(NotificationsController::class)->group(function (): void {
+    Route::get('/shared/settings/view-notification', 'index')->name('shared.settings.view-notification');
+    Route::get('/shared/settings/view-notification.php', 'legacy')->name('shared.settings.view-notification.legacy');
+    Route::get('/include/get-notifications.php', 'feed')->name('shared.notifications.feed');
+    Route::get('/include/open-notification.php', 'open')->name('shared.notifications.open');
+    Route::post('/shared/notifications/read', 'read')->name('shared.notifications.read');
+    Route::post('/shared/notifications/read-all', 'readAll')->name('shared.notifications.read-all');
 });

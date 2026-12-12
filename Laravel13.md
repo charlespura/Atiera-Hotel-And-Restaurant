@@ -597,6 +597,16 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
   `NOW() - INTERVAL` and `CONCAT_WS`; the department switch is an UPDATE-or-INSERT in a transaction instead of
   `ON DUPLICATE KEY`. Sidebar "Notification management" for `user.manage`. Tests:
   `Shared/Settings/NotificationManagementTest`, parity `Database/SharedNotificationManagementTest`.
+- **Notifications page and the bell feed** (`/shared/settings/view-notification`; anyone signed in):
+  `App\Shared\Notifications\NotificationFeed` (= `notification-scope.php` + the include/ endpoints: own notifications,
+  departments hidden from the bell except `needs_action`, per-department summary with `CASE` instead of
+  `SUM(is_read = 0)`, "load more" cursor, mark read / all read, open) and `Settings\NotificationsController`.
+  Laravel now serves GET `/include/get-notifications.php` (also for the legacy pages' bell) and
+  `/include/open-notification.php` (email links); the React page marks read through POST `/shared/notifications/read`
+  and `/read-all` (Laravel CSRF). **The legacy `include/mark-as-read.php` and `mark-all-as-read.php` stay** for the
+  legacy header's bell (it sends the legacy form token) until Phase 9. `unreadNotifications` is now a real shared prop
+  (the sidebar shows "Notifications (n)"). A click opens the link with a full page load, since it may still be a legacy
+  page. Tests: `Shared/Settings/NotificationsTest`, parity `Database/SharedNotificationsTest`.
 
 ## Contents
 
