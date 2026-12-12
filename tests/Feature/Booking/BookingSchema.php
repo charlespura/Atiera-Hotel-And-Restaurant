@@ -59,6 +59,14 @@ final class BookingSchema
             $table->string('type')->nullable();
             $table->timestamp('created_at')->nullable();
         });
+        Schema::create('user_audit_logs', function (Blueprint $table) {
+            $table->string('audit_id')->primary();
+            $table->string('actor_user_id')->nullable();
+            $table->string('target_user_id')->nullable();
+            $table->string('action');
+            $table->text('details');
+            $table->timestamp('created_at')->nullable();
+        });
         Schema::create('site_photos', function (Blueprint $table) {
             $table->string('photo_id')->primary();
             $table->string('owner_type');
@@ -97,6 +105,53 @@ final class BookingSchema
             $table->tinyInteger('rating');
             $table->text('comments')->nullable();
             $table->string('source');
+        });
+    }
+
+    /** The Lost & Found inquiry tables (on top of base()). */
+    public static function lostFound(): void
+    {
+        Schema::create('erp_sequences', function (Blueprint $table) {
+            $table->string('prefix');
+            $table->unsignedSmallInteger('year');
+            $table->unsignedInteger('last_no')->default(0);
+            $table->primary(['prefix', 'year']);
+        });
+        Schema::create('hr_configurable_types', function (Blueprint $table) {
+            $table->string('type_id')->primary();
+            $table->string('group_key');
+            $table->string('name');
+            $table->string('system_key')->nullable();
+            $table->string('behavior_key')->nullable();
+            $table->integer('sort_order')->default(0);
+            $table->boolean('is_active')->default(true);
+        });
+        Schema::create('lost_items', function (Blueprint $table) {
+            $table->string('item_id')->primary();
+            $table->string('tag_no')->nullable();
+            $table->string('category')->nullable();
+            $table->string('description')->nullable();
+            $table->string('status')->default('In storage');
+        });
+        Schema::create('lost_inquiries', function (Blueprint $table) {
+            $table->string('inquiry_id')->primary();
+            $table->string('ref_no')->unique();
+            $table->string('source');
+            $table->string('guest_name');
+            $table->string('email')->nullable();
+            $table->string('phone')->nullable();
+            $table->string('guest_id')->nullable();
+            $table->string('reservation_id')->nullable();
+            $table->string('category')->nullable();
+            $table->string('description');
+            $table->string('lost_place')->nullable();
+            $table->date('lost_on')->nullable();
+            $table->string('status')->default('Open');
+            $table->string('item_id')->nullable();
+            $table->string('close_note')->nullable();
+            $table->string('created_by')->nullable();
+            $table->dateTime('closed_at')->nullable();
+            $table->dateTime('created_at')->useCurrent();
         });
     }
 }

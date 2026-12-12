@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Booking\FeedbackController;
+use App\Http\Controllers\Booking\LostFoundController;
 use App\Http\Controllers\Booking\PhotoController;
 use Illuminate\Support\Facades\Route;
 
@@ -8,3 +9,4 @@ use Illuminate\Support\Facades\Route;
 // emails and bookmarks point at them).
 Route::get('/booking/photo.php', PhotoController::class)->name('booking.photo');
 Route::match(['get', 'post'], '/booking/feedback.php', FeedbackController::class)->name('booking.feedback');
+Route::match(['get', 'post'], '/booking/lost-found.php', LostFoundController::class)->name('booking.lost-found');

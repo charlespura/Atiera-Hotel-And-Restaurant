@@ -400,6 +400,10 @@ numbers, the guest account in the Laravel session with the 30-minute idle sign-o
 - **Photos and feedback**: `Booking\PhotoController` (`photo.php`, only files registered in `site_photos`) and
   `Booking\FeedbackController` (`feedback.php`, once per checked-out stay, low ratings tell guest managers).
   Test: `Booking/BookingPagesTest`.
+- **Lost & Found for guests**: `Booking\LostFoundController` (`lost-found.php`): report (honeypot, 3 an hour, the mobile
+  check) through `LostFoundService::createInquiry()` and the status check through the new
+  `LostFoundService::guestStatus()`. Only rule messages reach the guest; database errors are not shown.
+  Test: `Booking/LostFoundGuestTest`.
 
 ## Contents
 
