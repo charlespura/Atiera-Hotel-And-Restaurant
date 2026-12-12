@@ -19,6 +19,7 @@ use App\Http\Controllers\Shared\Settings\EmailDashboardController;
 use App\Http\Controllers\Shared\Settings\NotificationPreferencesController;
 use App\Http\Controllers\Shared\Settings\SecurityAlertsController;
 use App\Http\Controllers\Shared\Settings\SessionTimeoutController;
+use App\Http\Controllers\Shared\User\ChangePasswordController;
 use App\Http\Controllers\Shared\User\ExportProtectionController;
 use Illuminate\Support\Facades\Route;
 
@@ -133,3 +134,9 @@ Route::middleware(['auth', 'session.checks'])->match(['get', 'post'], '/shared/u
     ->name('shared.user.pdf-report-password');
 Route::get('/shared/user/pdf-report-password.php', [ExportProtectionController::class, 'legacy'])->middleware(['auth', 'session.checks'])
     ->name('shared.user.pdf-report-password.legacy');
+
+// Change password: anyone signed in, also while a one-time password from HR still has to be replaced.
+Route::middleware(['auth', 'session.checks'])->match(['get', 'post'], '/shared/user/change-password', [ChangePasswordController::class, 'index'])
+    ->name('shared.user.change-password');
+Route::get('/shared/user/change-password.php', [ChangePasswordController::class, 'legacy'])->middleware(['auth', 'session.checks'])
+    ->name('shared.user.change-password.legacy');

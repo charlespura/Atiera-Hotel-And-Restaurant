@@ -524,6 +524,17 @@ The employee pages are done (the standalone `update-employee.php` and `delete-em
   password of a recent export (audited `export.password.view`); sidebar link for `report.password.manage`. The export
   tests build real files, so `phpunit.xml` sets `memory_limit` to 512M (the full run peaks near PHP's default 128 MB).
   Tests: `Exports/ProtectedExportTest`, `Exports/ExportProtectionPageTest`. No MariaDB parity test yet.
+- **Change password** (`/shared/user/change-password`; `.php` 308s with its query, so `?first=1` from the sign-in
+  and `EnsureSessionIsValid` still lands here): `Shared\User\PasswordService` keeps the legacy checks, their order and
+  messages (leading spaces included), bcrypt hashes, the one-time password reset (`must_change_password = 0`,
+  `temp_password_expires = NULL`) and `app_auth_after_password_change()` (other `user_sessions` ended with
+  `password_changed`, `user_devices` remember tokens cleared). `ChangePasswordController` takes `must_change_password`
+  and the session hash from the legacy session, unsets `must_change_password` there after a change, forgets the
+  `remember_me` cookie, and the page `shared/user/change-password.tsx` sends the person to `/logout.php` after 5 seconds.
+  Anyone signed in opens it (no permission, as before); link in the user menu (the legacy header had it there).
+  Changes: errors and success come back as flash messages after a redirect; the generator uses `crypto.getRandomValues`
+  and a fair shuffle instead of `Math.random`; the 5-second sign-out is a GET to `/logout.php` (the legacy fallback)
+  instead of the CSRF POST. Tests: `Shared/User/ChangePasswordTest`, parity `Database/SharedChangePasswordTest`.
 
 ## Contents
 

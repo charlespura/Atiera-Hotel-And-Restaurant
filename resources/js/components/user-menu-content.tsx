@@ -1,4 +1,4 @@
-import { LogOut, Settings } from 'lucide-react';
+import { KeyRound, LogOut, Settings } from 'lucide-react';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -35,10 +35,24 @@ export function UserMenuContent({ user }: Props) {
                         Settings
                     </a>
                 </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                    <a
+                        className="block w-full cursor-pointer"
+                        href="/shared/user/change-password"
+                        onClick={cleanup}
+                    >
+                        <KeyRound className="mr-2" />
+                        Change password
+                    </a>
+                </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild data-test="logout-button">
-                <a className="block w-full cursor-pointer" href="/logout.php" onClick={cleanup}>
+                <a
+                    className="block w-full cursor-pointer"
+                    href="/logout.php"
+                    onClick={cleanup}
+                >
                     <LogOut className="mr-2" />
                     Log out
                 </a>
