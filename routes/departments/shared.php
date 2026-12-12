@@ -21,6 +21,7 @@ use App\Http\Controllers\Shared\Settings\SecurityAlertsController;
 use App\Http\Controllers\Shared\Settings\SessionTimeoutController;
 use App\Http\Controllers\Shared\User\ChangePasswordController;
 use App\Http\Controllers\Shared\User\ExportProtectionController;
+use App\Http\Controllers\Shared\User\ProfileController;
 use App\Http\Controllers\Shared\User\SettingController;
 use App\Http\Controllers\Shared\User\UserLogController;
 use Illuminate\Support\Facades\Route;
@@ -151,3 +152,7 @@ Route::get('/shared/user/user-log.php', [UserLogController::class, 'legacy'])->m
 Route::middleware(['auth', 'session.checks'])->match(['get', 'post'], '/shared/user/setting', [SettingController::class, 'index'])->name('shared.user.setting');
 Route::get('/shared/user/setting/discord-connect', [SettingController::class, 'discordConnect'])->middleware(['auth', 'session.checks'])->name('shared.user.setting.discord-connect');
 Route::get('/shared/user/setting.php', [SettingController::class, 'legacy'])->middleware(['auth', 'session.checks'])->name('shared.user.setting.legacy');
+
+// My profile: anyone signed in (edit own details, request a change, see what HR keeps).
+Route::middleware(['auth', 'session.checks'])->match(['get', 'post'], '/shared/user/profile', [ProfileController::class, 'index'])->name('shared.user.profile');
+Route::get('/shared/user/profile.php', [ProfileController::class, 'legacy'])->middleware(['auth', 'session.checks'])->name('shared.user.profile.legacy');

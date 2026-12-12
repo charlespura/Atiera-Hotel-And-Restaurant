@@ -548,6 +548,15 @@ The employee pages are done (the standalone `update-employee.php` and `delete-em
   Roster uses too, and the callback returns to `setting.php` (308 here). Changes: an account without an employee record
   gets the page with a note instead of a redirect / "employee_id not found" error; the Settings module heartbeat is not
   kept; the user menu has "My profile" (still `profile.php`) and "Settings". Test: `Shared/User/SettingTest`.
+- **My profile** (`/shared/user/profile`; anyone signed in; `/settings/profile` and the user menu go here):
+  `Shared\User\ProfileService` (account with role names from a second query, the self-edit checks and messages,
+  `user.profile.self_update` audit, pending requests per detail) and `ProfileController` with `shared/user/profile.tsx`.
+  "Request a change" uses `Hr2\Ess\ProfileRequestService::submit()` after the `ess.profile.update` check; date problems
+  use `EmployeeService::dateProblems()`; the display role uses `DashboardController::displayRole()`. Changes: form
+  errors come back as validation errors (`mine`, `request`) so the dialog stays open with what was typed; the language
+  list keeps a stored value outside the list. **Sign-in & security** (`security.php`) waits for Phase 8: it uses the
+  same TOTP, recovery code, passkey and trusted-browser code as the sign-in pages. Tests: `Shared/User/ProfileTest`,
+  parity `Database/SharedProfileTest`.
 
 ## Contents
 

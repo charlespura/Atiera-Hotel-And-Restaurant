@@ -6,10 +6,10 @@ test('migration preview is served by Inertia', function () {
         ->assertInertia(fn ($page) => $page->component('migration-preview'));
 });
 
-test('staff authentication and settings use the legacy pages', function () {
+test('staff authentication and settings go to the staff pages', function () {
     $this->get('/login')->assertRedirect('/index.php');
     $this->post('/login')->assertMethodNotAllowed();
     $this->get('/register')->assertNotFound();
-    $this->get('/settings/profile')->assertRedirect('/shared/user/profile.php');
+    $this->get('/settings/profile')->assertRedirect('/shared/user/profile');
     $this->get('/settings/security')->assertRedirect('/shared/user/security.php');
 });

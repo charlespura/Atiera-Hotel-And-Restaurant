@@ -28,7 +28,7 @@ export function UserMenuContent({ user }: Props) {
                 <DropdownMenuItem asChild>
                     <a
                         className="block w-full cursor-pointer"
-                        href="/shared/user/profile.php"
+                        href="/shared/user/profile"
                         onClick={cleanup}
                     >
                         <UserRound className="mr-2" />
