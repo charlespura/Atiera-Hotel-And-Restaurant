@@ -116,7 +116,16 @@ final class ExceptionService
         return $this->checkRange($from, $to, null);
     }
 
-    private function checkRange(?string $from, ?string $to, ?User $actor): string
+    /**
+     * hr3_exceptions_scan($from, $to, $employeeId): one employee's days, as the clock-in kiosk runs it after a
+     * clock-out (left early, overtime, weak face match). No absence detection and no audit entry, as before.
+     */
+    public function scanEmployee(string $from, string $to, string $employeeId): void
+    {
+        $this->checkRange($from, $to, null, $employeeId);
+    }
+
+    private function checkRange(?string $from, ?string $to, ?User $actor, ?string $employeeId = null): string
     {
         $today = now()->toDateString();
         $to = min($to ?? $today, $today);
@@ -134,7 +143,7 @@ final class ExceptionService
             ? CarbonImmutable::parse($to)->startOfMonth()->day(15)->toDateString()
             : CarbonImmutable::parse($to)->endOfMonth()->toDateString();
         $scanTo = min($scanTo, $today);
-        $absenceResult = $this->absences->detect($actor, $from, $to);
+        $absenceResult = $employeeId === null ? $this->absences->detect($actor, $from, $to) : ['count' => 0];
         $rules = [
             'grace' => (int) $this->settings->get('attendance_grace_minutes', 5),
             'clock_out_hours' => (int) $this->settings->get('attendance_clock_out_hours', 6),
@@ -153,6 +162,9 @@ final class ExceptionService
             });
         if ($actor) {
             $this->applyScope($query, $actor, 'attendance.correction.approve', 'e');
+        }
+        if ($employeeId !== null) {
+            $query->where('es.employee_id', $employeeId);
         }
         $rows = $query->get([
             'es.schedule_id', 'es.employee_id', 'es.work_date', 'e.department_id', 'e.user_id',
@@ -235,6 +247,9 @@ final class ExceptionService
         if ($actor) {
             $this->applyScope($existingQuery, $actor, 'attendance.correction.approve', 'e');
         }
+        if ($employeeId !== null) {
+            $existingQuery->where('x.employee_id', $employeeId);
+        }
         $existing = $existingQuery->get(['x.*'])->keyBy(
             static fn ($row): string => $row->employee_id.'|'.$row->work_date.'|'.$row->type,
         );
@@ -286,7 +301,9 @@ final class ExceptionService
                     ]);
             }
         }
-        $this->audit->log('attendance.exception.check', ['from' => $from, 'to' => $to] + $counts);
+        if ($employeeId === null) {
+            $this->audit->log('attendance.exception.check', ['from' => $from, 'to' => $to] + $counts);
+        }
 
         return sprintf('Checked %s to %s: %d new, %d updated, %d closed because the record is now right%s.',
             CarbonImmutable::parse($from)->format('M j'), CarbonImmutable::parse($to)->format('M j'),

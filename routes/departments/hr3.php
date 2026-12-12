@@ -36,6 +36,7 @@ use App\Http\Controllers\Hr3\TimeAttendance\CorrectionsController;
 use App\Http\Controllers\Hr3\TimeAttendance\ExceptionsController;
 use App\Http\Controllers\Hr3\TimeAttendance\RulesController;
 use App\Http\Controllers\Hr3\TimeAttendance\TimeController;
+use App\Http\Controllers\Hr3\TimeCheck\KioskController;
 use App\Http\Controllers\Hr3\TimeCheck\OfficeLocationController;
 use App\Http\Controllers\Hr3\Timesheet\CutoffController;
 use App\Http\Controllers\Hr3\Timesheet\DashboardController;
@@ -355,3 +356,10 @@ Route::get('/hr3/time-attendance/employee-attendance-report.php', [AttendanceRep
 // Absence detection run from the browser (JSON, same address as before; the command line is hr3:detect-absences).
 Route::get('/hr3/time-attendance/cronjob-absence.php', AbsenceDetectionController::class)
     ->middleware(['auth', 'session.checks'])->name('hr3.time-attendance.detect-absences');
+
+// The clock-in kiosk: no sign-in (the place is checked instead); kiosk devices open these exact addresses.
+Route::get('/hr3/time-check/clockin-python.php', [KioskController::class, 'page'])->name('hr3.time-check.kiosk');
+Route::post('/hr3/time-check/geo-location.php', [KioskController::class, 'geo'])->name('hr3.time-check.kiosk.geo');
+Route::post('/hr3/time-check/verify-python.php', [KioskController::class, 'verify'])->name('hr3.time-check.kiosk.verify');
+Route::get('/hr3/time-check/geo-location.php', [KioskController::class, 'wrongMethod']);
+Route::get('/hr3/time-check/verify-python.php', [KioskController::class, 'wrongMethod']);

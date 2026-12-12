@@ -377,8 +377,18 @@ The standalone HR files that are not in `legacy/app/Http/routes.php` move one pe
   and `AbsenceDetectionController`, which keeps the browser address `/hr3/time-attendance/cronjob-absence.php` and its
   JSON for attendance approvers (signed-out requests now go to sign-in instead of a 403 JSON). The daily
   `hr3:attendance-exceptions` schedule already detects absences. Tests in `AbsenceManagementTest`.
-- Still to do: the clock-in kiosk (`clockin-python`,
-  `verify-python`, `geo-location`, exact addresses kept).
+- **HR3 clock-in kiosk** (`/hr3/time-check/clockin-python.php`, `verify-python.php`, `geo-location.php`, exact
+  addresses kept for kiosk devices, no sign-in): `KioskController` with `KioskGuard` (registered kiosk, office
+  network, location less than 15 minutes old), `FaceService` (the loopback-only Python face service, ON/OFF switch),
+  `FaceAttendance` (the clock-in / clock-out rule and the save, then the timesheet and this employee's exception scan
+  through the new `ExceptionService::scanEmployee()`), `Hr3Files` (private camera photos, reference photo paths) and
+  `App\Support\RateLimit` (the `rate_limits` table). The page is `resources/views/hr3/clockin-python.blade.php`, the
+  legacy markup unchanged with `partials/legacy-assets` for the shared `assets/` files (linked into `public/` during
+  the move) and `assets/js/face-clock-python.js`. Test: `Hr3/TimeCheck/KioskTest`.
+
+**Phase 6 is complete:** every HR1–HR4 page and HR file runs on Laravel. Before switching for real, compute one
+payroll period in both systems on a copy of the real database and compare every payslip (the MariaDB parity tests do
+this on the demo data).
 
 ## Contents
 

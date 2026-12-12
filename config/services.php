@@ -35,6 +35,12 @@ return [
         ],
     ],
 
+    // The Python face service of the clock-in kiosk (legacy python/face_service). Loopback only; see App\Hr3\TimeCheck\FaceService.
+    'face' => [
+        'url' => env('FACE_SERVICE_URL', 'http://127.0.0.1:5001'),
+        'token' => env('FACE_SERVICE_TOKEN', ''),
+    ],
+
     'discord' => [
         'client_id' => env('DISCORD_CLIENT_ID', '1418948681310404670'),
         'client_secret' => env('DISCORD_CLIENT_SECRET', ''),
