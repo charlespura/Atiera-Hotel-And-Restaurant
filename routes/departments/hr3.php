@@ -44,7 +44,10 @@ use App\Http\Controllers\Hr3\Timesheet\Timesheet15dayController;
 use App\Http\Controllers\Hr3\Timesheet\TimesheetController;
 use App\Http\Controllers\Hr3\Timesheet\TimesheetReportController;
 use App\Http\Middleware\ClaimsSummarySession;
+use App\Hr3\TimeCheck\Hr3Files;
+use App\Support\Access;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'session.checks', 'permission:attendance.view'])
@@ -149,10 +152,23 @@ Route::get('/hr3/claims/claims.php', [ClaimsController::class, 'legacy'])
 Route::get('/hr3/claims/attachments/{id}', [ClaimsController::class, 'attachment'])
     ->middleware(['auth', 'session.checks', 'permission:claims.view'])->name('hr3.claims.attachment');
 Route::get('/include/hr3-file.php', function (Request $request) {
-    abort_unless($request->input('kind') === 'claim', 404);
+    $id = $request->string('id')->toString();
+    abort_if($id === '' || strlen($id) > 64, 404);
 
-    return redirect('/hr3/claims/attachments/'.rawurlencode($request->string('id')->toString()), 308);
-})->middleware(['auth', 'session.checks', 'permission:claims.view']);
+    // kind=claim: the attachment route checks claims.view itself.
+    if ($request->input('kind') === 'claim') {
+        return redirect('/hr3/claims/attachments/'.rawurlencode($id), 308);
+    }
+
+    // kind=face (header and profile photos): the person, or user administrators. Anything else: 404.
+    $user = $request->user();
+    abort_unless($request->input('kind') === 'face'
+        && ($id === (string) $user->user_id || app(Access::class)->scope($user, 'user.manage') === 'all'), 404);
+    $file = Hr3Files::abs((string) DB::table('users')->where('user_id', $id)->value('reference_image'), 'faces');
+    abort_if($file === null, 404);
+
+    return response()->file($file, ['X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
+})->middleware(['auth', 'session.checks']);
 
 Route::middleware(['auth', 'session.checks', 'permission:claims.approve'])
     ->match(['get', 'post'], '/hr3/claims/expenses-type', [ExpensesTypeController::class, 'index'])

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Shared\User;
 
+use App\Support\PrivateFile;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -70,14 +71,22 @@ final class ProfileTest extends TestCase
     public function test_an_employee_sees_their_record_and_edits_their_own_details(): void
     {
         $user = Hr4Schema::user('u-ana', ['ess.profile.update' => 'own']);
-        DB::table('users')->where('user_id', 'u-ana')->update(['email' => 'ana@example.test', 'is_verified' => 1, 'reference_image' => 'face.jpg', 'created_at' => '2025-01-06 08:00:00']);
+        DB::table('users')->where('user_id', 'u-ana')->update(['email' => 'ana@example.test', 'is_verified' => 1, 'reference_image' => 'private:faces/'.str_repeat('a', 32).'.jpg', 'created_at' => '2025-01-06 08:00:00']);
         DB::table('roles')->insert(['role_id' => 'r-emp', 'name' => 'Employee']);
         DB::table('user_roles')->insert(['role_id' => 'r-emp', 'user_id' => 'u-ana']);
         DB::table('user_profiles')->insert(['user_id' => 'u-ana', 'address' => 'Old street', 'timezone' => 'Asia/Manila', 'locale' => 'fil_PH']);
         DB::table('employees')->insert(['employee_id' => 'e1', 'user_id' => 'u-ana', 'employee_code' => 'E1', 'first_name' => 'Ana', 'last_name' => 'Cruz', 'preferred_name' => 'Annie',
             'department_id' => 'd1', 'position_id' => 'p1', 'status' => '1', 'salary_amount' => 20000, 'hire_date' => '2024-10-01', 'dob' => '2000-12-13', 'phone' => '09170000000']);
         DB::table('ess_change_requests')->insert(['request_id' => 'q1', 'employee_id' => 'e1', 'field_name' => 'personal_email', 'new_value' => 'ana@home.test']);
+        $face = PrivateFile::path('faces/'.str_repeat('a', 32).'.jpg');
+        @mkdir(dirname($face), 0775, true);
+        file_put_contents($face, 'jpeg');
+        $this->beforeApplicationDestroyed(fn () => @unlink($face));
         $this->actingAs($user);
+
+        // The header/profile photo: your own is served, someone else's is a 404 without user.manage.
+        $this->get('/include/hr3-file.php?kind=face&id=u-ana')->assertOk();
+        $this->get('/include/hr3-file.php?kind=face&id=u-other')->assertNotFound();
 
         $this->get($this->base)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('shared/user/profile')
             ->where('displayName', 'Annie Cruz')->where('fullName', 'Ana Cruz')->where('initials', 'AC')

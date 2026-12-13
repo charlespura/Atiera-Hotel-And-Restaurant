@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Navigation;
 
+use App\Hr3\TimeCheck\Hr3Files;
 use App\Http\Controllers\Hr3\Timesheet\DashboardController;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -477,9 +478,12 @@ final class Shell
             $image = ltrim((string) DB::table('users')->where('user_id', $this->user->user_id)->value('reference_image'), '/');
             if ($image !== '') {
                 // Private face photos go through the permission-checked file endpoint, like main's header.
-                $photo = str_starts_with($image, 'private:')
-                    ? '/include/hr3-file.php?kind=face&id=' . rawurlencode((string) $this->user->user_id)
-                    : '/' . preg_replace('#^(AtieraHotelAndRestaurant|AtieraHr3)/#', '', $image);
+                // A photo whose file is gone keeps the placeholder instead of a broken image (404 on every page).
+                if (! str_starts_with($image, 'private:')) {
+                    $photo = '/' . preg_replace('#^(AtieraHotelAndRestaurant|AtieraHr3)/#', '', $image);
+                } elseif (Hr3Files::abs($image, 'faces') !== null) {
+                    $photo = '/include/hr3-file.php?kind=face&id=' . rawurlencode((string) $this->user->user_id);
+                }
             }
         } catch (\Throwable) {
             // A missing table must not break every page.

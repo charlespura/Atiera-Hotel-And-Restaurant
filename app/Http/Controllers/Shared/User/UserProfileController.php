@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Shared\User;
 
+use App\Hr3\TimeCheck\Hr3Files;
 use App\Exceptions\RuleViolation;
 use App\Shared\Navigation\PageAccess;
 use App\Shared\User\ProfileService;
@@ -56,7 +57,7 @@ final class UserProfileController
                 'timezone' => (string) ($row['timezone'] ?? ''),
                 'locale' => (string) ($row['locale'] ?? ''),
                 'roles' => implode(', ', $row['roles']),
-                'photo' => ! empty($row['reference_image']) ? '/include/hr3-file.php?kind=face&id='.rawurlencode($id) : null,
+                'photo' => Hr3Files::abs((string) ($row['reference_image'] ?? ''), 'faces') !== null ? '/include/hr3-file.php?kind=face&id='.rawurlencode($id) : null,
                 'status' => $label,
                 'tone' => $tone,
                 'status_detail' => $detail,

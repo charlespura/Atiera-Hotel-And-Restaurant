@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Shared\User;
 
+use App\Hr3\TimeCheck\Hr3Files;
 use App\Hr2\Ess\ProfileRequestService;
 use App\Http\Controllers\Hr3\Timesheet\DashboardController;
 use App\Shared\Employee\EmployeeRecords;
@@ -125,7 +126,7 @@ final class ProfileController
             'displayName' => $displayName,
             'initials' => strtoupper(mb_substr($firstName ?: (string) $account['username'], 0, 1).mb_substr($lastName, 0, 1)) ?: 'U',
             'displayRole' => DashboardController::displayRole($roles),
-            'photoUrl' => ! empty($account['reference_image']) ? '/include/hr3-file.php?kind=face&id='.rawurlencode($userId) : null,
+            'photoUrl' => Hr3Files::abs((string) ($account['reference_image'] ?? ''), 'faces') !== null ? '/include/hr3-file.php?kind=face&id='.rawurlencode($userId) : null,
             'pending' => $employee ? array_map(static fn (array $r): string => (string) $r['new_value'], $profiles->pendingRequests($employeeId)) : [],
             'dateProblems' => $employee ? EmployeeService::dateProblems($employee['dob'] ?? null, $employee['hire_date'] ?? null, $employee['end_date'] ?? null, $employee['status_name'] ?? null) : [],
             'canRequest' => $canRequest,
