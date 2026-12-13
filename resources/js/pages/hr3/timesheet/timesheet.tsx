@@ -164,7 +164,7 @@ export default function Timesheets(props: Props) {
                     />
                 </section>
 
-                <section className="space-y-4 rounded-lg border p-5">
+                <section className="hr-card space-y-4">
                     <form
                         onSubmit={filter}
                         className="flex flex-wrap items-end gap-3 text-sm"
@@ -174,7 +174,7 @@ export default function Timesheets(props: Props) {
                                 <label className="space-y-1">
                                     <span className="block">Employee</span>
                                     <input
-                                        className="rounded-md border px-3 py-2"
+                                        className="hr-input"
                                         type="search"
                                         name="employee_name"
                                         placeholder="Name"
@@ -187,7 +187,7 @@ export default function Timesheets(props: Props) {
                                             Department
                                         </span>
                                         <select
-                                            className="rounded-md border px-3 py-2"
+                                            className="hr-input"
                                             name="department"
                                             defaultValue={filters.department}
                                             onChange={(event) => setDepartment(event.target.value)}
@@ -210,7 +210,7 @@ export default function Timesheets(props: Props) {
                                     <span className="block">Position</span>
                                     <select
                                         key={department}
-                                        className="rounded-md border px-3 py-2"
+                                        className="hr-input"
                                         name="position"
                                         defaultValue={positions.some((option) => option.value === filters.position) ? filters.position : ''}
                                     >
@@ -230,7 +230,7 @@ export default function Timesheets(props: Props) {
                         <label className="space-y-1">
                             <span className="block">Status</span>
                             <select
-                                className="rounded-md border px-3 py-2"
+                                className="hr-input"
                                 name="status"
                                 defaultValue={filters.status}
                             >
@@ -243,7 +243,7 @@ export default function Timesheets(props: Props) {
                         <label className="space-y-1">
                             <span className="block">From</span>
                             <input
-                                className="rounded-md border px-3 py-2"
+                                className="hr-input"
                                 type="date"
                                 name="start_date"
                                 defaultValue={filters.start_date}
@@ -252,16 +252,16 @@ export default function Timesheets(props: Props) {
                         <label className="space-y-1">
                             <span className="block">To</span>
                             <input
-                                className="rounded-md border px-3 py-2"
+                                className="hr-input"
                                 type="date"
                                 name="end_date"
                                 defaultValue={filters.end_date}
                             />
                         </label>
-                        <button className="rounded-md border px-4 py-2">
+                        <button className="ui-button ui-button-secondary">
                             Show
                         </button>
-                        <a className="rounded-md border px-4 py-2" href={page}>
+                        <a className="ui-button ui-button-secondary" href={page}>
                             Last 31 days
                         </a>
                     </form>
@@ -273,21 +273,21 @@ export default function Timesheets(props: Props) {
                             className="flex flex-wrap gap-2"
                         >
                             <input
-                                className="min-w-64 flex-1 rounded-md border px-3 py-2 text-sm"
+                                className="hr-input min-w-64 flex-1"
                                 name="review_note"
                                 maxLength={255}
                                 placeholder="Review note for the ticked (optional)"
                                 aria-label="Review note"
                             />
                             <button
-                                className="rounded-md border px-3 py-2 text-sm"
+                                className="ui-button ui-button-secondary"
                                 value="Approved"
                                 data-confirm="Approve the ticked timesheets? Only Pending timesheets you may decide are changed; the rest are skipped."
                             >
                                 Approve ticked
                             </button>
                             <button
-                                className="rounded-md border px-3 py-2 text-sm"
+                                className="ui-button ui-button-secondary"
                                 value="Rejected"
                                 data-confirm="Reject the ticked timesheets? Only Pending timesheets you may decide are changed; the rest are skipped."
                             >
@@ -416,14 +416,14 @@ export default function Timesheets(props: Props) {
                                                                 }
                                                             />
                                                             <button
-                                                                className="rounded-md border px-2 py-1"
+                                                                className="ui-button ui-button-secondary"
                                                                 value="Approved"
                                                                 data-confirm={`Approve this timesheet? ${summary}`}
                                                             >
                                                                 Approve
                                                             </button>
                                                             <button
-                                                                className="rounded-md border px-2 py-1"
+                                                                className="ui-button ui-button-secondary"
                                                                 value="Rejected"
                                                                 data-confirm={`Reject this timesheet? ${summary}`}
                                                             >
@@ -465,7 +465,7 @@ function Stat({
     note: string;
 }) {
     return (
-        <div className="rounded-lg border p-4">
+        <div className="hr-stat">
             <p className="text-sm text-muted-foreground">{label}</p>
             <p className="text-2xl font-semibold">{value}</p>
             <p className="text-xs text-muted-foreground">{note}</p>

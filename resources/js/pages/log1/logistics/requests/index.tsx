@@ -24,7 +24,7 @@ export default function PurchaseRequests({ tab, tabs, requests, checks }: Props)
                         <p className="text-sm text-muted-foreground">LOG1 · Logistics</p>
                         <PageTitle title="Purchase requests" fallback />
                     </div>
-                    {tabs.new && <Link className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground" href={`${base}/create`}>New request</Link>}
+                    {tabs.new && <Link className="ui-button ui-button-primary font-medium" href={`${base}/create`}>New request</Link>}
                 </header>
                 {/* The module tabs are in main's tab row above the page (components/shell). */}
                 <Card>

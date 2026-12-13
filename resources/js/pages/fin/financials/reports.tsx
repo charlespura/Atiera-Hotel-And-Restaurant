@@ -71,7 +71,7 @@ function PeriodFilter({ report, from, to, department, departments }: Props) {
         {range && <label className="grid gap-1 text-sm">From<Input type="date" name="from" defaultValue={from} /></label>}
         <label className="grid gap-1 text-sm">{range ? 'To' : 'As of'}<Input type="date" name="to" defaultValue={to} /></label>
         {tab === 'income' && <label className="grid gap-1 text-sm">Department
-            <select name="department" defaultValue={department} className="h-9 rounded-md border bg-background px-3">
+            <select name="department" defaultValue={department} className="hr-input h-9">
                 <option value="">All departments</option>
                 {departments.map((item) => <option key={item.department_id} value={item.department_id}>{item.name}</option>)}
             </select>

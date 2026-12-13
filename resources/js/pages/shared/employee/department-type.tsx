@@ -54,7 +54,7 @@ function DepartmentForm({
                 </Field>
                 <Field label="Description">
                     <textarea
-                        className="min-h-20 w-full rounded-md border bg-background px-3 py-2 text-sm"
+                        className="hr-input min-h-20 w-full"
                         value={form.data.description}
                         onChange={(e) =>
                             form.setData("description", e.target.value)

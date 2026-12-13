@@ -64,7 +64,7 @@ function TypeForm({ type }: { type: Partial<ExpenseType> }) {
                     <label className="block space-y-1 text-sm">
                         <span>Description</span>
                         <textarea
-                            className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                            className="hr-input w-full"
                             rows={3}
                             maxLength={255}
                             value={form.data.description}

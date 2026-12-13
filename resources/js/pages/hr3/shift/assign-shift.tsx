@@ -67,13 +67,13 @@ function Notice({ flash }: { flash: Flash }) {
         {(['danger', 'warning', 'success', 'info'] as const).map((kind) => flash[kind] && <p
             key={kind}
             role={kind === 'danger' || kind === 'warning' ? 'alert' : 'status'}
-            className="rounded border p-3 text-sm"
+            className="hr-alert hr-alert-info"
         >{flash[kind]}</p>)}
     </div>;
 }
 
 function DiscordNotice({ discord, href }: { discord?: Props['discord']; href?: string | null }) {
-    return <p className="rounded border p-3 text-sm">
+    return <p className="hr-alert hr-alert-info">
         {discord?.discord_id
             ? 'Discord connected: you receive automatic shift notifications.'
             : <>Get automatic shift notifications through Discord. {href && <a className="underline" href={href}>Connect with Discord</a>}</>}
@@ -155,7 +155,7 @@ function ManagerRoster(props: Required<Pick<Props, 'week' | 'monday' | 'shifts' 
                     <label className="space-y-1 text-sm"><span>Week of</span><Input type="date" name="week_start" defaultValue={monday} onChange={(event) => event.currentTarget.form?.requestSubmit()} /></label>
                     <div className="flex gap-2"><Button asChild variant="outline"><Link href={weekLink(dateValue(previous))}>‹ Previous</Link></Button><Button asChild variant="outline"><Link href={weekLink()}>This week</Link></Button><Button asChild variant="outline"><Link href={weekLink(dateValue(next))}>Next ›</Link></Button></div>
                 </form>
-                {department && !published && <p className="rounded border p-3 text-sm">Draft: employees see this week once it is published. <a className="underline" href="/hr3/shift/publish.php">Publish roster</a></p>}
+                {department && !published && <p className="hr-alert hr-alert-info">Draft: employees see this week once it is published. <a className="underline" href="/hr3/shift/publish.php">Publish roster</a></p>}
             </CardContent>
         </Card>
 
@@ -216,7 +216,7 @@ function EmployeeSchedule(props: Required<Pick<Props, 'monthStart' | 'monthEnd' 
     return <Card>
         <CardHeader><div className="flex flex-wrap items-center justify-between gap-3"><CardTitle>{date.toLocaleDateString('en', { month: 'long', year: 'numeric' })}</CardTitle><div className="flex gap-2"><Button asChild variant="outline"><Link href={monthLink(prev)}>‹ Previous</Link></Button><Button asChild variant="outline"><Link href={monthLink(next)}>Next ›</Link></Button></div></div></CardHeader>
         <CardContent className="space-y-4">
-            {draftWeeks.length > 0 && <p className="rounded border p-3 text-sm">Not published yet: the week{draftWeeks.length > 1 ? 's' : ''} of {draftWeeks.map((draftWeek) => dateLabel(draftWeek)).join(', ')}. Your manager sends your schedule when it is ready.</p>}
+            {draftWeeks.length > 0 && <p className="hr-alert hr-alert-info">Not published yet: the week{draftWeeks.length > 1 ? 's' : ''} of {draftWeeks.map((draftWeek) => dateLabel(draftWeek)).join(', ')}. Your manager sends your schedule when it is ready.</p>}
             <div className="flex flex-wrap gap-2"><Button asChild><a href={icsUrl}>Download ICS file</a></Button>{feedUrl && <><Button asChild variant="outline"><a href={`https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal ?? '')}`} target="_blank" rel="noreferrer">Add to Google Calendar</a></Button><Button asChild variant="outline"><a href={webcal}>Sync to device</a></Button></>}</div>
             {feedUrl && <details className="rounded border p-3 text-sm"><summary className="cursor-pointer">Your private calendar link</summary><p className="my-3 text-muted-foreground">Google Calendar and your phone read your published schedule from this link. Anyone who has it can see your schedule, so do not share it.</p><div className="flex flex-wrap items-center gap-2"><Input readOnly value={feedUrl} onFocus={(event) => event.currentTarget.select()} aria-label="Private calendar link" className="min-w-72 flex-1" /><form onSubmit={(event) => { event.preventDefault(); if (window.confirm('Reset your calendar link? Calendars that use the old link stop updating.')) reset.post(`${base}?year=${year}&month=${month}`); }}><Button variant="outline" disabled={reset.processing}>Reset link</Button></form></div></details>}
             <div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full min-w-[720px] table-fixed text-left text-sm"><thead><tr className="border-b">{['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => <th key={day} className="p-2">{day}</th>)}</tr></thead><tbody>

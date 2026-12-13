@@ -217,7 +217,7 @@ function ReceiptCard({
     return (
         <section
             role="status"
-            className="flex flex-wrap items-start gap-4 rounded-lg border border-emerald-300 bg-emerald-50 p-4 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100"
+            className="hr-card flex flex-wrap items-start gap-4 border-emerald-300 bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100"
         >
             <CircleCheckBig className="size-8 shrink-0" />
             <div className="min-w-0 flex-1 space-y-1 text-sm">

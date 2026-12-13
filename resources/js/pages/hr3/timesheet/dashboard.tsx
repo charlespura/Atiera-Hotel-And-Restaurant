@@ -559,7 +559,7 @@ function Badge({ tone, children }: { tone: Tone; children: ReactNode }) {
 function Empty({ children, icon }: { children: ReactNode; icon?: LucideIcon }) {
     const Glyph = icon;
     return (
-        <div className="flex items-center gap-2 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+        <div className="hr-card flex items-center gap-2 border-dashed text-sm text-muted-foreground">
             {Glyph && <Glyph className="size-4" aria-hidden="true" />}
             {children}
         </div>
@@ -1226,7 +1226,7 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                             <label className="flex items-center gap-2">
                                 Department
                                 <select
-                                    className="h-9 rounded-md border bg-background px-2"
+                                    className="hr-input h-9"
                                     value={props.department}
                                     onChange={(e) =>
                                         filter({ dept: e.target.value })
@@ -1247,7 +1247,7 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                         <label className="flex items-center gap-2">
                             Period
                             <select
-                                className="h-9 rounded-md border bg-background px-2"
+                                className="hr-input h-9"
                                 value={props.days}
                                 onChange={(e) =>
                                     filter({ days: Number(e.target.value) })

@@ -102,14 +102,14 @@ function DecideButtons({
         <>
             <button
                 type="button"
-                className="rounded-md border px-2 py-1"
+                className="ui-button ui-button-secondary"
                 onClick={() => send('Approved')}
             >
                 Approve
             </button>
             <button
                 type="button"
-                className="rounded-md border px-2 py-1"
+                className="ui-button ui-button-secondary"
                 onClick={() => send('Rejected')}
             >
                 Reject
@@ -166,7 +166,7 @@ export default function CutoffReview(props: Props) {
                                 note="All timesheets in the period"
                             />
                         </section>
-                        <section className="space-y-4 rounded-lg border p-5">
+                        <section className="hr-card space-y-4">
                             <div className="flex flex-wrap items-center justify-between gap-3">
                                 <h2 className="font-semibold">
                                     {periodLabel(detail.start, detail.end)}
@@ -292,7 +292,7 @@ export default function CutoffReview(props: Props) {
                                 )}
                             />
                         </section>
-                        <section className="space-y-4 rounded-lg border p-5">
+                        <section className="hr-card space-y-4">
                             <div>
                                 <h2 className="font-semibold">Pay periods</h2>
                                 <p className="text-sm text-muted-foreground">
@@ -384,7 +384,7 @@ export default function CutoffReview(props: Props) {
                                                 <td className="p-2">
                                                     <div className="flex gap-2">
                                                         <Link
-                                                            className="rounded-md border px-2 py-1"
+                                                            className="ui-button ui-button-secondary"
                                                             href={`${page}?period=${period.start}`}
                                                         >
                                                             View
@@ -424,7 +424,7 @@ function Stat({
     note: string;
 }) {
     return (
-        <div className="rounded-lg border p-4">
+        <div className="hr-stat">
             <p className="text-sm text-muted-foreground">{label}</p>
             <p className="text-2xl font-semibold">{value}</p>
             <p className="text-xs text-muted-foreground">{note}</p>

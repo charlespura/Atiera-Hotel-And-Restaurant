@@ -112,7 +112,7 @@ function TypeDialog({
                     {spec.description && (
                         <Field label="Description">
                             <textarea
-                                className="min-h-16 w-full rounded-md border bg-background px-3 py-2 text-sm"
+                                className="hr-input min-h-16 w-full"
                                 maxLength={255}
                                 rows={3}
                                 value={form.data.description}

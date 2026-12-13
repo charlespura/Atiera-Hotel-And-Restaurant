@@ -192,7 +192,7 @@ function EditDialog({
                     </Field>
                     <Field label="Address">
                         <textarea
-                            className="min-h-16 w-full rounded-md border bg-background px-3 py-2 text-sm"
+                            className="hr-input min-h-16 w-full"
                             maxLength={500}
                             value={form.data.address}
                             onChange={(e) =>

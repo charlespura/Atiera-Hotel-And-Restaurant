@@ -50,18 +50,18 @@ function Scorecard({ interview, choices, recommendations }: { interview: PanelIn
     return <form className="mt-4 space-y-3 border-t pt-4" onSubmit={submit}>
         <div className="grid gap-3 sm:grid-cols-2">
             <label className="grid gap-1.5 text-sm font-medium"><span>Score</span>
-                <select className="h-9 rounded-md border bg-background px-3" required value={form.data.score} onChange={(event) => form.setData('score', event.target.value)}>
+                <select className="hr-input h-9" required value={form.data.score} onChange={(event) => form.setData('score', event.target.value)}>
                     <option value="">Choose a score</option>{choices.map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
                 </select><InputError message={form.errors.score} />
             </label>
             <label className="grid gap-1.5 text-sm font-medium"><span>Recommendation</span>
-                <select className="h-9 rounded-md border bg-background px-3" required value={form.data.recommendation} onChange={(event) => form.setData('recommendation', event.target.value)}>
+                <select className="hr-input h-9" required value={form.data.recommendation} onChange={(event) => form.setData('recommendation', event.target.value)}>
                     <option value="">Choose a recommendation</option>{recommendations.map((item) => <option key={item}>{item}</option>)}
                 </select><InputError message={form.errors.recommendation} />
             </label>
         </div>
         <label className="grid gap-1.5 text-sm font-medium"><span>Comments</span>
-            <textarea className="min-h-20 w-full rounded-md border bg-background px-3 py-2 text-sm font-normal" maxLength={2000} value={form.data.comments} onChange={(event) => form.setData('comments', event.target.value)} />
+            <textarea className="hr-input min-h-20 w-full font-normal" maxLength={2000} value={form.data.comments} onChange={(event) => form.setData('comments', event.target.value)} />
             <InputError message={form.errors.comments} />
         </label>
         <InputError message={form.errors.interview_id} />
@@ -73,7 +73,7 @@ function MyPanels({ props }: { props: Props }) {
     return <Card>
         <CardHeader><CardTitle>My interview panels</CardTitle><p className="text-sm text-muted-foreground">Score each applicant you interviewed.</p></CardHeader>
         <CardContent>
-            {props.mine.length === 0 ? <p className="text-sm text-muted-foreground">You are not on any interview panel.</p> : <div className="grid gap-3 lg:grid-cols-2">{props.mine.map((interview) => <article key={interview.interview_id} className="rounded-lg border p-4">
+            {props.mine.length === 0 ? <p className="text-sm text-muted-foreground">You are not on any interview panel.</p> : <div className="grid gap-3 lg:grid-cols-2">{props.mine.map((interview) => <article key={interview.interview_id} className="hr-stat">
                 <div className="flex flex-wrap items-start justify-between gap-2"><div><Link className="font-medium underline underline-offset-4" href={'/hr1/applicants/application?id=' + encodeURIComponent(interview.application_id)}>{interview.applicant}</Link><p className="text-sm text-muted-foreground">{interview.title} · {interview.reference_no}</p></div><Badge variant="secondary">{interview.status}</Badge></div>
                 <p className="mt-2 text-sm text-muted-foreground">{interview.round} · {dateLabel(interview.scheduled_at)} · {interview.mode}{interview.location_or_link ? ` · ${interview.location_or_link}` : ''}</p>
                 {props.canScore && <Scorecard interview={interview} choices={props.scores} recommendations={props.recommendations} />}

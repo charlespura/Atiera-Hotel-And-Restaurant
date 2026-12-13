@@ -646,7 +646,7 @@ export default function Profile(props: Props) {
                         )}
                         <Field label="Address">
                             <textarea
-                                className="min-h-20 w-full rounded-md border bg-background px-3 py-2 text-sm"
+                                className="hr-input min-h-20 w-full"
                                 rows={3}
                                 maxLength={500}
                                 value={mine.data.address}

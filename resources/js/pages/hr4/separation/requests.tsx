@@ -341,7 +341,7 @@ function ExitInterviewForm({ props }: { props: Props }) {
                 </label>
                 <Field label="Comments">
                     <textarea
-                        className="min-h-16 w-full rounded-md border bg-background px-3 py-2 text-sm"
+                        className="hr-input min-h-16 w-full"
                         rows={2}
                         value={form.data.comments}
                         onChange={(e) =>
@@ -679,7 +679,7 @@ function NewSeparation({ props }: { props: Props }) {
                 </Field>
                 <Field label="Reason">
                     <textarea
-                        className="min-h-20 w-full rounded-md border bg-background px-3 py-2 text-sm"
+                        className="hr-input min-h-20 w-full"
                         rows={3}
                         required
                         value={form.data.reason}

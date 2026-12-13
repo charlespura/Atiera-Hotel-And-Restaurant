@@ -81,7 +81,7 @@ function TemplateForm({ props }: { props: Props }) {
                 </label>
                 <div className="flex flex-wrap gap-2">
                     <Button disabled={form.processing}>Save template</Button>
-                    <Link className="rounded-md border px-3 py-2 text-sm" href={base}>Cancel</Link>
+                    <Link className="ui-button ui-button-secondary" href={base}>Cancel</Link>
                 </div>
             </form>
         </CardContent>
@@ -101,7 +101,7 @@ export default function Templates(props: Props) {
                 </div>
                 <div className="flex gap-3">
                     <Link className="text-sm underline underline-offset-4" href="/hr1/onboarding/tasks">Onboarding tasks</Link>
-                    {!props.creating && !props.editing && <Link className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground" href={base + '?new=1'}>Add template</Link>}
+                    {!props.creating && !props.editing && <Link className="ui-button ui-button-primary" href={base + '?new=1'}>Add template</Link>}
                 </div>
             </header>
             <FlashMessage />

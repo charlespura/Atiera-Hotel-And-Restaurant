@@ -131,7 +131,7 @@ export default function NewTicket(props: Props) {
                         </Field>
                         <Field label="Description">
                             <textarea
-                                className="min-h-28 w-full rounded-md border bg-background px-3 py-2 text-sm"
+                                className="hr-input min-h-28 w-full"
                                 required
                                 maxLength={12000}
                                 value={form.data.description}

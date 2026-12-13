@@ -31,20 +31,20 @@ function PostForm({ employees, badges }: { employees: EmployeeOption[]; badges: 
     }}>
         <label className="block space-y-1 text-sm">
             <span>Co-worker</span>
-            <select required className="h-9 w-full rounded-md border bg-background px-3" value={form.data.to_employee_id} onChange={(event) => form.setData('to_employee_id', event.target.value)}>
+            <select required className="hr-input h-9 w-full" value={form.data.to_employee_id} onChange={(event) => form.setData('to_employee_id', event.target.value)}>
                 <option value="">Select employee</option>
                 {employees.map((employee) => <option key={employee.value} value={employee.value}>{employee.label}</option>)}
             </select>
         </label>
         <label className="block space-y-1 text-sm">
             <span>Badge {badges.length === 0 && <span className="text-destructive">No active badges are configured.</span>}</span>
-            <select required disabled={badges.length === 0} className="h-9 w-full rounded-md border bg-background px-3" value={form.data.badge} onChange={(event) => form.setData('badge', event.target.value)}>
+            <select required disabled={badges.length === 0} className="hr-input h-9 w-full" value={form.data.badge} onChange={(event) => form.setData('badge', event.target.value)}>
                 {badges.map((badge) => <option key={badge} value={badge}>{badge}</option>)}
             </select>
         </label>
         <label className="block space-y-1 text-sm">
             <span>Message</span>
-            <textarea required minLength={10} maxLength={500} rows={4} className="w-full rounded-md border bg-background px-3 py-2" placeholder="Thanks for helping the team during a busy shift!" value={form.data.message} onChange={(event) => form.setData('message', event.target.value)} />
+            <textarea required minLength={10} maxLength={500} rows={4} className="hr-input w-full" placeholder="Thanks for helping the team during a busy shift!" value={form.data.message} onChange={(event) => form.setData('message', event.target.value)} />
             <span className="block text-xs text-muted-foreground">Write at least 10 characters. Keep it under 500.</span>
         </label>
         <Button disabled={form.processing || badges.length === 0 || employees.length === 0}><Heart className="mr-2 size-4" />Post recognition</Button>

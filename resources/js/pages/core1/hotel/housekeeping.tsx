@@ -131,7 +131,7 @@ function TaskActions({
             {task.status === 'Done' && canManage && (
                 <div className="flex items-center gap-1">
                     <select
-                        className="h-8 rounded-md border bg-background px-2 text-xs"
+                        className="hr-input h-8 text-xs"
                         aria-label="Inspection"
                         value={inspectResult}
                         onChange={(e) => setInspectResult(e.target.value as 'ok' | 'redo')}
@@ -188,7 +188,7 @@ function RoomStatusRow({ room }: { room: RoomRow }) {
                 >
                     <select
                         aria-label="Status"
-                        className="h-8 rounded-md border bg-background px-2 text-sm"
+                        className="hr-input h-8"
                         value={status}
                         onChange={(e) => setStatus(e.target.value)}
                     >
@@ -391,7 +391,7 @@ export default function Housekeeping({
                                                             {canManage && (task.status === 'Pending' || task.status === 'In progress') ? (
                                                                 <select
                                                                     aria-label="Attendant"
-                                                                    className="h-8 rounded-md border bg-background px-2 text-sm"
+                                                                    className="hr-input h-8"
                                                                     value={task.employee_id ?? ''}
                                                                     onChange={(e) =>
                                                                         router.post(`${base}/${task.task_id}/assign`, {

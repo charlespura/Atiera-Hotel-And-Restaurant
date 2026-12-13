@@ -218,7 +218,7 @@ export default function Qr({ tabs, tab, data }: Props) {
                                 <CardTitle>Table QR codes</CardTitle>
                                 <select
                                     aria-label="Outlet"
-                                    className="h-9 rounded-md border bg-background px-3 text-sm"
+                                    className="hr-input h-9"
                                     value={codesData.outletId}
                                     onChange={(e) => router.get(base, { tab: 'codes', outlet: e.target.value })}
                                 >

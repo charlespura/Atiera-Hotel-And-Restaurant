@@ -55,7 +55,7 @@ export default function AttendanceRules({
 
                 <form onSubmit={submit} className="space-y-6">
                     {Object.entries(groups).map(([group, rules]) => (
-                        <section key={group} className="rounded-lg border p-5">
+                        <section key={group} className="hr-card">
                             <h2 className="mb-4 text-lg font-medium">
                                 {group}
                             </h2>
@@ -72,7 +72,7 @@ export default function AttendanceRules({
                                             <span className="flex items-center gap-2">
                                                 <input
                                                     aria-label={label}
-                                                    className="w-full rounded-md border px-3 py-2"
+                                                    className="hr-input w-full"
                                                     type="number"
                                                     min={min}
                                                     max={max}
@@ -105,7 +105,7 @@ export default function AttendanceRules({
                         </section>
                     ))}
 
-                    <section className="rounded-lg border p-5">
+                    <section className="hr-card">
                         <h2 className="text-lg font-medium">
                             Roster publishing
                         </h2>
@@ -119,7 +119,7 @@ export default function AttendanceRules({
                             </span>
                             <input
                                 aria-label="First Monday that requires publishing"
-                                className="w-full rounded-md border px-3 py-2"
+                                className="hr-input w-full"
                                 type="date"
                                 value={form.data.roster_publish_from}
                                 onChange={(event) =>
@@ -144,7 +144,7 @@ export default function AttendanceRules({
                     )}
                     <div className="flex items-center gap-3">
                         <button
-                            className="rounded-md bg-primary px-4 py-2 text-primary-foreground"
+                            className="ui-button ui-button-primary"
                             type="submit"
                             disabled={form.processing}
                         >

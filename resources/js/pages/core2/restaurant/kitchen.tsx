@@ -56,7 +56,7 @@ export default function Kitchen({ outletId, outlets, tickets, photos }: Props) {
                     <PageTitle title="Kitchen display" fallback />
                     <select
                         aria-label="Outlet"
-                        className="h-9 rounded-md border bg-background px-3 text-sm"
+                        className="hr-input h-9"
                         value={outletId}
                         onChange={(e) => router.get(base, e.target.value ? { outlet: e.target.value } : {})}
                     >

@@ -131,7 +131,7 @@ function InterviewStatus({ applicationId, interview, statuses }: { applicationId
     const form = useForm({ application_id: applicationId, action: 'interview_status', interview_id: interview.interview_id, status: interview.status });
     return <div className="flex flex-wrap items-center gap-2">
         <Badge variant="secondary">{interview.status}</Badge>
-        <select aria-label="Interview status" className="h-8 rounded-md border bg-background px-2 text-xs" value={form.data.status} onChange={(event) => form.setData('status', event.target.value)}>
+        <select aria-label="Interview status" className="hr-input h-8 text-xs" value={form.data.status} onChange={(event) => form.setData('status', event.target.value)}>
             {statuses.map((status) => <option key={status}>{status}</option>)}
         </select>
         <Button size="sm" variant="outline" disabled={form.processing} onClick={() => form.post(base + '/actions', { preserveScroll: true })}>Save</Button>
@@ -147,7 +147,7 @@ function ApplicantDetails({ props }: { props: Props }) {
     const coverFile = '/hr1/applicants/file?application=' + encodeURIComponent(applicant.application_id) + '&file=cover';
     return <Card>
         <CardHeader><div className="flex flex-wrap items-start justify-between gap-3"><div><CardTitle className="flex flex-wrap items-center gap-2">{fullName}<Badge>{applicant.stage}</Badge></CardTitle><p className="mt-1 text-sm text-muted-foreground">{applicant.posting_title} · {applicant.department_name ?? 'Department'}</p></div>
-            <div className="flex gap-2"><a className="inline-flex h-9 items-center rounded-md border px-3 text-sm" href={resume} target="_blank" rel="noopener">Open resume</a>{applicant.cover_letter_path && <a className="inline-flex h-9 items-center rounded-md border px-3 text-sm" href={coverFile} target="_blank" rel="noopener">Cover letter file</a>}</div>
+            <div className="flex gap-2"><a className="ui-button ui-button-secondary inline-flex h-9 items-center" href={resume} target="_blank" rel="noopener">Open resume</a>{applicant.cover_letter_path && <a className="ui-button ui-button-secondary inline-flex h-9 items-center" href={coverFile} target="_blank" rel="noopener">Cover letter file</a>}</div>
         </div></CardHeader>
         <CardContent className="space-y-5">
             <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[130px_1fr]">

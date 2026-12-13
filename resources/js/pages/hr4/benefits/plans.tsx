@@ -128,7 +128,7 @@ function PlanForm({
                 </Field>
                 <Field label="Coverage" className="md:col-span-2">
                     <textarea
-                        className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                        className="hr-input w-full"
                         rows={2}
                         value={form.data.coverage}
                         onChange={(e) =>

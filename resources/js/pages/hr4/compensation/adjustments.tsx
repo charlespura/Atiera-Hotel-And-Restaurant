@@ -125,7 +125,7 @@ function ProposeForm({
                 </Field>
                 <Field label="Reason">
                     <textarea
-                        className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                        className="hr-input w-full"
                         rows={2}
                         required
                         maxLength={500}

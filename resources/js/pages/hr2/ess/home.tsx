@@ -28,8 +28,8 @@ export default function Home(props: Props) {
     const nextShift = props.shifts[0];
     return <><Head title="Self-Service" /><div className="space-y-6">
         <header><h2 className="hr-card-title" style={{ margin: 0 }}>Hello, {first}</h2><p className="text-sm text-muted-foreground">{[props.employee?.position_title, props.employee?.department_name, props.employee?.contract_name].filter(Boolean).join(' · ')}{props.employee?.hire_date ? ` · Since ${day(props.employee.hire_date)}` : ''}</p></header>
-        <nav className="flex flex-wrap gap-2">{props.quick.map(([path, label]) => <a key={path} className="rounded-md border px-3 py-2 text-sm hover:bg-muted" href={path}>{label}</a>)}</nav>
-        {props.toAcknowledge > 0 && <p role="status" className="rounded border p-3 text-sm">{props.toAcknowledge} announcement(s) or policies need your “I have read this”. <a className="underline" href="/shared/announcements/board.php">Read them now</a></p>}
+        <nav className="flex flex-wrap gap-2">{props.quick.map(([path, label]) => <a key={path} className="ui-button ui-button-secondary" href={path}>{label}</a>)}</nav>
+        {props.toAcknowledge > 0 && <p role="status" className="hr-alert hr-alert-info">{props.toAcknowledge} announcement(s) or policies need your “I have read this”. <a className="underline" href="/shared/announcements/board.php">Read them now</a></p>}
         {props.separation && <p role="status" className="rounded border border-amber-600 p-3 text-sm">Your separation is {props.separation.status}. Last day: {day(props.separation.last_day)}.</p>}
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <Stat label="Latest net pay" value={props.payslip ? `₱${Number(props.payslip.net_pay).toLocaleString()}` : '—'} note={props.payslip ? <>{props.payslip.name} · <a className="underline" href={'/hr2/ess/payslips.php?id=' + encodeURIComponent(props.payslip.payslip_id)}>View payslip</a></> : 'No released payslip yet'} />

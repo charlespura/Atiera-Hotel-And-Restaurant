@@ -190,7 +190,7 @@ function ReviewForm({ view, statuses }: { view: Supplier; statuses: string[] }) 
     return <form onSubmit={submit} className="space-y-3">
         <Field label="Status"><Select options={statuses} value={form.data.status} onChange={(e) => form.setData('status', e.target.value)} /></Field>
         <Field label="Note">
-            <textarea className="min-h-20 w-full rounded-md border bg-background px-3 py-2 text-sm" rows={3} maxLength={500} placeholder="Documents checked (BIR 2303, business permit), or why blacklisted"
+            <textarea className="hr-input min-h-20 w-full" rows={3} maxLength={500} placeholder="Documents checked (BIR 2303, business permit), or why blacklisted"
                 value={form.data.status_note} onChange={(e) => form.setData('status_note', e.target.value)} />
         </Field>
         <p className="text-sm text-muted-foreground">Accredit after checking the BIR 2303, business permit and a sample price list. Blacklisted suppliers cannot be picked again.</p>

@@ -349,7 +349,7 @@ export default function ClaimsToReview(props: Props) {
                         <p
                             key={key}
                             role={key === 'danger' ? 'alert' : 'status'}
-                            className="rounded border p-3 text-sm"
+                            className="hr-alert hr-alert-info"
                         >
                             {value}
                         </p>

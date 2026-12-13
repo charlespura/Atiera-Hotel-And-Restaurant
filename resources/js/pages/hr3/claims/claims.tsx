@@ -507,7 +507,7 @@ export default function Claims(props: Props) {
                     .filter(([, value]) => value)
                     .map(([key, value]) => (
                         <p
-                            className="rounded border p-3 text-sm"
+                            className="hr-alert hr-alert-info"
                             role={key === 'danger' ? 'alert' : 'status'}
                             key={key}
                         >

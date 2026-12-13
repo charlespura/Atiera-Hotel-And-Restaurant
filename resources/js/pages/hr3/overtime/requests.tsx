@@ -140,7 +140,7 @@ export default function OvertimeRequests(props: Props) {
                 <div className="grid gap-6 xl:grid-cols-2">
                     <div className="space-y-6">
                         {props.canApprove && (
-                            <section className="space-y-4 rounded-lg border p-5">
+                            <section className="hr-card space-y-4">
                                 <h2 className="text-lg font-medium">
                                     Waiting for your approval{' '}
                                     <span className="text-sm text-muted-foreground">
@@ -229,21 +229,21 @@ export default function OvertimeRequests(props: Props) {
                                                     value={item.request_id}
                                                 />
                                                 <input
-                                                    className="min-w-52 flex-1 rounded-md border px-3 py-2 text-sm"
+                                                    className="hr-input min-w-52 flex-1"
                                                     name="review_note"
                                                     maxLength={500}
                                                     placeholder="Note (needed to reject)"
                                                     aria-label={`Note for ${item.name}`}
                                                 />
                                                 <button
-                                                    className="rounded-md border px-3 py-2 text-sm"
+                                                    className="ui-button ui-button-secondary"
                                                     name="action"
                                                     value="approve"
                                                 >
                                                     Approve
                                                 </button>
                                                 <button
-                                                    className="rounded-md border px-3 py-2 text-sm"
+                                                    className="ui-button ui-button-secondary"
                                                     name="action"
                                                     value="reject"
                                                 >
@@ -257,7 +257,7 @@ export default function OvertimeRequests(props: Props) {
                         )}
 
                         {props.canRequest && (
-                            <section className="space-y-4 rounded-lg border p-5">
+                            <section className="hr-card space-y-4">
                                 <h2 className="text-lg font-medium">
                                     My overtime{' '}
                                     <span className="text-sm text-muted-foreground">
@@ -309,7 +309,7 @@ export default function OvertimeRequests(props: Props) {
                                                         name="request_id"
                                                         value={item.request_id}
                                                     />
-                                                    <button className="rounded-md border px-3 py-2 text-sm">
+                                                    <button className="ui-button ui-button-secondary">
                                                         Cancel
                                                     </button>
                                                 </form>
@@ -321,7 +321,7 @@ export default function OvertimeRequests(props: Props) {
                         )}
 
                         {props.decided.length > 0 && (
-                            <section className="space-y-4 rounded-lg border p-5">
+                            <section className="hr-card space-y-4">
                                 <h2 className="text-lg font-medium">
                                     Decided in the last 30 days
                                 </h2>
@@ -346,7 +346,7 @@ export default function OvertimeRequests(props: Props) {
                     </div>
 
                     {props.canRequest && props.employeeId && (
-                        <aside className="h-fit space-y-4 rounded-lg border p-5">
+                        <aside className="hr-card h-fit space-y-4">
                             <h2 className="text-lg font-medium">
                                 File overtime
                             </h2>
@@ -359,7 +359,7 @@ export default function OvertimeRequests(props: Props) {
                                 <label className="block space-y-1 text-sm">
                                     <span>Date</span>
                                     <input
-                                        className="w-full rounded-md border px-3 py-2"
+                                        className="hr-input w-full"
                                         type="date"
                                         name="work_date"
                                         required
@@ -371,7 +371,7 @@ export default function OvertimeRequests(props: Props) {
                                 <label className="block space-y-1 text-sm">
                                     <span>From</span>
                                     <input
-                                        className="w-full rounded-md border px-3 py-2"
+                                        className="hr-input w-full"
                                         type="time"
                                         name="start_time"
                                         required
@@ -380,7 +380,7 @@ export default function OvertimeRequests(props: Props) {
                                 <label className="block space-y-1 text-sm">
                                     <span>To</span>
                                     <input
-                                        className="w-full rounded-md border px-3 py-2"
+                                        className="hr-input w-full"
                                         type="time"
                                         name="end_time"
                                         required
@@ -393,7 +393,7 @@ export default function OvertimeRequests(props: Props) {
                                 <label className="block space-y-1 text-sm">
                                     <span>Reason</span>
                                     <textarea
-                                        className="w-full rounded-md border px-3 py-2"
+                                        className="hr-input w-full"
                                         name="reason"
                                         rows={2}
                                         maxLength={500}
@@ -411,7 +411,7 @@ export default function OvertimeRequests(props: Props) {
                                     at {Math.round(props.multiplier * 100)}% of
                                     your hourly rate.
                                 </p>
-                                <button className="rounded-md border px-4 py-2">
+                                <button className="ui-button ui-button-secondary">
                                     Send for approval
                                 </button>
                             </form>

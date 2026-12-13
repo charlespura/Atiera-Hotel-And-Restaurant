@@ -108,7 +108,7 @@ function RequestForm({
             </p>
             <Field label="What is it for?">
                 <textarea
-                    className="min-h-16 rounded-md border bg-transparent px-3 py-2 text-sm font-normal"
+                    className="hr-input min-h-16 bg-transparent font-normal"
                     rows={2}
                     maxLength={500}
                     required

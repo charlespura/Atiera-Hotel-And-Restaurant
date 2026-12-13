@@ -72,14 +72,14 @@ export default function Pipeline(props: Props) {
                     <form method="get" action={base} className="flex flex-wrap items-end gap-3">
                         <label className="grid min-w-56 flex-1 gap-1.5 text-sm font-medium">
                             <span>Job posting</span>
-                            <select name="posting" defaultValue={props.postingId} className="h-9 rounded-md border bg-background px-3">
+                            <select name="posting" defaultValue={props.postingId} className="hr-input h-9">
                                 <option value="">All postings</option>
                                 {props.postings.map((posting) => <option key={posting.posting_id} value={posting.posting_id}>{posting.title} ({posting.status})</option>)}
                             </select>
                         </label>
                         <label className="grid min-w-56 flex-1 gap-1.5 text-sm font-medium">
                             <span>Search</span>
-                            <input name="q" defaultValue={props.search} placeholder="Name, email or application reference" className="h-9 rounded-md border bg-background px-3 font-normal" />
+                            <input name="q" defaultValue={props.search} placeholder="Name, email or application reference" className="hr-input h-9 font-normal" />
                         </label>
                         <label className="flex h-9 items-center gap-2 text-sm">
                             <input type="checkbox" name="closed" value="1" defaultChecked={props.showClosed} />

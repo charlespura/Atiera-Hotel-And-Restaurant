@@ -80,37 +80,37 @@ export default function Exceptions(props: Props) {
                         ['Waiting for you', props.actionableCount + props.ownCount],
                         ['Serious', props.seriousCount],
                         ['Closed in view', props.closedCount],
-                    ].map(([label, count]) => <article key={String(label)} className="rounded-lg border p-4">
+                    ].map(([label, count]) => <article key={String(label)} className="hr-stat">
                         <p className="text-sm text-muted-foreground">{label}</p><p className="mt-2 text-2xl font-semibold">{count}</p>
                     </article>)}
                 </section>
 
-                <section className="space-y-4 rounded-lg border p-5">
+                <section className="hr-card space-y-4">
                     <form method="get" action={page} className="flex flex-wrap items-end gap-3">
-                        <label className="space-y-1 text-sm"><span className="block">Show</span><select className="rounded-md border px-3 py-2" name="status" defaultValue={props.filters.status}>
+                        <label className="space-y-1 text-sm"><span className="block">Show</span><select className="hr-input" name="status" defaultValue={props.filters.status}>
                             <option value="open">Open and explained</option><option value="closed">Resolved and dismissed</option><option value="all">Everything</option>
                         </select></label>
-                        <label className="space-y-1 text-sm"><span className="block">Type</span><select className="rounded-md border px-3 py-2" name="type" defaultValue={props.filters.type}>
+                        <label className="space-y-1 text-sm"><span className="block">Type</span><select className="hr-input" name="type" defaultValue={props.filters.type}>
                             <option value="">All types</option>{Object.entries(props.types).map(([type, [label]]) => <option key={type} value={type}>{label}</option>)}
                         </select></label>
-                        <label className="space-y-1 text-sm"><span className="block">From</span><input className="rounded-md border px-3 py-2" type="date" name="from" defaultValue={props.filters.from} /></label>
-                        <label className="space-y-1 text-sm"><span className="block">To</span><input className="rounded-md border px-3 py-2" type="date" name="to" defaultValue={props.filters.to} /></label>
-                        {Object.keys(props.departments).length > 0 && <label className="space-y-1 text-sm"><span className="block">Department</span><select className="rounded-md border px-3 py-2" name="department" defaultValue={props.filters.department}>
+                        <label className="space-y-1 text-sm"><span className="block">From</span><input className="hr-input" type="date" name="from" defaultValue={props.filters.from} /></label>
+                        <label className="space-y-1 text-sm"><span className="block">To</span><input className="hr-input" type="date" name="to" defaultValue={props.filters.to} /></label>
+                        {Object.keys(props.departments).length > 0 && <label className="space-y-1 text-sm"><span className="block">Department</span><select className="hr-input" name="department" defaultValue={props.filters.department}>
                             <option value="">All departments</option>{Object.entries(props.departments).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                         </select></label>}
-                        {props.scope !== 'own' && <label className="space-y-1 text-sm"><span className="block">Employee</span><input className="rounded-md border px-3 py-2" type="search" name="q" defaultValue={props.filters.q} placeholder="Name or code" /></label>}
-                        <button className="rounded-md border px-4 py-2">Filter</button>
+                        {props.scope !== 'own' && <label className="space-y-1 text-sm"><span className="block">Employee</span><input className="hr-input" type="search" name="q" defaultValue={props.filters.q} placeholder="Name or code" /></label>}
+                        <button className="ui-button ui-button-secondary">Filter</button>
                     </form>
                     {props.canDecide && <form onSubmit={post} className="flex flex-wrap items-center gap-3 border-t pt-4">
                         <input type="hidden" name="action" value="recheck" />
                         <input type="hidden" name="from" value={props.filters.from} />
                         <input type="hidden" name="to" value={props.filters.to} />
-                        <button className="rounded-md border px-4 py-2">Check again for these dates</button>
+                        <button className="ui-button ui-button-secondary">Check again for these dates</button>
                         <small className="text-muted-foreground">Finds absences and schedule differences and closes resolved items.</small>
                     </form>}
                 </section>
 
-                <section className="space-y-4 rounded-lg border p-5">
+                <section className="hr-card space-y-4">
                     <h2 className="text-lg font-medium">{props.scope === 'own' ? 'My attendance exceptions' : 'Attendance exceptions'} <span className="text-sm text-muted-foreground">({props.exceptions.length} shown)</span></h2>
                     {props.scope === 'own' && <p className="text-sm text-muted-foreground">Fix a missing clock-out, file overtime or official business, or explain what happened. Your manager decides your explanation.</p>}
                     {props.exceptions.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">No exceptions found for these dates.</p> : props.exceptions.map((item) => {
@@ -140,7 +140,7 @@ export default function Exceptions(props: Props) {
                                 </div>
                                 <form onSubmit={post} className="flex flex-wrap gap-2">
                                     <input type="hidden" name="action" value="explain" /><input type="hidden" name="exception_id" value={item.exception_id} />
-                                    <input className="min-w-60 flex-1 rounded-md border px-3 py-2 text-sm" name="note" maxLength={500} required placeholder="What happened?" />
+                                    <input className="hr-input min-w-60 flex-1" name="note" maxLength={500} required placeholder="What happened?" />
                                     <button className="rounded border px-3 py-2 text-sm">Explain</button>
                                 </form>
                             </>}
@@ -150,10 +150,10 @@ export default function Exceptions(props: Props) {
                                     <summary className="cursor-pointer text-sm font-medium">Decide</summary>
                                     <form onSubmit={post} className="mt-3 space-y-3">
                                         <input type="hidden" name="action" value="resolve" /><input type="hidden" name="exception_id" value={item.exception_id} />
-                                        {item.type === 'absent' && <label className="block space-y-1 text-sm"><span>Leave type</span><select className="block w-full rounded-md border px-3 py-2" name="leave_type_id" defaultValue="">
+                                        {item.type === 'absent' && <label className="block space-y-1 text-sm"><span>Leave type</span><select className="hr-input block w-full" name="leave_type_id" defaultValue="">
                                             <option value="">Choose…</option>{Object.entries(props.leaveTypes).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                                         </select></label>}
-                                        <input className="w-full rounded-md border px-3 py-2 text-sm" name="note" maxLength={500} placeholder="Note (required to excuse or dismiss)" />
+                                        <input className="hr-input w-full" name="note" maxLength={500} placeholder="Note (required to excuse or dismiss)" />
                                         <div className="flex flex-wrap gap-2">{Object.entries(props.resolutions[item.type] || {}).map(([resolution, label]) => <button key={resolution} className="rounded border px-3 py-2 text-sm" name="resolution" value={resolution}>{label}</button>)}</div>
                                     </form>
                                 </details>

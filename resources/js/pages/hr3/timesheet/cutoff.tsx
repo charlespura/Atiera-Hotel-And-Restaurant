@@ -60,7 +60,7 @@ function Stat({
     note: string;
 }) {
     return (
-        <div className="rounded-lg border p-4">
+        <div className="hr-stat">
             <p className="text-sm text-muted-foreground">{label}</p>
             <p className="mt-1 text-2xl font-semibold">{value}</p>
             <p className="mt-1 text-xs text-muted-foreground">{note}</p>
@@ -146,7 +146,7 @@ export default function Cutoff(props: Props) {
 
                 <FlashMessage />
 
-                <section className="flex flex-wrap gap-4 rounded-lg border p-4">
+                <section className="hr-card flex flex-wrap gap-4">
                     <label className="text-sm font-medium">
                         Cut-off
                         <select
@@ -214,19 +214,19 @@ export default function Cutoff(props: Props) {
                 </section>
 
                 {closed && cutoff?.override_reason ? (
-                    <p className="rounded border p-3 text-sm" role="status">
+                    <p className="hr-alert hr-alert-info" role="status">
                         Closed with open items: {cutoff.override_reason}
                     </p>
                 ) : (
                     cutoff?.status === 'Reopened' && (
-                        <p className="rounded border p-3 text-sm" role="status">
+                        <p className="hr-alert hr-alert-info" role="status">
                             Reopened by {cutoff.reopened_by ?? 'HR'} on{' '}
                             {cutoff.reopened_at}: {cutoff.reopen_reason}
                         </p>
                     )
                 )}
 
-                <section className="space-y-4 rounded-lg border p-5">
+                <section className="hr-card space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 className="font-semibold">Checklist</h2>
@@ -238,7 +238,7 @@ export default function Cutoff(props: Props) {
                         {!closed && props.canRefresh && (
                             <button
                                 type="button"
-                                className="rounded-md border px-3 py-1.5 text-sm"
+                                className="ui-button ui-button-secondary"
                                 onClick={() => post('refresh')}
                             >
                                 Check again
@@ -297,7 +297,7 @@ export default function Cutoff(props: Props) {
                 </section>
 
                 {props.hr && (
-                    <section className="space-y-3 rounded-lg border p-5">
+                    <section className="hr-card space-y-3">
                         {!closed && props.payrollFinal ? (
                             <p className="text-sm text-muted-foreground">
                                 The payroll for {label} is already{' '}
@@ -364,7 +364,7 @@ export default function Cutoff(props: Props) {
                                             )}
                                             <button
                                                 type="submit"
-                                                className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground"
+                                                className="ui-button ui-button-primary"
                                             >
                                                 Close the cut-off
                                             </button>
@@ -401,7 +401,7 @@ export default function Cutoff(props: Props) {
                                     </label>
                                     <button
                                         type="submit"
-                                        className="rounded-md border px-3 py-2 text-sm"
+                                        className="ui-button ui-button-secondary"
                                     >
                                         Reopen
                                     </button>

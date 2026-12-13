@@ -16,7 +16,7 @@ function RequestForm({ labels }: { labels: Props['labels'] }) {
         form.post('/hr2/ess/profile-requests');
     }
     const type = labels[form.data.field_name] || '';
-    return <form onSubmit={submit} className="space-y-4 rounded-lg border bg-card p-4">
+    return <form onSubmit={submit} className="hr-card space-y-4">
         <h2 className="font-semibold">Request a change</h2>
         <label className="block space-y-1 text-sm"><span>Detail</span><select required className="w-full rounded border bg-background p-2" value={form.data.field_name} onChange={(e) => form.setData('field_name', e.target.value)}><option value="">Choose a detail</option>{Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         <label className="block space-y-1 text-sm"><span>New value</span><input required maxLength={254} type={form.data.field_name === 'personal_email' ? 'email' : 'text'} className="w-full rounded border bg-background p-2" value={form.data.new_value} onChange={(e) => form.setData('new_value', e.target.value)} /></label>

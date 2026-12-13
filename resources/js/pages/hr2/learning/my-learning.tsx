@@ -16,10 +16,10 @@ function SessionRating({ session }: { session: Session }) {
     const form = useForm({ session_id: session.session_id, rating: '', feedback: '' });
     return <form className="mt-3 flex flex-wrap items-center gap-2" onSubmit={(event) => { event.preventDefault(); form.post(base, { preserveScroll: true }); }}>
         <label className="sr-only" htmlFor={'rating-' + session.session_id}>Rate {session.title}</label>
-        <select id={'rating-' + session.session_id} required className="rounded-md border bg-background px-3 py-2 text-sm" value={form.data.rating} onChange={(event) => form.setData('rating', event.target.value)}>
+        <select id={'rating-' + session.session_id} required className="hr-input" value={form.data.rating} onChange={(event) => form.setData('rating', event.target.value)}>
             <option value="">Rate session</option>{[5, 4, 3, 2, 1].map((rating) => <option key={rating} value={rating}>{rating} {rating === 5 ? '★' : ''}</option>)}
         </select>
-        <input aria-label="Feedback" maxLength={1000} className="rounded-md border bg-background px-3 py-2 text-sm" placeholder="Feedback" value={form.data.feedback} onChange={(event) => form.setData('feedback', event.target.value)} />
+        <input aria-label="Feedback" maxLength={1000} className="hr-input" placeholder="Feedback" value={form.data.feedback} onChange={(event) => form.setData('feedback', event.target.value)} />
         <Button size="sm" disabled={form.processing}>Send</Button>
     </form>;
 }

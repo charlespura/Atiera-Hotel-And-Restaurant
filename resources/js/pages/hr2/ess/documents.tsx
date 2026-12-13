@@ -28,7 +28,7 @@ function RequestForm({ periods }: { periods: Props['periods'] }) {
         event.preventDefault();
         form.post('/hr2/ess/documents');
     }
-    return <form onSubmit={submit} className="space-y-4 rounded-lg border bg-card p-4">
+    return <form onSubmit={submit} className="hr-card space-y-4">
         <h2 className="font-semibold">Request a document</h2>
         <label className="block space-y-1 text-sm"><span>Document</span><select required className="w-full rounded border bg-background p-2" value={form.data.doc_type} onChange={(e) => form.setData('doc_type', e.target.value)}><option value="">Choose a document</option>{Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         <label className="block space-y-1 text-sm"><span>Purpose</span><input required maxLength={255} className="w-full rounded border bg-background p-2" placeholder="For example: bank loan, visa application" value={form.data.purpose} onChange={(e) => form.setData('purpose', e.target.value)} /></label>
@@ -75,7 +75,7 @@ function DocumentView({ row, data }: { row: DocumentRow; data: Record<string, an
         <VerifyLine row={row} />
     </article>;
     if (!data) return <p className="rounded border p-4">This payslip is no longer available.</p>;
-    return <div className="mx-auto max-w-4xl space-y-4"><PayslipDetail p={data as unknown as Payslip} /><article className="rounded-lg border bg-card p-5 print:border-0"><strong>Certified true copy</strong> of the payslip issued {date(row.processed_at)}.<VerifyLine row={row} /></article></div>;
+    return <div className="mx-auto max-w-4xl space-y-4"><PayslipDetail p={data as unknown as Payslip} /><article className="hr-card print:border-0"><strong>Certified true copy</strong> of the payslip issued {date(row.processed_at)}.<VerifyLine row={row} /></article></div>;
 }
 
 function VerifyLine({ row }: { row: DocumentRow }) {

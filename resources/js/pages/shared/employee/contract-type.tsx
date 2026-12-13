@@ -81,7 +81,7 @@ function TypeForm({
                 </Field>
                 <Field label="Description">
                     <textarea
-                        className="min-h-20 w-full rounded-md border bg-background px-3 py-2 text-sm"
+                        className="hr-input min-h-20 w-full"
                         rows={3}
                         maxLength={2000}
                         value={form.data.description}

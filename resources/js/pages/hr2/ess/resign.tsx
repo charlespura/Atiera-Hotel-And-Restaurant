@@ -15,7 +15,7 @@ export default function Resign({ open, history, notice, canWithdraw }: Props) {
     }
     const today = new Date().toISOString().slice(0, 10);
     return <><Head title="Resignation" /><div className="hr-split">
-        <section className="space-y-4 rounded-lg border bg-card p-5">
+        <section className="hr-card space-y-4">
             <PageTitle title="Resignation" fallback />
             {open ? <><p role="status" className="rounded border border-amber-600 p-3 text-sm">Your separation is <strong>{open.status}</strong>. Last day: {date(open.last_day)}.</p>
                 {canWithdraw && <form onSubmit={(e) => { e.preventDefault(); form.setData('action', 'withdraw'); form.post('/hr2/ess/resign'); }}><button className="rounded border px-3 py-2 text-sm">Withdraw resignation</button></form>}
@@ -28,7 +28,7 @@ export default function Resign({ open, history, notice, canWithdraw }: Props) {
                 </form>
             </>}
         </section>
-        <aside className="space-y-3 rounded-lg border bg-card p-5"><h2 className="font-semibold">History</h2>{history.map((item) => <div key={item.separation_id} className="flex justify-between gap-3 rounded border p-3 text-sm"><strong>{item.type}</strong><span className="text-right">Last day {date(item.last_day)} · {item.status}</span></div>)}{history.length === 0 && <p className="text-sm text-muted-foreground">None.</p>}</aside>
+        <aside className="hr-card space-y-3"><h2 className="font-semibold">History</h2>{history.map((item) => <div key={item.separation_id} className="flex justify-between gap-3 rounded border p-3 text-sm"><strong>{item.type}</strong><span className="text-right">Last day {date(item.last_day)} · {item.status}</span></div>)}{history.length === 0 && <p className="text-sm text-muted-foreground">None.</p>}</aside>
     </div></>;
 }
 Resign.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

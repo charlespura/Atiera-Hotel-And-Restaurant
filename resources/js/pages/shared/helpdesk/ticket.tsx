@@ -500,7 +500,7 @@ export default function TicketPage(props: Props) {
                                         </Field>
                                         <Field label="Note (optional)">
                                             <textarea
-                                                className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                                                className="hr-input w-full"
                                                 rows={2}
                                                 maxLength={2000}
                                                 value={status.data.status_note}
@@ -631,7 +631,7 @@ export default function TicketPage(props: Props) {
                                 >
                                     <Field label="Message">
                                         <textarea
-                                            className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                                            className="hr-input w-full"
                                             rows={3}
                                             maxLength={5000}
                                             required

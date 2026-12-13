@@ -102,7 +102,7 @@ function Editor({ props }: { props: Props }) {
                             }}>Publish now</Button>
                             <Button type="submit" variant="outline" disabled={form.processing}>Save as draft</Button>
                         </>}
-                        {props.editing && <Link className="inline-flex h-9 items-center rounded-md border px-4 text-sm" href={base}>Cancel</Link>}
+                        {props.editing && <Link className="ui-button ui-button-secondary inline-flex h-9 items-center" href={base}>Cancel</Link>}
                     </div>
                 </form>}
         </CardContent>
@@ -122,7 +122,7 @@ function PostingQuestions(json: string | null) {
 function PostingActions({ posting }: { posting: Posting }) {
     return <div className="flex flex-wrap gap-2">
         <RowActionLink kind="edit" href={base + '?edit=' + encodeURIComponent(posting.posting_id)} />
-        {posting.status === 'Published' && <a className="inline-flex h-8 items-center rounded-md border px-3 text-sm" href={'/careers/index.php?id=' + encodeURIComponent(posting.posting_id)} target="_blank" rel="noopener">View</a>}
+        {posting.status === 'Published' && <a className="ui-button ui-button-secondary inline-flex h-8 items-center" href={'/careers/index.php?id=' + encodeURIComponent(posting.posting_id)} target="_blank" rel="noopener">View</a>}
         {(posting.status === 'Draft' || posting.status === 'Closed') && <Button size="sm" onClick={() => router.post(base + '/' + posting.posting_id + '/transition', { action: 'publish' }, { preserveScroll: true })}>Publish</Button>}
         {posting.status === 'Published' && <Button size="sm" variant="outline" onClick={() => router.post(base + '/' + posting.posting_id + '/transition', { action: 'close' }, { preserveScroll: true })}>Close</Button>}
     </div>;

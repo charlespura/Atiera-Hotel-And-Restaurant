@@ -42,7 +42,7 @@ export default function Offers(props: Props) {
                             <td className="p-2">{dateLabel(offer.start_date)}</td>
                             <td className="p-2">{offer.prepared_by ?? '—'}<span className="block text-xs text-muted-foreground">{dateLabel(offer.created_at)}</span></td>
                             <td className="p-2"><Badge variant="secondary">{offer.status}</Badge></td>
-                            <td className="p-2"><Link className="inline-flex h-8 items-center rounded-md border px-3 text-sm" href={'/hr1/applicants/application?id=' + encodeURIComponent(offer.application_id)}>{offer.can_review && offer.status === 'Pending Approval' ? 'Review' : 'Open'}</Link></td>
+                            <td className="p-2"><Link className="ui-button ui-button-secondary inline-flex h-8 items-center" href={'/hr1/applicants/application?id=' + encodeURIComponent(offer.application_id)}>{offer.can_review && offer.status === 'Pending Approval' ? 'Review' : 'Open'}</Link></td>
                         </tr>)}</tbody>
                     </table></div>}
                 </CardContent>

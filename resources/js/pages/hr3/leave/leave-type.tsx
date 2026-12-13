@@ -43,7 +43,7 @@ function LeaveTypeForm({ props }: { props: Props }) {
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.convertible === '1'} onChange={(event) => form.setData('convertible', event.target.checked ? '1' : '')} />Unused days paid in cash at year end (SIL)</label>
             {Object.values(form.errors).map((message, index) => <p key={index} role="alert" className="text-sm text-destructive">{message}</p>)}
             <div className="flex gap-3"><Button disabled={form.processing}>Save leave type</Button><Link className="self-center text-sm underline" href={base}>Close</Link></div>
-        </form> : <><ol className="hr-timeline"><li><strong>Yearly</strong> types need a balance HR gives each year.</li><li><strong>Each time</strong> types allow up to their days on every request.</li><li><strong>None</strong> needs no balance, such as leave without pay.</li><li>Blackout dates are configured separately.</li></ol>{props.canManage && <Link className="mt-5 inline-flex rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground" href={base + '?edit=new'}>+ New leave type</Link>}</>}
+        </form> : <><ol className="hr-timeline"><li><strong>Yearly</strong> types need a balance HR gives each year.</li><li><strong>Each time</strong> types allow up to their days on every request.</li><li><strong>None</strong> needs no balance, such as leave without pay.</li><li>Blackout dates are configured separately.</li></ol>{props.canManage && <Link className="ui-button ui-button-primary mt-5 inline-flex" href={base + '?edit=new'}>+ New leave type</Link>}</>}
     </CardContent></Card>;
 }
 

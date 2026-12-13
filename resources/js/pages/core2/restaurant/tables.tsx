@@ -63,7 +63,7 @@ function BookingActions({ b, activeTables }: { b: BookingRow; activeTables: Tabl
         <div className="flex flex-wrap items-center gap-2">
             <select
                 aria-label="Table"
-                className="h-8 rounded-md border bg-background px-2 text-xs"
+                className="hr-input h-8 text-xs"
                 value={tableId}
                 onChange={(e) => setTableId(e.target.value)}
             >
@@ -114,7 +114,7 @@ function RequestRow({ r, activeTables }: { r: BookingRow; activeTables: TableRow
                 <div className="flex flex-wrap items-center gap-2">
                     <select
                         aria-label="Table"
-                        className="h-8 rounded-md border bg-background px-2 text-xs"
+                        className="hr-input h-8 text-xs"
                         value={tableId}
                         onChange={(e) => setTableId(e.target.value)}
                     >
@@ -177,7 +177,7 @@ export default function Tables({ tabs, tab, day, outlets, outletId, tables, acti
                     <div className="flex flex-wrap items-center gap-2">
                         <select
                             aria-label="Outlet"
-                            className="h-9 rounded-md border bg-background px-3 text-sm"
+                            className="hr-input h-9"
                             value={outletId}
                             onChange={(e) => router.get(base, { outlet: e.target.value, day, tab })}
                         >

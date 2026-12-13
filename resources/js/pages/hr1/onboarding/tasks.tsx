@@ -141,7 +141,7 @@ export default function Tasks(props: Props) {
                                 </label>
                                 <label className="space-y-1 text-sm">
                                     <span>Owner</span>
-                                    <select className="w-full rounded-md border bg-background px-3 py-2" value={addForm.data.owner_area} onChange={(event) => addForm.setData('owner_area', event.target.value)}>
+                                    <select className="hr-input w-full" value={addForm.data.owner_area} onChange={(event) => addForm.setData('owner_area', event.target.value)}>
                                         {props.areas.map((area) => <option key={area} value={area}>{area}</option>)}
                                     </select>
                                 </label>

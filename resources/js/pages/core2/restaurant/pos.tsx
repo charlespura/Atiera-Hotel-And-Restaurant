@@ -574,7 +574,7 @@ export default function Pos({ tabs, tab, outlets, outletId, canUse, hasOrder, da
                     {/* The module tabs are in main's tab row above the page (components/shell). */}
                     <select
                         aria-label="Outlet"
-                        className="h-9 rounded-md border bg-background px-3 text-sm"
+                        className="hr-input h-9"
                         value={outletId}
                         onChange={(e) => router.get(base, { outlet: e.target.value, tab })}
                     >

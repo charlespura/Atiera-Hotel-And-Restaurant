@@ -204,7 +204,7 @@ export default function OfficeLocations(props: Props) {
                 <FlashMessage />
 
                 <div className="grid gap-6 xl:grid-cols-2">
-                    <section className="space-y-4 rounded-lg border p-5">
+                    <section className="hr-card space-y-4">
                         <h2 className="text-lg font-medium">Office locations</h2>
                         <div className="ui-table-scroll overflow-x-auto">
                             <table className="ui-table w-full text-left text-sm">
@@ -224,41 +224,41 @@ export default function OfficeLocations(props: Props) {
                             </table>
                         </div>
                         {editing ? <h3 className="font-medium">{editingExisting ? `Edit ${props.editing?.office_name}` : 'New office location'}</h3>
-                            : <a className="inline-flex rounded-md border px-4 py-2" href={`${page}?edit=new`}>+ New office location</a>}
+                            : <a className="ui-button ui-button-secondary inline-flex" href={`${page}?edit=new`}>+ New office location</a>}
                         {editing && <form onSubmit={post} className="space-y-3">
                             <input type="hidden" name="action" value="save" /><input type="hidden" name="id" value={props.editing?.id ?? ''} />
-                            <label className="block space-y-1 text-sm"><span>Office name</span><input className="w-full rounded-md border px-3 py-2" name="office_name" required maxLength={100} defaultValue={props.editing?.office_name ?? ''} /></label>
+                            <label className="block space-y-1 text-sm"><span>Office name</span><input className="hr-input w-full" name="office_name" required maxLength={100} defaultValue={props.editing?.office_name ?? ''} /></label>
                             <div className="grid gap-3 sm:grid-cols-2">
-                                <label className="space-y-1 text-sm"><span className="block">Latitude</span><input ref={latitudeRef} onInput={moveFromInputs} className="w-full rounded-md border px-3 py-2" type="number" step="0.00000001" min="-90" max="90" name="latitude" required defaultValue={props.editing?.latitude ?? ''} /></label>
-                                <label className="space-y-1 text-sm"><span className="block">Longitude</span><input ref={longitudeRef} onInput={moveFromInputs} className="w-full rounded-md border px-3 py-2" type="number" step="0.00000001" min="-180" max="180" name="longitude" required defaultValue={props.editing?.longitude ?? ''} /></label>
+                                <label className="space-y-1 text-sm"><span className="block">Latitude</span><input ref={latitudeRef} onInput={moveFromInputs} className="hr-input w-full" type="number" step="0.00000001" min="-90" max="90" name="latitude" required defaultValue={props.editing?.latitude ?? ''} /></label>
+                                <label className="space-y-1 text-sm"><span className="block">Longitude</span><input ref={longitudeRef} onInput={moveFromInputs} className="hr-input w-full" type="number" step="0.00000001" min="-180" max="180" name="longitude" required defaultValue={props.editing?.longitude ?? ''} /></label>
                             </div>
-                            <label className="block space-y-1 text-sm"><span>Allowed radius (meters)</span><input ref={radiusRef} onInput={moveFromInputs} className="w-full rounded-md border px-3 py-2" type="number" min="1" name="allowed_radius" required defaultValue={props.editing?.allowed_radius ?? 100} /></label>
+                            <label className="block space-y-1 text-sm"><span>Allowed radius (meters)</span><input ref={radiusRef} onInput={moveFromInputs} className="hr-input w-full" type="number" min="1" name="allowed_radius" required defaultValue={props.editing?.allowed_radius ?? 100} /></label>
                             <div className="flex flex-wrap gap-2">
-                                <button type="button" onClick={useCurrentLocation} className="rounded-md border px-4 py-2">Use my current location</button>
-                                <button className="rounded-md border px-4 py-2">{editingExisting ? 'Update location' : 'Save location'}</button>
-                                <a className="rounded-md border px-4 py-2" href={page}>Close</a>
+                                <button type="button" onClick={useCurrentLocation} className="ui-button ui-button-secondary">Use my current location</button>
+                                <button className="ui-button ui-button-secondary">{editingExisting ? 'Update location' : 'Save location'}</button>
+                                <a className="ui-button ui-button-secondary" href={page}>Close</a>
                             </div>
                             <p className="text-sm text-muted-foreground" role="status">{locationStatus || 'Stand in the office and use your current location, or type the coordinates. Click the map to move the point.'}</p>
                         </form>}
                         {!editing && <p className="text-sm text-muted-foreground">A clock-in checked by location is accepted inside the configured radius.</p>}
                     </section>
 
-                    <section className="space-y-3 rounded-lg border p-5">
+                    <section className="hr-card space-y-3">
                         <h2 className="text-lg font-medium">Map</h2>
                         <div ref={mapElement} className="h-80 rounded-md border" aria-label="Map of office locations" />
                     </section>
                 </div>
 
-                <section className="space-y-4 rounded-lg border p-5">
+                <section className="hr-card space-y-4">
                     <div>
                         <h2 className="text-lg font-medium">Kiosk devices</h2>
                         <p className="text-sm text-muted-foreground">{props.thisKiosk ? `This browser is the kiosk ${props.thisKiosk.name}.` : 'This browser is not a kiosk.'} With no kiosk registered, clock-in works on any device. Once one is registered, only registered kiosks can clock people in.</p>
                     </div>
                     <form onSubmit={post} className="flex flex-wrap items-end gap-3">
                         <input type="hidden" name="action" value="register_kiosk" />
-                        <label className="space-y-1 text-sm"><span className="block">Kiosk name</span><input className="rounded-md border px-3 py-2" name="kiosk_name" required maxLength={100} placeholder="e.g. Lobby kiosk" /></label>
-                        <label className="space-y-1 text-sm"><span className="block">Office</span><select className="rounded-md border px-3 py-2" name="kiosk_office_id"><option value="">Any office</option>{props.locations.map((location) => <option key={location.id} value={location.id}>{location.office_name}</option>)}</select></label>
-                        <button className="rounded-md border px-4 py-2">Register this browser as a kiosk</button>
+                        <label className="space-y-1 text-sm"><span className="block">Kiosk name</span><input className="hr-input" name="kiosk_name" required maxLength={100} placeholder="e.g. Lobby kiosk" /></label>
+                        <label className="space-y-1 text-sm"><span className="block">Office</span><select className="hr-input" name="kiosk_office_id"><option value="">Any office</option>{props.locations.map((location) => <option key={location.id} value={location.id}>{location.office_name}</option>)}</select></label>
+                        <button className="ui-button ui-button-secondary">Register this browser as a kiosk</button>
                     </form>
                     <div className="ui-table-scroll overflow-x-auto">
                         <table className="ui-table w-full text-left text-sm">
@@ -279,12 +279,12 @@ export default function OfficeLocations(props: Props) {
                     </div>
                 </section>
 
-                <section className="space-y-3 rounded-lg border p-5">
+                <section className="hr-card space-y-3">
                     <h2 className="text-lg font-medium">Office network</h2>
                     <form onSubmit={post} className="flex flex-wrap items-end gap-3">
                         <input type="hidden" name="action" value="save_office_ips" />
-                        <label className="min-w-72 flex-1 space-y-1 text-sm"><span className="block">Allowed IP addresses or ranges</span><input className="w-full rounded-md border px-3 py-2" name="office_ips" defaultValue={props.officeIps} placeholder="e.g. 203.0.113.10, 192.168.1.0/24" /></label>
-                        <button className="rounded-md border px-4 py-2">Save network</button>
+                        <label className="min-w-72 flex-1 space-y-1 text-sm"><span className="block">Allowed IP addresses or ranges</span><input className="hr-input w-full" name="office_ips" defaultValue={props.officeIps} placeholder="e.g. 203.0.113.10, 192.168.1.0/24" /></label>
+                        <button className="ui-button ui-button-secondary">Save network</button>
                     </form>
                     <p className="text-sm text-muted-foreground">Your address now: {props.clientIp}. Leave empty to allow any network.</p>
                 </section>

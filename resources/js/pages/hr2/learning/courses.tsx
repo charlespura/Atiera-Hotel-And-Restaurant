@@ -36,7 +36,7 @@ function Enroll({ courseId }: { courseId: string }) {
 function Assign({ course, departments }: { course: Course; departments: Props['departments'] }) {
     const form = useForm({ action: 'assign', course_id: course.course_id, department_id: '' });
     return <form className="flex flex-wrap items-center gap-2" onSubmit={(event) => { event.preventDefault(); form.post(base); }}>
-        <select aria-label={'Assign ' + course.title} className="rounded-md border bg-background px-2 py-1.5 text-sm" value={form.data.department_id} onChange={(event) => form.setData('department_id', event.target.value)}>
+        <select aria-label={'Assign ' + course.title} className="hr-input" value={form.data.department_id} onChange={(event) => form.setData('department_id', event.target.value)}>
             <option value="">All departments</option>{departments.map((department) => <option key={department.department_id} value={department.department_id}>{department.name}</option>)}
         </select><Button size="sm" variant="outline" disabled={form.processing}>Assign</Button>
     </form>;

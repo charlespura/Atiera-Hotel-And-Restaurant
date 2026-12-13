@@ -87,7 +87,7 @@ export default function AbsenceManagement(props: Props) {
                         ['Clocked in today', props.stats.attendance],
                         ['Hours worked today', (props.stats.minutes / 60).toFixed(2)],
                     ].map(([label, value]) => (
-                        <article key={String(label)} className="rounded-lg border p-4">
+                        <article key={String(label)} className="hr-stat">
                             <p className="text-sm text-muted-foreground">{label}</p>
                             <p className="mt-2 text-2xl font-semibold">{value}</p>
                         </article>
@@ -95,7 +95,7 @@ export default function AbsenceManagement(props: Props) {
                 </section>
 
                 <div className={`grid items-start gap-6 ${props.canManage || props.canDetect ? 'xl:grid-cols-[minmax(0,1fr)_22rem]' : ''}`}>
-                    <section className="space-y-4 rounded-lg border p-5">
+                    <section className="hr-card space-y-4">
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
                             <h2 className="text-lg font-medium">Absence records</h2>
                             <span className="text-sm text-muted-foreground">{props.absences.length} record(s)</span>
@@ -103,40 +103,40 @@ export default function AbsenceManagement(props: Props) {
                         <form method="get" action={page} className="flex flex-wrap items-end gap-3">
                             <label className="space-y-1 text-sm">
                                 <span className="block">Employee</span>
-                                <input className="rounded-md border px-3 py-2" type="search" name="employee_id" placeholder="Name or ID" defaultValue={filters.employee_id} />
+                                <input className="hr-input" type="search" name="employee_id" placeholder="Name or ID" defaultValue={filters.employee_id} />
                             </label>
                             <label className="space-y-1 text-sm">
                                 <span className="block">From</span>
-                                <input className="rounded-md border px-3 py-2" type="date" name="date_from" defaultValue={filters.date_from} />
+                                <input className="hr-input" type="date" name="date_from" defaultValue={filters.date_from} />
                             </label>
                             <label className="space-y-1 text-sm">
                                 <span className="block">To</span>
-                                <input className="rounded-md border px-3 py-2" type="date" name="date_to" defaultValue={filters.date_to} />
+                                <input className="hr-input" type="date" name="date_to" defaultValue={filters.date_to} />
                             </label>
                             <label className="space-y-1 text-sm">
                                 <span className="block">Status</span>
-                                <select className="rounded-md border px-3 py-2" name="status" defaultValue={filters.status}>
+                                <select className="hr-input" name="status" defaultValue={filters.status}>
                                     <option value="">All statuses</option>
                                     {props.statuses.map((status) => <option key={status}>{status}</option>)}
                                 </select>
                             </label>
                             <label className="space-y-1 text-sm">
                                 <span className="block">Type</span>
-                                <select className="rounded-md border px-3 py-2" name="absence_type" defaultValue={filters.absence_type}>
+                                <select className="hr-input" name="absence_type" defaultValue={filters.absence_type}>
                                     <option value="">All types</option>
                                     {Object.entries(props.types).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                                 </select>
                             </label>
                             <label className="space-y-1 text-sm">
                                 <span className="block">Source</span>
-                                <select className="rounded-md border px-3 py-2" name="auto_detected" defaultValue={filters.auto_detected}>
+                                <select className="hr-input" name="auto_detected" defaultValue={filters.auto_detected}>
                                     <option value="">All</option>
                                     <option value="1">Auto-detected</option>
                                     <option value="0">Manual</option>
                                 </select>
                             </label>
-                            <button className="rounded-md bg-primary px-4 py-2 text-primary-foreground" type="submit">Apply filter</button>
-                            <a className="rounded-md border px-4 py-2" href={page}>Clear</a>
+                            <button className="ui-button ui-button-primary" type="submit">Apply filter</button>
+                            <a className="ui-button ui-button-secondary" href={page}>Clear</a>
                         </form>
 
                         <div className="ui-table-scroll overflow-x-auto">
@@ -190,7 +190,7 @@ export default function AbsenceManagement(props: Props) {
                     </section>
 
                     {(props.canManage || props.canDetect) && (
-                        <aside className="space-y-4 rounded-lg border p-5">
+                        <aside className="hr-card space-y-4">
                             {props.deciding ? (
                                 <>
                                     <div className="flex justify-between gap-2">
@@ -203,7 +203,7 @@ export default function AbsenceManagement(props: Props) {
                                     <form onSubmit={(event) => submit(event, 'decide', { absence_id: props.deciding?.absence_id ?? '' })} className="space-y-3">
                                         <label className="block space-y-1 text-sm">
                                             <span>Decision</span>
-                                            <select className="w-full rounded-md border px-3 py-2" value={form.data.decision} onChange={(event) => form.setData('decision', event.target.value)}>
+                                            <select className="hr-input w-full" value={form.data.decision} onChange={(event) => form.setData('decision', event.target.value)}>
                                                 <option value="unexcused">Unexcused: deducted in next payroll</option>
                                                 <option value="excused">Excused: no deduction</option>
                                                 <option value="leave">Cover with leave: uses leave balance</option>
@@ -211,21 +211,21 @@ export default function AbsenceManagement(props: Props) {
                                         </label>
                                         <label className="block space-y-1 text-sm">
                                             <span>Leave type</span>
-                                            <select className="w-full rounded-md border px-3 py-2" value={form.data.leave_type_id} onChange={(event) => form.setData('leave_type_id', event.target.value)}>
+                                            <select className="hr-input w-full" value={form.data.leave_type_id} onChange={(event) => form.setData('leave_type_id', event.target.value)}>
                                                 <option value="">Choose a leave type</option>
                                                 {Object.entries(props.leaveTypes).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                                             </select>
                                         </label>
                                         <label className="block space-y-1 text-sm">
                                             <span>Reason</span>
-                                            <textarea className="w-full rounded-md border px-3 py-2" maxLength={500} value={form.data.reason} onChange={(event) => form.setData('reason', event.target.value)} />
+                                            <textarea className="hr-input w-full" maxLength={500} value={form.data.reason} onChange={(event) => form.setData('reason', event.target.value)} />
                                         </label>
                                         {form.errors.reason && <p className="text-sm text-destructive">{form.errors.reason}</p>}
                                         {form.errors.absence_id && <p className="text-sm text-destructive">{form.errors.absence_id}</p>}
                                         {form.errors.decision && <p className="text-sm text-destructive">{form.errors.decision}</p>}
                                         {form.errors.leave_type_id && <p className="text-sm text-destructive">{form.errors.leave_type_id}</p>}
                                         <p className="text-sm text-muted-foreground">The amount is worked out by payroll. Deducted absences and closed cut-offs are final.</p>
-                                        <button className="rounded-md bg-primary px-4 py-2 text-primary-foreground" type="submit" disabled={form.processing}>
+                                        <button className="ui-button ui-button-primary" type="submit" disabled={form.processing}>
                                             Save decision
                                         </button>
                                     </form>
@@ -239,7 +239,7 @@ export default function AbsenceManagement(props: Props) {
                                     <form onSubmit={(event) => submit(event, 'create')} className="space-y-3">
                                         <label className="block space-y-1 text-sm">
                                             <span>Employee</span>
-                                            <select className="w-full rounded-md border px-3 py-2" value={form.data.employee_id} onChange={(event) => form.setData('employee_id', event.target.value)} required>
+                                            <select className="hr-input w-full" value={form.data.employee_id} onChange={(event) => form.setData('employee_id', event.target.value)} required>
                                                 <option value="">Select employee…</option>
                                                 {Object.entries(props.employeeOptions).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                                             </select>
@@ -247,15 +247,15 @@ export default function AbsenceManagement(props: Props) {
                                         {form.errors.employee_id && <p className="text-sm text-destructive">{form.errors.employee_id}</p>}
                                         <label className="block space-y-1 text-sm">
                                             <span>Absence date</span>
-                                            <input className="w-full rounded-md border px-3 py-2" type="date" value={form.data.absence_date} onChange={(event) => form.setData('absence_date', event.target.value)} required />
+                                            <input className="hr-input w-full" type="date" value={form.data.absence_date} onChange={(event) => form.setData('absence_date', event.target.value)} required />
                                         </label>
                                         {form.errors.absence_date && <p className="text-sm text-destructive">{form.errors.absence_date}</p>}
                                         <label className="block space-y-1 text-sm">
                                             <span>Reason</span>
-                                            <textarea className="w-full rounded-md border px-3 py-2" rows={3} value={form.data.reason} onChange={(event) => form.setData('reason', event.target.value)} />
+                                            <textarea className="hr-input w-full" rows={3} value={form.data.reason} onChange={(event) => form.setData('reason', event.target.value)} />
                                         </label>
                                         <p className="text-sm text-muted-foreground">Only a scheduled shift with no clock-in can be recorded.</p>
-                                        <button className="rounded-md bg-primary px-4 py-2 text-primary-foreground" type="submit" disabled={form.processing}>Record absence</button>
+                                        <button className="ui-button ui-button-primary" type="submit" disabled={form.processing}>Record absence</button>
                                     </form>
                                 </>
                             ) : (
@@ -267,19 +267,19 @@ export default function AbsenceManagement(props: Props) {
                                             <form onSubmit={(event) => submit(event, 'detect')} className="space-y-3">
                                                 <label className="block space-y-1 text-sm">
                                                     <span>Start date</span>
-                                                    <input className="w-full rounded-md border px-3 py-2" type="date" value={form.data.start_date} onChange={(event) => form.setData('start_date', event.target.value)} required />
+                                                    <input className="hr-input w-full" type="date" value={form.data.start_date} onChange={(event) => form.setData('start_date', event.target.value)} required />
                                                 </label>
                                                 {form.errors.start_date && <p className="text-sm text-destructive">{form.errors.start_date}</p>}
                                                 <label className="block space-y-1 text-sm">
                                                     <span>End date</span>
-                                                    <input className="w-full rounded-md border px-3 py-2" type="date" value={form.data.end_date} onChange={(event) => form.setData('end_date', event.target.value)} required />
+                                                    <input className="hr-input w-full" type="date" value={form.data.end_date} onChange={(event) => form.setData('end_date', event.target.value)} required />
                                                 </label>
                                                 {form.errors.end_date && <p className="text-sm text-destructive">{form.errors.end_date}</p>}
-                                                <button className="rounded-md bg-primary px-4 py-2 text-primary-foreground" type="submit" disabled={form.processing}>Run detection now</button>
+                                                <button className="ui-button ui-button-primary" type="submit" disabled={form.processing}>Run detection now</button>
                                             </form>
                                         </>
                                     )}
-                                    {props.canManage && <a className="block rounded-md border px-4 py-2 text-center" href={url({ ...filters, new: '1' })}>+ Add manual absence</a>}
+                                    {props.canManage && <a className="ui-button ui-button-secondary block text-center" href={url({ ...filters, new: '1' })}>+ Add manual absence</a>}
                                 </>
                             )}
                         </aside>

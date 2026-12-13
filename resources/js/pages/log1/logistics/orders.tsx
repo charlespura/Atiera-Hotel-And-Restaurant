@@ -89,7 +89,7 @@ function CreateOrderForm({ prView, today, poLimit }: { prView: PrView; today: st
         </div>)}
         <Field label="Expected delivery"><Input type="date" min={today} value={form.data.expected_date} onChange={(e) => form.setData('expected_date', e.target.value)} /></Field>
         <Field label="Notes / reason for the supplier chosen">
-            <textarea className="min-h-16 w-full rounded-md border bg-background px-3 py-2 text-sm" rows={2} maxLength={500} placeholder="Needed when it is not the lowest quotation" value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} />
+            <textarea className="hr-input min-h-16 w-full" rows={2} maxLength={500} placeholder="Needed when it is not the lowest quotation" value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} />
         </Field>
         <p className="text-sm text-muted-foreground">Prices are before VAT. POs of {money(poLimit)} or more wait for the Finance Manager.</p>
         <Button disabled={form.processing}>Create purchase order</Button>

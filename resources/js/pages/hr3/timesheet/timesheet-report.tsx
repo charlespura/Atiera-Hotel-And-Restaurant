@@ -104,7 +104,7 @@ export default function TimesheetReport(props: Props) {
                     </section>
                 )}
 
-                <section className="space-y-4 rounded-lg border p-5">
+                <section className="hr-card space-y-4">
                     <div>
                         <h2 className="font-semibold">
                             {selected
@@ -124,7 +124,7 @@ export default function TimesheetReport(props: Props) {
                         <label className="space-y-1">
                             <span className="block">Employee</span>
                             <select
-                                className="rounded-md border px-3 py-2"
+                                className="hr-input"
                                 name="employee_id"
                                 defaultValue={filters.employee_id}
                                 required
@@ -143,7 +143,7 @@ export default function TimesheetReport(props: Props) {
                         <label className="space-y-1">
                             <span className="block">From</span>
                             <input
-                                className="rounded-md border px-3 py-2"
+                                className="hr-input"
                                 type="date"
                                 name="start_date"
                                 defaultValue={filters.start_date}
@@ -152,13 +152,13 @@ export default function TimesheetReport(props: Props) {
                         <label className="space-y-1">
                             <span className="block">To</span>
                             <input
-                                className="rounded-md border px-3 py-2"
+                                className="hr-input"
                                 type="date"
                                 name="end_date"
                                 defaultValue={filters.end_date}
                             />
                         </label>
-                        <button className="rounded-md border px-4 py-2">
+                        <button className="ui-button ui-button-secondary">
                             Show report
                         </button>
                     </form>
@@ -270,7 +270,7 @@ function Stat({
     note: string;
 }) {
     return (
-        <div className="rounded-lg border p-4">
+        <div className="hr-stat">
             <p className="text-sm text-muted-foreground">{label}</p>
             <p className="text-2xl font-semibold">{value}</p>
             <p className="text-xs text-muted-foreground">{note}</p>

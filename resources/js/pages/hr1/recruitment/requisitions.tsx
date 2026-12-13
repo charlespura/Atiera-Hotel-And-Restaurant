@@ -93,7 +93,7 @@ function RequestForm({ props }: { props: Props }) {
                     <Field label="Monthly salary to" error={form.errors.salary_max}><Input type="number" min={0} step="0.01" value={form.data.salary_max} onChange={(e) => form.setData('salary_max', e.target.value)} /></Field>
                 </div>
                 <Field label="Needed by" error={form.errors.needed_by}><Input type="date" value={form.data.needed_by} onChange={(e) => form.setData('needed_by', e.target.value)} /></Field>
-                <Field label="Justification" error={form.errors.justification}><textarea className="min-h-24 w-full rounded-md border bg-background px-3 py-2 text-sm" maxLength={2000} value={form.data.justification} onChange={(e) => form.setData('justification', e.target.value)} placeholder="Why is this headcount needed?" /></Field>
+                <Field label="Justification" error={form.errors.justification}><textarea className="hr-input min-h-24 w-full" maxLength={2000} value={form.data.justification} onChange={(e) => form.setData('justification', e.target.value)} placeholder="Why is this headcount needed?" /></Field>
                 <Button disabled={form.processing}>Send for approval</Button>
             </form>
         </CardContent>
