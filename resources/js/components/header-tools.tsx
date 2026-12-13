@@ -127,13 +127,13 @@ export function NotificationBell() {
                     )}
                 </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-80 p-0">
-                <div className="flex items-center justify-between border-b px-3 py-2">
-                    <strong className="text-sm">Notifications</strong>
+            <DropdownMenuContent align="end" className="w-[22rem] overflow-hidden rounded-2xl border-[var(--border)] bg-[var(--surface)] p-0 shadow-xl">
+                <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">
+                    <strong className="text-sm text-[var(--text)]">Notifications</strong>
                     {unread > 0 && (
                         <button
                             type="button"
-                            className="text-xs font-medium text-primary hover:underline"
+                            className="text-xs font-medium text-[var(--accent)] hover:underline"
                             onClick={async () => {
                                 await postJson(
                                     "/shared/notifications/read-all",
@@ -147,40 +147,48 @@ export function NotificationBell() {
                 </div>
                 <ul className="max-h-96 overflow-auto">
                     {items.length === 0 && (
-                        <li className="px-3 py-6 text-center text-sm text-muted-foreground">
+                        <li className="px-4 py-8 text-center text-sm text-[var(--muted)]">
                             No notifications yet
                         </li>
                     )}
-                    {items.map((item) => (
-                        <li key={item.notification_id}>
-                            <button
-                                type="button"
-                                onClick={() => open(item)}
-                                className={`block w-full border-b px-3 py-2 text-left text-sm last:border-0 hover:bg-muted ${Number(item.is_read) === 0 ? "bg-primary/5" : ""}`}
-                            >
-                                {item.module && (
-                                    <span className="block text-[11px] text-muted-foreground">
-                                        {item.module}
-                                    </span>
-                                )}
-                                <span
-                                    className={`block ${Number(item.is_read) === 0 ? "font-semibold" : ""}`}
+                    {items.map((item) => {
+                        const unreadItem = Number(item.is_read) === 0;
+                        return (
+                            <li key={item.notification_id} className="border-b border-[var(--border)] last:border-0">
+                                <button
+                                    type="button"
+                                    onClick={() => open(item)}
+                                    className={`flex w-full gap-3 px-4 py-3 text-left transition-colors hover:bg-[var(--surface-hover)] ${unreadItem ? "bg-[var(--accent-soft)]" : "bg-[var(--surface)]"}`}
                                 >
-                                    {item.title}
-                                </span>
-                                <span className="line-clamp-2 block text-xs text-muted-foreground">
-                                    {item.message}
-                                </span>
-                                <span className="block text-[11px] text-muted-foreground">
-                                    {ago(item.created_at)}
-                                </span>
-                            </button>
-                        </li>
-                    ))}
+                                    <span
+                                        aria-hidden
+                                        className={`mt-1.5 h-2 w-2 flex-none rounded-full ${unreadItem ? "bg-[var(--accent)]" : "bg-transparent"}`}
+                                    />
+                                    <span className="min-w-0 flex-1">
+                                        {item.module && (
+                                            <span className="block text-[11px] font-medium tracking-wide text-[var(--muted)] uppercase">
+                                                {item.module}
+                                            </span>
+                                        )}
+                                        <span className={`block text-sm text-[var(--text)] ${unreadItem ? "font-semibold" : "font-medium"}`}>
+                                            {item.title}
+                                        </span>
+                                        <span className="mt-0.5 line-clamp-2 block text-xs text-[var(--muted)]">
+                                            {item.message}
+                                        </span>
+                                        <span className="mt-1 block text-[11px] text-[var(--muted)]">
+                                            {ago(item.created_at)}
+                                            {unreadItem && <span className="sr-only"> · unread</span>}
+                                        </span>
+                                    </span>
+                                </button>
+                            </li>
+                        );
+                    })}
                 </ul>
                 <a
                     href="/shared/settings/view-notification"
-                    className="block border-t px-3 py-2 text-center text-sm font-medium text-primary hover:bg-muted"
+                    className="block border-t border-[var(--border)] px-4 py-3 text-center text-sm font-medium text-[var(--accent)] hover:bg-[var(--surface-hover)]"
                 >
                     View all notifications
                 </a>
