@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -190,8 +191,8 @@ export default function Legal(props: Props) {
 
     return <>
         <Head title={view?.title ?? 'Legal'} />
-        <main className="mx-auto w-full max-w-7xl space-y-5 p-4 md:p-6">
-            <h1 className="text-2xl font-semibold">Legal</h1>
+        <div className="space-y-5">
+            <PageTitle title="Legal" fallback />
             {message && <p role={flash?.danger ? 'alert' : 'status'} className="rounded-md border bg-muted p-3 text-sm">{message}</p>}
             {view ? <Detail key={view.matter_id} matter={view} canManage={canManage} notes={notes} /> :
                 <div className={canManage ? 'grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : ''}>
@@ -217,7 +218,7 @@ export default function Legal(props: Props) {
                     </Card>
                     {canManage && <Editor key={editing?.matter_id ?? 'new'} {...props} />}
                 </div>}
-        </main>
+        </div>
     </>;
 }
 

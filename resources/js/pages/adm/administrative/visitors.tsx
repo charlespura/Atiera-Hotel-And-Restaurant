@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
@@ -148,8 +149,8 @@ export default function Visitors(props: Props) {
 
     return <>
         <Head title="Visitors" />
-        <main className="mx-auto w-full max-w-7xl space-y-5 p-4 md:p-6">
-            <h1 className="text-2xl font-semibold">Visitors</h1>
+        <div className="space-y-5">
+            <PageTitle title="Visitors" fallback />
             {message && <p role={flash?.danger ? 'alert' : 'status'} className="rounded-md border bg-muted p-3 text-sm">{message}</p>}
             <div className={canRegister ? 'grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : ''}>
                 <div className="space-y-5">
@@ -185,7 +186,7 @@ export default function Visitors(props: Props) {
                 </div>
                 {canRegister && <Registration {...props} />}
             </div>
-        </main>
+        </div>
     </>;
 }
 

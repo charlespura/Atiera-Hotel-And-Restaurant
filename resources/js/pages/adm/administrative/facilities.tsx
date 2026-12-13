@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -191,10 +192,10 @@ export default function Facilities(props: Props) {
 
     return <>
         <Head title="Facilities" />
-        <main className="mx-auto w-full max-w-7xl space-y-5 p-4 md:p-6">
-            <h1 className="text-2xl font-semibold">Facilities</h1>
+        <div className="space-y-5">
+            <PageTitle title="Facilities" fallback />
             {message && <p role={flash?.danger ? 'alert' : 'status'} className="rounded-md border bg-muted p-3 text-sm">{message}</p>}
-            <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <div className="hr-split hr-split-form">
                 <div className="space-y-5">
                     {canManage && <Panel title="Bookings to approve">
                         {queue.length === 0 && <p className="text-sm text-muted-foreground">No bookings awaiting review.</p>}
@@ -263,7 +264,7 @@ export default function Facilities(props: Props) {
                     {canManage && <FacilityForm key={editing?.facility_id ?? 'new'} {...props} />}
                 </aside>
             </div>
-        </main>
+        </div>
     </>;
 }
 

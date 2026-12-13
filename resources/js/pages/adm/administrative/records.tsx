@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
@@ -123,7 +124,7 @@ function Detail({ document, canManage, versions, linked, disposalDue }: Pick<Pro
 
     return <>
         <Link className={link + ' text-sm'} href={base}>All documents</Link>
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="hr-split hr-split-form">
             <Panel title={document.title}>
                 <p className="text-sm"><Badge variant="secondary">{document.status}</Badge> · Version {document.current_version}</p>
                 <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
@@ -218,11 +219,11 @@ export default function Records(props: Props) {
 
     return <>
         <Head title={props.view?.title ?? 'Documents & records'} />
-        <main className="mx-auto w-full max-w-7xl space-y-5 p-4 md:p-6">
-            <h1 className="text-2xl font-semibold">Documents &amp; records</h1>
+        <div className="space-y-5">
+            <PageTitle title="Documents & records" fallback />
             {message && <p role={flash?.danger ? 'alert' : 'status'} className="rounded-md border bg-muted p-3 text-sm">{message}</p>}
             {props.view ? <Detail key={props.view.document_id} document={props.view} {...props} /> : <Register {...props} />}
-        </main>
+        </div>
     </>;
 }
 
