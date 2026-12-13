@@ -57,9 +57,44 @@ final class SiteController
         [$path] = explode('?', explode('#', $page, 2)[0], 2);
         $safe = $page !== '' && strlen($page) < 2048 && preg_match('~^/?[A-Za-z0-9_./-]+$~D', $path) && ! str_contains($path, '//')
             && ! array_intersect(explode('/', trim($path, '/')), ['.', '..']) && ! preg_match('/[\x00-\x1F\x7F\\\\]/', $page);
-        $target = $safe ? '/'.ltrim((string) preg_replace('~^/?(AtieraHotelAndRestaurant|AtieraHr3)/~', '', $page), '/') : self::HOME;
+        if (! $safe) {
+            return redirect(self::HOME);
+        }
+        $path = '/'.ltrim((string) preg_replace('~^/?(AtieraHotelAndRestaurant|AtieraHr3)/~', '', $path), '/');
+        // Older bookmarks of the clock-in screen (with or without .php, and the retired Face++ pages) open the kiosk.
+        if (preg_match('~^/(timeCheck|hr3/time-check)/(clockin|clock|clockinPython)(\.php)?$~D', $path)) {
+            $path = '/hr3/time-check/clockin-python.php';
+        }
+        // Bookmarks from before the department folders: /leave/x.php is now /hr3/leave/x.php.
+        if (preg_match('~^/([A-Za-z]+)(/.*)$~D', $path, $m) && ($department = self::moduleDepartment($m[1])) !== null) {
+            $path = '/'.$department.'/'.$m[1].$m[2];
+        }
+        // The query and fragment stay as they were, without the old embed flag.
+        $fragment = str_replace(' ', '%20', explode('#', $page, 2)[1] ?? '');
+        $query = array_filter(explode('&', explode('?', explode('#', $page, 2)[0], 2)[1] ?? ''),
+            static fn (string $part): bool => $part !== '' && ! preg_match('/^embed(?:\[|$)/D', urldecode(explode('=', $part, 2)[0])));
 
-        return redirect($target);
+        return redirect($path.($query ? '?'.implode('&', $query) : '').($fragment !== '' ? '#'.$fragment : ''));
+    }
+
+    /** The department folder of a module folder from before the department folders ("leave" => "hr3"). */
+    private static function moduleDepartment(string $module): ?string
+    {
+        $departments = [
+            'hr1' => ['recruitment', 'applicants', 'onboarding', 'performance', 'recognition'],
+            'hr2' => ['competency', 'learning', 'training', 'succession', 'ess'],
+            'hr3' => ['shift', 'staffing', 'time-attendance', 'time-check', 'leave', 'overtime', 'timesheet', 'claims', 'timeAndattendance', 'timeCheck'],
+            'hr4' => ['payroll', 'loans', 'compensation', 'benefits', 'diagnostics', 'separation', 'analytics'],
+            'adm' => ['administrative'], 'core1' => ['hotel'], 'core2' => ['restaurant'], 'log1' => ['logistics'], 'log2' => ['fleet'],
+            'fin' => ['financials'], 'shared' => ['employee', 'announcements', 'approvals', 'helpdesk', 'executive', 'rbac', 'settings', 'user'],
+        ];
+        foreach ($departments as $department => $modules) {
+            if (in_array($module, $modules, true)) {
+                return $department;
+            }
+        }
+
+        return null;
     }
 
     public function home(): RedirectResponse
