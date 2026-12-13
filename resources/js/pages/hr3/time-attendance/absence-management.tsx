@@ -1,4 +1,4 @@
-import { FlashMessage } from '@/components/erp';
+import { FlashMessage, DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import AppLayout from '@/layouts/app-layout';
 import type { ReactNode } from 'react';
@@ -139,54 +139,22 @@ export default function AbsenceManagement(props: Props) {
                             <a className="ui-button ui-button-secondary" href={page}>Clear</a>
                         </form>
 
-                        <div className="ui-table-scroll overflow-x-auto">
-                            <table className="ui-table w-full text-left text-sm">
-                                <thead>
-                                    <tr className="border-b">
-                                        <th className="p-2">Date</th>
-                                        <th className="p-2">Employee</th>
-                                        <th className="p-2">Department</th>
-                                        <th className="p-2">Type</th>
-                                        <th className="p-2">Status</th>
-                                        <th className="p-2">Source</th>
-                                        <th className="p-2">Penalty</th>
-                                        <th className="p-2 text-right">Deduction</th>
-                                        {props.canManage && <th className="p-2">Actions</th>}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {props.absences.map((row) => (
-                                        <tr key={row.absence_id} className="border-b">
-                                            <td className="whitespace-nowrap p-2">
-                                                {row.absence_date}
-                                                {row.related_leave_request_id && <small className="block text-green-700">Has leave</small>}
-                                            </td>
-                                            <td className="p-2">
-                                                <strong>{row.employee_name || 'Unknown'}</strong>
+                        <DataTable label="Records" rows={props.absences} rowKey={(row) => String(row.absence_id)} empty="No absence records found." columns={[
+    { label: 'Date', cell: (row) => <>{row.absence_date}
+                                                {row.related_leave_request_id && <small className="block text-green-700">Has leave</small>}</> },
+    { label: 'Employee', cell: (row) => <><strong>{row.employee_name || 'Unknown'}</strong>
                                                 <small className="block text-muted-foreground">
                                                     {row.position_title || '—'} · ID: {row.employee_code || row.employee_id}
-                                                </small>
-                                            </td>
-                                            <td className="p-2">{row.department_name || '—'}</td>
-                                            <td className="p-2">{props.types[row.absence_type] || row.absence_type}</td>
-                                            <td className="p-2">{row.status}</td>
-                                            <td className="p-2">{row.auto_detected ? 'Auto' : 'Manual'}</td>
-                                            <td className="p-2">{row.penalty_applied ? 'Yes' : 'No'}</td>
-                                            <td className="p-2 text-right">₱{Number(row.deducted_amount || 0).toFixed(2)}</td>
-                                            {props.canManage && (
-                                                <td className="whitespace-nowrap p-2">
-                                                    <a className="mr-2 underline" href={url({ ...filters, decide: row.absence_id })}>Decide</a>
-                                                    {!row.payroll_period_id && row.employee_id !== props.currentEmployeeId && <a className="underline" href={`/hr3/time-attendance/corrections.php?for=1&employee=${encodeURIComponent(row.employee_id)}&date=${row.absence_date}#correctionForm`}>Fix</a>}
-                                                </td>
-                                            )}
-                                        </tr>
-                                    ))}
-                                    {props.absences.length === 0 && (
-                                        <tr><td className="p-3 text-muted-foreground" colSpan={props.canManage ? 9 : 8}>No absence records found.</td></tr>
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
+                                                </small></> },
+    { label: 'Department', cell: (row) => row.department_name || '—' },
+    { label: 'Type', cell: (row) => props.types[row.absence_type] || row.absence_type },
+    { label: 'Status', cell: (row) => row.status },
+    { label: 'Source', cell: (row) => row.auto_detected ? 'Auto' : 'Manual' },
+    { label: 'Penalty', cell: (row) => row.penalty_applied ? 'Yes' : 'No' },
+    { label: 'Deduction', numeric: true, cell: (row) => <>₱{Number(row.deducted_amount || 0).toFixed(2)}</> },
+    ...(props.canManage ? [{ label: 'Actions', cell: (row: NonNullable<typeof props.absences>[number]) => <><a className="mr-2 underline" href={url({ ...filters, decide: row.absence_id })}>Decide</a>
+                                                    {!row.payroll_period_id && row.employee_id !== props.currentEmployeeId && <a className="underline" href={`/hr3/time-attendance/corrections.php?for=1&employee=${encodeURIComponent(row.employee_id)}&date=${row.absence_date}#correctionForm`}>Fix</a>}</> }] : []),
+]} />
                     </section>
 
                     {(props.canManage || props.canDetect) && (

@@ -618,41 +618,15 @@ export default function Pos({ tabs, tab, outlets, outletId, canUse, hasOrder, da
                                 <CardTitle>Voids and discounts</CardTitle>
                             </CardHeader>
                             <CardContent>
-                                <div className="ui-table-scroll overflow-x-auto rounded-md border">
-                                    <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
-                                        <thead className="border-b bg-muted/40">
-                                            <tr>
-                                                <th>Time</th>
-                                                <th>Action</th>
-                                                <th>Order</th>
-                                                <th>Item</th>
-                                                <th>Reason</th>
-                                                <th>Approved by</th>
-                                                <th className="text-right">Amount</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {salesData.actions.map((a, idx) => (
-                                                <tr key={idx} className="border-b last:border-0">
-                                                    <td>{a.event_at}</td>
-                                                    <td>{a.action}</td>
-                                                    <td>{a.reference}</td>
-                                                    <td>{a.item}</td>
-                                                    <td>{a.reason ?? '—'}</td>
-                                                    <td>{a.approved_by ?? 'Within limit'}</td>
-                                                    <td className="text-right tabular-nums">{money(a.amount)}</td>
-                                                </tr>
-                                            ))}
-                                            {salesData.actions.length === 0 && (
-                                                <tr>
-                                                    <td colSpan={7} className={muted}>
-                                                        No voids or discounts on this day.
-                                                    </td>
-                                                </tr>
-                                            )}
-                                        </tbody>
-                                    </table>
-                                </div>
+                                <DataTable label="Voids and discounts" rows={salesData.actions} rowKey={(a) => JSON.stringify(a)} empty="No voids or discounts on this day." columns={[
+    { label: 'Time', cell: (a) => a.event_at },
+    { label: 'Action', cell: (a) => a.action },
+    { label: 'Order', cell: (a) => a.reference },
+    { label: 'Item', cell: (a) => a.item },
+    { label: 'Reason', cell: (a) => a.reason ?? '—' },
+    { label: 'Approved by', cell: (a) => a.approved_by ?? 'Within limit' },
+    { label: 'Amount', numeric: true, cell: (a) => money(a.amount) },
+]} />
                             </CardContent>
                         </Card>
                     </div>

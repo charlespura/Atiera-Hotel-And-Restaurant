@@ -1,4 +1,4 @@
-import { RowAction, FlashMessage } from '@/components/erp';
+import { RowAction, FlashMessage, DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -56,9 +56,15 @@ export default function LeaveTypes(props: Props) {
     return <><Head title="Leave types" /><div className="space-y-6">
         <header><PageTitle title="Leave types" fallback /><p className="text-sm text-muted-foreground">Rules for balances, eligibility, attachments and leave requests.</p><Link className="text-sm underline" href="/hr3/leave/assign-leave">Leave requests</Link></header>
         <FlashMessage />
-        <div className="hr-split hr-split-form"><Card><CardHeader><CardTitle>Leave types</CardTitle><p className="text-sm text-muted-foreground">{props.canManage ? 'Select a name to change its rules.' : 'Only HR changes leave types.'}</p></CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full text-left text-sm"><thead><tr className="border-b"><th className="p-2">Leave type</th><th className="p-2">Days</th><th className="p-2">Balance</th><th className="p-2">Rules</th><th className="p-2">For</th><th className="p-2">Paid</th>{props.canManage && <th className="p-2" />}</tr></thead><tbody>
-            {props.types.map((type) => <tr key={type.leave_type_id} className="border-b align-top"><td className="p-2">{props.canManage ? <Link className="font-semibold underline" href={`${base}?edit=${type.leave_type_id}`}>{type.leave_name}</Link> : <strong>{type.leave_name}</strong>}{type.description && <p className="text-muted-foreground">{type.description}</p>}</td><td className="p-2">{type.max_days_per_year && type.max_days_per_year > 0 ? type.max_days_per_year : '—'}</td><td className="p-2">{{ yearly: 'Yearly', per_event: 'Each time', none: 'None' }[type.balance_rule] ?? type.balance_rule}</td><td className="p-2">{rulesText(type)}</td><td className="p-2">{type.gender === 'Both' ? 'Everyone' : type.gender}</td><td className="p-2">{type.is_paid ? 'Paid' : 'Unpaid'}</td>{props.canManage && <td className="p-2"><DeleteType id={type.leave_type_id} name={type.leave_name} /></td>}</tr>)}
-        </tbody></table>{props.types.length === 0 && <p className="py-4 text-sm text-muted-foreground">No leave types yet.</p>}</div></CardContent></Card>
+        <div className="hr-split hr-split-form"><Card><CardHeader><CardTitle>Leave types</CardTitle><p className="text-sm text-muted-foreground">{props.canManage ? 'Select a name to change its rules.' : 'Only HR changes leave types.'}</p></CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><DataTable label="Leave types" rows={props.types} rowKey={(type) => String(type.leave_type_id)} empty="Nothing to show." columns={[
+    { label: 'Leave type', cell: (type) => <>{props.canManage ? <Link className="font-semibold underline" href={`${base}?edit=${type.leave_type_id}`}>{type.leave_name}</Link> : <strong>{type.leave_name}</strong>}{type.description && <p className="text-muted-foreground">{type.description}</p>}</> },
+    { label: 'Days', cell: (type) => type.max_days_per_year && type.max_days_per_year > 0 ? type.max_days_per_year : '—' },
+    { label: 'Balance', cell: (type) => ({ yearly: 'Yearly', per_event: 'Each time', none: 'None' } as Record<string, string>)[type.balance_rule] ?? type.balance_rule },
+    { label: 'Rules', cell: (type) => rulesText(type) },
+    { label: 'For', cell: (type) => type.gender === 'Both' ? 'Everyone' : type.gender },
+    { label: 'Paid', cell: (type) => type.is_paid ? 'Paid' : 'Unpaid' },
+    ...(props.canManage ? [{ label: 'Actions', cell: (type: NonNullable<typeof props.types>[number]) => <><DeleteType id={type.leave_type_id} name={type.leave_name} /></> }] : []),
+]} />{props.types.length === 0 && <p className="py-4 text-sm text-muted-foreground">No leave types yet.</p>}</div></CardContent></Card>
             {props.canManage && <LeaveTypeForm props={props} />}
         </div>
     </div></>;

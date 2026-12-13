@@ -1,4 +1,4 @@
-import { RowAction, RowActionLink, FlashMessage } from '@/components/erp';
+import { RowAction, RowActionLink, FlashMessage, DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -76,17 +76,8 @@ function Panel({ title, children, action }: { title: string; children: ReactNode
 }
 
 function Table({ headers, rows, empty }: { headers: string[]; rows: { id: string; cells: ReactNode[] }[]; empty: string }) {
-    return <div className="ui-table-scroll overflow-x-auto rounded-md border">
-        <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
-            <thead className="border-b bg-muted/40"><tr>{headers.map((label, index) => <th key={index} scope="col">{label}</th>)}</tr></thead>
-            <tbody>
-                {rows.map(({ id, cells }) => <tr key={id} className="border-b last:border-0">
-                    {cells.map((cell, index) => <td key={index}>{cell}</td>)}
-                </tr>)}
-                {rows.length === 0 && <tr><td colSpan={headers.length}>{empty}</td></tr>}
-            </tbody>
-        </table>
-    </div>;
+    return <DataTable label={headers[0] ?? 'Records'} rows={rows} rowKey={(row) => row.id} empty={empty}
+        columns={headers.map((label, index) => ({ label, cell: (row: { id: string; cells: ReactNode[] }) => row.cells[index] }))} />;
 }
 
 function Board({ board, canOpenFolio, today }: BoardData & { today: string }) {

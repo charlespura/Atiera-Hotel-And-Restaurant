@@ -2,14 +2,7 @@ import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router } from "@inertiajs/react";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import {
-    linkClass,
-    Notice,
-    Panel,
-    Stat,
-    Stats,
-    StatusBadge,
-} from "@/components/erp";
+import { linkClass, Notice, Panel, Stat, Stats, StatusBadge, DataTable } from "@/components/erp";
 import { Button } from "@/components/ui/button";
 import AppLayout from "@/layouts/app-layout";
 
@@ -289,49 +282,22 @@ export default function SystemHealth(props: Props) {
                 </Panel>
 
                 <Panel title="Scheduled jobs · the server's cron runs php artisan schedule:run every minute; “Late” means a job has not run on time">
-                    <div
-                        id="scheduled-jobs"
-                        className="overflow-x-auto rounded-lg border"
-                    >
-                        <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_td]:align-top [&_th]:px-3 [&_th]:py-2">
-                            <thead className="border-b bg-muted/40">
-                                <tr>
-                                    <th>Job</th>
-                                    <th>Schedule</th>
-                                    <th>Status</th>
-                                    <th>Last run</th>
-                                    <th>Result</th>
-                                    {props.canManage && <th>Run</th>}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {props.jobs.map((job) => (
-                                    <tr
-                                        key={job.key}
-                                        className="border-b last:border-0"
-                                    >
-                                        <td>
-                                            <strong>{job.label}</strong>
+                    <DataTable label="Scheduled jobs · the server's cron runs php artisan schedule:run every minute; “Late” means a job has not run on time" rows={props.jobs} rowKey={(job) => String(job.key)} empty="Nothing to show." columns={[
+    { label: 'Job', cell: (job) => <><strong>{job.label}</strong>
                                             <div className="text-xs text-muted-foreground">
                                                 {job.does}
-                                            </div>
-                                        </td>
-                                        <td>
-                                            {job.when}
+                                            </div></> },
+    { label: 'Schedule', cell: (job) => <>{job.when}
                                             <div className="text-xs text-muted-foreground">
                                                 <code>{job.command}</code>
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <StatusBadge
+                                            </div></> },
+    { label: 'Status', cell: (job) => <><StatusBadge
                                                 status={JOB_BADGE[job.state]}
                                             />
                                             <div className="text-xs text-muted-foreground">
                                                 {job.text}
-                                            </div>
-                                        </td>
-                                        <td className="whitespace-nowrap">
-                                            {job.last ? (
+                                            </div></> },
+    { label: 'Last run', cell: (job) => job.last ? (
                                                 <>
                                                     {job.last}
                                                     <div className="text-xs text-muted-foreground">
@@ -344,14 +310,9 @@ export default function SystemHealth(props: Props) {
                                                 </>
                                             ) : (
                                                 "Never"
-                                            )}
-                                        </td>
-                                        <td className="max-w-sm text-xs break-words">
-                                            {job.message ?? ""}
-                                        </td>
-                                        {props.canManage && (
-                                            <td>
-                                                {job.run_now ? (
+                                            ) },
+    { label: 'Result', cell: (job) => job.message ?? "" },
+    ...(props.canManage ? [{ label: 'Run', cell: (job: NonNullable<typeof props.jobs>[number]) => job.run_now ? (
                                                     <Button
                                                         size="sm"
                                                         variant="outline"
@@ -377,14 +338,8 @@ export default function SystemHealth(props: Props) {
                                                         No Run now: sends real
                                                         DMs
                                                     </span>
-                                                )}
-                                            </td>
-                                        )}
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                                                ) }] : []),
+]} />
                 </Panel>
 
                 <Panel

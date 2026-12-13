@@ -1,3 +1,4 @@
+import { DataTable } from '@/components/erp';
 import { ClaimsVerifyCard } from '@/components/claims-verify';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
@@ -195,41 +196,8 @@ type Column = {
     render?: (row: Row) => ReactNode;
 };
 function Table({ rows, columns }: { rows: Row[]; columns: Column[] }) {
-    return (
-        <div className="ui-table-scroll overflow-x-auto">
-            <table className="ui-table w-full text-left text-sm">
-                <thead>
-                    <tr className="border-b">
-                        {columns.map((column) => (
-                            <th className="p-2" key={column.key}>
-                                {column.label}
-                            </th>
-                        ))}
-                    </tr>
-                </thead>
-                <tbody>
-                    {rows.map((row, index) => (
-                        <tr className="border-b" key={index}>
-                            {columns.map((column) => (
-                                <td className="p-2" key={column.key}>
-                                    {column.render
-                                        ? column.render(row)
-                                        : column.money
-                                          ? amount(row[column.key])
-                                          : text(row[column.key])}
-                                </td>
-                            ))}
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-            {!rows.length && (
-                <p className="py-5 text-sm text-muted-foreground">
-                    No records found.
-                </p>
-            )}
-        </div>
-    );
+    return <DataTable label={columns[0]?.label ?? 'Records'} rows={rows} rowKey={(row) => String(row.claim_id ?? row.expense_type_id ?? JSON.stringify(row))} empty="No records found."
+        columns={columns.map((column) => ({ label: column.label, numeric: column.money, cell: (row: Row) => column.render ? column.render(row) : column.money ? amount(row[column.key]) : text(row[column.key]) }))} />;
 }
 const claimColumns: Column[] = [
     {

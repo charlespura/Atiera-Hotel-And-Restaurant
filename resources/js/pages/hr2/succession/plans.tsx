@@ -1,4 +1,4 @@
-import { RowAction, FlashMessage } from '@/components/erp';
+import { RowAction, FlashMessage, DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -50,9 +50,13 @@ function PlanCard({ plan, props }: { plan: Plan; props: Props }) {
     };
     return <Card><CardHeader className="flex flex-row items-start justify-between gap-3"><div><CardTitle>{plan.position_title}</CardTitle><p className="mt-1 text-sm text-muted-foreground">{plan.department_name ?? 'Unassigned department'} · Incumbent: {plan.incumbent ?? 'vacant'}</p></div><span className={`rounded-full border px-3 py-1 text-sm ${plan.risk === 'High' ? 'border-destructive text-destructive' : ''}`}>{plan.risk} risk</span></CardHeader>
         <CardContent>{plan.notes && <p className="mb-4 text-sm text-muted-foreground">{plan.notes}</p>}
-            <div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full text-left text-sm"><thead><tr className="border-b text-muted-foreground"><th className="p-2">Candidate</th><th className="p-2">Readiness</th><th className="p-2">Competency fit</th><th className="p-2">Development plan</th>{props.canManage && <th className="p-2">Actions</th>}</tr></thead><tbody>
-                {candidates.map((candidate) => <tr key={candidate.employee_id} className="border-b align-top"><td className="p-2"><strong>{candidate.name}</strong><p className="text-muted-foreground">{candidate.current_position ?? 'No current position'} · {candidate.courses} course(s) completed</p></td><td className="p-2">{candidate.readiness}</td><td className="p-2">{candidate.required ? <><div className="h-2 w-28 rounded bg-muted"><div className="h-2 rounded bg-primary" style={{ width: `${Math.round(candidate.met / candidate.required * 100)}%` }} /></div><small>{candidate.met}/{candidate.required} met</small></> : <span className="text-muted-foreground">No requirements set</span>}</td><td className="max-w-sm whitespace-pre-wrap p-2">{candidate.development_plan ?? '—'}</td>{props.canManage && <td className="p-2"><RowAction kind="delete" label="Remove" onClick={() => remove(candidate.employee_id)} /></td>}</tr>)}
-            </tbody></table>{candidates.length === 0 && <p className="py-4 text-sm text-muted-foreground">No candidates yet.</p>}</div>
+            <div className="ui-table-scroll overflow-x-auto"><DataTable label="Records" rows={candidates} rowKey={(candidate) => String(candidate.employee_id)} empty="Nothing to show." columns={[
+    { label: 'Candidate', cell: (candidate) => <><strong>{candidate.name}</strong><p className="text-muted-foreground">{candidate.current_position ?? 'No current position'} · {candidate.courses} course(s) completed</p></> },
+    { label: 'Readiness', cell: (candidate) => candidate.readiness },
+    { label: 'Competency fit', cell: (candidate) => candidate.required ? <><div className="h-2 w-28 rounded bg-muted"><div className="h-2 rounded bg-primary" style={{ width: `${Math.round(candidate.met / candidate.required * 100)}%` }} /></div><small>{candidate.met}/{candidate.required} met</small></> : <span className="text-muted-foreground">No requirements set</span> },
+    { label: 'Development plan', cell: (candidate) => candidate.development_plan ?? '—' },
+    ...(props.canManage ? [{ label: 'Actions', cell: (candidate: NonNullable<typeof candidates>[number]) => <><RowAction kind="delete" label="Remove" onClick={() => remove(candidate.employee_id)} /></> }] : []),
+]} />{candidates.length === 0 && <p className="py-4 text-sm text-muted-foreground">No candidates yet.</p>}</div>
             {props.canManage && <><CandidateEditor plan={plan} props={props} /><div className="mt-3 flex justify-end"><Button variant="destructive" onClick={removePlan}>Delete plan</Button></div></>}
         </CardContent></Card>;
 }

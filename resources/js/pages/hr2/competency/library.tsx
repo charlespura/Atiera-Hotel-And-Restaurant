@@ -1,4 +1,4 @@
-import { RowAction, RowActionLink, FlashMessage, FormModal } from '@/components/erp';
+import { RowAction, RowActionLink, FlashMessage, FormModal, DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -51,9 +51,12 @@ export default function Library(props: Props) {
         <header><PageTitle title="Competency library" fallback /><p className="text-sm text-muted-foreground">Skills and behaviors the hotel expects</p><Link className="text-sm underline" href="/hr2/competency/assessments">Competency assessments</Link></header>
         <FlashMessage />
         <div className="hr-split hr-split-form">
-            <div className="space-y-6"><Card><CardHeader><CardTitle>Competencies</CardTitle></CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full text-left text-sm"><thead><tr className="border-b"><th className="p-2">Competency</th><th className="p-2">Category</th><th className="p-2">Used by</th>{props.canManage && <th className="p-2">Actions</th>}</tr></thead><tbody>
-                {props.competencies.map((row) => <tr key={row.competency_id} className="border-b"><td className="p-2"><strong>{row.name}</strong><p className="text-muted-foreground">{row.description}</p></td><td className="p-2">{row.category}</td><td className="p-2">{row.positions} position(s)</td>{props.canManage && <td className="p-2"><div className="flex items-center gap-3"><RowActionLink kind="edit" href={base + '?edit=' + encodeURIComponent(row.competency_id) + '&position=' + encodeURIComponent(props.position)} /><DeleteCompetency id={row.competency_id} position={props.position} /></div></td>}</tr>)}
-            </tbody></table>{props.competencies.length === 0 && <p className="py-4 text-sm text-muted-foreground">No competencies yet.</p>}</div></CardContent></Card>
+            <div className="space-y-6"><Card><CardHeader><CardTitle>Competencies</CardTitle></CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><DataTable label="Competencies" rows={props.competencies} rowKey={(row) => String(row.competency_id)} empty="Nothing to show." columns={[
+    { label: 'Competency', cell: (row) => <><strong>{row.name}</strong><p className="text-muted-foreground">{row.description}</p></> },
+    { label: 'Category', cell: (row) => row.category },
+    { label: 'Used by', cell: (row) => <>{row.positions} position(s)</> },
+    ...(props.canManage ? [{ label: 'Actions', cell: (row: NonNullable<typeof props.competencies>[number]) => <><div className="flex items-center gap-3"><RowActionLink kind="edit" href={base + '?edit=' + encodeURIComponent(row.competency_id) + '&position=' + encodeURIComponent(props.position)} /><DeleteCompetency id={row.competency_id} position={props.position} /></div></> }] : []),
+]} />{props.competencies.length === 0 && <p className="py-4 text-sm text-muted-foreground">No competencies yet.</p>}</div></CardContent></Card>
             <Card><CardHeader><CardTitle>Required levels by position</CardTitle></CardHeader><CardContent className="space-y-4"><label className="block space-y-1 text-sm"><span>Position</span><select className={control} value={props.position} onChange={(event) => router.get(base, { position: event.target.value }, { preserveScroll: true })}><option value="">Choose position</option>{props.positions.map((position) => <option key={position.position_id} value={position.position_id}>{position.title}</option>)}</select></label>
                 {props.position && <RequiredLevels key={props.position + JSON.stringify(props.required) + props.competencies.map((row) => row.competency_id).join(',')} props={props} />}
             </CardContent></Card></div>

@@ -1,4 +1,4 @@
-import { FlashMessage } from '@/components/erp';
+import { FlashMessage, DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -91,17 +91,8 @@ function Table({ headers, rows, empty }: {
     rows: { id: string; cells: ReactNode[] }[];
     empty: string;
 }) {
-    return <div className="ui-table-scroll overflow-x-auto rounded-lg border">
-        <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
-            <thead className="border-b bg-muted/40"><tr>{headers.map((value) => <th key={value} scope="col">{value}</th>)}</tr></thead>
-            <tbody>
-                {rows.map(({ id, cells }) => <tr key={id} className="border-b last:border-0">
-                    {cells.map((cell, index) => <td key={headers[index]}>{cell}</td>)}
-                </tr>)}
-                {rows.length === 0 && <tr><td colSpan={headers.length}>{empty}</td></tr>}
-            </tbody>
-        </table>
-    </div>;
+    return <DataTable label={headers[0] ?? 'Records'} rows={rows} rowKey={(row) => row.id} empty={empty}
+        columns={headers.map((label, index) => ({ label, cell: (row: { id: string; cells: ReactNode[] }) => row.cells[index] }))} />;
 }
 
 function Stats({ items }: { items: [string, string | number][] }) {
