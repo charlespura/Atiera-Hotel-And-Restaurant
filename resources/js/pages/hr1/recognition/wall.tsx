@@ -1,3 +1,4 @@
+import { EmployeePicker } from '@/components/erp/employee-picker';
 import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from '@inertiajs/react';
@@ -31,10 +32,7 @@ function PostForm({ employees, badges }: { employees: EmployeeOption[]; badges: 
     }}>
         <label className="block space-y-1 text-sm">
             <span>Co-worker</span>
-            <select required className="hr-input h-9 w-full" value={form.data.to_employee_id} onChange={(event) => form.setData('to_employee_id', event.target.value)}>
-                <option value="">Select employee</option>
-                {employees.map((employee) => <option key={employee.value} value={employee.value}>{employee.label}</option>)}
-            </select>
+            <EmployeePicker required options={employees} value={form.data.to_employee_id} onChange={(id) => form.setData('to_employee_id', id)} />
         </label>
         <label className="block space-y-1 text-sm">
             <span>Badge {badges.length === 0 && <span className="text-destructive">No active badges are configured.</span>}</span>
