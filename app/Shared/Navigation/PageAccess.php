@@ -4,6 +4,10 @@ namespace App\Shared\Navigation;
 
 use App\Models\User;
 use App\Support\Access;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Router;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * Which pages a person may open (legacy app/System/page-access.php and hr_notification_page_allowed() in
@@ -65,9 +69,6 @@ final class PageAccess
         '/hr4/diagnostics/requests.php' => ['diagnostic.request', 'diagnostic.approve', 'diagnostic.bill'],
         '/hr4/separation/requests.php' => ['separation.clearance.sign', 'separation.approve'],
     ];
-
-    /** @var array<string, bool>|null */
-    private ?array $routes = null;
 
     public function __construct(private Access $access) {}
 
@@ -155,16 +156,25 @@ final class PageAccess
         ];
     }
 
-    /** app_page_exists(): a routed legacy page or a real file under legacy/public. */
+    /**
+     * app_page_exists(): a page this app answers, a Laravel page or an old address that redirects to one. The old
+     * check read legacy/app/Http/routes.php and the files in legacy/public; every page there is a Laravel route now.
+     */
     public function exists(string $path): bool
     {
         $path = ltrim((string) parse_url($path, PHP_URL_PATH), '/');
         if ($path === '') {
             return false;
         }
-        $this->routes ??= array_fill_keys(array_keys((array) require base_path('legacy/app/Http/routes.php')), true);
+        try {
+            app(Router::class)->getRoutes()->match(Request::create('/'.$path));
+        } catch (MethodNotAllowedHttpException) {
+            return true; // a form endpoint: the page is there, just not for GET
+        } catch (NotFoundHttpException) {
+            return false;
+        }
 
-        return isset($this->routes[$path]) || is_file(base_path('legacy/public/'.$path));
+        return true;
     }
 
     /** hr_notification_page_allowed(): the module page's own permission check, or the page access rule. */
