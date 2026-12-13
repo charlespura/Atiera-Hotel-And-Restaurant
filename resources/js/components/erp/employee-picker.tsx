@@ -13,24 +13,44 @@ export function normalizeLabel(text: string): string {
 }
 
 /** Every typed word must appear somewhere in the label (name, code or department). Returns at most `limit` rows plus the total. */
-export function matchOptions(options: PickerOption[], query: string, limit: number = PICKER_LIMIT): { rows: PickerOption[]; total: number } {
+export function matchOptions(
+    options: PickerOption[],
+    query: string,
+    limit: number = PICKER_LIMIT,
+): { rows: PickerOption[]; total: number } {
     const words = normalizeLabel(query).split(/\s+/).filter(Boolean);
-    const hits = words.length === 0 ? options : options.filter((option) => {
-        const haystack = normalizeLabel(option.label);
+    const hits =
+        words.length === 0
+            ? options
+            : options.filter((option) => {
+                  const haystack = normalizeLabel(option.label);
 
-        return words.every((word) => haystack.includes(word));
-    });
+                  return words.every((word) => haystack.includes(word));
+              });
 
     return { rows: hits.slice(0, limit), total: hits.length };
 }
 
 /** The id => label map the controllers send, as a list. */
-export function optionsFromMap(map: Record<string, string> | Array<string | PickerOption> | undefined | null): PickerOption[] {
+export function optionsFromMap(
+    map:
+        | Record<string, string>
+        | Array<string | PickerOption>
+        | undefined
+        | null,
+): PickerOption[] {
     if (Array.isArray(map)) {
-        return map.map((option) => (typeof option === 'string' ? { value: option, label: option } : { value: option.value, label: option.label || option.value }));
+        return map.map((option) =>
+            typeof option === 'string'
+                ? { value: option, label: option }
+                : { value: option.value, label: option.label || option.value },
+        );
     }
 
-    return Object.entries(map ?? {}).map(([value, label]) => ({ value, label: label || value }));
+    return Object.entries(map ?? {}).map(([value, label]) => ({
+        value,
+        label: label || value,
+    }));
 }
 
 type Props = {
@@ -49,7 +69,18 @@ type Props = {
 };
 
 /** Type-to-search employee picker; a hidden input keeps plain GET/POST forms and Inertia useForm working. */
-export function EmployeePicker({ name, value: controlled, defaultValue = '', onChange, options, extraOptions = [], placeholder = 'Select employee…', required = false, disabled = false, className }: Props) {
+export function EmployeePicker({
+    name,
+    value: controlled,
+    defaultValue = '',
+    onChange,
+    options,
+    extraOptions = [],
+    placeholder = 'Select employee…',
+    required = false,
+    disabled = false,
+    className,
+}: Props) {
     const uid = useId();
     const input = useRef<HTMLInputElement>(null);
     const panel = useRef<HTMLDivElement>(null);
@@ -60,16 +91,30 @@ export function EmployeePicker({ name, value: controlled, defaultValue = '', onC
     const [active, setActive] = useState(0);
     const [box, setBox] = useState<CSSProperties>({});
 
-    const all = useMemo(() => [...extraOptions, ...optionsFromMap(options)], [options, extraOptions]);
+    const all = useMemo(
+        () => [...extraOptions, ...optionsFromMap(options)],
+        [options, extraOptions],
+    );
     const selected = all.find((option) => option.value === value);
-    const { rows, total } = useMemo(() => matchOptions(all, query), [all, query]);
+    const { rows, total } = useMemo(
+        () => matchOptions(all, query),
+        [all, query],
+    );
 
     const place = () => {
         const rect = input.current?.getBoundingClientRect();
         if (rect) {
             const below = window.innerHeight - rect.bottom;
             const up = below < 220 && rect.top > below;
-            setBox({ position: 'fixed', left: rect.left, width: rect.width, zIndex: 10050, ...(up ? { bottom: window.innerHeight - rect.top + 4 } : { top: rect.bottom + 4 }) });
+            setBox({
+                position: 'fixed',
+                left: rect.left,
+                width: rect.width,
+                zIndex: 10050,
+                ...(up
+                    ? { bottom: window.innerHeight - rect.top + 4 }
+                    : { top: rect.bottom + 4 }),
+            });
         }
     };
 
@@ -80,7 +125,10 @@ export function EmployeePicker({ name, value: controlled, defaultValue = '', onC
         place();
         const close = (event: MouseEvent) => {
             const target = event.target as Node;
-            if (!input.current?.contains(target) && !panel.current?.contains(target)) {
+            if (
+                !input.current?.contains(target) &&
+                !panel.current?.contains(target)
+            ) {
                 setOpen(false);
                 setQuery('');
             }
@@ -99,7 +147,9 @@ export function EmployeePicker({ name, value: controlled, defaultValue = '', onC
     useEffect(() => setActive(0), [query]);
     useEffect(() => {
         if (open) {
-            document.getElementById(`${uid}-${active}`)?.scrollIntoView({ block: 'nearest' });
+            document
+                .getElementById(`${uid}-${active}`)
+                ?.scrollIntoView({ block: 'nearest' });
         }
     }, [active, open, uid]);
 
@@ -117,12 +167,24 @@ export function EmployeePicker({ name, value: controlled, defaultValue = '', onC
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault();
             setOpen(true);
-            setActive((current) => Math.max(0, Math.min(rows.length - 1, current + (event.key === 'ArrowDown' ? 1 : -1))));
+            setActive((current) =>
+                Math.max(
+                    0,
+                    Math.min(
+                        rows.length - 1,
+                        current + (event.key === 'ArrowDown' ? 1 : -1),
+                    ),
+                ),
+            );
         } else if (event.key === 'Enter' && open) {
             event.preventDefault();
             if (rows[active]) {
                 pick(rows[active].value);
             }
+        } else if (event.key === 'Tab' && open) {
+            // Let focus move on to the next field, just close the list.
+            setOpen(false);
+            setQuery('');
         } else if (event.key === 'Escape' && open) {
             event.preventDefault();
             event.stopPropagation();
@@ -140,7 +202,9 @@ export function EmployeePicker({ name, value: controlled, defaultValue = '', onC
                 aria-expanded={open}
                 aria-controls={`${uid}-list`}
                 aria-autocomplete="list"
-                aria-activedescendant={open && rows[active] ? `${uid}-${active}` : undefined}
+                aria-activedescendant={
+                    open && rows[active] ? `${uid}-${active}` : undefined
+                }
                 autoComplete="off"
                 disabled={disabled}
                 placeholder={selected ? selected.label : placeholder}
@@ -157,30 +221,58 @@ export function EmployeePicker({ name, value: controlled, defaultValue = '', onC
             />
             {name && <input type="hidden" name={name} value={value} />}
             {value !== '' && !disabled && (
-                <button type="button" aria-label="Clear" className="absolute right-2 top-1/2 -translate-y-1/2 opacity-60 hover:opacity-100" onClick={() => { change(''); input.current?.focus(); }}>
+                <button
+                    type="button"
+                    aria-label="Clear"
+                    className="absolute top-1/2 right-2 -translate-y-1/2 opacity-60 hover:opacity-100"
+                    onClick={() => {
+                        change('');
+                        input.current?.focus();
+                    }}
+                >
                     <X size={14} />
                 </button>
             )}
-            {open && createPortal(
-                <div ref={panel} id={`${uid}-list`} role="listbox" style={box} className="max-h-72 overflow-auto rounded-md border bg-white text-sm shadow-lg dark:bg-neutral-900" data-employee-picker-panel>
-                    {rows.length === 0 && <div className="px-3 py-2 opacity-60">No employee matches.</div>}
-                    {rows.map((row, index) => (
-                        <div
-                            key={row.value}
-                            id={`${uid}-${index}`}
-                            role="option"
-                            aria-selected={row.value === value}
-                            className={`cursor-pointer px-3 py-2 ${index === active ? 'bg-black/10 dark:bg-white/15' : ''} ${row.value === value ? 'font-semibold' : ''}`}
-                            onMouseEnter={() => setActive(index)}
-                            onMouseDown={(event) => { event.preventDefault(); pick(row.value); }}
-                        >
-                            {row.label}
-                        </div>
-                    ))}
-                    {total > rows.length && <div className="border-t px-3 py-2 text-xs opacity-60">Showing {rows.length} of {total}, keep typing to narrow</div>}
-                </div>,
-                document.body,
-            )}
+            {open &&
+                createPortal(
+                    <div
+                        ref={panel}
+                        id={`${uid}-list`}
+                        role="listbox"
+                        style={box}
+                        className="max-h-72 overflow-auto rounded-md border bg-white text-sm shadow-lg dark:bg-neutral-900"
+                        data-employee-picker-panel
+                    >
+                        {rows.length === 0 && (
+                            <div className="px-3 py-2 opacity-60">
+                                No employee matches.
+                            </div>
+                        )}
+                        {rows.map((row, index) => (
+                            <div
+                                key={row.value}
+                                id={`${uid}-${index}`}
+                                role="option"
+                                aria-selected={row.value === value}
+                                className={`cursor-pointer px-3 py-2 ${index === active ? 'bg-black/10 dark:bg-white/15' : ''} ${row.value === value ? 'font-semibold' : ''}`}
+                                onMouseEnter={() => setActive(index)}
+                                onMouseDown={(event) => {
+                                    event.preventDefault();
+                                    pick(row.value);
+                                }}
+                            >
+                                {row.label}
+                            </div>
+                        ))}
+                        {total > rows.length && (
+                            <div className="border-t px-3 py-2 text-xs opacity-60">
+                                Showing {rows.length} of {total}, keep typing to
+                                narrow
+                            </div>
+                        )}
+                    </div>,
+                    document.body,
+                )}
         </div>
     );
 }
