@@ -1,3 +1,4 @@
+import { RowAction } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -149,7 +150,7 @@ function DeleteTemplate({ template }: { template: Template }) {
             form.post(base + '/delete');
         }
     }}>
-        <Button size="sm" variant="destructive" disabled={form.processing}>Delete</Button>
+        <RowAction kind="delete" disabled={form.processing} />
     </form>;
 }
 

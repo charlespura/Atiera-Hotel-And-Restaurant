@@ -269,7 +269,7 @@ function SidebarLink({
             {content}
         </a>
     ) : (
-        <Link href={link.href} prefetch onClick={onNavigate} {...props}>
+        <Link href={link.href} onClick={onNavigate} {...props}>
             {content}
         </Link>
     );

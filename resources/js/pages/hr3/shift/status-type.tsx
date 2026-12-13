@@ -1,3 +1,4 @@
+import { RowAction } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -167,14 +168,9 @@ export default function ShiftRequestStatuses({
                                                                         status.status_id
                                                                     }
                                                                 />
-                                                                <Button
+                                                                <RowAction kind="delete"
                                                                     type="submit"
-                                                                    size="sm"
-                                                                    variant="destructive"
-                                                                    aria-label={`Delete ${status.status_name}`}
-                                                                >
-                                                                    Delete
-                                                                </Button>
+                                                                    aria-label={`Delete ${status.status_name}`} />
                                                             </form>
                                                         )}
                                                     </div>

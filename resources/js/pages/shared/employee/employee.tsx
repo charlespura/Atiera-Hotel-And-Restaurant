@@ -9,8 +9,7 @@ import {
     linkClass,
     Notice,
     Panel,
-    Select,
-} from "@/components/erp";
+    Select, RowAction } from "@/components/erp";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import AppLayout from "@/layouts/app-layout";
@@ -204,15 +203,10 @@ export default function Employees(props: Props) {
                                         Open
                                     </a>
                                     {props.canDelete && (
-                                        <Button
-                                            size="sm"
-                                            variant="destructive"
+                                        <RowAction kind="delete"
                                             onClick={() =>
                                                 remove([r.employee_id])
-                                            }
-                                        >
-                                            Delete
-                                        </Button>
+                                            } />
                                     )}
                                 </div>
                             ),

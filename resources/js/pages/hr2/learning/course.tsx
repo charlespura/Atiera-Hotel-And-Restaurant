@@ -1,3 +1,4 @@
+import { RowAction } from '@/components/erp';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
@@ -16,7 +17,7 @@ const control = 'w-full rounded-md border bg-background px-3 py-2 text-sm';
 function DeleteItem({ id, action, title, courseId }: { id: string; action: 'delete_lesson' | 'delete_question'; title: string; courseId: string }) {
     const form = useForm({ action, item_id: id });
     return <form onSubmit={(event) => { event.preventDefault(); if (window.confirm('Delete this ' + title + '?')) form.post(base + encodeURIComponent(courseId)); }}>
-        <Button size="sm" variant="destructive" disabled={form.processing}>Delete</Button>
+        <RowAction kind="delete" disabled={form.processing} />
     </form>;
 }
 

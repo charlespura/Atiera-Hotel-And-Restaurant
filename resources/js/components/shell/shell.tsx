@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { BottomNav } from './bottom-nav';
+import { ConfirmHost, installConfirm } from './confirm-dialog';
 import { MobileBar, MobileOverlay } from './mobile-bar';
 import { ModuleTabs } from './module-tabs';
 import { PageHeader } from './page-header';
@@ -21,6 +22,7 @@ export function Shell({ children }: { children: ReactNode }) {
     const closeMenu = useCallback(() => setMenuOpen(false), []);
 
     useEffect(() => {
+        installConfirm();
         document.body.classList.add('app-page');
 
         return () => document.body.classList.remove('app-page');
@@ -87,6 +89,7 @@ export function Shell({ children }: { children: ReactNode }) {
                         )}
                         {children}
                     </main>
+                    <ConfirmHost />
                 </div>
             </div>
         </PageTitleProvider>

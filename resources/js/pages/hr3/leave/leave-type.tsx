@@ -1,3 +1,4 @@
+import { RowAction } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -48,7 +49,7 @@ function LeaveTypeForm({ props }: { props: Props }) {
 
 function DeleteType({ id, name }: { id: number; name: string }) {
     const form = useForm({ action: 'delete', leave_type_id: String(id) });
-    return <form onSubmit={(event) => { event.preventDefault(); if (window.confirm(`Delete ${name}? A type with requests or used balances is kept for the record.`)) form.post(base); }}><Button size="sm" variant="destructive" disabled={form.processing}>Delete</Button></form>;
+    return <form onSubmit={(event) => { event.preventDefault(); if (window.confirm(`Delete ${name}? A type with requests or used balances is kept for the record.`)) form.post(base); }}><RowAction kind="delete" disabled={form.processing} /></form>;
 }
 
 export default function LeaveTypes(props: Props) {

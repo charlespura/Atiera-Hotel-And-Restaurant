@@ -1,3 +1,4 @@
+import { RowAction } from '@/components/erp';
 import { Head, router, useForm } from '@inertiajs/react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -409,9 +410,7 @@ export default function Qr({ tabs, tab, data }: Props) {
                                                         </td>
                                                         <td>
                                                             <div className="flex flex-wrap gap-1">
-                                                                <Button
-                                                                    size="sm"
-                                                                    variant="outline"
+                                                                <RowAction kind="edit"
                                                                     onClick={() =>
                                                                         kioskForm.setData({
                                                                             kiosk_id: k.kiosk_id,
@@ -419,10 +418,7 @@ export default function Qr({ tabs, tab, data }: Props) {
                                                                             outlet_id: k.outlet_id ?? '',
                                                                             takes_rooms: Boolean(k.takes_rooms),
                                                                         })
-                                                                    }
-                                                                >
-                                                                    Edit
-                                                                </Button>
+                                                                    } />
                                                                 <Button
                                                                     size="sm"
                                                                     variant="outline"

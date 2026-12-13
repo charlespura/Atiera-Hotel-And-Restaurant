@@ -1,3 +1,4 @@
+import { RowAction } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { type FormEvent, type ReactNode } from 'react';
@@ -30,7 +31,7 @@ function UpdateBalance({ balance, year, employee }: { balance: Balance; year: nu
 
 function DeleteBalance({ balance, year, employee }: { balance: Balance; year: number; employee: string }) {
     const form = useForm({ action: 'delete', balance_id: String(balance.balance_id), year: String(year), employee });
-    return <form onSubmit={(event: FormEvent) => { event.preventDefault(); if (window.confirm(`Delete ${balance.leave_name} balance for ${year}? No days have been used.`)) form.post(base); }}><Button size="sm" variant="destructive" disabled={form.processing}>Delete</Button></form>;
+    return <form onSubmit={(event: FormEvent) => { event.preventDefault(); if (window.confirm(`Delete ${balance.leave_name} balance for ${year}? No days have been used.`)) form.post(base); }}><RowAction kind="delete" disabled={form.processing} /></form>;
 }
 
 function Stat({ title, value, hint }: { title: string; value: string | number; hint: string }) { return <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">{title}</p><p className="text-2xl font-semibold">{value}</p><p className="text-xs text-muted-foreground">{hint}</p></CardContent></Card>; }

@@ -1,3 +1,4 @@
+import { RowAction } from '@/components/erp';
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -297,9 +298,7 @@ export default function Tables({ tabs, tab, day, outlets, outletId, tables, acti
                                                         </Badge>
                                                     </td>
                                                     <td>
-                                                        <Button
-                                                            size="sm"
-                                                            variant="outline"
+                                                        <RowAction kind="edit"
                                                             onClick={() =>
                                                                 tableForm.setData({
                                                                     outlet_id: outletId,
@@ -308,10 +307,7 @@ export default function Tables({ tabs, tab, day, outlets, outletId, tables, acti
                                                                     seats: String(t.seats),
                                                                     is_active: Boolean(t.is_active),
                                                                 })
-                                                            }
-                                                        >
-                                                            Edit
-                                                        </Button>
+                                                            } />
                                                     </td>
                                                 </tr>
                                             ))}

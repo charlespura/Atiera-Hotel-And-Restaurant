@@ -2,7 +2,7 @@ import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from "@inertiajs/react";
 import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { DataTable, Field, FlashMessage, Panel } from "@/components/erp";
+import { DataTable, Field, FlashMessage, Panel, RowAction } from "@/components/erp";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import AppLayout from "@/layouts/app-layout";
@@ -96,7 +96,7 @@ export default function DepartmentTypes({ rows }: { rows: Department[] }) {
                     </Button>
                 </header>
                 <FlashMessage />
-                <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+                <div className="hr-split hr-split-form">
                     <DataTable
                         label="Departments"
                         rows={rows}
@@ -114,20 +114,10 @@ export default function DepartmentTypes({ rows }: { rows: Department[] }) {
                                 label: "Actions",
                                 cell: (row) => (
                                     <div className="flex gap-2">
-                                        <Button
-                                            size="sm"
-                                            variant="outline"
-                                            onClick={() => setEditing(row)}
-                                        >
-                                            Edit
-                                        </Button>
-                                        <Button
-                                            size="sm"
-                                            variant="destructive"
-                                            onClick={() => remove(row)}
-                                        >
-                                            Delete
-                                        </Button>
+                                        <RowAction kind="edit"
+                                            onClick={() => setEditing(row)} />
+                                        <RowAction kind="delete"
+                                            onClick={() => remove(row)} />
                                     </div>
                                 ),
                             },

@@ -93,7 +93,7 @@ function TabLink({ tab, onClick }: { tab: ShellTab; onClick?: () => void }) {
     }
 
     return (
-        <Link href={tab.href} prefetch {...props}>
+        <Link href={tab.href} {...props}>
             {content}
         </Link>
     );

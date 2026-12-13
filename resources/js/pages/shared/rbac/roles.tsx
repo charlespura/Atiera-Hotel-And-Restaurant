@@ -7,8 +7,7 @@ import {
     Field,
     FlashMessage,
     linkClass,
-    Panel,
-} from "@/components/erp";
+    Panel, RowAction } from "@/components/erp";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import AppLayout from "@/layouts/app-layout";
@@ -164,9 +163,7 @@ export default function Roles({ roles, canManage }: Props) {
                                     label: "",
                                     cell: (r) =>
                                         canManage && !r.builtIn ? (
-                                            <Button
-                                                size="sm"
-                                                variant="destructive"
+                                            <RowAction kind="delete"
                                                 onClick={() =>
                                                     window.confirm(
                                                         `Delete the role "${r.name}"?`,
@@ -175,10 +172,7 @@ export default function Roles({ roles, canManage }: Props) {
                                                         action: "delete",
                                                         role_id: r.role_id,
                                                     })
-                                                }
-                                            >
-                                                Delete
-                                            </Button>
+                                                } />
                                         ) : null,
                                 },
                             ]}

@@ -1,3 +1,4 @@
+import { RowAction } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -30,7 +31,7 @@ function CompetencyForm({ props }: { props: Props }) {
 function DeleteCompetency({ id, position }: { id: string; position: string }) {
     const form = useForm({ action: 'delete_competency', competency_id: id, position });
     return <form onSubmit={(event) => { event.preventDefault(); if (window.confirm('Delete this competency and its ratings? Its position requirements and all employee ratings are deleted too.')) form.post(base); }}>
-        <Button size="sm" variant="destructive" disabled={form.processing}>Delete</Button>
+        <RowAction kind="delete" disabled={form.processing} />
     </form>;
 }
 

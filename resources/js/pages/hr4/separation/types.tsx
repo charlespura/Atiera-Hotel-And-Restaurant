@@ -7,8 +7,7 @@ import {
     FlashMessage,
     Panel,
     StatusBadge,
-    linkClass,
-} from '@/components/erp';
+    linkClass, RowAction } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
@@ -172,13 +171,8 @@ export default function SeparationTypes({
                                 label: 'Actions',
                                 cell: (type) =>
                                     type.system_key ? null : (
-                                        <Button
-                                            size="sm"
-                                            variant="destructive"
-                                            onClick={() => remove(type)}
-                                        >
-                                            Delete
-                                        </Button>
+                                        <RowAction kind="delete"
+                                            onClick={() => remove(type)} />
                                     ),
                             },
                         ]}

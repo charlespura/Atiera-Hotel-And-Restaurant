@@ -1,8 +1,9 @@
 // Small building blocks shared by the department pages. They print main's classes (hr-card, hr-stat, hr-badge,
 // hr-field, ui-table, module-nav, hr-alert, hr-kv, hr-pills in public/assets/css), so pages look like main.
 import { Link, usePage } from '@inertiajs/react';
+import { Check, Eye, Pencil, Trash2, X } from 'lucide-react';
 import { Children } from 'react';
-import type { ReactNode, SelectHTMLAttributes } from 'react';
+import type { ButtonHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react';
 import InputError from '@/components/input-error';
 import { PageTitle } from '@/components/shell/page-title';
 import { PAGE_SIZES, SMALL, pageNumbers, sortable, textOf, useTableControls } from '@/hooks/use-table-controls';
@@ -29,6 +30,17 @@ export function StatusBadge({ status }: { status: string | null | undefined }) {
     const label = LABELS[status ?? ''] ?? (status ?? '');
     const tone = Object.keys(TONES).find((name) => TONES[name].includes(label)) ?? 'neutral';
     return <span className={`hr-badge hr-badge-${tone}`}>{label || '—'}</span>;
+}
+
+const ROW_ICONS = { edit: Pencil, delete: Trash2, view: Eye, approve: Check, reject: X };
+
+/** main's row action in a table: an icon button (ui-action ui-action-edit / -delete … ui-action-icon) with its name for screen readers. */
+export function RowAction({ kind, label, className, ...props }: { kind: keyof typeof ROW_ICONS; label?: string } & ButtonHTMLAttributes<HTMLButtonElement>) {
+    const Icon = ROW_ICONS[kind];
+    const text = label ?? kind[0].toUpperCase() + kind.slice(1);
+    return <button className={cn('ui-action ui-action-icon', `ui-action-${kind}`, className)} aria-label={text} title={text} {...props}>
+        <Icon aria-hidden="true" /><span className="ui-action-label">{text}</span>
+    </button>;
 }
 
 export const selectClass = 'hr-input';
