@@ -1,4 +1,4 @@
-import { router, usePage } from '@inertiajs/react';
+import { router, usePage } from "@inertiajs/react";
 import {
     Bell,
     ChevronDown,
@@ -10,66 +10,69 @@ import {
     Settings,
     ShieldCheck,
     User,
-} from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useAppearance } from '@/hooks/use-appearance';
-import type { Appearance } from '@/hooks/use-appearance';
-import { useDismiss } from './page-title';
-import type { ShellData } from './types';
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useAppearance } from "@/hooks/use-appearance";
+import type { Appearance } from "@/hooks/use-appearance";
+import { useDismiss } from "./page-title";
+import type { ShellData } from "./types";
 
 const ITEMS: [string, string, string, LucideIcon][] = [
-    ['/shared/user/profile', 'My Profile', 'View and edit profile', User],
-    ['/shared/help', 'Help', 'Step-by-step guides', CircleHelp],
+    ["/shared/user/profile", "My Profile", "View and edit profile", User],
+    ["/shared/help", "Help", "Step-by-step guides", CircleHelp],
     [
-        '/shared/user/change-password',
-        'Change Password',
-        'Update your password',
+        "/shared/user/change-password",
+        "Change Password",
+        "Update your password",
         Lock,
     ],
     [
-        '/shared/user/security',
-        'Sign-in & security',
-        '2FA, passkeys, devices',
+        "/shared/user/security",
+        "Sign-in & security",
+        "2FA, passkeys, devices",
         ShieldCheck,
     ],
     [
-        '/shared/user/quick-signin',
-        'Approve a sign-in',
-        'Code or QR from another screen',
+        "/shared/user/quick-signin",
+        "Approve a sign-in",
+        "Code or QR from another screen",
         LogIn,
     ],
     [
-        '/shared/settings/notification-preferences',
-        'Notification Pref.',
-        'Manage notifications',
+        "/shared/settings/notification-preferences",
+        "Notification Pref.",
+        "Manage notifications",
         Bell,
     ],
-    ['/shared/user/setting', 'Settings', 'Account preferences', Settings],
+    ["/shared/user/setting", "Settings", "Account preferences", Settings],
 ];
 
 const THEMES: [Appearance, string][] = [
-    ['light', 'Light mode'],
-    ['dark', 'Dark mode'],
-    ['system', 'System'],
+    ["light", "Light mode"],
+    ["dark", "Dark mode"],
+    ["system", "System"],
 ];
 
 /** main's account button and menu (resources/views/layouts/header.php #profileContainer). */
-export function AccountMenu({ account }: { account: ShellData['account'] }) {
-    const name = usePage().props.auth.user?.name ?? 'Guest';
+export function AccountMenu({ account }: { account: ShellData["account"] }) {
+    const name = usePage().props.auth.user?.name ?? "Guest";
     const [open, setOpen] = useState(false);
+    const [confirmOut, setConfirmOut] = useState(false);
+    const closeConfirm = useCallback(() => setConfirmOut(false), []);
     const close = useCallback(() => setOpen(false), []);
     const box = useRef<HTMLDivElement>(null);
     useDismiss(box, open, close);
     // The frame stays mounted between pages, so a visit closes the menu.
-    useEffect(() => router.on('navigate', close), [close]);
+    useEffect(() => router.on("navigate", close), [close]);
     const photo = (className: string) => (
         <img
             src={account.photo}
             alt="profile picture"
             className={className}
             onError={(event) => {
-                event.currentTarget.src = '/picture/placeholder.jpg';
+                event.currentTarget.src = "/picture/placeholder.jpg";
             }}
         />
     );
@@ -87,7 +90,7 @@ export function AccountMenu({ account }: { account: ShellData['account'] }) {
             >
                 <div className="relative">
                     {photo(
-                        'h-8 w-8 rounded-lg border-2 border-[var(--border)] object-cover shadow-sm sm:h-10 sm:w-10 sm:rounded-xl',
+                        "h-8 w-8 rounded-lg border-2 border-[var(--border)] object-cover shadow-sm sm:h-10 sm:w-10 sm:rounded-xl",
                     )}
                     <span className="absolute right-0 bottom-0 h-2 w-2 rounded-full border-2 border-[var(--surface)] bg-green-500 sm:h-3 sm:w-3" />
                 </div>
@@ -120,7 +123,7 @@ export function AccountMenu({ account }: { account: ShellData['account'] }) {
                     <div className="border-b border-gray-100 px-3 py-2 sm:px-4 sm:py-3 md:hidden">
                         <div className="flex items-center gap-2 sm:gap-3">
                             {photo(
-                                'h-8 w-8 rounded-lg border-2 border-[var(--border)] object-cover sm:h-10 sm:w-10',
+                                "h-8 w-8 rounded-lg border-2 border-[var(--border)] object-cover sm:h-10 sm:w-10",
                             )}
                             <div className="min-w-0">
                                 <div className="truncate text-sm font-medium text-[var(--text)] sm:text-base">
@@ -151,10 +154,13 @@ export function AccountMenu({ account }: { account: ShellData['account'] }) {
                         <ThemeSetting />
                     </div>
                     <div className="my-1 border-t border-gray-100" />
-                    <a
-                        href="/logout.php"
-                        data-reload=""
-                        className="group flex items-center gap-2 px-3 py-2 text-xs text-[var(--danger-text)] transition-colors sm:gap-3 sm:px-4 sm:py-2.5 sm:text-sm"
+                    <button
+                        type="button"
+                        onClick={() => {
+                            close();
+                            setConfirmOut(true);
+                        }}
+                        className="group flex w-full text-left items-center gap-2 px-3 py-2 text-xs text-[var(--danger-text)] transition-colors sm:gap-3 sm:px-4 sm:py-2.5 sm:text-sm"
                     >
                         <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--danger-bg)] sm:h-8 sm:w-8">
                             <LogOut
@@ -168,10 +174,82 @@ export function AccountMenu({ account }: { account: ShellData['account'] }) {
                                 Sign out of your account
                             </p>
                         </div>
-                    </a>
+                    </button>
                 </div>
             </div>
+            {confirmOut && <SignOutDialog onClose={closeConfirm} />}
         </div>
+    );
+}
+
+/** "Sign out?" as a window on the current page. Sign out is a real POST with the form token, so the browser follows the redirect to the sign-in page. */
+function SignOutDialog({ onClose }: { onClose: () => void }) {
+    const stay = useRef<HTMLButtonElement>(null);
+    const [busy, setBusy] = useState(false);
+    const token =
+        document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')
+            ?.content ?? "";
+
+    useEffect(() => {
+        document.documentElement.classList.add("ui-modal-open");
+        stay.current?.focus();
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key === "Escape") {
+                onClose();
+            }
+        };
+        document.addEventListener("keydown", onKey);
+
+        return () => {
+            document.removeEventListener("keydown", onKey);
+            document.documentElement.classList.remove("ui-modal-open");
+        };
+    }, [onClose]);
+
+    return createPortal(
+        <div
+            className="ui-modal ui-modal-form"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="sign-out-title"
+            onMouseDown={(event) => {
+                if (event.target === event.currentTarget) {
+                    onClose();
+                }
+            }}
+        >
+            <form
+                className="ui-modal-panel"
+                method="post"
+                action="/logout.php"
+                onSubmit={() => setBusy(true)}
+            >
+                <input type="hidden" name="_token" value={token} />
+                <h2 id="sign-out-title">Sign out?</h2>
+                <p>
+                    This ends your session on this browser. Anything you have
+                    not saved on this page will be lost.
+                </p>
+                <div className="ui-modal-footer">
+                    <button
+                        ref={stay}
+                        type="button"
+                        className="ui-button ui-button-secondary"
+                        onClick={onClose}
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="submit"
+                        className="ui-button ui-button-primary"
+                        disabled={busy}
+                    >
+                        Sign out
+                    </button>
+                </div>
+            </form>
+        </div>,
+        document.body,
     );
 }
 
@@ -194,7 +272,7 @@ function ThemeSetting() {
     const picker = useRef<HTMLDivElement>(null);
     useDismiss(picker, open, close);
     const current =
-        THEMES.find(([value]) => value === appearance)?.[1] ?? 'System';
+        THEMES.find(([value]) => value === appearance)?.[1] ?? "System";
 
     return (
         <div className="account-theme-setting group flex items-center gap-2 px-3 py-2 text-xs text-[var(--text)] sm:px-4 sm:py-2.5 sm:text-sm">

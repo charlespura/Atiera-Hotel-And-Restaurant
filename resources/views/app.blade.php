@@ -3,6 +3,7 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="csrf-token" content="{{ csrf_token() }}">
 
         {{-- Set main's theme switch (data-theme, .dark, .theme-*) before the first paint; hooks/use-appearance.tsx takes over after. --}}
         <script>
