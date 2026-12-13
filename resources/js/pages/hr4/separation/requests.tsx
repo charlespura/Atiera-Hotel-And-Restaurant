@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from "@inertiajs/react";
 import type { FormEvent, ReactNode } from "react";
 import AppLogoIcon from "@/components/app-logo-icon";
@@ -541,7 +542,7 @@ function Detail({ props }: { props: Props }) {
                     ← All separations
                 </Link>
             </p>
-            <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="hr-split hr-split-form">
                 <div className="space-y-4">
                     <Panel
                         title={
@@ -766,8 +767,8 @@ export default function SeparationRequests(props: Props) {
     return (
         <>
             <Head title={title} />
-            <div className="space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold print:hidden">{title}</h1>
+            <div className="space-y-4">
+                <PageTitle title={title} fallback />
                 <div className="print:hidden">
                     <FlashMessage />
                 </div>

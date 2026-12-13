@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import {
@@ -176,10 +177,10 @@ export default function LoanTypes({
     return (
         <>
             <Head title="Loan types" />
-            <main className="space-y-4 p-4 md:p-6">
+            <div className="space-y-4">
                 <header className="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                        <h1 className="text-2xl font-semibold">Loan types</h1>
+                        <PageTitle title="Loan types" fallback />
                         <p className="text-sm text-muted-foreground">
                             Configure the workflow, agency and payroll account
                             for each type
@@ -190,7 +191,7 @@ export default function LoanTypes({
                     </Button>
                 </header>
                 <FlashMessage />
-                <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
+                <div className="hr-split hr-split-form">
                     <DataTable
                         label="Loan types"
                         rows={types}
@@ -262,7 +263,7 @@ export default function LoanTypes({
                         />
                     ) : (
                         <Panel title="How loan types work">
-                            <ol className="list-decimal space-y-1 pl-5 text-sm">
+                            <ol className="hr-timeline">
                                 <li>
                                     Company types are employee requests, HR
                                     approvals and FIN payouts.
@@ -289,7 +290,7 @@ export default function LoanTypes({
                         </Panel>
                     )}
                 </div>
-            </main>
+            </div>
         </>
     );
 }

@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import { DataTable, FlashMessage, Panel } from '@/components/erp';
@@ -135,8 +136,8 @@ export default function PayrollRates({
     return (
         <>
             <Head title="Payroll rates" />
-            <div className="space-y-4 p-4">
-                <h1 className="text-xl font-semibold">Payroll rates</h1>
+            <div className="space-y-4">
+                <PageTitle title="Payroll rates" fallback />
                 <FlashMessage />
                 <p
                     role="note"
@@ -148,7 +149,7 @@ export default function PayrollRates({
                 </p>
                 <form
                     onSubmit={submit}
-                    className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]"
+                    className="hr-split"
                 >
                     <Panel title="Pay rules and contribution rates">
                         <DataTable

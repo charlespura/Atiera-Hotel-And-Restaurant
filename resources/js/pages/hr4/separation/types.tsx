@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import {
@@ -117,15 +118,15 @@ export default function SeparationTypes({
     return (
         <>
             <Head title="Separation types" />
-            <main className="space-y-4 p-4 md:p-6">
+            <div className="space-y-4">
                 <header>
-                    <h1 className="text-2xl font-semibold">Separation types</h1>
+                    <PageTitle title="Separation types" fallback />
                     <p className="text-sm text-muted-foreground">
                         Used when HR records an employee separation.
                     </p>
                 </header>
                 <FlashMessage />
-                <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+                <div className="hr-split hr-split-form">
                     <DataTable
                         label="Separation types"
                         rows={types}
@@ -190,7 +191,7 @@ export default function SeparationTypes({
                         />
                     ) : (
                         <Panel title="How separation types work">
-                            <ol className="list-decimal space-y-1 pl-5 text-sm">
+                            <ol className="hr-timeline">
                                 <li>
                                     Active types appear on the HR separation
                                     form.
@@ -212,7 +213,7 @@ export default function SeparationTypes({
                         </Panel>
                     )}
                 </div>
-            </main>
+            </div>
         </>
     );
 }

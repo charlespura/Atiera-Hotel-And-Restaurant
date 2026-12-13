@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
@@ -376,12 +377,11 @@ export default function Remittances(props: Props) {
     return (
         <>
             <Head title={title} />
-            <div className="space-y-4 p-4">
-                <h1 className="text-xl font-semibold">
-                    {isFin ? title : 'Payroll remittances'}
-                </h1>
+            <div className="space-y-4">
+                <PageTitle title={isFin ? title : 'Payroll remittances'} fallback />
                 <FlashMessage />
-                <Tabs
+                {/* In FIN the report tabs are main's module tabs above the page (components/shell). */}
+                {!isFin && <Tabs
                     label="Reports"
                     tabs={tabs}
                     current={tab}
@@ -393,8 +393,8 @@ export default function Remittances(props: Props) {
                             ...(key === 'alphalist' ? { year } : { month }),
                         })
                     }
-                />
-                <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+                />}
+                <div className="hr-split hr-split-form">
                     <div className="min-w-0 space-y-4">
                         <Panel
                             title={`${tabs[tab]} · ${period}`}

@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Panel, Pills, Stat, Stats, query } from '@/components/erp';
@@ -70,7 +71,7 @@ function ChartData({ chart }: { chart: Chart }) {
                 Show data
             </summary>
             <div className="mt-2 max-h-72 overflow-auto rounded border">
-                <table className="w-full text-left [&_td]:px-2 [&_td]:py-1 [&_th]:px-2 [&_th]:py-1">
+                <table className="ui-table w-full text-left [&_td]:px-2 [&_td]:py-1 [&_th]:px-2 [&_th]:py-1">
                     <thead className="bg-muted/50">
                         <tr>
                             <th>Label</th>
@@ -288,7 +289,7 @@ export default function AnalyticsOverview({
             <Head title="HR analytics" />
             <div className="space-y-6 p-4">
                 <div className="space-y-2">
-                    <h1 className="text-xl font-semibold">HR Analytics</h1>
+                    <PageTitle title="HR Analytics" fallback />
                     <Pills
                         label="Period"
                         current={String(days)}

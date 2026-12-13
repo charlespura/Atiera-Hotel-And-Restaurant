@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import {
@@ -103,15 +104,15 @@ export default function BenefitTypes({ types, editing, editingUsed }: Props) {
     return (
         <>
             <Head title="Benefit types" />
-            <main className="space-y-4 p-4 md:p-6">
+            <div className="space-y-4">
                 <header>
-                    <h1 className="text-2xl font-semibold">Benefit types</h1>
+                    <PageTitle title="Benefit types" fallback />
                     <p className="text-sm text-muted-foreground">
                         Used when HR creates a benefit plan.
                     </p>
                 </header>
                 <FlashMessage />
-                <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+                <div className="hr-split hr-split-form">
                     <DataTable
                         label="Benefit types"
                         rows={types}
@@ -168,7 +169,7 @@ export default function BenefitTypes({ types, editing, editingUsed }: Props) {
                         />
                     ) : (
                         <Panel title="How benefit types work">
-                            <ol className="list-decimal space-y-1 pl-5 text-sm">
+                            <ol className="hr-timeline">
                                 <li>
                                     Active types appear when HR creates a plan.
                                 </li>
@@ -189,7 +190,7 @@ export default function BenefitTypes({ types, editing, editingUsed }: Props) {
                         </Panel>
                     )}
                 </div>
-            </main>
+            </div>
         </>
     );
 }

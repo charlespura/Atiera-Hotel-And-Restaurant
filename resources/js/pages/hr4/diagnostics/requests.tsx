@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import {
     ArrowLeft,
@@ -275,9 +276,9 @@ function Detail(props: DetailProps) {
             <Head title={`Request ${view.ref_no}`} />
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-3">
-                    <h1 className="text-2xl font-semibold">
+                    <h2 className="hr-card-title" style={{ margin: 0 }}>
                         Request details: {view.ref_no}
-                    </h1>
+                    </h2>
                     <StatusBadge status={view.status} />
                 </div>
                 <Button asChild variant="outline">
@@ -902,9 +903,7 @@ function List(props: ListProps) {
     return (
         <>
             <Head title="Diagnostic scheduling" />
-            <h1 className="text-2xl font-semibold">
-                Digital Diagnostic Scheduling
-            </h1>
+            <PageTitle title="Digital Diagnostic Scheduling" fallback />
             <FlashMessage />
             <Panel title="Schedule requests">
                 <form
@@ -1032,7 +1031,7 @@ function List(props: ListProps) {
 
 export default function DiagnosticRequests(props: Props) {
     return (
-        <div className="space-y-4 p-4 md:p-6">
+        <div className="space-y-4">
             {props.view ? <Detail {...props} /> : <List {...props} />}
         </div>
     );

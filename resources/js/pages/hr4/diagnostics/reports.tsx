@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import {
     Building2,
@@ -129,12 +130,10 @@ export default function DiagnosticReports(props: Props) {
     return (
         <>
             <Head title="Diagnostic reports & billing" />
-            <div className="space-y-4 p-4 md:p-6">
+            <div className="space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <h1 className="text-2xl font-semibold">
-                            Diagnostic scheduling &amp; SOA billing report
-                        </h1>
+                        <PageTitle title="Diagnostic scheduling & SOA billing report" fallback />
                         <p className="text-sm text-muted-foreground">
                             Employee check-up utilization, pending HR billing,
                             and SOA summaries

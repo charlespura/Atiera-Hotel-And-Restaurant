@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
@@ -92,8 +93,8 @@ export default function MyBenefits({ plans }: { plans: Plan[] }) {
     return (
         <>
             <Head title="My benefits" />
-            <main className="space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">My benefits</h1>
+            <div className="space-y-4">
+                <PageTitle title="My benefits" fallback />
                 <FlashMessage />
                 <div className="grid gap-4 md:grid-cols-2">
                     {plans.map((plan) => (
@@ -105,7 +106,7 @@ export default function MyBenefits({ plans }: { plans: Plan[] }) {
                         No benefit plans are open right now.
                     </p>
                 )}
-            </main>
+            </div>
         </>
     );
 }

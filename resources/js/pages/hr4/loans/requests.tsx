@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
@@ -278,10 +279,8 @@ export default function LoanRequests(props: Props) {
     return (
         <>
             <Head title="Loans and cash advances" />
-            <main className="space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">
-                    Loans and cash advances
-                </h1>
+            <div className="space-y-4">
+                <PageTitle title="Loans and cash advances" fallback />
                 <FlashMessage />
                 <Stats>
                     <Stat label="Waiting for approval" value={queue.length} />
@@ -554,7 +553,7 @@ export default function LoanRequests(props: Props) {
                         </Panel>
                     )}
                 </div>
-            </main>
+            </div>
         </>
     );
 }

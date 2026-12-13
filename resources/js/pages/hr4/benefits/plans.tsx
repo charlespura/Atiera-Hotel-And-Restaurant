@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import {
@@ -284,12 +285,10 @@ export default function BenefitPlans({
     return (
         <>
             <Head title="Benefit plans" />
-            <main className="space-y-4 p-4 md:p-6">
+            <div className="space-y-4">
                 <header className="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <h1 className="text-2xl font-semibold">
-                            HMO and benefit plans
-                        </h1>
+                        <PageTitle title="HMO and benefit plans" fallback />
                         <p className="text-sm text-muted-foreground">
                             Employee share is deducted from payroll (half per
                             semi-monthly payslip).
@@ -309,7 +308,7 @@ export default function BenefitPlans({
                         canManageTypes={canManageTypes}
                     />
                 )}
-                <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+                <div className="hr-split hr-split-form">
                     <div className="min-w-0 space-y-4">
                         <DataTable
                             label="Plans"
@@ -426,7 +425,7 @@ export default function BenefitPlans({
                     </div>
                     <EnrollForm plans={plans} employees={employees} />
                 </div>
-            </main>
+            </div>
         </>
     );
 }

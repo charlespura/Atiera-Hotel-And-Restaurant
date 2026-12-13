@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import {
@@ -143,12 +144,10 @@ export default function SalaryGrades({
     return (
         <>
             <Head title="Salary grades" />
-            <main className="space-y-4 p-4 md:p-6">
+            <div className="space-y-4">
                 <header className="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <h1 className="text-2xl font-semibold">
-                            Salary grades
-                        </h1>
+                        <PageTitle title="Salary grades" fallback />
                         <p className="text-sm text-muted-foreground">
                             Monthly ranges; employees outside their range are
                             flagged.
@@ -260,7 +259,7 @@ export default function SalaryGrades({
                         },
                     ]}
                 />
-            </main>
+            </div>
         </>
     );
 }

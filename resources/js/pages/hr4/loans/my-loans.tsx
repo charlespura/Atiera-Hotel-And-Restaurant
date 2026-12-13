@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import {
@@ -148,11 +149,9 @@ export default function MyLoans({
     return (
         <>
             <Head title="My loans" />
-            <main className="space-y-4 p-4 md:p-6">
+            <div className="space-y-4">
                 <header>
-                    <h1 className="text-2xl font-semibold">
-                        My loans and cash advances
-                    </h1>
+                    <PageTitle title="My loans and cash advances" fallback />
                     <p className="text-sm text-muted-foreground">
                         Government loans are added by Payroll from the agency
                         billing
@@ -176,7 +175,7 @@ export default function MyLoans({
                         detail={`${loans.length} in total`}
                     />
                 </Stats>
-                <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
+                <div className="hr-split hr-split-form">
                     <DataTable
                         label="My loans"
                         rows={loans}
@@ -261,7 +260,7 @@ export default function MyLoans({
                                             <summary className="cursor-pointer text-sm underline">
                                                 Schedule
                                             </summary>
-                                            <table className="mt-2 text-sm">
+                                            <table className="ui-table mt-2 text-sm">
                                                 <thead>
                                                     <tr>
                                                         <th className="pr-3 text-left">
@@ -334,7 +333,7 @@ export default function MyLoans({
                         )}
                     </Panel>
                 </div>
-            </main>
+            </div>
         </>
     );
 }

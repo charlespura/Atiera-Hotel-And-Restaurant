@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import {
@@ -259,7 +260,7 @@ export default function ServiceCharge(props: Props) {
         <>
             <Head title="Service charge" />
             <div className="space-y-4 p-4">
-                <h1 className="text-xl font-semibold">Service charge</h1>
+                <PageTitle title="Service charge" fallback />
                 <FlashMessage />
                 <Notice tone="info">
                     RA 11360 (Service Charge Law): 100% of the service charge
@@ -290,7 +291,7 @@ export default function ServiceCharge(props: Props) {
                         }
                     />
                 </div>
-                <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+                <div className="hr-split hr-split-form">
                     <div className="space-y-4">
                         <Panel
                             title={

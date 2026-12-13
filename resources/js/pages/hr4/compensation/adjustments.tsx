@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import {
@@ -158,11 +159,9 @@ export default function SalaryAdjustments({
     return (
         <>
             <Head title="Salary adjustments" />
-            <main className="space-y-4 p-4 md:p-6">
+            <div className="space-y-4">
                 <header>
-                    <h1 className="text-2xl font-semibold">
-                        Salary adjustments
-                    </h1>
+                    <PageTitle title="Salary adjustments" fallback />
                     <p className="text-sm text-muted-foreground">
                         Merit increases and corrections; approval updates the
                         employee's salary for payroll.
@@ -266,7 +265,7 @@ export default function SalaryAdjustments({
                         <ProposeForm employees={employees} today={today} />
                     )}
                 </div>
-            </main>
+            </div>
         </>
     );
 }

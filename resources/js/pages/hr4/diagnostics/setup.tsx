@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import {
@@ -606,10 +607,8 @@ export default function DiagnosticSetup(props: Props) {
     return (
         <>
             <Head title="Diagnostic clinic setup" />
-            <div className="space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">
-                    Diagnostic clinic setup
-                </h1>
+            <div className="space-y-4">
+                <PageTitle title="Diagnostic clinic setup" fallback />
                 <Tabs
                     label="Setup sections"
                     tabs={tabs}

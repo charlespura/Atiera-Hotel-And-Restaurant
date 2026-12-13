@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import {
@@ -654,8 +655,8 @@ export default function PayrollPeriods(props: Props) {
     return (
         <>
             <Head title={title} />
-            <div className="space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">{title}</h1>
+            <div className="space-y-4">
+                {props.period ? <h2 className="hr-card-title" style={{ margin: 0 }}>{title}</h2> : <PageTitle title={title} fallback />}
                 <Flashes />
                 {props.period ? (
                     <Detail props={props} />
