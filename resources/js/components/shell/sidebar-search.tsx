@@ -195,11 +195,12 @@ export function SidebarSearch({ onExpand }: { onExpand: () => void }) {
                 </button>
             </div>
             {showResults && (
+                <div className="search-results-dropdown absolute right-0 left-0 z-50 mt-2 overflow-hidden rounded-xl shadow-lg">
                 <ul
                     id="searchResults"
                     role="listbox"
                     aria-labelledby="inputSearch"
-                    className="absolute right-0 left-0 z-50 mt-2 max-h-80 overflow-auto rounded-xl py-1 text-sm shadow-lg"
+                    className="max-h-80 overflow-auto py-1 text-sm"
                 >
                     {results.length === 0 ? (
                         <li className="px-3 py-2 text-[var(--muted)]">
@@ -225,6 +226,13 @@ export function SidebarSearch({ onExpand }: { onExpand: () => void }) {
                         ))
                     )}
                 </ul>
+                {/* main's keyboard hints under the results */}
+                <div className="search-results-footer" aria-hidden="true">
+                    <span><kbd>↑↓</kbd><span>Navigate</span></span>
+                    <span><kbd>Enter</kbd><span>Open</span></span>
+                    <span><kbd>Esc</kbd><span>Close</span></span>
+                </div>
+                </div>
             )}
         </div>
     );

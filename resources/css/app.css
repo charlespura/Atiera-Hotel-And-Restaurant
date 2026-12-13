@@ -106,3 +106,10 @@
 
 /* Cards side by side in a grid or flex row line up at the top (main's stacked-card gap is for cards one under another). */
 :is(.grid, .flex, .hr-grid) > .hr-card + .hr-card { margin-top: 0; }
+
+/* main's sidebar search dropdown footer (resources/views/partials/global-search.php). */
+.search-results-dropdown { border: 1px solid var(--border, #dce3ed); background: var(--surface, #fff); }
+.search-results-dropdown #searchResults { border: 0; box-shadow: none; background: transparent; position: static; margin: 0; }
+.search-results-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; padding: 6px 10px; border-top: 1px solid var(--border, #dce3ed); background: var(--surface-muted, #eef2f7); color: var(--muted, #5c6c82); font-size: 10px; }
+.search-results-footer > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.search-results-footer kbd { min-width: 20px; padding: 2px 4px; border: 1px solid var(--border, #dce3ed); border-radius: 4px; background: var(--surface, #fff); color: var(--text, #17243b); font: inherit; line-height: 1.2; text-align: center; }
