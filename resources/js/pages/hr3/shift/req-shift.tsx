@@ -1,3 +1,4 @@
+import { EmployeePicker } from '@/components/erp/employee-picker';
 import { DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
@@ -567,33 +568,7 @@ export default function RequestShift(props: Props) {
                                         {isApprover && (
                                             <label className="block space-y-1 text-sm">
                                                 <span>Employee</span>
-                                                <select
-                                                    name="employee_id"
-                                                    required
-                                                    defaultValue={employeeId}
-                                                    className="block w-full rounded border bg-background p-2"
-                                                >
-                                                    <option value="">
-                                                        Select employee
-                                                    </option>
-                                                    {employees.map(
-                                                        (employee) => (
-                                                            <option
-                                                                key={
-                                                                    employee.employee_id
-                                                                }
-                                                                value={
-                                                                    employee.employee_id
-                                                                }
-                                                            >
-                                                                {employee.name}{' '}
-                                                                ·{' '}
-                                                                {employee.department ||
-                                                                    'No department'}
-                                                            </option>
-                                                        ),
-                                                    )}
-                                                </select>
+                                                <EmployeePicker required name="employee_id" defaultValue={employeeId} options={employees.map((employee) => ({ value: String(employee.employee_id), label: `${employee.name} · ${employee.department || 'No department'}` }))} />
                                             </label>
                                         )}
                                         <label className="block space-y-1 text-sm">

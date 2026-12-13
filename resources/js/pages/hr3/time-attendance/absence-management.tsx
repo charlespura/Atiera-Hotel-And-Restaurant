@@ -1,3 +1,4 @@
+import { EmployeePicker } from '@/components/erp/employee-picker';
 import { FlashMessage, DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import AppLayout from '@/layouts/app-layout';
@@ -207,10 +208,7 @@ export default function AbsenceManagement(props: Props) {
                                     <form onSubmit={(event) => submit(event, 'create')} className="space-y-3">
                                         <label className="block space-y-1 text-sm">
                                             <span>Employee</span>
-                                            <select className="hr-input w-full" value={form.data.employee_id} onChange={(event) => form.setData('employee_id', event.target.value)} required>
-                                                <option value="">Select employee…</option>
-                                                {Object.entries(props.employeeOptions).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-                                            </select>
+                                            <EmployeePicker required options={props.employeeOptions} value={form.data.employee_id} onChange={(id) => form.setData('employee_id', id)} />
                                         </label>
                                         {form.errors.employee_id && <p className="text-sm text-destructive">{form.errors.employee_id}</p>}
                                         <label className="block space-y-1 text-sm">

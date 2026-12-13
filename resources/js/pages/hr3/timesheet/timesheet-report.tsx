@@ -1,3 +1,4 @@
+import { EmployeePicker } from '@/components/erp/employee-picker';
 import { DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from '@inertiajs/react';
@@ -124,22 +125,7 @@ export default function TimesheetReport(props: Props) {
                     >
                         <label className="space-y-1">
                             <span className="block">Employee</span>
-                            <select
-                                className="hr-input"
-                                name="employee_id"
-                                defaultValue={filters.employee_id}
-                                required
-                            >
-                                <option value="">Select employee…</option>
-                                {props.employees.map((option) => (
-                                    <option
-                                        key={option.value}
-                                        value={option.value}
-                                    >
-                                        {option.label}
-                                    </option>
-                                ))}
-                            </select>
+                            <EmployeePicker required name="employee_id" defaultValue={filters.employee_id} options={props.employees} />
                         </label>
                         <label className="space-y-1">
                             <span className="block">From</span>

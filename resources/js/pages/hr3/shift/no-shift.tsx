@@ -1,3 +1,4 @@
+import { EmployeePicker } from '@/components/erp/employee-picker';
 import { DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
@@ -55,11 +56,7 @@ export default function NoShift(props: Props) {
                 {allDepartments && <label className="space-y-1 text-sm"><span>Department</span><select name="department_id" defaultValue={department} className="block rounded border bg-background p-2">
                     <option value="">All departments</option>{Object.entries(departments).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                 </select></label>}
-                <label className="space-y-1 text-sm"><span>Employee</span><select name="employee_id" defaultValue={employee} className="block min-w-56 rounded border bg-background p-2">
-                    <option value="">All employees</option>{employeeOptions.map((option) => <option key={option.employee_id} value={option.employee_id}>
-                        {option.full_name} · {option.department_name ?? 'No department'}
-                    </option>)}
-                </select></label>
+                <label className="space-y-1 text-sm"><span>Employee</span><EmployeePicker name="employee_id" defaultValue={employee} placeholder="All employees" options={employeeOptions.map((option) => ({ value: String(option.employee_id), label: `${option.full_name} · ${option.department_name ?? 'No department'}` }))} /></label>
                 <div className="flex gap-2"><Button type="submit">Show</Button><Button asChild variant="outline"><Link href={base}>This week</Link></Button></div>
             </form>
         </CardContent></Card>
