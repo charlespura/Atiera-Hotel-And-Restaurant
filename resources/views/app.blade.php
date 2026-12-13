@@ -47,6 +47,8 @@
         <link rel="stylesheet" href="{{ \App\Support\Asset::v('assets/css/sidebar.css') }}">
         <link rel="stylesheet" href="{{ \App\Support\Asset::v('assets/css/hr-modules.css') }}">
         <link rel="stylesheet" href="{{ \App\Support\Asset::v('assets/css/header.css') }}">
+        {{-- main's home dashboard (only .dash… classes, so it changes no other page) --}}
+        <link rel="stylesheet" href="{{ \App\Support\Asset::v('assets/css/dashboard.css') }}">
         <x-inertia::head>
             <title>{{ config('app.name', 'Laravel') }}</title>
         </x-inertia::head>

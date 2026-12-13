@@ -204,6 +204,8 @@ final class ModuleTabs
                 ['/core1/hotel/frontdesk?tab=inhouse', 'In house', 'users', ['frontdesk.manage']],
                 ['/core1/hotel/frontdesk?tab=departures', 'Departures', 'log-out', ['frontdesk.manage']],
                 ['/core1/hotel/frontdesk?tab=audit', 'Night audit', 'moon', ['frontdesk.manage']],
+            // laravel-13 added this Front Desk section (FrontdeskController).
+            ['/core1/hotel/frontdesk?tab=reports', 'Voids, discounts and refunds', 'receipt', ['frontdesk.manage']],
             ]],
             'core1_reservations' => ['Reservations', [
                 ['/core1/hotel/reservations?tab=upcoming', 'Arrivals (14 days)', 'calendar-check', ['reservation.manage']],
