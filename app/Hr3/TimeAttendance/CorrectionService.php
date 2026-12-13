@@ -43,7 +43,7 @@ final class CorrectionService
 
         return $query->orderBy('e.first_name')->get(['e.employee_id', 'e.first_name', 'e.last_name', 'e.employee_code', 'd.name as department_name'])
             ->mapWithKeys(static fn ($row): array => [
-                (string) $row->employee_id => trim($row->first_name.' '.$row->last_name).' ('.trim(($row->employee_code ?? '').' · '.($row->department_name ?? ''), ' ·').')',
+                (string) $row->employee_id => trim(trim($row->first_name.' '.$row->last_name).(($extra = trim(($row->employee_code ?? '').' · '.($row->department_name ?? ''), ' ·')) !== '' ? ' ('.$extra.')' : '')) ?: (string) $row->employee_id,
             ])->all();
     }
 
