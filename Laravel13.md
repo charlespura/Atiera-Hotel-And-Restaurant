@@ -722,8 +722,9 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
 - **Database files:** the schema is `database/schema/`, the SQL migrations sit beside Laravel's in
   `database/migrations/` (Laravel's migrator only runs `*.php`, and the pages' "import database/migrations/…sql"
   messages stay right), the demo seeds are `database/seeds/`. CI, docker-compose and System status read them there;
-  `legacy/database/{schema,migrations,seeds}` are symlinks until legacy/ goes. The operations demo
-  (`database/seeds/20261214_operations_seed.php`) still loads the legacy helpers until it is ported.
+  `legacy/database/{schema,migrations,seeds}` are symlinks until legacy/ goes. The operations demo is
+  now `php artisan demo:operations` (`--remove` takes it out again); it goes through the Laravel services and gives
+  the same stays, bills, payslips and journal entries as the old `database/seeds/20261214_operations_seed.php`.
 - **Stored files:** backups, reports, chatbot data, `logs/cron_status.json` and the private staff files now live
   under Laravel's `storage/` (`config('atiera.data_root')`, still `ATIERA_DATA_ROOT` to point elsewhere). The disks
   are renamed `data` (was `legacy_storage`) and `private_files` (was `legacy_private`, `storage/private/hr`). Claims,

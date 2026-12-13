@@ -162,9 +162,16 @@ jobs:
             echo "HR3_AUDIT_DISABLED=1"
           } >> "$GITHUB_ENV"
 
-      - name: Load the operations demo (two months of stays, bills, payrolls and loans, database/seeds/20261214_operations_seed.php)
-        working-directory: legacy
-        run: php database/seeds/20261214_operations_seed.php
+      - name: Point Laravel at this database
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Load the operations demo (two months of stays, bills, payrolls and loans, php artisan demo:operations)
+        env:
+          DB_HOST: 127.0.0.1
+          DB_DATABASE: atiera_db_test
+        run: php artisan demo:operations
 
       - name: Database checks of payroll, service charge, loans, remittances, approvals and the GM dashboard
         working-directory: legacy
@@ -206,11 +213,13 @@ jobs:
           php tools/backup-restore.php list
 
       - name: Remove the operations demo and check nothing of it is left
-        working-directory: legacy
+        env:
+          DB_HOST: 127.0.0.1
+          DB_DATABASE: atiera_db_test
         run: |
-          HR3_OPERATIONS_DB_TEST=1 php tests/database/operations-seed-left.php --save
-          php database/seeds/20261214_operations_seed.php --remove
-          HR3_OPERATIONS_DB_TEST=1 php tests/database/operations-seed-left.php
+          HR3_OPERATIONS_DB_TEST=1 php legacy/tests/database/operations-seed-left.php --save
+          php artisan demo:operations --remove
+          HR3_OPERATIONS_DB_TEST=1 php legacy/tests/database/operations-seed-left.php
 
       - name: Apply Laravel migrations and test the migrated workflows on MariaDB
         env:

@@ -61,7 +61,7 @@ Sign in at `http://localhost/AtieraHotelAndRestaurant/`. Every staff password is
 | `demo.restaurant` / `demo.server` / `demo.cook` | Restaurant Supervisor / Server / Kitchen Staff | Food & Beverage | POS with voids and discounts / POS and tables / kitchen display |
 | `demo.banquet` | Banquet Coordinator | Food & Beverage | Banquets and events, hall booking, deposits |
 | `demo.dispatcher` / `demo.driver` | Fleet Dispatcher / Driver | Logistics | Vehicles, dispatch, fuel and costs / own trips |
-| `demo.gm` | General Manager | Executive Office | GM dashboard, view-only access to every department (from `database/seeds/20261214_operations_seed.php`) |
+| `demo.gm` | General Manager | Executive Office | GM dashboard, view-only access to every department (from `php artisan demo:operations`) |
 | `applicant@demo.atiera.test` | Careers applicant | — | Apply at `http://localhost/AtieraHotelAndRestaurant/careers/` (password `Demo@12345`) |
 
 Your own Admin account is also **Super Admin**. It's the only account that can edit the permission matrix.
@@ -301,7 +301,7 @@ The purchasing, payment, budget and clearance scenarios are in [LOG1 and FIN, se
 Load the operations demo once, after the other demo seeds:
 
 ```bash
-php database/seeds/20261214_operations_seed.php            # remove later with --remove
+php artisan demo:operations            # remove later with php artisan demo:operations --remove
 ```
 
 It runs about ten seconds. It adds two months (from the 1st of last month to yesterday) of hotel stays, restaurant bills, banquets, attendance, a cash advance, an SSS loan and released payrolls, all through the system's own code. It also adds **demo.gm** (General Manager).

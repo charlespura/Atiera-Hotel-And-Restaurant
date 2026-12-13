@@ -1,11 +1,11 @@
 <?php
 
 /**
- * Proves `php database/seeds/20261214_operations_seed.php --remove` leaves nothing of the seed behind.
+ * Proves `php artisan demo:operations --remove` leaves nothing of the seed behind.
  * The seed lists every row it adds in seed_marks and drops that table on --remove, so keep a copy first:
  *
  *   HR3_OPERATIONS_DB_TEST=1 php tests/database/operations-seed-left.php --save    copy seed_marks to seed_marks_check
- *   php database/seeds/20261214_operations_seed.php --remove
+ *   php artisan demo:operations --remove
  *   HR3_OPERATIONS_DB_TEST=1 php tests/database/operations-seed-left.php           count what is left, drop the copy;
  *                                                                          exit 1 when anything is
  */

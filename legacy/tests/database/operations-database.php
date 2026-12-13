@@ -2,7 +2,7 @@
 
 /**
  * Database checks for the payroll, service charge, loans, remittance, approvals and GM dashboard features,
- * run against the operations demo (database/seeds/20261214_operations_seed.php). CI loads the demo into its
+ * run against the operations demo (php artisan demo:operations). CI loads the demo into its
  * throw-away database and runs this; locally use a copy of the database, never the live one:
  *
  *   HR3_OPERATIONS_DB_TEST=1 php tests/database/operations-database.php
@@ -33,7 +33,7 @@ $as = static function (string $username): void {
     $_SESSION += ['rbac_loaded' => true, 'role_list' => $access['roles'], 'permissions' => $access['permissions']];
 };
 if (!hr_val("SELECT 1 FROM erp_settings WHERE setting_key = 'demo_ops_seeded'")) {
-    fwrite(STDERR, "Load the operations demo first: php database/seeds/20261214_operations_seed.php\n");
+    fwrite(STDERR, "Load the operations demo first: php artisan demo:operations\n");
     exit(1);
 }
 $near = static fn (float $a, float $b, float $tolerance = 0.011): bool => abs($a - $b) <= $tolerance;
