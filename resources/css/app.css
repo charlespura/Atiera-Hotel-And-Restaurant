@@ -93,3 +93,9 @@
         box-shadow: none;
     }
 }
+
+/* A page's form card shown inside main's add / edit window (FormModal without a title): the window is the box. */
+.ui-modal-panel > .hr-card, .ui-modal-panel > div > .hr-card:first-child { border: 0 !important; padding: 0 !important; box-shadow: none !important; background: transparent !important; }
+/* Its buttons sit on the right like main's modal footer: Cancel, then Save (the form lists Save first). */
+.ui-modal-panel .hr-card form > div.flex:last-child:has(> button, > a) { flex-direction: row-reverse; justify-content: flex-start; margin-top: 8px; }
+.ui-modal-panel > .hr-card .hr-card-title, .ui-modal-panel > div > .hr-card:first-child .hr-card-title { font-size: 20px; font-weight: 650; letter-spacing: -.025em; margin-bottom: 20px; }

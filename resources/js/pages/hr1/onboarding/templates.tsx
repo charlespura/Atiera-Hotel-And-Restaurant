@@ -1,6 +1,6 @@
-import { RowAction, RowActionLink, FlashMessage } from '@/components/erp';
+import { RowAction, RowActionLink, FlashMessage, FormModal } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -106,7 +106,7 @@ export default function Templates(props: Props) {
             </header>
             <FlashMessage />
 
-            {(props.creating || props.editing) && <TemplateForm props={props} />}
+            {(props.creating || props.editing) && <FormModal onClose={() => router.visit(base, { preserveScroll: true })}><TemplateForm props={props} /></FormModal>}
 
             <Card>
                 <CardHeader><CardTitle>Checklist templates</CardTitle></CardHeader>

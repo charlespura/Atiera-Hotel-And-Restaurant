@@ -1,6 +1,6 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, router } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { DataTable, Details, Field, FlashMessage, Page, Panel, Pills, Select, StatusBadge, linkClass, query, RowActionLink } from '@/components/erp';
+import { DataTable, Details, Field, FlashMessage, Page, Panel, Pills, Select, StatusBadge, linkClass, query, RowActionLink, FormModal } from '@/components/erp';
 import type { Option } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -315,8 +315,11 @@ function Customers({ data }: { data: CustomersData }) {
                 { label: 'Action', cell: (r) => <RowActionLink kind="edit" label={'Edit ' + r.name} href={base + query({ tab: 'customers', edit: r.customer_id })} /> },
             ]} />}
         </Panel>
-        <Panel title={data.editing ? 'Edit customer: ' + data.editing.name : 'Add customer'}>
-            <CustomerForm key={data.editing?.customer_id ?? 'new'} editing={data.editing} types={data.customerTypes} canManageTypes={data.canManageTypes} />
+        {data.editing && <FormModal title={'Edit customer: ' + data.editing.name} onClose={() => router.visit(base + query({ tab: 'customers' }), { preserveScroll: true })}>
+            <CustomerForm key={data.editing.customer_id} editing={data.editing} types={data.customerTypes} canManageTypes={data.canManageTypes} />
+        </FormModal>}
+        <Panel title="Add customer">
+            <CustomerForm key="new" editing={null} types={data.customerTypes} canManageTypes={data.canManageTypes} />
         </Panel>
     </div>;
 }

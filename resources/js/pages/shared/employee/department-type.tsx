@@ -2,7 +2,7 @@ import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from "@inertiajs/react";
 import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { DataTable, Field, FlashMessage, Panel, RowAction } from "@/components/erp";
+import { DataTable, Field, FlashMessage, FormModal, ModalFooter, RowAction } from "@/components/erp";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import AppLayout from "@/layouts/app-layout";
@@ -36,7 +36,7 @@ function DepartmentForm({
         form.post(base, { preserveScroll: true, onSuccess: onClose });
     }
     return (
-        <Panel title={row ? `Edit ${row.name}` : "Add department"}>
+        <FormModal title={row ? `Edit ${row.name}` : "Add department"} onClose={onClose}>
             <form onSubmit={submit} className="space-y-3">
                 <Field label="Code">
                     <Input
@@ -61,16 +61,9 @@ function DepartmentForm({
                         }
                     />
                 </Field>
-                <div className="flex gap-2">
-                    <Button disabled={form.processing}>
-                        {row ? "Save" : "Add"}
-                    </Button>
-                    <Button type="button" variant="outline" onClick={onClose}>
-                        Cancel
-                    </Button>
-                </div>
+                <ModalFooter onCancel={onClose} processing={form.processing} label={row ? "Save" : "Add"} />
             </form>
-        </Panel>
+        </FormModal>
     );
 }
 

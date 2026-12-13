@@ -353,3 +353,5 @@ export function Pills({ label, items, current }: { label: string; items: { value
         </Link>)}
     </nav>;
 }
+
+export { FormModal, ModalFooter } from './form-modal';

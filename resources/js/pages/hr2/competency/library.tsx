@@ -1,4 +1,4 @@
-import { RowAction, RowActionLink, FlashMessage } from '@/components/erp';
+import { RowAction, RowActionLink, FlashMessage, FormModal } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -57,7 +57,8 @@ export default function Library(props: Props) {
             <Card><CardHeader><CardTitle>Required levels by position</CardTitle></CardHeader><CardContent className="space-y-4"><label className="block space-y-1 text-sm"><span>Position</span><select className={control} value={props.position} onChange={(event) => router.get(base, { position: event.target.value }, { preserveScroll: true })}><option value="">Choose position</option>{props.positions.map((position) => <option key={position.position_id} value={position.position_id}>{position.title}</option>)}</select></label>
                 {props.position && <RequiredLevels key={props.position + JSON.stringify(props.required) + props.competencies.map((row) => row.competency_id).join(',')} props={props} />}
             </CardContent></Card></div>
-            {props.canManage && <CompetencyForm key={(props.editing?.competency_id ?? 'new') + props.position} props={props} />}
+            {props.canManage && <CompetencyForm key={'new' + props.position} props={{ ...props, editing: null }} />}
+            {props.canManage && props.editing && <FormModal onClose={() => router.visit(base + (props.position ? '?position=' + encodeURIComponent(props.position) : ''), { preserveScroll: true })}><CompetencyForm key={props.editing.competency_id + props.position} props={props} /></FormModal>}
         </div>
     </div></>;
 }

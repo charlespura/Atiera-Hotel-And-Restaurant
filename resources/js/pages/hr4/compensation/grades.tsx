@@ -1,7 +1,7 @@
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
-import { DataTable, Field, FlashMessage, Panel, StatusBadge, linkClass, selectClass, RowActionLink } from '@/components/erp';
+import { DataTable, Field, FlashMessage, Panel, StatusBadge, linkClass, selectClass, RowActionLink, FormModal } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
@@ -151,10 +151,10 @@ export default function SalaryGrades({
                 </header>
                 <FlashMessage />
                 {editing !== null && (
-                    <GradeForm
+                    <FormModal onClose={() => router.visit(base, { preserveScroll: true })}><GradeForm
                         key={editing.grade_id ?? 'new'}
                         grade={editing}
-                    />
+                    /></FormModal>
                 )}
                 <DataTable
                     label="Salary grades"

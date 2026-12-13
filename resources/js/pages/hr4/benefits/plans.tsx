@@ -1,7 +1,7 @@
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
-import { DataTable, Field, FlashMessage, Panel, Select, StatusBadge, linkClass, RowActionLink } from '@/components/erp';
+import { DataTable, Field, FlashMessage, Panel, Select, StatusBadge, linkClass, RowActionLink, FormModal } from '@/components/erp';
 import type { Option } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -292,13 +292,13 @@ export default function BenefitPlans({
                 </header>
                 <FlashMessage />
                 {editing !== null && (
-                    <PlanForm
+                    <FormModal onClose={() => router.visit(base, { preserveScroll: true })}><PlanForm
                         key={editing.plan_id ?? 'new'}
                         plan={editing}
                         types={types}
                         planTypes={planTypes}
                         canManageTypes={canManageTypes}
-                    />
+                    /></FormModal>
                 )}
                 <div className="hr-split hr-split-form">
                     <div className="min-w-0 space-y-4">

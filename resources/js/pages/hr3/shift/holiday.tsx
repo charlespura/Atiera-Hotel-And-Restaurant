@@ -1,6 +1,6 @@
-import { FlashMessage } from '@/components/erp';
+import { FlashMessage, FormModal } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
@@ -515,18 +515,18 @@ export default function Holidays(props: Props) {
                 {canEdit &&
                     editing !== null &&
                     (tab === 'types' ? (
-                        <TypeForm
+                        <FormModal onClose={() => router.visit(`${base}?tab=${tab}&year=${year}`, { preserveScroll: true })}><TypeForm
                             key={editing.holiday_type_id ?? 'new-type'}
                             type={editing}
                             payRules={payRules}
-                        />
+                        /></FormModal>
                     ) : (
-                        <HolidayForm
+                        <FormModal onClose={() => router.visit(`${base}?tab=${tab}&year=${year}`, { preserveScroll: true })}><HolidayForm
                             key={editing.holiday_id ?? 'new-holiday'}
                             holiday={editing}
                             types={types}
                             year={year}
-                        />
+                        /></FormModal>
                     ))}
                 <Card>
                     <CardHeader>

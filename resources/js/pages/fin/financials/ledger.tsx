@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
-import { DataTable, Field, FlashMessage, Page, Panel, Select, StatusBadge, linkClass, query, RowActionLink } from '@/components/erp';
+import { DataTable, Field, FlashMessage, Page, Panel, Select, StatusBadge, linkClass, query, RowActionLink, FormModal } from '@/components/erp';
 import type { Option } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -189,7 +189,7 @@ function ChartOfAccounts({ data, canApprove }: { data: Chart; canApprove: boolea
             </div>
         </Panel>
         <div className="space-y-4">
-            {data.editing && <AccountForm key={data.editing.account_code ?? 'new'} editing={data.editing} types={data.types} />}
+            {data.editing && <FormModal onClose={() => router.visit(base + '?tab=accounts', { preserveScroll: true })}><AccountForm key={data.editing.account_code ?? 'new'} editing={data.editing} types={data.types} /></FormModal>}
             <Panel title="Code ranges"><p className="text-sm text-muted-foreground">1 assets · 2 liabilities · 3 equity · 4 revenue · 5 expenses.</p></Panel>
         </div>
     </div>;

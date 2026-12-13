@@ -1,4 +1,4 @@
-import { RowAction, RowActionLink } from '@/components/erp';
+import { RowAction, RowActionLink, FormModal } from '@/components/erp';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -502,7 +502,7 @@ export default function Menu({ tabs, tab, data }: Props) {
                                 </div>
                             </CardContent>
                         </Card>
-                        {outletsData.editingOutlet && <OutletEditor data={outletsData} />}
+                        {outletsData.editingOutlet && <FormModal onClose={() => router.visit(`${base}?tab=outlets`, { preserveScroll: true })}><OutletEditor data={outletsData} /></FormModal>}
                     </div>
                 ) : (
                     menuData && (
@@ -587,7 +587,7 @@ export default function Menu({ tabs, tab, data }: Props) {
                                     </div>
                                 </CardContent>
                             </Card>
-                            {menuData.editing && <DishEditor data={menuData} />}
+                            {menuData.editing && <FormModal wide onClose={() => router.visit(base, { preserveScroll: true })}><DishEditor data={menuData} /></FormModal>}
                         </div>
                     )
                 )}

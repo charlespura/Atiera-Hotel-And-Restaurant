@@ -6,7 +6,8 @@ import {
     DataTable,
     Field,
     FlashMessage,
-    Panel,
+    FormModal,
+    ModalFooter,
     Select, RowAction } from "@/components/erp";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,7 +53,7 @@ function PositionForm({
         form.post(base, { preserveScroll: true, onSuccess: onClose });
     }
     return (
-        <Panel title={row ? `Edit ${row.title}` : "Add position"}>
+        <FormModal title={row ? `Edit ${row.title}` : "Add position"} onClose={onClose}>
             <form onSubmit={submit} className="space-y-3">
                 <Field label="Code">
                     <Input
@@ -100,16 +101,9 @@ function PositionForm({
                         }
                     />
                 </Field>
-                <div className="flex gap-2">
-                    <Button disabled={form.processing}>
-                        {row ? "Save" : "Add"}
-                    </Button>
-                    <Button type="button" variant="outline" onClick={onClose}>
-                        Cancel
-                    </Button>
-                </div>
+                <ModalFooter onCancel={onClose} processing={form.processing} label={row ? "Save" : "Add"} />
             </form>
-        </Panel>
+        </FormModal>
     );
 }
 

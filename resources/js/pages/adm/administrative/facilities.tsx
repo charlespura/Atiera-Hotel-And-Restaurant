@@ -1,4 +1,4 @@
-import { FlashMessage } from '@/components/erp';
+import { FlashMessage, FormModal } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -260,7 +260,8 @@ export default function Facilities(props: Props) {
                 </div>
                 <aside className="space-y-5">
                     {canReserve && <BookingForm {...props} />}
-                    {canManage && <FacilityForm key={editing?.facility_id ?? 'new'} {...props} />}
+                    {canManage && <FacilityForm key="new" {...props} editing={null} />}
+                    {canManage && editing && <FormModal onClose={() => router.visit(base + '?from=' + from, { preserveScroll: true })}><FacilityForm key={editing.facility_id} {...props} /></FormModal>}
                 </aside>
             </div>
         </div>

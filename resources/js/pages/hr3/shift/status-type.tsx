@@ -1,6 +1,6 @@
-import { RowAction, RowActionLink } from '@/components/erp';
+import { RowAction, RowActionLink, FormModal } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
@@ -206,7 +206,7 @@ export default function ShiftRequestStatuses({
                 </div>
 
                 {editing && (
-                    <Card>
+                    <FormModal onClose={() => router.visit(base, { preserveScroll: true })}><Card>
                         <CardHeader>
                             <CardTitle>
                                 {editing.status_id
@@ -280,7 +280,7 @@ export default function ShiftRequestStatuses({
                                 </div>
                             </form>
                         </CardContent>
-                    </Card>
+                    </Card></FormModal>
                 )}
             </div>
         </>

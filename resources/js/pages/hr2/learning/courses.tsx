@@ -1,6 +1,6 @@
-import { RowActionLink, FlashMessage } from '@/components/erp';
+import { RowActionLink, FlashMessage, FormModal } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -54,7 +54,8 @@ export default function Courses(props: Props) {
                 </CardContent></Card>)}
                 {props.courses.length === 0 && <Card className="md:col-span-2"><CardContent className="py-6 text-sm text-muted-foreground">No courses yet.</CardContent></Card>}
             </section>
-            {props.canManage && <CourseForm key={props.editing?.course_id ?? 'new'} course={props.editing} />}
+            {props.canManage && <CourseForm key="new" course={null} />}
+            {props.canManage && props.editing && <FormModal onClose={() => router.visit(base, { preserveScroll: true })}><CourseForm key={props.editing.course_id} course={props.editing} /></FormModal>}
         </div>
     </div></>;
 }

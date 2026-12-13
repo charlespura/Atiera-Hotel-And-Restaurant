@@ -1,14 +1,7 @@
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
-import {
-    DataTable,
-    Field,
-    FlashMessage,
-    Panel,
-    Select,
-    StatusBadge,
-    linkClass, RowAction } from '@/components/erp';
+import { DataTable, Field, FlashMessage, Panel, Select, StatusBadge, linkClass, RowAction, FormModal } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
@@ -248,14 +241,15 @@ export default function LoanTypes({
                             },
                         ]}
                     />
-                    {editing !== null ? (
-                        <TypeForm
+                    {editing !== null && (
+                        <FormModal onClose={() => router.visit(base, { preserveScroll: true })}><TypeForm
                             key={editing.loan_type_id ?? 'new'}
                             type={editing}
                             used={editingUsed}
                             accounts={accounts}
-                        />
-                    ) : (
+                        /></FormModal>
+                    )}
+                    {(
                         <Panel title="How loan types work">
                             <ol className="hr-timeline">
                                 <li>

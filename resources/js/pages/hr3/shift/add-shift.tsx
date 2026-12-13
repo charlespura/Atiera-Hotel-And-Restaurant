@@ -1,6 +1,6 @@
-import { FlashMessage } from '@/components/erp';
+import { FlashMessage, FormModal } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
@@ -57,7 +57,7 @@ export default function Shifts({ shifts, canEdit, editing }: Props) {
         <header className="flex flex-wrap items-center justify-between gap-4"><div><PageTitle title="Shifts" fallback /><p className="text-sm text-muted-foreground">Company-wide shift definitions for employee schedules.</p></div>{canEdit && <Button asChild><Link href={`${base}?edit=new`}>Add shift</Link></Button>}</header>
         <FlashMessage />
         <div className="grid gap-4 sm:grid-cols-3">{[['Shifts', shifts.length], ['Active', active], ['Switched off', shifts.length - active]].map(([label, count]) => <Card key={label}><CardHeader><CardTitle>{label}</CardTitle></CardHeader><CardContent className="text-2xl font-semibold">{count}</CardContent></Card>)}</div>
-        {canEdit && editing !== null && <ShiftForm key={editing.shift_id ?? 'new'} shift={editing} />}
+        {canEdit && editing !== null && <FormModal onClose={() => router.visit(base, { preserveScroll: true })}><ShiftForm key={editing.shift_id ?? 'new'} shift={editing} /></FormModal>}
         <Card><CardHeader><CardTitle>All shifts</CardTitle>{!canEdit && <p className="text-sm text-muted-foreground">Only HR changes shifts.</p>}</CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full text-left text-sm">
             <thead><tr className="border-b">{['Code', 'Name', 'Time', 'Break', 'Overnight', 'Status', 'Schedules', ...(canEdit ? ['Actions'] : [])].map((label) => <th key={label} className="p-2">{label}</th>)}</tr></thead>
             <tbody>{shifts.map((shift) => <tr key={shift.shift_id} className="border-b">
