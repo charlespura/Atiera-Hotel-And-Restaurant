@@ -7,16 +7,39 @@ use App\Shared\Notifications\NotificationFeed;
 use App\Support\Access;
 use App\Support\Exports\ProtectedExport;
 use App\Support\Navigation\Shell;
+use Closure;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
+use Symfony\Component\HttpFoundation\Response;
 
 class HandleInertiaRequests extends Middleware
 {
     protected $rootView = 'app';
 
+    /** The sign-in page is plain Blade (auth.login), not an Inertia page. */
+    private const SIGN_IN_PATHS = ['/index.php', '/login'];
+
     public function version(Request $request): ?string
     {
         return parent::version($request);
+    }
+
+    /**
+     * A signed-out Inertia click (idle timeout, session ended, guest) is redirected to the Blade sign-in page.
+     * Inertia would show that HTML in a box over the old page, so it gets a full-page visit (409 + X-Inertia-Location).
+     */
+    public function handle(Request $request, Closure $next): Response
+    {
+        $response = parent::handle($request, $next);
+
+        if ($request->header('X-Inertia') && $response instanceof RedirectResponse
+            && in_array(parse_url($response->getTargetUrl(), PHP_URL_PATH), self::SIGN_IN_PATHS, true)) {
+            return Inertia::location($response->getTargetUrl());
+        }
+
+        return $response;
     }
 
     public function share(Request $request): array

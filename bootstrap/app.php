@@ -10,11 +10,13 @@ use App\Http\Middleware\RecordPresence;
 use App\Http\Middleware\RequireAnyPermission;
 use App\Http\Middleware\RequireStepUp;
 use App\Http\Middleware\RequireVerifiedApplicant;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -43,6 +45,12 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // A signed-out click inside the React app opens the Blade sign-in page as a full page, not in Inertia's box.
+        // (Authenticate runs before HandleInertiaRequests, so that middleware never sees this redirect.)
+        $exceptions->render(function (AuthenticationException $exception, Request $request) {
+            return $request->header('X-Inertia') ? Inertia::location(url('/index.php')) : null;
+        });
+
         $exceptions->render(function (RuleViolation $exception, Request $request) {
             return $request->expectsJson()
                 ? response()->json(['success' => false, 'message' => $exception->getMessage()], 422)
