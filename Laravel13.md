@@ -745,7 +745,13 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
   `atiera:encrypt-sensitive-data` (`--init`), `hr3-private-files.php` → `hr3:private-files` (`--apply`). The evaluation
   dataset is `resources/chatbot/eval/` (`chatbot-eval.json`, the reviewed cases, and `role-permissions.php`, which the
   old test fixture now reads). Already ported earlier: the cron jobs (`schedule:run`), `backup-restore.php` →
-  `backup:tool`, `face-service-switch.php` → `face:switch`, `helpdesk-sla-check.php` → `helpdesk:sla-check`.
+  `backup:tool`, `face-service-switch.php` → `face:switch`, `helpdesk-sla-check.php` → `helpdesk:sla-check`. The
+  operations demo seed is `demo:operations` (`--remove`). Left behind with legacy/, on purpose:
+  `migrate-chatbot-workflows.php` (it only imported one SQL migration, which every install now applies),
+  `diagnostics/mail.php` and `diagnostics/timesheet-api.php` (one-off connection checks; System status shows email delivery, and `chatbot:eval` reaches the
+  chatbot provider), `php-cs-fixer/` (the legacy code style tool; Laravel uses Pint) and `demo/` (the narrated
+  demo recorder clicks through the old PHP pages by their element IDs, so it would need rewriting for the React pages;
+  the finished video in `public/assets/media/demo` stays).
   Test: `System/ToolCommandsTest`.
 
 ## Contents
