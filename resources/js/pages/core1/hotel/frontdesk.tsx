@@ -1,3 +1,4 @@
+import { DataTable } from '@/components/erp';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -227,60 +228,13 @@ function FrontdeskDetail({ view }: { view: DetailView }) {
                         {res.special_requests && (
                             <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm">Requests: {res.special_requests}</p>
                         )}
-                        <div className="ui-table-scroll overflow-x-auto rounded-md border">
-                            <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
-                                <thead className="border-b bg-muted/40">
-                                    <tr>
-                                        <th>Date</th>
-                                        <th>Item</th>
-                                        <th>Method</th>
-                                        <th className="text-right">Charges</th>
-                                        <th className="text-right">Payments</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {view.items.map((item) => {
-                                        const amt = Number(item.amount);
-                                        return (
-                                            <tr key={item.item_id} className="border-b last:border-0">
-                                                <td>{item.posted_date}</td>
-                                                <td>
-                                                    <div>{item.description}</div>
-                                                    <div className={muted}>
-                                                        {item.kind}
-                                                        {item.requested_by
-                                                            ? ` · requested by ${item.requester_name ?? '—'}${
-                                                                  item.approved_by
-                                                                      ? ` · approved by ${item.approver_name ?? '—'}`
-                                                                      : ' · within limit'
-                                                              }`
-                                                            : ''}
-                                                    </div>
-                                                </td>
-                                                <td>{[item.method, item.reference_no].filter(Boolean).join(' ')}</td>
-                                                <td className="text-right tabular-nums">{amt > 0 ? money(amt) : ''}</td>
-                                                <td className="text-right tabular-nums">{amt < 0 ? money(-amt) : ''}</td>
-                                            </tr>
-                                        );
-                                    })}
-                                    {view.items.length === 0 && (
-                                        <tr>
-                                            <td colSpan={5} className={muted}>
-                                                No charges yet. Room nights are posted by the night audit and at check-out.
-                                            </td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                                <tfoot className="border-t bg-muted/20 font-semibold">
-                                    <tr>
-                                        <td colSpan={3}>Balance (VAT included)</td>
-                                        <td colSpan={2} className="text-right tabular-nums">
-                                            {money(view.balance)}
-                                        </td>
-                                    </tr>
-                                </tfoot>
-                            </table>
-                        </div>
+                        <DataTable label="Folio" rows={view.items} rowKey={(item) => String(item.item_id)} empty="No charges yet. Room nights are posted by the night audit and at check-out." columns={[
+    { label: 'Date', cell: (item) => item.posted_date },
+    { label: 'Item', cell: (item) => <><div>{item.description}</div><div className={muted}>{item.kind}{item.requested_by ? ` · requested by ${item.requester_name ?? '—'}${item.approved_by ? ` · approved by ${item.approver_name ?? '—'}` : ' · within limit'}` : ''}</div></> },
+    { label: 'Method', cell: (item) => [item.method, item.reference_no].filter(Boolean).join(' ') },
+    { label: 'Charges', numeric: true, cell: (item) => Number(item.amount) > 0 ? money(Number(item.amount)) : '' },
+    { label: 'Payments', numeric: true, cell: (item) => Number(item.amount) < 0 ? money(-Number(item.amount)) : '' },
+]} footer={<tr className="border-t bg-muted/20 font-semibold"><td colSpan={3}>Balance (VAT included)</td><td colSpan={2} className="text-right tabular-nums">{money(view.balance)}</td></tr>} />
                         {view.feedbackLink && (
                             <p className={muted}>Feedback link for the guest: {view.feedbackLink}</p>
                         )}
@@ -662,41 +616,15 @@ export default function Frontdesk({ tabs, tab, today, checkinTime, checkoutTime,
                             ) : (
                                 <p className={muted}>No discounts or refunds for this date.</p>
                             )}
-                            <div className="ui-table-scroll overflow-x-auto rounded-md border">
-                                <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
-                                    <thead className="border-b bg-muted/40">
-                                        <tr>
-                                            <th>Time</th>
-                                            <th>Action</th>
-                                            <th>Reservation</th>
-                                            <th>Reason</th>
-                                            <th>Requested by</th>
-                                            <th>Approved by</th>
-                                            <th className="text-right">Amount</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {(data as ReportTabData).actions.map((event, idx) => (
-                                            <tr key={idx} className="border-b last:border-0">
-                                                <td>{event.event_at}</td>
-                                                <td>{event.action}</td>
-                                                <td>{event.reference}</td>
-                                                <td>{event.reason}</td>
-                                                <td>{event.requested_by ?? '—'}</td>
-                                                <td>{event.approved_by ?? 'Within limit'}</td>
-                                                <td className="text-right tabular-nums">{money(event.amount)}</td>
-                                            </tr>
-                                        ))}
-                                        {(data as ReportTabData).actions.length === 0 && (
-                                            <tr>
-                                                <td colSpan={7} className={muted}>
-                                                    No discounts or refunds for this date.
-                                                </td>
-                                            </tr>
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
+                            <DataTable label="Discounts and refunds" rows={(data as ReportTabData).actions} rowKey={(event) => JSON.stringify(event)} empty="No discounts or refunds for this date." columns={[
+    { label: 'Time', cell: (event) => event.event_at },
+    { label: 'Action', cell: (event) => event.action },
+    { label: 'Reservation', cell: (event) => event.reference },
+    { label: 'Reason', cell: (event) => event.reason },
+    { label: 'Requested by', cell: (event) => event.requested_by ?? '—' },
+    { label: 'Approved by', cell: (event) => event.approved_by ?? 'Within limit' },
+    { label: 'Amount', numeric: true, cell: (event) => money(event.amount) },
+]} />
                         </CardContent>
                     </Card>
                 ) : tab === 'audit' ? (
@@ -729,44 +657,12 @@ export default function Frontdesk({ tabs, tab, today, checkinTime, checkoutTime,
                                     Run night audit
                                 </Button>
                             </form>
-                            <div className="ui-table-scroll overflow-x-auto rounded-md border">
-                                <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
-                                    <thead className="border-b bg-muted/40">
-                                        <tr>
-                                            <th>Room</th>
-                                            <th>Guest stay</th>
-                                            <th className="text-right">Rate</th>
-                                            <th>Tonight</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {(data as AuditTabData).inhouse.map((r) => (
-                                            <tr key={r.reservation_id} className="border-b last:border-0">
-                                                <td>{r.room_no}</td>
-                                                <td>
-                                                    <Link className={linkClass} href={`${base}?id=${encodeURIComponent(r.reservation_id)}`}>
-                                                        {r.res_no}
-                                                    </Link>{' '}
-                                                    · until {r.departure}
-                                                </td>
-                                                <td className="text-right tabular-nums">{money(r.rate)}</td>
-                                                <td>
-                                                    <Badge variant={r.charged ? 'default' : 'outline'}>
-                                                        {r.charged ? 'Posted' : 'Pending'}
-                                                    </Badge>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                        {(data as AuditTabData).inhouse.length === 0 && (
-                                            <tr>
-                                                <td colSpan={4} className={muted}>
-                                                    Nobody in house.
-                                                </td>
-                                            </tr>
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
+                            <DataTable label="In house tonight" rows={(data as AuditTabData).inhouse} rowKey={(r) => String(r.reservation_id)} empty="Nobody in house." columns={[
+    { label: 'Room', cell: (r) => r.room_no },
+    { label: 'Guest stay', cell: (r) => <><Link className={linkClass} href={`${base}?id=${encodeURIComponent(r.reservation_id)}`}>{r.res_no}</Link> · until {r.departure}</> },
+    { label: 'Rate', numeric: true, cell: (r) => money(r.rate) },
+    { label: 'Tonight', cell: (r) => <Badge variant={r.charged ? 'default' : 'outline'}>{r.charged ? 'Posted' : 'Pending'}</Badge> },
+]} />
                             {(data as AuditTabData).noShows.length > 0 && (
                                 <div className="space-y-2 pt-2">
                                     <h3 className="text-sm font-semibold">Did not arrive</h3>
@@ -793,62 +689,13 @@ export default function Frontdesk({ tabs, tab, today, checkinTime, checkoutTime,
                             <CardTitle>{tabs[tab]}</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="ui-table-scroll overflow-x-auto rounded-md border">
-                                <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
-                                    <thead className="border-b bg-muted/40">
-                                        <tr>
-                                            <th>Guest</th>
-                                            <th>Stay</th>
-                                            <th>Room</th>
-                                            <th className="text-right">Balance</th>
-                                            <th></th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {(data as ListTabData).reservations.map((r) => (
-                                            <tr key={r.reservation_id} className="border-b last:border-0">
-                                                <td>
-                                                    <strong>{r.guest_name}</strong> {Boolean(r.vip) && <Badge variant="secondary">VIP</Badge>}
-                                                    <div className={muted}>{r.res_no}</div>
-                                                </td>
-                                                <td>
-                                                    {r.arrival} → {r.departure}{' '}
-                                                    {tab === 'arrivals' && r.arrival < today && <Badge variant="destructive">Overdue</Badge>}
-                                                </td>
-                                                <td>
-                                                    {r.code}
-                                                    {r.room_no ? (
-                                                        <>
-                                                            {' · '}
-                                                            {r.room_no}{' '}
-                                                            {tab === 'arrivals' && r.housekeeping_status && (
-                                                                <Badge variant="outline">{r.housekeeping_status}</Badge>
-                                                            )}
-                                                        </>
-                                                    ) : (
-                                                        <span className={muted}> · not assigned</span>
-                                                    )}
-                                                </td>
-                                                <td className="text-right tabular-nums">{money(r.balance ?? 0)}</td>
-                                                <td>
-                                                    <Button asChild size="sm" variant="outline">
-                                                        <Link href={`${base}?id=${encodeURIComponent(r.reservation_id)}`}>
-                                                            {tab === 'arrivals' ? 'Check in' : tab === 'departures' ? 'Check out' : 'Folio'}
-                                                        </Link>
-                                                    </Button>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                        {(data as ListTabData).reservations.length === 0 && (
-                                            <tr>
-                                                <td colSpan={5} className={muted}>
-                                                    Nobody here right now.
-                                                </td>
-                                            </tr>
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
+                            <DataTable label="Reservations" rows={(data as ListTabData).reservations} rowKey={(r) => String(r.reservation_id)} empty="Nobody here right now." columns={[
+    { label: 'Guest', cell: (r) => <><strong>{r.guest_name}</strong> {Boolean(r.vip) && <Badge variant="secondary">VIP</Badge>}<div className={muted}>{r.res_no}</div></> },
+    { label: 'Stay', cell: (r) => <>{r.arrival} → {r.departure} {tab === 'arrivals' && r.arrival < today && <Badge variant="destructive">Overdue</Badge>}</> },
+    { label: 'Room', cell: (r) => <>{r.code}{r.room_no ? <>{' · '}{r.room_no} {tab === 'arrivals' && r.housekeeping_status && <Badge variant="outline">{r.housekeeping_status}</Badge>}</> : <span className={muted}> · not assigned</span>}</> },
+    { label: 'Balance', numeric: true, cell: (r) => money(r.balance ?? 0) },
+    { label: 'Actions', cell: (r) => <Button asChild size="sm" variant="outline"><Link href={`${base}?id=${encodeURIComponent(r.reservation_id)}`}>{tab === 'arrivals' ? 'Check in' : tab === 'departures' ? 'Check out' : 'Folio'}</Link></Button> },
+]} />
                         </CardContent>
                     </Card>
                 )}

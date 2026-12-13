@@ -1,3 +1,4 @@
+import { DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -270,72 +271,10 @@ export default function PublishRoster({
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="ui-table-scroll overflow-x-auto">
-                            <table className="ui-table w-full min-w-[760px] text-left text-sm">
-                                <thead>
-                                    <tr className="border-b">
-                                        <th className="p-2">Employee</th>
-                                        {dates.map((date) => (
-                                            <th key={date} className="p-2">
-                                                {dateLabel(date, {
-                                                    weekday: 'short',
-                                                    day: 'numeric',
-                                                })}
-                                            </th>
-                                        ))}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {week.people.map((person) => (
-                                        <tr
-                                            key={person.employee_id}
-                                            className="border-b"
-                                        >
-                                            <td className="p-2">
-                                                <strong>{person.name}</strong>
-                                                <small className="block text-muted-foreground">
-                                                    {person.position || ''}
-                                                </small>
-                                            </td>
-                                            {dates.map((date) => {
-                                                const value =
-                                                    person.days[date] || '';
-                                                return (
-                                                    <td
-                                                        key={date}
-                                                        className="p-2"
-                                                    >
-                                                        {value === 'Rest' ||
-                                                        value === 'Leave' ? (
-                                                            <span className="rounded-full border px-2 py-0.5 text-xs">
-                                                                {value}
-                                                            </span>
-                                                        ) : (
-                                                            value || (
-                                                                <span className="text-muted-foreground">
-                                                                    —
-                                                                </span>
-                                                            )
-                                                        )}
-                                                    </td>
-                                                );
-                                            })}
-                                        </tr>
-                                    ))}
-                                    {week.people.length === 0 && (
-                                        <tr>
-                                            <td
-                                                className="p-4 text-muted-foreground"
-                                                colSpan={8}
-                                            >
-                                                No active employees in this
-                                                department.
-                                            </td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
+                        <DataTable label="Week roster" rows={week.people} rowKey={(person) => String(person.employee_id)} empty="No active employees in this department." columns={[
+    { label: 'Employee', cell: (person) => <><strong>{person.name}</strong><small className="block text-muted-foreground">{person.position || ''}</small></> },
+    ...dates.map((date) => ({ label: dateLabel(date, { weekday: 'short', day: 'numeric' }), cell: (person: (typeof week.people)[number]) => { const value = person.days[date] || ''; return value === 'Rest' || value === 'Leave' ? <span className="rounded-full border px-2 py-0.5 text-xs">{value}</span> : value || <span className="text-muted-foreground">—</span>; } })),
+]} />
                     </CardContent>
                 </Card>
 

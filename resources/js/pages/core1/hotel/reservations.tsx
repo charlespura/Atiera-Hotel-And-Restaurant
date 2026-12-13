@@ -774,54 +774,14 @@ export default function Reservations({ tabs, tab, today, view, data }: Props) {
                             </form>
                         </CardHeader>
                         <CardContent>
-                            <div className="ui-table-scroll overflow-x-auto rounded-md border">
-                                <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
-                                    <thead className="border-b bg-muted/40">
-                                        <tr>
-                                            <th>Reservation</th>
-                                            <th>Guest</th>
-                                            <th>Stay</th>
-                                            <th>Room</th>
-                                            <th className="text-right">Total</th>
-                                            <th>Status</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {(searchData?.reservations ?? []).map((r) => (
-                                            <tr key={r.reservation_id} className="border-b last:border-0">
-                                                <td>
-                                                    <Link className={linkClass} href={`${base}?id=${encodeURIComponent(r.reservation_id)}`}>
-                                                        <strong>{r.res_no}</strong>
-                                                    </Link>
-                                                    <div className={muted}>{r.source}</div>
-                                                </td>
-                                                <td>
-                                                    {r.guest_name} {Boolean(r.vip) && <Badge variant="secondary">VIP</Badge>}
-                                                </td>
-                                                <td>
-                                                    {r.arrival} → {r.departure}
-                                                    <div className={muted}>{r.nights ?? 0} night(s)</div>
-                                                </td>
-                                                <td>
-                                                    {r.code}
-                                                    {r.room_no ? ` · ${r.room_no}` : ''}
-                                                </td>
-                                                <td className="text-right tabular-nums">{money(r.stay_total)}</td>
-                                                <td>
-                                                    <Badge variant={statusVariant(r.status)}>{r.status}</Badge>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                        {(searchData?.reservations ?? []).length === 0 && (
-                                            <tr>
-                                                <td colSpan={6} className={muted}>
-                                                    {tab === 'requests' ? 'No online requests waiting.' : 'No reservations here.'}
-                                                </td>
-                                            </tr>
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
+                            <DataTable label="Reservations" rows={searchData?.reservations ?? []} rowKey={(r) => String(r.reservation_id)} empty={tab === 'requests' ? 'No online requests waiting.' : 'No reservations here.'} columns={[
+    { label: 'Reservation', cell: (r) => <><Link className={linkClass} href={`${base}?id=${encodeURIComponent(r.reservation_id)}`}><strong>{r.res_no}</strong></Link><div className={muted}>{r.source}</div></> },
+    { label: 'Guest', cell: (r) => <>{r.guest_name} {Boolean(r.vip) && <Badge variant="secondary">VIP</Badge>}</> },
+    { label: 'Stay', cell: (r) => <>{r.arrival} → {r.departure}<div className={muted}>{r.nights ?? 0} night(s)</div></> },
+    { label: 'Room', cell: (r) => <>{r.code}{r.room_no ? ` · ${r.room_no}` : ''}</> },
+    { label: 'Total', numeric: true, cell: (r) => money(r.stay_total) },
+    { label: 'Status', cell: (r) => <Badge variant={statusVariant(r.status)}>{r.status}</Badge> },
+]} />
                         </CardContent>
                     </Card>
                 )}

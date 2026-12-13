@@ -1,3 +1,4 @@
+import { DataTable } from '@/components/erp';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -357,87 +358,18 @@ export default function Housekeeping({
                                 <CardTitle>Housekeeping</CardTitle>
                             </CardHeader>
                             <CardContent>
-                                <div className="ui-table-scroll overflow-x-auto rounded-md border">
-                                    <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
-                                        <thead className="border-b bg-muted/40">
-                                            <tr>
-                                                <th>Room</th>
-                                                <th>Task</th>
-                                                <th>Attendant</th>
-                                                <th>Status</th>
-                                                <th></th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {(tasksData?.tasks ?? []).map((task) => {
-                                                const mine = task.employee_id !== null && task.employee_id === myEmployeeId;
-                                                return (
-                                                    <tr key={task.task_id} className="border-b last:border-0">
-                                                        <td>
-                                                            <strong>{task.room_no}</strong> <span className={muted}>{task.code}</span>
-                                                            {Boolean(task.arrival_today) && (
-                                                                <div className="mt-1 flex items-center gap-1">
-                                                                    <Badge variant="destructive">Due</Badge>
-                                                                    <span className={muted}>guest arriving today</span>
-                                                                </div>
-                                                            )}
-                                                            {task.guest && <div className={muted}>In house: {task.guest}</div>}
-                                                        </td>
-                                                        <td>
-                                                            <div>{task.kind}</div>
-                                                            {task.notes && <div className={muted}>{task.notes}</div>}
-                                                        </td>
-                                                        <td>
-                                                            {canManage && (task.status === 'Pending' || task.status === 'In progress') ? (
-                                                                <select
-                                                                    aria-label="Attendant"
-                                                                    className="hr-input h-8"
-                                                                    value={task.employee_id ?? ''}
-                                                                    onChange={(e) =>
-                                                                        router.post(`${base}/${task.task_id}/assign`, {
-                                                                            employee_id: e.target.value,
-                                                                            date,
-                                                                        })
-                                                                    }
-                                                                >
-                                                                    <option value="">Unassigned</option>
-                                                                    {(tasksData?.attendants ?? []).map((opt) => (
-                                                                        <option key={opt.value} value={opt.value}>
-                                                                            {opt.label}
-                                                                        </option>
-                                                                    ))}
-                                                                </select>
-                                                            ) : (
-                                                                task.attendant ?? '—'
-                                                            )}
-                                                        </td>
-                                                        <td>
-                                                            <Badge variant="outline">{task.status}</Badge>
-                                                        </td>
-                                                        <td>
-                                                            <TaskActions
-                                                                task={task}
-                                                                date={date}
-                                                                canManage={canManage}
-                                                                mine={mine}
-                                                                canReportLostFound={canReportLostFound}
-                                                            />
-                                                        </td>
-                                                    </tr>
-                                                );
-                                            })}
-                                            {(tasksData?.tasks ?? []).length === 0 && (
-                                                <tr>
-                                                    <td colSpan={5} className={muted}>
-                                                        {canManage
-                                                            ? "No tasks for this day. Check-outs create them automatically; the night audit plans stay-over cleaning."
-                                                            : 'No rooms assigned to you for this day.'}
-                                                    </td>
-                                                </tr>
-                                            )}
-                                        </tbody>
-                                    </table>
-                                </div>
+                                <DataTable label="Tasks" rows={tasksData?.tasks ?? []} rowKey={(task) => String(task.task_id)} empty={canManage ? 'No tasks for this day. Check-outs create them automatically; the night audit plans stay-over cleaning.' : 'No rooms assigned to you for this day.'} columns={[
+    { label: 'Room', cell: (task) => <><strong>{task.room_no}</strong> <span className={muted}>{task.code}</span>{Boolean(task.arrival_today) && <div className="mt-1 flex items-center gap-1"><Badge variant="destructive">Due</Badge><span className={muted}>guest arriving today</span></div>}{task.guest && <div className={muted}>In house: {task.guest}</div>}</> },
+    { label: 'Task', cell: (task) => <><div>{task.kind}</div>{task.notes && <div className={muted}>{task.notes}</div>}</> },
+    { label: 'Attendant', cell: (task) => canManage && (task.status === 'Pending' || task.status === 'In progress') ? (
+        <select aria-label="Attendant" className="hr-input h-8" value={task.employee_id ?? ''} onChange={(e) => router.post(`${base}/${task.task_id}/assign`, { employee_id: e.target.value, date })}>
+            <option value="">Unassigned</option>
+            {(tasksData?.attendants ?? []).map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+        </select>
+    ) : (task.attendant ?? '—') },
+    { label: 'Status', cell: (task) => <Badge variant="outline">{task.status}</Badge> },
+    { label: 'Actions', cell: (task) => <TaskActions task={task} date={date} canManage={canManage} mine={task.employee_id !== null && task.employee_id === myEmployeeId} canReportLostFound={canReportLostFound} /> },
+]} />
                             </CardContent>
                         </Card>
 
