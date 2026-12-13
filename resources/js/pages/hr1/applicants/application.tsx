@@ -1,4 +1,4 @@
-import { FlashMessage } from '@/components/erp';
+import { FlashMessage, ManageTypesLink } from '@/components/erp';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -66,7 +66,7 @@ function safeDate(value: string | null | undefined, withTime = false) {
     return withTime ? dateTime.format(date) : dateOnly.format(date);
 }
 
-function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+function Field({ label, error, children }: { label: ReactNode; error?: string; children: ReactNode }) {
     return <label className="grid gap-1.5 text-sm font-medium"><span>{label}</span>{children}<InputError message={error} /></label>;
 }
 
@@ -295,7 +295,7 @@ function OffersSection({ props }: { props: Props }) {
                             {props.positions.map((position) => <option key={position.position_id} value={position.position_id}>{position.label}</option>)}
                         </select>
                     </Field>
-                    <Field label="Employment type" error={form.errors.contract_type_id}>
+                    <Field label={<>Employment type<ManageTypesLink href="/shared/employee/contract-type" permission="employee.edit" /></>} error={form.errors.contract_type_id}>
                         <select className={control} required value={form.data.contract_type_id} onChange={(event) => form.setData('contract_type_id', event.target.value)}>
                             {contracts.map((contract) => <option key={contract.contract_type_id} value={contract.contract_type_id}>{contract.name}</option>)}
                         </select>

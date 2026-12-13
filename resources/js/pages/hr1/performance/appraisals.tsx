@@ -1,4 +1,4 @@
-import { RowAction, FlashMessage, DataTable } from '@/components/erp';
+import { RowAction, FlashMessage, DataTable, ManageTypesLink } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -157,7 +157,7 @@ export default function Appraisals(props: Props) {
                 <Card><CardHeader><CardTitle>{props.canManage ? 'Open a new cycle' : 'How appraisals work'}</CardTitle></CardHeader><CardContent className="space-y-4">
                     {props.canManage && <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); cycleForm.post(base); }}>
                         <label className="block space-y-1 text-sm"><span>Name</span><Input required maxLength={100} value={cycleForm.data.name} onChange={(event) => cycleForm.setData('name', event.target.value)} /></label>
-                        <label className="block space-y-1 text-sm"><span>Type</span><select className={control + ' w-full'} value={cycleForm.data.cycle_type} onChange={(event) => cycleForm.setData('cycle_type', event.target.value)}>{props.cycleTypes.map((type) => <option key={type}>{type}</option>)}</select></label>
+                        <label className="block space-y-1 text-sm"><span>Type<ManageTypesLink href="/shared/settings/configurable-types?group=appraisal_cycle" permission="performance.manage" /></span><select className={control + ' w-full'} value={cycleForm.data.cycle_type} onChange={(event) => cycleForm.setData('cycle_type', event.target.value)}>{props.cycleTypes.map((type) => <option key={type}>{type}</option>)}</select></label>
                         <div className="grid gap-2 sm:grid-cols-2"><label className="space-y-1 text-sm"><span>Period start</span><Input type="date" required value={cycleForm.data.period_start} onChange={(event) => cycleForm.setData('period_start', event.target.value)} /></label><label className="space-y-1 text-sm"><span>Period end</span><Input type="date" required value={cycleForm.data.period_end} onChange={(event) => cycleForm.setData('period_end', event.target.value)} /></label></div>
                         <label className="block space-y-1 text-sm"><span>Due date</span><Input type="date" required value={cycleForm.data.due_date} onChange={(event) => cycleForm.setData('due_date', event.target.value)} /></label>
                         <Button disabled={cycleForm.processing}>Open cycle</Button>

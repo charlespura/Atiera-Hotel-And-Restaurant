@@ -1,4 +1,4 @@
-import { DataTable } from '@/components/erp';
+import { DataTable, ManageTypesLink } from '@/components/erp';
 import { ClaimsVerifyCard } from '@/components/claims-verify';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
@@ -471,7 +471,7 @@ export default function Claims(props: Props) {
                         href="/hr3/claims/expenses-type"
                     >
                         Expense types
-                    </Link></nav>
+                    </Link><ManageTypesLink href="/shared/settings/configurable-types?group=claim_event_type" permission="claims.approve" label="Event types" /></nav>
                 {Object.entries(flash ?? {})
                     .filter(([, value]) => value)
                     .map(([key, value]) => (

@@ -1,4 +1,4 @@
-import { DataTable } from '@/components/erp';
+import { DataTable, ManageTypesLink } from '@/components/erp';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -61,7 +61,7 @@ const linkClass = 'font-medium underline underline-offset-4';
 const moneyFmt = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
 const money = (value: Money) => moneyFmt.format(Number(value));
 
-function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+function Field({ label, error, children }: { label: ReactNode; error?: string; children: ReactNode }) {
     return (
         <label className="grid gap-1 text-sm font-medium">
             {label}
@@ -206,7 +206,7 @@ function EventDetail({
                                                 onChange={(e) => updateForm.setData('event_name', e.target.value)}
                                             />
                                         </Field>
-                                        <Field label="Event type" error={updateForm.errors.event_type}>
+                                        <Field label={<>Event type<ManageTypesLink href="/shared/settings/configurable-types?group=banquet_event_type" permission="banquet.manage" /></>} error={updateForm.errors.event_type}>
                                             <select
                                                 className={selectClass}
                                                 value={updateForm.data.event_type}
@@ -570,7 +570,7 @@ function NewInquiryForm({
                                 onChange={(e) => form.setData('event_name', e.target.value)}
                             />
                         </Field>
-                        <Field label="Event type" error={form.errors.event_type}>
+                        <Field label={<>Event type<ManageTypesLink href="/shared/settings/configurable-types?group=banquet_event_type" permission="banquet.manage" /></>} error={form.errors.event_type}>
                             <select
                                 className={selectClass}
                                 required

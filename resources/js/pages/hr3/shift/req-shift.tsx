@@ -795,7 +795,7 @@ export default function RequestShift(props: Props) {
                                             />
                                         </label>
                                         <label className="block space-y-1 text-sm">
-                                            <span>Request type</span>
+                                            <span>Request type{isApprover && <> · <Link className="hr-link" href="/shared/settings/configurable-types?group=shift_request_type">Manage types</Link></>}</span>
                                             <select
                                                 name="request_type"
                                                 required

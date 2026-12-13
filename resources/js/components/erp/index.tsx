@@ -357,3 +357,12 @@ export function Pills({ label, items, current }: { label: string; items: { value
 }
 
 export { FormModal, ModalFooter } from './form-modal';
+
+/** main's " · Manage types" beside a field label, for people whose role has the permission that manages the list. */
+export function ManageTypesLink({ href, permission, label = 'Manage types' }: { href: string; permission: string; label?: string }) {
+    const { auth } = usePage<{ auth: { permissions?: string[] } }>().props;
+    if (!auth.permissions?.includes(permission)) {
+        return null;
+    }
+    return <> · <Link className="hr-link" href={href}>{label}</Link></>;
+}
