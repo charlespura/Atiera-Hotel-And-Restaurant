@@ -2,7 +2,7 @@ import { EmployeePicker } from '@/components/erp/employee-picker';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { DataTable, Field, FlashMessage, Notice, Panel, Select, StatusBadge, Tabs, query, selectClass, RowActionLink } from '@/components/erp';
+import { DataTable, Field, FlashMessage, Notice, Panel, Select, StatusBadge, Tabs, query, RowActionLink } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
