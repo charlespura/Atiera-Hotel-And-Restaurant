@@ -33,6 +33,15 @@ let installed = false;
 const DANGER =
     /\b(delete|remove|void|archive|reject|cancel|withdraw|disable|turn off|switch off|revoke|reset|clear|discard|dispose|terminate|deactivate|sign out|end)\b/i;
 
+function htmlAncestor(node: Element): HTMLElement | null {
+    let current: Element | null = node;
+    while (current && !(current instanceof HTMLElement)) {
+        current = current.parentElement;
+    }
+
+    return current;
+}
+
 function set(next: Ask | null) {
     current = next;
     listeners.forEach((listener) => listener());
@@ -50,6 +59,17 @@ function split(
     const verb =
         /^[A-Za-z-]{2,14}$/.test(first) &&
         !/^(are|is|do|does|did|should|will|would|can|this|the)$/i.test(first);
+
+    // Two-word verbs: "Turn off …?" → "Turn off", not "Turn".
+    const phrasal = title.match(/^(turn|switch|sign|log|clock|check)\s+(on|off|out|in)\b/i);
+    if (phrasal) {
+        return {
+            title,
+            message,
+            accept: phrasal[1][0].toUpperCase() + phrasal[1].slice(1).toLowerCase() + ' ' + phrasal[2].toLowerCase(),
+            danger: DANGER.test(title),
+        };
+    }
 
     return {
         title,
@@ -70,10 +90,18 @@ export function installConfirm(): void {
     document.addEventListener(
         'click',
         (event) => {
-            if (event.target instanceof HTMLElement) {
+            // A click on an icon button lands on its <svg>/<path> (not an HTMLElement): remember the button itself.
+            const element =
+                event.target instanceof Element
+                    ? (event.target.closest<HTMLElement>(
+                          'button, a, input, label, select, [role="button"]',
+                      ) ??
+                      htmlAncestor(event.target))
+                    : null;
+            if (element) {
                 trigger = {
                     kind: 'click',
-                    target: event.target,
+                    target: element,
                     submitter: null,
                     at: performance.now(),
                 };
