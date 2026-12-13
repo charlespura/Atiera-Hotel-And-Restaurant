@@ -1,6 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
-import { DataTable, Details, Field, FlashMessage, Page, Panel, Select, StatusBadge, Tabs, linkClass, selectClass } from '@/components/erp';
+import { DataTable, Details, Field, FlashMessage, Page, Panel, Select, StatusBadge, linkClass, selectClass } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
@@ -165,7 +165,7 @@ function TripView({ view, detail }: { view: View; detail: Detail }) {
 
     return <>
         <p><Link className={linkClass} href={base}>← Trips</Link></p>
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="hr-split hr-split-form">
             <Panel title={<>{view.trip_no} <StatusBadge status={view.status} /> <small className="font-normal text-muted-foreground">{view.trip_type}</small></>}>
                 <Details items={details} />
                 {detail.fuel.map((f) => <div key={f.fuel_id} className="rounded-md border p-3 text-sm">
@@ -243,11 +243,11 @@ export default function Trips({ tabs, tab, view, detail, trips, form, canRequest
     return <AppLayout breadcrumbs={[{ title: 'Trips', href: base }]}>
         <Head title={heading} />
         <Page title="Trips">
-            {!view && <Tabs label="Trips" tabs={tabs} current={tab} href={(key) => base + '?tab=' + key} />}
+            {/* The module tabs are in main's tab row above the page (components/shell). */}
             <FlashMessage />
             {view && detail ? <TripView view={view} detail={detail} /> : <>
                 {form && <RequestTrip form={form} />}
-                <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+                <div className="hr-split hr-split-form">
                     <Panel title="Trips">
                         <DataTable label="Trips" rows={trips} rowKey={(t) => t.trip_id} empty="No trips here." columns={[
                             { label: 'Trip', cell: (t) => <><Link className={linkClass} href={base + '?id=' + t.trip_id}><strong>{t.trip_no}</strong></Link><br /><small className="text-muted-foreground">{t.trip_type} · {t.requester}</small></> },
@@ -258,7 +258,7 @@ export default function Trips({ tabs, tab, view, detail, trips, form, canRequest
                         ]} />
                     </Panel>
                     <Panel title="Vehicle trips">
-                        <ol className="list-decimal space-y-1 pl-5 text-sm">
+                        <ol className="hr-timeline">
                             <li>Ask for a vehicle with the purpose, route and times.</li>
                             <li>The dispatcher assigns a vehicle and a licensed driver; you are notified.</li>
                             <li>The driver records the odometer at the start and end, and any fuel bought.</li>

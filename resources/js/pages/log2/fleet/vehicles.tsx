@@ -1,6 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { DataTable, Details, Field, FlashMessage, Notice, Page, Panel, Select, StatusBadge, Tabs, linkClass } from '@/components/erp';
+import { DataTable, Details, Field, FlashMessage, Notice, Page, Panel, Select, StatusBadge, linkClass } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
@@ -201,10 +201,10 @@ export default function Vehicles(props: Props) {
     return <AppLayout breadcrumbs={[{ title: 'Vehicles & drivers', href: base }]}>
         <Head title={'Vehicles & Drivers | ' + tabs[tab]} />
         <Page title="Vehicles & drivers">
-            <Tabs label="Vehicles and drivers" tabs={tabs} current={tab} href={(key) => base + '?tab=' + key} />
+            {/* The module tabs are in main's tab row above the page (components/shell). */}
             <FlashMessage />
             {expiring.length > 0 && <Notice><strong>Renew soon:</strong> {expiring.map((e) => e.what + ' of ' + e.name + (e.date < today ? ' expired ' : ' expires ') + date(e.date)).join(' · ')}</Notice>}
-            <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+            <div className="hr-split hr-split-form">
                 <Panel title="Fleet">
                     {tab === 'drivers'
                         ? <DataTable label="Drivers" rows={drivers} rowKey={(d) => d.employee_id} empty="No drivers yet." columns={[

@@ -1,4 +1,5 @@
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { PageTitle } from '@/components/shell/page-title';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -70,8 +71,8 @@ function Period({ tab, from, to }: Pick<Props, 'tab' | 'from' | 'to'>) {
 }
 
 function Table({ label, head, children, footer }: { label: string; head: ReactNode; children: ReactNode; footer?: ReactNode }) {
-    return <div className="overflow-x-auto rounded-lg border">
-        <table aria-label={label} className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2 [&_tbody_tr]:border-b [&_tbody_tr:last-child]:border-0">
+    return <div className="ui-table-scroll overflow-x-auto rounded-lg border">
+        <table aria-label={label} className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2 [&_tbody_tr]:border-b [&_tbody_tr:last-child]:border-0">
             <thead className="border-b bg-muted/40">{head}</thead>
             <tbody>{children}</tbody>
             {footer && <tfoot className="border-t">{footer}</tfoot>}
@@ -209,7 +210,7 @@ function Fuel(props: Props) {
     const liters = logs.reduce((sum, row) => sum + Number(row.liters), 0);
     const amount = logs.reduce((sum, row) => sum + Number(row.amount), 0);
 
-    return <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+    return <div className="hr-split hr-split-form">
         <Card className="min-w-0">
             <CardHeader><CardTitle>Fleet</CardTitle></CardHeader>
             <CardContent className="space-y-4">
@@ -238,13 +239,9 @@ export default function FuelCosts(props: Props) {
 
     return <AppLayout breadcrumbs={[{ title: 'Fuel & costs', href: base }]}>
         <Head title={'Fuel & Costs | ' + title} />
-        <div className="space-y-4 p-4 md:p-6">
-            <h1 className="text-2xl font-semibold">Fuel &amp; costs</h1>
-            {Object.keys(tabs).length > 1 && <nav className="flex flex-wrap gap-2" aria-label="Fuel and costs">
-                {(Object.entries(tabs) as [Tab, string][]).map(([key, label]) => <Button key={key} asChild size="sm" variant={key === tab ? 'default' : 'outline'}>
-                    <Link href={base + '?' + new URLSearchParams({ tab: key, from, to })} aria-current={key === tab ? 'page' : undefined}>{label}</Link>
-                </Button>)}
-            </nav>}
+        <div className="space-y-4">
+            <PageTitle title="Fuel & costs" fallback />
+            {/* The module tabs are in main's tab row above the page (components/shell). */}
             {(flash?.success || flash?.info || flash?.danger) && <p role={flash.danger ? 'alert' : 'status'} className={flash.danger ? 'text-destructive' : 'text-sm'}>
                 {flash.danger || flash.success || flash.info}
             </p>}
