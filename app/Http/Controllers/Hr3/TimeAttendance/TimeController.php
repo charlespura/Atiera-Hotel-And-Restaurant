@@ -49,7 +49,9 @@ final class TimeController
             'filter' => ['nullable', 'in:all,late,missing_clock_out,break_violation,no_photo'],
             'q' => ['nullable', 'string', 'max:80'],
             'page' => ['nullable', 'integer', 'min:1'],
+            'per' => ['nullable', 'in:10,25,50,100'],
         ]);
+        $perPage = (int) ($validated['per'] ?? 10);
         $to = $validated['to'] ?? now()->toDateString();
         $from = $validated['from'] ?? now()->subDays(31)->toDateString();
         if ($to < $from) {
@@ -58,7 +60,7 @@ final class TimeController
         $filter = $validated['filter'] ?? 'all';
         $records = $scope === 'own'
             ? ['data' => [], 'page' => 1, 'lastPage' => 1, 'total' => 0]
-            : $attendance->records($user, $from, $to, $filter, trim((string) ($validated['q'] ?? '')), (int) ($validated['page'] ?? 1));
+            : $attendance->records($user, $from, $to, $filter, trim((string) ($validated['q'] ?? '')), (int) ($validated['page'] ?? 1), $perPage);
         $latest = $scope === 'own' ? $attendance->latest($employeeId) : [];
         $myAttendance = $scope === 'own' ? $attendance->mine($employeeId) : [];
         $correctionScope = $access->scope($user, 'attendance.correction.approve');
@@ -80,12 +82,13 @@ final class TimeController
             'page' => $records['page'],
             'lastPage' => $records['lastPage'],
             'total' => $records['total'],
+            'perPage' => $perPage,
         ]);
     }
 
     private function backUrl(Request $request): string
     {
-        $query = array_intersect_key($request->query(), array_flip(['from', 'to', 'filter', 'q', 'page']));
+        $query = array_intersect_key($request->query(), array_flip(['from', 'to', 'filter', 'q', 'page', 'per']));
 
         return self::BASE.($query !== [] ? '?'.http_build_query($query) : '');
     }

@@ -60,6 +60,7 @@ type Props = {
     records: Attendance[];
     page: number;
     lastPage: number;
+    perPage: number;
     total: number;
 };
 
@@ -93,13 +94,14 @@ export default function AttendanceLog(props: Props) {
         form.post('/hr3/time-attendance/time');
     }
 
-    function filterUrl(filter: string, page = 1): string {
+    function filterUrl(filter: string, page = 1, per = props.perPage): string {
         const query = new URLSearchParams({
             from: props.from,
             to: props.to,
             filter,
             q: props.search,
             page: String(page),
+            per: String(per),
         });
         return `/hr3/time-attendance/time?${query.toString()}`;
     }
@@ -377,7 +379,7 @@ export default function AttendanceLog(props: Props) {
                                     </a>
                                 ))}
                             </nav>
-                            <DataTable server={{ page: props.page, pages: props.lastPage, total: props.total, href: (page) => filterUrl(props.filter, page) }} id="attendanceTable" label="Attendance records" rows={props.records} rowKey={(row) => String(row.attendance_id)} empty="No attendance records found for these dates." columns={[
+                            <DataTable server={{ page: props.page, pages: props.lastPage, total: props.total, href: (page) => filterUrl(props.filter, page), perPage: { size: props.perPage, href: (size) => filterUrl(props.filter, 1, size) } }} id="attendanceTable" label="Attendance records" rows={props.records} rowKey={(row) => String(row.attendance_id)} empty="No attendance records found for these dates." columns={[
     { label: 'Employee', cell: (row) => <><strong>
                                                         {row.first_name}{' '}
                                                         {row.last_name}

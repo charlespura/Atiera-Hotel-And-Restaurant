@@ -1,6 +1,6 @@
 // Small building blocks shared by the department pages. They print main's classes (hr-card, hr-stat, hr-badge,
 // hr-field, ui-table, module-nav, hr-alert, hr-kv, hr-pills in public/assets/css), so pages look like main.
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { Check, Eye, Pencil, Trash2, X } from 'lucide-react';
 import { Children } from 'react';
 import type { ButtonHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react';
@@ -135,7 +135,7 @@ type Column<Row> = {
  * in DataTables' own markup so components.css styles it like main. A small table hides what it does not need: one
  * page → no page-size menu or pager; five rows or fewer → no search box. Cells in `numeric` columns are right-aligned.
  */
-export type ServerPages = { page: number; pages: number; total: number; href: (page: number) => string };
+export type ServerPages = { page: number; pages: number; total: number; href: (page: number) => string; perPage?: { size: number; href: (size: number) => string } };
 
 export function DataTable<Row>({ label, columns, rows, rowKey, empty, footer, server, id, rowClass }: {
     label: string;
@@ -165,6 +165,14 @@ export function DataTable<Row>({ label, columns, rows, rowKey, empty, footer, se
         <div className={cn('dt-container', singlePage && 'hr-dt-single-page', tiny && 'hr-dt-tiny')}>
             <div className="dt-layout-row">
                 <div className="dt-layout-cell dt-layout-start">
+                    {server?.perPage && <div className="dt-length">
+                        <label>
+                            <select className="dt-input" aria-label="Rows per page" value={server.perPage.size} onChange={(event) => router.get(server.perPage!.href(Number(event.target.value)), {}, { preserveScroll: true })}>
+                                {PAGE_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
+                            </select>
+                            {' '}per page
+                        </label>
+                    </div>}
                     {!server && <div className="dt-length">
                         <label>
                             <select className="dt-input" aria-label="Rows per page" value={table.pageSize} onChange={(event) => table.setPageSize(Number(event.target.value))}>
