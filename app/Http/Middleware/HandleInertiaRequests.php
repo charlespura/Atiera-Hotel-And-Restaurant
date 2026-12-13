@@ -39,6 +39,21 @@ class HandleInertiaRequests extends Middleware
             return Inertia::location($response->getTargetUrl());
         }
 
+        // A click that needs a fresh password check (step-up) stays on its page: the frame asks for the password in a
+        // window (components/shell/step-up-dialog.tsx) and then sends the same click again.
+        if ($request->header('X-Inertia') && $response instanceof RedirectResponse
+            && parse_url($response->getTargetUrl(), PHP_URL_PATH) === '/shared/user/step-up') {
+            parse_str((string) parse_url($response->getTargetUrl(), PHP_URL_QUERY), $query);
+            $request->session()->flash('step_up_prompt', [
+                'purpose' => mb_substr(trim((string) ($query['purpose'] ?? '')), 0, 120) ?: 'complete this sensitive action',
+                'id' => bin2hex(random_bytes(6)),
+            ]);
+            $back = (string) $request->headers->get('referer', '');
+            $host = parse_url($back, PHP_URL_HOST);
+
+            return redirect($back !== '' && ($host === null || $host === $request->getHost()) ? $back : (string) ($query['intended'] ?? '/'));
+        }
+
         // A plain link inside the React app is followed as an Inertia visit (resources/js/lib/inertia-links.ts). When
         // the page is not a React page (a Blade page, a file), Inertia would show it in a box, so the browser opens it
         // as a full page instead.
@@ -66,6 +81,7 @@ class HandleInertiaRequests extends Middleware
             ],
             // Main's page frame: sidebar sections, "Module | Tab" heading, module tabs, phone shortcuts (components/shell).
             'shell' => fn (): ?array => $user ? (new Shell($user, $request, app(Access::class), app('router')))->toArray() : null,
+            'stepUp' => fn () => $request->session()->get('step_up_prompt'),
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'info' => fn () => $request->session()->get('info'),

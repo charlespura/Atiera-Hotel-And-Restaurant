@@ -26,6 +26,7 @@ final class StepUpController extends Controller
             'password' => ['required', 'string', 'max:1024'],
             'purpose' => ['nullable', 'string', 'max:120'],
             'intended' => ['nullable', 'string', 'max:2048'],
+            'modal' => ['nullable', 'boolean'],
         ]);
         $user = $request->user();
         $userId = (string) $user->user_id;
@@ -59,6 +60,11 @@ final class StepUpController extends Controller
         $audit->log('security.step_up.confirmed', ['purpose' => $purpose], [
             'module' => 'security', 'description' => 'Confirmed identity to '.$purpose,
         ]);
+
+        // From the window on the page (step-up-dialog.tsx): back to that page; the window then repeats the action.
+        if (! empty($validated['modal'])) {
+            return redirect($this->safeIntended((string) ($validated['intended'] ?? '/')));
+        }
 
         return redirect($this->safeIntended((string) ($validated['intended'] ?? '/')))
             ->with('info', 'Identity confirmed for five minutes. Submit the sensitive action again to continue.');
