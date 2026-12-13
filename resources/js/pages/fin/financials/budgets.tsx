@@ -107,8 +107,8 @@ function BudgetForm({ year, departments, accounts, selectedDepartment, selectedA
 }
 
 function BudgetTable({ children }: { children: ReactNode }) {
-    return <div className="overflow-x-auto">
-        <table className="w-full text-sm [&_td]:border-b [&_td]:px-3 [&_td]:py-2 [&_th]:border-b [&_th]:px-3 [&_th]:py-2">
+    return <div className="ui-table-scroll overflow-x-auto">
+        <table className="ui-table w-full text-sm [&_td]:border-b [&_td]:px-3 [&_td]:py-2 [&_th]:border-b [&_th]:px-3 [&_th]:py-2">
             {children}
         </table>
     </div>;
@@ -150,9 +150,9 @@ export default function Budgets(props: Props) {
 
     return <AppLayout breadcrumbs={[{ title: 'Budgets', href: base }]}>
         <Head title={'Budgets ' + year} />
-        <div className="space-y-4 p-4 md:p-6">
+        <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-2xl font-semibold">Budgets {year}{!allDepartments && <span className="ml-2 text-sm font-normal text-muted-foreground">Your department</span>}</h1>
+                <h2 className="hr-card-title" style={{ margin: 0 }}>Budgets {year}{!allDepartments && <span className="ml-2 text-sm font-normal text-muted-foreground">Your department</span>}</h2>
                 <nav aria-label="Budget year" className="flex gap-2">
                     {years.map((option) => <Button key={option} asChild variant={option === year ? 'default' : 'outline'} size="sm">
                         <Link href={base + '?year=' + option} aria-current={option === year ? 'page' : undefined}>{option}</Link>

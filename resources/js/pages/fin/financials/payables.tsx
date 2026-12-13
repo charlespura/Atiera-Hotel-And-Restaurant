@@ -1,6 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { DataTable, Details, Field, FlashMessage, Page, Panel, Select, StatusBadge, Tabs, linkClass, query } from '@/components/erp';
+import { DataTable, Details, Field, FlashMessage, Page, Panel, Select, StatusBadge, linkClass, query } from '@/components/erp';
 import type { Option } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -150,7 +150,7 @@ function VoucherPage({ view, cashAccounts, methods }: { view: VoucherView } & Pi
 
     return <>
         <p><Link className={linkClass} href={base}>← Payments</Link></p>
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="hr-split hr-split-form">
             <Panel title={<>{v.voucher_no} <StatusBadge status={v.status} /> <small className="font-normal text-muted-foreground">{v.payee_type} · <a className={linkClass} href={view.sourceUrl}>open source</a></small></>}>
                 <Details items={items} />
                 {view.entries.length > 0 && <>
@@ -263,7 +263,7 @@ function DirectBillForm({ data, today }: { data: BillsData; today: string }) {
 }
 
 function Bills({ data, today }: { data: BillsData; today: string }) {
-    return <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+    return <div className="hr-split hr-split-form">
         <Panel title="Payables and disbursement">
             {data.bill ? <BillView bill={data.bill} /> : <>
                 <h3 className="font-semibold">Deliveries waiting for the supplier's invoice</h3>
@@ -294,7 +294,7 @@ export default function Payables({ tabs, tab, today, voucher, data, canRelease, 
     return <AppLayout breadcrumbs={[{ title: 'Payables & payments', href: base }]}>
         <Head title={'Payables & Payments | ' + (voucher ? voucher.voucher.voucher_no : tabs[tab])} />
         <Page title="Payables & payments">
-            <Tabs label="Payables and payments" tabs={tabs} current={voucher ? '' : tab} href={(key) => base + '?tab=' + key} />
+            {/* The module tabs are in main's tab row above the page (components/shell). */}
             <FlashMessage />
             {voucher ? <VoucherPage view={voucher} cashAccounts={cashAccounts} methods={methods} />
                 : tab === 'bills' ? <Bills data={data as BillsData} today={today} />

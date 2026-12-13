@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
-import { DataTable, Field, FlashMessage, Page, Pager, Panel, Select, StatusBadge, Tabs, linkClass, query } from '@/components/erp';
+import { DataTable, Field, FlashMessage, Page, Pager, Panel, Select, StatusBadge, linkClass, query } from '@/components/erp';
 import type { Option } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -111,8 +111,8 @@ function NewEntryForm({ data, today }: { data: NewEntry; today: string }) {
                 <Field label="Date"><Input type="date" required value={form.data.entry_date} onChange={(e) => form.setData('entry_date', e.target.value)} /></Field>
                 <Field label="Description"><Input required maxLength={255} placeholder="For example: Accrue December electricity" value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} /></Field>
             </div>
-            <div className="overflow-x-auto rounded-lg border">
-                <table className="w-full text-left text-sm [&_td]:p-2 [&_th]:px-2 [&_th]:py-2">
+            <div className="ui-table-scroll overflow-x-auto rounded-lg border">
+                <table className="ui-table w-full text-left text-sm [&_td]:p-2 [&_th]:px-2 [&_th]:py-2">
                     <thead className="border-b bg-muted/40"><tr><th>Account</th><th>Department</th><th>Debit</th><th>Credit</th><th>Memo</th></tr></thead>
                     <tbody>
                         {form.data.lines.map((line, i) => <tr key={i} className="border-b last:border-0">
@@ -179,10 +179,10 @@ function ChartOfAccounts({ data, canApprove }: { data: Chart; canApprove: boolea
         </tr>);
     }
 
-    return <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+    return <div className="hr-split hr-split-form">
         <Panel title="Financials" actions={canApprove && <Button asChild size="sm"><Link href={base + '?tab=accounts&edit=new'}>Add account</Link></Button>}>
-            <div className="overflow-x-auto rounded-lg border">
-                <table aria-label="Chart of accounts" className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+            <div className="ui-table-scroll overflow-x-auto rounded-lg border">
+                <table aria-label="Chart of accounts" className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                     <thead className="border-b bg-muted/40"><tr><th>Code</th><th>Account</th><th>Type</th><th className="text-right">Balance</th><th /></tr></thead>
                     <tbody>{rows}</tbody>
                 </table>
@@ -202,8 +202,8 @@ function AccountLedger({ data, from, to }: { data: Ledger; from: string; to: str
             <label className="grid gap-1 text-sm">From<Input type="date" name="from" defaultValue={from} /></label>
             <label className="grid gap-1 text-sm">To<Input type="date" name="to" defaultValue={to} /></label>
         </Filters>
-        <div className="overflow-x-auto rounded-lg border">
-            <table aria-label="Account ledger" className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+        <div className="ui-table-scroll overflow-x-auto rounded-lg border">
+            <table aria-label="Account ledger" className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                 <thead className="border-b bg-muted/40"><tr><th>Date</th><th>Entry</th><th>Description</th><th className="text-right">Debit</th><th className="text-right">Credit</th><th className="text-right">Balance</th></tr></thead>
                 <tbody>
                     <tr className="border-b"><td colSpan={5}><strong>Opening balance</strong></td><td className="text-right tabular-nums"><strong>{money(data.opening)}</strong></td></tr>
@@ -250,7 +250,7 @@ export default function LedgerPage(props: Props) {
     return <AppLayout breadcrumbs={[{ title: 'General ledger', href: base }]}>
         <Head title={'General Ledger | ' + (view ? view.entry.entry_no : tabs[tab])} />
         <Page title="General ledger">
-            <Tabs label="General ledger" tabs={tabs} current={view ? '' : tab} href={(key) => base + '?tab=' + key} />
+            {/* The module tabs are in main's tab row above the page (components/shell). */}
             <FlashMessage />
             {view ? <EntryView view={view} today={today} />
                 : tab === 'new' ? <NewEntryForm data={data as NewEntry} today={today} />

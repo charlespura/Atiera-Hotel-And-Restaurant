@@ -1,6 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { DataTable, Details, Field, FlashMessage, Page, Panel, Pills, Select, StatusBadge, Tabs, linkClass, query } from '@/components/erp';
+import { DataTable, Details, Field, FlashMessage, Page, Panel, Pills, Select, StatusBadge, linkClass, query } from '@/components/erp';
 import type { Option } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -123,7 +123,7 @@ function InvoicePage({ view, today, cashAccounts, methods }: { view: View; today
 
     return <>
         <p><Link className={linkClass} href={base}>← Invoices</Link></p>
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="hr-split hr-split-form">
             <Panel title={<>{i.invoice_no} <StatusBadge status={i.status} /> {overdue(i, today) && <StatusBadge status="Overdue" />}</>}>
                 <p className="text-sm text-muted-foreground">{i.customer} · due {date(i.due_date)}</p>
                 <p>{i.description} · {date(i.invoice_date)}{i.customer_tin ? ' · TIN ' + i.customer_tin : ''}</p>
@@ -192,7 +192,7 @@ function InvoiceForm({ data, customers, today }: { data: InvoicesData; customers
 function Invoices({ data, customers, today }: { data: InvoicesData; customers: Option[]; today: string }) {
     const filters: [string, string][] = [['', 'Open and recent'], ['Unpaid', 'Unpaid'], ['Partially paid', 'Partially paid'], ['Paid', 'Paid'], ['Void', 'Void']];
 
-    return <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+    return <div className="hr-split hr-split-form">
         <Panel title="Receivables">
             <Pills label="Invoice status" current={data.status} items={filters.map(([value, label]) => ({ value, label, href: base + query({ tab: 'invoices', status: value }) }))} />
             <DataTable label="Invoices" rows={data.invoices} rowKey={(i) => i.invoice_id} empty="No invoices here." columns={[
@@ -228,7 +228,7 @@ function AdvanceForm({ customers, cashAccounts, methods }: { customers: Option[]
 }
 
 function Collections({ collections, customers, cashAccounts, methods }: { collections: Collection[]; customers: Option[]; cashAccounts: Option[]; methods: string[] }) {
-    return <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+    return <div className="hr-split hr-split-form">
         <Panel title="Receivables">
             <DataTable label="Collections" rows={collections} rowKey={(c) => c.collection_id} empty="No collections yet." columns={[
                 { label: 'Receipt', cell: (c) => <><strong>{c.receipt_no}</strong><br /><small className="text-muted-foreground">{date(c.received_date)} · {c.username ?? ''}</small></> },
@@ -289,7 +289,7 @@ function CustomerForm({ editing, types, canManageTypes }: { editing: Customer | 
 function Customers({ data }: { data: CustomersData }) {
     const c = data.customer;
 
-    return <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+    return <div className="hr-split hr-split-form">
         <Panel title="Receivables">
             {c ? <>
                 <p><Link className={linkClass} href={base + '?tab=customers'}>← All customers</Link></p>
@@ -325,7 +325,7 @@ export default function Receivables({ tabs, tab, today, view, data, customers, c
     return <AppLayout breadcrumbs={[{ title: 'Receivables', href: base }]}>
         <Head title={'Receivables | ' + (view ? view.invoice.invoice_no : tabs[tab])} />
         <Page title="Receivables">
-            <Tabs label="Receivables" tabs={tabs} current={view ? '' : tab} href={(key) => base + '?tab=' + key} />
+            {/* The module tabs are in main's tab row above the page (components/shell). */}
             <FlashMessage />
             {view ? <InvoicePage view={view} today={today} cashAccounts={cashAccounts} methods={methods} />
                 : tab === 'collections' ? <Collections collections={data.collections ?? []} customers={customers} cashAccounts={cashAccounts} methods={methods} />

@@ -1,4 +1,5 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { PageTitle } from '@/components/shell/page-title';
+import { Head, router } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -101,8 +102,8 @@ function ReportTable({ title, columns, rows, footer, empty }: {
 }) {
     return <section className="min-w-0 space-y-2">
         {title && <h2 className="text-lg font-semibold">{title}</h2>}
-        <div className="overflow-x-auto rounded-lg border print:overflow-visible">
-            <table aria-label={title} className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+        <div className="ui-table-scroll overflow-x-auto rounded-lg border print:overflow-visible">
+            <table aria-label={title} className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                 <thead className="border-b bg-muted/40"><tr>
                     {columns.map(({ label, numeric }) => <th key={label} scope="col" className={numeric ? 'text-right' : ''}>{label}</th>)}
                 </tr></thead>
@@ -246,13 +247,9 @@ export default function Reports(props: Props) {
 
     return <AppLayout breadcrumbs={[{ title: 'Financial reports', href: base }]}>
         <Head title={title + ' | Financial reports'} />
-        <div className="fin-report space-y-4 p-4 md:p-6 print:p-0">
-            <h1 className="text-2xl font-semibold">Financial reports</h1>
-            <nav className="flex flex-wrap gap-2 print:hidden" aria-label="Financial reports">
-                {Object.entries(tabs).map(([key, label]) => <Button key={key} asChild size="sm" variant={key === report.tab ? 'default' : 'outline'}>
-                    <Link href={base + '?tab=' + key} aria-current={key === report.tab ? 'page' : undefined}>{label}</Link>
-                </Button>)}
-            </nav>
+        <div className="fin-report space-y-4 print:p-0">
+            <PageTitle title="Financial reports" fallback />
+            {/* The module tabs are in main's tab row above the page (components/shell). */}
             {report.tab !== 'summary' && report.tab !== 'aging' && <PeriodFilter key={[report.tab, from, to, department].join('/')} {...props} />}
             <ReportBody {...props} />
         </div>
