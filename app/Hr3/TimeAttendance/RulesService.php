@@ -91,7 +91,7 @@ final class RulesService
         }
 
         $monday = $publishFrom !== null
-            ? CarbonImmutable::createFromFormat('!Y-m-d', $publishFrom)?->startOfWeek()->toDateString()
+            ? rescue(fn () => CarbonImmutable::createFromFormat('!Y-m-d', $publishFrom), null, false)?->startOfWeek()->toDateString()
             : null;
         $oldPublishFrom = $this->publishFrom();
         if ($monday !== null && $monday !== $oldPublishFrom) {

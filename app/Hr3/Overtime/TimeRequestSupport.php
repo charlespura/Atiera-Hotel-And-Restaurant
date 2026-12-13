@@ -25,8 +25,8 @@ final class TimeRequestSupport
             return null;
         }
 
-        $start = CarbonImmutable::createFromFormat('!Y-m-d H:i', $date.' '.$from);
-        $end = CarbonImmutable::createFromFormat('!Y-m-d H:i', $date.' '.$to);
+        $start = rescue(fn () => CarbonImmutable::createFromFormat('!Y-m-d H:i', $date.' '.$from), null, false);
+        $end = rescue(fn () => CarbonImmutable::createFromFormat('!Y-m-d H:i', $date.' '.$to), null, false);
         if (! $start || ! $end) {
             return null;
         }

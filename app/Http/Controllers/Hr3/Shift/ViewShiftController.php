@@ -77,7 +77,7 @@ final class ViewShiftController
         if (! is_string($value) || $value === '') {
             return '';
         }
-        $date = CarbonImmutable::createFromFormat('!Y-m-d', $value);
+        $date = rescue(fn () => CarbonImmutable::createFromFormat('!Y-m-d', $value), null, false);
 
         return $date && $date->format('Y-m-d') === $value ? $value : '';
     }

@@ -63,7 +63,7 @@ final class PlannerService
         }
 
         $areas = $this->areas($settings);
-        $startDay = CarbonImmutable::createFromFormat('!Y-m-d', $start) ?: CarbonImmutable::today();
+        $startDay = rescue(fn () => CarbonImmutable::createFromFormat('!Y-m-d', $start), null, false) ?: CarbonImmutable::today();
         $dates = array_map(
             static fn (int $offset): string => $startDay->addDays($offset)->toDateString(),
             range(0, 6),

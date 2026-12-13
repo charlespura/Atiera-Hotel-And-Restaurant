@@ -76,7 +76,7 @@ final class NoShiftController
         if (! is_string($value)) {
             return $fallback;
         }
-        $date = CarbonImmutable::createFromFormat('!Y-m-d', $value);
+        $date = rescue(fn () => CarbonImmutable::createFromFormat('!Y-m-d', $value), null, false);
 
         return $date && $date->format('Y-m-d') === $value ? $value : $fallback;
     }

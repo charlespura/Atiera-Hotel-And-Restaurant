@@ -24,7 +24,7 @@ final class RosterService
 
     public static function monday(string $date): string
     {
-        $day = CarbonImmutable::createFromFormat('!Y-m-d', $date);
+        $day = rescue(fn () => CarbonImmutable::createFromFormat('!Y-m-d', $date), null, false);
 
         return ($day && $day->format('Y-m-d') === $date ? $day : CarbonImmutable::today())->startOfWeek()->toDateString();
     }
@@ -858,7 +858,7 @@ final class RosterService
     private function checkSchedule(User $user, string $employeeId, string $date, ?string $shiftId, bool $skipRestHours = false): array
     {
         $out = ['errors' => [], 'warnings' => [], 'rest_day_work' => 0];
-        $day = CarbonImmutable::createFromFormat('!Y-m-d', $date);
+        $day = rescue(fn () => CarbonImmutable::createFromFormat('!Y-m-d', $date), null, false);
         if (! $day || $day->format('Y-m-d') !== $date) {
             $out['errors'][] = 'The date is not valid.';
 

@@ -67,7 +67,7 @@ final class AutoBalanceService
         bool $replace,
         array $shiftIds,
     ): array {
-        $start = CarbonImmutable::createFromFormat('!Y-m-d', $startDate);
+        $start = rescue(fn () => CarbonImmutable::createFromFormat('!Y-m-d', $startDate), null, false);
         if (
             $departmentId === ''
             || $positionId === ''

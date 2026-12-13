@@ -666,7 +666,7 @@ final class ShiftRequestService
 
     private static function validDate(string $date): bool
     {
-        $parsed = CarbonImmutable::createFromFormat('!Y-m-d', $date);
+        $parsed = rescue(fn () => CarbonImmutable::createFromFormat('!Y-m-d', $date), null, false);
 
         return $parsed !== null && $parsed->format('Y-m-d') === $date;
     }
