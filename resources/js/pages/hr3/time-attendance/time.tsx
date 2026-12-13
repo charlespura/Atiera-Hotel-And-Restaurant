@@ -1,3 +1,4 @@
+import { DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import AppLayout from '@/layouts/app-layout';
 import type { ReactNode } from 'react';
@@ -219,68 +220,20 @@ export default function AttendanceLog(props: Props) {
                                     {form.errors.action}
                                 </p>
                             )}
-                            <div className="ui-table-scroll overflow-x-auto">
-                                <table className="ui-table w-full text-left text-sm">
-                                    <thead>
-                                        <tr className="border-b">
-                                            <th className="p-2">Work date</th>
-                                            <th className="p-2">Clock in</th>
-                                            <th className="p-2">Clock out</th>
-                                            <th className="p-2">Break in</th>
-                                            <th className="p-2">Break out</th>
-                                            <th className="p-2">
-                                                Hours worked
-                                            </th>
-                                            <th className="p-2">Remarks</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {props.mine.map((row) => (
-                                            <tr
-                                                key={row.attendance_id}
-                                                className="border-b"
-                                            >
-                                                <td className="p-2">
-                                                    {row.work_date}
-                                                </td>
-                                                <td className="p-2">
-                                                    {time(row.clock_in)}
-                                                </td>
-                                                <td className="p-2">
-                                                    {time(row.clock_out)}
-                                                </td>
-                                                <td className="p-2">
-                                                    {time(row.break_in)}
-                                                </td>
-                                                <td className="p-2">
-                                                    {time(row.break_out)}
-                                                </td>
-                                                <td className="p-2">
-                                                    {row.hours_worked === null
+                            <DataTable label="My attendance" rows={props.mine} rowKey={(row) => String(row.attendance_id)} empty="No attendance records found." columns={[
+    { label: 'Work date', cell: (row) => row.work_date },
+    { label: 'Clock in', cell: (row) => time(row.clock_in) },
+    { label: 'Clock out', cell: (row) => time(row.clock_out) },
+    { label: 'Break in', cell: (row) => time(row.break_in) },
+    { label: 'Break out', cell: (row) => time(row.break_out) },
+    { label: 'Hours worked', cell: (row) => row.hours_worked === null
                                                         ? '—'
                                                         : duration(
                                                               row.hours_worked *
                                                                   3600,
-                                                          )}
-                                                </td>
-                                                <td className="p-2">
-                                                    {row.remarks || '—'}
-                                                </td>
-                                            </tr>
-                                        ))}
-                                        {props.mine.length === 0 && (
-                                            <tr>
-                                                <td
-                                                    className="p-3 text-muted-foreground"
-                                                    colSpan={7}
-                                                >
-                                                    No attendance records found.
-                                                </td>
-                                            </tr>
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
+                                                          ) },
+    { label: 'Remarks', cell: (row) => row.remarks || '—' },
+]} />
                         </section>
                     </>
                 ) : (
@@ -424,27 +377,8 @@ export default function AttendanceLog(props: Props) {
                                     </a>
                                 ))}
                             </nav>
-                            <div className="ui-table-scroll overflow-x-auto">
-                                <table className="ui-table w-full text-left text-sm">
-                                    <thead>
-                                        <tr className="border-b">
-                                            <th className="p-2">Employee</th>
-                                            <th className="p-2">Date</th>
-                                            <th className="p-2">Time</th>
-                                            <th className="p-2">Break</th>
-                                            <th className="p-2">Hours</th>
-                                            <th className="p-2">Status</th>
-                                            <th className="p-2">Photos</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {props.records.map((row) => (
-                                            <tr
-                                                key={row.attendance_id}
-                                                className="border-b"
-                                            >
-                                                <td className="p-2">
-                                                    <strong>
+                            <DataTable server={{ page: props.page, pages: props.lastPage, total: props.total, href: (page) => filterUrl(props.filter, page) }} label="Attendance records" rows={props.records} rowKey={(row) => String(row.attendance_id)} empty="No attendance records found for these dates." columns={[
+    { label: 'Employee', cell: (row) => <><strong>
                                                         {row.first_name}{' '}
                                                         {row.last_name}
                                                     </strong>
@@ -464,29 +398,17 @@ export default function AttendanceLog(props: Props) {
                                                             </summary>
                                                             {row.remarks}
                                                         </details>
-                                                    )}
-                                                </td>
-                                                <td className="p-2 whitespace-nowrap">
-                                                    {row.work_date}
-                                                </td>
-                                                <td className="p-2 whitespace-nowrap">
-                                                    {time(row.clock_in)} →{' '}
-                                                    {time(row.clock_out)}
-                                                </td>
-                                                <td className="p-2 whitespace-nowrap">
-                                                    {row.break_in ||
+                                                    )}</> },
+    { label: 'Date', cell: (row) => row.work_date },
+    { label: 'Time', cell: (row) => <>{time(row.clock_in)} →{' '}
+                                                    {time(row.clock_out)}</> },
+    { label: 'Break', cell: (row) => row.break_in ||
                                                     row.break_out
                                                         ? `${time(row.break_in)} → ${time(row.break_out)}`
-                                                        : '—'}
-                                                </td>
-                                                <td className="p-2 whitespace-nowrap">
-                                                    {row.hours_label}
-                                                </td>
-                                                <td className="p-2 whitespace-nowrap">
-                                                    {row.status}
-                                                </td>
-                                                <td className="p-2 whitespace-nowrap">
-                                                    {[
+                                                        : '—' },
+    { label: 'Hours', cell: (row) => row.hours_label },
+    { label: 'Status', cell: (row) => row.status },
+    { label: 'Photos', cell: (row) => <>{[
                                                         row.clock_in_photo,
                                                         row.clock_out_photo,
                                                     ]
@@ -509,52 +431,8 @@ export default function AttendanceLog(props: Props) {
                                                         ))}
                                                     {!row.clock_in_photo &&
                                                         !row.clock_out_photo &&
-                                                        '—'}
-                                                </td>
-                                            </tr>
-                                        ))}
-                                        {props.records.length === 0 && (
-                                            <tr>
-                                                <td
-                                                    className="p-3 text-muted-foreground"
-                                                    colSpan={7}
-                                                >
-                                                    No attendance records found
-                                                    for these dates.
-                                                </td>
-                                            </tr>
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
-                            {props.lastPage > 1 && (
-                                <div className="flex items-center justify-between">
-                                    <a
-                                        className="ui-button ui-button-secondary"
-                                        href={filterUrl(
-                                            props.filter,
-                                            Math.max(1, props.page - 1),
-                                        )}
-                                    >
-                                        Previous
-                                    </a>
-                                    <span className="text-sm text-muted-foreground">
-                                        Page {props.page} of {props.lastPage}
-                                    </span>
-                                    <a
-                                        className="ui-button ui-button-secondary"
-                                        href={filterUrl(
-                                            props.filter,
-                                            Math.min(
-                                                props.lastPage,
-                                                props.page + 1,
-                                            ),
-                                        )}
-                                    >
-                                        Next
-                                    </a>
-                                </div>
-                            )}
+                                                        '—'}</> },
+]} />
                         </section>
                     </>
                 )}

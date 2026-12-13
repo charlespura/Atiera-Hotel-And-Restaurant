@@ -1,4 +1,4 @@
-import { RowAction, RowActionLink, FlashMessage, FormModal } from '@/components/erp';
+import { RowAction, RowActionLink, FlashMessage, FormModal, DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -110,29 +110,18 @@ export default function Templates(props: Props) {
             <Card>
                 <CardHeader><CardTitle>Checklist templates</CardTitle></CardHeader>
                 <CardContent>
-                    {props.templates.length === 0 ? <p className="py-4 text-sm text-muted-foreground">No templates yet.</p> : <div className="ui-table-scroll overflow-x-auto">
-                        <table className="ui-table w-full min-w-[780px] text-left text-sm">
-                            <thead><tr className="border-b text-muted-foreground">
-                                <th className="p-2 font-medium">Order</th><th className="p-2 font-medium">Task</th>
-                                <th className="p-2 font-medium">Owner</th><th className="p-2 font-medium">Due</th>
-                                <th className="p-2 font-medium">Department</th><th className="p-2 font-medium">Status</th><th className="p-2 font-medium" />
-                            </tr></thead>
-                            <tbody>{props.templates.map((template) => <tr key={template.template_id} className="border-b align-top last:border-0">
-                                <td className="p-2">{template.sort_order}</td>
-                                <td className="p-2">{template.title}{template.action_url && <span className="block text-xs text-muted-foreground">{template.action_url}</span>}</td>
-                                <td className="p-2">{template.owner_area}</td>
-                                <td className="p-2">Day {template.days_after_hire}</td>
-                                <td className="p-2">{template.department_name ?? 'Every department'}</td>
-                                <td className="p-2">{Boolean(template.is_active) ? <Badge>Active</Badge> : <Badge variant="secondary">Archived</Badge>}</td>
-                                <td className="p-2">
-                                    <div className="flex gap-2">
+                    {props.templates.length === 0 ? <p className="py-4 text-sm text-muted-foreground">No templates yet.</p> : <DataTable label="Checklist templates" rows={props.templates} rowKey={(template) => String(template.template_id)} empty="Nothing to show." columns={[
+    { label: 'Order', cell: (template) => template.sort_order },
+    { label: 'Task', cell: (template) => <>{template.title}{template.action_url && <span className="block text-xs text-muted-foreground">{template.action_url}</span>}</> },
+    { label: 'Owner', cell: (template) => template.owner_area },
+    { label: 'Due', cell: (template) => <>Day {template.days_after_hire}</> },
+    { label: 'Department', cell: (template) => template.department_name ?? 'Every department' },
+    { label: 'Status', cell: (template) => Boolean(template.is_active) ? <Badge>Active</Badge> : <Badge variant="secondary">Archived</Badge> },
+    { label: 'Actions', cell: (template) => <><div className="flex gap-2">
                                         <RowActionLink kind="edit" href={base + '?edit=' + encodeURIComponent(template.template_id)} />
                                         <DeleteTemplate template={template} />
-                                    </div>
-                                </td>
-                            </tr>)}</tbody>
-                        </table>
-                    </div>}
+                                    </div></> },
+]} />}
                 </CardContent>
             </Card>
         </div>

@@ -1,3 +1,4 @@
+import { DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -42,7 +43,14 @@ export function PayslipDetail({ p }: { p: Payslip }) {
 
 export default function Payslips({ me, payslip, list }: Props) {
     return <><Head title={payslip ? 'Payslip ' + payslip.period_name : 'My payslips'} /><div className="space-y-5">
-        {payslip ? <><div className="flex items-center gap-3 print:hidden"><a className="text-sm underline" href={payslip.employee_id === me.employee_id ? '/hr2/ess/payslips' : '/hr4/payroll/periods?id=' + encodeURIComponent(payslip.period_id)}> -  Back</a><button type="button" className="ui-button ui-button-secondary" onClick={() => window.print()}>Print / save as PDF</button>{payslip.period_status !== 'Released' && <span className="text-sm text-muted-foreground">Draft preview: not released to the employee yet</span>}</div><PayslipDetail p={payslip} /></> : <section className="overflow-hidden rounded-lg border bg-card"><header className="border-b p-4"><PageTitle title="My payslips" fallback /><p className="text-sm text-muted-foreground">Released by Finance after HR approval</p></header><div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full text-sm"><thead><tr className="border-b text-left"><th className="p-3">Period</th><th className="p-3">Pay date</th><th className="p-3 text-right">Gross</th><th className="p-3 text-right">Deductions</th><th className="p-3 text-right">Net pay</th><th className="p-3" /></tr></thead><tbody>{list.map((row) => <tr key={row.payslip_id} className="border-b"><td className="p-3">{row.name}</td><td className="p-3">{date(row.pay_date)}</td><td className="p-3 text-right">{money(row.gross_pay)}</td><td className="p-3 text-right">{money(row.total_deductions)}</td><td className="p-3 text-right font-semibold">{money(row.net_pay)}</td><td className="p-3"><a className="underline" href={'/hr2/ess/payslips?id=' + encodeURIComponent(row.payslip_id)}>View</a></td></tr>)}{list.length === 0 && <tr><td className="p-4 text-muted-foreground" colSpan={6}>No payslips released yet.</td></tr>}</tbody></table></div></section>}
+        {payslip ? <><div className="flex items-center gap-3 print:hidden"><a className="text-sm underline" href={payslip.employee_id === me.employee_id ? '/hr2/ess/payslips' : '/hr4/payroll/periods?id=' + encodeURIComponent(payslip.period_id)}> -  Back</a><button type="button" className="ui-button ui-button-secondary" onClick={() => window.print()}>Print / save as PDF</button>{payslip.period_status !== 'Released' && <span className="text-sm text-muted-foreground">Draft preview: not released to the employee yet</span>}</div><PayslipDetail p={payslip} /></> : <section className="overflow-hidden rounded-lg border bg-card"><header className="border-b p-4"><PageTitle title="My payslips" fallback /><p className="text-sm text-muted-foreground">Released by Finance after HR approval</p></header><DataTable label="Records" rows={list} rowKey={(row) => String(row.payslip_id)} empty="No payslips released yet." columns={[
+    { label: 'Period', cell: (row) => row.name },
+    { label: 'Pay date', cell: (row) => date(row.pay_date) },
+    { label: 'Gross', numeric: true, cell: (row) => money(row.gross_pay) },
+    { label: 'Deductions', numeric: true, cell: (row) => money(row.total_deductions) },
+    { label: 'Net pay', numeric: true, cell: (row) => money(row.net_pay) },
+    { label: 'Actions', cell: (row) => <><a className="underline" href={'/hr2/ess/payslips?id=' + encodeURIComponent(row.payslip_id)}>View</a></> },
+]} /></section>}
     </div></>;
 }
 Payslips.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

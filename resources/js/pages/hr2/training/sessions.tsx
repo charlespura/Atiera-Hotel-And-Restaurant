@@ -1,4 +1,4 @@
-import { RowAction, FlashMessage } from '@/components/erp';
+import { RowAction, FlashMessage, DataTable } from '@/components/erp';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
@@ -62,9 +62,13 @@ export default function Sessions(props: Props) {
         <header className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="hr-card-title" style={{ margin: 0 }}>{props.session?.title ?? 'Training sessions'}</h2><p className="text-sm text-muted-foreground">Classroom training with HR3 schedule checks</p></div><Link className="text-sm underline" href="/hr2/learning/my-learning">My learning</Link></header>
         <FlashMessage />
         {!props.session ? <div className={'grid items-start gap-6 ' + (props.canManage ? 'xl:grid-cols-[minmax(0,1fr)_380px]' : '')}>
-            <Card><CardHeader><CardTitle>Sessions</CardTitle></CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full text-left text-sm"><thead><tr className="border-b"><th className="p-2">Session</th><th className="p-2">When</th><th className="p-2">Participants</th><th className="p-2">Rating</th><th className="p-2">Status</th></tr></thead><tbody>
-                {props.sessions.map((session) => <tr key={session.session_id} className="border-b"><td className="p-2"><Link className="underline" href={base + '?id=' + encodeURIComponent(session.session_id)}>{session.title}</Link><p className="text-xs text-muted-foreground">{session.location}</p></td><td className="p-2">{dateTime(session.starts_at)}</td><td className="p-2">{session.present} present / {session.participants}</td><td className="p-2">{session.avg_rating ? session.avg_rating + '/5' : '—'}</td><td className="p-2">{session.status}</td></tr>)}
-            </tbody></table>{props.sessions.length === 0 && <p className="py-4 text-sm text-muted-foreground">No training sessions yet.</p>}</div></CardContent></Card>
+            <Card><CardHeader><CardTitle>Sessions</CardTitle></CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><DataTable label="Sessions" rows={props.sessions} rowKey={(session) => String(session.session_id)} empty="Nothing to show." columns={[
+    { label: 'Session', cell: (session) => <><Link className="underline" href={base + '?id=' + encodeURIComponent(session.session_id)}>{session.title}</Link><p className="text-xs text-muted-foreground">{session.location}</p></> },
+    { label: 'When', cell: (session) => dateTime(session.starts_at) },
+    { label: 'Participants', cell: (session) => <>{session.present} present / {session.participants}</> },
+    { label: 'Rating', cell: (session) => session.avg_rating ? session.avg_rating + '/5' : '—' },
+    { label: 'Status', cell: (session) => session.status },
+]} />{props.sessions.length === 0 && <p className="py-4 text-sm text-muted-foreground">No training sessions yet.</p>}</div></CardContent></Card>
             {props.canManage && <CreateSession props={props} />}
         </div> : <div className="hr-split hr-split-form">
             <div className="space-y-4"><Card><CardHeader><CardTitle className="flex items-center justify-between gap-3">Session details <span className="rounded border px-2 py-1 text-xs">{props.session.status}</span></CardTitle></CardHeader><CardContent className="space-y-4 text-sm">

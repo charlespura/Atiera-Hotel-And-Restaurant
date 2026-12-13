@@ -1,3 +1,4 @@
+import { DataTable } from '@/components/erp';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -706,50 +707,18 @@ export default function Banquets({ tabs, tab, today, halls, customers, eventType
                             <CardTitle>{tabs[tab]}</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="ui-table-scroll overflow-x-auto rounded-md border">
-                                <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
-                                    <thead className="border-b bg-muted/40">
-                                        <tr>
-                                            <th>Event</th>
-                                            <th>Customer</th>
-                                            <th>Date &amp; Hall</th>
-                                            <th className="text-right">Total</th>
-                                            <th>Status</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {events.map((evt) => (
-                                            <tr key={evt.event_id} className="border-b last:border-0">
-                                                <td>
-                                                    <Link className={linkClass} href={`${base}?id=${encodeURIComponent(evt.event_id)}`}>
+                            <DataTable label="Records" rows={events} rowKey={(evt) => String(evt.event_id)} empty="No banquet events here." columns={[
+    { label: 'Event', cell: (evt) => <><Link className={linkClass} href={`${base}?id=${encodeURIComponent(evt.event_id)}`}>
                                                         <strong>{evt.event_no}</strong> · {evt.event_name}
                                                     </Link>
-                                                    <div className={muted}>{evt.event_type}</div>
-                                                </td>
-                                                <td>{evt.customer}</td>
-                                                <td>
-                                                    {evt.event_date} · {evt.hall}
-                                                    <div className={muted}>{evt.pax} guests</div>
-                                                </td>
-                                                <td className="text-right tabular-nums">
-                                                    {money(evt.total)}
-                                                    <div className={muted}>Dep. {money(evt.deposit_paid)}</div>
-                                                </td>
-                                                <td>
-                                                    <Badge variant="outline">{evt.status}</Badge>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                        {events.length === 0 && (
-                                            <tr>
-                                                <td colSpan={5} className={muted}>
-                                                    No banquet events here.
-                                                </td>
-                                            </tr>
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
+                                                    <div className={muted}>{evt.event_type}</div></> },
+    { label: 'Customer', cell: (evt) => evt.customer },
+    { label: 'Date &amp; Hall', cell: (evt) => <>{evt.event_date} · {evt.hall}
+                                                    <div className={muted}>{evt.pax} guests</div></> },
+    { label: 'Total', numeric: true, cell: (evt) => <>{money(evt.total)}
+                                                    <div className={muted}>Dep. {money(evt.deposit_paid)}</div></> },
+    { label: 'Status', cell: (evt) => <><Badge variant="outline">{evt.status}</Badge></> },
+]} />
                         </CardContent>
                     </Card>
                 )}

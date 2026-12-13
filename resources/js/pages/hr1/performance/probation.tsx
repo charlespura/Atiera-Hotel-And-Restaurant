@@ -1,4 +1,4 @@
-import { FlashMessage } from '@/components/erp';
+import { FlashMessage, DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -76,12 +76,13 @@ export default function Probation(props: Props) {
                         </> : <>
                             <nav className="flex flex-wrap gap-2">{Object.entries(props.tabs).map(([key, label]) => <Link key={key} href={base + '?tab=' + key}
                                 className={'rounded-full border px-3 py-1.5 text-sm ' + (props.tab === key ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>{label}</Link>)}</nav>
-                            <div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full text-left text-sm"><thead><tr className="border-b"><th className="p-2">Employee</th><th className="p-2">Review</th><th className="p-2">Due</th><th className="p-2">Status</th><th /></tr></thead><tbody>
-                                {props.reviews.map((item) => <tr key={item.review_id} className="border-b"><td className="p-2">{item.name}<span className="block text-xs text-muted-foreground">{item.position_title ?? '—'} · {item.department_name ?? 'No department'} · hired {item.hire_date ?? '—'}</span></td>
-                                    <td className="p-2">Month {item.review_month}</td><td className="p-2">{item.due_date}</td><td className="p-2"><Badge variant="outline">{item.status}</Badge></td>
-                                    <td className="p-2"><Link className="underline" href={reviewUrl(item.review_id)}>Open</Link></td></tr>)}
-                                {props.reviews.length === 0 && <tr><td className="p-4 text-muted-foreground" colSpan={5}>No reviews in this list.</td></tr>}
-                            </tbody></table></div>
+                            <DataTable label="Records" rows={props.reviews} rowKey={(item) => String(item.review_id)} empty="No reviews in this list." columns={[
+    { label: 'Employee', cell: (item) => <>{item.name}<span className="block text-xs text-muted-foreground">{item.position_title ?? '—'} · {item.department_name ?? 'No department'} · hired {item.hire_date ?? '—'}</span></> },
+    { label: 'Review', cell: (item) => <>Month {item.review_month}</> },
+    { label: 'Due', cell: (item) => item.due_date },
+    { label: 'Status', cell: (item) => <><Badge variant="outline">{item.status}</Badge></> },
+    { label: 'Actions', cell: (item) => <><Link className="underline" href={reviewUrl(item.review_id)}>Open</Link></> },
+]} />
                         </>}
                     </CardContent>
                 </Card>

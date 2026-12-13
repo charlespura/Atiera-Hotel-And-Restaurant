@@ -1,4 +1,4 @@
-import { FlashMessage } from '@/components/erp';
+import { FlashMessage, DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
@@ -38,7 +38,13 @@ export default function ShowPurchaseRequest({ pr, lines, purchaseOrder, helpdesk
                 {can.documents && <a className="text-sm underline underline-offset-4" href={'/log1/logistics/documents.php?q=' + encodeURIComponent(pr.pr_no)}>Documents and attachments</a>}
                 {pr.review_note && <div className="sm:col-span-2"><p className="text-xs text-muted-foreground">Review note</p><p>{pr.review_note}</p></div>}
             </CardContent></Card>
-            <Card><CardHeader><CardTitle>Line items</CardTitle></CardHeader><CardContent className="overflow-x-auto p-0"><table className="ui-table w-full text-left text-sm"><thead className="border-b bg-muted/50"><tr><th className="p-3">Description</th><th className="p-3">Qty</th><th className="p-3">Account</th><th className="p-3 text-right">Unit cost</th><th className="p-3 text-right">Line total</th></tr></thead><tbody>{lines.map((line) => <tr key={line.line_id} className="border-b last:border-0"><td className="p-3">{line.description}</td><td className="p-3">{line.qty} {line.unit}</td><td className="p-3">{line.account_code}</td><td className="p-3 text-right">{money(line.est_unit_cost)}</td><td className="p-3 text-right">{money(Number(line.qty) * Number(line.est_unit_cost))}</td></tr>)}</tbody></table></CardContent></Card>
+            <Card><CardHeader><CardTitle>Line items</CardTitle></CardHeader><CardContent className="overflow-x-auto p-0"><DataTable label="Line items" rows={lines} rowKey={(line) => String(line.line_id)} empty="Nothing to show." columns={[
+    { label: 'Description', cell: (line) => line.description },
+    { label: 'Qty', cell: (line) => <>{line.qty} {line.unit}</> },
+    { label: 'Account', cell: (line) => line.account_code },
+    { label: 'Unit cost', numeric: true, cell: (line) => money(line.est_unit_cost) },
+    { label: 'Line total', numeric: true, cell: (line) => money(Number(line.qty) * Number(line.est_unit_cost)) },
+]} /></CardContent></Card>
             {approverNames.length > 0 && <p className="text-sm text-muted-foreground">Department approvers: {approverNames.join(', ')}</p>}
             {check && <Card><CardHeader><CardTitle>Finance budget check</CardTitle></CardHeader><CardContent className="space-y-2">{check.lines.map((line) => <div key={line.account} className="flex flex-wrap justify-between gap-2 border-b py-2 text-sm last:border-0"><span>{line.account} · {line.name} · need {money(line.need)}</span><span>{money(Math.max(0, line.available))} available {line.ok ? '' : '· over budget'}</span></div>)}</CardContent></Card>}
             {can.review && <DecisionCard title="Department head approval" action="review" prId={pr.pr_id} />}

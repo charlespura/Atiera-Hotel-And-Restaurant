@@ -1,4 +1,4 @@
-import { RowAction } from '@/components/erp';
+import { RowAction, DataTable } from '@/components/erp';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -216,40 +216,18 @@ export default function Website({ info, slots, photoLimit, outlets, waiting, can
                                 </span>
                             </CardHeader>
                             <CardContent>
-                                <div className="ui-table-scroll overflow-x-auto rounded-md border">
-                                    <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
-                                        <thead className="border-b bg-muted/40">
-                                            <tr>
-                                                <th>Outlet</th>
-                                                <th>On the website</th>
-                                                <th>Table requests</th>
-                                                <th>Hours</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {outlets.map((o) => (
-                                                <tr key={o.name} className="border-b last:border-0">
-                                                    <td>{o.name}</td>
-                                                    <td>
-                                                        <Badge variant={o.show_online ? 'default' : 'outline'}>
+                                <DataTable label="Restaurants on the website" rows={outlets} rowKey={(o) => String(o.name)} empty="Nothing to show." columns={[
+    { label: 'Outlet', cell: (o) => o.name },
+    { label: 'On the website', cell: (o) => <><Badge variant={o.show_online ? 'default' : 'outline'}>
                                                             {o.show_online ? 'Yes' : 'No'}
-                                                        </Badge>
-                                                    </td>
-                                                    <td>
-                                                        <Badge variant={o.takes_bookings ? 'default' : 'outline'}>
+                                                        </Badge></> },
+    { label: 'Table requests', cell: (o) => <><Badge variant={o.takes_bookings ? 'default' : 'outline'}>
                                                             {o.takes_bookings ? 'Yes' : 'No'}
-                                                        </Badge>
-                                                    </td>
-                                                    <td>
-                                                        {o.opens_at && o.closes_at
+                                                        </Badge></> },
+    { label: 'Hours', cell: (o) => o.opens_at && o.closes_at
                                                             ? `${o.opens_at.slice(0, 5)} – ${o.closes_at.slice(0, 5)}`
-                                                            : '—'}
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
+                                                            : '—' },
+]} />
                             </CardContent>
                         </Card>
                     </div>

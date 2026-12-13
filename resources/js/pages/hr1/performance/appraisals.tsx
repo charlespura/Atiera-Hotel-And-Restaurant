@@ -1,4 +1,4 @@
-import { RowAction, FlashMessage } from '@/components/erp';
+import { RowAction, FlashMessage, DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -144,10 +144,13 @@ export default function Appraisals(props: Props) {
                             <div className="grid gap-3 sm:grid-cols-4"><Stat label="Employees" value={props.stats.total} note={props.cycle.cycle_type + ' · due ' + props.cycle.due_date} /><Stat label="Approved" value={props.stats.approved} note={(props.stats.total ? Math.round(props.stats.approved * 100 / props.stats.total) : 0) + '% complete'} /><Stat label="Average score" value={props.stats.avg === null ? '—' : Number(props.stats.avg).toFixed(2)} note="Approved ratings" /><Stat label="For HR" value={props.counts.Submitted ?? 0} note={props.cycle.status} /></div>
                             <nav className="flex flex-wrap gap-2">{props.tabs.map((tab) => <Link key={tab.key} href={base + '?cycle=' + props.cycle!.cycle_id + '&tab=' + tab.key}
                                 className={'rounded-full border px-3 py-1.5 text-sm ' + (props.tab === tab.key ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>{tab.label} ({tabCount(props.counts, tab.key)})</Link>)}</nav>
-                            <div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full text-left text-sm"><thead><tr className="border-b"><th className="p-2">Employee</th><th className="p-2">Goals</th><th className="p-2">Status</th><th className="p-2">Score</th><th /></tr></thead><tbody>
-                                {props.rows.map((row) => <tr key={row.appraisal_id} className="border-b"><td className="p-2">{row.name}<span className="block text-xs text-muted-foreground">{row.position_title ?? '—'} · {row.department_name ?? 'No department'}{row.employee_id === props.employee?.employee_id ? ' · you' : ''}</span></td><td className="p-2">{row.goal_count}</td><td className="p-2"><Badge variant="outline">{row.status}</Badge>{row.acknowledged_at && <span className="ml-2 text-xs">Acknowledged</span>}</td><td className="p-2">{row.final_score === null ? '—' : Number(row.final_score).toFixed(2) + ' · ' + row.overall_rating}</td><td className="p-2"><Link className="underline" href={base + '?a=' + row.appraisal_id + '&tab=' + props.tab}>Open</Link></td></tr>)}
-                                {props.rows.length === 0 && <tr><td className="p-4 text-muted-foreground" colSpan={5}>No appraisals in this list.</td></tr>}
-                            </tbody></table></div>
+                            <DataTable label="Appraisal cycles" rows={props.rows} rowKey={(row) => String(row.appraisal_id)} empty="No appraisals in this list." columns={[
+    { label: 'Employee', cell: (row) => <>{row.name}<span className="block text-xs text-muted-foreground">{row.position_title ?? '—'} · {row.department_name ?? 'No department'}{row.employee_id === props.employee?.employee_id ? ' · you' : ''}</span></> },
+    { label: 'Goals', cell: (row) => row.goal_count },
+    { label: 'Status', cell: (row) => <><Badge variant="outline">{row.status}</Badge>{row.acknowledged_at && <span className="ml-2 text-xs">Acknowledged</span>}</> },
+    { label: 'Score', cell: (row) => row.final_score === null ? '—' : Number(row.final_score).toFixed(2) + ' · ' + row.overall_rating },
+    { label: 'Actions', cell: (row) => <><Link className="underline" href={base + '?a=' + row.appraisal_id + '&tab=' + props.tab}>Open</Link></> },
+]} />
                         </>}
                     </CardContent>
                 </Card>

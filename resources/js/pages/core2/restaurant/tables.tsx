@@ -1,4 +1,4 @@
-import { RowAction } from '@/components/erp';
+import { RowAction, DataTable } from '@/components/erp';
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -275,30 +275,13 @@ export default function Tables({ tabs, tab, day, outlets, outletId, tables, acti
                                 <CardTitle>Tables</CardTitle>
                             </CardHeader>
                             <CardContent>
-                                <div className="ui-table-scroll overflow-x-auto rounded-md border">
-                                    <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
-                                        <thead className="border-b bg-muted/40">
-                                            <tr>
-                                                <th>Table</th>
-                                                <th>Seats</th>
-                                                <th>Status</th>
-                                                <th></th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {tables.map((t) => (
-                                                <tr key={t.table_id} className="border-b last:border-0">
-                                                    <td>
-                                                        <strong>{t.name}</strong>
-                                                    </td>
-                                                    <td>{t.seats}</td>
-                                                    <td>
-                                                        <Badge variant={t.is_active ? 'default' : 'outline'}>
+                                <DataTable label="Tables" rows={tables} rowKey={(t) => String(t.table_id)} empty="Nothing to show." columns={[
+    { label: 'Table', cell: (t) => <><strong>{t.name}</strong></> },
+    { label: 'Seats', cell: (t) => t.seats },
+    { label: 'Status', cell: (t) => <><Badge variant={t.is_active ? 'default' : 'outline'}>
                                                             {t.is_active ? 'Active' : 'Inactive'}
-                                                        </Badge>
-                                                    </td>
-                                                    <td>
-                                                        <RowAction kind="edit"
+                                                        </Badge></> },
+    { label: 'Actions', cell: (t) => <><RowAction kind="edit"
                                                             onClick={() =>
                                                                 tableForm.setData({
                                                                     outlet_id: outletId,
@@ -307,13 +290,8 @@ export default function Tables({ tabs, tab, day, outlets, outletId, tables, acti
                                                                     seats: String(t.seats),
                                                                     is_active: Boolean(t.is_active),
                                                                 })
-                                                            } />
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
+                                                            } /></> },
+]} />
                             </CardContent>
                         </Card>
                         <Card className="h-fit">
@@ -398,44 +376,14 @@ export default function Tables({ tabs, tab, day, outlets, outletId, tables, acti
                             <CardTitle>Bookings for {day}</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="ui-table-scroll overflow-x-auto rounded-md border">
-                                <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
-                                    <thead className="border-b bg-muted/40">
-                                        <tr>
-                                            <th>Ref</th>
-                                            <th>Guest</th>
-                                            <th>Time</th>
-                                            <th>Table</th>
-                                            <th>Status / Action</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {bookings.map((b) => (
-                                            <tr key={b.booking_id} className="border-b last:border-0">
-                                                <td>
-                                                    <strong>{b.booking_no}</strong>
-                                                </td>
-                                                <td>
-                                                    {b.guest_name} ({b.party_size})
-                                                    {b.phone && <div className={muted}>{b.phone}</div>}
-                                                </td>
-                                                <td>{b.reserved_at}</td>
-                                                <td>{b.table_name ?? 'Any'}</td>
-                                                <td>
-                                                    <BookingActions b={b} activeTables={activeTables} />
-                                                </td>
-                                            </tr>
-                                        ))}
-                                        {bookings.length === 0 && (
-                                            <tr>
-                                                <td colSpan={5} className={muted}>
-                                                    No bookings for this day.
-                                                </td>
-                                            </tr>
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
+                            <DataTable label="Online requests" rows={bookings} rowKey={(b) => String(b.booking_id)} empty="No bookings for this day." columns={[
+    { label: 'Ref', cell: (b) => <><strong>{b.booking_no}</strong></> },
+    { label: 'Guest', cell: (b) => <>{b.guest_name} ({b.party_size})
+                                                    {b.phone && <div className={muted}>{b.phone}</div>}</> },
+    { label: 'Time', cell: (b) => b.reserved_at },
+    { label: 'Table', cell: (b) => b.table_name ?? 'Any' },
+    { label: 'Status / Action', cell: (b) => <><BookingActions b={b} activeTables={activeTables} /></> },
+]} />
                         </CardContent>
                     </Card>
                 )}

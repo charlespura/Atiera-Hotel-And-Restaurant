@@ -1,3 +1,4 @@
+import { DataTable } from '@/components/erp';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -286,35 +287,11 @@ function ReservationDetail({ view }: { view: DetailView }) {
                             <span className={muted}>Balance {money(view.balance)}</span>
                         </CardHeader>
                         <CardContent className="space-y-3">
-                            <div className="ui-table-scroll overflow-x-auto rounded-md border">
-                                <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
-                                    <thead className="border-b bg-muted/40">
-                                        <tr>
-                                            <th>Date</th>
-                                            <th>Item</th>
-                                            <th className="text-right">Amount</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {view.items.map((item) => (
-                                            <tr key={item.item_id} className="border-b last:border-0">
-                                                <td>{item.posted_date}</td>
-                                                <td>
-                                                    {item.kind} · {item.description}
-                                                </td>
-                                                <td className="text-right tabular-nums">{money(item.amount)}</td>
-                                            </tr>
-                                        ))}
-                                        {view.items.length === 0 && (
-                                            <tr>
-                                                <td colSpan={3} className={muted}>
-                                                    No charges or payments yet.
-                                                </td>
-                                            </tr>
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
+                            <DataTable label="Folio" rows={view.items} rowKey={(item) => String(item.item_id)} empty="No charges or payments yet." columns={[
+    { label: 'Date', cell: (item) => item.posted_date },
+    { label: 'Item', cell: (item) => <>{item.kind} · {item.description}</> },
+    { label: 'Amount', numeric: true, cell: (item) => money(item.amount) },
+]} />
                             {(res.status === 'Confirmed' || res.status === 'Checked in') && view.canOpenFrontdesk && (
                                 <Button asChild variant="secondary">
                                     <Link href={`/core1/hotel/frontdesk?id=${encodeURIComponent(res.reservation_id)}`}>

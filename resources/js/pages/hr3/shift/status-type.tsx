@@ -1,4 +1,4 @@
-import { RowAction, RowActionLink, FormModal } from '@/components/erp';
+import { RowAction, RowActionLink, FormModal, DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -74,27 +74,8 @@ export default function ShiftRequestStatuses({
                             <CardTitle>All statuses</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="ui-table-scroll overflow-x-auto">
-                                <table className="ui-table w-full min-w-[620px] text-left text-sm">
-                                    <thead>
-                                        <tr className="border-b">
-                                            <th className="p-2">Status</th>
-                                            <th className="p-2">Description</th>
-                                            <th className="p-2">Active</th>
-                                            <th className="p-2 text-right">
-                                                Requests
-                                            </th>
-                                            <th className="p-2">Actions</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {statuses.map((status) => (
-                                            <tr
-                                                key={status.status_id}
-                                                className="border-b"
-                                            >
-                                                <td className="p-2">
-                                                    <Link
+                            <DataTable label="All statuses" rows={statuses} rowKey={(status) => String(status.status_id)} empty="No statuses yet." columns={[
+    { label: 'Status', cell: (status) => <><Link
                                                         className="font-medium underline underline-offset-2"
                                                         href={`${base}?edit=${encodeURIComponent(status.status_id)}`}
                                                     >
@@ -109,21 +90,13 @@ export default function ShiftRequestStatuses({
                                                         <span className="ml-2 text-xs text-muted-foreground">
                                                             built in
                                                         </span>
-                                                    )}
-                                                </td>
-                                                <td className="p-2">
-                                                    {status.description || '—'}
-                                                </td>
-                                                <td className="p-2">
-                                                    {status.is_active
+                                                    )}</> },
+    { label: 'Description', cell: (status) => status.description || '—' },
+    { label: 'Active', cell: (status) => status.is_active
                                                         ? 'Active'
-                                                        : 'Inactive'}
-                                                </td>
-                                                <td className="p-2 text-right">
-                                                    {status.used}
-                                                </td>
-                                                <td className="p-2">
-                                                    <div className="flex items-center gap-2">
+                                                        : 'Inactive' },
+    { label: 'Requests', numeric: true, cell: (status) => status.used },
+    { label: 'Actions', cell: (status) => <><div className="flex items-center gap-2">
                                                         <RowActionLink kind="edit" label={`Edit ${status.status_name}`} href={`${base}?edit=${encodeURIComponent(status.status_id)}`} />
                                                         {!isSystem(status) && (
                                                             <form
@@ -162,23 +135,8 @@ export default function ShiftRequestStatuses({
                                                                     aria-label={`Delete ${status.status_name}`} />
                                                             </form>
                                                         )}
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                        {statuses.length === 0 && (
-                                            <tr>
-                                                <td
-                                                    colSpan={5}
-                                                    className="p-4 text-muted-foreground"
-                                                >
-                                                    No statuses yet.
-                                                </td>
-                                            </tr>
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
+                                                    </div></> },
+]} />
                         </CardContent>
                     </Card>
 

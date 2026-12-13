@@ -1,4 +1,4 @@
-import { RowAction } from '@/components/erp';
+import { RowAction, DataTable } from '@/components/erp';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -601,41 +601,15 @@ export default function Pos({ tabs, tab, outlets, outletId, canUse, hasOrder, da
                                 />
                             </CardHeader>
                             <CardContent>
-                                <div className="ui-table-scroll overflow-x-auto rounded-md border">
-                                    <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
-                                        <thead className="border-b bg-muted/40">
-                                            <tr>
-                                                <th>Order</th>
-                                                <th>Type</th>
-                                                <th>Guest</th>
-                                                <th>Payment</th>
-                                                <th className="text-right">Total</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {salesData.sales.map((s) => (
-                                                <tr key={s.order_id} className="border-b last:border-0">
-                                                    <td>
-                                                        <Link className={linkClass} href={`${base}?outlet=${encodeURIComponent(outletId)}&order=${encodeURIComponent(s.order_id)}`}>
+                                <DataTable label="Closed bills" rows={salesData.sales} rowKey={(s) => String(s.order_id)} empty="No closed sales on this day." columns={[
+    { label: 'Order', cell: (s) => <><Link className={linkClass} href={`${base}?outlet=${encodeURIComponent(outletId)}&order=${encodeURIComponent(s.order_id)}`}>
                                                             {s.order_no}
-                                                        </Link>
-                                                    </td>
-                                                    <td>{s.order_type}</td>
-                                                    <td>{s.guest_name ?? '—'}</td>
-                                                    <td>{s.payment_method ?? s.status}</td>
-                                                    <td className="text-right tabular-nums">{money(s.total)}</td>
-                                                </tr>
-                                            ))}
-                                            {salesData.sales.length === 0 && (
-                                                <tr>
-                                                    <td colSpan={5} className={muted}>
-                                                        No closed sales on this day.
-                                                    </td>
-                                                </tr>
-                                            )}
-                                        </tbody>
-                                    </table>
-                                </div>
+                                                        </Link></> },
+    { label: 'Type', cell: (s) => s.order_type },
+    { label: 'Guest', cell: (s) => s.guest_name ?? '—' },
+    { label: 'Payment', cell: (s) => s.payment_method ?? s.status },
+    { label: 'Total', numeric: true, cell: (s) => money(s.total) },
+]} />
                             </CardContent>
                         </Card>
 
@@ -690,45 +664,18 @@ export default function Pos({ tabs, tab, outlets, outletId, canUse, hasOrder, da
                                     <CardTitle>Open orders</CardTitle>
                                 </CardHeader>
                                 <CardContent>
-                                    <div className="ui-table-scroll overflow-x-auto rounded-md border">
-                                        <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
-                                            <thead className="border-b bg-muted/40">
-                                                <tr>
-                                                    <th>Order</th>
-                                                    <th>Where</th>
-                                                    <th>Guest</th>
-                                                    <th className="text-right">Total</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {floorData.openOrders.map((o) => (
-                                                    <tr key={o.order_id} className="border-b last:border-0">
-                                                        <td>
-                                                            <Link
+                                    <DataTable label="Open orders" rows={floorData.openOrders} rowKey={(o) => String(o.order_id)} empty="No open orders in this outlet." columns={[
+    { label: 'Order', cell: (o) => <><Link
                                                                 className={linkClass}
                                                                 href={`${base}?outlet=${encodeURIComponent(outletId)}&order=${encodeURIComponent(o.order_id)}`}
                                                             >
                                                                 <strong>{o.order_no}</strong>
                                                             </Link>
-                                                            <div className={muted}>{o.order_type}</div>
-                                                        </td>
-                                                        <td>
-                                                            {o.table_name ? `Table ${o.table_name}` : o.room_no ? `Room ${o.room_no}` : 'Counter'}
-                                                        </td>
-                                                        <td>{o.guest_name ?? '—'}</td>
-                                                        <td className="text-right tabular-nums">{money(o.total)}</td>
-                                                    </tr>
-                                                ))}
-                                                {floorData.openOrders.length === 0 && (
-                                                    <tr>
-                                                        <td colSpan={4} className={muted}>
-                                                            No open orders in this outlet.
-                                                        </td>
-                                                    </tr>
-                                                )}
-                                            </tbody>
-                                        </table>
-                                    </div>
+                                                            <div className={muted}>{o.order_type}</div></> },
+    { label: 'Where', cell: (o) => o.table_name ? `Table ${o.table_name}` : o.room_no ? `Room ${o.room_no}` : 'Counter' },
+    { label: 'Guest', cell: (o) => o.guest_name ?? '—' },
+    { label: 'Total', numeric: true, cell: (o) => money(o.total) },
+]} />
                                 </CardContent>
                             </Card>
 

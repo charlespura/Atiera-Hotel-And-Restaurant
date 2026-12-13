@@ -1,4 +1,4 @@
-import { RowAction } from '@/components/erp';
+import { RowAction, DataTable } from '@/components/erp';
 import { Head, router, useForm } from '@inertiajs/react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -230,33 +230,17 @@ export default function Qr({ tabs, tab, data }: Props) {
                                 </select>
                             </CardHeader>
                             <CardContent>
-                                <div className="ui-table-scroll overflow-x-auto rounded-md border">
-                                    <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
-                                        <thead className="border-b bg-muted/40">
-                                            <tr>
-                                                <th>Table</th>
-                                                <th>Ordering link</th>
-                                                <th></th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {codesData.tables.map((t) => (
-                                                <tr key={t.table_id} className="border-b last:border-0">
-                                                    <td>
-                                                        <strong>{t.name}</strong> ({t.seats} seats)
-                                                    </td>
-                                                    <td>
-                                                        <a
+                                <DataTable label="Table QR codes" rows={codesData.tables} rowKey={(t) => String(t.table_id)} empty="Nothing to show." columns={[
+    { label: 'Table', cell: (t) => <><strong>{t.name}</strong> ({t.seats} seats)</> },
+    { label: 'Ordering link', cell: (t) => <><a
                                                             className="underline underline-offset-4"
                                                             href={`/booking/order.php?k=${encodeURIComponent(t.qr_key)}`}
                                                             target="_blank"
                                                             rel="noopener noreferrer"
                                                         >
                                                             /booking/order.php?k={t.qr_key}
-                                                        </a>
-                                                    </td>
-                                                    <td className="text-right">
-                                                        <Button
+                                                        </a></> },
+    { label: 'Actions', cell: (t) => <><Button
                                                             size="sm"
                                                             variant="outline"
                                                             onClick={() =>
@@ -268,13 +252,8 @@ export default function Qr({ tabs, tab, data }: Props) {
                                                             }
                                                         >
                                                             New code
-                                                        </Button>
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
+                                                        </Button></> },
+]} />
                             </CardContent>
                         </Card>
 
@@ -283,33 +262,17 @@ export default function Qr({ tabs, tab, data }: Props) {
                                 <CardTitle>Room QR codes</CardTitle>
                             </CardHeader>
                             <CardContent>
-                                <div className="ui-table-scroll overflow-x-auto rounded-md border">
-                                    <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
-                                        <thead className="border-b bg-muted/40">
-                                            <tr>
-                                                <th>Room</th>
-                                                <th>Ordering link</th>
-                                                <th></th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {codesData.rooms.map((r) => (
-                                                <tr key={r.room_id} className="border-b last:border-0">
-                                                    <td>
-                                                        <strong>Room {r.room_no}</strong> (floor {r.floor})
-                                                    </td>
-                                                    <td>
-                                                        <a
+                                <DataTable label="Room QR codes" rows={codesData.rooms} rowKey={(r) => String(r.room_id)} empty="Nothing to show." columns={[
+    { label: 'Room', cell: (r) => <><strong>Room {r.room_no}</strong> (floor {r.floor})</> },
+    { label: 'Ordering link', cell: (r) => <><a
                                                             className="underline underline-offset-4"
                                                             href={`/booking/order.php?k=${encodeURIComponent(r.qr_key)}`}
                                                             target="_blank"
                                                             rel="noopener noreferrer"
                                                         >
                                                             /booking/order.php?k={r.qr_key}
-                                                        </a>
-                                                    </td>
-                                                    <td className="text-right">
-                                                        <Button
+                                                        </a></> },
+    { label: 'Actions', cell: (r) => <><Button
                                                             size="sm"
                                                             variant="outline"
                                                             onClick={() =>
@@ -321,13 +284,8 @@ export default function Qr({ tabs, tab, data }: Props) {
                                                             }
                                                         >
                                                             New code
-                                                        </Button>
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
+                                                        </Button></> },
+]} />
                             </CardContent>
                         </Card>
                     </div>
@@ -373,21 +331,8 @@ export default function Qr({ tabs, tab, data }: Props) {
                                     <CardTitle>Kiosks</CardTitle>
                                 </CardHeader>
                                 <CardContent>
-                                    <div className="ui-table-scroll overflow-x-auto rounded-md border">
-                                        <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
-                                            <thead className="border-b bg-muted/40">
-                                                <tr>
-                                                    <th>Kiosk</th>
-                                                    <th>Features</th>
-                                                    <th>Status</th>
-                                                    <th>Actions</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {kiosksData.kiosks.map((k) => (
-                                                    <tr key={k.kiosk_id} className="border-b last:border-0">
-                                                        <td>
-                                                            <strong>{k.name}</strong>
+                                    <DataTable label="Kiosks" rows={kiosksData.kiosks} rowKey={(k) => String(k.kiosk_id)} empty="No kiosks configured yet." columns={[
+    { label: 'Kiosk', cell: (k) => <><strong>{k.name}</strong>
                                                             <div className={muted}>
                                                                 <a
                                                                     className="underline underline-offset-4"
@@ -397,19 +342,13 @@ export default function Qr({ tabs, tab, data }: Props) {
                                                                 >
                                                                     Open kiosk link ↗
                                                                 </a>
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            {k.outlet_name ?? 'No food orders'}
-                                                            {k.takes_rooms ? ' · Room requests' : ''}
-                                                        </td>
-                                                        <td>
-                                                            <Badge variant={k.is_active ? 'default' : 'outline'}>
+                                                            </div></> },
+    { label: 'Features', cell: (k) => <>{k.outlet_name ?? 'No food orders'}
+                                                            {k.takes_rooms ? ' · Room requests' : ''}</> },
+    { label: 'Status', cell: (k) => <><Badge variant={k.is_active ? 'default' : 'outline'}>
                                                                 {k.is_active ? 'Active' : 'Paused'}
-                                                            </Badge>
-                                                        </td>
-                                                        <td>
-                                                            <div className="flex flex-wrap gap-1">
+                                                            </Badge></> },
+    { label: 'Actions', cell: (k) => <><div className="flex flex-wrap gap-1">
                                                                 <RowAction kind="edit"
                                                                     onClick={() =>
                                                                         kioskForm.setData({
@@ -437,20 +376,8 @@ export default function Qr({ tabs, tab, data }: Props) {
                                                                 >
                                                                     {k.is_active ? 'Turn off' : 'Turn on'}
                                                                 </Button>
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                ))}
-                                                {kiosksData.kiosks.length === 0 && (
-                                                    <tr>
-                                                        <td colSpan={4} className={muted}>
-                                                            No kiosks configured yet.
-                                                        </td>
-                                                    </tr>
-                                                )}
-                                            </tbody>
-                                        </table>
-                                    </div>
+                                                            </div></> },
+]} />
                                 </CardContent>
                             </Card>
 

@@ -1,4 +1,4 @@
-import { RowAction, RowActionLink, FormModal } from '@/components/erp';
+import { RowAction, RowActionLink, FormModal, DataTable } from '@/components/erp';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -191,43 +191,14 @@ function DishEditor({ data }: { data: MenuTabData }) {
                             <CardTitle>Recipe (LOG1 stock per serving)</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-3">
-                            <div className="ui-table-scroll overflow-x-auto rounded-md border">
-                                <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
-                                    <thead className="border-b bg-muted/40">
-                                        <tr>
-                                            <th>Stock item</th>
-                                            <th className="text-right">Qty</th>
-                                            <th className="text-right">Cost</th>
-                                            <th></th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {data.recipeLines.map((line) => (
-                                            <tr key={line.item_id} className="border-b last:border-0">
-                                                <td>{line.name}</td>
-                                                <td className="text-right tabular-nums">
-                                                    {line.qty} {line.unit}
-                                                </td>
-                                                <td className="text-right tabular-nums">
-                                                    {money(Number(line.qty) * Number(line.avg_cost))}
-                                                </td>
-                                                <td className="text-right">
-                                                    <RowAction kind="delete" label="Remove" onClick={() =>
+                            <DataTable label="Recipe (LOG1 stock per serving)" rows={data.recipeLines} rowKey={(line) => String(line.item_id)} empty="No ingredients yet." columns={[
+    { label: 'Stock item', cell: (line) => line.name },
+    { label: 'Qty', numeric: true, cell: (line) => <>{line.qty} {line.unit}</> },
+    { label: 'Cost', numeric: true, cell: (line) => money(Number(line.qty) * Number(line.avg_cost)) },
+    { label: 'Actions', cell: (line) => <><RowAction kind="delete" label="Remove" onClick={() =>
                                                             router.delete(`${base}/items/${editing.menu_item_id}/recipe/${line.item_id}`)
-                                                        } />
-                                                </td>
-                                            </tr>
-                                        ))}
-                                        {data.recipeLines.length === 0 && (
-                                            <tr>
-                                                <td colSpan={4} className={muted}>
-                                                    No ingredients yet.
-                                                </td>
-                                            </tr>
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
+                                                        } /></> },
+]} />
 
                             <form
                                 className="flex flex-wrap items-end gap-2"
@@ -469,37 +440,14 @@ export default function Menu({ tabs, tab, data }: Props) {
                                 <CardTitle>Outlets</CardTitle>
                             </CardHeader>
                             <CardContent>
-                                <div className="ui-table-scroll overflow-x-auto rounded-md border">
-                                    <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
-                                        <thead className="border-b bg-muted/40">
-                                            <tr>
-                                                <th>Outlet</th>
-                                                <th>Storeroom</th>
-                                                <th>Department</th>
-                                                <th>Website</th>
-                                                <th></th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {outletsData.outlets.map((o) => (
-                                                <tr key={o.outlet_id} className="border-b last:border-0">
-                                                    <td>
-                                                        <strong>{o.name}</strong>
-                                                        {!o.is_active && <Badge variant="outline">Inactive</Badge>}
-                                                    </td>
-                                                    <td>{o.storeroom_name ?? '—'}</td>
-                                                    <td>{o.department_name ?? '—'}</td>
-                                                    <td>
-                                                        {o.show_online ? (o.takes_bookings ? 'Shown + bookings' : 'Shown') : 'Hidden'}
-                                                    </td>
-                                                    <td>
-                                                        <RowActionLink kind="edit" href={`${base}?tab=outlets&outlet=${encodeURIComponent(o.outlet_id)}`} />
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
+                                <DataTable label="Outlets" rows={outletsData.outlets} rowKey={(o) => String(o.outlet_id)} empty="Nothing to show." columns={[
+    { label: 'Outlet', cell: (o) => <><strong>{o.name}</strong>
+                                                        {!o.is_active && <Badge variant="outline">Inactive</Badge>}</> },
+    { label: 'Storeroom', cell: (o) => o.storeroom_name ?? '—' },
+    { label: 'Department', cell: (o) => o.department_name ?? '—' },
+    { label: 'Website', cell: (o) => o.show_online ? (o.takes_bookings ? 'Shown + bookings' : 'Shown') : 'Hidden' },
+    { label: 'Actions', cell: (o) => <><RowActionLink kind="edit" href={`${base}?tab=outlets&outlet=${encodeURIComponent(o.outlet_id)}`} /></> },
+]} />
                             </CardContent>
                         </Card>
                         {outletsData.editingOutlet && <FormModal onClose={() => router.visit(`${base}?tab=outlets`, { preserveScroll: true })}><OutletEditor data={outletsData} /></FormModal>}

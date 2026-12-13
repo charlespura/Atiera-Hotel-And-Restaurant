@@ -1,4 +1,4 @@
-import { FlashMessage } from '@/components/erp';
+import { FlashMessage, DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
@@ -245,21 +245,8 @@ export default function Cutoff(props: Props) {
                             </button>
                         )}
                     </div>
-                    <div className="ui-table-scroll overflow-x-auto">
-                        <table className="ui-table w-full text-left text-sm">
-                            <thead className="text-muted-foreground">
-                                <tr>
-                                    <th className="p-2">Item</th>
-                                    <th className="p-2 text-right">Count</th>
-                                    <th className="p-2">Stops the cut-off?</th>
-                                    <th className="p-2" />
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {props.checklist.map((item) => (
-                                    <tr key={item.label} className="border-t">
-                                        <td className="p-2">
-                                            <strong>{item.label}</strong>
+                    <DataTable label="Checklist" rows={props.checklist} rowKey={(item) => String(item.label)} empty="Nothing to show." columns={[
+    { label: 'Item', cell: (item) => <><strong>{item.label}</strong>
                                             {item.hint !== '' && (
                                                 <>
                                                     <br />
@@ -267,33 +254,22 @@ export default function Cutoff(props: Props) {
                                                         {item.hint}
                                                     </small>
                                                 </>
-                                            )}
-                                        </td>
-                                        <td className="p-2 text-right">
-                                            {item.count}
-                                        </td>
-                                        <td className="p-2">
-                                            {item.blocking
+                                            )}</> },
+    { label: 'Count', numeric: true, cell: (item) => item.count },
+    { label: 'Stops the cut-off?', cell: (item) => item.blocking
                                                 ? item.count
                                                     ? 'Yes'
                                                     : 'Clear'
-                                                : 'No, a warning'}
-                                        </td>
-                                        <td className="p-2">
-                                            {item.count > 0 && (
+                                                : 'No, a warning' },
+    { label: 'Actions', cell: (item) => item.count > 0 && (
                                                 <a
                                                     className="underline"
                                                     href={item.link}
                                                 >
                                                     Open
                                                 </a>
-                                            )}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                                            ) },
+]} />
                 </section>
 
                 {props.hr && (

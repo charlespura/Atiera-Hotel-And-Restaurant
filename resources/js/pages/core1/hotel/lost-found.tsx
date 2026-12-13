@@ -1,3 +1,4 @@
+import { DataTable } from '@/components/erp';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -973,48 +974,17 @@ function InquiriesTab({ data }: { data: InquiriesTabData }) {
                     <CardTitle>Guest inquiries</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <div className="ui-table-scroll overflow-x-auto rounded-md border">
-                        <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
-                            <thead className="border-b bg-muted/40">
-                                <tr>
-                                    <th>Ref</th>
-                                    <th>Guest</th>
-                                    <th>Lost item</th>
-                                    <th>Status</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {data.rows.map((q) => (
-                                    <tr key={q.inquiry_id} className="border-b last:border-0">
-                                        <td>
-                                            <Link className={linkClass} href={`${base}?inquiry=${encodeURIComponent(q.inquiry_id)}`}>
+                    <DataTable label="Guest inquiries" rows={data.rows} rowKey={(q) => String(q.inquiry_id)} empty="No open inquiries." columns={[
+    { label: 'Ref', cell: (q) => <><Link className={linkClass} href={`${base}?inquiry=${encodeURIComponent(q.inquiry_id)}`}>
                                                 <strong>{q.ref_no}</strong>
                                             </Link>
-                                            <div className={muted}>{q.source}</div>
-                                        </td>
-                                        <td>
-                                            {q.guest_name}
-                                            <div className={muted}>{[q.phone, q.email].filter(Boolean).join(' ')}</div>
-                                        </td>
-                                        <td>
-                                            {q.description}
-                                            {q.lost_on && <div className={muted}>Lost {q.lost_on}</div>}
-                                        </td>
-                                        <td>
-                                            <Badge variant="outline">{q.status}</Badge>
-                                        </td>
-                                    </tr>
-                                ))}
-                                {data.rows.length === 0 && (
-                                    <tr>
-                                        <td colSpan={4} className={muted}>
-                                            No open inquiries.
-                                        </td>
-                                    </tr>
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
+                                            <div className={muted}>{q.source}</div></> },
+    { label: 'Guest', cell: (q) => <>{q.guest_name}
+                                            <div className={muted}>{[q.phone, q.email].filter(Boolean).join(' ')}</div></> },
+    { label: 'Lost item', cell: (q) => <>{q.description}
+                                            {q.lost_on && <div className={muted}>Lost {q.lost_on}</div>}</> },
+    { label: 'Status', cell: (q) => <><Badge variant="outline">{q.status}</Badge></> },
+]} />
                 </CardContent>
             </Card>
 
@@ -1142,50 +1112,18 @@ export default function LostFound({ tabs, tab, canManage, canDispose, myUserId, 
                             <CardTitle>{tabs[tab]}</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="ui-table-scroll overflow-x-auto rounded-md border">
-                                <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
-                                    <thead className="border-b bg-muted/40">
-                                        <tr>
-                                            <th>Tag</th>
-                                            <th>Item</th>
-                                            <th>Found</th>
-                                            <th>Storage / Hold</th>
-                                            <th>Status</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {itemsRows.map((item) => (
-                                            <tr key={item.item_id} className="border-b last:border-0">
-                                                <td>
-                                                    <Link className={linkClass} href={`${base}?item=${encodeURIComponent(item.item_id)}`}>
+                            <DataTable label="Records" rows={itemsRows} rowKey={(item) => String(item.item_id)} empty="No items here." columns={[
+    { label: 'Tag', cell: (item) => <><Link className={linkClass} href={`${base}?item=${encodeURIComponent(item.item_id)}`}>
                                                         <strong>{item.tag_no}</strong>
                                                     </Link>
-                                                    <div className={muted}>{item.category}</div>
-                                                </td>
-                                                <td>{item.description}</td>
-                                                <td>
-                                                    {item.room_no ? `Room ${item.room_no}` : item.outlet_name || item.found_place || item.found_area}
-                                                    <div className={muted}>{item.found_at}</div>
-                                                </td>
-                                                <td>
-                                                    {item.storage_location ?? '—'}
-                                                    {item.hold_until && <div className={muted}>Until {item.hold_until}</div>}
-                                                </td>
-                                                <td>
-                                                    <Badge variant="outline">{item.status}</Badge>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                        {itemsRows.length === 0 && (
-                                            <tr>
-                                                <td colSpan={5} className={muted}>
-                                                    No items here.
-                                                </td>
-                                            </tr>
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
+                                                    <div className={muted}>{item.category}</div></> },
+    { label: 'Item', cell: (item) => item.description },
+    { label: 'Found', cell: (item) => <>{item.room_no ? `Room ${item.room_no}` : item.outlet_name || item.found_place || item.found_area}
+                                                    <div className={muted}>{item.found_at}</div></> },
+    { label: 'Storage / Hold', cell: (item) => <>{item.storage_location ?? '—'}
+                                                    {item.hold_until && <div className={muted}>Until {item.hold_until}</div>}</> },
+    { label: 'Status', cell: (item) => <><Badge variant="outline">{item.status}</Badge></> },
+]} />
                         </CardContent>
                     </Card>
                 )}

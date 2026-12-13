@@ -1,14 +1,7 @@
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from "@inertiajs/react";
 import type { ReactNode } from "react";
-import {
-    linkClass,
-    Notice,
-    Panel,
-    Stat,
-    Stats,
-    StatusBadge,
-} from "@/components/erp";
+import { linkClass, Notice, Panel, Stat, Stats, StatusBadge, DataTable } from "@/components/erp";
 import AppLayout from "@/layouts/app-layout";
 
 type Department = {
@@ -116,32 +109,12 @@ export default function SystemStatus(props: Props) {
                 </Stats>
 
                 <Panel title="Departments · setup is checked against the database tables; last change comes from the audit trail (viewing a page is not a change)">
-                    <div className="ui-table-scroll overflow-x-auto rounded-lg border">
-                        <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_td]:align-top [&_th]:px-3 [&_th]:py-2">
-                            <thead className="border-b bg-muted/40">
-                                <tr>
-                                    <th>Department</th>
-                                    <th>Setup</th>
-                                    <th>Last change</th>
-                                    <th>
-                                        <span className="sr-only">Open</span>
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {props.departments.map((d) => (
-                                    <tr
-                                        key={d.code}
-                                        className="border-b last:border-0"
-                                    >
-                                        <td>
-                                            <span className="mr-2 inline-block min-w-12 text-xs font-bold tracking-wide text-muted-foreground">
+                    <DataTable label="Departments · setup is checked against the database tables; last change comes from the audit trail (viewing a page is not a change)" rows={props.departments} rowKey={(d) => String(d.code)} empty="Nothing to show." columns={[
+    { label: 'Department', cell: (d) => <><span className="mr-2 inline-block min-w-12 text-xs font-bold tracking-wide text-muted-foreground">
                                                 {d.code}
                                             </span>
-                                            <strong>{d.name}</strong>
-                                        </td>
-                                        <td>
-                                            {d.state === "ready" ? (
+                                            <strong>{d.name}</strong></> },
+    { label: 'Setup', cell: (d) => d.state === "ready" ? (
                                                 <StatusBadge status="Ready" />
                                             ) : d.state === "setup" ? (
                                                 <>
@@ -173,10 +146,8 @@ export default function SystemStatus(props: Props) {
                                                         {d.error}
                                                     </div>
                                                 </>
-                                            )}
-                                        </td>
-                                        <td>
-                                            {d.ago}
+                                            ) },
+    { label: 'Last change', cell: (d) => <>{d.ago}
                                             {d.week_changes > 0 && (
                                                 <div className="text-xs text-muted-foreground">
                                                     {d.week_changes} change
@@ -185,23 +156,16 @@ export default function SystemStatus(props: Props) {
                                                         : "s"}{" "}
                                                     this week
                                                 </div>
-                                            )}
-                                        </td>
-                                        <td>
-                                            {d.state === "ready" && (
+                                            )}</> },
+    { label: 'Open', cell: (d) => d.state === "ready" && (
                                                 <a
                                                     className={linkClass}
                                                     href={d.page}
                                                 >
                                                     Open
                                                 </a>
-                                            )}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                                            ) },
+]} />
                 </Panel>
 
                 <Panel

@@ -1,3 +1,4 @@
+import { DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -70,16 +71,13 @@ export default function NoShift(props: Props) {
             </div>
             <div className="hr-split">
                 <Card><CardHeader><CardTitle>By employee <Link className="float-right text-sm font-normal underline" href="/hr3/shift/assign-shift">Assign shifts</Link></CardTitle></CardHeader>
-                    <CardContent><div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full min-w-[680px] text-left text-sm">
-                        <thead><tr className="border-b">{['Employee', 'Department', 'Position', 'Days', 'Dates without a schedule'].map((heading) => <th key={heading} className="p-2">{heading}</th>)}</tr></thead>
-                        <tbody>{people.map((person) => <tr key={person.employee_id} className="border-b">
-                            <td className="p-2"><strong>{person.first_name} {person.last_name}</strong>{person.employee_code && <small className="block text-muted-foreground">{person.employee_code}</small>}</td>
-                            <td className="p-2">{person.department_name ?? 'Unassigned'}</td>
-                            <td className="p-2">{person.position_title ?? '—'}</td>
-                            <td className="p-2">{person.missing.length}</td>
-                            <td className="p-2">{person.missing.map((date) => dateLabel(date)).join(', ')}</td>
-                        </tr>)}</tbody>
-                    </table>{people.length === 0 && <p className="py-5 text-sm text-muted-foreground">Everyone has a shift or a rest day on these dates.</p>}</div></CardContent>
+                    <CardContent><div className="ui-table-scroll overflow-x-auto"><DataTable label="Records" rows={people} rowKey={(person) => String(person.employee_id)} empty="Nothing to show." columns={[
+    { label: 'Employee', cell: (person) => <><strong>{person.first_name} {person.last_name}</strong>{person.employee_code && <small className="block text-muted-foreground">{person.employee_code}</small>}</> },
+    { label: 'Department', cell: (person) => person.department_name ?? 'Unassigned' },
+    { label: 'Position', cell: (person) => person.position_title ?? '—' },
+    { label: 'Days', cell: (person) => person.missing.length },
+    { label: 'Dates without a schedule', cell: (person) => person.missing.map((date) => dateLabel(date)).join(', ') },
+]} />{people.length === 0 && <p className="py-5 text-sm text-muted-foreground">Everyone has a shift or a rest day on these dates.</p>}</div></CardContent>
                 </Card>
                 <Card><CardHeader><CardTitle>By date</CardTitle></CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full text-left text-sm">
                     <thead><tr className="border-b"><th className="p-2">Date and who</th><th className="p-2 text-right">Employees</th></tr></thead>

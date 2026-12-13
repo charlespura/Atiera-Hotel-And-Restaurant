@@ -1,4 +1,4 @@
-import { RowAction, RowActionLink, FlashMessage } from '@/components/erp';
+import { RowAction, RowActionLink, FlashMessage, DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import AppLayout from '@/layouts/app-layout';
 import type { ReactNode } from 'react';
@@ -223,26 +223,20 @@ export default function OfficeLocations(props: Props) {
                         <span>Office locations</span>
                         {!editing && <Link className="ui-button ui-button-primary" href={`${page}?edit=new`} preserveScroll>+ New office location</Link>}
                     </div>
-                    <div className="ui-table-scroll overflow-x-auto">
-                        <table className="ui-table w-full text-left text-sm">
-                            <thead><tr className="border-b"><th className="p-2">Office</th><th className="p-2">Latitude</th><th className="p-2">Longitude</th><th className="p-2">Radius</th><th className="p-2">Added</th><th className="p-2 ui-table-actions-heading">Actions</th></tr></thead>
-                            <tbody>
-                                {props.locations.map((location) => <tr key={location.id} className="border-b">
-                                    <td className="p-2 font-medium">{location.office_name}</td>
-                                    <td className="p-2 tabular-nums">{location.latitude}</td><td className="p-2 tabular-nums">{location.longitude}</td>
-                                    <td className="p-2 whitespace-nowrap">{location.allowed_radius} m</td><td className="p-2 whitespace-nowrap">{location.created_at}</td>
-                                    <td className="p-2"><div className="ui-actions">
+                    <DataTable label="Records" rows={props.locations} rowKey={(location) => String(location.id)} empty="No office locations yet." columns={[
+    { label: 'Office', cell: (location) => location.office_name },
+    { label: 'Latitude', numeric: true, cell: (location) => location.latitude },
+    { label: 'Longitude', numeric: true, cell: (location) => location.longitude },
+    { label: 'Radius', cell: (location) => <>{location.allowed_radius} m</> },
+    { label: 'Added', cell: (location) => location.created_at },
+    { label: 'Actions', cell: (location) => <><div className="ui-actions">
                                         <RowActionLink kind="edit" label={`Edit ${location.office_name}`} href={`${page}?edit=${location.id}`} preserveScroll />
                                         <form onSubmit={post} data-confirm={`Delete ${location.office_name}? Clock-in checked by location will no longer be accepted here.`}>
                                             <input type="hidden" name="action" value="delete" /><input type="hidden" name="id" value={location.id} />
                                             <RowAction kind="delete" label={`Delete ${location.office_name}`} type="submit" />
                                         </form>
-                                    </div></td>
-                                </tr>)}
-                                {props.locations.length === 0 && <tr><td className="p-4 text-center text-muted-foreground" colSpan={6}>No office locations yet.</td></tr>}
-                            </tbody>
-                        </table>
-                    </div>
+                                    </div></> },
+]} />
                     <p className="text-sm text-muted-foreground">A clock-in checked by location is accepted inside the configured radius.</p>
                 </section>
 
@@ -283,23 +277,16 @@ export default function OfficeLocations(props: Props) {
                         <label className="space-y-1 text-sm"><span className="block">Office</span><select className="hr-input" name="kiosk_office_id"><option value="">Any office</option>{props.locations.map((location) => <option key={location.id} value={location.id}>{location.office_name}</option>)}</select></label>
                         <button className="ui-button ui-button-secondary">Register this browser as a kiosk</button>
                     </form>
-                    <div className="ui-table-scroll overflow-x-auto">
-                        <table className="ui-table w-full text-left text-sm">
-                            <thead><tr className="border-b"><th className="p-2">Kiosk</th><th className="p-2">Office</th><th className="p-2">Last used</th><th className="p-2">Status</th><th /></tr></thead>
-                            <tbody>
-                                {props.kiosks.map((kiosk) => <tr key={kiosk.device_id} className="border-b">
-                                    <td className="p-2">{kiosk.name}{props.thisKiosk?.device_id === kiosk.device_id ? ' · This browser' : ''}</td>
-                                    <td className="p-2">{kiosk.office_name || 'Any office'}</td><td className="p-2">{kiosk.last_used_at || 'Never'}</td>
-                                    <td className="p-2">{kiosk.revoked_at ? 'Removed' : 'Active'}</td>
-                                    <td className="p-2">{!kiosk.revoked_at && <form onSubmit={post} data-confirm={`Remove the kiosk ${kiosk.name}? It can no longer clock anyone in.`}>
+                    <DataTable label="Kiosk devices" rows={props.kiosks} rowKey={(kiosk) => String(kiosk.device_id)} empty="No kiosks registered: clock-in works on any device." columns={[
+    { label: 'Kiosk', cell: (kiosk) => <>{kiosk.name}{props.thisKiosk?.device_id === kiosk.device_id ? ' · This browser' : ''}</> },
+    { label: 'Office', cell: (kiosk) => kiosk.office_name || 'Any office' },
+    { label: 'Last used', cell: (kiosk) => kiosk.last_used_at || 'Never' },
+    { label: 'Status', cell: (kiosk) => kiosk.revoked_at ? 'Removed' : 'Active' },
+    { label: 'Actions', cell: (kiosk) => !kiosk.revoked_at && <form onSubmit={post} data-confirm={`Remove the kiosk ${kiosk.name}? It can no longer clock anyone in.`}>
                                         <input type="hidden" name="action" value="revoke_kiosk" /><input type="hidden" name="device_id" value={kiosk.device_id} />
                                         <RowAction kind="delete" label="Remove kiosk" type="submit" />
-                                    </form>}</td>
-                                </tr>)}
-                                {props.kiosks.length === 0 && <tr><td className="p-4 text-center text-muted-foreground" colSpan={5}>No kiosks registered: clock-in works on any device.</td></tr>}
-                            </tbody>
-                        </table>
-                    </div>
+                                    </form> },
+]} />
                 </section>
 
                 <section className="hr-card space-y-3">

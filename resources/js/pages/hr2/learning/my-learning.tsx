@@ -1,4 +1,4 @@
-import { FlashMessage } from '@/components/erp';
+import { FlashMessage, DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -42,9 +42,12 @@ export default function MyLearning(props: Props) {
         <header><PageTitle title="My learning" fallback /><p className="text-sm text-muted-foreground">Your courses, certificates and training sessions</p><Link className="text-sm underline" href="/hr2/learning/courses">Browse courses</Link></header>
         <FlashMessage />
         <div className="hr-split">
-            <Card><CardHeader><CardTitle>My courses</CardTitle></CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full text-left text-sm"><thead><tr className="border-b"><th className="p-2">Course</th><th className="p-2">Status</th><th className="p-2">Score</th><th className="p-2">Certificate</th></tr></thead><tbody>
-                {props.enrollments.map((enrollment) => <tr key={enrollment.enrollment_id} className="border-b"><td className="p-2"><Link className="underline" href={'/hr2/learning/course.php?id=' + encodeURIComponent(enrollment.course_id)}>{enrollment.title}</Link>{Boolean(enrollment.is_mandatory) && <span className="ml-2 rounded border px-1.5 py-0.5 text-xs">Required</span>}</td><td className="p-2">{enrollment.status}</td><td className="p-2">{enrollment.score === null ? '—' : enrollment.score + '%'}</td><td className="p-2">{enrollment.certificate_no ? <Link className="underline" href={base + '?cert=' + encodeURIComponent(enrollment.enrollment_id)}>{enrollment.certificate_no}</Link> : '—'}</td></tr>)}
-            </tbody></table>{props.enrollments.length === 0 && <p className="py-4 text-sm text-muted-foreground">You are not enrolled in any course. Browse Courses to start.</p>}</div></CardContent></Card>
+            <Card><CardHeader><CardTitle>My courses</CardTitle></CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><DataTable label="My courses" rows={props.enrollments} rowKey={(enrollment) => String(enrollment.enrollment_id)} empty="Nothing to show." columns={[
+    { label: 'Course', cell: (enrollment) => <><Link className="underline" href={'/hr2/learning/course.php?id=' + encodeURIComponent(enrollment.course_id)}>{enrollment.title}</Link>{Boolean(enrollment.is_mandatory) && <span className="ml-2 rounded border px-1.5 py-0.5 text-xs">Required</span>}</> },
+    { label: 'Status', cell: (enrollment) => enrollment.status },
+    { label: 'Score', cell: (enrollment) => enrollment.score === null ? '—' : enrollment.score + '%' },
+    { label: 'Certificate', cell: (enrollment) => enrollment.certificate_no ? <Link className="underline" href={base + '?cert=' + encodeURIComponent(enrollment.enrollment_id)}>{enrollment.certificate_no}</Link> : '—' },
+]} />{props.enrollments.length === 0 && <p className="py-4 text-sm text-muted-foreground">You are not enrolled in any course. Browse Courses to start.</p>}</div></CardContent></Card>
             <Card><CardHeader><CardTitle>My training sessions</CardTitle></CardHeader><CardContent className="space-y-4">
                 {props.sessions.map((session) => <article key={session.session_id} className="border-b pb-4 text-sm last:border-0"><strong>{session.title}</strong><p className="text-muted-foreground">{new Date(session.starts_at.replace(' ', 'T')).toLocaleString()} · {session.location || 'Location not set'}</p><p>{session.attendance} · {session.status}</p>
                     {session.attendance === 'Present' && !session.rating ? <SessionRating session={session} /> : session.rating ? <p className="mt-2">You rated {session.rating}/5</p> : null}</article>)}

@@ -1,4 +1,4 @@
-import { FlashMessage } from '@/components/erp';
+import { FlashMessage, DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -45,7 +45,14 @@ export default function LeaveBalance(props: Props) {
         <section className="flex flex-wrap items-end justify-between gap-4"><form method="get" action={base} className="flex items-end gap-2"><label className="space-y-1 text-sm"><span>Leave year</span><select name="year" defaultValue={props.year} className={control}>{years.map((year) => <option key={year} value={year}>{year}</option>)}</select></label><Button variant="outline">View</Button></form>
             {props.canStartClose && <div className="flex flex-wrap gap-2"><Action action="start_year" year={props.thisYear + 1} label={`Start ${props.thisYear + 1}`} confirm={`Create next year's yearly balances for active employees? Existing balances will stay unchanged.`} /><Action action="close_year" year={props.thisYear - 1} label={`Close ${props.thisYear - 1}`} confirm={`Close ${props.thisYear - 1}? Unused eligible days will carry forward and convertible leave will be recorded for cash conversion.`} /></div>}
         </section>
-        <Card><CardHeader><CardTitle>{props.year} balances</CardTitle></CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full text-left text-sm"><thead><tr className="border-b"><th className="p-2">Leave type</th><th className="p-2">Total</th><th className="p-2">Used</th><th className="p-2">Pending</th><th className="p-2">Remaining</th><th className="p-2">Year status</th></tr></thead><tbody>{props.balances.map((balance) => <tr key={balance.id} className="border-b"><td className="p-2 font-medium">{balance.leave_name}{Number(balance.carried_over) > 0 && <span className="block text-xs text-muted-foreground">Includes {format(balance.carried_over)} carried over</span>}{Number(balance.converted_days) > 0 && <span className="block text-xs text-muted-foreground">{format(balance.converted_days)} converted to cash</span>}</td><td className="p-2">{format(balance.total_days)}</td><td className="p-2">{format(balance.used_days)}</td><td className="p-2">{format(balance.pending_days)}</td><td className="p-2">{format(balance.remaining_days)}</td><td className="p-2">{balance.closed_at ? 'Closed' : 'Open'}</td></tr>)}</tbody></table>{props.balances.length === 0 && <p className="py-5 text-sm text-muted-foreground">No leave balances for this year.</p>}</div></CardContent></Card>
+        <Card><CardHeader><CardTitle>{props.year} balances</CardTitle></CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><DataTable label="Records" rows={props.balances} rowKey={(balance) => String(balance.id)} empty="Nothing to show." columns={[
+    { label: 'Leave type', cell: (balance) => <>{balance.leave_name}{Number(balance.carried_over) > 0 && <span className="block text-xs text-muted-foreground">Includes {format(balance.carried_over)} carried over</span>}{Number(balance.converted_days) > 0 && <span className="block text-xs text-muted-foreground">{format(balance.converted_days)} converted to cash</span>}</> },
+    { label: 'Total', cell: (balance) => format(balance.total_days) },
+    { label: 'Used', cell: (balance) => format(balance.used_days) },
+    { label: 'Pending', cell: (balance) => format(balance.pending_days) },
+    { label: 'Remaining', cell: (balance) => format(balance.remaining_days) },
+    { label: 'Year status', cell: (balance) => balance.closed_at ? 'Closed' : 'Open' },
+]} />{props.balances.length === 0 && <p className="py-5 text-sm text-muted-foreground">No leave balances for this year.</p>}</div></CardContent></Card>
         {props.canManageBalance && <Assign people={props.people} types={props.leaveTypes} year={props.year} thisYear={props.thisYear} />}
     </div></>;
 }
