@@ -86,6 +86,15 @@ export default function ShiftAutoBalance({
                                     <select
                                         name="department_id"
                                         defaultValue={departmentId}
+                                        onChange={(event) => {
+                                            // Positions come from the picked department: reload them.
+                                            const form = event.currentTarget.form;
+                                            const position = form?.elements.namedItem('position_id');
+                                            if (position instanceof HTMLSelectElement) {
+                                                position.value = '';
+                                            }
+                                            form?.requestSubmit();
+                                        }}
                                         className="block min-w-48 rounded border bg-background p-2"
                                     >
                                         <option value="">

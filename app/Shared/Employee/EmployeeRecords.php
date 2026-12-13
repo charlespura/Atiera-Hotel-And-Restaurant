@@ -25,8 +25,8 @@ final class EmployeeRecords
     /** @return list<array{value: string, label: string}> hr_position_options(): "Title · Department" */
     public static function positionOptions(): array
     {
-        return array_map(static fn (array $r): array => ['value' => (string) $r['position_id'], 'label' => (string) $r['label']],
-            Db::all("SELECT p.position_id, CONCAT(p.title, COALESCE(CONCAT(' · ', d.name), '')) AS label
+        return array_map(static fn (array $r): array => ['value' => (string) $r['position_id'], 'label' => (string) $r['label'], 'department' => (string) ($r['department_id'] ?? '')],
+            Db::all("SELECT p.position_id, p.department_id, CONCAT(p.title, COALESCE(CONCAT(' · ', d.name), '')) AS label
                        FROM positions p LEFT JOIN departments d ON d.department_id = p.department_id ORDER BY p.title"));
     }
 }

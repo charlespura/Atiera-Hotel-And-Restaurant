@@ -12,6 +12,7 @@ import {
     StatusBadge,
 } from "@/components/erp";
 import type { Option } from "@/components/erp";
+import { positionsOf } from "@/components/erp";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import AppLayout from "@/layouts/app-layout";
@@ -70,7 +71,7 @@ type Props = {
     canChange: boolean;
     changeTypes: string[];
     departments: Option[];
-    positions: Option[];
+    positions: { value: string; label: string; department?: string }[];
     today: string;
 };
 
@@ -113,14 +114,32 @@ function ChangeForm({ props, employee }: { props: Props; employee: Employee }) {
                             form.data.department_id ||
                             (employee.department_id ?? "")
                         }
-                        onChange={(e) =>
-                            form.setData("department_id", e.target.value)
-                        }
+                        onChange={(e) => {
+                            const department = e.target.value;
+                            const position =
+                                form.data.position_id ||
+                                (employee.position_id ?? "");
+                            const fits = positionsOf(
+                                props.positions,
+                                department,
+                                (p) => p.department,
+                            ).some((p) => p.value === position);
+                            form.setData((data) => ({
+                                ...data,
+                                department_id: department,
+                                position_id: fits ? data.position_id : "",
+                            }));
+                        }}
                     />
                 </Field>
                 <Field label="Position">
                     <Select
-                        options={props.positions}
+                        options={positionsOf(
+                            props.positions,
+                            form.data.department_id ||
+                                (employee.department_id ?? ""),
+                            (p) => p.department,
+                        )}
                         value={
                             form.data.position_id ||
                             (employee.position_id ?? "")

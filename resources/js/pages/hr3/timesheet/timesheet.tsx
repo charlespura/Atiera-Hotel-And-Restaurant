@@ -1,11 +1,12 @@
-import { ExportLinks, FlashMessage } from '@/components/erp';
+import { ExportLinks, FlashMessage, positionsOf } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from '@inertiajs/react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
 
-type Option = { value: string; label: string };
+type Option = { value: string; label: string; department?: string };
 
 type Row = {
     timesheet_id: string;
@@ -112,6 +113,8 @@ function exportHref(type: string) {
 
 export default function Timesheets(props: Props) {
     const { stats, filters, canEdit } = props;
+    const [department, setDepartment] = useState(filters.department);
+    const positions = positionsOf(props.positions, props.scope === 'all' ? department : '', (option) => option.department);
     const periodNote =
         filters.start_date && filters.end_date
             ? `${dateLabel(filters.start_date)} – ${dateLabel(filters.end_date)}`
@@ -187,6 +190,7 @@ export default function Timesheets(props: Props) {
                                             className="rounded-md border px-3 py-2"
                                             name="department"
                                             defaultValue={filters.department}
+                                            onChange={(event) => setDepartment(event.target.value)}
                                         >
                                             <option value="">
                                                 All departments
@@ -205,12 +209,13 @@ export default function Timesheets(props: Props) {
                                 <label className="space-y-1">
                                     <span className="block">Position</span>
                                     <select
+                                        key={department}
                                         className="rounded-md border px-3 py-2"
                                         name="position"
-                                        defaultValue={filters.position}
+                                        defaultValue={positions.some((option) => option.value === filters.position) ? filters.position : ''}
                                     >
                                         <option value="">All positions</option>
-                                        {props.positions.map((option) => (
+                                        {positions.map((option) => (
                                             <option
                                                 key={option.value}
                                                 value={option.value}

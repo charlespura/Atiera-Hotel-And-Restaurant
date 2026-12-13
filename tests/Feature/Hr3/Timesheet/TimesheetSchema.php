@@ -40,6 +40,7 @@ final class TimesheetSchema
         Schema::create('positions', function (Blueprint $table): void {
             $table->string('position_id')->primary();
             $table->string('title');
+            $table->string('department_id')->nullable();
         });
         Schema::create('employees', function (Blueprint $table): void {
             $table->string('employee_id')->primary();

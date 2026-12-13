@@ -24,6 +24,7 @@ final class EmployeeListTest extends TestCase
         Schema::create('positions', function (Blueprint $t) {
             $t->string('position_id')->primary();
             $t->string('title');
+            $t->string('department_id')->nullable();
         });
         DB::table('departments')->insert([['department_id' => 'd1', 'name' => 'Kitchen'], ['department_id' => 'd2', 'name' => 'Hotel']]);
         DB::table('positions')->insert([['position_id' => 'p1', 'title' => 'Cook'], ['position_id' => 'p2', 'title' => 'Clerk']]);

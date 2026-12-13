@@ -43,7 +43,7 @@ final class EmployeeController
             'employees' => $staff->search($scope, $departmentId, $query('search_name'), $query('department_id'), $query('position_id')),
             'filters' => ['search_name' => $query('search_name'), 'department_id' => $query('department_id'), 'position_id' => $query('position_id')],
             'departments' => Db::all('SELECT department_id, name FROM departments ORDER BY name'),
-            'positions' => Db::all('SELECT position_id, title FROM positions ORDER BY title'),
+            'positions' => Db::all('SELECT position_id, title, department_id FROM positions ORDER BY title'),
             'scope' => $scope,
             'canDelete' => $access->scope($user, 'employee.edit') === 'all',
             'legacyMessage' => $legacyMessage,

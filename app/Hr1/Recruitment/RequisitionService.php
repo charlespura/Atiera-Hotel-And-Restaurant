@@ -234,7 +234,7 @@ final class RequisitionService
     public function positions(): array
     {
         return Db::all(
-            "SELECT p.position_id, CONCAT(p.title, IFNULL(CONCAT(' · ', d.name), '')) AS label
+            "SELECT p.position_id, CONCAT(p.title, IFNULL(CONCAT(' · ', d.name), '')) AS label, p.department_id
                FROM positions p LEFT JOIN departments d ON d.department_id = p.department_id ORDER BY p.title",
         );
     }

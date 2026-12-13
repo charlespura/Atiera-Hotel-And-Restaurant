@@ -9,7 +9,7 @@ import {
     linkClass,
     Notice,
     Panel,
-    Select, RowAction } from "@/components/erp";
+    Select, RowAction, positionsOf } from "@/components/erp";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import AppLayout from "@/layouts/app-layout";
@@ -30,7 +30,7 @@ type Props = {
         position_id: string;
     };
     departments: { department_id: string; name: string }[];
-    positions: { position_id: string; title: string }[];
+    positions: { position_id: string; title: string; department_id: string | null }[];
     scope: string;
     canDelete: boolean;
     legacyMessage: [string, string] | null;
@@ -120,19 +120,36 @@ export default function Employees(props: Props) {
                                         label: d.name,
                                     }))}
                                     value={filters.department_id}
-                                    onChange={(e) =>
+                                    onChange={(e) => {
+                                        const department = e.target.value;
+                                        const fits = positionsOf(
+                                            props.positions,
+                                            department,
+                                            (p) => p.department_id,
+                                        ).some(
+                                            (p) =>
+                                                p.position_id ===
+                                                filters.position_id,
+                                        );
                                         setFilters({
                                             ...filters,
-                                            department_id: e.target.value,
-                                        })
-                                    }
+                                            department_id: department,
+                                            position_id: fits
+                                                ? filters.position_id
+                                                : "",
+                                        });
+                                    }}
                                 />
                             </Field>
                         )}
                         <Field label="Position">
                             <Select
                                 blank="All positions"
-                                options={props.positions.map((p) => ({
+                                options={positionsOf(
+                                    props.positions,
+                                    filters.department_id,
+                                    (p) => p.department_id,
+                                ).map((p) => ({
                                     value: p.position_id,
                                     label: p.title,
                                 }))}

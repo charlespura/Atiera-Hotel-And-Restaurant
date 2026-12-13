@@ -194,9 +194,9 @@ final class TimesheetService
     public function positions(string $scope, string $departmentId): array
     {
         $rows = $scope === 'all'
-            ? DB::select('SELECT position_id, title FROM positions ORDER BY title')
-            : DB::select('SELECT DISTINCT p.position_id, p.title FROM positions p JOIN employees e ON e.position_id = p.position_id WHERE e.department_id = ? ORDER BY p.title', [$departmentId]);
+            ? DB::select('SELECT position_id, title, department_id FROM positions ORDER BY title')
+            : DB::select('SELECT DISTINCT p.position_id, p.title, p.department_id FROM positions p JOIN employees e ON e.position_id = p.position_id WHERE e.department_id = ? ORDER BY p.title', [$departmentId]);
 
-        return array_map(static fn (object $row): array => ['position_id' => (string) $row->position_id, 'title' => (string) $row->title], $rows);
+        return array_map(static fn (object $row): array => ['position_id' => (string) $row->position_id, 'title' => (string) $row->title, 'department_id' => (string) ($row->department_id ?? '')], $rows);
     }
 }

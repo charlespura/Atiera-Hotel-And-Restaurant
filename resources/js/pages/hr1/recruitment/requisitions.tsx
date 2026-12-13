@@ -1,3 +1,4 @@
+import { positionsOf } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -19,12 +20,12 @@ type Requisition = {
 type BudgetLine = { account: string; name: string; need: number; available: number; budget: number; ok: boolean };
 type BudgetCheck = { ok: boolean; lines: BudgetLine[]; need: number; monthly: number; months: number };
 type Choice = { department_id: string; name: string };
-type Position = { position_id: string; label: string };
+type Position = { position_id: string; label: string; department_id: string | null };
 type Contract = { contract_type_id: string; name: string };
 type Props = {
     status: string; counts: Record<string, number>; requisitions: Requisition[]; budgetChecks: Record<string, BudgetCheck>;
     canCreate: boolean; canApprove: boolean; canOverrideBudget: boolean; canManagePostings: boolean; createScope: string;
-    canManageContracts: boolean; myUserId: string; myDepartment: string | null; departments: Choice[];
+    canManageContracts: boolean; myUserId: string; myDepartment: string | null; myDepartmentId: string; departments: Choice[];
     positions: Position[]; contracts: Contract[]; probationaryContractTypeId: string | null;
 };
 
@@ -59,7 +60,7 @@ function RequestForm({ props }: { props: Props }) {
         <CardContent>
             <form className="space-y-3" onSubmit={submit}>
                 {props.createScope === 'all' ? <Field label="Department" error={form.errors.department_id}>
-                    <select className={control} required value={form.data.department_id} onChange={(e) => form.setData('department_id', e.target.value)}>
+                    <select className={control} required value={form.data.department_id} onChange={(e) => { const department = e.target.value; const fits = positionsOf(props.positions, department, (p) => p.department_id).some((p) => p.position_id === form.data.position_id); form.setData((data) => ({ ...data, department_id: department, position_id: fits ? data.position_id : '' })); }}>
                         <option value="">Select department</option>
                         {props.departments.map((item) => <option key={item.department_id} value={item.department_id}>{item.name}</option>)}
                     </select>
@@ -69,7 +70,7 @@ function RequestForm({ props }: { props: Props }) {
                 <Field label="Position" error={form.errors.position_id}>
                     <select className={control} required value={form.data.position_id} onChange={(e) => form.setData('position_id', e.target.value)}>
                         <option value="">Select position</option>
-                        {props.positions.map((item) => <option key={item.position_id} value={item.position_id}>{item.label}</option>)}
+                        {positionsOf(props.positions, props.createScope === 'all' ? form.data.department_id : props.myDepartmentId, (p) => p.department_id).map((item) => <option key={item.position_id} value={item.position_id}>{item.label}</option>)}
                     </select>
                 </Field>
                 <div className="grid gap-3 sm:grid-cols-2">

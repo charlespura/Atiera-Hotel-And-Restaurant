@@ -65,6 +65,20 @@ export function ExportLinks({ links }: { links: [label: string, href: string][] 
     </div>;
 }
 
+/**
+ * The positions of the picked department (all of them while no department is picked). A position with no department
+ * fits every department.
+ */
+export function positionsOf<T>(items: T[], departmentId: string | null | undefined, department: (item: T) => string | null | undefined): T[] {
+    if (!departmentId) {
+        return items;
+    }
+    return items.filter((item) => {
+        const owner = department(item);
+        return !owner || String(owner) === String(departmentId);
+    });
+}
+
 export const selectClass = 'hr-input';
 export const linkClass = 'hr-link';
 

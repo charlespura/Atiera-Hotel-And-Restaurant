@@ -53,6 +53,7 @@ final class RequisitionsController
             'canManageContracts' => $access->scope($user, 'employee.edit') === 'all',
             'myUserId' => $me['user_id'],
             'myDepartment' => $this->requisitions->departmentName($me['department_id']),
+            'myDepartmentId' => (string) ($me['department_id'] ?? ''),
             'departments' => $canCreate && $createScope === 'all' ? $this->requisitions->departments() : [],
             'positions' => $canCreate ? $this->requisitions->positions() : [],
             'contracts' => $canCreate ? $this->requisitions->contracts() : [],
