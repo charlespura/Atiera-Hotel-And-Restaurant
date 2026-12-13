@@ -8,7 +8,7 @@
   <title>ATIERA — Privacy Policy</title>
 <link rel="icon" href="/picture/logo2.png">
 
-@include('partials.legacy-assets')
+@include('partials.page-assets')
 <link rel="stylesheet" href="/assets/css/legal.css">
 </head>
 <body class="legal-page">

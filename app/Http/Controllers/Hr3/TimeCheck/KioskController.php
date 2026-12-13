@@ -28,9 +28,9 @@ final class KioskController
     /** GET clockin-python.php */
     public function page(): View
     {
-        $script = base_path('legacy/public/assets/js/face-clock-python.js');
+        $script = public_path('assets/js/face-clock-python.js');
         // MediaPipe (about 14 MB) from this computer when python/face_service/start.sh has downloaded it, otherwise from the internet.
-        $vision = base_path('legacy/public/assets/vendor/mediapipe');
+        $vision = public_path('assets/vendor/mediapipe');
         $local = is_file($vision.'/vision_bundle.js') && is_file($vision.'/wasm/vision_wasm_internal.wasm') && is_file($vision.'/face_landmarker.task');
 
         return view('hr3.clockin-python', [

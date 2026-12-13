@@ -19,8 +19,7 @@ vision-api-sa.json
 legacy/.env
 legacy/.env.*
 !legacy/.env.example
-legacy/public/picture/
-legacy/public/assets/vendor/mediapipe/
+public/assets/vendor/mediapipe/
 legacy/python/face_service/.venv/
 legacy/python/face_service/data/
 legacy/python/face_service/models/

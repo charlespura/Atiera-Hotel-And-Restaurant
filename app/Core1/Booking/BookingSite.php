@@ -222,7 +222,7 @@ final class BookingSite
     /** booking_asset(): a public file's URL with its modified time, so browsers pick up changes. */
     public static function asset(string $path): string
     {
-        $file = base_path('legacy/public/'.ltrim($path, '/'));
+        $file = public_path(ltrim($path, '/'));
 
         return asset(ltrim($path, '/')).'?v='.(is_file($file) ? filemtime($file) : 1);
     }

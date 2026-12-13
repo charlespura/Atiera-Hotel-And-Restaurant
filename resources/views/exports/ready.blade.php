@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Export ready | ATIERA</title>
-@include('partials.legacy-assets')
+@include('partials.page-assets')
 @verbatim
 <style>
   body{background:var(--app-bg,#f3f6fa);color:var(--text);font-family:inherit;display:flex;justify-content:center;padding:48px 16px}

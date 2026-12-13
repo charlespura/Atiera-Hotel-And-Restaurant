@@ -94,7 +94,7 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
 <title>ATIERA — Secure Login</title>
 <link rel="icon" href="/picture/logo2.png">
 
-@include('partials.legacy-assets')
+@include('partials.page-assets')
 <link rel="stylesheet" href="{{ \App\Support\Asset::v('assets/css/auth.css') }}">
 </head>
 

@@ -36,7 +36,7 @@
 /legacy/python/face_service/.venv/
 /legacy/python/face_service/data/
 /legacy/python/face_service/models/
-/legacy/public/assets/vendor/mediapipe/
+/public/assets/vendor/mediapipe/
 __pycache__/
 .DS_Store
 *.log

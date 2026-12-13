@@ -106,7 +106,7 @@ final class TimesheetReportService
     </head>
     <body>';
         $html .= '<div class="header">
-        <img src="'.e(base_path('legacy/public/picture/logo2.png')).'">
+        <img src="'.e(public_path('picture/logo2.png')).'">
         <div class="hotel-name">ATIÉRA Hotel and Restaurant</div>
     </div>';
         $html .= '<div class="report-title">Timesheet Report</div>';

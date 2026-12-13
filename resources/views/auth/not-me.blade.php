@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Secure your account | ATIERA</title>
 <link rel="icon" href="/picture/logo2.png">
-@include('partials.legacy-assets')
+@include('partials.page-assets')
 <style>
   body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px; background: var(--app-bg, #f4f6fa); color: var(--text, #17243b); font-family: system-ui, sans-serif; }
   .card { max-width: 480px; width: 100%; background: var(--surface, #fff); color: var(--text, #17243b); border: 1px solid var(--border, #dce3ed); border-radius: 16px; padding: 28px; box-shadow: 0 12px 40px rgba(10, 20, 40, .08); }

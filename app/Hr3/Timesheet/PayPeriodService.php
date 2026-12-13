@@ -218,7 +218,7 @@ final class PayPeriodService
     public static function reportHtml(array $rows): string
     {
         $totalWorkedHours = 0;
-        $logo = base_path('legacy/public/picture/logo2.png');
+        $logo = public_path('picture/logo2.png');
         $html = '
     <div style="text-align:center; margin-bottom:20px;">
         <img src="'.e($logo).'" style="width:100px; height:auto; margin-bottom:10px;">

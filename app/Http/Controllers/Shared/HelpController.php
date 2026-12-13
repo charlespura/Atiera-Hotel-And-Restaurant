@@ -62,12 +62,8 @@ final class HelpController
 
     private static function media(string $dir): ?string
     {
-        foreach ([public_path("assets/media/$dir"), base_path("legacy/public/assets/media/$dir")] as $folder) {
-            if (is_dir($folder)) {
-                return $folder;
-            }
-        }
+        $folder = public_path("assets/media/$dir");
 
-        return null;
+        return is_dir($folder) ? $folder : null;
     }
 }

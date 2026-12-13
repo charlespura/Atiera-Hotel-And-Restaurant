@@ -392,7 +392,7 @@ final class Diagnostics
     public function referralHtml(array $request, array $signatory): string
     {
         $e = static fn ($value) => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
-        $logo = is_file(base_path('legacy/public/picture/logo2.png')) ? base_path('legacy/public/picture/logo2.png') : public_path('picture/logo2.png');
+        $logo = public_path('picture/logo2.png');
         $signature = $this->signaturePath((string) $signatory['signature']);
         $tests = '';
         foreach (self::tests($request['package_tests'] ?? '') as $test) {

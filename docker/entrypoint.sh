@@ -22,7 +22,7 @@ mkdir -p \
     legacy/storage/cache/mpdf legacy/storage/reports legacy/storage/backups \
     public/uploads public/picture
 
-for directory in uploads picture; do
+for directory in uploads; do
     if [ ! -e "legacy/public/$directory" ]; then
         ln -s "../../public/$directory" "legacy/public/$directory"
     fi

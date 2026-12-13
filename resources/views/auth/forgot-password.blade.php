@@ -90,7 +90,7 @@
     color: #94a3b8;
   }
 </style>
-@include('partials.legacy-assets')
+@include('partials.page-assets')
 </head>
 
 <body class="grid md:grid-cols-2 gap-0 place-items-center p-6 md:p-10">

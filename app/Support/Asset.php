@@ -10,12 +10,8 @@ final class Asset
     public static function v(string $path): string
     {
         $path = ltrim($path, '/');
-        foreach ([public_path($path), base_path('legacy/public/'.$path)] as $file) {
-            if (is_file($file)) {
-                return '/'.$path.'?v='.filemtime($file);
-            }
-        }
+        $file = public_path($path);
 
-        return '/'.$path;
+        return '/'.$path.(is_file($file) ? '?v='.filemtime($file) : '');
     }
 }

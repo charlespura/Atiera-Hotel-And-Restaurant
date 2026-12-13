@@ -136,7 +136,7 @@ final class ShiftReportService
     private function pdfHtml(array $report): string
     {
         $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $logo = base_path('legacy/public/picture/logo.png');
+        $logo = public_path('picture/logo.png');
         $html = '<html><head><style>body{font-family: sans-serif}h2,h3,p{text-align:center;margin:4px}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{border:1px solid #777;padding:6px;text-align:center}th{background:#eee}td:first-child,th:first-child{text-align:left}.note{font-size:8pt;color:#555}</style></head><body>';
         if (is_file($logo)) {
             $html .= '<div style="text-align:center"><img src="'.$escape($logo).'" width="100"></div>';

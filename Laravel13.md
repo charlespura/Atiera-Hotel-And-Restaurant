@@ -708,6 +708,16 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
 - Left for Phase 9: move legacy/public assets, database, storage, tools; delete legacy/; CI/Docker/docs.
   Optional later: rewrite the guest sign-in pages as `.tsx`; passkey option on the step-up page.
 
+## Phase 9: clean-up, legacy/ goes (2026-12-13)
+
+- **Web files:** `legacy/public/assets` (css, js, vendor, media, pwa, site), `legacy/public/picture`,
+  `manifest.webmanifest` and `sw.js` are now in `public/`. The shared stylesheet/script list
+  (`legacy/config/assets.php`) is `resources/data/page-assets.php`, loaded by `partials/page-assets.blade.php`
+  (was `legacy-assets`) on the Blade sign-in, kiosk and export pages. `Asset::v()`, `BookingSite::asset()`, the
+  help videos, the kiosk scripts and the PDF logos read `public_path()` only. Docker no longer aliases
+  `legacy/public`. MediaPipe for the Python clock-in page is now looked for in `public/assets/vendor/mediapipe`
+  (still gitignored; the kiosk uses the CDN until it is downloaded there).
+
 ## Contents
 
 1. [The short answer](#1-the-short-answer)
