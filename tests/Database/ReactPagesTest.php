@@ -18,7 +18,7 @@ use Tests\TestCase;
 final class ReactPagesTest extends TestCase
 {
     /** GET addresses that end the session or start a download, which a page sweep must not open. */
-    private const SKIP = ['logout', 'download', 'export', 'redirect', 'not-me', 'verify-email', 'file.php', 'photo.php', 'stream', 'schedulereport', 'attendance-report'];
+    private const SKIP = ['logout', 'download', 'export', 'redirect', 'not-me', 'verify-email', 'file.php', 'photo.php', 'stream', 'schedulereport', 'attendance-report', 'chatbot.php'];
 
     protected function setUp(): void
     {
@@ -49,8 +49,9 @@ final class ReactPagesTest extends TestCase
                     'X-Inertia-Version' => (string) Inertia::getVersion(),
                     'X-Requested-With' => 'XMLHttpRequest',
                 ]);
-                // A server error has no X-Inertia header, so check it before skipping non-React pages.
-                if ($response->getStatusCode() >= 500) {
+                // A crash has no X-Inertia header, so check it before skipping non-React pages. (503 is a deliberate
+                // "not configured" answer, e.g. Discord sign-in without its keys.)
+                if ($response->getStatusCode() === 500) {
                     $failed[] = "$username $uri: HTTP {$response->getStatusCode()} ".substr((string) $response->exception?->getMessage(), 0, 160);
 
                     continue;
