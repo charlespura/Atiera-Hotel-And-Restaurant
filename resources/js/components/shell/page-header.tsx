@@ -3,7 +3,6 @@ import {
     HeaderClock,
     HelpLink,
     NotificationBell,
-    TableExportMenu,
 } from '@/components/header-tools';
 import { AccountMenu } from './account-menu';
 import type { ShellData } from './types';
@@ -31,7 +30,6 @@ export function PageHeader({
                 </div>
                 <div className="flex-1" />
                 <div className="flex items-center gap-1 sm:gap-2">
-                    <TableExportMenu />
                     <HeaderClock />
                     <NotificationBell />
                     <AccountMenu account={account} />

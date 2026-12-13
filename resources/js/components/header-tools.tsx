@@ -2,17 +2,15 @@ import { router, usePage } from "@inertiajs/react";
 import {
     Bell,
     CircleHelp,
-    Download,
     Maximize,
     Minimize,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { exportableTables, exportTable } from "@/lib/table-export";
 
 /*
  * The header tools of the legacy header (resources/views/layouts/header.php), for the Laravel pages:
@@ -467,95 +465,5 @@ export function HelpLink() {
         >
             <CircleHelp className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden />
         </a>
-    );
-}
-
-export function TableExportMenu() {
-    const { tableExport } = usePage().props;
-    const [tables, setTables] = useState<
-        { table: HTMLTableElement; title: string }[]
-    >([]);
-    const [problem, setProblem] = useState("");
-    if (!tableExport) return null;
-    const locked = tableExport.level !== "none";
-    const run = (table: HTMLTableElement, format: "pdf" | "xlsx") =>
-        setProblem(
-            exportTable(
-                table,
-                format,
-                tableExport.endpoint,
-                tableExport.token,
-            ) ?? "",
-        );
-    return (
-        <DropdownMenu
-            onOpenChange={(o) => {
-                if (o) {
-                    setTables(exportableTables());
-                    setProblem("");
-                }
-            }}
-        >
-            <DropdownMenuTrigger asChild>
-                <button
-                    type="button"
-                    className="ui-button ui-button-secondary"
-                    title={
-                        locked
-                            ? "Files are locked with a one-time password shown after export"
-                            : "Download a table on this page"
-                    }
-                >
-                    <Download className="size-4" aria-hidden />
-                    <span className="hidden lg:inline">
-                        {locked ? "🔒 Export" : "Export"}
-                    </span>
-                </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-80 p-2 text-sm">
-                {tables.length === 0 && (
-                    <p className="p-2 text-muted-foreground">
-                        There is no table to export on this page.
-                    </p>
-                )}
-                {tables.map(({ table, title }, i) => (
-                    <div
-                        key={`${title}-${i}`}
-                        className="flex items-center justify-between gap-2 rounded-md p-2 hover:bg-muted"
-                    >
-                        <span className="min-w-0 truncate" title={title}>
-                            {title}
-                        </span>
-                        <span className="flex gap-1">
-                            <button
-                                type="button"
-                                className="rounded border px-2 py-0.5 text-xs"
-                                onClick={() => run(table, "pdf")}
-                            >
-                                PDF
-                            </button>
-                            <button
-                                type="button"
-                                className="rounded border px-2 py-0.5 text-xs"
-                                onClick={() => run(table, "xlsx")}
-                            >
-                                Excel
-                            </button>
-                        </span>
-                    </div>
-                ))}
-                {problem && (
-                    <p role="alert" className="p-2 text-destructive">
-                        {problem}
-                    </p>
-                )}
-                {locked && (
-                    <p className="p-2 text-xs text-muted-foreground">
-                        Files are locked with a one-time password shown after
-                        export.
-                    </p>
-                )}
-            </DropdownMenuContent>
-        </DropdownMenu>
     );
 }

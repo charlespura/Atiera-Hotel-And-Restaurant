@@ -8,6 +8,7 @@ import { ModuleTabs } from './module-tabs';
 import { PageHeader } from './page-header';
 import { PageTitleProvider, usePageTitleState } from './page-title';
 import { Sidebar } from './sidebar';
+import { TableExportBars } from './table-export-bars';
 import { useShell } from './types';
 
 /*
@@ -90,6 +91,7 @@ export function Shell({ children }: { children: ReactNode }) {
                         {children}
                     </main>
                     <ConfirmHost />
+                    <TableExportBars />
                 </div>
             </div>
         </PageTitleProvider>
