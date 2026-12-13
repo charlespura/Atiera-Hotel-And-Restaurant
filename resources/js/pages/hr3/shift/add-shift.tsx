@@ -1,4 +1,4 @@
-import { FlashMessage, FormModal, DataTable } from '@/components/erp';
+import { FlashMessage, FormModal, DataTable, RowAction } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -43,7 +43,7 @@ function ShiftAction({ shift, action }: { shift: Shift; action: 'delete' | 'togg
     return <form onSubmit={(event) => {
         event.preventDefault();
         if (window.confirm(`${label} shift ${shift.shift_code}?`)) form.post(base, { preserveScroll: true });
-    }}><Button size="sm" variant={action === 'delete' ? 'destructive' : 'outline'} disabled={form.processing}>{label}</Button></form>;
+    }}>{action === 'delete' ? <RowAction kind="delete" type="submit" disabled={form.processing} /> : <Button size="sm" variant="outline" disabled={form.processing}>{label}</Button>}</form>;
 }
 
 function time(value: string): string {

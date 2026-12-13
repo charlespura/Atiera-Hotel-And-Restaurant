@@ -1,4 +1,4 @@
-import { FlashMessage, FormModal, DataTable } from '@/components/erp';
+import { FlashMessage, FormModal, DataTable, RowAction } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -85,13 +85,17 @@ function Action({
                     form.post(base, { preserveScroll: true });
             }}
         >
-            <Button
-                size="sm"
-                variant={destructive ? 'destructive' : 'outline'}
-                disabled={form.processing}
-            >
-                {label}
-            </Button>
+            {destructive && label === 'Delete' ? (
+                <RowAction kind="delete" type="submit" disabled={form.processing} />
+            ) : (
+                <Button
+                    size="sm"
+                    variant={destructive ? 'destructive' : 'outline'}
+                    disabled={form.processing}
+                >
+                    {label}
+                </Button>
+            )}
         </form>
     );
 }

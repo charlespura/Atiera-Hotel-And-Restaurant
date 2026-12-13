@@ -7,6 +7,7 @@ import {
     FlashMessage,
     linkClass,
     Panel,
+    RowAction,
     StatusBadge,
 } from "@/components/erp";
 import { Button } from "@/components/ui/button";
@@ -236,13 +237,17 @@ export default function ContractTypes({ types, editing, used }: Props) {
                                             Required
                                         </span>
                                     ) : (
-                                        <Button
-                                            size="sm"
-                                            variant="destructive"
-                                            onClick={() => remove(type, inUse)}
-                                        >
-                                            {inUse ? "Deactivate" : "Delete"}
-                                        </Button>
+                                        inUse ? (
+                                            <Button
+                                                size="sm"
+                                                variant="destructive"
+                                                onClick={() => remove(type, inUse)}
+                                            >
+                                                Deactivate
+                                            </Button>
+                                        ) : (
+                                            <RowAction kind="delete" onClick={() => remove(type, inUse)} />
+                                        )
                                     );
                                 },
                             },

@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
-import { DataTable, Field, FlashMessage, Page, Panel, Select, StatusBadge, linkClass, query, RowActionLink, FormModal } from '@/components/erp';
+import { DataTable, Field, FlashMessage, Page, Panel, Select, StatusBadge, linkClass, query, RowActionLink, FormModal, RowAction } from '@/components/erp';
 import type { Option } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -85,7 +85,7 @@ function EntryView({ view, today }: { view: View; today: string }) {
                 <td className="text-right tabular-nums">{money(lines.reduce((sum, l) => sum + Number(l.credit), 0))}</td></tr>} />
             <div className="flex flex-wrap items-center gap-2">
                 {view.canPost && <Button onClick={() => act('post')}>Post entry</Button>}
-                {view.canDelete && <Button variant="destructive" onClick={() => confirm('Delete this draft?') && act('delete')}>Delete draft</Button>}
+                {view.canDelete && <RowAction kind="delete" label="Delete draft" onClick={() => confirm('Delete this draft?') && act('delete')} />}
                 {view.canReverse && <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (confirm('Post a reversing entry?')) { reverse.post(base + '/' + entry.entry_id + '/reverse', { preserveScroll: true }); } }}>
                     <Input maxLength={200} placeholder="Why reverse it?" aria-label="Reason" value={reverse.data.reason} onChange={(e) => reverse.setData('reason', e.target.value)} />
                     <Button variant="secondary" disabled={reverse.processing}>Reverse</Button>

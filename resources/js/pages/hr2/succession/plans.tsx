@@ -57,7 +57,7 @@ function PlanCard({ plan, props }: { plan: Plan; props: Props }) {
     { label: 'Development plan', cell: (candidate) => candidate.development_plan ?? '—' },
     ...(props.canManage ? [{ label: 'Actions', cell: (candidate: NonNullable<typeof candidates>[number]) => <><RowAction kind="delete" label="Remove" onClick={() => remove(candidate.employee_id)} /></> }] : []),
 ]} />{candidates.length === 0 && <p className="py-4 text-sm text-muted-foreground">No candidates yet.</p>}</div>
-            {props.canManage && <><CandidateEditor plan={plan} props={props} /><div className="mt-3 flex justify-end"><Button variant="destructive" onClick={removePlan}>Delete plan</Button></div></>}
+            {props.canManage && <><CandidateEditor plan={plan} props={props} /><div className="mt-3 flex justify-end"><RowAction kind="delete" label="Delete plan" onClick={removePlan} /></div></>}
         </CardContent></Card>;
 }
 

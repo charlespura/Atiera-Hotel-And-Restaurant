@@ -1,4 +1,4 @@
-import { FlashMessage, DataTable } from '@/components/erp';
+import { FlashMessage, DataTable, RowAction } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -154,13 +154,13 @@ function DeleteType({ type }: { type: ExpenseType }) {
                     form.post(base, { preserveScroll: true });
             }}
         >
-            <Button
-                size="sm"
-                variant={used ? 'outline' : 'destructive'}
-                disabled={form.processing}
-            >
-                {used ? 'Switch off' : 'Delete'}
-            </Button>
+            {used ? (
+                <Button size="sm" variant="outline" disabled={form.processing}>
+                    Switch off
+                </Button>
+            ) : (
+                <RowAction kind="delete" type="submit" disabled={form.processing} />
+            )}
         </form>
     );
 }
