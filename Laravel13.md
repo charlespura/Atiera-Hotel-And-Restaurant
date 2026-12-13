@@ -731,6 +731,16 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
   `legacy/public/**/uploads`, run `php artisan atiera:move-legacy-files` to see what would move, then add `--apply`
   (it copies, checks the size and SHA-256, then removes the old copy, and never overwrites). Docker mounts
   `storage/*` and `public/hr3/*` at the Laravel paths now. Test: `System/MoveLegacyFilesTest`.
+- **Tools as artisan commands:** `php tools/…` becomes `php artisan …`:
+  `chatbot-eval.php` → `chatbot:eval` (`--dry-run`, `--only=`, `--delay=`, `--no-fallback`; the logic is
+  `App\Services\Chatbot\ChatbotEvaluation`, the report goes to `reports/` in the data folder),
+  `chatbot-quality-report.php` → `chatbot:quality-report`, `chatbot-review-cases.php` → `chatbot:review-cases`
+  (`--write`; `--local` is gone, Laravel's database settings apply), `encrypt-sensitive-data.php` →
+  `atiera:encrypt-sensitive-data` (`--init`), `hr3-private-files.php` → `hr3:private-files` (`--apply`). The evaluation
+  dataset is `resources/chatbot/eval/` (`chatbot-eval.json`, the reviewed cases, and `role-permissions.php`, which the
+  old test fixture now reads). Already ported earlier: the cron jobs (`schedule:run`), `backup-restore.php` →
+  `backup:tool`, `face-service-switch.php` → `face:switch`, `helpdesk-sla-check.php` → `helpdesk:sla-check`.
+  Test: `System/ToolCommandsTest`.
 
 ## Contents
 

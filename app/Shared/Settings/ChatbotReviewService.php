@@ -12,7 +12,7 @@ use Throwable;
  * ATIERAbot answer review (legacy app/Services/Chatbot/ChatbotReview.php: ChatbotReview's review rules and
  * ChatbotReviewStore): answers people marked Incorrect and chose to share, with personal details already hidden and
  * without who sent them. Reviewers mark each one Fixed, Test case or Dismissed; a Test case becomes a question in the
- * answer-quality evaluation (tools/chatbot-eval.php). Everything is deleted 90 days after it was shared.
+ * answer-quality evaluation (php artisan chatbot:eval). Everything is deleted 90 days after it was shared.
  */
 final class ChatbotReviewService
 {
@@ -238,14 +238,14 @@ final class ChatbotReviewService
         return $case;
     }
 
-    /** ChatbotReview::casesFile(): tests/fixtures/chatbot-eval-reviewed.json for these cases, sorted by id. */
+    /** ChatbotReview::casesFile(): resources/chatbot/eval/chatbot-eval-reviewed.json for these cases, sorted by id. */
     public static function casesFile(array $cases): string
     {
         usort($cases, static fn (array $a, array $b): int => strcmp($a['id'], $b['id']));
 
         return json_encode([
             'description' => 'ATIERAbot evaluation cases made from answers people marked Incorrect (Settings → ATIERAbot review). '
-                .'tools/chatbot-eval.php runs them with the cases in chatbot-eval.json. Update with: php tools/chatbot-review-cases.php --write',
+                .'php artisan chatbot:eval runs them with the cases in chatbot-eval.json. Update with: php artisan chatbot:review-cases --write',
             'cases' => array_values($cases),
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)."\n";
     }
