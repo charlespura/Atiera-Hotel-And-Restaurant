@@ -1,7 +1,7 @@
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from "@inertiajs/react";
 import { KeyRound, Mail, Pencil, Power, PowerOff, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
     DataTable,
@@ -240,28 +240,9 @@ function EditDialog({
 }
 
 export default function UserProfile(props: Props) {
-    const [search, setSearch] = useState("");
     const [editing, setEditing] = useState<Row | null>(null);
     const [photo, setPhoto] = useState<string | null>(null);
     const t = props.totals;
-    const rows = useMemo(() => {
-        const words = search.toLowerCase().split(/\s+/).filter(Boolean);
-        return props.rows.filter((r) => {
-            const text = [
-                r.user_id,
-                r.username,
-                r.email,
-                r.first_name,
-                r.last_name,
-                r.phone,
-                r.roles,
-                r.status,
-            ]
-                .join(" ")
-                .toLowerCase();
-            return words.every((w) => text.includes(w));
-        });
-    }, [props.rows, search]);
     const percent = (n: number) =>
         t.users > 0 ? `${Math.round((n / t.users) * 1000) / 10}%` : "0%";
 
@@ -315,19 +296,10 @@ export default function UserProfile(props: Props) {
                 </Stats>
                 <Panel
                     title={`Accounts · ${props.rows.length}`}
-                    actions={
-                        <Input
-                            className="w-64 max-w-full"
-                            placeholder="Search name, email, role, status"
-                            aria-label="Search accounts"
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                        />
-                    }
                 >
                     <DataTable
                         label="User accounts"
-                        rows={rows}
+                        rows={props.rows}
                         rowKey={(r) => r.user_id}
                         empty="No accounts match."
                         columns={[
