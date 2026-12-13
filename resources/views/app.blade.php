@@ -1,32 +1,33 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['dark' => ($appearance ?? 'system') == 'dark'])>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @if (($appearance ?? 'system') !== 'system') data-theme="{{ $appearance }}" @endif @class(['dark theme-dark' => ($appearance ?? 'system') === 'dark', 'theme-light' => ($appearance ?? 'system') === 'light'])>
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
-        {{-- Inline script to detect system dark mode preference and apply it immediately --}}
+        {{-- Set main's theme switch (data-theme, .dark, .theme-*) before the first paint; hooks/use-appearance.tsx takes over after. --}}
         <script>
-            (function() {
-                const appearance = '{{ $appearance ?? "system" }}';
-
-                if (appearance === 'system') {
-                    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-
-                    if (prefersDark) {
-                        document.documentElement.classList.add('dark');
-                    }
-                }
+            (function () {
+                var saved = null;
+                try { saved = localStorage.getItem('theme'); } catch (e) {}
+                if (saved !== 'light' && saved !== 'dark' && saved !== 'system') saved = '{{ $appearance ?? "system" }}';
+                var dark = saved === 'dark' || (saved === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                var root = document.documentElement;
+                root.setAttribute('data-theme', dark ? 'dark' : 'light');
+                root.classList.toggle('dark', dark);
+                root.classList.toggle('theme-dark', dark);
+                root.classList.toggle('theme-light', !dark);
+                root.style.colorScheme = dark ? 'dark' : 'light';
             })();
         </script>
 
-        {{-- Inline style to set the HTML background color based on our theme in app.css --}}
+        {{-- First-paint background: main's --app-bg. --}}
         <style>
             html {
-                background-color: oklch(1 0 0);
+                background-color: #f4f6fa;
             }
 
-            html.dark {
-                background-color: oklch(0.145 0 0);
+            html[data-theme="dark"] {
+                background-color: #0c1220;
             }
         </style>
 
@@ -34,10 +35,14 @@
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
-        @fonts
-
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
+        {{-- Main's design (the same files main and the Blade pages use). Not in a Tailwind layer, so they win over utilities. --}}
+        <link rel="stylesheet" href="{{ \App\Support\Asset::v('assets/css/theme.css') }}">
+        <link rel="stylesheet" href="{{ \App\Support\Asset::v('assets/css/app.css') }}">
+        <link rel="stylesheet" href="{{ \App\Support\Asset::v('assets/css/components.css') }}">
+        <link rel="stylesheet" href="{{ \App\Support\Asset::v('assets/css/sidebar.css') }}">
+        <link rel="stylesheet" href="{{ \App\Support\Asset::v('assets/css/hr-modules.css') }}">
         <x-inertia::head>
             <title>{{ config('app.name', 'Laravel') }}</title>
         </x-inertia::head>

@@ -2604,3 +2604,36 @@ department's old code is gone. Use Laravel Pint with the `psr12` preset for code
   - [full-hr-testing-guide.md](docs/full-hr-testing-guide.md), [helpdesk.md](docs/helpdesk.md),
     [lost-and-found.md](docs/lost-and-found.md), [approvals.md](docs/approvals.md),
     [login-security.md](docs/login-security.md)
+
+## UI: main's design on laravel-13
+
+The React pages are being given main's look (colours, sidebar, cards, tables) without changing controllers, routes,
+props or permissions. The full guide is [UIux.md](UIux.md). One short note per step:
+
+### Step 0: set up
+
+- `.env` got `APP_NAME` and `VITE_APP_NAME` ("ATIERA Hotel & Restaurant"), so the title no longer says "Laravel".
+  `.env` is not committed.
+- Main is checked out next to this folder with `git worktree add ../AtieraMain main` (opens at
+  `http://localhost/AtieraMain/`) for side-by-side comparison.
+
+### Step 1: colours, font and dark mode
+
+- `resources/views/app.blade.php` links main's `theme.css`, `app.css`, `components.css`, `sidebar.css` and
+  `hr-modules.css` after Vite's CSS (one copy of main's design, shared with the Blade pages). The first-paint script
+  sets main's switch (`data-theme`, `.dark`, `.theme-light`/`.theme-dark`) and the first-paint background is main's
+  `--app-bg`. `@fonts` is gone.
+- `resources/css/app.css`: the shadcn `oklch` colours are removed; every Tailwind colour points at main's names
+  (`--app-bg`, `--surface`, `--text`, `--muted`, `--border`, `--accent`...). Main's `--muted` is grey text, so shadcn's
+  `muted` background uses `--surface-muted`. Font is main's system font. `dark:` follows `[data-theme='dark']`.
+- `vite.config.ts`: the Instrument Sans (Bunny Fonts) download is removed.
+- `resources/js/hooks/use-appearance.tsx` works like main's `HRTheme`: `localStorage.theme` + `theme` cookie
+  (light, dark or system; an old `appearance` choice is copied over once), sets the same classes on `<html>` and
+  `<body>`, follows other tabs, and fires `themeChanged` on `window`.
+- `HandleAppearance` reads the `theme` cookie (then the old `appearance` one). `theme` is now in the unencrypted
+  cookie list in `bootstrap/app.php`; before, the sign-in page's `$request->cookie('theme')` could never read the
+  cookie that `theme.js` writes.
+- `sonner.tsx` and the auth logo use main's names instead of `--popover`/`--foreground`.
+- Checked: `npm run types:check`, `vp check` on the changed files, `npm run build`, `php artisan test` (458 passed,
+  123 skipped); the rendered shell has `data-theme="dark"` with a dark cookie and the five CSS files.
+- Known until step 2: main's `main { padding }` rule adds to the page's own padding.

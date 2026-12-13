@@ -14,8 +14,8 @@ function Toaster({ ...props }: ToasterProps) {
             position="bottom-right"
             style={
                 {
-                    '--normal-bg': 'var(--popover)',
-                    '--normal-text': 'var(--popover-foreground)',
+                    '--normal-bg': 'var(--surface)',
+                    '--normal-text': 'var(--text)',
                     '--normal-border': 'var(--border)',
                 } as React.CSSProperties
             }
