@@ -2663,3 +2663,25 @@ props or permissions. The full guide is [UIux.md](UIux.md). One short note per s
   screenshots of main and laravel-13 side by side (Shifts page, light, dark, 390 px phone): same frame. Main's second
   header button is keyboard shortcuts; laravel-13 shows Help there (it has no shortcuts window).
 - Expected until step 4: pages still print their own heading and padding, and some their own tab row.
+
+### Step 3: shared building blocks
+
+- `components/erp/index.tsx` keeps every prop but prints main's markup: `Panel` → `section.hr-card` + `hr-card-title`,
+  `Stat`/`Stats` → `hr-stat` in `hr-grid hr-grid-2/3/4`, `StatusBadge` → `hr-badge-*` (same word lists), `Field` →
+  `hr-field`, `Select`/`selectClass` → `hr-input`, `linkClass` → `hr-link`, `Tabs` → `module-nav`, `FlashMessage` and
+  `Notice` → `hr-alert-*`, `Details` → `hr-kv`, `Pills` → `hr-pills`/`hr-pill`, `Pager` → main's page numbers, and
+  `Page` no longer prints an `<h1>` or padding (its title is only the fallback heading, via `<PageTitle fallback>`).
+- `DataTable` prints DataTables 2's own markup (`dt-container`, `dt-search`, `dt-length`, `dt-paging`, sortable
+  `th.dt-orderable-*`) around `table.ui-table`, so `components.css` styles it like main; `hooks/use-table-controls.ts`
+  does the search, sorting, 10/25/50/100 page size and paging on the rows the page already has (no jQuery). Like main,
+  one page hides the size menu and pager, five rows or fewer hide the search, and an empty or "Actions" heading is not
+  sortable. A column may pass `sort` when its cell text is not the value to sort on.
+- `app.blade.php` links DataTables' stylesheet only (`assets/vendor/datatables`), before main's CSS, for the sort
+  arrows and pager.
+- `components/ui`: `Button` → `ui-button` + `ui-button-primary/secondary/danger` (`size="icon"` → `ui-icon-button`),
+  `Input` → `ui-input`, `Card` → `hr-card`/`hr-card-title`, `Badge` → `hr-badge-*`, `Alert` → `hr-alert-*`, `Dialog`
+  keeps Radix (focus trap, Escape) inside main's `ui-modal` / `ui-modal-panel` / `ui-modal-header` / `ui-modal-footer`,
+  toasts use the `hr-alert` colours, and field errors use `--danger-text`.
+- Checked: types, lint, `php artisan test`, `npm run test:react` (212 pages), and screenshots of LOG1 Suppliers next to
+  main's: same cards, pills, table, sort arrows and badges. What is left differs per page (layout, a page's own search
+  box or heading): step 4.

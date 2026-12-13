@@ -17,7 +17,7 @@ import { useShell } from './types';
 export function Shell({ children }: { children: ReactNode }) {
     const shell = useShell();
     const [menuOpen, setMenuOpen] = useState(false);
-    const [ownTitle, setOwnTitle] = usePageTitleState();
+    const pageTitle = usePageTitleState();
     const closeMenu = useCallback(() => setMenuOpen(false), []);
 
     useEffect(() => {
@@ -37,10 +37,15 @@ export function Shell({ children }: { children: ReactNode }) {
     const active = shell?.sections
         .flatMap((section) => section.links)
         .find((link) => link.active)?.label;
-    const title = ownTitle ?? shell?.title ?? active ?? 'ATIERA';
+    const title =
+        pageTitle.own ??
+        shell?.title ??
+        pageTitle.fallback ??
+        active ??
+        'ATIERA';
 
     return (
-        <PageTitleProvider onChange={setOwnTitle}>
+        <PageTitleProvider onChange={pageTitle.set}>
             <div
                 className="app-page-layout flex h-full"
                 style={{ height: '100dvh' }}

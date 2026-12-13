@@ -39,6 +39,8 @@
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         {{-- Main's design (the same files main and the Blade pages use). Not in a Tailwind layer, so they win over utilities. --}}
+        {{-- DataTables' stylesheet only (sort arrows, pager): the React tables print its class names; no jQuery. --}}
+        <link rel="stylesheet" href="{{ \App\Support\Asset::v('assets/vendor/datatables/css/dataTables-2.3.8.min.css') }}">
         <link rel="stylesheet" href="{{ \App\Support\Asset::v('assets/css/theme.css') }}">
         <link rel="stylesheet" href="{{ \App\Support\Asset::v('assets/css/app.css') }}">
         <link rel="stylesheet" href="{{ \App\Support\Asset::v('assets/css/components.css') }}">
