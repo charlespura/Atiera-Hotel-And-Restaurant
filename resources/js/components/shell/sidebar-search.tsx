@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { SidebarIcon } from './sidebar-icon';
+import { hasTabIcon, TabIcon } from './tab-icon';
+import type { ShellSection, ShellTab } from './types';
 
 type Result = { title: string; url: string };
 
@@ -19,16 +22,183 @@ const searchIcon = (
     </svg>
 );
 
+/** Bold the part of a title that matches what was typed. */
+function mark(title: string, q: string) {
+    const at =
+        q.trim() === ''
+            ? -1
+            : title.toLowerCase().indexOf(q.trim().toLowerCase());
+    if (at < 0) {
+        return title;
+    }
+    const end = at + q.trim().length;
+
+    return (
+        <>
+            {title.slice(0, at)}
+            <strong className="font-extrabold text-[var(--text)]">
+                {title.slice(at, end)}
+            </strong>
+            {title.slice(end)}
+        </>
+    );
+}
+
+/** A page-specific icon from the title (same icon set as the sidebar); null keeps the section's icon. */
+const ICON_RULES: [RegExp, string][] = [
+    [/shift.*request|request.*shift|swap/, 'repeat'],
+    [/staffing|planner|manpower/, 'trending-up'],
+    [/publish/, 'send'],
+    [/dashboard|analytics/, 'chart'],
+    [/my shift|my schedule|roster|assign shift/, 'calendar-range'],
+    [/auto balance|balance|budget/, 'scale'],
+    [/view shift|calendar|holiday/, 'calendar'],
+    [/add shift|add employee|create employee|invite/, 'user-plus'],
+    [/\bmy |self-/, 'id-card'],
+    [/no shift|employee|masterlist|profile|201|applicant|guest/, 'users'],
+    [/face/, 'scan-face'],
+    [/qr/, 'qr-code'],
+    [/kiosk|location/, 'map-pin'],
+    [/exception/, 'triangle-alert'],
+    [/correction/, 'pencil-line'],
+    [/audit|log\b|history/, 'history'],
+    [/security|sign-in|password|protection|role|permission/, 'shield'],
+    [/approv|requisition/, 'clipboard-check'],
+    [/cut-off|timesheet|report|document|record/, 'file-text'],
+    [/overtime|official business/, 'timer'],
+    [/attendance|session|timeout|clock/, 'clock'],
+    [/leave/, 'calendar-plus'],
+    [/claim|expense|reimburse/, 'wallet'],
+    [/loan|advance/, 'hand-coins'],
+    [/payroll|salary|payslip|service charge/, 'banknote'],
+    [/tax|remittance/, 'percent'],
+    [/benefit|diagnostic|clinic/, 'stethoscope'],
+    [/payable|bill|receivable|ledger|financial|collection|payment/, 'receipt'],
+    [/purchase|order|supplier|inventory|logistic/, 'package'],
+    [/asset|maintenance|vehicle|fleet|trip/, 'wrench'],
+    [/fuel/, 'fuel'],
+    [
+        /room|hotel|housekeeping|front desk|folio|reservation|booking/,
+        'bed-double',
+    ],
+    [/restaurant|menu|kitchen|table|banquet|pos/, 'utensils'],
+    [/course|learning|training|competenc/, 'graduation-cap'],
+    [/appraisal|probation|performance|recognition|succession/, 'award'],
+    [/job|interview|offer|pipeline|recruit|onboarding/, 'briefcase'],
+    [/announce|notification|bot/, 'megaphone'],
+    [/status|health/, 'activity'],
+    [/separation|resign|clearance/, 'log-out'],
+];
+
+function SearchIcon({ name }: { name: string }) {
+    // Tab icons (lucide) first; the sidebar's own icons for names only it has.
+    return hasTabIcon(name) ? (
+        <TabIcon name={name} />
+    ) : (
+        <SidebarIcon name={name} />
+    );
+}
+
+const pathOf = (url: string) => url.split('?')[0].replace(/\.php$/, '');
+
+function iconFor(
+    title: string,
+    url: string,
+    tabs: ShellTab[],
+    fallback: string,
+): string {
+    const path = pathOf(url);
+    const tab = tabs.find((item) => pathOf(item.href) === path);
+    if (tab?.icon) {
+        return tab.icon;
+    }
+    const lower = title.toLowerCase();
+
+    return ICON_RULES.find(([pattern]) => pattern.test(lower))?.[1] ?? fallback;
+}
+
+const folderOf = (url: string) =>
+    url.split('?')[0].split('/').slice(0, 3).join('/');
+const deptOf = (url: string) => url.split('?')[0].split('/')[1] ?? '';
+
+type Group = {
+    key: string;
+    code: string;
+    name: string;
+    items: { result: Result; icon: string; index: number }[];
+};
+
+/** Group results like the sidebar: the section whose links live in the same folder (else the same department). */
+function groupResults(results: Result[], sections: ShellSection[]): Group[] {
+    const groups: Group[] = [];
+    const ordered = [
+        ...sections.filter((item) => item.code !== ''),
+        ...sections.filter((item) => item.code === ''),
+    ];
+    results.forEach((result, index) => {
+        const folder = folderOf(result.url);
+        const dept = deptOf(result.url);
+        let section: ShellSection | undefined;
+        let icon = '';
+        for (const candidate of ordered) {
+            const link = candidate.links.find(
+                (item) => folderOf(item.href) === folder,
+            );
+            if (link) {
+                section = candidate;
+                icon = link.icon;
+                break;
+            }
+        }
+        section ??= ordered.find((candidate) =>
+            candidate.links.some((item) => deptOf(item.href) === dept),
+        );
+        icon ||=
+            section?.links.find((item) => deptOf(item.href) === dept)?.icon ??
+            section?.links[0]?.icon ??
+            '';
+        const key = section?.key ?? 'other';
+        let group = groups.find((item) => item.key === key);
+        if (!group) {
+            group = {
+                key,
+                code: section?.code ?? '',
+                name: section?.name ?? 'Other',
+                items: [],
+            };
+            groups.push(group);
+        }
+        group.items.push({ result, icon, index });
+    });
+
+    let next = 0;
+    for (const group of groups) {
+        for (const item of group.items) {
+            item.index = next++;
+        }
+    }
+
+    return groups;
+}
+
 /**
  * main's sidebar search (resources/views/partials/global-search.php): searches pages through include/search.php.
  * "/" or Ctrl+K focuses it; in the collapsed sidebar the search button opens the sidebar first.
  */
-export function SidebarSearch({ onExpand }: { onExpand: () => void }) {
+export function SidebarSearch({
+    onExpand,
+    sections = [],
+    tabs = [],
+}: {
+    onExpand: () => void;
+    sections?: ShellSection[];
+    tabs?: ShellTab[];
+}) {
     const [q, setQ] = useState('');
     const [results, setResults] = useState<Result[]>([]);
     const [loading, setLoading] = useState(false);
     const [open, setOpen] = useState(false);
-    const [active, setActive] = useState(0);
+    const [active, setActive] = useState(-1);
     const input = useRef<HTMLInputElement>(null);
     const timer = useRef<number | undefined>(undefined);
 
@@ -52,7 +222,7 @@ export function SidebarSearch({ onExpand }: { onExpand: () => void }) {
                 setResults(
                     response.ok ? ((await response.json()) as Result[]) : [],
                 );
-                setActive(0);
+                setActive(-1);
             } catch {
                 setResults([]);
             } finally {
@@ -86,6 +256,17 @@ export function SidebarSearch({ onExpand }: { onExpand: () => void }) {
     const go = (url: string) => {
         window.location.href = url;
     };
+    const groups = useMemo(
+        () => groupResults(results, sections),
+        [results, sections],
+    );
+    const flat = groups.flatMap((group) =>
+        group.items.map((item) => item.result),
+    );
+    // Two results can share one page (Assign Shift, My Shift): only the first is marked as the open page.
+    const currentIndex = flat.findIndex(
+        (result) => pathOf(result.url) === window.location.pathname,
+    );
     const showResults = open && q.trim() !== '';
 
     return (
@@ -134,16 +315,16 @@ export function SidebarSearch({ onExpand }: { onExpand: () => void }) {
                             if (event.key === 'ArrowDown') {
                                 event.preventDefault();
                                 setActive((index) =>
-                                    Math.min(index + 1, results.length - 1),
+                                    Math.min(index + 1, flat.length - 1),
                                 );
                             } else if (event.key === 'ArrowUp') {
                                 event.preventDefault();
                                 setActive((index) => Math.max(index - 1, 0));
                             } else if (
                                 event.key === 'Enter' &&
-                                results[active]
+                                flat[Math.max(active, 0)]
                             ) {
-                                go(results[active].url);
+                                go(flat[Math.max(active, 0)].url);
                             } else if (event.key === 'Escape') {
                                 setOpen(false);
                                 input.current?.blur();
@@ -196,42 +377,94 @@ export function SidebarSearch({ onExpand }: { onExpand: () => void }) {
             </div>
             {showResults && (
                 <div className="search-results-dropdown absolute right-0 left-0 z-50 mt-2 overflow-hidden rounded-xl shadow-lg">
-                <ul
-                    id="searchResults"
-                    role="listbox"
-                    aria-labelledby="inputSearch"
-                    className="max-h-80 overflow-auto py-1 text-sm"
-                >
-                    {results.length === 0 ? (
-                        <li className="px-3 py-2 text-[var(--muted)]">
-                            {loading ? 'Searching…' : 'No page matches.'}
-                        </li>
-                    ) : (
-                        results.map((result, index) => (
-                            <li
-                                key={result.url + result.title}
-                                role="option"
-                                aria-selected={index === active}
-                            >
-                                <a
-                                    href={result.url}
-                                    className={`block px-3 py-2 hover:bg-[var(--surface-muted)] ${index === active ? 'bg-[var(--surface-muted)]' : ''}`}
-                                    onMouseDown={(event) =>
-                                        event.preventDefault()
-                                    }
-                                >
-                                    {result.title}
-                                </a>
+                    <ul
+                        id="searchResults"
+                        role="listbox"
+                        aria-labelledby="inputSearch"
+                        className="max-h-80 overflow-x-hidden overflow-y-auto py-1 text-sm"
+                    >
+                        {results.length === 0 ? (
+                            <li className="px-3 py-2 text-[var(--muted)]">
+                                {loading ? 'Searching…' : 'No page matches.'}
                             </li>
-                        ))
-                    )}
-                </ul>
-                {/* main's keyboard hints under the results */}
-                <div className="search-results-footer" aria-hidden="true">
-                    <span><kbd>↑↓</kbd><span>Navigate</span></span>
-                    <span><kbd>Enter</kbd><span>Open</span></span>
-                    <span><kbd>Esc</kbd><span>Close</span></span>
-                </div>
+                        ) : (
+                            groups.map((group) => (
+                                <li
+                                    key={group.key}
+                                    role="presentation"
+                                    className="sidebar-section"
+                                >
+                                    <div className="sidebar-section-heading gap-2">
+                                        {group.code !== '' && (
+                                            <span className="sidebar-section-code">
+                                                {group.code}
+                                            </span>
+                                        )}
+                                        <span className="sidebar-section-name">
+                                            {group.name}
+                                        </span>
+                                    </div>
+                                    <ul
+                                        role="group"
+                                        className="sidebar-section-links !pr-0"
+                                    >
+                                        {group.items.map(
+                                            ({ result, icon, index }) => (
+                                                <li
+                                                    key={
+                                                        result.url +
+                                                        result.title
+                                                    }
+                                                    role="option"
+                                                    aria-selected={
+                                                        index === active
+                                                    }
+                                                >
+                                                    <a
+                                                        href={result.url}
+                                                        className={`sidebar-link${index === currentIndex ? ' is-active' : ''}${index === active ? ' bg-[var(--surface-muted)]' : ''}`}
+                                                        onMouseDown={(event) =>
+                                                            event.preventDefault()
+                                                        }
+                                                    >
+                                                        <SearchIcon
+                                                            name={iconFor(
+                                                                result.title,
+                                                                result.url,
+                                                                tabs,
+                                                                icon,
+                                                            )}
+                                                        />
+                                                        <span className="sidebar-text min-w-0 !whitespace-normal leading-tight">
+                                                            {mark(
+                                                                result.title,
+                                                                q,
+                                                            )}
+                                                        </span>
+                                                    </a>
+                                                </li>
+                                            ),
+                                        )}
+                                    </ul>
+                                </li>
+                            ))
+                        )}
+                    </ul>
+                    {/* main's keyboard hints under the results */}
+                    <div className="search-results-footer" aria-hidden="true">
+                        <span>
+                            <kbd>↑↓</kbd>
+                            <span>Navigate</span>
+                        </span>
+                        <span>
+                            <kbd>Enter</kbd>
+                            <span>Open</span>
+                        </span>
+                        <span>
+                            <kbd>Esc</kbd>
+                            <span>Close</span>
+                        </span>
+                    </div>
                 </div>
             )}
         </div>

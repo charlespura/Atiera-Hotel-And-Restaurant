@@ -214,3 +214,7 @@ export function TabIcon({ name }: { name: string }) {
 
     return Icon ? <Icon aria-hidden="true" /> : null;
 }
+
+export function hasTabIcon(name: string): boolean {
+    return name in ICONS;
+}

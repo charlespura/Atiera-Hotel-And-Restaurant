@@ -205,7 +205,7 @@ export function Sidebar({
                 </button>
             </div>
             <nav className="sidebar-navigation" aria-label="Workspace">
-                <SidebarSearch onExpand={expand} />
+                <SidebarSearch onExpand={expand} sections={shell.sections} tabs={shell.tabs} />
                 {shell.sections.map((section) => {
                     const isFolded = folded.includes(section.key);
                     const linksId = `sidebar-section-links-${section.key}`;
