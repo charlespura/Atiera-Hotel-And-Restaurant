@@ -1,4 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
+import { CalendarDays, FileText, MapPin, RefreshCw, Timer, User, Wallet } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
@@ -20,18 +22,31 @@ const day = (value: string | null, options?: Intl.DateTimeFormatOptions) => valu
 const dateTime = (value: string) => new Date(value.replace(' ', 'T')).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 function Stat({ label, value, note }: { label: string; value: string | number; note: ReactNode }) {
-    return <Card><CardContent className="space-y-1 p-4"><p className="text-sm text-muted-foreground">{label}</p><p className="text-2xl font-semibold">{value}</p><div className="text-xs text-muted-foreground">{note}</div></CardContent></Card>;
+    return <div className="hr-stat"><div className="hr-stat-label">{label}</div><div className="hr-stat-value">{value}</div><div className="hr-stat-note">{note}</div></div>;
+}
+
+/** main's icon for each self-service shortcut. */
+function quickIcon(label: string): LucideIcon {
+    const text = label.toLowerCase();
+    if (text.includes('leave')) return CalendarDays;
+    if (text.includes('claim') || text.includes('payslip')) return Wallet;
+    if (text.includes('overtime')) return Timer;
+    if (text.includes('official business')) return MapPin;
+    if (text.includes('shift')) return RefreshCw;
+    if (text.includes('details') || text.includes('profile')) return User;
+    return FileText;
 }
 
 export default function Home(props: Props) {
     const first = props.employee?.first_name || props.me.name;
     const nextShift = props.shifts[0];
     return <><Head title="Self-Service" /><div className="space-y-6">
-        <header><h2 className="hr-card-title" style={{ margin: 0 }}>Hello, {first}</h2><p className="text-sm text-muted-foreground">{[props.employee?.position_title, props.employee?.department_name, props.employee?.contract_name].filter(Boolean).join(' · ')}{props.employee?.hire_date ? ` · Since ${day(props.employee.hire_date)}` : ''}</p></header>
-        <nav className="flex flex-wrap gap-2">{props.quick.map(([path, label]) => <a key={path} className="ui-button ui-button-secondary" href={path}>{label}</a>)}</nav>
+        <Card><CardHeader><CardTitle>Hello, {first}</CardTitle><p>{[props.employee?.position_title, props.employee?.department_name, props.employee?.contract_name].filter(Boolean).join(' · ')}{props.employee?.hire_date ? ` · Since ${day(props.employee.hire_date)}` : ''}</p></CardHeader><CardContent>
+            <nav className="flex flex-wrap gap-2" aria-label="Quick actions">{props.quick.map(([path, label]) => { const Icon = quickIcon(label); return <a key={path} className="ui-button ui-button-secondary" href={path}><Icon aria-hidden="true" />{label}</a>; })}</nav>
+        </CardContent></Card>
         {props.toAcknowledge > 0 && <p role="status" className="hr-alert hr-alert-info">{props.toAcknowledge} announcement(s) or policies need your “I have read this”. <a className="underline" href="/shared/announcements/board.php">Read them now</a></p>}
         {props.separation && <p role="status" className="rounded border border-amber-600 p-3 text-sm">Your separation is {props.separation.status}. Last day: {day(props.separation.last_day)}.</p>}
-        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <section className="hr-grid hr-grid-4">
             <Stat label="Latest net pay" value={props.payslip ? `₱${Number(props.payslip.net_pay).toLocaleString()}` : '—'} note={props.payslip ? <>{props.payslip.name} · <a className="underline" href={'/hr2/ess/payslips.php?id=' + encodeURIComponent(props.payslip.payslip_id)}>View payslip</a></> : 'No released payslip yet'} />
             <Stat label="Next shift" value={nextShift ? day(nextShift.work_date, { weekday: 'short', month: 'short', day: 'numeric' }) : '—'} note={nextShift ? `${nextShift.name} · ${nextShift.start_time.slice(0, 5)}–${nextShift.end_time.slice(0, 5)}` : 'No shift in the next 7 days'} />
             <Stat label="Open onboarding tasks" value={props.tasks.length} note={props.probation ? `Probation review month ${props.probation.review_month} due ${day(props.probation.due_date)}` : 'No probation review pending'} />

@@ -377,7 +377,7 @@ export default function AttendanceLog(props: Props) {
                                     </a>
                                 ))}
                             </nav>
-                            <DataTable server={{ page: props.page, pages: props.lastPage, total: props.total, href: (page) => filterUrl(props.filter, page) }} label="Attendance records" rows={props.records} rowKey={(row) => String(row.attendance_id)} empty="No attendance records found for these dates." columns={[
+                            <DataTable server={{ page: props.page, pages: props.lastPage, total: props.total, href: (page) => filterUrl(props.filter, page) }} id="attendanceTable" label="Attendance records" rows={props.records} rowKey={(row) => String(row.attendance_id)} empty="No attendance records found for these dates." columns={[
     { label: 'Employee', cell: (row) => <><strong>
                                                         {row.first_name}{' '}
                                                         {row.last_name}
@@ -407,7 +407,7 @@ export default function AttendanceLog(props: Props) {
                                                         ? `${time(row.break_in)} → ${time(row.break_out)}`
                                                         : '—' },
     { label: 'Hours', cell: (row) => row.hours_label },
-    { label: 'Status', cell: (row) => row.status },
+    { label: 'Status', cell: (row) => { const tone = row.status === 'On time' ? 'success' : row.status === 'Working' ? 'info' : row.status === 'Missing out' ? 'danger' : 'warning'; return <span className={`hr-badge hr-badge-${tone}`}>{row.status}</span>; } },
     { label: 'Photos', cell: (row) => <>{[
                                                         row.clock_in_photo,
                                                         row.clock_out_photo,

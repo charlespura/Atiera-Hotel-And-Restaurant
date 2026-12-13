@@ -137,7 +137,7 @@ type Column<Row> = {
  */
 export type ServerPages = { page: number; pages: number; total: number; href: (page: number) => string };
 
-export function DataTable<Row>({ label, columns, rows, rowKey, empty, footer, server }: {
+export function DataTable<Row>({ label, columns, rows, rowKey, empty, footer, server, id }: {
     label: string;
     columns: Column<Row>[];
     rows: Row[];
@@ -146,6 +146,8 @@ export function DataTable<Row>({ label, columns, rows, rowKey, empty, footer, se
     footer?: ReactNode;
     /** The server pages this list: show all its rows and one pager (the server's), not a second one. */
     server?: ServerPages;
+    /** The table's id, for main's page CSS that targets one table (e.g. #attendanceTable's phone cards). */
+    id?: string;
 }) {
     const values = (row: Row) => columns.map((column) => {
         const value = column.sort ? column.sort(row) : textOf(column.cell(row));
@@ -181,7 +183,7 @@ export function DataTable<Row>({ label, columns, rows, rowKey, empty, footer, se
             </div>
             <div className="dt-layout-row dt-layout-table">
                 <div className="dt-layout-cell">
-                    <table aria-label={label} className="ui-table dataTable">
+                    <table id={id} aria-label={label} className="ui-table dataTable">
                         <thead><tr>
                             {columns.map((column, index) => {
                                 if (!sortable(column.label)) {
