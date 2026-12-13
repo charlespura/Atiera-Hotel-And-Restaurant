@@ -14,8 +14,7 @@ use Throwable;
 
 /**
  * The header's endpoints (legacy public/include/search.php, clock-info.php, update-fullscreen-pref.php and
- * export-table.php). The legacy pages keep their own update-fullscreen-pref.php and export-table.php (they send the
- * legacy form token) until legacy/ is deleted; the Laravel header uses the routes below.
+ * export-table.php), now at the routes below.
  */
 final class HeaderController
 {

@@ -197,8 +197,8 @@ Route::middleware(['auth', 'session.checks'])->group(function (): void {
     Route::get('/shared/settings/notification-management.php', [NotificationManagementController::class, 'legacy'])->name('shared.settings.notification-management.legacy');
 });
 
-// Notifications page and the bell (anyone signed in). The legacy pages keep include/mark-as-read.php and
-// mark-all-as-read.php (legacy form token) until legacy/ is deleted.
+// Notifications page and the bell (anyone signed in). Marking read replaces include/mark-as-read.php and
+// mark-all-as-read.php.
 Route::middleware(['auth', 'session.checks'])->controller(NotificationsController::class)->group(function (): void {
     Route::get('/shared/settings/view-notification', 'index')->name('shared.settings.view-notification');
     Route::get('/shared/settings/view-notification.php', 'legacy')->name('shared.settings.view-notification.legacy');
@@ -249,7 +249,7 @@ Route::middleware(['auth', 'session.checks'])->group(function (): void {
     }
 });
 
-// The header: search, clock, full screen, table export (the legacy pages keep their own POST endpoints), and System Help.
+// The header: search, clock, full screen, table export, and System Help.
 Route::middleware(['auth', 'session.checks'])->group(function (): void {
     Route::get('/include/search.php', [HeaderController::class, 'search'])->name('shared.header.search');
     Route::get('/include/clock-info.php', [HeaderController::class, 'clock'])->name('shared.header.clock');

@@ -13,10 +13,9 @@ use Throwable;
 
 /**
  * Notifications (legacy shared/settings/view-notification.php; anyone signed in) and the bell's endpoints:
- *   GET  /include/get-notifications.php   the list (also used by the legacy pages' bell)
+ *   GET  /include/get-notifications.php   the bell's list
  *   GET  /include/open-notification.php   the link in notification emails
- *   POST /shared/notifications/read, /read-all   mark read from the Laravel pages (the legacy pages keep their own
- *        include/mark-as-read.php and mark-all-as-read.php, which carry the legacy form token, until legacy/ goes)
+ *   POST /shared/notifications/read, /read-all   mark read (replace include/mark-as-read.php and mark-all-as-read.php)
  */
 final class NotificationsController
 {
