@@ -753,6 +753,19 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
   demo recorder clicks through the old PHP pages by their element IDs, so it would need rewriting for the React pages;
   the finished video in `public/assets/media/demo` stays).
   Test: `System/ToolCommandsTest`.
+- **Old PHP checks as Laravel tests:** the offline checks in `legacy/tests/php` are now PHPUnit tests that run the
+  Laravel classes. The chatbot ones are `tests/Feature/Chatbot/Chatbot*Test.php` (access, actions, assistant, budget
+  workflow, clock, Groq client, knowledge, navigation, provider budget, quality, quick replies, reply guard, review);
+  their question fixture is `tests/Fixtures/chatbot-questions.json`. The shared ones are `System/CronJobsTest`,
+  `Shared/Navigation/PermissionScopesTest`, `Shared/Notifications/NotificationLinksTest` and `AppShellTest` (the
+  old app-shell bookmarks; the Laravel shell now also opens bookmarks from before the department folders and the old
+  clock-in addresses, as the legacy shell did). The two opt-in database checks run with the MariaDB suite:
+  `Database/ChatbotDataToolsTest` and `Database/SeededRoleScopesTest`. Their expectations were brought up to date where
+  the old scripts had gone stale (they were not in CI): only the roles in `role-permissions.php` have permissions in
+  the chatbot fixture, `restaurant_order_status` needs one exact order number, and on a fresh install Admin and Super
+  Admin hold every permission that is in the schema dump, so they are left out of the "who holds it" lists.
+  `chatbot-preview.php` (README screenshots of the old widget) and `chatbot-budget-worker.php` (a helper for the
+  concurrency test) are not tests and go with legacy/.
 
 ## Contents
 

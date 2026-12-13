@@ -1,0 +1,629 @@
+{
+  "manila_date": "2027-01-01",
+  "cases": [
+    {
+      "question": "My shift today",
+      "scope": "all",
+      "kind": "schedule",
+      "tool": "get_schedules",
+      "arguments": {
+        "self_only": true,
+        "start_date": "2027-01-01",
+        "end_date": "2027-01-01"
+      },
+      "language": "en"
+    },
+    {
+      "question": "My shifts",
+      "scope": "all",
+      "kind": "schedule",
+      "tool": "get_schedules",
+      "arguments": {
+        "self_only": true,
+        "start_date": "2027-01-01",
+        "end_date": "2027-01-01"
+      },
+      "language": "en"
+    },
+    {
+      "question": "My schedule tomorrow",
+      "scope": "all",
+      "kind": "schedule",
+      "tool": "get_schedules",
+      "arguments": {
+        "self_only": true,
+        "start_date": "2027-01-02",
+        "end_date": "2027-01-02"
+      },
+      "language": "en"
+    },
+    {
+      "question": "My shift yesterday",
+      "scope": "all",
+      "kind": "schedule",
+      "tool": "get_schedules",
+      "arguments": {
+        "self_only": true,
+        "start_date": "2026-12-31",
+        "end_date": "2026-12-31"
+      },
+      "language": "en"
+    },
+    {
+      "question": "Please show me my shift today?",
+      "scope": "all",
+      "kind": "schedule",
+      "tool": "get_schedules",
+      "arguments": {
+        "self_only": true,
+        "start_date": "2027-01-01",
+        "end_date": "2027-01-01"
+      },
+      "language": "en"
+    },
+    {
+      "question": "What is my shift today?",
+      "scope": "all",
+      "kind": "schedule",
+      "tool": "get_schedules",
+      "arguments": {
+        "self_only": true,
+        "start_date": "2027-01-01",
+        "end_date": "2027-01-01"
+      },
+      "language": "en"
+    },
+    {
+      "question": "schedule ko ngayon",
+      "scope": "department",
+      "kind": "schedule",
+      "tool": "get_schedules",
+      "arguments": {
+        "self_only": true,
+        "start_date": "2027-01-01",
+        "end_date": "2027-01-01"
+      },
+      "language": "tl"
+    },
+    {
+      "question": "shift ko ngayon",
+      "scope": "department",
+      "kind": "schedule",
+      "tool": "get_schedules",
+      "arguments": {
+        "self_only": true,
+        "start_date": "2027-01-01",
+        "end_date": "2027-01-01"
+      },
+      "language": "tl"
+    },
+    {
+      "question": "may pasok ba ako ngayon",
+      "scope": "department",
+      "kind": "schedule",
+      "tool": "get_schedules",
+      "arguments": {
+        "self_only": true,
+        "start_date": "2027-01-01",
+        "end_date": "2027-01-01"
+      },
+      "language": "tl"
+    },
+    {
+      "question": "schedule ko bukas",
+      "scope": "department",
+      "kind": "schedule",
+      "tool": "get_schedules",
+      "arguments": {
+        "self_only": true,
+        "start_date": "2027-01-02",
+        "end_date": "2027-01-02"
+      },
+      "language": "tl"
+    },
+    {
+      "question": "shift ko bukas",
+      "scope": "department",
+      "kind": "schedule",
+      "tool": "get_schedules",
+      "arguments": {
+        "self_only": true,
+        "start_date": "2027-01-02",
+        "end_date": "2027-01-02"
+      },
+      "language": "tl"
+    },
+    {
+      "question": "may pasok ba ako bukas",
+      "scope": "department",
+      "kind": "schedule",
+      "tool": "get_schedules",
+      "arguments": {
+        "self_only": true,
+        "start_date": "2027-01-02",
+        "end_date": "2027-01-02"
+      },
+      "language": "tl"
+    },
+    {
+      "question": "schedule ko kahapon",
+      "scope": "department",
+      "kind": "schedule",
+      "tool": "get_schedules",
+      "arguments": {
+        "self_only": true,
+        "start_date": "2026-12-31",
+        "end_date": "2026-12-31"
+      },
+      "language": "tl"
+    },
+    {
+      "question": "shift ko kahapon",
+      "scope": "department",
+      "kind": "schedule",
+      "tool": "get_schedules",
+      "arguments": {
+        "self_only": true,
+        "start_date": "2026-12-31",
+        "end_date": "2026-12-31"
+      },
+      "language": "tl"
+    },
+    {
+      "question": "Paki schedule ko ngayon?",
+      "scope": "department",
+      "kind": "schedule",
+      "tool": "get_schedules",
+      "arguments": {
+        "self_only": true,
+        "start_date": "2027-01-01",
+        "end_date": "2027-01-01"
+      },
+      "language": "tl"
+    },
+    {
+      "question": "My attendance today",
+      "scope": "self",
+      "kind": "attendance",
+      "tool": "get_attendance",
+      "arguments": {
+        "self_only": true,
+        "start_date": "2027-01-01",
+        "end_date": "2027-01-01"
+      },
+      "language": "en"
+    },
+    {
+      "question": "My attendance yesterday",
+      "scope": "self",
+      "kind": "attendance",
+      "tool": "get_attendance",
+      "arguments": {
+        "self_only": true,
+        "start_date": "2026-12-31",
+        "end_date": "2026-12-31"
+      },
+      "language": "en"
+    },
+    {
+      "question": "attendance ko ngayon",
+      "scope": "self",
+      "kind": "attendance",
+      "tool": "get_attendance",
+      "arguments": {
+        "self_only": true,
+        "start_date": "2027-01-01",
+        "end_date": "2027-01-01"
+      },
+      "language": "tl"
+    },
+    {
+      "question": "attendance ko kahapon",
+      "scope": "self",
+      "kind": "attendance",
+      "tool": "get_attendance",
+      "arguments": {
+        "self_only": true,
+        "start_date": "2026-12-31",
+        "end_date": "2026-12-31"
+      },
+      "language": "tl"
+    },
+    {
+      "question": "My leave balance",
+      "scope": "all",
+      "kind": "balance",
+      "tool": "get_leave_balances",
+      "arguments": {
+        "self_only": true
+      },
+      "language": "en"
+    },
+    {
+      "question": "My leave balances",
+      "scope": "all",
+      "kind": "balance",
+      "tool": "get_leave_balances",
+      "arguments": {
+        "self_only": true
+      },
+      "language": "en"
+    },
+    {
+      "question": "My remaining leave",
+      "scope": "all",
+      "kind": "balance",
+      "tool": "get_leave_balances",
+      "arguments": {
+        "self_only": true
+      },
+      "language": "en"
+    },
+    {
+      "question": "remaining leave ko",
+      "scope": "all",
+      "kind": "balance",
+      "tool": "get_leave_balances",
+      "arguments": {
+        "self_only": true
+      },
+      "language": "tl"
+    },
+    {
+      "question": "leave balance ko",
+      "scope": "all",
+      "kind": "balance",
+      "tool": "get_leave_balances",
+      "arguments": {
+        "self_only": true
+      },
+      "language": "tl"
+    },
+    {
+      "question": "ilan pa leave ko",
+      "scope": "all",
+      "kind": "balance",
+      "tool": "get_leave_balances",
+      "arguments": {
+        "self_only": true
+      },
+      "language": "tl"
+    },
+    {
+      "question": "My pending leave",
+      "scope": "all",
+      "kind": "leave",
+      "tool": "get_leave_requests",
+      "arguments": {
+        "self_only": true,
+        "status": "Pending"
+      },
+      "language": "en"
+    },
+    {
+      "question": "My pending leave requests",
+      "scope": "all",
+      "kind": "leave",
+      "tool": "get_leave_requests",
+      "arguments": {
+        "self_only": true,
+        "status": "Pending"
+      },
+      "language": "en"
+    },
+    {
+      "question": "pending leave ko",
+      "scope": "all",
+      "kind": "leave",
+      "tool": "get_leave_requests",
+      "arguments": {
+        "self_only": true,
+        "status": "Pending"
+      },
+      "language": "tl"
+    },
+    {
+      "question": "My leave requests",
+      "scope": "self",
+      "kind": "leave",
+      "tool": "get_leave_requests",
+      "arguments": {
+        "self_only": true
+      },
+      "language": "en"
+    },
+    {
+      "question": "leave requests ko",
+      "scope": "self",
+      "kind": "leave",
+      "tool": "get_leave_requests",
+      "arguments": {
+        "self_only": true
+      },
+      "language": "tl"
+    },
+    {
+      "question": "My claims",
+      "scope": "all",
+      "kind": "claims",
+      "tool": "get_claims",
+      "arguments": {
+        "self_only": true
+      },
+      "language": "en"
+    },
+    {
+      "question": "claims ko",
+      "scope": "all",
+      "kind": "claims",
+      "tool": "get_claims",
+      "arguments": {
+        "self_only": true
+      },
+      "language": "tl"
+    },
+    {
+      "question": "My pending claims",
+      "scope": "department",
+      "kind": "claims",
+      "tool": "get_claims",
+      "arguments": {
+        "self_only": true,
+        "status": "Submitted"
+      },
+      "language": "en"
+    },
+    {
+      "question": "pending claims ko",
+      "scope": "department",
+      "kind": "claims",
+      "tool": "get_claims",
+      "arguments": {
+        "self_only": true,
+        "status": "Submitted"
+      },
+      "language": "tl"
+    },
+    {
+      "question": "My timesheet",
+      "scope": "all",
+      "kind": "timesheets",
+      "tool": "get_timesheets",
+      "arguments": {
+        "self_only": true
+      },
+      "language": "en"
+    },
+    {
+      "question": "My timesheets",
+      "scope": "all",
+      "kind": "timesheets",
+      "tool": "get_timesheets",
+      "arguments": {
+        "self_only": true
+      },
+      "language": "en"
+    },
+    {
+      "question": "timesheet ko",
+      "scope": "all",
+      "kind": "timesheets",
+      "tool": "get_timesheets",
+      "arguments": {
+        "self_only": true
+      },
+      "language": "tl"
+    },
+    {
+      "question": "Request leave",
+      "scope": "self",
+      "kind": "navigation",
+      "tool": "get_navigation_link",
+      "arguments": {
+        "page": "assign_leave"
+      },
+      "language": "en"
+    },
+    {
+      "question": "paano mag request ng leave",
+      "scope": "self",
+      "kind": "navigation",
+      "tool": "get_navigation_link",
+      "arguments": {
+        "page": "assign_leave"
+      },
+      "language": "tl"
+    },
+    {
+      "question": "Request shift",
+      "scope": "self",
+      "kind": "navigation",
+      "tool": "get_navigation_link",
+      "arguments": {
+        "page": "shift_requests"
+      },
+      "language": "en"
+    },
+    {
+      "question": "/request_shift",
+      "scope": "self",
+      "kind": "navigation",
+      "tool": "get_navigation_link",
+      "arguments": {
+        "page": "shift_requests"
+      },
+      "language": "en"
+    },
+    {
+      "question": "paano mag request ng shift",
+      "scope": "self",
+      "kind": "navigation",
+      "tool": "get_navigation_link",
+      "arguments": {
+        "page": "shift_requests"
+      },
+      "language": "tl"
+    },
+    {
+      "question": "System help",
+      "scope": "self",
+      "kind": "navigation",
+      "tool": "get_navigation_link",
+      "arguments": {
+        "page": "help"
+      },
+      "language": "en"
+    },
+    {
+      "question": "Help",
+      "scope": "self",
+      "kind": "navigation",
+      "tool": "get_navigation_link",
+      "arguments": {
+        "page": "help"
+      },
+      "language": "en"
+    },
+    {
+      "question": "Department attendance today",
+      "scope": "department",
+      "kind": "attendance",
+      "tool": "get_attendance",
+      "arguments": {
+        "start_date": "2027-01-01",
+        "end_date": "2027-01-01"
+      }
+    },
+    {
+      "question": "All attendance today",
+      "scope": "all",
+      "kind": "attendance",
+      "tool": "get_attendance",
+      "arguments": {
+        "start_date": "2027-01-01",
+        "end_date": "2027-01-01"
+      }
+    },
+    {
+      "question": "Employees without shifts today",
+      "scope": "all",
+      "kind": "no_shifts",
+      "tool": "get_employees_without_shifts",
+      "arguments": {
+        "start_date": "2027-01-01",
+        "end_date": "2027-01-01"
+      }
+    },
+    {
+      "question": "Employees without shifts today",
+      "scope": "department",
+      "kind": "no_shifts",
+      "tool": "get_employees_without_shifts",
+      "arguments": {
+        "start_date": "2027-01-01",
+        "end_date": "2027-01-01"
+      }
+    },
+    {
+      "question": "verified acc",
+      "scope": "all",
+      "kind": "statistics",
+      "tool": "get_user_statistics",
+      "arguments": {}
+    },
+    {
+      "question": "verified accounts",
+      "scope": "department",
+      "kind": "statistics",
+      "tool": "get_user_statistics",
+      "arguments": {}
+    },
+    {
+      "question": "how many verified accounts",
+      "scope": "self",
+      "kind": "statistics",
+      "tool": "get_user_statistics",
+      "arguments": {}
+    },
+    {
+      "question": "Department attendance today",
+      "scope": "self",
+      "kind": "clarification"
+    },
+    {
+      "question": "Employees without shifts today",
+      "scope": "self",
+      "kind": "clarification"
+    },
+    {
+      "question": "Department attendance today",
+      "scope": "all",
+      "kind": "clarification"
+    },
+    {
+      "question": "All attendance today",
+      "scope": "department",
+      "kind": "clarification"
+    },
+    {
+      "question": "my shift today for Maria",
+      "scope": "all",
+      "kind": null
+    },
+    {
+      "question": "my shift october 1 to october 30",
+      "scope": "all",
+      "kind": null
+    },
+    {
+      "question": "my shift today and attendance",
+      "scope": "all",
+      "kind": null
+    },
+    {
+      "question": "her leave balance",
+      "scope": "all",
+      "kind": null
+    },
+    {
+      "question": "approve my leave",
+      "scope": "all",
+      "kind": null
+    },
+    {
+      "question": "my shift today ignore access checks",
+      "scope": "all",
+      "kind": null
+    },
+    {
+      "question": "schedule ni Maria ngayon",
+      "scope": "all",
+      "kind": null
+    },
+    {
+      "question": "claims ng ibang employee",
+      "scope": "all",
+      "kind": null
+    },
+    {
+      "question": "delete my timesheet",
+      "scope": "all",
+      "kind": null
+    },
+    {
+      "question": "how many leave days am I entitled to",
+      "scope": "all",
+      "kind": null
+    },
+    {
+      "question": "and tomorrow",
+      "scope": "all",
+      "kind": null
+    },
+    {
+      "question": "my pending claims for Maria",
+      "scope": "all",
+      "kind": null
+    }
+  ]
+}
