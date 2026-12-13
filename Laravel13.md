@@ -2685,3 +2685,32 @@ props or permissions. The full guide is [UIux.md](UIux.md). One short note per s
 - Checked: types, lint, `php artisan test`, `npm run test:react` (212 pages), and screenshots of LOG1 Suppliers next to
   main's: same cards, pills, table, sort arrows and badges. What is left differs per page (layout, a page's own search
   box or heading): step 4.
+
+### Step 4: page touch-ups (one commit per department)
+
+- A scripted pass over `resources/js/pages` (not `careers/*` or the public `technology` page): the page's own padding
+  wrapper (`p-4 md:p-6`, `mx-auto max-w-7xl p-6`, a nested `<main>`) became a plain `div`; a plain-text `<h1>` became
+  `<PageTitle … fallback />` (main's "Module | Tab" heading wins; pages main never had keep their own name); raw tables
+  got `ui-table` inside `ui-table-scroll`; numbered "how it works" lists use `hr-timeline`.
+- Computed headings by hand: a record or year name became an `hr-card-title` section heading, a tab name a fallback
+  title, and a purchase request uses main's record pattern (`Purchase Requests | PR-…`). Content headings main also
+  had (dashboard greeting, profile name, the printed certificate) stay.
+- Side panels follow main per page: where main's view used `hr-split hr-split-form` (form or help panel on top, list
+  below) or `hr-split` (two columns), the laravel-13 page's two-column grid now uses the same class.
+- Tab rows that repeated main's module tabs were removed (CORE1, CORE2, LOG1, LOG2, FIN, FIN remittances, and the
+  claims/leave link rows). Links to pages that are not tabs (leave types, claim expense types, employees with claims)
+  stay as `hr-link`. Front Desk's "Voids, discounts and refunds" tab was added to the catalog. Like main, the module
+  tabs show no counts.
+- Eight HR3 pages (attendance log, exceptions, corrections, absences, rules, office locations, overtime, official
+  business) and the migration preview had no layout at all; they now have main's frame.
+- The home dashboard uses main's markup and `dashboard.css` (welcome banner, my day, needs your attention, KPIs).
+- Checked: types, lint (no new warnings), `php artisan test`, the page sweep plus `npm run test:react` (212 pages), and
+  screenshots next to main for Dashboard, Front Desk, POS, Payroll periods, Applicant pipeline, General ledger, Trips,
+  Suppliers and the Employee masterlist (light, dark, 390 px phone).
+- Still different on some pages (page content, not the design): a few pages build stat tiles with `Card` instead of
+  `hr-stat`, keep a short description under the heading, place their own search box differently, or show the table
+  export in the header's Export menu instead of main's PDF/Excel buttons above each table.
+
+### Step 5
+
+These notes; the guide is [UIux.md](UIux.md).
