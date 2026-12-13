@@ -1,5 +1,12 @@
 import { X } from 'lucide-react';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import {
+    useEffect,
+    useId,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
 import type { CSSProperties, KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -118,11 +125,17 @@ export function EmployeePicker({
         }
     };
 
+    // Position before the browser paints, so the list never flashes at the bottom of the page.
+    useLayoutEffect(() => {
+        if (open) {
+            place();
+        }
+    }, [open]);
+
     useEffect(() => {
         if (!open) {
             return;
         }
-        place();
         const close = (event: MouseEvent) => {
             const target = event.target as Node;
             if (
@@ -146,10 +159,20 @@ export function EmployeePicker({
 
     useEffect(() => setActive(0), [query]);
     useEffect(() => {
-        if (open) {
-            document
-                .getElementById(`${uid}-${active}`)
-                ?.scrollIntoView({ block: 'nearest' });
+        // Scroll only the list, never the page (scrollIntoView moved the whole page).
+        const list = panel.current;
+        const item = document.getElementById(`${uid}-${active}`);
+        if (!open || !list || !item) {
+            return;
+        }
+        if (item.offsetTop < list.scrollTop) {
+            list.scrollTop = item.offsetTop;
+        } else if (
+            item.offsetTop + item.offsetHeight >
+            list.scrollTop + list.clientHeight
+        ) {
+            list.scrollTop =
+                item.offsetTop + item.offsetHeight - list.clientHeight;
         }
     }, [active, open, uid]);
 
@@ -239,7 +262,11 @@ export function EmployeePicker({
                         ref={panel}
                         id={`${uid}-list`}
                         role="listbox"
-                        style={box}
+                        style={
+                            box.position
+                                ? box
+                                : { position: 'fixed', visibility: 'hidden' }
+                        }
                         className="max-h-72 overflow-auto rounded-md border bg-white text-sm shadow-lg dark:bg-neutral-900"
                         data-employee-picker-panel
                     >
