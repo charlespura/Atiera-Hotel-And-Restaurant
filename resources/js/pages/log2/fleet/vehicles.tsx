@@ -1,3 +1,4 @@
+import { EmployeePicker } from '@/components/erp/employee-picker';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { DataTable, Details, Field, FlashMessage, Notice, Page, Panel, Select, StatusBadge, linkClass } from '@/components/erp';
@@ -181,7 +182,7 @@ function DriverForm({ employees }: Pick<Props, 'employees'>) {
     return <Panel title="Register a driver">
         <form onSubmit={submit} className="space-y-3">
             <Field label="Employee" error={form.errors.employee_id}>
-                <Select required blank="Select employee…" options={employees} value={form.data.employee_id} onChange={(e) => form.setData('employee_id', e.target.value)} />
+                <EmployeePicker required options={employees} value={form.data.employee_id} onChange={(id) => form.setData('employee_id', id)} />
             </Field>
             <div className="grid grid-cols-2 gap-3">
                 <Field label="License no." error={form.errors.license_no}><Input required maxLength={30} value={form.data.license_no} onChange={(e) => form.setData('license_no', e.target.value)} /></Field>

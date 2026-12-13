@@ -1,3 +1,4 @@
+import { EmployeePicker } from '@/components/erp/employee-picker';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import { DataTable, Details, Field, FlashMessage, Page, Panel, Select, StatusBadge, linkClass, query, selectClass } from '@/components/erp';
@@ -319,7 +320,7 @@ function IssueForm({ asset, employees }: { asset: Asset; employees: Option[] }) 
             <Field label="Note"><Input maxLength={255} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} /></Field>
             <Button disabled={form.processing}>Record return</Button>
         </> : <>
-            <Field label="Employee"><Select required blank="Select employee…" options={employees} value={form.data.employee_id} onChange={(e) => form.setData('employee_id', e.target.value)} /></Field>
+            <Field label="Employee"><EmployeePicker required options={employees} value={form.data.employee_id} onChange={(id) => form.setData('employee_id', id)} /></Field>
             <Field label="Note"><Input maxLength={255} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} placeholder="Uniform size, accessories included…" /></Field>
             <Button disabled={form.processing}>Issue</Button>
             <p className="text-sm text-muted-foreground">The employee must return it before their Logistics clearance can be signed.</p>
