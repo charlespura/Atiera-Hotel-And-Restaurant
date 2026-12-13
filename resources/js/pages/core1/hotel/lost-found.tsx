@@ -206,7 +206,7 @@ function ItemDetail({
                     ← Lost &amp; Found
                 </Link>
             </p>
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <div className="hr-split hr-split-form">
                 <div className="space-y-4">
                     <Card>
                         <CardHeader className="flex flex-wrap items-center justify-between gap-2">
@@ -683,7 +683,7 @@ function InquiryDetail({ view }: { view: ViewInquiry }) {
                     ← Guest inquiries
                 </Link>
             </p>
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <div className="hr-split hr-split-form">
                 <Card>
                     <CardHeader className="flex flex-wrap items-center justify-between gap-2">
                         <CardTitle className="flex items-center gap-2">
@@ -967,14 +967,14 @@ function InquiriesTab({ data }: { data: InquiriesTabData }) {
     });
 
     return (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="hr-split hr-split-form">
             <Card>
                 <CardHeader>
                     <CardTitle>Guest inquiries</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <div className="overflow-x-auto rounded-md border">
-                        <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+                    <div className="ui-table-scroll overflow-x-auto rounded-md border">
+                        <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                             <thead className="border-b bg-muted/40">
                                 <tr>
                                     <th>Ref</th>
@@ -1126,13 +1126,7 @@ export default function LostFound({ tabs, tab, canManage, canDispose, myUserId, 
         <AppLayout>
             <Head title={`Lost & Found | ${tabs[tab] ?? 'Lost & Found'}`} />
             <div className="space-y-4">
-                <div className="flex flex-wrap gap-2">
-                    {Object.entries(tabs).map(([key, label]) => (
-                        <Button key={key} asChild size="sm" variant={tab === key && !viewItem && !viewInquiry ? 'default' : 'outline'}>
-                            <Link href={`${base}?tab=${encodeURIComponent(key)}`}>{label}</Link>
-                        </Button>
-                    ))}
-                </div>
+                {/* The module tabs are in main's tab row above the page (components/shell). */}
 
                 {viewItem ? (
                     <ItemDetail view={viewItem} canManage={canManage} canDispose={canDispose} myUserId={myUserId} />
@@ -1148,8 +1142,8 @@ export default function LostFound({ tabs, tab, canManage, canDispose, myUserId, 
                             <CardTitle>{tabs[tab]}</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="overflow-x-auto rounded-md border">
-                                <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+                            <div className="ui-table-scroll overflow-x-auto rounded-md border">
+                                <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                                     <thead className="border-b bg-muted/40">
                                         <tr>
                                             <th>Tag</th>

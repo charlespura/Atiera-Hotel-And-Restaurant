@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -74,8 +75,8 @@ function Panel({ title, children, action }: { title: string; children: ReactNode
 }
 
 function Table({ headers, rows, empty }: { headers: string[]; rows: { id: string; cells: ReactNode[] }[]; empty: string }) {
-    return <div className="overflow-x-auto rounded-md border">
-        <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+    return <div className="ui-table-scroll overflow-x-auto rounded-md border">
+        <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
             <thead className="border-b bg-muted/40"><tr>{headers.map((label, index) => <th key={index} scope="col">{label}</th>)}</tr></thead>
             <tbody>
                 {rows.map(({ id, cells }) => <tr key={id} className="border-b last:border-0">
@@ -262,7 +263,7 @@ function RevenueDepartment({ departments, selected }: { departments: TypeData['d
 function Register({ types, rooms, editingType, editingRoom, galleries, photoLimit, departments, revenueDepartment, createRoom }: TypeData) {
     const returnTo = editingType ? typeUrl(editingType.type_id) : typeTab;
 
-    return <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+    return <div className="hr-split hr-split-form">
         <div className="min-w-0 space-y-4">
             <Panel title="Room types">
                 <p className={muted}>Rates are per night and include VAT.</p>
@@ -308,7 +309,7 @@ function SeasonalRates({ types, rates, today }: RateData & { today: string }) {
         } });
     }
 
-    return <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_350px]">
+    return <div className="hr-split hr-split-form">
         <Panel title="Seasonal rates">
             <Table headers={['Season', 'Room type', 'Dates', 'Rate per night', '']} empty="No seasonal rates. The base rate applies every night."
                 rows={rates.map((rate) => ({ id: rate.rate_id, cells: [
@@ -334,19 +335,14 @@ function SeasonalRates({ types, rates, today }: RateData & { today: string }) {
 }
 
 export default function Rooms(props: Props) {
-    const { tabs, tab, today } = props;
+    const { today } = props;
     const { flash } = usePage<{ flash: { success?: string; info?: string; danger?: string } }>().props;
 
     return <AppLayout breadcrumbs={[{ title: 'Rooms & rates', href: base }]}>
         <Head title="Rooms & rates" />
-        <div className="space-y-4 p-4 md:p-6">
-            <h1 className="text-2xl font-semibold">Rooms & rates</h1>
-            <nav className="flex flex-wrap gap-2" aria-label="Rooms and rates">
-                {Object.entries(tabs).map(([id, label]) =>
-                    <Button key={id} asChild size="sm" variant={tab === id ? 'default' : 'outline'}>
-                        <Link href={base + '?tab=' + id} aria-current={tab === id ? 'page' : undefined}>{label}</Link>
-                    </Button>)}
-            </nav>
+        <div className="space-y-4">
+            <PageTitle title="Rooms & rates" fallback />
+            {/* The module tabs are in main's tab row above the page (components/shell). */}
             {(flash?.danger || flash?.success || flash?.info) && <p role={flash.danger ? 'alert' : 'status'} className={flash.danger ? 'text-sm text-destructive' : 'text-sm'}>
                 {flash.danger || flash.success || flash.info}
             </p>}

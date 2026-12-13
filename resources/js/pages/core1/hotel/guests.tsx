@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -89,8 +90,8 @@ function Table({ headers, rows, empty }: {
     rows: { id: string; cells: ReactNode[] }[];
     empty: string;
 }) {
-    return <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+    return <div className="ui-table-scroll overflow-x-auto rounded-lg border">
+        <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
             <thead className="border-b bg-muted/40"><tr>{headers.map((value) => <th key={value} scope="col">{value}</th>)}</tr></thead>
             <tbody>
                 {rows.map(({ id, cells }) => <tr key={id} className="border-b last:border-0">
@@ -201,7 +202,7 @@ function ProfilePanel({ guest, stats, stays, customers }: { guest: Profile; stat
     return <>
         <Link href={base} className={linkClass}>Back to guests</Link>
         <Stats items={[['Stays', stats.stays], ['Nights', stats.nights], ['Total spent', money(stats.spent)], ['Average rating', stats.rating === null ? '-' : stats.rating.toFixed(1) + ' / 5']]} />
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="hr-split hr-split-form">
             <Card>
                 <CardHeader>
                     <CardTitle className="flex flex-wrap items-center gap-2">{name(guest)} <Status guest={guest} /></CardTitle>
@@ -264,18 +265,14 @@ function FeedbackList({ feedback }: { feedback: Feedback[] }) {
     </>;
 }
 
-export default function Guests({ tabs, tab, search, guests, guest, stays, stats, customers, feedback }: Props) {
+export default function Guests({ tab, search, guests, guest, stays, stats, customers, feedback }: Props) {
     const { flash } = usePage<{ flash: { success?: string; info?: string; danger?: string } }>().props;
 
     return <AppLayout breadcrumbs={[{ title: 'Guests & feedback', href: base }]}>
         <Head title={guest ? name(guest) + ' | Guests & feedback' : 'Guests & feedback'} />
-        <div className="space-y-4 p-4 md:p-6">
-            <h1 className="text-2xl font-semibold">Guests & feedback</h1>
-            <nav className="flex flex-wrap gap-2" aria-label="Guests and feedback">
-                {Object.entries(tabs).map(([id, label]) => <Button key={id} variant={!guest && tab === id ? 'default' : 'outline'} size="sm" asChild>
-                    <Link href={base + '?tab=' + id} aria-current={!guest && tab === id ? 'page' : undefined}>{label}</Link>
-                </Button>)}
-            </nav>
+        <div className="space-y-4">
+            <PageTitle title="Guests & feedback" fallback />
+            {/* The module tabs are in main's tab row above the page (components/shell). */}
             {(flash?.danger || flash?.success) && <p role={flash.danger ? 'alert' : 'status'} className={flash.danger ? 'text-sm text-destructive' : 'text-sm'}>
                 {flash.danger || flash.success}
             </p>}

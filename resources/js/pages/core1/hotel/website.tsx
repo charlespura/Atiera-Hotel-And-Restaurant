@@ -190,7 +190,7 @@ export default function Website({ info, slots, photoLimit, outlets, waiting, can
                     )}
                 </div>
 
-                <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                <div className="hr-split hr-split-form">
                     <div className="space-y-4">
                         <SlotPhotos
                             slot="hero"
@@ -221,8 +221,8 @@ export default function Website({ info, slots, photoLimit, outlets, waiting, can
                                 </span>
                             </CardHeader>
                             <CardContent>
-                                <div className="overflow-x-auto rounded-md border">
-                                    <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+                                <div className="ui-table-scroll overflow-x-auto rounded-md border">
+                                    <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                                         <thead className="border-b bg-muted/40">
                                             <tr>
                                                 <th>Outlet</th>

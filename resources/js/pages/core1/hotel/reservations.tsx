@@ -188,7 +188,7 @@ function ReservationDetail({ view }: { view: DetailView }) {
                     ← Reservations
                 </Link>
             </p>
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <div className="hr-split hr-split-form">
                 <div className="space-y-4">
                     <Card>
                         <CardHeader className="flex flex-wrap items-center justify-between gap-2">
@@ -286,8 +286,8 @@ function ReservationDetail({ view }: { view: DetailView }) {
                             <span className={muted}>Balance {money(view.balance)}</span>
                         </CardHeader>
                         <CardContent className="space-y-3">
-                            <div className="overflow-x-auto rounded-md border">
-                                <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+                            <div className="ui-table-scroll overflow-x-auto rounded-md border">
+                                <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                                     <thead className="border-b bg-muted/40">
                                         <tr>
                                             <th>Date</th>
@@ -707,13 +707,7 @@ export default function Reservations({ tabs, tab, today, view, data }: Props) {
             <Head title={`Reservations | ${tabs[tab] ?? 'Reservations'}`} />
             <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap gap-2">
-                        {Object.entries(tabs).map(([key, label]) => (
-                            <Button key={key} asChild size="sm" variant={tab === key && !view ? 'default' : 'outline'}>
-                                <Link href={`${base}?tab=${encodeURIComponent(key)}`}>{label}</Link>
-                            </Button>
-                        ))}
-                    </div>
+                    {/* The module tabs are in main's tab row above the page (components/shell). */}
                     <a className={linkClass} href="/booking/index.php" target="_blank" rel="noopener noreferrer">
                         Guest website ↗
                     </a>
@@ -738,8 +732,8 @@ export default function Reservations({ tabs, tab, today, view, data }: Props) {
                             </label>
                         </CardHeader>
                         <CardContent className="space-y-3">
-                            <div className="overflow-x-auto rounded-md border">
-                                <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+                            <div className="ui-table-scroll overflow-x-auto rounded-md border">
+                                <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                                     <thead className="border-b bg-muted/40">
                                         <tr>
                                             <th>Room type</th>
@@ -803,8 +797,8 @@ export default function Reservations({ tabs, tab, today, view, data }: Props) {
                             </form>
                         </CardHeader>
                         <CardContent>
-                            <div className="overflow-x-auto rounded-md border">
-                                <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+                            <div className="ui-table-scroll overflow-x-auto rounded-md border">
+                                <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                                     <thead className="border-b bg-muted/40">
                                         <tr>
                                             <th>Reservation</th>

@@ -210,7 +210,7 @@ function FrontdeskDetail({ view }: { view: DetailView }) {
                 </Link>
             </p>
 
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <div className="hr-split hr-split-form">
                 <Card>
                     <CardHeader className="flex flex-wrap items-center justify-between gap-2">
                         <CardTitle className="flex flex-wrap items-center gap-2">
@@ -227,8 +227,8 @@ function FrontdeskDetail({ view }: { view: DetailView }) {
                         {res.special_requests && (
                             <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm">Requests: {res.special_requests}</p>
                         )}
-                        <div className="overflow-x-auto rounded-md border">
-                            <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+                        <div className="ui-table-scroll overflow-x-auto rounded-md border">
+                            <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                                 <thead className="border-b bg-muted/40">
                                     <tr>
                                         <th>Date</th>
@@ -628,13 +628,7 @@ export default function Frontdesk({ tabs, tab, today, checkinTime, checkoutTime,
             <Head title={`Front Desk | ${tabs[tab] ?? 'Front Desk'}`} />
             <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap gap-2">
-                        {Object.entries(tabs).map(([key, label]) => (
-                            <Button key={key} asChild size="sm" variant={tab === key && !view ? 'default' : 'outline'}>
-                                <Link href={`${base}?tab=${encodeURIComponent(key)}`}>{label}</Link>
-                            </Button>
-                        ))}
-                    </div>
+                    {/* The module tabs are in main's tab row above the page (components/shell). */}
                     <span className={muted}>
                         {today} · check-in {checkinTime} · check-out {checkoutTime}
                     </span>
@@ -668,8 +662,8 @@ export default function Frontdesk({ tabs, tab, today, checkinTime, checkoutTime,
                             ) : (
                                 <p className={muted}>No discounts or refunds for this date.</p>
                             )}
-                            <div className="overflow-x-auto rounded-md border">
-                                <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+                            <div className="ui-table-scroll overflow-x-auto rounded-md border">
+                                <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                                     <thead className="border-b bg-muted/40">
                                         <tr>
                                             <th>Time</th>
@@ -735,8 +729,8 @@ export default function Frontdesk({ tabs, tab, today, checkinTime, checkoutTime,
                                     Run night audit
                                 </Button>
                             </form>
-                            <div className="overflow-x-auto rounded-md border">
-                                <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+                            <div className="ui-table-scroll overflow-x-auto rounded-md border">
+                                <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                                     <thead className="border-b bg-muted/40">
                                         <tr>
                                             <th>Room</th>
@@ -799,8 +793,8 @@ export default function Frontdesk({ tabs, tab, today, checkinTime, checkoutTime,
                             <CardTitle>{tabs[tab]}</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="overflow-x-auto rounded-md border">
-                                <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+                            <div className="ui-table-scroll overflow-x-auto rounded-md border">
+                                <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                                     <thead className="border-b bg-muted/40">
                                         <tr>
                                             <th>Guest</th>
