@@ -1,3 +1,4 @@
+import { EmployeePicker } from '@/components/erp/employee-picker';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -92,15 +93,7 @@ function ProposeForm({
         <Panel title="Propose an adjustment">
             <form onSubmit={submit} className="space-y-4">
                 <Field label="Employee">
-                    <Select
-                        required
-                        blank="Select employee…"
-                        options={employees}
-                        value={form.data.employee_id}
-                        onChange={(e) =>
-                            form.setData('employee_id', e.target.value)
-                        }
-                    />
+                    <EmployeePicker required options={employees} value={form.data.employee_id} onChange={(id) => form.setData('employee_id', id)} />
                 </Field>
                 <Field label="New monthly salary">
                     <Input

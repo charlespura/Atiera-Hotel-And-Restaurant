@@ -1,3 +1,4 @@
+import { EmployeePicker } from '@/components/erp/employee-picker';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -462,18 +463,7 @@ function Signatories({ props }: { props: Props }) {
                         Signs every referral slip (normally the HR Manager).
                     </p>
                     <Field label="Signatory">
-                        <select
-                            className={selectClass}
-                            name="signatory_employee"
-                            defaultValue={s.signatory_employee}
-                        >
-                            <option value="">Select employee…</option>
-                            {props.employees.map((e) => (
-                                <option key={e.value} value={e.value}>
-                                    {e.label}
-                                </option>
-                            ))}
-                        </select>
+                        <EmployeePicker name="signatory_employee" defaultValue={s.signatory_employee} options={props.employees} />
                     </Field>
                     <Field label="E-signature (PNG or JPG, transparent PNG looks best)">
                         <Input

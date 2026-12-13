@@ -1,3 +1,4 @@
+import { EmployeePicker } from '@/components/erp/employee-picker';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
@@ -180,15 +181,7 @@ function GovernmentForm({
                 />
             </Field>
             <Field label="Employee">
-                <Select
-                    required
-                    blank="Select employee…"
-                    options={employees}
-                    value={form.data.employee_id}
-                    onChange={(e) =>
-                        form.setData('employee_id', e.target.value)
-                    }
-                />
+                <EmployeePicker required options={employees} value={form.data.employee_id} onChange={(id) => form.setData('employee_id', id)} />
             </Field>
             <Field label="Loan number">
                 <Input

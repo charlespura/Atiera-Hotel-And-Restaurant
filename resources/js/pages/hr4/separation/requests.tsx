@@ -1,3 +1,4 @@
+import { EmployeePicker } from '@/components/erp/employee-picker';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from "@inertiajs/react";
 import type { FormEvent, ReactNode } from "react";
@@ -632,15 +633,7 @@ function NewSeparation({ props }: { props: Props }) {
         <Panel title="Record a separation">
             <form onSubmit={submit} className="space-y-3">
                 <Field label="Employee">
-                    <Select
-                        required
-                        blank="Select employee…"
-                        options={props.employees ?? []}
-                        value={form.data.employee_id}
-                        onChange={(e) =>
-                            form.setData("employee_id", e.target.value)
-                        }
-                    />
+                    <EmployeePicker required options={props.employees ?? []} value={form.data.employee_id} onChange={(id) => form.setData("employee_id", id)} />
                 </Field>
                 <Field
                     label={
