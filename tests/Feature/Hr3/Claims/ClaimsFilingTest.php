@@ -3,6 +3,7 @@
 namespace Tests\Feature\Hr3\Claims;
 
 use Illuminate\Support\Str;
+use App\Hr3\Claims\ClaimWorkflow;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -318,6 +319,17 @@ final class ClaimsFilingTest extends TestCase
         $this->post($this->base, ['action' => 'cancel', 'claim_id' => $id, 'note' => ''])->assertSessionHas('danger', 'Give the reason for cancelling.');
         $this->post($this->base, ['action' => 'cancel', 'claim_id' => $id, 'note' => 'No longer needed'])->assertSessionHas('success', 'Claim cancelled.');
         $this->assertDatabaseHas('claims', ['claim_id' => $id, 'status' => 'Cancelled']);
+    }
+
+    public function test_a_new_claim_reference_skips_one_already_taken(): void
+    {
+        DB::table('claims')->insert(['claim_id' => 'taken', 'employee_id' => 'e1', 'reference_id' => 'CL20261213101500123']);
+        $draws = ['CL20261213101500123', 'CL20261213101500123', 'CL20261213101500456'];
+
+        $this->assertSame('CL20261213101500456', ClaimWorkflow::newReference(function () use (&$draws) {
+            return array_shift($draws);
+        }));
+        $this->assertMatchesRegularExpression('/^CL\d{17}$/', ClaimWorkflow::newReference());
     }
 
     public function test_claim_lock_uses_the_session_verification_and_visibility(): void

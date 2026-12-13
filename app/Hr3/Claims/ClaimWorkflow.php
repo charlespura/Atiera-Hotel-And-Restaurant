@@ -53,6 +53,24 @@ final class ClaimWorkflow
                             AND e.department_id = ? AND e.employee_id <> ?", [$claim['department_id'], $claim['employee_id']]);
     }
 
+    /**
+     * A claim reference (CL + date and time + three random digits) that no claim has yet. Two claims made in the same
+     * second could draw the same digits, which the unique key on reference_id refuses, so draw again until it is free.
+     *
+     * @param  (callable(): string)|null  $draw  makes one candidate; tests pass a fixed sequence
+     */
+    public static function newReference(?callable $draw = null): string
+    {
+        $draw ??= static fn (): string => 'CL' . date('YmdHis') . random_int(100, 999);
+        for ($try = 0; $try < 50; $try++) {
+            $reference = $draw();
+            if (Db::val('SELECT 1 FROM claims WHERE reference_id = ?', [$reference]) === null) {
+                return $reference;
+            }
+        }
+        throw new \RuntimeException('No free claim reference after 50 tries.');
+    }
+
     /** Create a draft. An employee for themselves; company-wide claims staff for anyone. */
     public function hr3c_create(string $employeeId, ?string $eventTypeId, string $currency, string $remarks): array
     {
@@ -65,7 +83,7 @@ final class ClaimWorkflow
         }
         $currency = strtoupper(substr(preg_replace('/[^A-Za-z]/', '', $currency) ?: 'PHP', 0, 3));
         $id = uniqid('claim_');
-        $reference = 'CL' . date('YmdHis') . random_int(100, 999);
+        $reference = self::newReference();
         Db::exec("INSERT INTO claims (claim_id, employee_id, reference_id, event_type_id, status, currency_code, remarks, created_at, updated_at)
              VALUES (?, ?, ?, ?, 'Initiated', ?, ?, NOW(), NOW())", [$id, $employee['employee_id'], $reference, $eventTypeId ?: null, $currency, trim($remarks)]);
         return ['ok' => true, 'message' => 'Claim draft created. Add the expenses and receipts, then submit it.', 'claim_id' => $id];
