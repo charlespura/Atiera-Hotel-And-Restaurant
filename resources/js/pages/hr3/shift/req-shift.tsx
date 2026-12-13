@@ -1,3 +1,4 @@
+import { DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -460,45 +461,14 @@ export default function RequestShift(props: Props) {
                                             </Button>
                                         </form>
                                     )}
-                                    <div className="ui-table-scroll overflow-x-auto">
-                                        <table className="ui-table w-full min-w-[800px] text-left text-sm">
-                                            <thead>
-                                                <tr className="border-b">
-                                                    {tab !== 'mine' && (
-                                                        <th className="p-2">
-                                                            Select
-                                                        </th>
-                                                    )}
-                                                    {[
-                                                        'Employee',
-                                                        'Request date',
-                                                        'Type',
-                                                        'Shift',
-                                                        'Details',
-                                                        'Status',
-                                                        'Submitted',
-                                                        'Actions',
-                                                    ].map((heading) => (
-                                                        <th
-                                                            key={heading}
-                                                            className="p-2"
-                                                        >
-                                                            {heading}
-                                                        </th>
-                                                    ))}
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {rows.map((row) => (
-                                                    <tr
-                                                        key={row.request_id}
-                                                        className="border-b"
-                                                    >
-                                                        {tab !== 'mine' && (
-                                                            <td className="p-2">
-                                                                {row.status.toLowerCase() ===
-                                                                    'pending' && (
-                                                                    <input
+                                    <DataTable<RequestRow>
+                                        label="Shift requests"
+                                        rows={rows}
+                                        rowKey={(row) => row.request_id}
+                                        empty={tab === 'approve' ? 'Nothing waiting for your decision.' : 'No shift requests yet.'}
+                                        columns={[
+                                            ...(tab !== 'mine' ? [{ label: 'Select', cell: (row: RequestRow) => row.status.toLowerCase() === 'pending' ? (
+                                        <input
                                                                         type="checkbox"
                                                                         name="request_ids[]"
                                                                         form="bulkCancel"
@@ -506,12 +476,8 @@ export default function RequestShift(props: Props) {
                                                                             row.request_id
                                                                         }
                                                                         aria-label={`Select ${row.employee_name}'s request`}
-                                                                    />
-                                                                )}
-                                                            </td>
-                                                        )}
-                                                        <td className="p-2">
-                                                            <Link
+                                                                    />) : null }] : []),
+                                            { label: 'Employee', sort: (row) => row.employee_name, cell: (row) => <><Link
                                                                 className="underline"
                                                                 href={`${base}?id=${encodeURIComponent(row.request_id)}`}
                                                             >
@@ -527,24 +493,16 @@ export default function RequestShift(props: Props) {
                                                                         row.department
                                                                     }
                                                                 </small>
-                                                            )}
-                                                        </td>
-                                                        <td className="p-2">
-                                                            {dateLabel(
+                                                            )}</> },
+                                            { label: 'Request date', sort: (row) => row.request_date, cell: (row) => <>{dateLabel(
                                                                 row.request_date,
-                                                            )}
-                                                        </td>
-                                                        <td className="p-2">
-                                                            {typeLabel(
+                                                            )}</> },
+                                            { label: 'Type', cell: (row) => <>{typeLabel(
                                                                 row.request_type,
                                                                 row.request_behavior,
-                                                            )}
-                                                        </td>
-                                                        <td className="p-2">
-                                                            {shiftLabel(row)}
-                                                        </td>
-                                                        <td className="max-w-64 p-2">
-                                                            {row.other_date && (
+                                                            )}</> },
+                                            { label: 'Shift', cell: (row) => <>{shiftLabel(row)}</> },
+                                            { label: 'Details', cell: (row) => <div className="max-w-64">{row.other_date && (
                                                                 <span>
                                                                     Works
                                                                     instead on{' '}
@@ -572,158 +530,12 @@ export default function RequestShift(props: Props) {
                                                                         row.review_note
                                                                     }
                                                                 </small>
-                                                            )}
-                                                        </td>
-                                                        <td className="p-2">
-                                                            {row.status}
-                                                        </td>
-                                                        <td className="p-2">
-                                                            {row.created_at}
-                                                        </td>
-                                                        <td className="p-2">
-                                                            <div className="flex flex-wrap gap-2">
-                                                                {row.canPeer && (
-                                                                    <form
-                                                                        method="post"
-                                                                        action={
-                                                                            base
-                                                                        }
-                                                                        className="flex gap-1"
-                                                                    >
-                                                                        <HiddenRequestFields
-                                                                            csrfToken={
-                                                                                csrfToken
-                                                                            }
-                                                                            requestId={
-                                                                                row.request_id
-                                                                            }
-                                                                            tab={
-                                                                                tab
-                                                                            }
-                                                                        />
-                                                                        <Button
-                                                                            name="action"
-                                                                            value="peer_accept"
-                                                                            size="sm"
-                                                                        >
-                                                                            Accept
-                                                                        </Button>
-                                                                        <Button
-                                                                            name="action"
-                                                                            value="peer_decline"
-                                                                            size="sm"
-                                                                            variant="outline"
-                                                                        >
-                                                                            Decline
-                                                                        </Button>
-                                                                    </form>
-                                                                )}
-                                                                {row.canReview &&
-                                                                    (row.waitsForPeer ? (
-                                                                        <span className="text-xs text-muted-foreground">
-                                                                            Waiting
-                                                                            for
-                                                                            co-worker
-                                                                        </span>
-                                                                    ) : (
-                                                                        <form
-                                                                            method="post"
-                                                                            action={
-                                                                                base
-                                                                            }
-                                                                            className="flex flex-wrap gap-1"
-                                                                        >
-                                                                            <HiddenRequestFields
-                                                                                csrfToken={
-                                                                                    csrfToken
-                                                                                }
-                                                                                requestId={
-                                                                                    row.request_id
-                                                                                }
-                                                                                tab={
-                                                                                    tab
-                                                                                }
-                                                                            />
-                                                                            <Input
-                                                                                name="review_note"
-                                                                                maxLength={
-                                                                                    500
-                                                                                }
-                                                                                placeholder="Note"
-                                                                                aria-label="Note for this decision"
-                                                                                className="h-8 w-24"
-                                                                            />
-                                                                            <Button
-                                                                                name="action"
-                                                                                value="approve"
-                                                                                size="sm"
-                                                                            >
-                                                                                Approve
-                                                                            </Button>
-                                                                            <Button
-                                                                                name="action"
-                                                                                value="reject"
-                                                                                size="sm"
-                                                                                variant="outline"
-                                                                            >
-                                                                                Reject
-                                                                            </Button>
-                                                                        </form>
-                                                                    ))}
-                                                                {row.canCancel && (
-                                                                    <form
-                                                                        method="post"
-                                                                        action={
-                                                                            base
-                                                                        }
-                                                                        onSubmit={
-                                                                            confirmCancel
-                                                                        }
-                                                                    >
-                                                                        <HiddenRequestFields
-                                                                            csrfToken={
-                                                                                csrfToken
-                                                                            }
-                                                                            requestId={
-                                                                                row.request_id
-                                                                            }
-                                                                            tab={
-                                                                                tab
-                                                                            }
-                                                                        />
-                                                                        <Button
-                                                                            name="action"
-                                                                            value="cancel"
-                                                                            variant="outline"
-                                                                            size="sm"
-                                                                        >
-                                                                            Cancel
-                                                                        </Button>
-                                                                    </form>
-                                                                )}
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                ))}
-                                                {rows.length === 0 && (
-                                                    <tr>
-                                                        <td
-                                                            className="p-5 text-muted-foreground"
-                                                            colSpan={
-                                                                tab === 'mine'
-                                                                    ? 8
-                                                                    : 9
-                                                            }
-                                                        >
-                                                            {tab === 'approve'
-                                                                ? 'Nothing waiting for your decision.'
-                                                                : 'No shift requests yet.'}
-                                                        </td>
-                                                    </tr>
-                                                )}
-                                            </tbody>
-                                        </table>
-                                    </div>
+                                                            )}</div> },
+                                            { label: 'Status', cell: (row) => row.status },
+                                            { label: 'Submitted', sort: (row) => row.created_at, cell: (row) => row.created_at },
+                                            { label: 'Actions', cell: (row) => <>{row.created_at}</> },
+                                        ]}
+                                    />
                                 </CardContent>
                             </Card>
 
