@@ -1404,9 +1404,12 @@ final class SearchIndex
             return [];
         }
         $results = [];
+        $seen = [];
         foreach (self::PAGES as $page) {
             $match = str_contains(mb_strtolower($page['title']), $q) || array_filter($page['keywords'], static fn (string $k): bool => str_contains($k, $q));
-            if ($match && $this->allows($user, $page)) {
+            // Two entries can open the same page (Assign Shift, My Shift): show it once.
+            if ($match && ! isset($seen[$page['url']]) && $this->allows($user, $page)) {
+                $seen[$page['url']] = true;
                 $results[] = ['title' => $page['title'], 'url' => $page['url']];
             }
         }
