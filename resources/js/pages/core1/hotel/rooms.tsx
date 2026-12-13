@@ -122,7 +122,9 @@ function Board({ board, canOpenFolio, today }: BoardData & { today: string }) {
             <Table headers={['Night', 'Arrivals', 'Rooms sold', 'Occupancy']} empty="No forecast."
                 rows={forecast.map((day) => ({ id: day.date, cells: [day.date, day.arrivals, day.sold + ' / ' + day.rooms,
                     <div className="flex items-center gap-2">
-                        <progress className="w-24" max={100} value={Math.min(100, day.pct)} aria-label={'Room occupancy on ' + day.date} />
+                        <div className="h-2 w-24 overflow-hidden rounded-full bg-[var(--surface-muted)]" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, day.pct)} aria-label={'Room occupancy on ' + day.date}>
+                            <div className="h-full rounded-full bg-[var(--accent)]" style={{ width: Math.min(100, day.pct) + '%' }} />
+                        </div>
                         <span className="tabular-nums">{day.pct}%</span>
                     </div>,
                 ] }))}
