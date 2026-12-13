@@ -7,7 +7,7 @@ use Illuminate\Console\Command;
 use Throwable;
 
 /**
- * Asked every few seconds by python/face_service/watch.sh (legacy tools/face-service-switch.php): prints "on" or "off",
+ * Asked every few seconds by python/face_service/watch.sh (was legacy tools/face-service-switch.php): prints "on" or "off",
  * the switch on System Health, and records that the helper is alive. Prints "unknown" and exits 1 when the database
  * cannot be reached; the helper then leaves the service as it is.
  */

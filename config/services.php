@@ -49,7 +49,7 @@ return [
         'fallback_model' => env('GROQ_CHATBOT_FALLBACK_MODEL', 'openai/gpt-oss-20b'),
     ],
 
-    // The Python face service of the clock-in kiosk (legacy python/face_service). Loopback only; see App\Hr3\TimeCheck\FaceService.
+    // The Python face service of the clock-in kiosk (python/face_service). Loopback only; see App\Hr3\TimeCheck\FaceService.
     'face' => [
         'url' => env('FACE_SERVICE_URL', 'http://127.0.0.1:5001'),
         'token' => env('FACE_SERVICE_TOKEN', ''),

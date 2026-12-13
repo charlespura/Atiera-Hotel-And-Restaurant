@@ -20,9 +20,9 @@ legacy/.env
 legacy/.env.*
 !legacy/.env.example
 public/assets/vendor/mediapipe/
-legacy/python/face_service/.venv/
-legacy/python/face_service/data/
-legacy/python/face_service/models/
+python/face_service/.venv/
+python/face_service/data/
+python/face_service/models/
 
 public/build/
 public/hot

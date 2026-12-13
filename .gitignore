@@ -33,9 +33,9 @@
 /legacy/vendor/
 /legacy/tools/php-cs-fixer/vendor/
 /legacy/**/uploads/
-/legacy/python/face_service/.venv/
-/legacy/python/face_service/data/
-/legacy/python/face_service/models/
+/python/face_service/.venv/
+/python/face_service/data/
+/python/face_service/models/
 /public/assets/vendor/mediapipe/
 __pycache__/
 .DS_Store

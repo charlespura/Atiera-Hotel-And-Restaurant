@@ -246,7 +246,7 @@ test('face recognition ON/OFF: a setting on System Health, a helper starts and s
     assert.match(switchCli, /PHP_SAPI !== 'cli'[\s\S]*http_response_code\(404\)/, 'command line only');
 
     const watch = read('python/face_service/watch.sh');
-    assert.match(watch, /tools\/face-service-switch\.php/);
+    assert.match(watch, /"\$root\/artisan" face:switch/);
     assert.match(watch, /\.\/start\.sh >> "\$log" 2>&1 &/);
     assert.match(watch, /trap '[^']*stop_service/, 'the service stops with the helper');
     const install = read('python/face_service/install-autostart.sh');

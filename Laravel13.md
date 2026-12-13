@@ -641,8 +641,8 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
   `lostfound:expire`, `notifications:reminders`, `notifications:email`, `notifications:discord`, `face:switch`, all in
   `routes/console.php` (`php artisan schedule:run` every minute replaces the crontab of `tools/cron/*.php`).
   `App\System\Backup\Backup` keeps the legacy file format (tested both ways). `TrackedCommand` / `App\System\CronJobs`
-  write the same `cron_status.json`. Shared files live under `config('atiera.data_root')` (default `legacy/storage`, moved in
-  Phase 9). The face helper (`python/face_service/watch.sh`) must call `php artisan face:switch` once legacy/ is gone.
+  write the same `cron_status.json`. Shared files live under `config('atiera.data_root')` (default `storage/` since
+  Phase 9). The face helper (`python/face_service/watch.sh`) calls `php artisan face:switch` (Phase 9).
 - **System status and Monitoring & Maintenance** (`/shared/settings/system-status`, `/system-health`; company-wide
   `user.manage`): `App\System\SystemStatus` (= `system-status.php`, ages in PHP) and `Settings\SystemController`; backups
   (download after a step-up), "Run now" through `CronJobs::runNow()` (Artisan), the face switch, 10-second refresh with
@@ -725,6 +725,11 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
   `legacy/database/{schema,migrations,seeds}` are symlinks until legacy/ goes. The operations demo is
   now `php artisan demo:operations` (`--remove` takes it out again); it goes through the Laravel services and gives
   the same stays, bills, payslips and journal entries as the old `database/seeds/20261214_operations_seed.php`.
+- **Face service:** `python/face_service/` now sits at the project root (`legacy/python/face_service` is a symlink
+  until legacy/ goes). Its `../..` is the Laravel root, so it reads the root `.env`, the photos in
+  `storage/private/hr/faces` and downloads MediaPipe into `public/assets/vendor/mediapipe`, the same folders Laravel
+  uses. `watch.sh` asks `php artisan face:switch`. Run `install-autostart.sh` again once after pulling, because the
+  LaunchAgent holds the old path.
 - **Stored files:** backups, reports, chatbot data, `logs/cron_status.json` and the private staff files now live
   under Laravel's `storage/` (`config('atiera.data_root')`, still `ATIERA_DATA_ROOT` to point elsewhere). The disks
   are renamed `data` (was `legacy_storage`) and `private_files` (was `legacy_private`, `storage/private/hr`). Claims,

@@ -61,7 +61,6 @@ jobs:
 
       # tests/unit/face-python.test.cjs runs the Python face service's own tests when this .venv exists (a fake engine stands in for the models).
       - name: Install the Python face service packages (python/face_service)
-        working-directory: legacy
         run: |
           python3 -m venv python/face_service/.venv
           python/face_service/.venv/bin/pip install --disable-pip-version-check -q -r python/face_service/requirements.txt
