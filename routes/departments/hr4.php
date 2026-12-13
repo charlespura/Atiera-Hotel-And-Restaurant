@@ -23,7 +23,7 @@ use App\Http\Controllers\Hr4\Separation\TypesController as SeparationTypesContro
 use Illuminate\Support\Facades\Route;
 
 // HR4 Compensation and HCM. Each page keeps a .php address that redirects (308) for old links;
-// forms already open on a legacy page still post to the legacy page (public/legacy.php lets POST through).
+// the legacy pages are gone, so every form posts to the Laravel address.
 
 Route::middleware(['auth', 'session.checks', 'permission:benefits.manage'])
     ->match(['get', 'post'], '/hr4/benefits/types', [BenefitTypesController::class, 'index'])

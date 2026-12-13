@@ -2,10 +2,6 @@
 
 use Illuminate\Http\Request;
 
-if (require __DIR__ . '/legacy.php') {
-    return;
-}
-
 define('LARAVEL_START', microtime(true));
 
 if (file_exists($maintenance = __DIR__ . '/../storage/framework/maintenance.php')) {

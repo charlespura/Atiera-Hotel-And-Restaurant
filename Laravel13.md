@@ -692,6 +692,22 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
   Laravel. After this, only the sign-in steps and a few legacy-page helpers still reach legacy code. Test:
   `LegacyAddressTest` (every target is a Laravel route, except the sign-in steps that move in Phase 8).
 
+## Phase 8: sign-in in Laravel (2026-12-13)
+
+- `App\Support\Auth\LoginSecurity` (port of `login-security.php`, same SQL and limits), `AuthMail`, `Passkeys`.
+- Controllers in `app/Http/Controllers/Auth`: `LoginController` (`/`, `/index.php`: password, 2FA, email code,
+  remember me), `AccountController` (logout, keepalive, forgot/reset password, verify email, not-me, terms,
+  privacy), `SignInLinkController` (passkeys, Quick and QR sign-in, Approve a sign-in), `SecurityController`
+  (Sign-in & security). Routes: `routes/auth.php`. Guest pages are Blade (`resources/views/auth/*`, converted
+  from the legacy markup); Sign-in & security and Approve a sign-in are React pages.
+- Session state lives in the Laravel session (`last_activity`, `step_up_until`, `must_*`, `auth_method`);
+  `user_sessions.session_hash` is sha256 of the Laravel session ID. `LegacySessionBridge`, `LEGACY_BRIDGE` and
+  `public/legacy.php` are removed: no request reaches legacy code. `atiera_device` / `remember_me` cookies are
+  not encrypted, so trusted browsers keep working.
+- Tests: `Database/SignInTest` (password + email code, 2FA, session ended elsewhere, Quick sign-in, 2FA setup).
+- Left for Phase 9: move legacy/public assets, database, storage, tools; delete legacy/; CI/Docker/docs.
+  Optional later: rewrite the guest sign-in pages as `.tsx`; passkey option on the step-up page.
+
 ## Contents
 
 1. [The short answer](#1-the-short-answer)

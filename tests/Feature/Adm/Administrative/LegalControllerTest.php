@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function (): void {
-    config(['atiera.legacy_bridge' => false]);
     $this->withoutVite();
     Schema::create('roles', fn (Blueprint $t) => [$t->string('role_id'), $t->string('name')]);
     Schema::create('permissions', fn (Blueprint $t) => [$t->string('permission_id'), $t->string('name')]);

@@ -35,17 +35,18 @@ final class StepUpController extends Controller
         }
 
         $row = DB::table('users')->where('user_id', $userId)->first(['password_hash', 'is_active', 'stepup_locked_until']);
-        if (!$row || !(bool) $row->is_active) {
+        if (! $row || ! (bool) $row->is_active) {
             abort(403);
         }
         if ($row->stepup_locked_until !== null && strtotime((string) $row->stepup_locked_until) > time()) {
             return back()->withErrors(['password' => 'Too many wrong passwords. Step-up is blocked for 15 minutes.']);
         }
-        if (!password_verify($validated['password'], (string) $row->password_hash)) {
+        if (! password_verify($validated['password'], (string) $row->password_hash)) {
             $count = $this->recordFailure($userId);
             $audit->log('security.step_up.failed', ['purpose' => $purpose, 'failed_attempts' => $count], [
-                'module' => 'security', 'status' => 'failed', 'description' => 'Failed to confirm identity to ' . $purpose,
+                'module' => 'security', 'status' => 'failed', 'description' => 'Failed to confirm identity to '.$purpose,
             ]);
+
             return back()->withErrors(['password' => $count >= 5
                 ? 'Too many wrong passwords. Step-up is blocked for 15 minutes.'
                 : 'That password is not correct.']);
@@ -55,12 +56,8 @@ final class StepUpController extends Controller
         DB::table('users')->where('user_id', $userId)->update(['stepup_locked_until' => null]);
         $until = time() + 300;
         $request->session()->put('step_up_until', $until);
-        $legacy = $request->attributes->get('atiera.legacy_session');
-        if (is_array($legacy)) {
-            $this->writeLegacySession($legacy, $until);
-        }
         $audit->log('security.step_up.confirmed', ['purpose' => $purpose], [
-            'module' => 'security', 'description' => 'Confirmed identity to ' . $purpose,
+            'module' => 'security', 'description' => 'Confirmed identity to '.$purpose,
         ]);
 
         return redirect($this->safeIntended((string) ($validated['intended'] ?? '/')))
@@ -79,33 +76,15 @@ final class StepUpController extends Controller
         return (int) $count;
     }
 
-    /** @param array<string, mixed> $legacy */
-    private function writeLegacySession(array $legacy, int $until): void
-    {
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            session_write_close();
-        }
-        if (session_id() !== $legacy['session_id']) {
-            session_id($legacy['session_id']);
-        }
-        if (!@session_start(['cache_limiter' => ''])) {
-            return;
-        }
-        if ((string) ($_SESSION['user_id'] ?? '') === (string) $legacy['user_id']) {
-            $_SESSION['step_up_until'] = $until;
-        }
-        session_write_close();
-    }
-
     private function safeIntended(string $path): string
     {
         $parts = parse_url($path);
         $candidate = is_array($parts) ? (string) ($parts['path'] ?? '/') : '/';
-        if ($candidate === '' || !str_starts_with($candidate, '/') || str_starts_with($candidate, '//') || str_contains($candidate, "\\")) {
+        if ($candidate === '' || ! str_starts_with($candidate, '/') || str_starts_with($candidate, '//') || str_contains($candidate, '\\')) {
             $candidate = '/';
         }
         if (isset($parts['query']) && $parts['query'] !== '') {
-            $candidate .= '?' . $parts['query'];
+            $candidate .= '?'.$parts['query'];
         }
 
         return $candidate;

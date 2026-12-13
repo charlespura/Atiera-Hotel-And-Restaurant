@@ -36,6 +36,12 @@ return [
     ],
 
     // Groq for ATIERAbot and the kiosk AI helper (legacy GROQ_* settings in .env).
+    // reCAPTCHA on the sign-in page after a couple of failed sign-ins (legacy RECAPTCHA_* settings in .env).
+    'recaptcha' => [
+        'site_key' => env('RECAPTCHA_SITE_KEY', ''),
+        'secret_key' => env('RECAPTCHA_SECRET_KEY', ''),
+    ],
+
     'groq' => [
         'key' => env('GROQ_API_CHATBOT', ''),
         'chatbot_model' => env('GROQ_CHATBOT_MODEL', 'openai/gpt-oss-120b'),

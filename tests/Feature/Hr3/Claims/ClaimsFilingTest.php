@@ -320,46 +320,21 @@ final class ClaimsFilingTest extends TestCase
         $this->assertDatabaseHas('claims', ['claim_id' => $id, 'status' => 'Cancelled']);
     }
 
-    public function test_claim_lock_shares_verification_and_visibility_with_the_legacy_session(): void
+    public function test_claim_lock_uses_the_session_verification_and_visibility(): void
     {
-        $process = new \Symfony\Component\Process\Process([PHP_BINARY, '-r', <<<'PHP'
-            require 'vendor/autoload.php';
-            $folder = sys_get_temp_dir().'/claims-session-test-'.bin2hex(random_bytes(6));
-            mkdir($folder);
-            ini_set('session.save_path', $folder);
-            $sessionId = bin2hex(random_bytes(16));
-            session_id($sessionId);
-            session_start(['cache_limiter' => '']);
-            $_SESSION = ['user_id' => 'owner', 'password_verified_at' => time(), 'amounts_revealed' => true, 'created_claim_id' => 'draft'];
-            session_write_close();
-            $request = \Illuminate\Http\Request::create('/hr3/claims/claims');
-            $store = new \Illuminate\Session\Store('claim-test', new \Illuminate\Session\ArraySessionHandler(120));
-            $request->setLaravelSession($store);
-            $request->setUserResolver(fn () => (new \App\Models\User())->forceFill(['user_id' => 'owner']));
-            $request->attributes->set('atiera.legacy_session', ['user_id' => 'owner', 'session_id' => $sessionId, 'password_verified_at' => time(), 'amounts_revealed' => true]);
-            $lock = new \App\Hr3\Claims\ClaimsLock();
-            $out = [$lock->open($request), $lock->revealed($request)];
-            $lock->showAmounts($request, false);
-            $out[] = $lock->revealed($request);
-            session_id($sessionId); session_start(['cache_limiter' => '']);
-            $out[] = $_SESSION['amounts_revealed']; session_write_close();
-            $lock->showAmounts($request, true);
-            session_id($sessionId); session_start(['cache_limiter' => '']);
-            $out[] = $_SESSION['amounts_revealed']; session_write_close();
-            $store->put('claims.created_claim_id', 'draft');
-            $lock->resetDraft($request);
-            $out[] = $store->has('claims.created_claim_id');
-            session_id($sessionId); session_start(['cache_limiter' => '']);
-            $out[] = isset($_SESSION['created_claim_id']); session_write_close();
-            $request->setUserResolver(fn () => (new \App\Models\User())->forceFill(['user_id' => 'another-user']));
-            $lock->showAmounts($request, false);
-            session_id($sessionId); session_start(['cache_limiter' => '']);
-            $out[] = $_SESSION['amounts_revealed']; session_destroy();
-            rmdir($folder);
-            echo json_encode($out, JSON_THROW_ON_ERROR);
-            PHP,
-        ], base_path());
-        $process->mustRun();
-        $this->assertSame([true, true, false, false, true, false, false, true], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
+        $request = \Illuminate\Http\Request::create('/hr3/claims/claims');
+        $store = new \Illuminate\Session\Store('claim-test', new \Illuminate\Session\ArraySessionHandler(120));
+        $request->setLaravelSession($store);
+        $lock = new \App\Hr3\Claims\ClaimsLock;
+        $this->assertFalse($lock->open($request));
+        $store->put('step_up_until', time() + 300);
+        $lock->showAmounts($request, true);
+        $this->assertTrue($lock->open($request));
+        $this->assertTrue($lock->revealed($request));
+        $lock->showAmounts($request, false);
+        $this->assertFalse($lock->revealed($request));
+        $store->put('claims.created_claim_id', 'draft');
+        $lock->resetDraft($request);
+        $this->assertFalse($store->has('claims.created_claim_id'));
     }
 }

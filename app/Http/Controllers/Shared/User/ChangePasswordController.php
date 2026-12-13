@@ -24,49 +24,28 @@ final class ChangePasswordController
 
     public function index(Request $request, PasswordService $passwords): Response|RedirectResponse
     {
-        /** @var array<string, mixed>|null $legacy */
-        $legacy = $request->attributes->get('atiera.legacy_session');
+        $mustChange = (bool) $request->session()->get('must_change_password');
         if ($request->isMethod('post')) {
             [$message, $type] = $passwords->change(
                 (string) $request->user()->user_id,
                 is_string($v = $request->input('current_password')) ? $v : '',
                 is_string($v = $request->input('new_password')) ? $v : '',
                 is_string($v = $request->input('confirm_password')) ? $v : '',
-                ! empty($legacy['must_change_password']),
-                isset($legacy['session_hash']) ? (string) $legacy['session_hash'] : null,
+                $mustChange,
+                hash('sha256', $request->session()->getId()),
             );
             if ($type !== 'success') {
                 return redirect(self::BASE)->with('danger', $message);
             }
-            if (! empty($legacy['must_change_password'])) {
-                $this->forgetMustChange($legacy);
-            }
+            $request->session()->forget('must_change_password');
 
             // "Remember me" stops in this browser too (app_auth_clear_cookie).
             return redirect(self::BASE)->with('success', $message)->with('password_changed', true)->withoutCookie('remember_me');
         }
 
         return Inertia::render('shared/user/change-password', [
-            'mustChange' => ! empty($legacy['must_change_password']),
+            'mustChange' => $mustChange,
             'signOut' => (bool) $request->session()->get('password_changed'),
         ]);
-    }
-
-    /** unset($_SESSION['must_change_password']) in the legacy session, so the other pages open again. */
-    private function forgetMustChange(array $legacy): void
-    {
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            session_write_close();
-        }
-        if (session_id() !== $legacy['session_id']) {
-            session_id((string) $legacy['session_id']);
-        }
-        if (! @session_start(['cache_limiter' => ''])) {
-            return;
-        }
-        if ((string) ($_SESSION['user_id'] ?? '') === (string) $legacy['user_id']) {
-            unset($_SESSION['must_change_password']);
-        }
-        session_write_close();
     }
 }

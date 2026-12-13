@@ -11,5 +11,5 @@ test('staff authentication and settings go to the staff pages', function () {
     $this->post('/login')->assertMethodNotAllowed();
     $this->get('/register')->assertNotFound();
     $this->get('/settings/profile')->assertRedirect('/shared/user/profile');
-    $this->get('/settings/security')->assertRedirect('/shared/user/security.php');
+    $this->get('/settings/security')->assertRedirect('/shared/user/security');
 });

@@ -565,7 +565,6 @@ function hr1RecruitmentApplication(string $id, string $departmentId = 'd1', stri
 }
 
 beforeEach(function (): void {
-    config(['atiera.legacy_bridge' => false]);
     $this->withoutVite();
     hr1RecruitmentTables();
 });

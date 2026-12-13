@@ -6,7 +6,6 @@ use App\Http\Middleware\AuditRequest;
 use App\Http\Middleware\EnsureSessionIsValid;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
-use App\Http\Middleware\LegacySessionBridge;
 use App\Http\Middleware\RecordPresence;
 use App\Http\Middleware\RequireAnyPermission;
 use App\Http\Middleware\RequireStepUp;
@@ -24,11 +23,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'PHPSESSID', 'ATIERA_CAREERS', 'atiera_kiosk']);
+        $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'PHPSESSID', 'ATIERA_CAREERS', 'atiera_kiosk', 'atiera_device', 'remember_me']);
         $middleware->redirectGuestsTo('/index.php');
 
         $middleware->web(append: [
-            LegacySessionBridge::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,

@@ -16,17 +16,15 @@ final class DiscordLinkService
 
     /**
      * The "Connect with Discord" address: stores a one-time state and the page to come back to ($back, a path the
-     * callback accepts) in the legacy session, which DiscordCallbackController reads (legacy hr3_discord_link()).
-     *
-     * @param  array<string, mixed>  $legacy  the request's atiera.legacy_session
+     * callback accepts) in the session, which DiscordCallbackController reads (legacy hr3_discord_link()).
      */
-    public function start(array $legacy, string $back): string
+    public function start(string $back): string
     {
         $clientId = (string) config('services.discord.client_id', '');
         $redirectUri = (string) config('services.discord.redirect_uri', '');
         abort_if($clientId === '' || $redirectUri === '', 503, 'Discord OAuth is not configured.');
         $state = bin2hex(random_bytes(16));
-        $this->writeLegacySession($legacy, ['discord_oauth_state' => $state, 'discord_oauth_back' => $back]);
+        session()->put(['discord_oauth_state' => $state, 'discord_oauth_back' => $back]);
 
         return 'https://discord.com/oauth2/authorize?'.http_build_query([
             'client_id' => $clientId,
@@ -36,26 +34,6 @@ final class DiscordLinkService
             'permissions' => '2147592672', // send messages and embeds
             'state' => $state,
         ], '', '&', PHP_QUERY_RFC3986);
-    }
-
-    /** @param array<string, mixed> $legacy @param array<string, mixed> $values */
-    private function writeLegacySession(array $legacy, array $values): void
-    {
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            session_write_close();
-        }
-        if (session_id() !== $legacy['session_id']) {
-            session_id((string) $legacy['session_id']);
-        }
-        if (! @session_start(['cache_limiter' => ''])) {
-            abort(500, 'Could not update the legacy session.');
-        }
-        if ((string) ($_SESSION['user_id'] ?? '') === (string) $legacy['user_id']) {
-            foreach ($values as $key => $value) {
-                $_SESSION[$key] = $value;
-            }
-        }
-        session_write_close();
     }
 
     /** @return array{ok: bool, message: string} */

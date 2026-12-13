@@ -16,29 +16,15 @@ final class DiscordCallbackController
     {
         /** @var User $user */
         $user = $request->user();
-        $legacy = $request->attributes->get('atiera.legacy_session');
         $employeeId = (string) ($access->for($user)['employee_id'] ?? '');
-        abort_unless(
-            is_array($legacy)
-                && ($legacy['user_id'] ?? null) === $user->user_id
-                && ($legacy['employee_id'] ?? null) === $employeeId
-                && $employeeId !== ''
-                && is_string($legacy['session_id'] ?? null)
-                && $legacy['session_id'] !== '',
-            403,
-            'Sign in again before connecting Discord.',
-        );
+        abort_unless($employeeId !== '', 403, 'Sign in again before connecting Discord.');
 
         $validated = $request->validate([
             'state' => ['nullable', 'string', 'max:256'],
             'code' => ['nullable', 'string', 'max:2048'],
             'error' => ['nullable', 'string', 'max:128'],
         ]);
-        [$expectedState, $back] = $this->consumeOAuthState(
-            $legacy['session_id'],
-            $legacy['user_id'],
-            $employeeId,
-        );
+        [$expectedState, $back] = $this->consumeOAuthState($request);
 
         if ((string) ($validated['error'] ?? '') !== '') {
             return redirect($back)->with('info', 'Discord was not connected.');
@@ -55,24 +41,10 @@ final class DiscordCallbackController
     }
 
     /** @return array{0: string, 1: string} */
-    private function consumeOAuthState(string $sessionId, string $userId, string $employeeId): array
+    private function consumeOAuthState(Request $request): array
     {
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            session_write_close();
-        }
-        if (session_id() !== $sessionId) {
-            session_id($sessionId);
-        }
-        if (! @session_start(['cache_limiter' => ''])) {
-            abort(500, 'Could not read the Discord connection session.');
-        }
-
-        $sessionMatches = (string) ($_SESSION['user_id'] ?? '') === $userId
-            && (string) ($_SESSION['employee_id'] ?? '') === $employeeId;
-        $state = $sessionMatches ? (string) ($_SESSION['discord_oauth_state'] ?? '') : '';
-        $back = $sessionMatches ? (string) ($_SESSION['discord_oauth_back'] ?? '') : '';
-        unset($_SESSION['discord_oauth_state'], $_SESSION['discord_oauth_back']);
-        session_write_close();
+        $state = (string) $request->session()->pull('discord_oauth_state', '');
+        $back = (string) $request->session()->pull('discord_oauth_back', '');
 
         if ($back !== self::DEFAULT_BACK && preg_match('#^/[A-Za-z0-9_/-]+\.php$#D', $back) !== 1) {
             $back = self::DEFAULT_BACK;

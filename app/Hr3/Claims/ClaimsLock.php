@@ -10,18 +10,13 @@ final class ClaimsLock
 {
     public function open(Request $request): bool
     {
-        return max(
-            (int) $request->session()->get('step_up_until', 0),
-            (int) ($request->attributes->get('atiera.legacy_session')['step_up_until'] ?? 0),
-            (int) ($request->attributes->get('atiera.legacy_session')['password_verified_at'] ?? 0) + 300
-        ) >= time();
+        return (int) $request->session()->get('step_up_until', 0) >= time();
     }
 
     public function revealed(Request $request): bool
     {
-        $legacy = $request->attributes->get('atiera.legacy_session');
-        $revealed = is_array($legacy) ? ($legacy['amounts_revealed'] ?? false)
-            : $request->session()->get('claims.amounts_revealed');
+        $revealed = $request->session()->get('claims.amounts_revealed');
+
         return $this->open($request) && $revealed === true;
     }
 
@@ -44,49 +39,25 @@ final class ClaimsLock
                 DB::table('users')->where('user_id', $userId)->update(['stepup_locked_until' => now()->addMinutes(15)]);
             }
             app(AuditTrail::class)->log('security.step_up.failed', ['purpose' => $purpose, 'failed_attempts' => $count], ['module' => 'security', 'status' => 'failed']);
+
             return $count >= 5 ? 'Too many wrong passwords. Step-up is blocked for 15 minutes.' : 'That password is not correct.';
         }
         DB::table('security_stepup_attempts')->where('user_id', $userId)->delete();
         DB::table('users')->where('user_id', $userId)->update(['stepup_locked_until' => null]);
         $request->session()->put('step_up_until', time() + 300);
-        $this->writeLegacy($request, ['step_up_until' => time() + 300, 'password_verified_at' => time(), 'verification_method' => 'password']);
         app(AuditTrail::class)->log('security.step_up.confirmed', ['purpose' => $purpose], ['module' => 'security', 'description' => 'Confirmed identity to '.$purpose]);
+
         return null;
     }
 
     public function showAmounts(Request $request, bool $show): void
     {
         $request->session()->put('claims.amounts_revealed', $show);
-        $this->writeLegacy($request, ['amounts_revealed' => $show]);
     }
 
     public function resetDraft(Request $request): void
     {
         $request->session()->forget('claims.created_claim_id');
-        $this->writeLegacy($request, ['created_claim_id' => null]);
-    }
-
-    /** Keep the claim pages still on legacy in the same verified session. */
-    private function writeLegacy(Request $request, array $values): void
-    {
-        $legacy = $request->attributes->get('atiera.legacy_session');
-        if (!is_array($legacy)) {
-            return;
-        }
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            session_write_close();
-        }
-        session_id($legacy['session_id']);
-        if (!@session_start(['cache_limiter' => ''])) {
-            return;
-        }
-        if ((string) ($_SESSION['user_id'] ?? '') === (string) $request->user()->user_id) {
-            foreach ($values as $key => $value) {
-                $_SESSION[$key] = $value;
-            }
-            $request->attributes->set('atiera.legacy_session', array_replace($legacy, $values));
-        }
-        session_write_close();
     }
 
     /** Hidden amounts never travel in Inertia props or JSON responses. */
@@ -103,6 +74,7 @@ final class ClaimsLock
                 $rows[$key] = $this->mask($value, $request);
             }
         }
+
         return $rows;
     }
 }

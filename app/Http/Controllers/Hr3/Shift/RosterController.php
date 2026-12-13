@@ -189,10 +189,7 @@ final class RosterController
         /** @var User $user */
         $user = $request->user();
         abort_unless(($access->for($user)['employee_id'] ?? null) !== null, 403);
-        $legacy = $request->attributes->get('atiera.legacy_session');
-        abort_unless(is_array($legacy), 403);
-
-        return redirect()->away($discord->start($legacy, self::BASE));
+        return redirect()->away($discord->start(self::BASE));
     }
 
     private function backUrl(string $department, string $position, string $monday, bool $ownDepartment): string

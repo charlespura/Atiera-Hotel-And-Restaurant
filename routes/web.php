@@ -4,6 +4,7 @@ use App\Http\Controllers\LegacyAddressController;
 use App\Http\Controllers\SiteController;
 use Illuminate\Support\Facades\Route;
 
+require __DIR__.'/auth.php';
 require __DIR__.'/careers.php';
 require __DIR__.'/booking.php';
 require __DIR__.'/kiosk.php';
@@ -18,7 +19,7 @@ foreach (['adm', 'core1', 'core2', 'fin', 'hr1', 'hr2', 'hr3', 'hr4', 'log1', 'l
 Route::get('/login', fn () => redirect('/index.php'))->name('login');
 Route::get('/settings', fn () => redirect('/shared/user/profile'));
 Route::get('/settings/profile', fn () => redirect('/shared/user/profile'));
-Route::get('/settings/security', fn () => redirect('/shared/user/security.php'));
+Route::get('/settings/security', fn () => redirect('/shared/user/security'));
 Route::get('/settings/appearance', fn () => redirect('/shared/user/profile'));
 
 if (app()->environment(['local', 'testing'])) {

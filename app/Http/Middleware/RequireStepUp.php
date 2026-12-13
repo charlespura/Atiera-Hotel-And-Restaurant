@@ -11,9 +11,7 @@ final class RequireStepUp
     /** @param string ...$purpose what the user is about to do, shown on the step-up page (commas are allowed) */
     public function handle(Request $request, Closure $next, string ...$purpose): Response
     {
-        $legacy = $request->attributes->get('atiera.legacy_session');
-        $until = is_array($legacy) ? (int) ($legacy['step_up_until'] ?? 0) : 0;
-        $until = max($until, (int) $request->session()->get('step_up_until', 0));
+        $until = (int) $request->session()->get('step_up_until', 0);
         if ($until >= time()) {
             return $next($request);
         }

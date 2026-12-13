@@ -111,11 +111,7 @@ final class RequisitionsController
         ]);
         $row = $this->requisitions->find($requisition);
         abort_if($row === null, 404);
-        $legacy = $request->attributes->get('atiera.legacy_session');
-        $stepUpUntil = max(
-            is_array($legacy) ? (int) ($legacy['step_up_until'] ?? 0) : 0,
-            (int) $request->session()->get('step_up_until', 0),
-        );
+        $stepUpUntil = (int) $request->session()->get('step_up_until', 0);
         $stepUpConfirmed = $overBudgetRoute && $stepUpUntil >= time();
         $message = $this->requisitions->decide(
             $request->user(),

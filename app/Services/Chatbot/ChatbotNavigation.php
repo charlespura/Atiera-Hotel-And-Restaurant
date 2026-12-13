@@ -76,9 +76,8 @@ final class ChatbotNavigation
     private static function routed(string $path): bool
     {
         try {
-            app('router')->getRoutes()->match(Request::create($path));
-
-            return true;
+            // An old address that only redirects (LegacyAddressController) is not a page of its own.
+            return ! str_contains((string) app('router')->getRoutes()->match(Request::create($path))->getActionName(), 'LegacyAddressController');
         } catch (Throwable) {
             return false;
         }

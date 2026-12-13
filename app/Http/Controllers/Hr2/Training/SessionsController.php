@@ -40,8 +40,7 @@ final class SessionsController
                 if ($access->scope($user, 'budget.override') !== 'all') {
                     $input['department_id'] = $me['department_id'] ?? '';
                 }
-                $legacy = $request->attributes->get('atiera.legacy_session');
-                $stepUpUntil = max(is_array($legacy) ? (int) ($legacy['step_up_until'] ?? 0) : 0, (int) $request->session()->get('step_up_until', 0));
+                $stepUpUntil = (int) $request->session()->get('step_up_until', 0);
                 try {
                     [$id, $message] = $training->create($me, $input, Gate::allows('budget.override'), $stepUpUntil >= time(), Gate::allows('facility.manage'));
                 } catch (StepUpRequired) {

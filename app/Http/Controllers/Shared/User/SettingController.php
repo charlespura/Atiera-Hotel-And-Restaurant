@@ -68,9 +68,6 @@ final class SettingController
     public function discordConnect(Request $request, Access $access, DiscordLinkService $discord): RedirectResponse
     {
         abort_if((string) ($access->for($request->user())['employee_id'] ?? '') === '', 403, 'Your account is not linked to an employee record.');
-        $legacy = $request->attributes->get('atiera.legacy_session');
-        abort_unless(is_array($legacy), 403, 'Sign in again before connecting Discord.');
-
-        return redirect()->away($discord->start($legacy, '/shared/user/setting.php'));
+        return redirect()->away($discord->start('/shared/user/setting.php'));
     }
 }
