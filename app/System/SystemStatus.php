@@ -39,7 +39,7 @@ final class SystemStatus
     /** The folder with schema/ and migrations/ (the SQL files the status page names). */
     public static function sqlRoot(): string
     {
-        return is_dir(base_path('database/schema')) ? base_path('database') : base_path('legacy/database');
+        return base_path('database');
     }
 
     /** "table" or "table.column" => the SQL file that first creates it. */

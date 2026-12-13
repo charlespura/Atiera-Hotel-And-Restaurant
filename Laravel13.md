@@ -719,6 +719,11 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
   (still gitignored; the kiosk uses the CDN until it is downloaded there).
   Until legacy/ is deleted, `legacy/public/{assets,picture,manifest.webmanifest,sw.js}` and
   `legacy/config/assets.php` are symlinks to the new places, so the old test suite still reads them.
+- **Database files:** the schema is `database/schema/`, the SQL migrations sit beside Laravel's in
+  `database/migrations/` (Laravel's migrator only runs `*.php`, and the pages' "import database/migrations/…sql"
+  messages stay right), the demo seeds are `database/seeds/`. CI, docker-compose and System status read them there;
+  `legacy/database/{schema,migrations,seeds}` are symlinks until legacy/ goes. The operations demo
+  (`database/seeds/20261214_operations_seed.php`) still loads the legacy helpers until it is ported.
 
 ## Contents
 

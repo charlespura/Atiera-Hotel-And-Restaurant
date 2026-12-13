@@ -112,12 +112,12 @@ jobs:
         run: echo "DB=${{ job.services.mariadb.id }}" >> "$GITHUB_ENV"
 
       - name: Import the schema snapshot
-        run: docker exec -i "$DB" mariadb -uroot atiera_db_test < legacy/database/schema/atiera_db.sql
+        run: docker exec -i "$DB" mariadb -uroot atiera_db_test < database/schema/atiera_db.sql
 
       - name: Apply every migration, then apply them all again
         run: |
           for pass in 1 2; do
-            for migration in legacy/database/migrations/*.sql; do
+            for migration in database/migrations/*.sql; do
               echo "pass $pass: $(basename "$migration")"
               docker exec -i "$DB" mariadb -uroot atiera_db_test < "$migration"
             done
@@ -125,7 +125,7 @@ jobs:
 
       - name: Load every demo seed
         run: |
-          for seed in legacy/database/seeds/*.sql; do
+          for seed in database/seeds/*.sql; do
             case "$seed" in *_remove.sql) continue ;; esac
             echo "$(basename "$seed")"
             docker exec -i "$DB" mariadb -uroot atiera_db_test < "$seed"
