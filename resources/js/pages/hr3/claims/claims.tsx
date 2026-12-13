@@ -1,3 +1,4 @@
+import { ClaimsVerifyCard } from '@/components/claims-verify';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -515,36 +516,7 @@ export default function Claims(props: Props) {
                         </p>
                     ))}
                 {props.locked ? (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Verify it&apos;s you</CardTitle>
-                            <p className="text-sm text-muted-foreground">
-                                Claims show money, so confirm your identity
-                                first. The check lasts five minutes.
-                            </p>
-                        </CardHeader>
-                        <CardContent>
-                            <Form
-                                url={currentUrl}
-                                hidden={{ verify_password: '1' }}
-                                label="Verify"
-                                fields={[
-                                    {
-                                        name: 'user_password',
-                                        label: 'Your password',
-                                        type: 'password',
-                                        required: true,
-                                    },
-                                ]}
-                            />
-                            <a
-                                className="text-sm underline"
-                                href="/shared/user/forgot-password.php"
-                            >
-                                Forgot your password?
-                            </a>
-                        </CardContent>
-                    </Card>
+                    <ClaimsVerifyCard />
                 ) : (
                     <>
                         <Form
