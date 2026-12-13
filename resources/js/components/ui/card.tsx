@@ -20,8 +20,8 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-header"
-      // A header laid out as a row (title left, buttons or search right) must not stay a centred column.
-      className={cn("mb-[18px] flex flex-col gap-1.5", /\b(justify-between|flex-wrap)\b/.test(className ?? "") && "flex-row", className)}
+      // main's card title row: the title on the left, its note, buttons or search on the right (wraps when narrow).
+      className={cn("hr-card-header mb-[18px] flex flex-row flex-wrap items-center justify-between gap-x-4 gap-y-1.5", className)}
       {...props}
     />
   )

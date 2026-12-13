@@ -99,3 +99,10 @@
 /* Its buttons sit on the right like main's modal footer: Cancel, then Save (the form lists Save first). */
 .ui-modal-panel .hr-card form > div.flex:last-child:has(> button, > a) { flex-direction: row-reverse; justify-content: flex-start; margin-top: 8px; }
 .ui-modal-panel > .hr-card .hr-card-title, .ui-modal-panel > div > .hr-card:first-child .hr-card-title { font-size: 20px; font-weight: 650; letter-spacing: -.025em; margin-bottom: 20px; }
+
+/* A card header's description is main's note beside the title (hr-card-title small): muted, 13px, no own margin. */
+.hr-card-header > .hr-card-title { margin-bottom: 0; }
+.hr-card-header > p { margin: 0; font-size: 13px; color: var(--muted); }
+
+/* Cards side by side in a grid or flex row line up at the top (main's stacked-card gap is for cards one under another). */
+:is(.grid, .flex, .hr-grid) > .hr-card + .hr-card { margin-top: 0; }
