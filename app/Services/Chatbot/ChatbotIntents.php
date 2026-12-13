@@ -156,7 +156,8 @@ final class ChatbotIntents
 
             return $plan + ['kind' => $noShift ? 'no_shifts' : 'attendance', 'tool' => $noShift ? 'get_employees_without_shifts' : 'get_attendance', 'page' => $noShift ? 'no_shifts' : 'attendance'];
         }
-        $pages = ['help' => 'help', 'system help' => 'help', 'open help' => 'help', 'request leave' => 'assign_leave', 'request shift' => 'shift_requests', '/request_shift' => 'shift_requests'];
+        $pages = ['help' => 'help', 'system help' => 'help', 'open help' => 'help', 'request leave' => 'assign_leave', 'request shift' => 'shift_requests', '/request_shift' => 'shift_requests',
+            'change password' => 'change_password', 'change my password' => 'change_password', 'reset password' => 'change_password', 'new password' => 'change_password'];
         if (isset($pages[$text])) {
             $plan['arguments'] = ['page' => $pages[$text]];
 

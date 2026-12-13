@@ -36,7 +36,10 @@ final class ChatbotNavigation
             'leave_balance' => [$staff ? 'Employee Leave Balance' : 'My Leave Balance', $staff ? '/hr3/leave/employee-leave-balance.php' : '/hr3/leave/leave-balance.php'],
             'schedule' => ['Shift Schedule Report', '/hr3/shift/shift-schedulereport.php'],
             'shift_requests' => ['Shift Requests', '/hr3/shift/req-shift.php'],
-            'profile' => ['My Profile', '/shared/user/user-profile.php'],
+            'profile' => ['My Profile', '/shared/user/profile'],
+            // Signed-in password change: no need to sign out and use "Forgot password?".
+            'change_password' => ['Change Password', '/shared/user/change-password'],
+            'security' => ['Sign-in & security', '/shared/user/security'],
             'employees' => ['Employees', '/shared/employee/employee.php'],
             'departments' => ['Departments', '/shared/employee/department-type.php'],
             'positions' => ['Positions', '/shared/employee/position-type.php'],
