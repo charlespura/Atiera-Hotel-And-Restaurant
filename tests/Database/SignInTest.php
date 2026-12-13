@@ -20,9 +20,14 @@ final class SignInTest extends TestCase
 
     private string $userId;
 
+    private string|false $auditDisabled = false;
+
     protected function setUp(): void
     {
         $this->setUpParity();
+        // CI turns the audit trail off for the legacy checks (HR3_AUDIT_DISABLED=1); sign-in must write auth.login, so it is on here.
+        $this->auditDisabled = getenv('HR3_AUDIT_DISABLED');
+        putenv('HR3_AUDIT_DISABLED');
         config(['database.connections.audit.database' => 'atiera_db_test']);
         // The audit trail writes on its own connection; here it shares the test's transaction, so it does not wait on its locks.
         \Illuminate\Support\Facades\DB::connection('audit')->setPdo(\Illuminate\Support\Facades\DB::connection()->getPdo());
@@ -33,6 +38,12 @@ final class SignInTest extends TestCase
         Db::exec('UPDATE users SET password_hash = ?, is_active = 1, is_verified = 1, two_factor_enabled = 0, two_factor_secret = NULL, consent_accepted_at = NOW(), must_change_password = 0 WHERE user_id = ?',
             [password_hash('Correct-Horse-9', PASSWORD_BCRYPT), $this->userId]);
         Db::exec('DELETE FROM user_devices WHERE user_id = ?', [$this->userId]);
+    }
+
+    protected function tearDown(): void
+    {
+        putenv($this->auditDisabled === false ? 'HR3_AUDIT_DISABLED' : 'HR3_AUDIT_DISABLED='.$this->auditDisabled);
+        parent::tearDown();
     }
 
     /** Send this session's cookie back, as a browser does (the test client starts a new session otherwise). */
