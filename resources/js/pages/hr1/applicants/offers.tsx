@@ -1,7 +1,7 @@
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { Badge } from '@/components/ui/badge';
+import { DataTable, Pills, StatusBadge } from '@/components/erp';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
 
@@ -26,25 +26,20 @@ export default function Offers(props: Props) {
     return <>
         <Head title="Job offers" />
         <div className="space-y-4">
-            <header><p className="text-sm text-muted-foreground">HR1 · Applicants</p><PageTitle title="Job offers" fallback /><p className="mt-1 text-sm text-muted-foreground">Offers need approval by someone other than the person who prepared them.</p></header>
+            <header><PageTitle title="Job offers" fallback /></header>
             <Card>
-                <CardHeader><CardTitle>Offers</CardTitle></CardHeader>
+                <CardHeader><CardTitle>Job offers</CardTitle><p>Offers need approval by someone other than the person who prepared them</p></CardHeader>
                 <CardContent className="space-y-4">
-                    <nav className="flex flex-wrap gap-2" aria-label="Filter offers">
-                        {props.filters.map((filter) => <Link key={filter.value || 'all'} className={'rounded-full border px-3 py-1.5 text-sm ' + (props.status === filter.value ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')} href={filter.value ? `${base}?status=${encodeURIComponent(filter.value)}` : base}>{filter.label}</Link>)}
-                    </nav>
-                    {props.offers.length === 0 ? <p className="py-5 text-sm text-muted-foreground">No offers.</p> : <div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full min-w-[850px] text-left text-sm">
-                        <thead><tr className="border-b text-muted-foreground"><th className="p-2 font-medium">Applicant</th><th className="p-2 font-medium">Position</th><th className="p-2 font-medium">Salary</th><th className="p-2 font-medium">Start</th><th className="p-2 font-medium">Prepared by</th><th className="p-2 font-medium">Status</th><th className="p-2" /></tr></thead>
-                        <tbody>{props.offers.map((offer) => <tr key={offer.offer_id} className="border-b last:border-0">
-                            <td className="p-2">{offer.applicant}<span className="block text-xs text-muted-foreground">{offer.reference_no}</span></td>
-                            <td className="p-2">{offer.position_title ?? '—'}<span className="block text-xs text-muted-foreground">{offer.department_name ?? '—'}</span></td>
-                            <td className="p-2 tabular-nums">{money.format(Number(offer.salary_amount))}</td>
-                            <td className="p-2">{dateLabel(offer.start_date)}</td>
-                            <td className="p-2">{offer.prepared_by ?? '—'}<span className="block text-xs text-muted-foreground">{dateLabel(offer.created_at)}</span></td>
-                            <td className="p-2"><Badge variant="secondary">{offer.status}</Badge></td>
-                            <td className="p-2"><Link className="ui-button ui-button-secondary inline-flex h-8 items-center" href={'/hr1/applicants/application?id=' + encodeURIComponent(offer.application_id)}>{offer.can_review && offer.status === 'Pending Approval' ? 'Review' : 'Open'}</Link></td>
-                        </tr>)}</tbody>
-                    </table></div>}
+                    <Pills label="Filter offers" current={props.status} items={props.filters.map((filter) => ({ value: filter.value, label: filter.label, href: filter.value ? `${base}?status=${encodeURIComponent(filter.value)}` : base }))} />
+                    <DataTable label="Job offers" rows={props.offers} rowKey={(offer) => offer.offer_id} empty="No offers." columns={[
+                        { label: 'Applicant', cell: (offer) => <>{offer.applicant}<span className="block text-xs text-muted-foreground">{offer.reference_no}</span></> },
+                        { label: 'Position', cell: (offer) => <>{offer.position_title ?? '—'}<span className="block text-xs text-muted-foreground">{offer.department_name ?? '—'}</span></> },
+                        { label: 'Salary', numeric: true, cell: (offer) => money.format(Number(offer.salary_amount)), sort: (offer) => Number(offer.salary_amount) },
+                        { label: 'Start', cell: (offer) => dateLabel(offer.start_date), sort: (offer) => offer.start_date },
+                        { label: 'Prepared by', cell: (offer) => <>{offer.prepared_by ?? '—'}<span className="block text-xs text-muted-foreground">{dateLabel(offer.created_at)}</span></> },
+                        { label: 'Status', cell: (offer) => <StatusBadge status={offer.status} /> },
+                        { label: 'Actions', cell: (offer) => <Link className="ui-button ui-button-secondary" href={'/hr1/applicants/application?id=' + encodeURIComponent(offer.application_id)}>{offer.can_review && offer.status === 'Pending Approval' ? 'Review' : 'Open'}</Link> },
+                    ]} />
                 </CardContent>
             </Card>
         </div>

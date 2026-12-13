@@ -62,7 +62,6 @@ export default function Pipeline(props: Props) {
         <Head title="Applicant pipeline" />
         <div className="space-y-5">
             <header>
-                <p className="text-sm text-muted-foreground">HR1 · Applicants</p>
                 <PageTitle title="Applicant pipeline" fallback />
                 <p className="mt-1 text-sm text-muted-foreground">{props.total} application(s) · screening, interviews, offers, and hiring</p>
             </header>

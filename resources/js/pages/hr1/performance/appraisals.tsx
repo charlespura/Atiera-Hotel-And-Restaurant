@@ -70,7 +70,7 @@ export default function Appraisals(props: Props) {
         <Head title="Performance appraisals" />
         <div className="space-y-4">
             <header className="flex flex-wrap items-end justify-between gap-3">
-                <div><p className="text-sm text-muted-foreground">HR1 / Performance</p><PageTitle title="Performance appraisals" fallback />
+                <div><PageTitle title="Performance appraisals" fallback />
                     <p className="mt-1 text-sm text-muted-foreground">Regular employees. New hires use probation reviews.</p></div>
                 <Link href="/hr1/performance/probation" className="text-sm underline underline-offset-4">Probation reviews</Link>
             </header>

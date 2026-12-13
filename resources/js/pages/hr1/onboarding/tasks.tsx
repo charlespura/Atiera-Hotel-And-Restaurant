@@ -76,7 +76,6 @@ export default function Tasks(props: Props) {
         <div className="space-y-4">
             <header className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                    <p className="text-sm text-muted-foreground">HR1 / Onboarding</p>
                     <PageTitle title="Onboarding tasks" fallback />
                     <p className="mt-1 text-sm text-muted-foreground">Track each new hire?s checklist and complete or add tasks.</p>
                 </div>

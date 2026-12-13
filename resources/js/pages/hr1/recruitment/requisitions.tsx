@@ -1,9 +1,8 @@
-import { positionsOf, FlashMessage } from '@/components/erp';
+import { positionsOf, FlashMessage, DataTable, Pills, StatusBadge } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -140,43 +139,30 @@ export default function Requisitions(props: Props) {
     return <>
         <Head title="Manpower requisitions" />
         <div className="space-y-5">
-            <header><p className="text-sm text-muted-foreground">HR1 · Talent Acquisition</p><PageTitle title="Manpower requisitions" fallback />
-                <p className="mt-1 text-sm text-muted-foreground">Step 1 of hiring: a department requests headcount for approval.</p></header>
+            <header><PageTitle title="Manpower requisitions" fallback /></header>
             <FlashMessage />
-            <nav className="flex flex-wrap gap-2 border-b pb-3" aria-label="Filter requisitions">
-                <Link href={base} className={'rounded-md px-3 py-2 text-sm ' + (!props.status ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted')}>All</Link>
-                {statuses.map((item) => <Link key={item} href={base + '?status=' + encodeURIComponent(item)} className={'rounded-md px-3 py-2 text-sm ' + (props.status === item ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted')}>
-                    {item} · {props.counts[item] ?? 0}
-                </Link>)}
-            </nav>
-            <div className={props.canCreate ? 'grid items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)]' : ''}>
-                <Card>
-                    <CardHeader><CardTitle>Manpower requests</CardTitle></CardHeader>
-                    <CardContent className="overflow-x-auto p-0">
-                        <table className="ui-table w-full min-w-[850px] text-left text-sm">
-                            <thead className="border-b bg-muted/50 text-muted-foreground"><tr>
-                                <th className="p-3">Position</th><th className="p-3">Department</th><th className="p-3">Slots</th>
-                                <th className="p-3">Salary range</th><th className="p-3">Requested by</th><th className="p-3">Status</th><th className="p-3">Actions</th>
-                            </tr></thead>
-                            <tbody>
-                                {props.requisitions.map((row) => <tr key={row.requisition_id} className="border-b align-top last:border-0">
-                                    <td className="p-3"><strong>{row.position_title ?? 'Position'}</strong><br /><span className="text-xs text-muted-foreground">{row.reason} · {row.contract_name ?? 'Any contract'}{row.needed_by ? ' · needed by ' + dateLabel(row.needed_by) : ''}</span>
-                                        {row.justification && <p className="mt-1 max-w-xs text-xs">{row.justification}</p>}</td>
-                                    <td className="p-3">{row.department_name ?? '—'}</td><td className="p-3 tabular-nums">{row.slots}</td>
-                                    <td className="p-3 whitespace-nowrap">{row.salary_min ? money.format(Number(row.salary_min)) + ' – ' + money.format(Number(row.salary_max ?? row.salary_min)) : '—'}</td>
-                                    <td className="p-3">{row.requester_name?.trim() || row.requester_username || '—'}<br /><span className="text-xs text-muted-foreground">{dateLabel(row.created_at)}</span></td>
-                                    <td className="p-3"><Badge variant={row.status === 'Rejected' || row.status === 'Cancelled' ? 'destructive' : 'secondary'}>{row.status}</Badge>
-                                        {row.review_note && <p className="mt-1 text-xs text-muted-foreground">{row.review_note}</p>}
-                                        {row.budget_override_reason && <p className="mt-1 text-xs text-muted-foreground">Over budget: {row.budget_override_reason}</p>}</td>
-                                    <td className="p-3"><RequisitionActions row={row} budget={props.budgetChecks[row.requisition_id]} props={props} /></td>
-                                </tr>)}
-                                {props.requisitions.length === 0 && <tr><td colSpan={7} className="p-8 text-center text-muted-foreground">No manpower requests here.</td></tr>}
-                            </tbody>
-                        </table>
-                    </CardContent>
-                </Card>
-                {props.canCreate && <RequestForm props={props} />}
-            </div>
+            {props.canCreate && <RequestForm props={props} />}
+            <Card>
+                <CardHeader><CardTitle>Manpower requests</CardTitle><p>Step 1 of hiring: a department asks for headcount</p></CardHeader>
+                <CardContent className="space-y-4">
+                    <Pills label="Filter requisitions" current={props.status} items={[
+                        { value: '', label: 'All', href: base },
+                        ...statuses.map((item) => ({ value: item, label: item, count: props.counts[item] ?? 0, href: base + '?status=' + encodeURIComponent(item) })),
+                    ]} />
+                    <DataTable label="Manpower requests" rows={props.requisitions} rowKey={(row) => row.requisition_id} empty="No manpower requests here." columns={[
+                        { label: 'Position', cell: (row) => <><strong>{row.position_title ?? 'Position'}</strong><br /><span className="text-xs text-muted-foreground">{row.reason} · {row.contract_name ?? 'Any contract'}{row.needed_by ? ' · needed by ' + dateLabel(row.needed_by) : ''}</span>
+                            {row.justification && <p className="mt-1 max-w-xs text-xs">{row.justification}</p>}</>, sort: (row) => row.position_title ?? '' },
+                        { label: 'Department', cell: (row) => row.department_name ?? '—' },
+                        { label: 'Slots', numeric: true, cell: (row) => row.slots },
+                        { label: 'Salary range', cell: (row) => <span className="whitespace-nowrap">{row.salary_min ? money.format(Number(row.salary_min)) + ' – ' + money.format(Number(row.salary_max ?? row.salary_min)) : '—'}</span>, sort: (row) => Number(row.salary_min ?? 0) },
+                        { label: 'Requested by', cell: (row) => <>{row.requester_name?.trim() || row.requester_username || '—'}<br /><span className="text-xs text-muted-foreground">{dateLabel(row.created_at)}</span></>, sort: (row) => row.created_at },
+                        { label: 'Status', cell: (row) => <><StatusBadge status={row.status} />
+                            {row.review_note && <p className="mt-1 text-xs text-muted-foreground">{row.review_note}</p>}
+                            {row.budget_override_reason && <p className="mt-1 text-xs text-muted-foreground">Over budget: {row.budget_override_reason}</p>}</>, sort: (row) => row.status },
+                        { label: 'Actions', cell: (row) => <RequisitionActions row={row} budget={props.budgetChecks[row.requisition_id]} props={props} /> },
+                    ]} />
+                </CardContent>
+            </Card>
         </div>
     </>;
 }

@@ -27,7 +27,6 @@ export default function MyAppraisal(props: Props) {
         <Head title="My appraisal" />
         <div className="space-y-4">
             <header>
-                <p className="text-sm text-muted-foreground">HR1 / Performance</p>
                 <PageTitle title="My appraisal" fallback />
                 <p className="mt-1 text-sm text-muted-foreground">Review your goals, rate your work, and acknowledge the approved result.</p>
             </header>

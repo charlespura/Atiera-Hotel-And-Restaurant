@@ -95,7 +95,6 @@ export default function Templates(props: Props) {
         <div className="space-y-4">
             <header className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                    <p className="text-sm text-muted-foreground">HR1 / Onboarding</p>
                     <PageTitle title="Onboarding templates" fallback />
                     <p className="mt-1 text-sm text-muted-foreground">Active templates are copied to new hires; edits do not change existing checklists.</p>
                 </div>

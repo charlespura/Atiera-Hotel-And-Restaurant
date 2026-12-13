@@ -70,7 +70,6 @@ export default function RecognitionWall(props: Props) {
         <Head title="Recognition wall" />
         <div className="space-y-4">
             <header>
-                <p className="text-sm text-muted-foreground">HR1 / Recognition</p>
                 <PageTitle title="Recognition wall" fallback />
                 <p className="mt-1 text-sm text-muted-foreground">Thank a co-worker for the care and effort they bring to the team.</p>
             </header>

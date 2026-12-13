@@ -1,4 +1,4 @@
-import { FlashMessage } from '@/components/erp';
+import { FlashMessage, DataTable, Pills } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -56,42 +56,20 @@ export default function Requirements(props: Props) {
     return <>
         <Head title="Pre-employment requirements" />
         <div className="space-y-4">
-            <header>
-                <p className="text-sm text-muted-foreground">HR1 / Onboarding</p>
-                <PageTitle title="Pre-employment requirements" fallback />
-                <p className="mt-1 text-sm text-muted-foreground">Applicants upload these after accepting an offer. Review, reject, or waive each requirement.</p>
-            </header>
+            <header><PageTitle title="Pre-employment requirements" fallback /></header>
             <FlashMessage />
             <Card>
-                <CardHeader><CardTitle>Documents</CardTitle></CardHeader>
+                <CardHeader><CardTitle>Pre-employment requirements</CardTitle><p>Applicants upload these after accepting an offer</p></CardHeader>
                 <CardContent className="space-y-4">
-                    <nav className="flex flex-wrap gap-2" aria-label="Filter requirements">
-                        {props.statuses.map((item) => <Link key={item.value}
-                            className={'rounded-full border px-3 py-1.5 text-sm ' + (props.status === item.value ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}
-                            href={base + '?status=' + encodeURIComponent(item.value)}>
-                            {item.label}<span className="ml-2 rounded-full bg-background/50 px-1.5 py-0.5 text-xs">{props.counts[item.value] ?? 0}</span>
-                        </Link>)}
-                    </nav>
-                    {props.documents.length === 0 ? <p className="py-5 text-sm text-muted-foreground">Nothing here.</p> : <div className="ui-table-scroll overflow-x-auto">
-                        <table className="ui-table w-full min-w-[980px] text-left text-sm">
-                            <thead><tr className="border-b text-muted-foreground">
-                                <th className="p-2 font-medium">Applicant</th><th className="p-2 font-medium">Requirement</th>
-                                <th className="p-2 font-medium">ID number</th><th className="p-2 font-medium">File</th>
-                                <th className="p-2 font-medium">Updated</th><th className="p-2 font-medium">Review</th>
-                            </tr></thead>
-                            <tbody>{props.documents.map((document) => <tr key={document.document_id} className="border-b align-top last:border-0">
-                                <td className="p-2"><Link className="font-medium underline underline-offset-4" href={'/hr1/applicants/application?id=' + encodeURIComponent(document.application_id)}>{document.applicant}</Link>
-                                    <span className="block text-xs text-muted-foreground">{document.title} - {document.reference_no}</span></td>
-                                <td className="p-2">{document.document_label}<span className="block text-xs text-muted-foreground">{document.status}</span></td>
-                                <td className="p-2">{document.id_number || '-'}</td>
-                                <td className="p-2">{document.file_path
-                                    ? <a className="underline underline-offset-4" href={'/hr1/applicants/file?document=' + encodeURIComponent(document.document_id)} target="_blank" rel="noopener">Open</a>
-                                    : <span className="text-muted-foreground">-</span>}</td>
-                                <td className="p-2">{dateLabel(document.updated_at)}</td>
-                                <td className="w-[280px] p-2"><ReviewDocument document={document} /></td>
-                            </tr>)}</tbody>
-                        </table>
-                    </div>}
+                    <Pills label="Filter requirements" current={props.status} items={props.statuses.map((item) => ({ value: item.value, label: item.label, count: props.counts[item.value] ?? 0, href: base + '?status=' + encodeURIComponent(item.value) }))} />
+                    <DataTable label="Pre-employment requirements" rows={props.documents} rowKey={(document) => document.document_id} empty="Nothing here." columns={[
+                        { label: 'Applicant', cell: (document) => <><Link className="hr-link font-medium" href={'/hr1/applicants/application?id=' + encodeURIComponent(document.application_id)}>{document.applicant}</Link><span className="block text-xs text-muted-foreground">{document.title} - {document.reference_no}</span></> },
+                        { label: 'Requirement', cell: (document) => <>{document.document_label}<span className="block text-xs text-muted-foreground">{document.status}</span></> },
+                        { label: 'ID number', cell: (document) => document.id_number || '-' },
+                        { label: 'File', cell: (document) => document.file_path ? <a className="hr-link" href={'/hr1/applicants/file?document=' + encodeURIComponent(document.document_id)} target="_blank" rel="noopener">Open</a> : <span className="text-muted-foreground">-</span> },
+                        { label: 'Updated', cell: (document) => dateLabel(document.updated_at), sort: (document) => document.updated_at },
+                        { label: 'Review', cell: (document) => <div className="w-[280px]"><ReviewDocument document={document} /></div> },
+                    ]} />
                 </CardContent>
             </Card>
         </div>

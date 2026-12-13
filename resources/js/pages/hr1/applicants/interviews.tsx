@@ -1,4 +1,4 @@
-import { FlashMessage } from '@/components/erp';
+import { FlashMessage, DataTable, StatusBadge } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -71,7 +71,7 @@ function Scorecard({ interview, choices, recommendations }: { interview: PanelIn
 
 function MyPanels({ props }: { props: Props }) {
     return <Card>
-        <CardHeader><CardTitle>My interview panels</CardTitle><p className="text-sm text-muted-foreground">Score each applicant you interviewed.</p></CardHeader>
+        <CardHeader><CardTitle>My interview panels</CardTitle><p>Score each applicant you interviewed</p></CardHeader>
         <CardContent>
             {props.mine.length === 0 ? <p className="text-sm text-muted-foreground">You are not on any interview panel.</p> : <div className="grid gap-3 lg:grid-cols-2">{props.mine.map((interview) => <article key={interview.interview_id} className="hr-stat">
                 <div className="flex flex-wrap items-start justify-between gap-2"><div><Link className="font-medium underline underline-offset-4" href={'/hr1/applicants/application?id=' + encodeURIComponent(interview.application_id)}>{interview.applicant}</Link><p className="text-sm text-muted-foreground">{interview.title} · {interview.reference_no}</p></div><Badge variant="secondary">{interview.status}</Badge></div>
@@ -84,19 +84,16 @@ function MyPanels({ props }: { props: Props }) {
 
 function Schedule({ rows }: { rows: ScheduledInterview[] }) {
     return <Card>
-        <CardHeader><CardTitle>Interview schedule</CardTitle><p className="text-sm text-muted-foreground">Interviews from the last 30 days and upcoming, based on your scope.</p></CardHeader>
+        <CardHeader><CardTitle>Interview schedule</CardTitle><p>Last 30 days and upcoming</p></CardHeader>
         <CardContent>
-            {rows.length === 0 ? <p className="text-sm text-muted-foreground">No interviews in this period.</p> : <div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full min-w-[760px] text-left text-sm">
-                <thead><tr className="border-b text-muted-foreground"><th className="p-2 font-medium">When</th><th className="p-2 font-medium">Applicant</th><th className="p-2 font-medium">Job</th><th className="p-2 font-medium">Round</th><th className="p-2 font-medium">Scores</th><th className="p-2 font-medium">Status</th></tr></thead>
-                <tbody>{rows.map((row) => <tr key={row.interview_id} className="border-b last:border-0">
-                    <td className="p-2">{dateLabel(row.scheduled_at)}</td>
-                    <td className="p-2"><Link className="underline underline-offset-4" href={'/hr1/applicants/application?id=' + encodeURIComponent(row.application_id)}>{row.applicant}</Link></td>
-                    <td className="p-2">{row.title}<span className="block text-xs text-muted-foreground">{row.department_name ?? '—'}</span></td>
-                    <td className="p-2">{row.round} · {row.mode}</td>
-                    <td className="p-2">{row.scored}/{row.panel_size}{row.avg_score ? ` · avg ${row.avg_score}` : ''}</td>
-                    <td className="p-2"><Badge variant="secondary">{row.status}</Badge></td>
-                </tr>)}</tbody>
-            </table></div>}
+            <DataTable label="Interview schedule" rows={rows} rowKey={(row) => row.interview_id} empty="No interviews in this period." columns={[
+                { label: 'When', cell: (row) => dateLabel(row.scheduled_at), sort: (row) => row.scheduled_at },
+                { label: 'Applicant', cell: (row) => <Link className="hr-link" href={'/hr1/applicants/application?id=' + encodeURIComponent(row.application_id)}>{row.applicant}</Link> },
+                { label: 'Job', cell: (row) => <>{row.title}<span className="block text-xs text-muted-foreground">{row.department_name ?? '—'}</span></> },
+                { label: 'Round', cell: (row) => `${row.round} · ${row.mode}` },
+                { label: 'Scores', cell: (row) => `${row.scored}/${row.panel_size}${row.avg_score ? ` · avg ${row.avg_score}` : ''}` },
+                { label: 'Status', cell: (row) => <StatusBadge status={row.status} /> },
+            ]} />
         </CardContent>
     </Card>;
 }
@@ -105,7 +102,7 @@ export default function Interviews(props: Props) {
     return <>
         <Head title="Interviews" />
         <div className="space-y-4">
-            <header><p className="text-sm text-muted-foreground">HR1 · Applicants</p><PageTitle title="Interviews" fallback /></header>
+            <header><PageTitle title="Interviews" fallback /></header>
             <FlashMessage />
             {props.canScore && <MyPanels props={props} />}
             {props.canSchedule && <Schedule rows={props.scheduled} />}

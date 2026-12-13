@@ -39,7 +39,7 @@ export default function Probation(props: Props) {
         <Head title="Probation reviews" />
         <div className="space-y-4">
             <header className="flex flex-wrap items-end justify-between gap-3">
-                <div><p className="text-sm text-muted-foreground">HR1 / Performance</p><PageTitle title="Probation reviews" fallback />
+                <div><PageTitle title="Probation reviews" fallback />
                     <p className="mt-1 text-sm text-muted-foreground">Review new hires at month 3 and month 5; a different approver handles the decision.</p></div>
                 <Link href="/hr1/performance/appraisals" className="text-sm underline underline-offset-4">Performance appraisals</Link>
             </header>

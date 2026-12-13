@@ -1,9 +1,8 @@
-import { RowActionLink, FlashMessage } from '@/components/erp';
+import { RowActionLink, FlashMessage, DataTable, StatusBadge } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -132,26 +131,19 @@ export default function Postings(props: Props) {
     return <>
         <Head title="Job postings" />
         <div className="space-y-5">
-            <header><p className="text-sm text-muted-foreground">HR1 · Talent Acquisition</p><PageTitle title="Job postings" fallback />
-                <p className="mt-1 text-sm text-muted-foreground">Published postings appear on the public careers page.</p></header>
+            <header><PageTitle title="Job postings" fallback /></header>
             <FlashMessage />
             <div className="hr-split hr-split-form">
                 <Card>
-                    <CardHeader><CardTitle>Job postings</CardTitle></CardHeader>
-                    <CardContent className="overflow-x-auto p-0">
-                        <table className="ui-table w-full min-w-[700px] text-left text-sm">
-                            <thead className="border-b bg-muted/50 text-muted-foreground"><tr><th className="p-3">Job</th><th className="p-3">Open dates</th><th className="p-3">Applicants</th><th className="p-3">Status</th><th className="p-3">Actions</th></tr></thead>
-                            <tbody>
-                                {props.postings.map((posting) => <tr key={posting.posting_id} className="border-b align-top last:border-0">
-                                    <td className="p-3"><strong>{posting.title}</strong><br /><span className="text-xs text-muted-foreground">{posting.department_name ?? 'Department'} · {posting.slots} slot(s)</span></td>
-                                    <td className="p-3 whitespace-nowrap">{dateOnly(posting.opens_at)} – {posting.closes_at ? dateOnly(posting.closes_at) : 'no end'}</td>
-                                    <td className="p-3"><Link className="underline underline-offset-4" href={'/hr1/applicants/pipeline.php?posting=' + encodeURIComponent(posting.posting_id)}>{posting.applicants} applied</Link>{Number(posting.hired) > 0 ? ' · ' + posting.hired + ' hired' : ''}</td>
-                                    <td className="p-3"><Badge variant={posting.status === 'Closed' || posting.status === 'Filled' ? 'secondary' : 'default'}>{posting.status}</Badge></td>
-                                    <td className="p-3"><PostingActions posting={posting} /></td>
-                                </tr>)}
-                                {props.postings.length === 0 && <tr><td colSpan={5} className="p-8 text-center text-muted-foreground">No job postings yet. Create one from an approved manpower request.</td></tr>}
-                            </tbody>
-                        </table>
+                    <CardHeader><CardTitle>Job postings</CardTitle><p>Published postings appear on the public careers page</p></CardHeader>
+                    <CardContent>
+                        <DataTable label="Job postings" rows={props.postings} rowKey={(posting) => posting.posting_id} empty="No job postings yet. Create one from an approved manpower request." columns={[
+                            { label: 'Job', cell: (posting) => <><strong>{posting.title}</strong><br /><span className="text-xs text-muted-foreground">{posting.department_name ?? 'Department'} · {posting.slots} slot(s)</span></>, sort: (posting) => posting.title },
+                            { label: 'Open dates', cell: (posting) => <span className="whitespace-nowrap">{dateOnly(posting.opens_at)} – {posting.closes_at ? dateOnly(posting.closes_at) : 'no end'}</span>, sort: (posting) => posting.opens_at },
+                            { label: 'Applicants', cell: (posting) => <><Link className="hr-link" href={'/hr1/applicants/pipeline.php?posting=' + encodeURIComponent(posting.posting_id)}>{posting.applicants} applied</Link>{Number(posting.hired) > 0 ? ' · ' + posting.hired + ' hired' : ''}</>, sort: (posting) => Number(posting.applicants) },
+                            { label: 'Status', cell: (posting) => <StatusBadge status={posting.status} /> },
+                            { label: 'Actions', cell: (posting) => <PostingActions posting={posting} /> },
+                        ]} />
                     </CardContent>
                 </Card>
                 <Editor props={props} />
