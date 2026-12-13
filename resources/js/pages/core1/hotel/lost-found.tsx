@@ -812,13 +812,13 @@ function ReportItemForm({ data, canManage }: { data: ReportTabData; canManage: b
     });
 
     return (
-        <Card>
+        <Card className="max-w-2xl">
             <CardHeader>
                 <CardTitle>Report a found item</CardTitle>
             </CardHeader>
             <CardContent>
                 <form
-                    className="max-w-xl space-y-4"
+                    className="space-y-4"
                     onSubmit={(e: FormEvent) => {
                         e.preventDefault();
                         form.post(`${base}/report`, { forceFormData: true });

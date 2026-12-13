@@ -198,10 +198,10 @@ export default function Legal(props: Props) {
                     <Card>
                         <CardHeader><CardTitle>Legal items</CardTitle></CardHeader>
                         <CardContent className="space-y-4">
-                            <nav aria-label="Filter legal items" className="flex flex-wrap items-center gap-3 text-sm">
-                                {['', ...types].map((kind) => <Link key={kind} href={filter(kind, showClosed)} aria-current={type === kind ? 'page' : undefined}
-                                    className={type === kind ? 'rounded-md bg-primary px-3 py-1 text-primary-foreground' : link}>{kind || 'All'}</Link>)}
-                                <Link href={filter(type, !showClosed)} className={link}>{showClosed ? 'Hide closed' : 'Show closed'}</Link>
+                            <nav aria-label="Filter legal items" className="hr-pills">
+                                {['', ...types].map((kind) => <Link key={kind} href={filter(kind, showClosed)} preserveScroll aria-current={type === kind ? 'page' : undefined}
+                                    className={type === kind ? 'hr-pill is-active' : 'hr-pill'}>{kind || 'All'}</Link>)}
+                                <Link href={filter(type, !showClosed)} preserveScroll className={showClosed ? 'hr-pill is-active' : 'hr-pill'}>Show closed</Link>
                             </nav>
                             {items.length === 0 && <p className="text-sm text-muted-foreground">No matching legal items.</p>}
                             {items.map((matter) => <article key={matter.matter_id} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-3 text-sm">
