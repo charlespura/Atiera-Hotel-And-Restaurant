@@ -1,12 +1,13 @@
-import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link } from '@inertiajs/react';
-import type { ReactNode } from 'react';
-import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { DataTable } from "@/components/erp";
+import { PageTitle } from "@/components/shell/page-title";
+import { Head, Link } from "@inertiajs/react";
+import type { ReactNode } from "react";
+import AppLayout from "@/layouts/app-layout";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 
-const base = '/hr3/shift/view-shift';
+const base = "/hr3/shift/view-shift";
 
 type Filters = {
     date: string;
@@ -36,7 +37,7 @@ type Props = {
         total: number;
     };
     rows: Row[];
-    scope: 'department' | 'all';
+    scope: "department" | "all";
     stats: {
         total: number;
         today: number;
@@ -48,23 +49,23 @@ type Props = {
 };
 
 function dateLabel(date: string) {
-    return new Intl.DateTimeFormat('en', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
+    return new Intl.DateTimeFormat("en", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
     }).format(new Date(`${date}T12:00:00`));
 }
 
 function timeLabel(value: string | null) {
     if (!value) {
-        return '—';
+        return "—";
     }
-    const [hour = '0', minute = '00'] = value.split(':');
+    const [hour = "0", minute = "00"] = value.split(":");
     const date = new Date();
     date.setHours(Number(hour), Number(minute), 0, 0);
-    return new Intl.DateTimeFormat('en', {
-        hour: 'numeric',
-        minute: '2-digit',
+    return new Intl.DateTimeFormat("en", {
+        hour: "numeric",
+        minute: "2-digit",
     }).format(date);
 }
 
@@ -75,16 +76,16 @@ function pageHref(page: number, perPage: number, filters: Filters): string {
             query.set(key, value);
         }
     });
-    query.set('page', String(page));
-    query.set('per_page', String(perPage));
+    query.set("page", String(page));
+    query.set("per_page", String(perPage));
     return `${base}?${query.toString()}`;
 }
 
 function statusLabel(status: string) {
     return status
-        .split('_')
+        .split("_")
         .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-        .join(' ');
+        .join(" ");
 }
 
 export default function DepartmentSchedule({
@@ -110,20 +111,20 @@ export default function DepartmentSchedule({
                 <header>
                     <PageTitle title="Department schedule" fallback />
                     <p className="text-sm text-muted-foreground">
-                        {scope === 'department'
-                            ? 'Your department'
-                            : 'All departments'}
-                        {' · Today: '}
+                        {scope === "department"
+                            ? "Your department"
+                            : "All departments"}
+                        {" · Today: "}
                         {dateLabel(today)}
                     </p>
                 </header>
 
                 <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {[
-                        ['Shifts today', stats.today],
-                        ['Next 7 days', stats.week],
-                        ['Employees', stats.people],
-                        ['Rest days', stats.rest],
+                        ["Shifts today", stats.today],
+                        ["Next 7 days", stats.week],
+                        ["Employees", stats.people],
+                        ["Rest days", stats.rest],
                     ].map(([label, count]) => (
                         <Card key={String(label)}>
                             <CardHeader>
@@ -134,14 +135,14 @@ export default function DepartmentSchedule({
                                     {count}
                                 </div>
                                 <p className="mt-1 text-sm text-muted-foreground">
-                                    {label === 'Rest days'
+                                    {label === "Rest days"
                                         ? `Of ${stats.total.toLocaleString()} schedule rows`
-                                        : label === 'Next 7 days'
-                                          ? 'Scheduled from today'
-                                          : label === 'Employees'
-                                            ? scope === 'department'
-                                                ? 'In your department'
-                                                : 'Across all departments'
+                                        : label === "Next 7 days"
+                                          ? "Scheduled from today"
+                                          : label === "Employees"
+                                            ? scope === "department"
+                                                ? "In your department"
+                                                : "Across all departments"
                                             : dateLabel(today)}
                                 </p>
                             </CardContent>
@@ -235,100 +236,88 @@ export default function DepartmentSchedule({
                             </div>
                         </form>
 
-                        <div className="ui-table-scroll overflow-x-auto">
-                            <table className="ui-table w-full min-w-[850px] text-left text-sm">
-                                <thead>
-                                    <tr className="border-b">
-                                        {[
-                                            'Date',
-                                            'Employee',
-                                            'Shift',
-                                            'Time',
-                                            'Status',
-                                            'Notes',
-                                        ].map((heading) => (
-                                            <th key={heading} className="p-2">
-                                                {heading}
-                                            </th>
-                                        ))}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {rows.map((row) => (
-                                        <tr
-                                            key={`${row.date}-${row.employee}-${row.status}`}
-                                            className={`border-b ${row.isToday ? 'bg-primary/5' : ''}`}
-                                        >
-                                            <td className="p-2 whitespace-nowrap">
-                                                <strong>
-                                                    {dateLabel(row.date)}
-                                                </strong>
+                        <DataTable
+                            label="Records"
+                            rows={rows}
+                            rowKey={(row) =>
+                                `${row.date}-${row.employee}-${row.status}`
+                            }
+                            empty="No schedules match these filters."
+                            columns={[
+                                {
+                                    label: "Date",
+                                    cell: (row) => (
+                                        <>
+                                            <strong>
+                                                {dateLabel(row.date)}
+                                            </strong>
+                                            <small className="block text-muted-foreground">
+                                                {new Intl.DateTimeFormat("en", {
+                                                    weekday: "long",
+                                                }).format(
+                                                    new Date(
+                                                        `${row.date}T12:00:00`,
+                                                    ),
+                                                )}
+                                            </small>
+                                        </>
+                                    ),
+                                },
+                                {
+                                    label: "Employee",
+                                    cell: (row) => (
+                                        <>
+                                            <strong>{row.employee}</strong>
+                                            {row.department && (
                                                 <small className="block text-muted-foreground">
-                                                    {new Intl.DateTimeFormat(
-                                                        'en',
-                                                        { weekday: 'long' },
-                                                    ).format(
-                                                        new Date(
-                                                            `${row.date}T12:00:00`,
-                                                        ),
-                                                    )}
+                                                    {row.department}
                                                 </small>
-                                            </td>
-                                            <td className="p-2">
-                                                <strong>{row.employee}</strong>
-                                                {row.department && (
-                                                    <small className="block text-muted-foreground">
-                                                        {row.department}
-                                                    </small>
-                                                )}
-                                            </td>
-                                            <td className="p-2">
-                                                {row.shiftCode ? (
-                                                    <>
-                                                        <strong>
-                                                            {row.shiftCode}
-                                                        </strong>{' '}
-                                                        <span className="text-muted-foreground">
-                                                            {row.shiftName}
-                                                        </span>
-                                                    </>
-                                                ) : (
-                                                    '—'
-                                                )}
-                                            </td>
-                                            <td className="p-2 whitespace-nowrap tabular-nums">
-                                                {row.startTime
-                                                    ? `${timeLabel(row.startTime)} – ${timeLabel(row.endTime)}`
-                                                    : '—'}
-                                            </td>
-                                            <td className="p-2">
-                                                <span className="rounded-full border px-2 py-1 text-xs">
-                                                    {statusLabel(row.status)}
+                                            )}
+                                        </>
+                                    ),
+                                },
+                                {
+                                    label: "Shift",
+                                    cell: (row) =>
+                                        row.shiftCode ? (
+                                            <>
+                                                <strong>{row.shiftCode}</strong>{" "}
+                                                <span className="text-muted-foreground">
+                                                    {row.shiftName}
                                                 </span>
-                                            </td>
-                                            <td className="max-w-64 p-2 whitespace-normal text-muted-foreground">
-                                                {row.notes || '—'}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                    {rows.length === 0 && (
-                                        <tr>
-                                            <td
-                                                colSpan={6}
-                                                className="p-5 text-muted-foreground"
-                                            >
-                                                No schedules match these
-                                                filters.
-                                            </td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
+                                            </>
+                                        ) : (
+                                            "—"
+                                        ),
+                                },
+                                {
+                                    label: "Time",
+                                    numeric: true,
+                                    cell: (row) =>
+                                        row.startTime
+                                            ? `${timeLabel(row.startTime)} – ${timeLabel(row.endTime)}`
+                                            : "—",
+                                },
+                                {
+                                    label: "Status",
+                                    cell: (row) => (
+                                        <>
+                                            <span className="rounded-full border px-2 py-1 text-xs">
+                                                {statusLabel(row.status)}
+                                            </span>
+                                        </>
+                                    ),
+                                },
+                                {
+                                    label: "Notes",
+                                    cell: (row) => row.notes || "—",
+                                },
+                            ]}
+                        />
 
                         <footer className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
                             <span className="text-muted-foreground">
-                                Showing {first}–{last} of{' '}
+                                Showing {first}–{last} of{" "}
                                 {pagination.total.toLocaleString()} schedules
                             </span>
                             <nav
@@ -355,7 +344,7 @@ export default function DepartmentSchedule({
                                     </Link>
                                 </Button>
                                 <span>
-                                    Page {pagination.currentPage} of{' '}
+                                    Page {pagination.currentPage} of{" "}
                                     {pagination.lastPage}
                                 </span>
                                 <Button

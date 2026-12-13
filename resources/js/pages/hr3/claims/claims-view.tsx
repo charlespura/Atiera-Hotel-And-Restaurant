@@ -1,11 +1,12 @@
-import { ClaimsVerifyCard } from '@/components/claims-verify';
-import { PageTitle } from '@/components/shell/page-title';
-import { Head, useForm, usePage } from '@inertiajs/react';
-import type { ReactNode } from 'react';
-import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { DataTable } from "@/components/erp";
+import { ClaimsVerifyCard } from "@/components/claims-verify";
+import { PageTitle } from "@/components/shell/page-title";
+import { Head, useForm, usePage } from "@inertiajs/react";
+import type { ReactNode } from "react";
+import AppLayout from "@/layouts/app-layout";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 
 type Budget = {
     id: number;
@@ -27,8 +28,8 @@ type Props = {
 };
 const amount = (value: string | number | null) =>
     value === null
-        ? '••••'
-        : Number(value).toLocaleString('en-PH', {
+        ? "••••"
+        : Number(value).toLocaleString("en-PH", {
               minimumFractionDigits: 2,
               maximumFractionDigits: 2,
           });
@@ -42,11 +43,11 @@ function Verification({
 }) {
     const url = usePage().url;
     const form = useForm({
-        user_password: '',
-        money_password: '',
+        user_password: "",
+        money_password: "",
         ...(locked
-            ? { verify_password: '1' }
-            : { amounts: revealed ? 'hide' : 'reveal' }),
+            ? { verify_password: "1" }
+            : { amounts: revealed ? "hide" : "reveal" }),
     });
     return (
         <form
@@ -56,14 +57,14 @@ function Verification({
                 form.post(url, {
                     preserveScroll: true,
                     onFinish: () =>
-                        form.reset('user_password', 'money_password'),
+                        form.reset("user_password", "money_password"),
                 });
             }}
         >
             {(locked || !revealed) && (
                 <label className="space-y-1 text-sm">
                     <span>
-                        {locked ? 'Your password' : 'Password to show amounts'}
+                        {locked ? "Your password" : "Password to show amounts"}
                     </span>
                     <Input
                         type="password"
@@ -76,7 +77,7 @@ function Verification({
                         }
                         onChange={(e) =>
                             form.setData(
-                                locked ? 'user_password' : 'money_password',
+                                locked ? "user_password" : "money_password",
                                 e.target.value,
                             )
                         }
@@ -84,10 +85,10 @@ function Verification({
                 </label>
             )}
             <Button
-                variant={locked ? 'default' : 'outline'}
+                variant={locked ? "default" : "outline"}
                 disabled={form.processing}
             >
-                {locked ? 'Verify' : revealed ? 'Hide amounts' : 'Show amounts'}
+                {locked ? "Verify" : revealed ? "Hide amounts" : "Show amounts"}
             </Button>
             {Object.entries(form.errors).map(([key, error]) => (
                 <p key={key} role="alert" className="text-sm text-destructive">
@@ -102,12 +103,12 @@ export default function ClaimsBudgetSummary(props: Props) {
     const flash = usePage<{ flash?: Record<string, string | null> }>().props
         .flash;
     const stats = [
-        ['Budget lines', props.stats?.lines ?? 0, 'Department and period'],
-        ['Departments', props.stats?.departments ?? 0, 'With a budget'],
+        ["Budget lines", props.stats?.lines ?? 0, "Department and period"],
+        ["Departments", props.stats?.departments ?? 0, "With a budget"],
         [
-            'Over 90% spent',
+            "Over 90% spent",
             props.stats?.overSpent ?? 0,
-            'Budget lines close to the limit',
+            "Budget lines close to the limit",
         ],
     ];
     return (
@@ -123,7 +124,7 @@ export default function ClaimsBudgetSummary(props: Props) {
                     .map(([key, value]) => (
                         <p
                             key={key}
-                            role={key === 'danger' ? 'alert' : 'status'}
+                            role={key === "danger" ? "alert" : "status"}
                             className="hr-alert hr-alert-info"
                         >
                             {value}
@@ -156,69 +157,62 @@ export default function ClaimsBudgetSummary(props: Props) {
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 <Verification
-                                    key={props.revealed ? 'hide' : 'reveal'}
+                                    key={props.revealed ? "hide" : "reveal"}
                                     locked={false}
                                     revealed={props.revealed}
                                 />
                                 <div className="ui-table-scroll overflow-x-auto">
-                                    <table className="ui-table w-full text-left text-sm">
-                                        <thead>
-                                            <tr className="border-b">
-                                                {[
-                                                    'Department',
-                                                    'Period',
-                                                    'Currency',
-                                                    'Total budget',
-                                                    'Allocated',
-                                                    'Spent',
-                                                    'Used',
-                                                    'Last updated',
-                                                ].map((label) => (
-                                                    <th
-                                                        key={label}
-                                                        className="p-2"
-                                                    >
-                                                        {label}
-                                                    </th>
-                                                ))}
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {props.budgetRows?.map((row) => (
-                                                <tr
-                                                    key={row.id}
-                                                    className="border-b"
-                                                >
-                                                    <td className="p-2 font-medium">
-                                                        {row.department_code}
-                                                    </td>
-                                                    <td className="p-2">
-                                                        {row.period
-                                                            .charAt(0)
-                                                            .toUpperCase() +
-                                                            row.period.slice(1)}
-                                                    </td>
-                                                    <td className="p-2">
-                                                        {row.currency}
-                                                    </td>
-                                                    <td className="p-2">
-                                                        {amount(
-                                                            row.total_budget,
-                                                        )}
-                                                    </td>
-                                                    <td className="p-2">
-                                                        {amount(row.allocated)}{' '}
+                                    <DataTable
+                                        label="Department budget summary"
+                                        rows={props.budgetRows ?? []}
+                                        rowKey={(row) => String(row.id)}
+                                        empty="Nothing to show."
+                                        columns={[
+                                            {
+                                                label: "Department",
+                                                cell: (row) =>
+                                                    row.department_code,
+                                            },
+                                            {
+                                                label: "Period",
+                                                cell: (row) =>
+                                                    row.period
+                                                        .charAt(0)
+                                                        .toUpperCase() +
+                                                    row.period.slice(1),
+                                            },
+                                            {
+                                                label: "Currency",
+                                                cell: (row) => row.currency,
+                                            },
+                                            {
+                                                label: "Total budget",
+                                                cell: (row) =>
+                                                    amount(row.total_budget),
+                                            },
+                                            {
+                                                label: "Allocated",
+                                                cell: (row) => (
+                                                    <>
+                                                        {amount(row.allocated)}{" "}
                                                         <span className="text-xs text-muted-foreground">
                                                             {Math.round(
                                                                 row.allocated_percent,
                                                             )}
                                                             %
                                                         </span>
-                                                    </td>
-                                                    <td className="p-2">
-                                                        {amount(row.spent)}
-                                                    </td>
-                                                    <td className="p-2">
+                                                    </>
+                                                ),
+                                            },
+                                            {
+                                                label: "Spent",
+                                                cell: (row) =>
+                                                    amount(row.spent),
+                                            },
+                                            {
+                                                label: "Used",
+                                                cell: (row) => (
+                                                    <>
                                                         <progress
                                                             className="h-2 w-24"
                                                             aria-label={`${row.department_code} ${row.period} budget spent`}
@@ -236,11 +230,11 @@ export default function ClaimsBudgetSummary(props: Props) {
                                                                 accentColor:
                                                                     row.spent_percent >
                                                                     90
-                                                                        ? '#dc2626'
+                                                                        ? "#dc2626"
                                                                         : row.spent_percent >
                                                                             70
-                                                                          ? '#d97706'
-                                                                          : '#3b82f6',
+                                                                          ? "#d97706"
+                                                                          : "#3b82f6",
                                                             }}
                                                         />
                                                         <p className="text-xs text-muted-foreground">
@@ -249,23 +243,25 @@ export default function ClaimsBudgetSummary(props: Props) {
                                                             )}
                                                             % spent
                                                         </p>
-                                                    </td>
-                                                    <td className="p-2">
-                                                        {row.updated_at
-                                                            ? new Date(
-                                                                  row.updated_at.replace(
-                                                                      ' ',
-                                                                      'T',
-                                                                  ),
-                                                              ).toLocaleString(
-                                                                  'en-PH',
-                                                              )
-                                                            : '—'}
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
+                                                    </>
+                                                ),
+                                            },
+                                            {
+                                                label: "Last updated",
+                                                cell: (row) =>
+                                                    row.updated_at
+                                                        ? new Date(
+                                                              row.updated_at.replace(
+                                                                  " ",
+                                                                  "T",
+                                                              ),
+                                                          ).toLocaleString(
+                                                              "en-PH",
+                                                          )
+                                                        : "—",
+                                            },
+                                        ]}
+                                    />
                                     {!props.budgetRows?.length && (
                                         <p className="py-5 text-sm text-muted-foreground">
                                             No department budgets yet.
