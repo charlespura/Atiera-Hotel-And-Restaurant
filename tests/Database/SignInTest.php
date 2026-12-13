@@ -57,6 +57,18 @@ final class SignInTest extends TestCase
         return $this->post('/index.php', ['action' => 'login', 'username' => 'demo.employee', 'password' => $password]);
     }
 
+    public function test_the_sign_in_form_posts_through_the_front_controller(): void
+    {
+        // The page's form posts to "index.php". A real server runs public/index.php for that address, so Laravel
+        // sees the path as "/"; the test client keeps "/index.php" unless it is given the same script name.
+        $this->get('/')->assertOk()->assertSee('id="loginForm" class="auth-form" novalidate action="index.php" method="POST"', false);
+
+        $this->withServerVariables(['SCRIPT_NAME' => '/index.php', 'SCRIPT_FILENAME' => public_path('index.php'), 'PHP_SELF' => '/index.php'])
+            ->post('/index.php', ['action' => 'login', 'username' => 'demo.employee', 'password' => 'Correct-Horse-9', 'terms' => 'on'])
+            ->assertOk()->assertSee('id="deviceVerificationForm"', false);
+        $this->assertSame('/', request()->getPathInfo());
+    }
+
     public function test_password_then_email_code_on_a_new_browser(): void
     {
         $this->get('/index.php')->assertOk()->assertSee('id="loginForm"', false);

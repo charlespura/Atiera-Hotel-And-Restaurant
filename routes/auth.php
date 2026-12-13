@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [LoginController::class, 'show'])->name('home');
 Route::get('/index.php', [LoginController::class, 'show'])->name('auth.login');
 Route::post('/index.php', [LoginController::class, 'submit'])->name('auth.login.submit');
+// The web server runs public/index.php for /index.php, so Laravel sees the form's POST to index.php as a POST to /.
+Route::post('/', [LoginController::class, 'submit'])->name('auth.login.submit.root');
 Route::match(['get', 'post'], '/logout.php', [AccountController::class, 'logout'])->name('auth.logout');
 
 Route::prefix('/shared/user')->group(function (): void {

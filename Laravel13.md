@@ -805,6 +805,8 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
   `php artisan demo:operations`. Every main tool and cron job is an artisan command or `schedule:run` entry, or is
   listed above as left behind (the demo recorder). Pint, PHP lint, the build, types, 457 feature tests, 121 MariaDB
   tests (with `LEGACY_ROOT`) and `npm run test:js` pass. Ready for review; not merged into main.
+  Found when run locally: a real web server runs `public/index.php` for `/index.php`, so Laravel sees the sign-in
+  form's POST to `index.php` as a POST to `/`; `routes/auth.php` now accepts both (`SignInTest` posts the way a server does).
 
 ## Contents
 
