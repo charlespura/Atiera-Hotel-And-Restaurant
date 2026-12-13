@@ -9,6 +9,17 @@
     --surface: #151e2f; --surface-muted: #1c283b; --surface-hover: #26344b; --text: #e6edf7;
     --muted: #a6b4c8; --border: #2a384d; --accent: #94b9f4;
 }
+/* The round launcher follows the page theme: light = white with a soft ring, dark = the night-blue button. */
+.chatbot-launcher { background: #ffffff; border: 1px solid var(--border); box-shadow: 0 6px 18px rgb(15 23 42 / .14); }
+.chatbot-launcher:hover { background: var(--surface-hover); }
+.chatbot-launcher-gear { background: #ffffff; border: 1px solid var(--border); color: var(--text); }
+.chatbot-launcher-gear:hover { background: var(--surface-hover); }
+.dark .chatbot-launcher { background: #0e0918; border-color: #2a2140; box-shadow: 0 6px 18px rgb(0 0 0 / .45); }
+.dark .chatbot-launcher:hover { background: #1a1230; }
+.dark .chatbot-launcher-gear { background: #374151; border-color: #4b5563; color: #f9fafb; }
+.dark .chatbot-launcher-gear:hover { background: #4b5563; }
+.chatbot-launcher:focus-visible, .chatbot-launcher-gear:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
 /* ===== CHATBOT RESPONSIVE STYLES - BEST SOLUTION ===== */
 
 /* Base styles - Mobile First */
@@ -594,11 +605,11 @@ button:disabled {
 <div class="chat-toggle-container">
   <span class="hover-text hidden md:inline-block">Chat with us</span>
   <div class="relative">
-    <button id="chatbotToggle" type="button" aria-label="Open ATIERAbot assistant" aria-controls="chatbotBox" aria-expanded="false" class="bg-[#0e0918] rounded-full p-2.5 shadow-lg hover:bg-[#1a1230] transition-colors relative">
+    <button id="chatbotToggle" type="button" aria-label="Open ATIERAbot assistant" aria-controls="chatbotBox" aria-expanded="false" class="chatbot-launcher rounded-full p-2.5 shadow-lg transition-colors relative">
       <img src="{{ $chatbot['logoUrl'] }}" alt="" class="w-10 h-10 object-contain">
     </button>
     <!-- Keep the settings control separate so both buttons work with a keyboard. -->
-    <button id="wakeSettingsBtn" type="button" class="absolute -top-1 -right-1 bg-gray-700 rounded-full w-5 h-5 flex items-center justify-center text-xs hover:bg-gray-600" title="Voice settings" aria-label="Voice settings">⚙️</button>
+    <button id="wakeSettingsBtn" type="button" class="chatbot-launcher-gear absolute -top-1 -right-1 rounded-full w-5 h-5 flex items-center justify-center text-xs" title="Voice settings" aria-label="Voice settings">⚙️</button>
   </div>
   
   <!-- Wake word settings panel -->
