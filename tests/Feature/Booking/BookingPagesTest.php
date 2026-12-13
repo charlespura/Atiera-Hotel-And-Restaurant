@@ -45,7 +45,7 @@ final class BookingPagesTest extends TestCase
     public function test_only_registered_site_photos_are_served(): void
     {
         $private = sys_get_temp_dir().'/booking-photo-'.bin2hex(random_bytes(4));
-        config(['filesystems.disks.legacy_private.root' => $private]);
+        config(['filesystems.disks.private_files.root' => $private]);
         $file = 'site/2026/'.str_repeat('c', 32).'.jpg';
         File::ensureDirectoryExists(dirname($private.'/'.$file));
         File::put($private.'/'.$file, 'jpeg bytes');

@@ -182,7 +182,7 @@ final class DocumentService
                 return $recordId;
             });
         } catch (Throwable $failure) {
-            Storage::disk('legacy_private')->delete($path);
+            Storage::disk('private_files')->delete($path);
             throw $failure;
         }
         $this->audit->log('log1.document.attach', ['doc_no' => $doc['doc_no'], 'title' => $title, 'filed_in_records' => (bool) $recordId]);

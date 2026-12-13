@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 test('record versions use legacy-compatible private storage and disposal retains the history', function () {
-    $disk = Storage::fake('legacy_private');
-    config(['filesystems.disks.legacy_private.root' => $disk->path('')]);
+    $disk = Storage::fake('private_files');
+    config(['filesystems.disks.private_files.root' => $disk->path('')]);
     Schema::create('hr_configurable_types', function (Blueprint $table): void {
         $table->string('group_key');
         $table->string('name');

@@ -265,7 +265,7 @@ final class ClaimsFilingTest extends TestCase
     public function test_private_receipts_upload_download_and_old_links_keep_their_access_checks(): void
     {
         $directory = sys_get_temp_dir().'/atiera-claim-test-'.bin2hex(random_bytes(6));
-        config(['filesystems.disks.legacy_private.root' => $directory]);
+        config(['filesystems.disks.private_files.root' => $directory]);
         $owner = $this->user('own');
         $manager = $this->user('department');
         DB::table('employees')->where('user_id', 'department')->update(['department_id' => 'other']);

@@ -82,7 +82,7 @@ final class RoomTypePhotos
 
     public function uploadFor(string $ownerType, string $ownerId, UploadedFile $file, ?string $caption, string $actor, ?callable $beforeInsert = null): void
     {
-        $disk = Storage::disk('legacy_private');
+        $disk = Storage::disk('private_files');
         $relative = $this->uploads->store($file, 'site', ['jpg', 'jpeg', 'png'], 8 * 1048576);
         $target = preg_replace('/\.(png|jpe?g)$/', '.jpg', $relative);
         $temp = $target . '.tmp';
@@ -167,7 +167,7 @@ final class RoomTypePhotos
     private function deleteFiles(array $files): void
     {
         try {
-            Storage::disk('legacy_private')->delete($files);
+            Storage::disk('private_files')->delete($files);
         } catch (Throwable $error) {
             report($error);
         }

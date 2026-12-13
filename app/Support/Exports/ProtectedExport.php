@@ -37,7 +37,7 @@ use ZipArchive;
  *   confirm   as "password", after a fresh step-up (the person re-enters their login password)
  * PDF files are locked with the PDF password; Excel and CSV come inside a ZIP locked with AES-256. The password is
  * kept encrypted (HR_DATA_KEY) in report_exports so an admin can look it up. Locked files stay for 24 hours under
- * legacy/storage/private/exports, then are removed.
+ * storage/private/exports, then are removed.
  *
  * The finishing methods never return: they end the request by throwing an HttpResponseException with the file or
  * the "Export ready" page, so the callers (controllers and services) stay as they were with the legacy functions.
@@ -466,10 +466,10 @@ final class ProtectedExport
         }
     }
 
-    /** The folder the legacy app_storage_path() used: file_path in report_exports is relative to it. */
+    /** The data folder (the legacy app_storage_path()): file_path in report_exports is relative to it. */
     public static function storageRoot(): string
     {
-        return rtrim((string) config('filesystems.disks.legacy_storage.root', base_path('legacy/storage')), '/\\');
+        return rtrim((string) config('filesystems.disks.data.root', storage_path()), '/\\');
     }
 
     public static function pdfTempDirectory(): string

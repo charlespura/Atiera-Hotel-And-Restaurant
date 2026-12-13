@@ -56,7 +56,7 @@ final class UserAccountsTest extends TestCase
             $t->dateTime('lock_expires_at')->nullable();
         });
         $this->root = sys_get_temp_dir().'/atiera-faces-'.bin2hex(random_bytes(4));
-        config(['filesystems.disks.legacy_private.root' => $this->root]);
+        config(['filesystems.disks.private_files.root' => $this->root]);
         DB::table('roles')->insert([['role_id' => 'r-admin', 'name' => 'Admin'], ['role_id' => 'r-emp', 'name' => 'Employee']]);
         DB::table('users')->insert([
             ['user_id' => 'u-ana', 'username' => 'ana', 'email' => 'ana@example.test', 'is_verified' => 1, 'last_login' => '2026-12-10 08:00:00', 'created_at' => '2026-12-01 08:00:00'],

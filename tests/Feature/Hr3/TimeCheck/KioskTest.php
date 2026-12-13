@@ -25,7 +25,7 @@ final class KioskTest extends TestCase
         parent::setUp();
         $this->withoutMiddleware(PreventRequestForgery::class);
         $this->private = sys_get_temp_dir().'/kiosk-test-'.bin2hex(random_bytes(4));
-        config(['filesystems.disks.legacy_private.root' => $this->private, 'services.face.token' => str_repeat('t', 32), 'services.face.url' => 'http://127.0.0.1:5001']);
+        config(['filesystems.disks.private_files.root' => $this->private, 'services.face.token' => str_repeat('t', 32), 'services.face.url' => 'http://127.0.0.1:5001']);
         Schema::create('users', function (Blueprint $table) {
             $table->string('user_id')->primary();
             $table->string('username');

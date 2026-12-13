@@ -502,8 +502,8 @@ final class MigratedWorkflowsTest extends TestCase
     public function test_log1_documents_register_chain_and_attachments(): void
     {
         $base = '/log1/logistics/documents';
-        $disk = Storage::fake('legacy_private');
-        config(['filesystems.disks.legacy_private.root' => $disk->path('')]);
+        $disk = Storage::fake('private_files');
+        config(['filesystems.disks.private_files.root' => $disk->path('')]);
 
         $this->get($base . '.php?q=PR-0003')->assertStatus(308)->assertRedirect($base . '?q=PR-0003');
         $this->get($base . '.php?download=abc')->assertStatus(308)->assertRedirect($base . '/files/abc');
@@ -875,8 +875,8 @@ final class MigratedWorkflowsTest extends TestCase
 
     public function test_core1_room_photos_share_the_legacy_booking_format_and_are_scoped_to_the_room_type(): void
     {
-        $disk = Storage::fake('legacy_private');
-        config(['filesystems.disks.legacy_private.root' => $disk->path('')]);
+        $disk = Storage::fake('private_files');
+        config(['filesystems.disks.private_files.root' => $disk->path('')]);
         $this->actingAs(User::findOrFail('user-admin'));
         $base = '/core1/hotel/rooms';
         $type = 'rt-dlx';
@@ -884,18 +884,18 @@ final class MigratedWorkflowsTest extends TestCase
 
         $this->post($photos, ['photo' => UploadedFile::fake()->image('small.png', 100, 100)])
             ->assertSessionHas('danger', 'Use a JPG or PNG photo at least 800 by 500 pixels, so it looks sharp on the website.');
-        $this->assertSame([], Storage::disk('legacy_private')->allFiles('site'));
+        $this->assertSame([], Storage::disk('private_files')->allFiles('site'));
 
         $this->post($photos, ['photo' => UploadedFile::fake()->image('room.png', 1900, 1200), 'caption' => 'Window'])
             ->assertRedirect($base . '?tab=types&type=' . $type);
         $photo = DB::table('site_photos')->where(['owner_type' => 'room_type', 'owner_id' => $type, 'caption' => 'Window'])->first();
         $this->assertNotNull($photo);
         $this->assertMatchesRegularExpression('~^site/\d{4}/[a-f0-9]{32}\.jpg$~', $photo->file);
-        Storage::disk('legacy_private')->assertExists($photo->file);
-        $size = getimagesize(Storage::disk('legacy_private')->path($photo->file));
+        Storage::disk('private_files')->assertExists($photo->file);
+        $size = getimagesize(Storage::disk('private_files')->path($photo->file));
         $this->assertSame(1800, $size[0]);
         $this->assertSame(IMAGETYPE_JPEG, $size[2]);
-        $this->assertSame([$photo->file], Storage::disk('legacy_private')->allFiles('site'));
+        $this->assertSame([$photo->file], Storage::disk('private_files')->allFiles('site'));
 
         $this->post($base . '/types/rt-std/photos/' . $photo->photo_id . '/first')->assertSessionHas('danger', 'Photo not found.');
         $this->post($photos . '/' . $photo->photo_id . '/first')->assertSessionHas('success', 'That photo is shown first now.');
@@ -1070,7 +1070,7 @@ final class MigratedWorkflowsTest extends TestCase
     public function test_hr1_demo_hiring_connects_the_careers_portal_to_hr3(): void
     {
         Mail::fake();
-        Storage::fake('legacy_private');
+        Storage::fake('private_files');
         config(['atiera.data_key' => base64_encode(str_repeat('h', 32))]);
         $manager = User::where('username', 'demo.manager')->firstOrFail();
         $admin = User::where('username', 'demo.admin')->firstOrFail();

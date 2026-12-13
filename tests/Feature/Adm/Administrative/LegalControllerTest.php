@@ -111,8 +111,8 @@ test('legal managers can link a supplier, add notes and close or reopen the matt
 });
 
 test('a record download checks the same department scope for old and new links', function () {
-    $disk = Storage::fake('legacy_private');
-    config(['filesystems.disks.legacy_private.root' => $disk->path('')]);
+    $disk = Storage::fake('private_files');
+    config(['filesystems.disks.private_files.root' => $disk->path('')]);
     $file = 'records/2026/' . str_repeat('a', 32) . '.pdf';
     $disk->put($file, "%PDF-1.4\n%%EOF\n");
     Schema::create('records_versions', function (Blueprint $t): void {

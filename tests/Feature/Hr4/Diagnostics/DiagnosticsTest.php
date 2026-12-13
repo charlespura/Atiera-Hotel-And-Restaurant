@@ -23,7 +23,7 @@ final class DiagnosticsTest extends TestCase
         Hr4Schema::access();
         Hr4Schema::diagnostics();
         $this->private = sys_get_temp_dir().'/diag-test-'.bin2hex(random_bytes(4));
-        config(['filesystems.disks.legacy_private.root' => $this->private]);
+        config(['filesystems.disks.private_files.root' => $this->private]);
         DB::table('departments')->insert([['department_id' => 'd1', 'name' => 'Front Office', 'code' => 'HTL-FO'], ['department_id' => 'd2', 'name' => 'Kitchen', 'code' => 'KIT']]);
         DB::table('positions')->insert([['position_id' => 'p1', 'title' => 'Front Desk Agent', 'grade' => 'G2'], ['position_id' => 'p2', 'title' => 'HR Manager', 'grade' => 'G5']]);
         DB::table('diag_branches')->insert([

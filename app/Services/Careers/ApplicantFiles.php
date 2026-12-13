@@ -38,7 +38,7 @@ final class ApplicantFiles
             throw new RuleViolation('The upload category is invalid.');
         }
         $copy = $folder.'/'.date('Y').'/'.bin2hex(random_bytes(16)).'.'.$extension;
-        $root = rtrim((string) config('filesystems.disks.legacy_private.root'), DIRECTORY_SEPARATOR);
+        $root = rtrim((string) config('filesystems.disks.private_files.root'), DIRECTORY_SEPARATOR);
         $target = $root.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $copy);
         File::ensureDirectoryExists(dirname($target), 0775, true);
         if (! @copy($source, $target)) {

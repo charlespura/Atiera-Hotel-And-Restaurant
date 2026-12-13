@@ -125,7 +125,7 @@ final class BoardTest extends TestCase
     public function test_the_attachment_opens_only_for_its_audience(): void
     {
         $private = sys_get_temp_dir().'/announce-test-'.bin2hex(random_bytes(4));
-        config(['filesystems.disks.legacy_private.root' => $private]);
+        config(['filesystems.disks.private_files.root' => $private]);
         $file = 'announcements/2026/'.str_repeat('c', 32).'.pdf';
         File::ensureDirectoryExists(dirname($private.'/'.$file));
         File::put($private.'/'.$file, '%PDF-1.4 policy');

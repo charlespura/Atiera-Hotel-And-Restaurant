@@ -31,7 +31,7 @@ final class ExportSchema
         });
         $root = sys_get_temp_dir().'/atiera-export-test-'.bin2hex(random_bytes(4));
         mkdir($root, 0770, true);
-        config(['filesystems.disks.legacy_storage.root' => $root, 'atiera.data_key' => base64_encode(str_repeat('k', 32))]);
+        config(['filesystems.disks.data.root' => $root, 'atiera.data_key' => base64_encode(str_repeat('k', 32))]);
 
         return $root;
     }

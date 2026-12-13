@@ -5,7 +5,7 @@ namespace App\Support;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * hr_send_private_file(): HR files kept outside public/ (legacy/storage/private/hr), sent after the caller's
+ * hr_send_private_file(): HR files kept outside public/ (storage/private/hr), sent after the caller's
  * permission check. Only names the upload code writes are accepted (kind/year/32 hex characters); PDFs and images
  * open in the browser, Word files download.
  */
@@ -13,7 +13,7 @@ final class PrivateFile
 {
     public static function path(string $relative): string
     {
-        return rtrim((string) config('filesystems.disks.legacy_private.root', base_path('legacy/storage/private/hr')), DIRECTORY_SEPARATOR)
+        return rtrim((string) config('filesystems.disks.private_files.root', storage_path('private/hr')), DIRECTORY_SEPARATOR)
             .DIRECTORY_SEPARATOR.str_replace(['/', '\\'], DIRECTORY_SEPARATOR, ltrim($relative, '/\\'));
     }
 

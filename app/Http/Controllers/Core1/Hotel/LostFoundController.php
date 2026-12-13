@@ -43,7 +43,7 @@ final class LostFoundController
         if (!$row || empty($row[$col]) || !($canManage || $canDispose || ($col === 'photo_path' && $row['reported_by'] === $me['user_id']))) {
             abort(403, 'You cannot open this file.');
         }
-        $disk = Storage::disk('legacy_private');
+        $disk = Storage::disk('private_files');
         if (!$disk->exists((string) $row[$col])) {
             abort(404);
         }

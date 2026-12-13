@@ -724,6 +724,13 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
   messages stay right), the demo seeds are `database/seeds/`. CI, docker-compose and System status read them there;
   `legacy/database/{schema,migrations,seeds}` are symlinks until legacy/ goes. The operations demo
   (`database/seeds/20261214_operations_seed.php`) still loads the legacy helpers until it is ported.
+- **Stored files:** backups, reports, chatbot data, `logs/cron_status.json` and the private staff files now live
+  under Laravel's `storage/` (`config('atiera.data_root')`, still `ATIERA_DATA_ROOT` to point elsewhere). The disks
+  are renamed `data` (was `legacy_storage`) and `private_files` (was `legacy_private`, `storage/private/hr`). Claims,
+  leave and kiosk uploads stay in `public/hr3/...`. On a machine that already has files under `legacy/storage` or
+  `legacy/public/**/uploads`, run `php artisan atiera:move-legacy-files` to see what would move, then add `--apply`
+  (it copies, checks the size and SHA-256, then removes the old copy, and never overwrites). Docker mounts
+  `storage/*` and `public/hr3/*` at the Laravel paths now. Test: `System/MoveLegacyFilesTest`.
 
 ## Contents
 

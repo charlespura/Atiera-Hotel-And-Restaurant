@@ -113,7 +113,7 @@ final class RecordService
 
     public function dispose(string $id): void
     {
-        $disk = Storage::disk('legacy_private');
+        $disk = Storage::disk('private_files');
         $staged = [];
         try {
             DB::transaction(function () use ($id, $disk, &$staged): void {
@@ -171,7 +171,7 @@ final class RecordService
         try {
             return DB::transaction(fn () => $write(['file_path' => $path, 'original_name' => $original, 'file_size' => $size]));
         } catch (Throwable $failure) {
-            Storage::disk('legacy_private')->delete($path);
+            Storage::disk('private_files')->delete($path);
             throw $failure;
         }
     }

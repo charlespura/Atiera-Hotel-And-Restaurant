@@ -18,20 +18,13 @@ fi
 
 mkdir -p \
     storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs \
-    storage/cache/mpdf storage/reports storage/backups storage/chatbot \
-    legacy/storage/cache/mpdf legacy/storage/reports legacy/storage/backups \
+    storage/cache/mpdf storage/reports storage/backups storage/chatbot storage/private/hr \
     public/uploads public/picture
-
-for directory in uploads; do
-    if [ ! -e "legacy/public/$directory" ]; then
-        ln -s "../../public/$directory" "legacy/public/$directory"
-    fi
-done
 
 if ! grep -Eq '^APP_KEY=base64:.{32,}$' .env; then
     php artisan key:generate --force
 fi
 
-chown -R www-data:www-data storage legacy/storage public bootstrap/cache 2>/dev/null || true
+chown -R www-data:www-data storage public bootstrap/cache 2>/dev/null || true
 
 exec docker-php-entrypoint "$@"

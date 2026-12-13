@@ -172,11 +172,11 @@ function careersPortalPosting(string $status = 'Published', ?string $id = null):
 
 beforeEach(function (): void {
     careersPortalTables();
-    config(['filesystems.disks.legacy_private.root' => storage_path('framework/testing/careers-'.Str::uuid())]);
+    config(['filesystems.disks.private_files.root' => storage_path('framework/testing/careers-'.Str::uuid())]);
 });
 
 afterEach(function (): void {
-    File::deleteDirectory(config('filesystems.disks.legacy_private.root'));
+    File::deleteDirectory(config('filesystems.disks.private_files.root'));
 });
 
 it('shows only published open careers listings through current and legacy URLs', function (): void {
@@ -207,7 +207,7 @@ it('submits a quick application with an applicant-owned private resume copy and 
     careersPortalPosting('Published', 'quick-job');
     [$applicantId,$token] = careersPortalApplicant(true, 'quick-applicant');
     $relative = 'applicantprofile/'.now()->format('Y').'/'.str_repeat('a', 32).'.pdf';
-    $absolute = config('filesystems.disks.legacy_private.root').'/'.$relative;
+    $absolute = config('filesystems.disks.private_files.root').'/'.$relative;
     File::ensureDirectoryExists(dirname($absolute));
     File::put($absolute, "%PDF-1.4\n%%EOF");
     DB::table('applicants')->where('applicant_id', $applicantId)->update(['resume_path' => $relative, 'resume_name' => 'Resume.pdf']);
@@ -356,7 +356,7 @@ it('withdraws active applications and cancels pending offers', function (): void
 it('counts uncommitted file copies toward the applicant storage limit', function (): void {
     [$id, $token] = careersPortalApplicant();
     $relative = 'applicantprofile/'.now()->format('Y').'/'.str_repeat('d', 32).'.pdf';
-    $absolute = config('filesystems.disks.legacy_private.root').'/'.$relative;
+    $absolute = config('filesystems.disks.private_files.root').'/'.$relative;
     File::ensureDirectoryExists(dirname($absolute));
     File::put($absolute, '%PDF-1.4');
     DB::table('applicants')->where('applicant_id', $id)->update(['resume_path' => $relative]);
@@ -453,7 +453,7 @@ it('never exposes development email links outside local mode', function (): void
 function careersPortalSavedResume(string $applicantId): string
 {
     $relative = 'applicantprofile/'.now()->format('Y').'/'.bin2hex(random_bytes(16)).'.pdf';
-    $absolute = config('filesystems.disks.legacy_private.root').'/'.$relative;
+    $absolute = config('filesystems.disks.private_files.root').'/'.$relative;
     File::ensureDirectoryExists(dirname($absolute));
     File::put($absolute, "%PDF-1.4\n%%EOF");
     DB::table('applicants')->where('applicant_id', $applicantId)->update(['resume_path' => $relative, 'resume_name' => 'Saved resume.pdf']);
@@ -479,7 +479,7 @@ it('quick applies with saved answers and leaves the saved profile untouched', fu
         'answers' => ['Can you work weekends?' => 'No'], 'knockout_flags' => ['Can you work weekends?'],
     ])->and($application->cover_letter)->toBe('Saved letter');
     $this->assertDatabaseHas('applicants', ['applicant_id' => $id, 'resume_path' => $resume, 'saved_answers' => $saved, 'cover_letter_text' => 'Saved letter']);
-    expect(File::exists(config('filesystems.disks.legacy_private.root').'/'.$resume))->toBeTrue();
+    expect(File::exists(config('filesystems.disks.private_files.root').'/'.$resume))->toBeTrue();
 });
 
 it('does not enable quick apply using answers or a resume supplied only in the request', function (): void {
@@ -517,7 +517,7 @@ it('recognizes zero as a saved screening answer and keeps saved files when remem
     ])->assertSessionHas('success');
     $this->assertDatabaseHas('applicants', ['applicant_id' => $id, 'resume_path' => $resume, 'cover_letter_text' => 'Keep this saved letter']);
     expect(json_decode(DB::table('applicants')->where('applicant_id', $id)->value('saved_answers'), true))->toBe(['Years of experience?' => '1'])
-        ->and(File::exists(config('filesystems.disks.legacy_private.root').'/'.$resume))->toBeTrue();
+        ->and(File::exists(config('filesystems.disks.private_files.root').'/'.$resume))->toBeTrue();
 });
 
 it('allocates application references in the legacy yearly sequence and skips occupied numbers', function (): void {
@@ -544,7 +544,7 @@ it('remembers a fresh upload in a separate profile copy and preserves the submit
     ])->assertSessionHas('success');
     $profile = DB::table('applicants')->where('applicant_id', $id)->first();
     $application = DB::table('applications')->where('posting_id', $posting)->first();
-    $root = config('filesystems.disks.legacy_private.root').'/';
+    $root = config('filesystems.disks.private_files.root').'/';
     expect($profile->resume_path)->not->toBe($application->resume_path)
         ->and($profile->resume_path)->not->toBe($oldResume)
         ->and($profile->resume_name)->toBe('New resume.pdf')

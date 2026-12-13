@@ -38,13 +38,14 @@ services:
       - ./.env:/var/www/html/.env
       - ./public/uploads:/var/www/html/public/uploads
       - ./public/picture:/var/www/html/public/picture
-      - ./public/hr3/claims/uploads:/var/www/html/legacy/public/hr3/claims/uploads
-      - ./public/hr3/leave/uploads:/var/www/html/legacy/public/hr3/leave/uploads
-      - ./public/hr3/timeCheck/AtieraHr3/uploads:/var/www/html/legacy/public/hr3/timeCheck/AtieraHr3/uploads
-      - ./storage/private:/var/www/html/legacy/storage/private
-      - ./storage/backups:/var/www/html/legacy/storage/backups
-      - ./storage/reports:/var/www/html/legacy/storage/reports
-      - ./storage/cache:/var/www/html/legacy/storage/cache
+      - ./public/hr3/claims/uploads:/var/www/html/public/hr3/claims/uploads
+      - ./public/hr3/leave/uploads:/var/www/html/public/hr3/leave/uploads
+      - ./public/hr3/timeCheck/AtieraHr3/uploads:/var/www/html/public/hr3/timeCheck/AtieraHr3/uploads
+      - ./storage/private:/var/www/html/storage/private
+      - ./storage/backups:/var/www/html/storage/backups
+      - ./storage/reports:/var/www/html/storage/reports
+      - ./storage/cache:/var/www/html/storage/cache
+      - ./storage/chatbot:/var/www/html/storage/chatbot
       - db-socket:/run/mysqld
     depends_on:
       db:

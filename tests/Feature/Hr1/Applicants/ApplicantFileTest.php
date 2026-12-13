@@ -29,7 +29,7 @@ final class ApplicantFileTest extends TestCase
         Hr4Schema::access();
         Hr4Schema::shared();
         $this->private = sys_get_temp_dir().'/hr1-file-test-'.bin2hex(random_bytes(4));
-        config(['filesystems.disks.legacy_private.root' => $this->private]);
+        config(['filesystems.disks.private_files.root' => $this->private]);
         foreach ([$this->resume, $this->cover, $this->requirement, $this->employeeDoc] as $file) {
             File::ensureDirectoryExists(dirname($this->private.'/'.$file));
             File::put($this->private.'/'.$file, 'content of '.$file);

@@ -120,7 +120,7 @@ final class ClaimsController
         } else {
             $name = basename(str_replace('\\', '/', $stored));
             abort_unless($name !== '' && preg_match('/^[A-Za-z0-9._ -]+$/', $name), 404);
-            $path = base_path('legacy/public/hr3/claims/uploads/'.$name);
+            $path = public_path('hr3/claims/uploads/'.$name);
             abort_unless(is_file($path), 404);
         }
         return response()->file($path, ['X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);

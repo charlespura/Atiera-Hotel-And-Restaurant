@@ -38,16 +38,18 @@ return [
             'report' => false,
         ],
 
-        // The old storage/ folder: protected exports keep their file_path relative to it (report_exports).
-        'legacy_storage' => [
+        // The shared data folder (config atiera.data_root): protected exports keep their file_path relative to it
+        // (report_exports), next to backups/, reports/, chatbot/ and logs/cron_status.json.
+        'data' => [
             'driver' => 'local',
-            'root' => base_path('legacy/storage'),
+            'root' => env('ATIERA_DATA_ROOT', storage_path()),
             'throw' => true,
         ],
 
-        'legacy_private' => [
+        // Private staff and guest files (private/hr under the data folder), sent only after a permission check.
+        'private_files' => [
             'driver' => 'local',
-            'root' => base_path('legacy/storage/private/hr'),
+            'root' => env('ATIERA_DATA_ROOT', storage_path()).'/private/hr',
             'throw' => true,
         ],
 

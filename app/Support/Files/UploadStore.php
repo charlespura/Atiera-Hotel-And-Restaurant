@@ -199,7 +199,7 @@ final class UploadStore
 
     private function privatePath(string $relative): string
     {
-        return rtrim((string) config('filesystems.disks.legacy_private.root', base_path('legacy/storage/private/hr')), DIRECTORY_SEPARATOR)
+        return rtrim((string) config('filesystems.disks.private_files.root', storage_path('private/hr')), DIRECTORY_SEPARATOR)
             .DIRECTORY_SEPARATOR.str_replace(['/', '\\'], DIRECTORY_SEPARATOR, ltrim($relative, '/\\'));
     }
 

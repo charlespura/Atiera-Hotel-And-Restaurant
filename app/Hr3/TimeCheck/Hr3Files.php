@@ -15,10 +15,10 @@ final class Hr3Files
 {
     public const PATTERN = '~^(leave|claims|attendance)/\d{4}/[a-f0-9]{32}\.(pdf|jpe?g|png|docx?)$|^faces/[a-f0-9]{32}\.(jpe?g|png|webp)$~';
 
-    /** @return array<string, list<string>> hr3_legacy_dirs() */
+    /** @return array<string, list<string>> hr3_legacy_dirs(): the old public upload folders, now under public/ */
     public static function legacyDirs(): array
     {
-        $p = base_path('legacy/public');
+        $p = public_path();
 
         return [
             'leave' => [$p.'/uploads/leave_attachments'],

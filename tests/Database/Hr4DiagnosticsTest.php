@@ -41,11 +41,21 @@ final class Hr4DiagnosticsTest extends TestCase
     protected function tearDown(): void
     {
         // Both runs write referral slips; the database rows are rolled back, so the files go too.
-        $directory = base_path('legacy/storage/private/hr/diagnostics/'.date('Y'));
-        foreach (array_diff(glob($directory.'/*.pdf') ?: [], $this->files) as $file) {
+        foreach (array_diff($this->slips(), $this->files) as $file) {
             @unlink($file);
         }
         parent::tearDown();
+    }
+
+    /** Referral slips from both runs: the old code writes under legacy/storage, Laravel under storage/private/hr. */
+    private function slips(): array
+    {
+        $year = date('Y');
+
+        return array_merge(
+            glob(base_path("legacy/storage/private/hr/diagnostics/$year").'/*.pdf') ?: [],
+            glob(config('filesystems.disks.private_files.root')."/diagnostics/$year/*.pdf") ?: [],
+        );
     }
 
     private function mask(mixed $value): mixed
@@ -60,7 +70,7 @@ final class Hr4DiagnosticsTest extends TestCase
 
     public function test_requests_follow_the_same_steps_and_reports_match_legacy(): void
     {
-        $this->files = glob(base_path('legacy/storage/private/hr/diagnostics/'.date('Y')).'/*.pdf') ?: [];
+        $this->files = $this->slips();
         $this->app['env'] = 'local';
         $args = ['today' => date('Y-m-d'), 'later' => date('Y-m-d', strtotime('+5 days')), 'ortigas' => DB::table('diag_branches')->where('code', 'CF-ORTIGAS')->value('branch_id')];
         $read = self::READ;
