@@ -137,7 +137,7 @@ type Column<Row> = {
  */
 export type ServerPages = { page: number; pages: number; total: number; href: (page: number) => string };
 
-export function DataTable<Row>({ label, columns, rows, rowKey, empty, footer, server, id }: {
+export function DataTable<Row>({ label, columns, rows, rowKey, empty, footer, server, id, rowClass }: {
     label: string;
     columns: Column<Row>[];
     rows: Row[];
@@ -148,6 +148,8 @@ export function DataTable<Row>({ label, columns, rows, rowKey, empty, footer, se
     server?: ServerPages;
     /** The table's id, for main's page CSS that targets one table (e.g. #attendanceTable's phone cards). */
     id?: string;
+    /** An extra class for one row (e.g. the row a link pointed at). */
+    rowClass?: (row: Row) => string | undefined;
 }) {
     const values = (row: Row) => columns.map((column) => {
         const value = column.sort ? column.sort(row) : textOf(column.cell(row));
@@ -209,7 +211,7 @@ export function DataTable<Row>({ label, columns, rows, rowKey, empty, footer, se
                             })}
                         </tr></thead>
                         <tbody>
-                            {visible.map((row) => <tr key={rowKey(row)}>
+                            {visible.map((row) => <tr key={rowKey(row)} className={rowClass?.(row)}>
                                 {columns.map((column, index) => <td key={column.label || index} data-label={column.label || undefined} className={column.numeric ? 'hr-num' : undefined}>{column.cell(row)}</td>)}
                             </tr>)}
                             {visible.length === 0 && <tr><td colSpan={columns.length} className="dt-empty hr-empty">{table.total === 0 ? empty : 'No matching records found.'}</td></tr>}

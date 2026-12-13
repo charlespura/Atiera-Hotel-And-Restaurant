@@ -1,4 +1,4 @@
-import { ExportLinks, FlashMessage, positionsOf } from '@/components/erp';
+import { DataTable, ExportLinks, FlashMessage, positionsOf } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
@@ -296,153 +296,50 @@ export default function Timesheets(props: Props) {
                         </form>
                     )}
 
-                    <div className="ui-table-scroll overflow-x-auto">
-                        <table className="ui-table w-full text-left text-sm" data-no-export="">
-                            <thead className="text-muted-foreground">
-                                <tr>
-                                    {canEdit && <th className="p-2" />}
-                                    <th className="p-2">Employee</th>
-                                    <th className="p-2">Period</th>
-                                    <th className="p-2 text-right">
-                                        Total hours
-                                    </th>
-                                    <th className="p-2 text-right">Overtime</th>
-                                    <th className="p-2 text-right">
-                                        Undertime
-                                    </th>
-                                    <th className="p-2 text-right">Break</th>
-                                    <th className="p-2">Status</th>
-                                    <th className="p-2">Remarks</th>
-                                    {canEdit && <th className="p-2" />}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {props.rows.length === 0 && (
-                                    <tr>
-                                        <td
-                                            className="p-4 text-muted-foreground"
-                                            colSpan={canEdit ? 10 : 8}
-                                        >
-                                            No timesheets for these filters.
-                                        </td>
-                                    </tr>
-                                )}
-                                {props.rows.map((row) => {
-                                    const pending = row.status === 'Pending';
-                                    const highlighted =
-                                        props.requestedId !== '' &&
-                                        (row.timesheet_id ===
-                                            props.requestedId ||
-                                            row.schedule_id ===
-                                                props.requestedId);
+                    <DataTable<(typeof props.rows)[number]>
+                        label="Timesheets"
+                        rows={props.rows}
+                        rowKey={(row) => row.timesheet_id}
+                        empty="No timesheets for these filters."
+                        rowClass={(row) => props.requestedId !== '' && (row.timesheet_id === props.requestedId || row.schedule_id === props.requestedId) ? 'bg-muted' : undefined}
+                        columns={[
+                            ...(canEdit ? [{
+                                label: '',
+                                cell: (row: (typeof props.rows)[number]) => row.status === 'Pending' ? <input
+                                    type="checkbox"
+                                    name="timesheet_ids[]"
+                                    form="bulkDecide"
+                                    value={row.timesheet_id}
+                                    aria-label={`Tick the timesheet of ${row.employee_name}`}
+                                /> : null,
+                            }] : []),
+                            { label: 'Employee', sort: (row) => row.employee_name, cell: (row) => <>
+                                <strong>{row.employee_name}</strong><br />
+                                <small className="text-muted-foreground">{row.department_name ?? 'N/A'} · {row.position_title ?? 'N/A'}</small>
+                            </> },
+                            { label: 'Period', sort: (row) => row.period_start, cell: (row) => <span className="whitespace-nowrap">{dateLabel(row.period_start)}{row.period_end && row.period_end !== row.period_start ? ` – ${dateLabel(row.period_end)}` : ''}</span> },
+                            { label: 'Total hours', numeric: true, sort: (row) => row.total_hours, cell: (row) => <strong>{hm(row.total_hours)}</strong> },
+                            { label: 'Overtime', numeric: true, sort: (row) => row.overtime_hours, cell: (row) => `${row.overtime_hours.toFixed(2)} h` },
+                            { label: 'Undertime', numeric: true, sort: (row) => row.undertime_hours, cell: (row) => `${row.undertime_hours.toFixed(2)} h` },
+                            { label: 'Break', numeric: true, sort: (row) => row.break_hours, cell: (row) => `${row.break_hours.toFixed(2)} h` },
+                            { label: 'Status', cell: (row) => row.status },
+                            { label: 'Remarks', cell: (row) => row.remarks ? row.remarks : '—' },
+                            ...(canEdit ? [{
+                                label: '',
+                                cell: (row: (typeof props.rows)[number]) => {
+                                    if (row.status !== 'Pending') {
+                                        return <span className="text-muted-foreground">—</span>;
+                                    }
                                     const summary = `${row.employee_name}, ${dateLabel(row.period_start)}: ${hm(row.total_hours)}.`;
-                                    return (
-                                        <tr
-                                            key={row.timesheet_id}
-                                            className={`border-t ${highlighted ? 'bg-muted' : ''}`}
-                                        >
-                                            {canEdit && (
-                                                <td className="p-2">
-                                                    {pending && (
-                                                        <input
-                                                            type="checkbox"
-                                                            name="timesheet_ids[]"
-                                                            form="bulkDecide"
-                                                            value={
-                                                                row.timesheet_id
-                                                            }
-                                                            aria-label={`Tick the timesheet of ${row.employee_name}`}
-                                                        />
-                                                    )}
-                                                </td>
-                                            )}
-                                            <td className="p-2">
-                                                <strong>
-                                                    {row.employee_name}
-                                                </strong>
-                                                <br />
-                                                <small className="text-muted-foreground">
-                                                    {row.department_name ??
-                                                        'N/A'}{' '}
-                                                    ·{' '}
-                                                    {row.position_title ??
-                                                        'N/A'}
-                                                </small>
-                                            </td>
-                                            <td className="p-2 whitespace-nowrap">
-                                                {dateLabel(row.period_start)}
-                                                {row.period_end &&
-                                                row.period_end !==
-                                                    row.period_start
-                                                    ? ` – ${dateLabel(row.period_end)}`
-                                                    : ''}
-                                            </td>
-                                            <td className="p-2 text-right">
-                                                <strong>
-                                                    {hm(row.total_hours)}
-                                                </strong>
-                                            </td>
-                                            <td className="p-2 text-right">
-                                                {row.overtime_hours.toFixed(2)}{' '}
-                                                h
-                                            </td>
-                                            <td className="p-2 text-right">
-                                                {row.undertime_hours.toFixed(2)}{' '}
-                                                h
-                                            </td>
-                                            <td className="p-2 text-right">
-                                                {row.break_hours.toFixed(2)} h
-                                            </td>
-                                            <td className="p-2">
-                                                {row.status}
-                                            </td>
-                                            <td className="p-2">
-                                                {row.remarks
-                                                    ? row.remarks
-                                                    : '—'}
-                                            </td>
-                                            {canEdit && (
-                                                <td className="p-2">
-                                                    {pending ? (
-                                                        <form
-                                                            onSubmit={decide}
-                                                            className="flex gap-2"
-                                                        >
-                                                            <input
-                                                                type="hidden"
-                                                                name="timesheet_id"
-                                                                value={
-                                                                    row.timesheet_id
-                                                                }
-                                                            />
-                                                            <button
-                                                                className="ui-button ui-button-secondary"
-                                                                value="Approved"
-                                                                data-confirm={`Approve this timesheet? ${summary}`}
-                                                            >
-                                                                Approve
-                                                            </button>
-                                                            <button
-                                                                className="ui-button ui-button-secondary"
-                                                                value="Rejected"
-                                                                data-confirm={`Reject this timesheet? ${summary}`}
-                                                            >
-                                                                Reject
-                                                            </button>
-                                                        </form>
-                                                    ) : (
-                                                        <span className="text-muted-foreground">
-                                                            —
-                                                        </span>
-                                                    )}
-                                                </td>
-                                            )}
-                                        </tr>
-                                    );
-                                })}
-                            </tbody>
-                        </table>
-                    </div>
+                                    return <form onSubmit={decide} className="flex gap-2">
+                                        <input type="hidden" name="timesheet_id" value={row.timesheet_id} />
+                                        <button className="ui-button ui-button-secondary" value="Approved" data-confirm={`Approve this timesheet? ${summary}`}>Approve</button>
+                                        <button className="ui-button ui-button-secondary" value="Rejected" data-confirm={`Reject this timesheet? ${summary}`}>Reject</button>
+                                    </form>;
+                                },
+                            }] : []),
+                        ]}
+                    />
                     {props.scope === 'own' && (
                         <p className="text-sm text-muted-foreground">
                             Total hours worked:{' '}
