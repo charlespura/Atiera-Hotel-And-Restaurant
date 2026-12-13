@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
@@ -149,9 +150,9 @@ export default function RequestShift(props: Props) {
     return (
         <>
             <Head title="Shift requests" />
-            <main className="space-y-6 p-4 md:p-6">
+            <div className="space-y-6">
                 <header>
-                    <h1 className="text-2xl font-semibold">Shift requests</h1>
+                    <PageTitle title="Shift requests" fallback />
                     <p className="text-sm text-muted-foreground">
                         Request a shift change, an extra shift, or a co-worker
                         swap.
@@ -159,7 +160,7 @@ export default function RequestShift(props: Props) {
                 </header>
 
                 {view ? (
-                    <section className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+                    <section className="hr-split">
                         <Card>
                             <CardHeader>
                                 <CardTitle>
@@ -397,7 +398,7 @@ export default function RequestShift(props: Props) {
                             ))}
                         </section>
 
-                        <section className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+                        <section className="hr-split hr-split-form">
                             <Card>
                                 <CardHeader>
                                     <CardTitle>
@@ -459,8 +460,8 @@ export default function RequestShift(props: Props) {
                                             </Button>
                                         </form>
                                     )}
-                                    <div className="overflow-x-auto">
-                                        <table className="w-full min-w-[800px] text-left text-sm">
+                                    <div className="ui-table-scroll overflow-x-auto">
+                                        <table className="ui-table w-full min-w-[800px] text-left text-sm">
                                             <thead>
                                                 <tr className="border-b">
                                                     {tab !== 'mine' && (
@@ -913,7 +914,7 @@ export default function RequestShift(props: Props) {
                         </section>
                     </>
                 )}
-            </main>
+            </div>
         </>
     );
 }

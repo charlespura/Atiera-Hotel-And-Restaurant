@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
@@ -127,9 +128,9 @@ export default function CutoffReview(props: Props) {
     return (
         <>
             <Head title="Cut-off review" />
-            <main className="mx-auto max-w-7xl space-y-6 p-6">
+            <div className="space-y-6">
                 <header>
-                    <h1 className="text-2xl font-semibold">Cut-off review</h1>
+                    <PageTitle title="Cut-off review" fallback />
                     <p className="mt-1 text-sm text-muted-foreground">
                         Semi-monthly pay periods: the 1st to the 15th, and the
                         16th to the end of the month
@@ -190,8 +191,8 @@ export default function CutoffReview(props: Props) {
                                     />
                                 </div>
                             )}
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-left text-sm">
+                            <div className="ui-table-scroll overflow-x-auto">
+                                <table className="ui-table w-full text-left text-sm">
                                     <thead className="text-muted-foreground">
                                         <tr>
                                             <th className="p-2">Employee</th>
@@ -308,8 +309,8 @@ export default function CutoffReview(props: Props) {
                                     review employee hours first.
                                 </p>
                             </div>
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-left text-sm">
+                            <div className="ui-table-scroll overflow-x-auto">
+                                <table className="ui-table w-full text-left text-sm">
                                     <thead className="text-muted-foreground">
                                         <tr>
                                             <th className="p-2">Period</th>
@@ -416,7 +417,7 @@ export default function CutoffReview(props: Props) {
                         </section>
                     </>
                 )}
-            </main>
+            </div>
         </>
     );
 }

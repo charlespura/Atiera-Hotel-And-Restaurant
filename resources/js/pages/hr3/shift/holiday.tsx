@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
@@ -449,10 +450,10 @@ export default function Holidays(props: Props) {
     return (
         <>
             <Head title="Holidays" />
-            <main className="space-y-6 p-4 md:p-6">
+            <div className="space-y-6">
                 <header className="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <h1 className="text-2xl font-semibold">Holidays</h1>
+                        <PageTitle title="Holidays" fallback />
                         <p className="text-sm text-muted-foreground">
                             Holiday dates and the types used by payroll.
                         </p>
@@ -570,8 +571,8 @@ export default function Holidays(props: Props) {
                                         />
                                     )}
                                 </div>
-                                <div className="overflow-x-auto">
-                                    <table className="w-full text-left text-sm">
+                                <div className="ui-table-scroll overflow-x-auto">
+                                    <table className="ui-table w-full text-left text-sm">
                                         <thead>
                                             <tr className="border-b">
                                                 {[
@@ -686,8 +687,8 @@ export default function Holidays(props: Props) {
                                 </div>
                             </>
                         ) : (
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-left text-sm">
+                            <div className="ui-table-scroll overflow-x-auto">
+                                <table className="ui-table w-full text-left text-sm">
                                     <thead>
                                         <tr className="border-b">
                                             {[
@@ -779,7 +780,7 @@ export default function Holidays(props: Props) {
                             <CardTitle>How holidays work</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <ol className="list-inside list-decimal space-y-2 text-sm">
+                            <ol className="hr-timeline">
                                 <li>
                                     A holiday&apos;s type sets how payroll pays
                                     work on that day.
@@ -796,7 +797,7 @@ export default function Holidays(props: Props) {
                         </CardContent>
                     </Card>
                 )}
-            </main>
+            </div>
         </>
     );
 }

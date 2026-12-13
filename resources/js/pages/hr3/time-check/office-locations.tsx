@@ -1,3 +1,6 @@
+import { PageTitle } from '@/components/shell/page-title';
+import AppLayout from '@/layouts/app-layout';
+import type { ReactNode } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 
@@ -193,9 +196,9 @@ export default function OfficeLocations(props: Props) {
     return (
         <>
             <Head title="Office location and kiosks" />
-            <main className="mx-auto max-w-7xl space-y-6 p-6">
+            <div className="space-y-6">
                 <header>
-                    <h1 className="text-2xl font-semibold">Office location and kiosks</h1>
+                    <PageTitle title="Office location and kiosks" fallback />
                     <p className="mt-1 text-sm text-muted-foreground">Manage where and on which devices employees can clock in.</p>
                 </header>
                 {(flash?.success || flash?.danger) && <p className="rounded border p-3 text-sm" role={flash.danger ? 'alert' : 'status'}>{flash.danger || flash.success}</p>}
@@ -203,8 +206,8 @@ export default function OfficeLocations(props: Props) {
                 <div className="grid gap-6 xl:grid-cols-2">
                     <section className="space-y-4 rounded-lg border p-5">
                         <h2 className="text-lg font-medium">Office locations</h2>
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left text-sm">
+                        <div className="ui-table-scroll overflow-x-auto">
+                            <table className="ui-table w-full text-left text-sm">
                                 <thead><tr className="border-b"><th className="p-2">Office</th><th className="p-2">Latitude</th><th className="p-2">Longitude</th><th className="p-2">Radius</th><th className="p-2">Added</th><th /></tr></thead>
                                 <tbody>
                                     {props.locations.map((location) => <tr key={location.id} className="border-b">
@@ -257,8 +260,8 @@ export default function OfficeLocations(props: Props) {
                         <label className="space-y-1 text-sm"><span className="block">Office</span><select className="rounded-md border px-3 py-2" name="kiosk_office_id"><option value="">Any office</option>{props.locations.map((location) => <option key={location.id} value={location.id}>{location.office_name}</option>)}</select></label>
                         <button className="rounded-md border px-4 py-2">Register this browser as a kiosk</button>
                     </form>
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
+                    <div className="ui-table-scroll overflow-x-auto">
+                        <table className="ui-table w-full text-left text-sm">
                             <thead><tr className="border-b"><th className="p-2">Kiosk</th><th className="p-2">Office</th><th className="p-2">Last used</th><th className="p-2">Status</th><th /></tr></thead>
                             <tbody>
                                 {props.kiosks.map((kiosk) => <tr key={kiosk.device_id} className="border-b">
@@ -285,7 +288,9 @@ export default function OfficeLocations(props: Props) {
                     </form>
                     <p className="text-sm text-muted-foreground">Your address now: {props.clientIp}. Leave empty to allow any network.</p>
                 </section>
-            </main>
+            </div>
         </>
     );
 }
+
+OfficeLocations.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

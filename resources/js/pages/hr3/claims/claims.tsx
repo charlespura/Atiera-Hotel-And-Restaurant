@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
@@ -194,8 +195,8 @@ type Column = {
 };
 function Table({ rows, columns }: { rows: Row[]; columns: Column[] }) {
     return (
-        <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+        <div className="ui-table-scroll overflow-x-auto">
+            <table className="ui-table w-full text-left text-sm">
                 <thead>
                     <tr className="border-b">
                         {columns.map((column) => (
@@ -494,22 +495,14 @@ export default function Claims(props: Props) {
     return (
         <>
             <Head title="File a claim" />
-            <main className="space-y-6 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">File a claim</h1>
-                <nav className="flex flex-wrap gap-4 text-sm">
-                    <a
-                        className="underline"
-                        href="/hr3/claims/view-assign-claim.php"
-                    >
-                        Claims to review / My claims
-                    </a>
-                    <Link
-                        className="underline"
+            <div className="space-y-6">
+                <PageTitle title="File a claim" fallback />
+                <nav className="hr-actions text-sm"><Link
+                        className="hr-link"
                         href="/hr3/claims/expenses-type"
                     >
                         Expense types
-                    </Link>
-                </nav>
+                    </Link></nav>
                 {Object.entries(flash ?? {})
                     .filter(([, value]) => value)
                     .map(([key, value]) => (
@@ -674,7 +667,7 @@ export default function Claims(props: Props) {
                         )}
                     </>
                 )}
-            </main>
+            </div>
         </>
     );
 }

@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -136,11 +137,9 @@ export default function Cutoff(props: Props) {
     return (
         <>
             <Head title="Close the cut-off" />
-            <main className="mx-auto max-w-7xl space-y-6 p-6">
+            <div className="space-y-6">
                 <header>
-                    <h1 className="text-2xl font-semibold">
-                        Close the cut-off
-                    </h1>
+                    <PageTitle title="Close the cut-off" fallback />
                     <p className="mt-1 text-sm text-muted-foreground">
                         Hand the attendance of a 15-day period to payroll
                     </p>
@@ -254,8 +253,8 @@ export default function Cutoff(props: Props) {
                             </button>
                         )}
                     </div>
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
+                    <div className="ui-table-scroll overflow-x-auto">
+                        <table className="ui-table w-full text-left text-sm">
                             <thead className="text-muted-foreground">
                                 <tr>
                                     <th className="p-2">Item</th>
@@ -419,7 +418,7 @@ export default function Cutoff(props: Props) {
                         )}
                     </section>
                 )}
-            </main>
+            </div>
         </>
     );
 }

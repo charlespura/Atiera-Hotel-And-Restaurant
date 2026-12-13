@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
@@ -53,12 +54,12 @@ export default function Shifts({ shifts, canEdit, editing }: Props) {
     const flash = usePage<{ flash?: { success?: string; warning?: string; danger?: string } }>().props.flash;
     const message = flash?.danger || flash?.warning || flash?.success;
     const active = shifts.filter((shift) => Number(shift.is_active)).length;
-    return <><Head title="Shifts" /><main className="space-y-6 p-4 md:p-6">
-        <header className="flex flex-wrap items-center justify-between gap-4"><div><h1 className="text-2xl font-semibold">Shifts</h1><p className="text-sm text-muted-foreground">Company-wide shift definitions for employee schedules.</p></div>{canEdit && <Button asChild><Link href={`${base}?edit=new`}>Add shift</Link></Button>}</header>
+    return <><Head title="Shifts" /><div className="space-y-6">
+        <header className="flex flex-wrap items-center justify-between gap-4"><div><PageTitle title="Shifts" fallback /><p className="text-sm text-muted-foreground">Company-wide shift definitions for employee schedules.</p></div>{canEdit && <Button asChild><Link href={`${base}?edit=new`}>Add shift</Link></Button>}</header>
         {message && <p role={flash?.danger || flash?.warning ? 'alert' : 'status'} className="rounded border p-3 text-sm">{message}</p>}
         <div className="grid gap-4 sm:grid-cols-3">{[['Shifts', shifts.length], ['Active', active], ['Switched off', shifts.length - active]].map(([label, count]) => <Card key={label}><CardHeader><CardTitle>{label}</CardTitle></CardHeader><CardContent className="text-2xl font-semibold">{count}</CardContent></Card>)}</div>
         {canEdit && editing !== null && <ShiftForm key={editing.shift_id ?? 'new'} shift={editing} />}
-        <Card><CardHeader><CardTitle>All shifts</CardTitle>{!canEdit && <p className="text-sm text-muted-foreground">Only HR changes shifts.</p>}</CardHeader><CardContent><div className="overflow-x-auto"><table className="w-full text-left text-sm">
+        <Card><CardHeader><CardTitle>All shifts</CardTitle>{!canEdit && <p className="text-sm text-muted-foreground">Only HR changes shifts.</p>}</CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full text-left text-sm">
             <thead><tr className="border-b">{['Code', 'Name', 'Time', 'Break', 'Overnight', 'Status', 'Schedules', ...(canEdit ? ['Actions'] : [])].map((label) => <th key={label} className="p-2">{label}</th>)}</tr></thead>
             <tbody>{shifts.map((shift) => <tr key={shift.shift_id} className="border-b">
                 <td className="p-2 font-medium">{canEdit ? <Link className="underline" href={`${base}?edit=${shift.shift_id}`}>{shift.shift_code}</Link> : shift.shift_code}</td>
@@ -67,8 +68,8 @@ export default function Shifts({ shifts, canEdit, editing }: Props) {
                 {canEdit && <td className="p-2"><div className="flex gap-2"><ShiftAction shift={shift} action="toggle_active" />{Number(shift.used) === 0 && <ShiftAction shift={shift} action="delete" />}</div></td>}
             </tr>)}</tbody>
         </table>{shifts.length === 0 && <p className="py-5 text-sm text-muted-foreground">No shifts yet.</p>}</div></CardContent></Card>
-        {canEdit && <Card><CardHeader><CardTitle>How shifts work</CardTitle></CardHeader><CardContent><ol className="list-inside list-decimal space-y-2 text-sm"><li>Shifts are assigned to employees in <a className="underline" href="/hr3/shift/assign-shift">Assign shift</a>.</li><li>A shift&apos;s times are used for late, undertime and overtime, so they cannot change once it was worked.</li><li>Switch a shift off to stop offering it; its history stays.</li></ol></CardContent></Card>}
-    </main></>;
+        {canEdit && <Card><CardHeader><CardTitle>How shifts work</CardTitle></CardHeader><CardContent><ol className="hr-timeline"><li>Shifts are assigned to employees in <a className="underline" href="/hr3/shift/assign-shift">Assign shift</a>.</li><li>A shift&apos;s times are used for late, undertime and overtime, so they cannot change once it was worked.</li><li>Switch a shift off to stop offering it; its history stays.</li></ol></CardContent></Card>}
+    </div></>;
 }
 
 Shifts.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

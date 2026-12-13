@@ -1,3 +1,6 @@
+import { PageTitle } from '@/components/shell/page-title';
+import AppLayout from '@/layouts/app-layout';
+import type { ReactNode } from 'react';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import { FormEvent } from 'react';
 
@@ -68,9 +71,9 @@ export default function AbsenceManagement(props: Props) {
     return (
         <>
             <Head title="Absences" />
-            <main className="mx-auto max-w-7xl space-y-6 p-6">
+            <div className="space-y-6">
                 <header>
-                    <h1 className="text-2xl font-semibold">Absences</h1>
+                    <PageTitle title="Absences" fallback />
                     <p className="mt-1 text-sm text-muted-foreground">
                         {props.scope === 'department' ? 'Your department' : props.scope === 'own' ? 'Your attendance' : 'All departments'}
                     </p>
@@ -140,8 +143,8 @@ export default function AbsenceManagement(props: Props) {
                             <a className="rounded-md border px-4 py-2" href={page}>Clear</a>
                         </form>
 
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left text-sm">
+                        <div className="ui-table-scroll overflow-x-auto">
+                            <table className="ui-table w-full text-left text-sm">
                                 <thead>
                                     <tr className="border-b">
                                         <th className="p-2">Date</th>
@@ -286,7 +289,9 @@ export default function AbsenceManagement(props: Props) {
                         </aside>
                     )}
                 </div>
-            </main>
+            </div>
         </>
     );
 }
+
+AbsenceManagement.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

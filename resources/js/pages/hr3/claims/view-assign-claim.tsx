@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
@@ -332,23 +333,15 @@ export default function ClaimsToReview(props: Props) {
     return (
         <>
             <Head title={title} />
-            <main className="space-y-6 p-4 md:p-6">
+            <div className="space-y-6">
                 <header className="space-y-3">
-                    <h1 className="text-2xl font-semibold">{title}</h1>
-                    <nav className="flex gap-4 text-sm">
-                        <Link
-                            className="underline"
-                            href="/hr3/claims/claims?reset=1"
-                        >
-                            File a claim
-                        </Link>
-                        <Link
-                            className="underline"
+                    <PageTitle title={title} fallback />
+                    <nav className="hr-actions text-sm"><Link
+                            className="hr-link"
                             href="/hr3/claims/employee-claims-list"
                         >
                             Employees with claims
-                        </Link>
-                    </nav>
+                        </Link></nav>
                 </header>
                 {Object.entries(flash ?? {})
                     .filter(([, value]) => value)
@@ -403,8 +396,8 @@ export default function ClaimsToReview(props: Props) {
                                     locked={false}
                                     revealed={props.revealed}
                                 />
-                                <div className="overflow-x-auto">
-                                    <table className="w-full text-left text-sm">
+                                <div className="ui-table-scroll overflow-x-auto">
+                                    <table className="ui-table w-full text-left text-sm">
                                         <thead>
                                             <tr className="border-b">
                                                 {[
@@ -501,7 +494,7 @@ export default function ClaimsToReview(props: Props) {
                         </Card>
                     </>
                 )}
-            </main>
+            </div>
         </>
     );
 }

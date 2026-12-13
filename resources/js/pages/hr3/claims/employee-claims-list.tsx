@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
@@ -23,25 +24,10 @@ export default function EmployeeClaimsList({
     return (
         <>
             <Head title="Employees with claims" />
-            <main className="space-y-6 p-4 md:p-6">
+            <div className="space-y-6">
                 <header className="space-y-3">
-                    <h1 className="text-2xl font-semibold">
-                        Employees with claims
-                    </h1>
-                    <nav className="flex flex-wrap gap-4 text-sm">
-                        <Link
-                            className="underline"
-                            href="/hr3/claims/view-assign-claim"
-                        >
-                            Claims to review / My claims
-                        </Link>
-                        <Link
-                            className="underline"
-                            href="/hr3/claims/claims?reset=1"
-                        >
-                            File a claim
-                        </Link>
-                    </nav>
+                    <PageTitle title="Employees with claims" fallback />
+                    {/* The module tabs are in main's tab row above the page (components/shell). */}
                 </header>
                 <Card>
                     <CardHeader>
@@ -51,8 +37,8 @@ export default function EmployeeClaimsList({
                         </p>
                     </CardHeader>
                     <CardContent>
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left text-sm">
+                        <div className="ui-table-scroll overflow-x-auto">
+                            <table className="ui-table w-full text-left text-sm">
                                 <thead>
                                     <tr className="border-b">
                                         {[
@@ -123,7 +109,7 @@ export default function EmployeeClaimsList({
                         </div>
                     </CardContent>
                 </Card>
-            </main>
+            </div>
         </>
     );
 }

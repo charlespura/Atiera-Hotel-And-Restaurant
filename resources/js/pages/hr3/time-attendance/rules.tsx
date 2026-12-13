@@ -1,3 +1,6 @@
+import { PageTitle } from '@/components/shell/page-title';
+import AppLayout from '@/layouts/app-layout';
+import type { ReactNode } from 'react';
 import { Head, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
 
@@ -40,9 +43,9 @@ export default function AttendanceRules({
     return (
         <>
             <Head title="Attendance rules" />
-            <main className="mx-auto max-w-5xl space-y-6 p-6">
+            <div className="space-y-6">
                 <header>
-                    <h1 className="text-2xl font-semibold">Attendance rules</h1>
+                    <PageTitle title="Attendance rules" fallback />
                     <p className="mt-1 text-sm text-muted-foreground">
                         These settings use the existing payroll keys and apply
                         to attendance, leave, schedules, and payroll. Closed
@@ -154,7 +157,9 @@ export default function AttendanceRules({
                         )}
                     </div>
                 </form>
-            </main>
+            </div>
         </>
     );
 }
+
+AttendanceRules.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
@@ -158,12 +159,12 @@ function ManagerRoster(props: Required<Pick<Props, 'week' | 'monday' | 'shifts' 
             </CardContent>
         </Card>
 
-        {week.employees.length > 0 ? <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
+        {week.employees.length > 0 ? <div className="hr-split hr-split-form">
             <Card>
                 <CardHeader><CardTitle>Schedule <a className="float-right text-sm font-normal underline" href={`/hr3/shift/pdfreport?${new URLSearchParams({ department, role: position, week_start: monday })}`} target="_blank" rel="noreferrer">PDF</a></CardTitle></CardHeader>
                 <CardContent className="space-y-4">
                     <form id="rosterForm" onSubmit={(event) => { event.preventDefault(); submit('save'); }}>
-                        <div className="overflow-x-auto"><table className="w-full min-w-[1050px] text-left text-sm">
+                        <div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full min-w-[1050px] text-left text-sm">
                             <thead><tr className="border-b"><th className="min-w-48 p-2">Employee</th>{week.days.map((day) => <th key={day} className="min-w-40 p-2 align-top" style={week.holidays[day]?.color_code?.match(/^#[0-9a-f]{6}$/i) ? { borderTop: `3px solid ${week.holidays[day].color_code}` } : undefined}>
                                 {dateLabel(day, { weekday: 'short', month: 'short', day: 'numeric' })}{week.holidays[day] && <small className="block text-muted-foreground">{week.holidays[day].holiday_name}{Number(week.holidays[day].is_paid) ? '' : ' (unpaid)'}</small>}
                             </th>)}</tr></thead>
@@ -218,7 +219,7 @@ function EmployeeSchedule(props: Required<Pick<Props, 'monthStart' | 'monthEnd' 
             {draftWeeks.length > 0 && <p className="rounded border p-3 text-sm">Not published yet: the week{draftWeeks.length > 1 ? 's' : ''} of {draftWeeks.map((draftWeek) => dateLabel(draftWeek)).join(', ')}. Your manager sends your schedule when it is ready.</p>}
             <div className="flex flex-wrap gap-2"><Button asChild><a href={icsUrl}>Download ICS file</a></Button>{feedUrl && <><Button asChild variant="outline"><a href={`https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal ?? '')}`} target="_blank" rel="noreferrer">Add to Google Calendar</a></Button><Button asChild variant="outline"><a href={webcal}>Sync to device</a></Button></>}</div>
             {feedUrl && <details className="rounded border p-3 text-sm"><summary className="cursor-pointer">Your private calendar link</summary><p className="my-3 text-muted-foreground">Google Calendar and your phone read your published schedule from this link. Anyone who has it can see your schedule, so do not share it.</p><div className="flex flex-wrap items-center gap-2"><Input readOnly value={feedUrl} onFocus={(event) => event.currentTarget.select()} aria-label="Private calendar link" className="min-w-72 flex-1" /><form onSubmit={(event) => { event.preventDefault(); if (window.confirm('Reset your calendar link? Calendars that use the old link stop updating.')) reset.post(`${base}?year=${year}&month=${month}`); }}><Button variant="outline" disabled={reset.processing}>Reset link</Button></form></div></details>}
-            <div className="overflow-x-auto"><table className="w-full min-w-[720px] table-fixed text-left text-sm"><thead><tr className="border-b">{['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => <th key={day} className="p-2">{day}</th>)}</tr></thead><tbody>
+            <div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full min-w-[720px] table-fixed text-left text-sm"><thead><tr className="border-b">{['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => <th key={day} className="p-2">{day}</th>)}</tr></thead><tbody>
                 {weeks.map((week, index) => <tr key={index} className="border-b">{week.map((day, column) => {
                     if (!day) return <td key={`empty-${index}-${column}`} className="h-28 align-top" />;
                     const schedule = mine[day];
@@ -243,8 +244,8 @@ function EmployeeSchedule(props: Required<Pick<Props, 'monthStart' | 'monthEnd' 
 
 export default function AssignShift(props: Props) {
     const flash = usePage<{ flash?: Flash }>().props.flash ?? {};
-    return <><Head title={props.isManager ? 'Roster' : 'My schedule'} /><main className="space-y-6 p-4 md:p-6">
-        <header><h1 className="text-2xl font-semibold">{props.isManager ? 'Assign shift' : 'My schedule'}</h1><p className="text-sm text-muted-foreground">{props.isManager ? 'Plan and review your team’s weekly roster.' : 'Your published work schedule and calendar.'}</p></header>
+    return <><Head title={props.isManager ? 'Roster' : 'My schedule'} /><div className="space-y-6">
+        <header><PageTitle title={props.isManager ? 'Assign shift' : 'My schedule'} fallback /><p className="text-sm text-muted-foreground">{props.isManager ? 'Plan and review your team’s weekly roster.' : 'Your published work schedule and calendar.'}</p></header>
         <Notice flash={flash} />
         <DiscordNotice discord={props.discord} href={props.discordLink} />
         {props.isManager && props.week && props.monday && props.shifts && props.departments && props.positions && props.stats
@@ -256,7 +257,7 @@ export default function AssignShift(props: Props) {
                     prev={props.prev} next={props.next} draftWeeks={props.draftWeeks} mine={props.mine} myLeave={props.myLeave}
                     monthHolidays={props.monthHolidays} allShifts={props.allShifts} icsUrl={props.icsUrl} feedUrl={props.feedUrl} />
                 : null}
-    </main></>;
+    </div></>;
 }
 
 AssignShift.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

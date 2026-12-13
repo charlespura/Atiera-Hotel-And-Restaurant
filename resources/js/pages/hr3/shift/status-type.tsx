@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
@@ -51,12 +52,10 @@ export default function ShiftRequestStatuses({
     return (
         <>
             <Head title="Shift request statuses" />
-            <main className="space-y-6 p-4 md:p-6">
+            <div className="space-y-6">
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <h1 className="text-2xl font-semibold">
-                            Shift request statuses
-                        </h1>
+                        <PageTitle title="Shift request statuses" fallback />
                         <p className="text-sm text-muted-foreground">
                             Built-in workflow statuses cannot be renamed or
                             deleted. Statuses already used by requests are
@@ -68,14 +67,14 @@ export default function ShiftRequestStatuses({
                     </Button>
                 </header>
 
-                <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+                <div className="hr-split hr-split-form">
                     <Card>
                         <CardHeader>
                             <CardTitle>All statuses</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="overflow-x-auto">
-                                <table className="w-full min-w-[620px] text-left text-sm">
+                            <div className="ui-table-scroll overflow-x-auto">
+                                <table className="ui-table w-full min-w-[620px] text-left text-sm">
                                     <thead>
                                         <tr className="border-b">
                                             <th className="p-2">Status</th>
@@ -203,7 +202,7 @@ export default function ShiftRequestStatuses({
                             <CardTitle>How statuses work</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <ol className="list-inside list-decimal space-y-2 text-sm">
+                            <ol className="hr-timeline">
                                 <li>
                                     A shift request starts{' '}
                                     <strong>pending</strong>.
@@ -298,7 +297,7 @@ export default function ShiftRequestStatuses({
                         </CardContent>
                     </Card>
                 )}
-            </main>
+            </div>
         </>
     );
 }

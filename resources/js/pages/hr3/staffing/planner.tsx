@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
@@ -72,9 +73,9 @@ export default function StaffingPlanner(props: Props) {
     return (
         <>
             <Head title="Staffing planner" />
-            <main className="space-y-6 p-4 md:p-6">
+            <div className="space-y-6">
                 <header>
-                    <h1 className="text-2xl font-semibold">Staffing planner</h1>
+                    <PageTitle title="Staffing planner" fallback />
                     <p className="text-sm text-muted-foreground">
                         Staff needed vs scheduled · CORE1 occupancy and arrivals
                         · CORE2 banquets
@@ -89,7 +90,7 @@ export default function StaffingPlanner(props: Props) {
                     </div>
                 )}
 
-                <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+                <div className="hr-split hr-split-form">
                     <div className="space-y-6">
                         <Card>
                             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
@@ -117,8 +118,8 @@ export default function StaffingPlanner(props: Props) {
                                 </form>
                             </CardHeader>
                             <CardContent>
-                                <div className="overflow-x-auto">
-                                    <table className="w-full min-w-[900px] text-left text-sm">
+                                <div className="ui-table-scroll overflow-x-auto">
+                                    <table className="ui-table w-full min-w-[900px] text-left text-sm">
                                         <thead>
                                             <tr className="border-b">
                                                 <th className="p-2">Day</th>
@@ -375,7 +376,7 @@ export default function StaffingPlanner(props: Props) {
                             <CardTitle>How it works</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            <ol className="list-inside list-decimal space-y-2 text-sm text-muted-foreground">
+                            <ol className="hr-timeline">
                                 <li>
                                     Rooms to clean are rooms in house the night
                                     before (check-outs and stay-overs).
@@ -548,7 +549,7 @@ export default function StaffingPlanner(props: Props) {
                         </CardContent>
                     </Card>
                 </div>
-            </main>
+            </div>
         </>
     );
 }

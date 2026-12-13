@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
@@ -59,11 +60,9 @@ export default function ShiftAutoBalance({
     return (
         <>
             <Head title="Shift auto-balance" />
-            <main className="space-y-6 p-4 md:p-6">
+            <div className="space-y-6">
                 <header>
-                    <h1 className="text-2xl font-semibold">
-                        Shift auto-balance
-                    </h1>
+                    <PageTitle title="Shift auto-balance" fallback />
                     <p className="text-sm text-muted-foreground">
                         Stagger weekly rest days and rotate selected shifts by
                         week. Existing schedules, approved leave, attendance,
@@ -123,8 +122,8 @@ export default function ShiftAutoBalance({
                             </label>
                             <Button type="submit">Show employees</Button>
                         </form>
-                        <div className="mt-4 overflow-x-auto">
-                            <table className="w-full min-w-[420px] text-left text-sm">
+                        <div className="ui-table-scroll mt-4 overflow-x-auto">
+                            <table className="ui-table w-full min-w-[420px] text-left text-sm">
                                 <thead>
                                     <tr className="border-b">
                                         <th className="p-2">#</th>
@@ -281,7 +280,7 @@ export default function ShiftAutoBalance({
                         </form>
                     </CardContent>
                 </Card>
-            </main>
+            </div>
         </>
     );
 }

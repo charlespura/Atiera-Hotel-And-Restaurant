@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
@@ -43,8 +44,8 @@ export default function NoShift(props: Props) {
         end, error, missingDays, people, start,
     } = props;
 
-    return <><Head title="Employees without a schedule" /><main className="space-y-6 p-4 md:p-6">
-        <header><h1 className="text-2xl font-semibold">Employees without a schedule</h1><p className="text-sm text-muted-foreground">{dateLabel(start, { month: 'long', day: 'numeric', year: 'numeric' })} – {dateLabel(end, { month: 'long', day: 'numeric', year: 'numeric' })}</p></header>
+    return <><Head title="Employees without a schedule" /><div className="space-y-6">
+        <header><PageTitle title="Employees without a schedule" fallback /><p className="text-sm text-muted-foreground">{dateLabel(start, { month: 'long', day: 'numeric', year: 'numeric' })} – {dateLabel(end, { month: 'long', day: 'numeric', year: 'numeric' })}</p></header>
 
         <Card><CardContent className="pt-6">
             <form method="get" action={base} className="flex flex-wrap items-end gap-3">
@@ -67,9 +68,9 @@ export default function NoShift(props: Props) {
                 {[['Employees without a shift', people.length], ['Days missing', missingDays], ['Departments', departmentCount], ['Dates checked', dates.length]].map(([label, count]) =>
                     <Card key={String(label)}><CardHeader><CardTitle>{label}</CardTitle></CardHeader><CardContent className="text-2xl font-semibold">{count}</CardContent></Card>)}
             </div>
-            <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+            <div className="hr-split">
                 <Card><CardHeader><CardTitle>By employee <Link className="float-right text-sm font-normal underline" href="/hr3/shift/assign-shift">Assign shifts</Link></CardTitle></CardHeader>
-                    <CardContent><div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm">
+                    <CardContent><div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full min-w-[680px] text-left text-sm">
                         <thead><tr className="border-b">{['Employee', 'Department', 'Position', 'Days', 'Dates without a schedule'].map((heading) => <th key={heading} className="p-2">{heading}</th>)}</tr></thead>
                         <tbody>{people.map((person) => <tr key={person.employee_id} className="border-b">
                             <td className="p-2"><strong>{person.first_name} {person.last_name}</strong>{person.employee_code && <small className="block text-muted-foreground">{person.employee_code}</small>}</td>
@@ -80,7 +81,7 @@ export default function NoShift(props: Props) {
                         </tr>)}</tbody>
                     </table>{people.length === 0 && <p className="py-5 text-sm text-muted-foreground">Everyone has a shift or a rest day on these dates.</p>}</div></CardContent>
                 </Card>
-                <Card><CardHeader><CardTitle>By date</CardTitle></CardHeader><CardContent><div className="overflow-x-auto"><table className="w-full text-left text-sm">
+                <Card><CardHeader><CardTitle>By date</CardTitle></CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full text-left text-sm">
                     <thead><tr className="border-b"><th className="p-2">Date and who</th><th className="p-2 text-right">Employees</th></tr></thead>
                     <tbody>{Object.entries(byDate).map(([date, peopleForDate]) => <tr key={date} className="border-b">
                         <td className="p-2"><strong>{dateLabel(date, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}</strong><small className="block">{peopleForDate.map((person) => `${person.first_name} ${person.last_name}`).join(', ')}</small></td>
@@ -89,7 +90,7 @@ export default function NoShift(props: Props) {
                 </table>{Object.keys(byDate).length === 0 && <p className="py-5 text-sm text-muted-foreground">No missing days.</p>}</div></CardContent></Card>
             </div>
         </>}
-    </main></>;
+    </div></>;
 }
 
 NoShift.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

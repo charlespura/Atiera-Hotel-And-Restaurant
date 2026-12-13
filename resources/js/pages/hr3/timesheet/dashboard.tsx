@@ -348,14 +348,6 @@ const TONE: Record<Tone, string> = {
     purple: 'bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-200',
     neutral: 'bg-muted text-muted-foreground',
 };
-const DOT: Record<Tone, string> = {
-    success: 'bg-emerald-500',
-    warning: 'bg-amber-500',
-    danger: 'bg-red-500',
-    info: 'bg-sky-500',
-    purple: 'bg-violet-500',
-    neutral: 'bg-muted-foreground',
-};
 const STATE_LABELS: Record<string, string> = {
     on_time: 'Present',
     late: 'Late',
@@ -411,19 +403,14 @@ function Section({
 }) {
     const Glyph = icon;
     return (
-        <section aria-labelledby={id} className="space-y-3">
-            <div className="flex flex-wrap items-end justify-between gap-3">
+        <section aria-labelledby={id}>
+            <div className="dash-section-head">
                 <div>
-                    <h2
-                        id={id}
-                        className="flex items-center gap-2 text-lg font-semibold"
-                    >
-                        <Glyph className="size-5" aria-hidden="true" />
+                    <h3 id={id} className="dash-section-title">
+                        <Glyph aria-hidden="true" />
                         {title}
-                    </h2>
-                    {note && (
-                        <p className="text-sm text-muted-foreground">{note}</p>
-                    )}
+                    </h3>
+                    {note && <p className="dash-section-note">{note}</p>}
                 </div>
                 {actions}
             </div>
@@ -444,12 +431,9 @@ function Card({
     id: string;
 }) {
     return (
-        <section
-            aria-labelledby={id}
-            className="min-w-0 rounded-xl border bg-card p-4 shadow-xs"
-        >
-            <div className="mb-3 flex items-baseline justify-between gap-2">
-                <h3 id={id} className="font-semibold">
+        <section aria-labelledby={id} className="hr-card">
+            <div className="hr-card-title">
+                <h3 id={id} className="m-0 text-[inherit]">
                     {title}
                 </h3>
                 {aside}
@@ -467,10 +451,7 @@ function CardLink({
     children: ReactNode;
 }) {
     return href ? (
-        <a
-            className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-            href={href}
-        >
+        <a className="hr-link text-sm" href={href}>
             {children}
         </a>
     ) : null;
@@ -495,25 +476,25 @@ function Kpi({
 }) {
     const body = (
         <>
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <div className="dash-kpi-label">
                 <Icon name={icon} />
                 {label}
             </div>
             <div
                 className={cn(
-                    'mt-1 text-2xl font-semibold tabular-nums',
-                    warn && 'text-amber-700 dark:text-amber-300',
+                    'dash-kpi-value',
+                    warn && 'text-[var(--warning-text)]',
                 )}
             >
                 {value}
             </div>
-            <div className="mt-1 text-xs text-muted-foreground">{note}</div>
+            <div className="dash-kpi-note">{note}</div>
             {extra}
         </>
     );
-    const className = 'block rounded-xl border bg-card p-4 shadow-xs';
+    const className = 'dash-kpi';
     return href ? (
-        <a href={href} className={cn(className, 'hover:bg-muted/40')}>
+        <a href={href} className={className}>
             {body}
         </a>
     ) : (
@@ -625,7 +606,7 @@ function ChartTable({ children }: { children: ReactNode }) {
                 Show as table
             </summary>
             <div className="mt-2 max-h-72 overflow-auto rounded border">
-                <table className="w-full text-left [&_td]:px-2 [&_td]:py-1 [&_th]:px-2 [&_th]:py-1">
+                <table className="ui-table w-full text-left [&_td]:px-2 [&_td]:py-1 [&_th]:px-2 [&_th]:py-1">
                     {children}
                 </table>
             </div>
@@ -977,8 +958,8 @@ function Snapshot({
                 </div>
             }
         >
-            <div className="overflow-x-auto rounded-xl border">
-                <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+            <div className="ui-table-scroll overflow-x-auto rounded-xl border">
+                <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                     <thead className="border-b bg-muted/40">
                         <tr>
                             <th scope="col">Department figure</th>
@@ -1075,7 +1056,7 @@ function Attention({ props }: { props: Props }) {
                 <>
                     Needs your attention
                     {todos.length > 0 && (
-                        <span className="rounded-full bg-primary px-2 text-xs text-primary-foreground">
+                        <span className="dash-count-pill">
                             {todos.reduce((n, t) => n + t.count, 0)}
                         </span>
                     )}
@@ -1087,22 +1068,21 @@ function Attention({ props }: { props: Props }) {
                     : `Overdue and decisions first. Approvals turn red after ${props.escalationDays} days.`
             }
             actions={
-                <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                <div className="dash-meta">
                     <span>As of {props.asOf}</span>
-                    <button
-                        type="button"
-                        className="flex items-center gap-1 hover:text-foreground"
-                        onClick={() => router.reload()}
+                    <a
+                        href="#dash-todo-title"
+                        onClick={(event) => {
+                            event.preventDefault();
+                            router.reload();
+                        }}
                     >
-                        <RefreshCw className="size-4" aria-hidden="true" />
+                        <RefreshCw aria-hidden="true" />
                         Refresh
-                    </button>
+                    </a>
                     {props.links.inbox && props.approvals > 0 && (
-                        <a
-                            className="flex items-center gap-1 hover:text-foreground"
-                            href={props.links.inbox}
-                        >
-                            <Inbox className="size-4" aria-hidden="true" />
+                        <a href={props.links.inbox}>
+                            <Inbox aria-hidden="true" />
                             My approvals
                         </a>
                     )}
@@ -1111,82 +1091,74 @@ function Attention({ props }: { props: Props }) {
         >
             {todos.length ? (
                 <>
-                    <div className="grid gap-2 md:grid-cols-2" id="dash-todos">
+                    <div className="dash-todos" id="dash-todos">
                         {shown.map((todo) => (
                             <a
                                 key={todo.dept + todo.label}
                                 href={todo.href}
                                 className={cn(
-                                    'flex items-center gap-3 rounded-xl border bg-card p-3 hover:bg-muted/40',
-                                    todo.overdue &&
-                                        'border-red-300 dark:border-red-900',
+                                    'dash-todo',
+                                    todo.overdue && 'is-overdue',
                                 )}
                             >
                                 <span
-                                    className={cn(
-                                        'flex size-9 shrink-0 items-center justify-center rounded-lg',
-                                        TONE[todo.tone],
-                                    )}
+                                    className={`dash-icon tone-${todo.tone}`}
                                     aria-hidden="true"
                                 >
                                     <Icon name={todo.icon} />
                                 </span>
-                                <span className="min-w-0 flex-1">
-                                    <span className="flex items-center gap-2 text-sm font-medium">
-                                        <span className="truncate">
-                                            {todo.label}
-                                        </span>
-                                        <span className="rounded border px-1 text-[10px] text-muted-foreground">
+                                <span className="dash-todo-text">
+                                    <span className="dash-todo-label">
+                                        <span>{todo.label}</span>
+                                        <span className="dash-tag">
                                             {todo.dept === 'ME'
                                                 ? 'You'
                                                 : todo.dept}
                                         </span>
                                     </span>
-                                    <span className="block truncate text-xs text-muted-foreground">
+                                    <span className="dash-todo-note">
                                         {todo.overdue && (
-                                            <span className="font-medium text-red-700 dark:text-red-300">
-                                                Overdue ·{' '}
-                                            </span>
+                                            <>
+                                                <span className="is-late">
+                                                    Overdue
+                                                </span>{' '}
+                                                ·{' '}
+                                            </>
                                         )}
                                         {todo.note}
                                     </span>
                                 </span>
-                                <span className="text-lg font-semibold tabular-nums">
+                                <span className="dash-todo-count">
                                     {todo.count}
                                 </span>
-                                <ChevronRight
-                                    className="size-4 text-muted-foreground"
-                                    aria-hidden="true"
-                                />
+                                <ChevronRight aria-hidden="true" />
                             </a>
                         ))}
                     </div>
                     {todos.length > 8 && (
-                        <button
-                            type="button"
-                            aria-controls="dash-todos"
-                            aria-expanded={all}
-                            onClick={() => setAll(!all)}
-                            className="flex items-center gap-1 rounded-md border px-3 py-1.5 text-sm hover:bg-muted"
-                        >
-                            <ChevronsDown
-                                className="size-4"
-                                aria-hidden="true"
-                            />
-                            {all
-                                ? 'Show fewer'
-                                : `Show ${todos.length - 8} more`}
-                        </button>
+                        <div className="dash-more">
+                            <button
+                                type="button"
+                                aria-controls="dash-todos"
+                                aria-expanded={all}
+                                onClick={() => setAll(!all)}
+                                className="ui-button ui-button-secondary dash-link-button"
+                            >
+                                <ChevronsDown aria-hidden="true" />
+                                <span>
+                                    {all
+                                        ? 'Show fewer'
+                                        : `Show ${todos.length - 8} more`}
+                                </span>
+                            </button>
+                        </div>
                     )}
                 </>
             ) : (
-                <div className="flex items-center gap-3 rounded-xl border p-4">
-                    <CircleCheckBig
-                        className="size-5 text-emerald-600"
-                        aria-hidden="true"
-                    />
-                    <div className="text-sm">
-                        <strong className="block">You are all caught up</strong>
+                <div className="dash-clear">
+                    <CircleCheckBig aria-hidden="true" />
+                    <div>
+                        <strong>You are all caught up</strong>
                         Nothing is waiting for you right now.
                     </div>
                 </div>
@@ -2315,46 +2287,36 @@ export default function Dashboard(props: Props) {
     return (
         <>
             <Head title="Dashboard" />
-            <main className="space-y-6 p-4 md:p-6">
-                <section
-                    aria-labelledby="dash-hello"
-                    className="grid gap-4 rounded-2xl border bg-gradient-to-br from-primary/10 to-transparent p-5 lg:grid-cols-[1fr_20rem]"
-                >
-                    <div className="space-y-3">
-                        <div>
-                            <h1
-                                id="dash-hello"
-                                className="text-2xl font-semibold"
-                            >
-                                {props.greeting}, {props.firstName}
-                            </h1>
-                            <p className="text-sm text-muted-foreground">
-                                {props.today} · {props.displayRole}
-                                {props.departmentName
-                                    ? ` · ${props.departmentName}`
-                                    : ''}
-                            </p>
-                        </div>
-                        <span className="inline-flex items-center gap-1.5 rounded-full border bg-background px-2.5 py-1 text-xs">
-                            <Eye className="size-3.5" aria-hidden="true" />
+            {/* main's home dashboard markup (public/assets/css/dashboard.css) */}
+            <div className="dash">
+                <section className="dash-hero" aria-labelledby="dash-hello">
+                    <div>
+                        <h3 className="dash-hello" id="dash-hello">
+                            {props.greeting}, {props.firstName}
+                        </h3>
+                        <p className="dash-sub">
+                            {props.today} · {props.displayRole}
+                            {props.departmentName
+                                ? ` · ${props.departmentName}`
+                                : ''}
+                        </p>
+                        <span className="dash-scope">
+                            <Eye aria-hidden="true" />
                             {props.scopeLabel}
                         </span>
                         {props.quick.length > 0 && (
-                            <nav
-                                aria-label="Quick actions"
-                                className="flex flex-wrap gap-2"
-                            >
+                            <nav className="dash-actions" aria-label="Quick actions">
                                 {props.quick.map((action) => (
                                     <a
                                         key={action.href}
                                         href={action.href}
-                                        className="inline-flex items-center gap-1.5 rounded-md border bg-background px-3 py-1.5 text-sm hover:bg-muted"
+                                        className="ui-button ui-button-hero dash-action"
                                     >
                                         <Icon name={action.icon} />
                                         {action.label}
                                         {action.count > 0 && (
                                             <span
-                                                className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground"
+                                                className="dash-action-count"
                                                 aria-label={`${action.count} waiting`}
                                             >
                                                 {action.count}
@@ -2366,47 +2328,28 @@ export default function Dashboard(props: Props) {
                         )}
                     </div>
                     {myDay && (
-                        <aside
-                            aria-label="My day"
-                            className="rounded-xl border bg-background p-4"
-                        >
-                            <div className="mb-2 flex items-center justify-between text-sm">
-                                <span className="font-medium">My day</span>
+                        <aside className="dash-myday" aria-label="My day">
+                            <div className="dash-myday-head">
+                                <span>My day</span>
                                 {props.links.timesheet && (
-                                    <a
-                                        className="text-primary hover:underline"
-                                        href={props.links.timesheet}
-                                    >
-                                        My timesheet
-                                    </a>
+                                    <a href={props.links.timesheet}>My timesheet</a>
                                 )}
                             </div>
-                            <div className="flex items-center gap-2 font-semibold">
+                            <div className="dash-myday-status">
                                 <span
-                                    className={cn(
-                                        'size-2.5 rounded-full',
-                                        DOT[myDay.tone],
-                                    )}
+                                    className={`dash-myday-dot tone-${myDay.tone}`}
                                     aria-hidden="true"
                                 />
                                 {myDay.text}
                             </div>
                             {myDay.detail !== '' && (
-                                <div className="text-sm text-muted-foreground">
-                                    {myDay.detail}
-                                </div>
+                                <div className="dash-myday-detail">{myDay.detail}</div>
                             )}
-                            <div className="mt-3 flex items-center gap-2 border-t pt-3 text-sm text-muted-foreground">
+                            <div className="dash-myday-shift">
                                 {myDay.shift ? (
-                                    <Clock
-                                        className="size-4"
-                                        aria-hidden="true"
-                                    />
+                                    <Clock aria-hidden="true" />
                                 ) : (
-                                    <CalendarClock
-                                        className="size-4"
-                                        aria-hidden="true"
-                                    />
+                                    <CalendarClock aria-hidden="true" />
                                 )}
                                 {myDay.footer}
                             </div>
@@ -2422,7 +2365,7 @@ export default function Dashboard(props: Props) {
                 {props.personal && (
                     <PersonalView props={props} p={props.personal} />
                 )}
-            </main>
+            </div>
         </>
     );
 }

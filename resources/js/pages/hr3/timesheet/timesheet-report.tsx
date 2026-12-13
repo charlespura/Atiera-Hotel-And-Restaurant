@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import type { ReactNode } from 'react';
@@ -69,9 +70,9 @@ export default function TimesheetReport(props: Props) {
     return (
         <>
             <Head title="Timesheet report" />
-            <main className="mx-auto max-w-7xl space-y-6 p-6">
+            <div className="space-y-6">
                 <header>
-                    <h1 className="text-2xl font-semibold">Timesheet report</h1>
+                    <PageTitle title="Timesheet report" fallback />
                     <p className="mt-1 text-sm text-muted-foreground">
                         One employee's timesheets for a date range, with the
                         totals
@@ -164,8 +165,8 @@ export default function TimesheetReport(props: Props) {
 
                     {selected ? (
                         <>
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-left text-sm">
+                            <div className="ui-table-scroll overflow-x-auto">
+                                <table className="ui-table w-full text-left text-sm">
                                     <thead className="text-muted-foreground">
                                         <tr>
                                             <th className="p-2">Period</th>
@@ -254,7 +255,7 @@ export default function TimesheetReport(props: Props) {
                         </p>
                     )}
                 </section>
-            </main>
+            </div>
         </>
     );
 }

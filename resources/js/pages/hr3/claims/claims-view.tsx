@@ -1,4 +1,5 @@
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { PageTitle } from '@/components/shell/page-title';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
@@ -111,20 +112,10 @@ export default function ClaimsBudgetSummary(props: Props) {
     return (
         <>
             <Head title="Budget summary" />
-            <main className="space-y-6 p-4 md:p-6">
+            <div className="space-y-6">
                 <header className="space-y-3">
-                    <h1 className="text-2xl font-semibold">Budget summary</h1>
-                    <nav className="flex flex-wrap gap-4 text-sm">
-                        <Link
-                            className="underline"
-                            href="/hr3/claims/view-assign-claim"
-                        >
-                            Claims to review
-                        </Link>
-                        <Link className="underline" href="/hr3/claims/claims">
-                            File a claim
-                        </Link>
-                    </nav>
+                    <PageTitle title="Budget summary" fallback />
+                    {/* The module tabs are in main's tab row above the page (components/shell). */}
                 </header>
                 {Object.entries(flash ?? {})
                     .filter(([, value]) => value)
@@ -189,8 +180,8 @@ export default function ClaimsBudgetSummary(props: Props) {
                                     locked={false}
                                     revealed={props.revealed}
                                 />
-                                <div className="overflow-x-auto">
-                                    <table className="w-full text-left text-sm">
+                                <div className="ui-table-scroll overflow-x-auto">
+                                    <table className="ui-table w-full text-left text-sm">
                                         <thead>
                                             <tr className="border-b">
                                                 {[
@@ -305,7 +296,7 @@ export default function ClaimsBudgetSummary(props: Props) {
                         </Card>
                     </>
                 )}
-            </main>
+            </div>
         </>
     );
 }

@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
@@ -169,12 +170,10 @@ export default function ExpenseTypes({ expenses, canEdit, editing }: Props) {
     return (
         <>
             <Head title="Claim expense types" />
-            <main className="space-y-6 p-4 md:p-6">
+            <div className="space-y-6">
                 <header className="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <h1 className="text-2xl font-semibold">
-                            Claim expense types
-                        </h1>
+                        <PageTitle title="Claim expense types" fallback />
                         <p className="text-sm text-muted-foreground">
                             Set the expense limits and receipt requirements
                             checked when a claim is submitted.
@@ -188,17 +187,7 @@ export default function ExpenseTypes({ expenses, canEdit, editing }: Props) {
                         </Button>
                     )}
                 </header>
-                <nav className="flex flex-wrap gap-4 text-sm">
-                    <a className="underline" href="/hr3/claims/claims.php">
-                        File a claim
-                    </a>
-                    <a
-                        className="underline"
-                        href="/hr3/claims/view-assign-claim.php"
-                    >
-                        Claims to review / My claims
-                    </a>
-                </nav>
+                {/* The module tabs are in main's tab row above the page (components/shell). */}
                 {(flash?.success || flash?.danger) && (
                     <p
                         role={flash.danger ? 'alert' : 'status'}
@@ -223,8 +212,8 @@ export default function ExpenseTypes({ expenses, canEdit, editing }: Props) {
                         )}
                     </CardHeader>
                     <CardContent>
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left text-sm">
+                        <div className="ui-table-scroll overflow-x-auto">
+                            <table className="ui-table w-full text-left text-sm">
                                 <thead>
                                     <tr className="border-b">
                                         {[
@@ -300,7 +289,7 @@ export default function ExpenseTypes({ expenses, canEdit, editing }: Props) {
                     An expense type used in a claim is switched off instead of
                     deleted, preserving the claim history.
                 </p>
-            </main>
+            </div>
         </>
     );
 }

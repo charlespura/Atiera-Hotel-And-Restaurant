@@ -1,3 +1,6 @@
+import { PageTitle } from '@/components/shell/page-title';
+import AppLayout from '@/layouts/app-layout';
+import type { ReactNode } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
@@ -123,11 +126,9 @@ export default function OfficialBusiness(props: Props) {
     return (
         <>
             <Head title="Official business" />
-            <main className="mx-auto max-w-7xl space-y-6 p-6">
+            <div className="space-y-6">
                 <header>
-                    <h1 className="text-2xl font-semibold">
-                        Official business
-                    </h1>
+                    <PageTitle title="Official business" fallback />
                     <p className="mt-1 text-sm text-muted-foreground">
                         Request work-related travel and review submissions in
                         your approval scope.
@@ -432,7 +433,9 @@ export default function OfficialBusiness(props: Props) {
                         </aside>
                     )}
                 </div>
-            </main>
+            </div>
         </>
     );
 }
+
+OfficialBusiness.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

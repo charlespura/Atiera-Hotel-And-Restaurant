@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
@@ -105,11 +106,9 @@ export default function DepartmentSchedule({
     return (
         <>
             <Head title="Department schedule" />
-            <main className="space-y-6 p-4 md:p-6">
+            <div className="space-y-6">
                 <header>
-                    <h1 className="text-2xl font-semibold">
-                        Department schedule
-                    </h1>
+                    <PageTitle title="Department schedule" fallback />
                     <p className="text-sm text-muted-foreground">
                         {scope === 'department'
                             ? 'Your department'
@@ -236,8 +235,8 @@ export default function DepartmentSchedule({
                             </div>
                         </form>
 
-                        <div className="overflow-x-auto">
-                            <table className="w-full min-w-[850px] text-left text-sm">
+                        <div className="ui-table-scroll overflow-x-auto">
+                            <table className="ui-table w-full min-w-[850px] text-left text-sm">
                                 <thead>
                                     <tr className="border-b">
                                         {[
@@ -386,7 +385,7 @@ export default function DepartmentSchedule({
                         </footer>
                     </CardContent>
                 </Card>
-            </main>
+            </div>
         </>
     );
 }

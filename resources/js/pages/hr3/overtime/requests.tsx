@@ -1,3 +1,6 @@
+import { PageTitle } from '@/components/shell/page-title';
+import AppLayout from '@/layouts/app-layout';
+import type { ReactNode } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
@@ -125,9 +128,9 @@ export default function OvertimeRequests(props: Props) {
     return (
         <>
             <Head title="Overtime requests" />
-            <main className="mx-auto max-w-7xl space-y-6 p-6">
+            <div className="space-y-6">
                 <header>
-                    <h1 className="text-2xl font-semibold">Overtime</h1>
+                    <PageTitle title="Overtime" fallback />
                     <p className="mt-1 text-sm text-muted-foreground">
                         Request overtime, review your hours, and approve
                         requests in your scope.
@@ -423,7 +426,9 @@ export default function OvertimeRequests(props: Props) {
                         </aside>
                     )}
                 </div>
-            </main>
+            </div>
         </>
     );
 }
+
+OvertimeRequests.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

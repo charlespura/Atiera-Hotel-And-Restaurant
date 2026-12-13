@@ -1,3 +1,6 @@
+import { PageTitle } from '@/components/shell/page-title';
+import AppLayout from '@/layouts/app-layout';
+import type { ReactNode } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import { FormEvent } from 'react';
 
@@ -62,9 +65,9 @@ export default function Exceptions(props: Props) {
     return (
         <>
             <Head title="Attendance Exceptions" />
-            <main className="mx-auto max-w-7xl space-y-6 p-6">
+            <div className="space-y-6">
                 <header>
-                    <h1 className="text-2xl font-semibold">Attendance Exceptions</h1>
+                    <PageTitle title="Attendance Exceptions" fallback />
                     <p className="mt-1 text-sm text-muted-foreground">
                         {props.scope === 'own' ? 'Differences between your attendance and schedule.' : 'Attendance problems for employees in your scope.'}
                     </p>
@@ -159,7 +162,9 @@ export default function Exceptions(props: Props) {
                         </article>;
                     })}
                 </section>
-            </main>
+            </div>
         </>
     );
 }
+
+Exceptions.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

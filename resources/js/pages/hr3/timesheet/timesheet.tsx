@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import type { ReactNode } from 'react';
@@ -121,14 +122,12 @@ export default function Timesheets(props: Props) {
     return (
         <>
             <Head title="Timesheets" />
-            <main className="mx-auto max-w-7xl space-y-6 p-6">
+            <div className="space-y-6">
                 <header className="flex flex-wrap items-end justify-between gap-3">
                     <div>
-                        <h1 className="text-2xl font-semibold">
-                            {props.scope === 'own'
+                        <PageTitle title={props.scope === 'own'
                                 ? 'My timesheets'
-                                : 'Timesheets'}
-                        </h1>
+                                : 'Timesheets'} fallback />
                         <p className="mt-1 text-sm text-muted-foreground">
                             {props.scope === 'own'
                                 ? 'Made from your attendance and approved leave'
@@ -319,8 +318,8 @@ export default function Timesheets(props: Props) {
                         </form>
                     )}
 
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
+                    <div className="ui-table-scroll overflow-x-auto">
+                        <table className="ui-table w-full text-left text-sm">
                             <thead className="text-muted-foreground">
                                 <tr>
                                     {canEdit && <th className="p-2" />}
@@ -473,7 +472,7 @@ export default function Timesheets(props: Props) {
                         </p>
                     )}
                 </section>
-            </main>
+            </div>
         </>
     );
 }

@@ -1,3 +1,6 @@
+import { PageTitle } from '@/components/shell/page-title';
+import AppLayout from '@/layouts/app-layout';
+import type { ReactNode } from 'react';
 import { Head, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
 
@@ -103,11 +106,9 @@ export default function AttendanceLog(props: Props) {
     return (
         <>
             <Head title="Attendance log" />
-            <main className="mx-auto max-w-7xl space-y-6 p-6">
+            <div className="space-y-6">
                 <header>
-                    <h1 className="text-2xl font-semibold">
-                        Time and attendance
-                    </h1>
+                    <PageTitle title="Time and attendance" fallback />
                     <p className="mt-1 text-sm text-muted-foreground">
                         {own
                             ? 'Your attendance records and break actions.'
@@ -218,8 +219,8 @@ export default function AttendanceLog(props: Props) {
                                     {form.errors.action}
                                 </p>
                             )}
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-left text-sm">
+                            <div className="ui-table-scroll overflow-x-auto">
+                                <table className="ui-table w-full text-left text-sm">
                                     <thead>
                                         <tr className="border-b">
                                             <th className="p-2">Work date</th>
@@ -423,8 +424,8 @@ export default function AttendanceLog(props: Props) {
                                     </a>
                                 ))}
                             </nav>
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-left text-sm">
+                            <div className="ui-table-scroll overflow-x-auto">
+                                <table className="ui-table w-full text-left text-sm">
                                     <thead>
                                         <tr className="border-b">
                                             <th className="p-2">Employee</th>
@@ -557,7 +558,9 @@ export default function AttendanceLog(props: Props) {
                         </section>
                     </>
                 )}
-            </main>
+            </div>
         </>
     );
 }
+
+AttendanceLog.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

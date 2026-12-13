@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
@@ -45,8 +46,8 @@ export default function Pdfreport({ allDepartments, csrfToken, report }: Props) 
         week_start: report.days[0],
     })}`;
 
-    return <><Head title="Shift report" /><main className="space-y-6 p-4 md:p-6 print:p-0">
-        <header><h1 className="text-2xl font-semibold">Shift report</h1><p className="text-sm text-muted-foreground">{weekLabel}</p></header>
+    return <><Head title="Shift report" /><div className="space-y-6 print:p-0">
+        <header><PageTitle title="Shift report" fallback /><p className="text-sm text-muted-foreground">{weekLabel}</p></header>
 
         <Card className="print:shadow-none"><CardContent className="pt-6">
             <dl className="grid gap-3 sm:grid-cols-3">
@@ -70,7 +71,7 @@ export default function Pdfreport({ allDepartments, csrfToken, report }: Props) 
         </CardContent></Card>
 
         <Card className="print:shadow-none"><CardContent className="pt-6">
-            <div className="overflow-x-auto"><table className="w-full min-w-[1050px] text-left text-sm">
+            <div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full min-w-[1050px] text-left text-sm">
                 <thead><tr className="border-b"><th className="min-w-44 p-2">Employee</th>{report.days.map((day) =>
                     <th key={day} className="p-2 text-center">{dateLabel(day, { weekday: 'short' })}<small className="block text-muted-foreground">{dateLabel(day)}</small></th>)}</tr></thead>
                 <tbody>{report.rows.map((row) => <tr key={row.employee_id} className="border-b">
@@ -82,7 +83,7 @@ export default function Pdfreport({ allDepartments, csrfToken, report }: Props) 
             </table>
             {report.rows.length === 0 && <p className="py-5 text-sm text-muted-foreground">{report.positionId === '' ? 'Pick a position on the roster first.' : 'No employees found for this position.'}</p>}</div>
         </CardContent></Card>
-    </main></>;
+    </div></>;
 }
 
 Pdfreport.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

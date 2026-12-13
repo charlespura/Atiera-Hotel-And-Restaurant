@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
@@ -86,9 +87,9 @@ export default function PublishRoster({
     return (
         <>
             <Head title="Publish roster" />
-            <main className="space-y-6 p-4 md:p-6">
+            <div className="space-y-6">
                 <header>
-                    <h1 className="text-2xl font-semibold">Publish roster</h1>
+                    <PageTitle title="Publish roster" fallback />
                     <p className="text-sm text-muted-foreground">
                         {overview.department} ·{' '}
                         {dateLabel(monday, {
@@ -269,8 +270,8 @@ export default function PublishRoster({
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="overflow-x-auto">
-                            <table className="w-full min-w-[760px] text-left text-sm">
+                        <div className="ui-table-scroll overflow-x-auto">
+                            <table className="ui-table w-full min-w-[760px] text-left text-sm">
                                 <thead>
                                     <tr className="border-b">
                                         <th className="p-2">Employee</th>
@@ -413,7 +414,7 @@ export default function PublishRoster({
                         )}
                     </CardContent>
                 </Card>
-            </main>
+            </div>
         </>
     );
 }

@@ -1,3 +1,6 @@
+import { PageTitle } from '@/components/shell/page-title';
+import AppLayout from '@/layouts/app-layout';
+import type { ReactNode } from 'react';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import { FormEvent } from 'react';
 
@@ -51,9 +54,9 @@ export default function Corrections(props: Props) {
     return (
         <>
             <Head title="Attendance Corrections" />
-            <main className="mx-auto max-w-7xl space-y-6 p-6">
+            <div className="space-y-6">
                 <header>
-                    <h1 className="text-2xl font-semibold">Attendance Corrections</h1>
+                    <PageTitle title="Attendance Corrections" fallback />
                     <p className="mt-1 text-sm text-muted-foreground">Request or enter a correction to a scheduled shift's clock-in or clock-out.</p>
                 </header>
                 {(flash?.success || flash?.danger) && <p className="rounded border p-3 text-sm" role={flash.danger ? 'alert' : 'status'}>{flash.danger || flash.success}</p>}
@@ -126,7 +129,9 @@ export default function Corrections(props: Props) {
                         <p className="text-sm text-muted-foreground">{item.old_clock_in || 'No clock-in'} → {item.clock_in || 'unchanged'} · {item.old_clock_out || 'No clock-out'} → {item.clock_out || 'unchanged'} · {item.reason}{item.review_note ? ` · ${item.review_note}` : ''}</p>
                     </article>)}
                 </section>}
-            </main>
+            </div>
         </>
     );
 }
+
+Corrections.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

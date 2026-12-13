@@ -136,9 +136,9 @@ export default function EmployeeClaimsDetail(props: Props) {
     return (
         <>
             <Head title={title} />
-            <main className="space-y-6 p-4 md:p-6">
+            <div className="space-y-6">
                 <header className="space-y-3">
-                    <h1 className="text-2xl font-semibold">{title}</h1>
+                    <h2 className="hr-card-title" style={{ margin: 0 }}>{title}</h2>
                     <Link
                         className="text-sm underline"
                         href="/hr3/claims/view-assign-claim"
@@ -226,8 +226,8 @@ export default function EmployeeClaimsDetail(props: Props) {
                                     locked={false}
                                     revealed={props.revealed}
                                 />
-                                <div className="overflow-x-auto">
-                                    <table className="w-full text-left text-sm">
+                                <div className="ui-table-scroll overflow-x-auto">
+                                    <table className="ui-table w-full text-left text-sm">
                                         <thead>
                                             <tr className="border-b">
                                                 {[
@@ -307,7 +307,7 @@ export default function EmployeeClaimsDetail(props: Props) {
                         </Card>
                     </>
                 )}
-            </main>
+            </div>
         </>
     );
 }
