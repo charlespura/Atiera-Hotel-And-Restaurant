@@ -1,0 +1,174 @@
+import { X } from 'lucide-react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import type { CSSProperties, KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
+
+export type PickerOption = { value: string; label: string };
+
+export const PICKER_LIMIT = 50;
+
+/** Lower-case and strip accents so "jose" finds "José". */
+export function normalizeLabel(text: string): string {
+    return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+
+/** Every typed word must appear somewhere in the label (name, code or department). Returns at most `limit` rows plus the total. */
+export function matchOptions(options: PickerOption[], query: string, limit: number = PICKER_LIMIT): { rows: PickerOption[]; total: number } {
+    const words = normalizeLabel(query).split(/\s+/).filter(Boolean);
+    const hits = words.length === 0 ? options : options.filter((option) => {
+        const haystack = normalizeLabel(option.label);
+
+        return words.every((word) => haystack.includes(word));
+    });
+
+    return { rows: hits.slice(0, limit), total: hits.length };
+}
+
+/** The id => label map the controllers send, as a list. */
+export function optionsFromMap(map: Record<string, string> | undefined | null): PickerOption[] {
+    return Object.entries(map ?? {}).map(([value, label]) => ({ value, label: label || value }));
+}
+
+type Props = {
+    name?: string;
+    value: string;
+    onChange: (id: string) => void;
+    options: Record<string, string> | PickerOption[];
+    /** Pinned at the top, for example Myself. */
+    extraOptions?: PickerOption[];
+    placeholder?: string;
+    required?: boolean;
+    disabled?: boolean;
+    className?: string;
+};
+
+/** Type-to-search employee picker; a hidden input keeps plain GET/POST forms and Inertia useForm working. */
+export function EmployeePicker({ name, value, onChange, options, extraOptions = [], placeholder = 'Select employee', required = false, disabled = false, className }: Props) {
+    const uid = useId();
+    const input = useRef<HTMLInputElement>(null);
+    const panel = useRef<HTMLDivElement>(null);
+    const [open, setOpen] = useState(false);
+    const [query, setQuery] = useState('');
+    const [active, setActive] = useState(0);
+    const [box, setBox] = useState<CSSProperties>({});
+
+    const all = useMemo(() => [...extraOptions, ...(Array.isArray(options) ? options : optionsFromMap(options))], [options, extraOptions]);
+    const selected = all.find((option) => option.value === value);
+    const { rows, total } = useMemo(() => matchOptions(all, query), [all, query]);
+
+    const place = () => {
+        const rect = input.current?.getBoundingClientRect();
+        if (rect) {
+            const below = window.innerHeight - rect.bottom;
+            const up = below < 220 && rect.top > below;
+            setBox({ position: 'fixed', left: rect.left, width: rect.width, zIndex: 10050, ...(up ? { bottom: window.innerHeight - rect.top + 4 } : { top: rect.bottom + 4 }) });
+        }
+    };
+
+    useEffect(() => {
+        if (!open) {
+            return;
+        }
+        place();
+        const close = (event: MouseEvent) => {
+            const target = event.target as Node;
+            if (!input.current?.contains(target) && !panel.current?.contains(target)) {
+                setOpen(false);
+                setQuery('');
+            }
+        };
+        document.addEventListener('mousedown', close);
+        window.addEventListener('resize', place);
+        window.addEventListener('scroll', place, true);
+
+        return () => {
+            document.removeEventListener('mousedown', close);
+            window.removeEventListener('resize', place);
+            window.removeEventListener('scroll', place, true);
+        };
+    }, [open]);
+
+    useEffect(() => setActive(0), [query]);
+    useEffect(() => {
+        if (open) {
+            document.getElementById(`${uid}-${active}`)?.scrollIntoView({ block: 'nearest' });
+        }
+    }, [active, open, uid]);
+
+    const pick = (id: string) => {
+        onChange(id);
+        setOpen(false);
+        setQuery('');
+    };
+
+    const onKey = (event: KeyboardEvent<HTMLInputElement>) => {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            setOpen(true);
+            setActive((current) => Math.max(0, Math.min(rows.length - 1, current + (event.key === 'ArrowDown' ? 1 : -1))));
+        } else if (event.key === 'Enter' && open) {
+            event.preventDefault();
+            if (rows[active]) {
+                pick(rows[active].value);
+            }
+        } else if (event.key === 'Escape' && open) {
+            event.preventDefault();
+            event.stopPropagation();
+            setOpen(false);
+            setQuery('');
+        }
+    };
+
+    return (
+        <div className={`relative ${className ?? ''}`}>
+            <input
+                ref={input}
+                className="hr-input w-full pr-8"
+                role="combobox"
+                aria-expanded={open}
+                aria-controls={`${uid}-list`}
+                aria-autocomplete="list"
+                aria-activedescendant={open && rows[active] ? `${uid}-${active}` : undefined}
+                autoComplete="off"
+                disabled={disabled}
+                placeholder={selected ? selected.label : placeholder}
+                value={open ? query : (selected?.label ?? '')}
+                onFocus={() => setOpen(true)}
+                onClick={() => setOpen(true)}
+                onChange={(event) => {
+                    setQuery(event.target.value);
+                    setOpen(true);
+                }}
+                onKeyDown={onKey}
+                // Native "required" can't see the hidden value, so mirror it on the visible field.
+                required={required && value === ''}
+            />
+            {name && <input type="hidden" name={name} value={value} />}
+            {value !== '' && !disabled && (
+                <button type="button" aria-label="Clear" className="absolute right-2 top-1/2 -translate-y-1/2 opacity-60 hover:opacity-100" onClick={() => { onChange(''); input.current?.focus(); }}>
+                    <X size={14} />
+                </button>
+            )}
+            {open && createPortal(
+                <div ref={panel} id={`${uid}-list`} role="listbox" style={box} className="max-h-72 overflow-auto rounded-md border bg-white text-sm shadow-lg dark:bg-neutral-900" data-employee-picker-panel>
+                    {rows.length === 0 && <div className="px-3 py-2 opacity-60">No employee matches.</div>}
+                    {rows.map((row, index) => (
+                        <div
+                            key={row.value}
+                            id={`${uid}-${index}`}
+                            role="option"
+                            aria-selected={row.value === value}
+                            className={`cursor-pointer px-3 py-2 ${index === active ? 'bg-black/10 dark:bg-white/15' : ''} ${row.value === value ? 'font-semibold' : ''}`}
+                            onMouseEnter={() => setActive(index)}
+                            onMouseDown={(event) => { event.preventDefault(); pick(row.value); }}
+                        >
+                            {row.label}
+                        </div>
+                    ))}
+                    {total > rows.length && <div className="border-t px-3 py-2 text-xs opacity-60">Showing {rows.length} of {total}, keep typing to narrow</div>}
+                </div>,
+                document.body,
+            )}
+        </div>
+    );
+}
