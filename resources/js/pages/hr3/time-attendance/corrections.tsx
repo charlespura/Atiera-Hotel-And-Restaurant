@@ -3,7 +3,7 @@ import { PageTitle } from '@/components/shell/page-title';
 import AppLayout from '@/layouts/app-layout';
 import type { ReactNode } from 'react';
 import { Head, router, useForm } from '@inertiajs/react';
-import { FormEvent } from 'react';
+import { FormEvent, useState } from 'react';
 
 type Correction = Record<string, string | null> & {
     correction_id: string;
@@ -51,6 +51,9 @@ export default function Corrections(props: Props) {
         form.post(window.location.pathname + window.location.search);
     }
 
+    const hasForm = props.canFile || props.canEnterForOthers;
+    const [rejecting, setRejecting] = useState('');
+
     return (
         <>
             <Head title="Attendance Corrections" />
@@ -61,48 +64,26 @@ export default function Corrections(props: Props) {
                 </header>
                 <FlashMessage />
 
-                {(props.canFile || props.canEnterForOthers) && (
-                    <section id="correctionForm" className="hr-card max-w-3xl space-y-4">
-                        <h2 className="text-lg font-medium">{props.hrEntry ? 'Enter a correction for an employee' : 'Request or enter a correction'}</h2>
-                        <form onSubmit={(event) => submit(event, 'file')} className="grid gap-4 sm:grid-cols-2">
-                            {props.canEnterForOthers && <label className="space-y-1 text-sm"><span className="block">Employee</span>
-                                <select className="hr-input w-full" name="employee_id" value={form.data.employee_id} onChange={(event) => router.get(page, { employee_id: event.target.value }, { preserveScroll: true })} required>
-                                    <option value="">Select employee</option>{props.canFile && <option value={props.currentEmployeeId}>Myself</option>}{Object.entries(props.employeeOptions).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-                                </select>
-                            </label>}
-                            <label className="space-y-1 text-sm"><span className="block">Scheduled day</span>
-                                <select className="hr-input w-full" name="work_date" value={form.data.work_date} onChange={(event) => {
-                                    const selected = props.days.find((day) => day.date === event.target.value);
-                                    form.setData('work_date', event.target.value);
-                                    form.setData('clock_in', selected?.in || '');
-                                    form.setData('clock_out', selected?.out || '');
-                                }} required>
-                                    <option value="">Select day</option>{props.days.map((day) => <option key={day.date} value={day.date} disabled={day.pending}>{day.label} — {day.shift}{day.pending ? ' (pending)' : ''}</option>)}
-                                </select>
-                            </label>
-                            {props.days.find((day) => day.date === form.data.work_date) && <p className="text-sm text-muted-foreground sm:col-span-2">Recorded: {props.days.find((day) => day.date === form.data.work_date)?.recorded}</p>}
-                            <label className="space-y-1 text-sm"><span className="block">Clock-in</span><input className="hr-input w-full" type="time" name="clock_in" value={form.data.clock_in} onChange={(event) => form.setData('clock_in', event.target.value)} /></label>
-                            <label className="space-y-1 text-sm"><span className="block">Clock-out</span><input className="hr-input w-full" type="time" name="clock_out" value={form.data.clock_out} onChange={(event) => form.setData('clock_out', event.target.value)} /></label>
-                            <label className="space-y-1 text-sm"><span className="block">Reason</span><select className="hr-input w-full" name="reason_type" value={form.data.reason_type} onChange={(event) => form.setData('reason_type', event.target.value)}>{Object.entries(props.reasons).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-                            <label className="space-y-1 text-sm"><span className="block">Additional details</span><input className="hr-input w-full" name="reason" maxLength={500} value={form.data.reason} onChange={(event) => form.setData('reason', event.target.value)} /></label>
-                            <button className="ui-button ui-button-primary sm:col-span-2" disabled={form.processing}>Submit correction</button>
-                        </form>
-                    </section>
-                )}
+                <div className={hasForm ? 'hr-split' : ''}>
+                <div className="space-y-6">
+
 
                 {props.canApprove && <section className="hr-card space-y-3">
                     <h2 className="text-lg font-medium">Waiting for approval</h2>
                     {props.queue.length === 0 ? <p className="text-sm text-muted-foreground">No pending corrections.</p> : props.queue.map((item) => <article key={item.correction_id} className="flex flex-wrap items-center justify-between gap-3 border-t py-3">
                         <div><p className="font-medium">{item.name} · {item.work_date}</p><p className="text-sm text-muted-foreground">{item.old_clock_in || 'No clock-in'} → {item.clock_in || 'unchanged'} · {item.old_clock_out || 'No clock-out'} → {item.clock_out || 'unchanged'} · {item.reason}</p></div>
                         <div className="flex gap-2">
-                            <form onSubmit={(event) => submit(event, 'approve', item.correction_id)}><button className="rounded border px-3 py-2" disabled={form.processing}>Approve</button></form>
-                            <form onSubmit={(event) => {
+                            <form onSubmit={(event) => submit(event, 'approve', item.correction_id)}><button className="ui-button ui-button-primary" disabled={form.processing}>Approve</button></form>
+                            {rejecting === item.correction_id ? <form className="flex flex-wrap items-center gap-2" onSubmit={(event) => {
                                 event.preventDefault();
-                                const note = window.prompt('Add a short reason for rejection');
-                                if (!note?.trim()) return;
-                                form.transform((data) => ({ ...data, action: 'reject', correction_id: item.correction_id, note }));
-                                form.post(window.location.pathname + window.location.search);
-                            }}><button className="rounded border px-3 py-2" disabled={form.processing}>Reject</button></form>
+                                if (!form.data.note.trim()) return;
+                                form.transform((data) => ({ ...data, action: 'reject', correction_id: item.correction_id }));
+                                form.post(window.location.pathname + window.location.search, { onSuccess: () => { setRejecting(''); form.setData('note', ''); } });
+                            }}>
+                                <input className="hr-input" required autoFocus maxLength={500} placeholder="Reason for rejecting" aria-label="Reason for rejecting" value={form.data.note} onChange={(event) => form.setData('note', event.target.value)} />
+                                <button className="ui-button ui-button-danger" disabled={form.processing}>Reject</button>
+                                <button type="button" className="ui-button ui-button-secondary" onClick={() => setRejecting('')}>Cancel</button>
+                            </form> : <button type="button" className="ui-button ui-button-secondary" onClick={() => { form.setData('note', ''); setRejecting(item.correction_id); }}>Reject</button>}
                         </div>
                     </article>)}
                 </section>}
@@ -111,7 +92,7 @@ export default function Corrections(props: Props) {
                     <h2 className="text-lg font-medium">My corrections</h2>
                     {props.mine.length === 0 ? <p className="text-sm text-muted-foreground">No correction requests yet.</p> : props.mine.map((item) => <article key={item.correction_id} className="flex flex-wrap justify-between gap-3 border-t py-3">
                         <div><p className="font-medium">{item.work_date} · {item.status}</p><p className="text-sm text-muted-foreground">{item.clock_in || '—'} / {item.clock_out || '—'} · {item.reason}</p></div>
-                        {item.status === 'Pending' && <form onSubmit={(event) => submit(event, 'cancel', item.correction_id)}><button className="rounded border px-3 py-2">Cancel</button></form>}
+                        {item.status === 'Pending' && <form onSubmit={(event) => submit(event, 'cancel', item.correction_id)}><button className="ui-button ui-button-secondary">Cancel request</button></form>}
                     </article>)}
                 </section>
 
@@ -129,6 +110,36 @@ export default function Corrections(props: Props) {
                         <p className="text-sm text-muted-foreground">{item.old_clock_in || 'No clock-in'} → {item.clock_in || 'unchanged'} · {item.old_clock_out || 'No clock-out'} → {item.clock_out || 'unchanged'} · {item.reason}{item.review_note ? ` · ${item.review_note}` : ''}</p>
                     </article>)}
                 </section>}
+                </div>
+                {hasForm && (<aside>
+                    <section id="correctionForm" className="hr-card space-y-4">
+                        <h2 className="text-lg font-medium">{props.hrEntry ? 'Enter a correction for an employee' : 'Request or enter a correction'}</h2>
+                        <form onSubmit={(event) => submit(event, 'file')} className="grid gap-4">
+                            {props.canEnterForOthers && <label className="space-y-1 text-sm"><span className="block">Employee</span>
+                                <select className="hr-input w-full" name="employee_id" value={form.data.employee_id} onChange={(event) => router.get(page, { employee_id: event.target.value }, { preserveScroll: true })} required>
+                                    <option value="">Select employee</option>{props.canFile && <option value={props.currentEmployeeId}>Myself</option>}{Object.entries(props.employeeOptions).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                                </select>
+                            </label>}
+                            <label className="space-y-1 text-sm"><span className="block">Scheduled day</span>
+                                <select className="hr-input w-full" name="work_date" value={form.data.work_date} onChange={(event) => {
+                                    const selected = props.days.find((day) => day.date === event.target.value);
+                                    form.setData('work_date', event.target.value);
+                                    form.setData('clock_in', selected?.in || '');
+                                    form.setData('clock_out', selected?.out || '');
+                                }} required>
+                                    <option value="">Select day</option>{props.days.map((day) => <option key={day.date} value={day.date} disabled={day.pending}>{day.label} — {day.shift}{day.pending ? ' (pending)' : ''}</option>)}
+                                </select>
+                            </label>
+                            {props.days.find((day) => day.date === form.data.work_date) && <p className="text-sm text-muted-foreground ">Recorded: {props.days.find((day) => day.date === form.data.work_date)?.recorded}</p>}
+                            <label className="space-y-1 text-sm"><span className="block">Clock-in</span><input className="hr-input w-full" type="time" name="clock_in" value={form.data.clock_in} onChange={(event) => form.setData('clock_in', event.target.value)} /></label>
+                            <label className="space-y-1 text-sm"><span className="block">Clock-out</span><input className="hr-input w-full" type="time" name="clock_out" value={form.data.clock_out} onChange={(event) => form.setData('clock_out', event.target.value)} /></label>
+                            <label className="space-y-1 text-sm"><span className="block">Reason</span><select className="hr-input w-full" name="reason_type" value={form.data.reason_type} onChange={(event) => form.setData('reason_type', event.target.value)}>{Object.entries(props.reasons).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+                            <label className="space-y-1 text-sm"><span className="block">Additional details</span><input className="hr-input w-full" name="reason" maxLength={500} value={form.data.reason} onChange={(event) => form.setData('reason', event.target.value)} /></label>
+                            <button className="ui-button ui-button-primary justify-self-start" disabled={form.processing}>Submit correction</button>
+                        </form>
+                    </section>
+                </aside>)}
+                </div>
             </div>
         </>
     );
