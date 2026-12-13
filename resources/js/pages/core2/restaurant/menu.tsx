@@ -190,8 +190,8 @@ function DishEditor({ data }: { data: MenuTabData }) {
                             <CardTitle>Recipe (LOG1 stock per serving)</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-3">
-                            <div className="overflow-x-auto rounded-md border">
-                                <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+                            <div className="ui-table-scroll overflow-x-auto rounded-md border">
+                                <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                                     <thead className="border-b bg-muted/40">
                                         <tr>
                                             <th>Stock item</th>
@@ -465,13 +465,7 @@ export default function Menu({ tabs, tab, data }: Props) {
             <Head title={`Menu | ${tabs[tab] ?? 'Menu'}`} />
             <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap gap-2">
-                        {Object.entries(tabs).map(([key, label]) => (
-                            <Button key={key} asChild size="sm" variant={tab === key ? 'default' : 'outline'}>
-                                <Link href={`${base}?tab=${encodeURIComponent(key)}`}>{label}</Link>
-                            </Button>
-                        ))}
-                    </div>
+                    {/* The module tabs are in main's tab row above the page (components/shell). */}
                     <Button asChild size="sm">
                         <Link href={tab === 'outlets' ? `${base}?tab=outlets&outlet=new` : `${base}?tab=menu&item=new`}>
                             {tab === 'outlets' ? 'New outlet' : 'New dish'}
@@ -486,8 +480,8 @@ export default function Menu({ tabs, tab, data }: Props) {
                                 <CardTitle>Outlets</CardTitle>
                             </CardHeader>
                             <CardContent>
-                                <div className="overflow-x-auto rounded-md border">
-                                    <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+                                <div className="ui-table-scroll overflow-x-auto rounded-md border">
+                                    <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                                         <thead className="border-b bg-muted/40">
                                             <tr>
                                                 <th>Outlet</th>
@@ -531,8 +525,8 @@ export default function Menu({ tabs, tab, data }: Props) {
                                     <CardTitle>Menu and recipes</CardTitle>
                                 </CardHeader>
                                 <CardContent>
-                                    <div className="overflow-x-auto rounded-md border">
-                                        <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+                                    <div className="ui-table-scroll overflow-x-auto rounded-md border">
+                                        <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                                             <thead className="border-b bg-muted/40">
                                                 <tr>
                                                     <th>Dish</th>

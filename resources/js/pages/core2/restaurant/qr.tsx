@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -177,13 +177,7 @@ export default function Qr({ tabs, tab, data }: Props) {
         <AppLayout>
             <Head title={`QR & Kiosks | ${tabs[tab] ?? 'QR'}`} />
             <div className="space-y-4">
-                <div className="flex flex-wrap gap-2">
-                    {Object.entries(tabs).map(([key, label]) => (
-                        <Button key={key} asChild size="sm" variant={tab === key ? 'default' : 'outline'}>
-                            <Link href={`${base}?tab=${encodeURIComponent(key)}`}>{label}</Link>
-                        </Button>
-                    ))}
-                </div>
+                {/* The module tabs are in main's tab row above the page (components/shell). */}
 
                 {tab === 'incoming' && incomingData && (
                     <div className="space-y-3">
@@ -235,8 +229,8 @@ export default function Qr({ tabs, tab, data }: Props) {
                                 </select>
                             </CardHeader>
                             <CardContent>
-                                <div className="overflow-x-auto rounded-md border">
-                                    <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+                                <div className="ui-table-scroll overflow-x-auto rounded-md border">
+                                    <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                                         <thead className="border-b bg-muted/40">
                                             <tr>
                                                 <th>Table</th>
@@ -288,8 +282,8 @@ export default function Qr({ tabs, tab, data }: Props) {
                                 <CardTitle>Room QR codes</CardTitle>
                             </CardHeader>
                             <CardContent>
-                                <div className="overflow-x-auto rounded-md border">
-                                    <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+                                <div className="ui-table-scroll overflow-x-auto rounded-md border">
+                                    <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                                         <thead className="border-b bg-muted/40">
                                             <tr>
                                                 <th>Room</th>
@@ -378,8 +372,8 @@ export default function Qr({ tabs, tab, data }: Props) {
                                     <CardTitle>Kiosks</CardTitle>
                                 </CardHeader>
                                 <CardContent>
-                                    <div className="overflow-x-auto rounded-md border">
-                                        <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+                                    <div className="ui-table-scroll overflow-x-auto rounded-md border">
+                                        <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                                             <thead className="border-b bg-muted/40">
                                                 <tr>
                                                     <th>Kiosk</th>

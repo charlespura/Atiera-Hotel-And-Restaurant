@@ -197,7 +197,7 @@ function OrderScreen({ data, canUse }: { data: OrderViewData; canUse: boolean })
                 </Link>
             </p>
 
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <div className="hr-split hr-split-form">
                 <div className="space-y-4">
                     <Card>
                         <CardHeader className="flex flex-wrap items-center justify-between gap-2">
@@ -213,8 +213,8 @@ function OrderScreen({ data, canUse }: { data: OrderViewData; canUse: boolean })
                             </span>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            <div className="overflow-x-auto rounded-md border">
-                                <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+                            <div className="ui-table-scroll overflow-x-auto rounded-md border">
+                                <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                                     <thead className="border-b bg-muted/40">
                                         <tr>
                                             <th>Dish</th>
@@ -576,13 +576,7 @@ export default function Pos({ tabs, tab, outlets, outletId, canUse, hasOrder, da
             <Head title={`POS | ${tabs[tab] ?? 'POS'}`} />
             <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap gap-2">
-                        {Object.entries(tabs).map(([key, label]) => (
-                            <Button key={key} asChild size="sm" variant={tab === key && !hasOrder ? 'default' : 'outline'}>
-                                <Link href={`${base}?outlet=${encodeURIComponent(outletId)}&tab=${encodeURIComponent(key)}`}>{label}</Link>
-                            </Button>
-                        ))}
-                    </div>
+                    {/* The module tabs are in main's tab row above the page (components/shell). */}
                     <select
                         aria-label="Outlet"
                         className="h-9 rounded-md border bg-background px-3 text-sm"
@@ -612,8 +606,8 @@ export default function Pos({ tabs, tab, outlets, outletId, canUse, hasOrder, da
                                 />
                             </CardHeader>
                             <CardContent>
-                                <div className="overflow-x-auto rounded-md border">
-                                    <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+                                <div className="ui-table-scroll overflow-x-auto rounded-md border">
+                                    <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                                         <thead className="border-b bg-muted/40">
                                             <tr>
                                                 <th>Order</th>
@@ -655,8 +649,8 @@ export default function Pos({ tabs, tab, outlets, outletId, canUse, hasOrder, da
                                 <CardTitle>Voids and discounts</CardTitle>
                             </CardHeader>
                             <CardContent>
-                                <div className="overflow-x-auto rounded-md border">
-                                    <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+                                <div className="ui-table-scroll overflow-x-auto rounded-md border">
+                                    <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                                         <thead className="border-b bg-muted/40">
                                             <tr>
                                                 <th>Time</th>
@@ -695,14 +689,14 @@ export default function Pos({ tabs, tab, outlets, outletId, canUse, hasOrder, da
                     </div>
                 ) : (
                     floorData && (
-                        <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                        <div className="hr-split hr-split-form">
                             <Card>
                                 <CardHeader>
                                     <CardTitle>Open orders</CardTitle>
                                 </CardHeader>
                                 <CardContent>
-                                    <div className="overflow-x-auto rounded-md border">
-                                        <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+                                    <div className="ui-table-scroll overflow-x-auto rounded-md border">
+                                        <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                                             <thead className="border-b bg-muted/40">
                                                 <tr>
                                                     <th>Order</th>

@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from '@inertiajs/react';
 import { useEffect } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -52,7 +53,7 @@ export default function Kitchen({ outletId, outlets, tickets, photos }: Props) {
             <Head title="Kitchen display" />
             <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h1 className="text-xl font-semibold">Kitchen display</h1>
+                    <PageTitle title="Kitchen display" fallback />
                     <select
                         aria-label="Outlet"
                         className="h-9 rounded-md border bg-background px-3 text-sm"
