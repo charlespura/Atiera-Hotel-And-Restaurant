@@ -1,5 +1,6 @@
+import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -24,7 +25,6 @@ function SessionRating({ session }: { session: Session }) {
 }
 
 export default function MyLearning(props: Props) {
-    const flash = usePage<{ flash?: { success?: string; warning?: string } }>().props.flash;
     if (props.certificate) {
         const certificate = props.certificate;
         return <><Head title="Certificate of completion" /><div className="space-y-6 print:p-0">
@@ -40,7 +40,7 @@ export default function MyLearning(props: Props) {
     }
     return <><Head title="My learning" /><div className="space-y-6">
         <header><PageTitle title="My learning" fallback /><p className="text-sm text-muted-foreground">Your courses, certificates and training sessions</p><Link className="text-sm underline" href="/hr2/learning/courses">Browse courses</Link></header>
-        {(flash?.success || flash?.warning) && <p role="status" className="rounded border p-3 text-sm">{flash.success || flash.warning}</p>}
+        <FlashMessage />
         <div className="hr-split">
             <Card><CardHeader><CardTitle>My courses</CardTitle></CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full text-left text-sm"><thead><tr className="border-b"><th className="p-2">Course</th><th className="p-2">Status</th><th className="p-2">Score</th><th className="p-2">Certificate</th></tr></thead><tbody>
                 {props.enrollments.map((enrollment) => <tr key={enrollment.enrollment_id} className="border-b"><td className="p-2"><Link className="underline" href={'/hr2/learning/course.php?id=' + encodeURIComponent(enrollment.course_id)}>{enrollment.title}</Link>{Boolean(enrollment.is_mandatory) && <span className="ml-2 rounded border px-1.5 py-0.5 text-xs">Required</span>}</td><td className="p-2">{enrollment.status}</td><td className="p-2">{enrollment.score === null ? '—' : enrollment.score + '%'}</td><td className="p-2">{enrollment.certificate_no ? <Link className="underline" href={base + '?cert=' + encodeURIComponent(enrollment.enrollment_id)}>{enrollment.certificate_no}</Link> : '—'}</td></tr>)}

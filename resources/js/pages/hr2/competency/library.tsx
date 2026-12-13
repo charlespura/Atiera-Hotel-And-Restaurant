@@ -1,6 +1,6 @@
-import { RowAction, RowActionLink } from '@/components/erp';
+import { RowAction, RowActionLink, FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -47,10 +47,9 @@ function RequiredLevels({ props }: { props: Props }) {
 }
 
 export default function Library(props: Props) {
-    const flash = usePage<{ flash?: { success?: string; info?: string; danger?: string } }>().props.flash;
     return <><Head title="Competency library" /><div className="space-y-6">
         <header><PageTitle title="Competency library" fallback /><p className="text-sm text-muted-foreground">Skills and behaviors the hotel expects</p><Link className="text-sm underline" href="/hr2/competency/assessments">Competency assessments</Link></header>
-        {(flash?.success || flash?.info || flash?.danger) && <p role={flash?.danger ? 'alert' : 'status'} className="rounded border p-3 text-sm">{flash.success || flash.info || flash.danger}</p>}
+        <FlashMessage />
         <div className="hr-split hr-split-form">
             <div className="space-y-6"><Card><CardHeader><CardTitle>Competencies</CardTitle></CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full text-left text-sm"><thead><tr className="border-b"><th className="p-2">Competency</th><th className="p-2">Category</th><th className="p-2">Used by</th>{props.canManage && <th className="p-2">Actions</th>}</tr></thead><tbody>
                 {props.competencies.map((row) => <tr key={row.competency_id} className="border-b"><td className="p-2"><strong>{row.name}</strong><p className="text-muted-foreground">{row.description}</p></td><td className="p-2">{row.category}</td><td className="p-2">{row.positions} position(s)</td>{props.canManage && <td className="p-2"><div className="flex items-center gap-3"><RowActionLink kind="edit" href={base + '?edit=' + encodeURIComponent(row.competency_id) + '&position=' + encodeURIComponent(props.position)} /><DeleteCompetency id={row.competency_id} position={props.position} /></div></td>}</tr>)}

@@ -1,5 +1,6 @@
+import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -101,13 +102,11 @@ function Schedule({ rows }: { rows: ScheduledInterview[] }) {
 }
 
 export default function Interviews(props: Props) {
-    const flash = usePage<{ flash?: { success?: string; danger?: string; warning?: string } }>().props.flash;
     return <>
         <Head title="Interviews" />
         <div className="space-y-4">
             <header><p className="text-sm text-muted-foreground">HR1 · Applicants</p><PageTitle title="Interviews" fallback /></header>
-            {flash?.success && <div role="status" className="rounded-md border border-green-600/30 bg-green-600/10 p-3 text-sm">{flash.success}</div>}
-            {(flash?.danger || flash?.warning) && <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm">{flash.danger ?? flash.warning}</div>}
+            <FlashMessage />
             {props.canScore && <MyPanels props={props} />}
             {props.canSchedule && <Schedule rows={props.scheduled} />}
         </div>

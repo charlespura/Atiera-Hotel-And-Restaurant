@@ -1,5 +1,6 @@
+import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
@@ -37,11 +38,10 @@ function Assign({ people, types, year, thisYear }: { people: Person[]; types: Le
 }
 
 export default function LeaveBalance(props: Props) {
-    const flash = usePage<{ flash?: { success?: string; danger?: string } }>().props.flash;
     const years = Array.from({ length: 5 }, (_, index) => props.thisYear - index);
     return <><Head title="Leave balance" /><div className="space-y-6">
         <header className="space-y-2"><PageTitle title="Leave balance" fallback /><p className="text-sm text-muted-foreground">Your credits, used leave and remaining days for the selected year.</p><nav className="hr-actions text-sm"><Link className="hr-link" href="/hr3/leave/leave-type">Leave types</Link></nav></header>
-        {(flash?.success || flash?.danger) && <p role={flash?.danger ? 'alert' : 'status'} className="rounded border p-3 text-sm">{flash.success || flash.danger}</p>}
+        <FlashMessage />
         <section className="flex flex-wrap items-end justify-between gap-4"><form method="get" action={base} className="flex items-end gap-2"><label className="space-y-1 text-sm"><span>Leave year</span><select name="year" defaultValue={props.year} className={control}>{years.map((year) => <option key={year} value={year}>{year}</option>)}</select></label><Button variant="outline">View</Button></form>
             {props.canStartClose && <div className="flex flex-wrap gap-2"><Action action="start_year" year={props.thisYear + 1} label={`Start ${props.thisYear + 1}`} confirm={`Create next year's yearly balances for active employees? Existing balances will stay unchanged.`} /><Action action="close_year" year={props.thisYear - 1} label={`Close ${props.thisYear - 1}`} confirm={`Close ${props.thisYear - 1}? Unused eligible days will carry forward and convertible leave will be recorded for cash conversion.`} /></div>}
         </section>

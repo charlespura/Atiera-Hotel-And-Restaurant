@@ -1,5 +1,6 @@
+import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
 
@@ -118,8 +119,6 @@ function DecideButtons({
 }
 
 export default function CutoffReview(props: Props) {
-    const flash = usePage<{ flash?: { success?: string; danger?: string } }>()
-        .props.flash;
     const { canEdit, detail } = props;
     const pendingPeriods = props.periods.filter(
         (period) => period.pending > 0,
@@ -137,14 +136,7 @@ export default function CutoffReview(props: Props) {
                     </p>
                 </header>
 
-                {(flash?.success || flash?.danger) && (
-                    <p
-                        className="rounded border p-3 text-sm"
-                        role={flash.danger ? 'alert' : 'status'}
-                    >
-                        {flash.danger || flash.success}
-                    </p>
-                )}
+                <FlashMessage />
 
                 {detail ? (
                     <>

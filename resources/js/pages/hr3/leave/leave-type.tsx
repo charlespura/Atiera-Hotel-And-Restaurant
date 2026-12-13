@@ -1,6 +1,6 @@
-import { RowAction } from '@/components/erp';
+import { RowAction, FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
@@ -53,10 +53,9 @@ function DeleteType({ id, name }: { id: number; name: string }) {
 }
 
 export default function LeaveTypes(props: Props) {
-    const flash = usePage<{ flash?: { success?: string; info?: string; danger?: string } }>().props.flash;
     return <><Head title="Leave types" /><div className="space-y-6">
         <header><PageTitle title="Leave types" fallback /><p className="text-sm text-muted-foreground">Rules for balances, eligibility, attachments and leave requests.</p><Link className="text-sm underline" href="/hr3/leave/assign-leave">Leave requests</Link></header>
-        {(flash?.success || flash?.info || flash?.danger) && <p role={flash?.danger ? 'alert' : 'status'} className="rounded border p-3 text-sm">{flash.success || flash.info || flash.danger}</p>}
+        <FlashMessage />
         <div className="hr-split hr-split-form"><Card><CardHeader><CardTitle>Leave types</CardTitle><p className="text-sm text-muted-foreground">{props.canManage ? 'Select a name to change its rules.' : 'Only HR changes leave types.'}</p></CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full text-left text-sm"><thead><tr className="border-b"><th className="p-2">Leave type</th><th className="p-2">Days</th><th className="p-2">Balance</th><th className="p-2">Rules</th><th className="p-2">For</th><th className="p-2">Paid</th>{props.canManage && <th className="p-2" />}</tr></thead><tbody>
             {props.types.map((type) => <tr key={type.leave_type_id} className="border-b align-top"><td className="p-2">{props.canManage ? <Link className="font-semibold underline" href={`${base}?edit=${type.leave_type_id}`}>{type.leave_name}</Link> : <strong>{type.leave_name}</strong>}{type.description && <p className="text-muted-foreground">{type.description}</p>}</td><td className="p-2">{type.max_days_per_year && type.max_days_per_year > 0 ? type.max_days_per_year : '—'}</td><td className="p-2">{{ yearly: 'Yearly', per_event: 'Each time', none: 'None' }[type.balance_rule] ?? type.balance_rule}</td><td className="p-2">{rulesText(type)}</td><td className="p-2">{type.gender === 'Both' ? 'Everyone' : type.gender}</td><td className="p-2">{type.is_paid ? 'Paid' : 'Unpaid'}</td>{props.canManage && <td className="p-2"><DeleteType id={type.leave_type_id} name={type.leave_name} /></td>}</tr>)}
         </tbody></table>{props.types.length === 0 && <p className="py-4 text-sm text-muted-foreground">No leave types yet.</p>}</div></CardContent></Card>

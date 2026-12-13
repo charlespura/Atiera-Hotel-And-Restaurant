@@ -1,7 +1,8 @@
+import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import AppLayout from '@/layouts/app-layout';
 import type { ReactNode } from 'react';
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
 
 type Correction = Record<string, string | null> & {
@@ -39,7 +40,6 @@ type Props = {
 const page = '/hr3/time-attendance/corrections';
 
 export default function Corrections(props: Props) {
-    const flash = usePage<{ flash?: { success?: string; danger?: string } }>().props.flash;
     const selectedDay = props.days.find((day) => day.date === props.selectedDate);
     const form = useForm({
         action: 'file', correction_id: '', employee_id: props.canEnterForOthers ? props.selectedEmployeeId : props.currentEmployeeId,
@@ -59,7 +59,7 @@ export default function Corrections(props: Props) {
                     <PageTitle title="Attendance Corrections" fallback />
                     <p className="mt-1 text-sm text-muted-foreground">Request or enter a correction to a scheduled shift's clock-in or clock-out.</p>
                 </header>
-                {(flash?.success || flash?.danger) && <p className="rounded border p-3 text-sm" role={flash.danger ? 'alert' : 'status'}>{flash.danger || flash.success}</p>}
+                <FlashMessage />
 
                 {(props.canFile || props.canEnterForOthers) && (
                     <section id="correctionForm" className="max-w-3xl space-y-4 rounded-lg border p-5">

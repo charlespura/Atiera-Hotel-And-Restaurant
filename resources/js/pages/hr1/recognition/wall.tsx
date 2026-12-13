@@ -1,5 +1,6 @@
+import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Award, Heart, Trophy } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -63,7 +64,6 @@ function ModerationButton({ post }: { post: Recognition }) {
 }
 
 export default function RecognitionWall(props: Props) {
-    const flash = usePage<{ flash?: { success?: string; info?: string; danger?: string; warning?: string } }>().props.flash;
     const highestCount = Math.max(1, props.leaders[0]?.count ?? 0);
 
     return <>
@@ -74,8 +74,7 @@ export default function RecognitionWall(props: Props) {
                 <PageTitle title="Recognition wall" fallback />
                 <p className="mt-1 text-sm text-muted-foreground">Thank a co-worker for the care and effort they bring to the team.</p>
             </header>
-            {(flash?.success || flash?.info || flash?.warning) && <div role="status" className="rounded-md border p-3 text-sm">{flash.success ?? flash.info ?? flash.warning}</div>}
-            {flash?.danger && <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm">{flash.danger}</div>}
+            <FlashMessage />
 
             <div className="hr-split hr-split-form">
                 <section className="space-y-3" aria-label="Recent recognitions">

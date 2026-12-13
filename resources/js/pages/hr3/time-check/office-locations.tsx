@@ -1,8 +1,8 @@
-import { RowAction } from '@/components/erp';
+import { RowAction, FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import AppLayout from '@/layouts/app-layout';
 import type { ReactNode } from 'react';
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 
 type Office = {
@@ -78,7 +78,6 @@ function post(event: FormEvent<HTMLFormElement>) {
 }
 
 export default function OfficeLocations(props: Props) {
-    const flash = usePage<{ flash?: { success?: string; danger?: string } }>().props.flash;
     const mapElement = useRef<HTMLDivElement>(null);
     const mapRef = useRef<MapInstance | null>(null);
     const markerRef = useRef<MapLayer | null>(null);
@@ -202,7 +201,7 @@ export default function OfficeLocations(props: Props) {
                     <PageTitle title="Office location and kiosks" fallback />
                     <p className="mt-1 text-sm text-muted-foreground">Manage where and on which devices employees can clock in.</p>
                 </header>
-                {(flash?.success || flash?.danger) && <p className="rounded border p-3 text-sm" role={flash.danger ? 'alert' : 'status'}>{flash.danger || flash.success}</p>}
+                <FlashMessage />
 
                 <div className="grid gap-6 xl:grid-cols-2">
                     <section className="space-y-4 rounded-lg border p-5">

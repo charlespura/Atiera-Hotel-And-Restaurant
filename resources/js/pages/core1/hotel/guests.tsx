@@ -1,5 +1,6 @@
+import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -266,16 +267,13 @@ function FeedbackList({ feedback }: { feedback: Feedback[] }) {
 }
 
 export default function Guests({ tab, search, guests, guest, stays, stats, customers, feedback }: Props) {
-    const { flash } = usePage<{ flash: { success?: string; info?: string; danger?: string } }>().props;
 
     return <AppLayout breadcrumbs={[{ title: 'Guests & feedback', href: base }]}>
         <Head title={guest ? name(guest) + ' | Guests & feedback' : 'Guests & feedback'} />
         <div className="space-y-4">
             <PageTitle title="Guests & feedback" fallback />
             {/* The module tabs are in main's tab row above the page (components/shell). */}
-            {(flash?.danger || flash?.success) && <p role={flash.danger ? 'alert' : 'status'} className={flash.danger ? 'text-sm text-destructive' : 'text-sm'}>
-                {flash.danger || flash.success}
-            </p>}
+            <FlashMessage />
             {guest && stats
                 ? <ProfilePanel guest={guest} stays={stays} stats={stats} customers={customers} />
                 : tab === 'feedback' ? <FeedbackList feedback={feedback} /> : <GuestList search={search} guests={guests} />}

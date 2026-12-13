@@ -1,5 +1,6 @@
+import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -51,7 +52,6 @@ function ReviewDocument({ document }: { document: Document }) {
     </div>;
 }
 export default function Requirements(props: Props) {
-    const flash = usePage<{ flash?: { success?: string; danger?: string } }>().props.flash;
 
     return <>
         <Head title="Pre-employment requirements" />
@@ -61,8 +61,7 @@ export default function Requirements(props: Props) {
                 <PageTitle title="Pre-employment requirements" fallback />
                 <p className="mt-1 text-sm text-muted-foreground">Applicants upload these after accepting an offer. Review, reject, or waive each requirement.</p>
             </header>
-            {flash?.success && <div role="status" className="rounded-md border border-green-600/30 bg-green-600/10 p-3 text-sm">{flash.success}</div>}
-            {flash?.danger && <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm">{flash.danger}</div>}
+            <FlashMessage />
             <Card>
                 <CardHeader><CardTitle>Documents</CardTitle></CardHeader>
                 <CardContent className="space-y-4">

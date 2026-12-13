@@ -1,5 +1,6 @@
+import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -234,7 +235,6 @@ function Fuel(props: Props) {
 
 export default function FuelCosts(props: Props) {
     const { tabs, tab, report, from, to } = props;
-    const { flash } = usePage<{ flash: { success?: string; info?: string; danger?: string } }>().props;
     const title = tabs[tab] ?? 'Fuel & costs';
 
     return <AppLayout breadcrumbs={[{ title: 'Fuel & costs', href: base }]}>
@@ -242,9 +242,7 @@ export default function FuelCosts(props: Props) {
         <div className="space-y-4">
             <PageTitle title="Fuel & costs" fallback />
             {/* The module tabs are in main's tab row above the page (components/shell). */}
-            {(flash?.success || flash?.info || flash?.danger) && <p role={flash.danger ? 'alert' : 'status'} className={flash.danger ? 'text-destructive' : 'text-sm'}>
-                {flash.danger || flash.success || flash.info}
-            </p>}
+            <FlashMessage />
             {tab === 'costs' && report ? <Costs report={report} tab={tab} from={from} to={to} /> : <Fuel {...props} />}
         </div>
     </AppLayout>;

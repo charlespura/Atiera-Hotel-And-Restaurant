@@ -1,5 +1,6 @@
+import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -31,7 +32,6 @@ function DecisionButton({ reviewId, tab, action, label, variant }: { reviewId: s
 }
 
 export default function Probation(props: Props) {
-    const flash = usePage<{ flash?: { success?: string; info?: string; warning?: string; danger?: string } }>().props.flash;
     const form = useForm({ review: props.review?.review_id ?? '', tab: props.tab, action: 'submit', rating: '', recommendation: '', comments: '' });
     const reviewUrl = (id: string) => base + '?' + new URLSearchParams({ review: id, tab: props.tab }).toString();
 
@@ -43,8 +43,7 @@ export default function Probation(props: Props) {
                     <p className="mt-1 text-sm text-muted-foreground">Review new hires at month 3 and month 5; a different approver handles the decision.</p></div>
                 <Link href="/hr1/performance/appraisals" className="text-sm underline underline-offset-4">Performance appraisals</Link>
             </header>
-            {(flash?.success || flash?.info || flash?.warning) && <div role="status" className="rounded-md border p-3 text-sm">{flash.success ?? flash.info ?? flash.warning}</div>}
-            {flash?.danger && <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm">{flash.danger}</div>}
+            <FlashMessage />
             <div className="hr-split">
                 <Card>
                     <CardHeader><CardTitle>{props.review && props.employee ? <>{props.employee.full_name} · month {props.review.review_month} <Badge variant="outline">{props.review.status}</Badge></> : 'Reviews'}</CardTitle></CardHeader>

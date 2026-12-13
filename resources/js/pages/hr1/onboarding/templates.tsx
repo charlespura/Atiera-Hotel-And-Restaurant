@@ -1,6 +1,6 @@
-import { RowAction, RowActionLink } from '@/components/erp';
+import { RowAction, RowActionLink, FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -89,7 +89,6 @@ function TemplateForm({ props }: { props: Props }) {
 }
 
 export default function Templates(props: Props) {
-    const flash = usePage<{ flash?: { success?: string; danger?: string; warning?: string; info?: string } }>().props.flash;
 
     return <>
         <Head title="Onboarding templates" />
@@ -105,8 +104,7 @@ export default function Templates(props: Props) {
                     {!props.creating && !props.editing && <Link className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground" href={base + '?new=1'}>Add template</Link>}
                 </div>
             </header>
-            {(flash?.success || flash?.info) && <div role="status" className="rounded-md border p-3 text-sm">{flash.success ?? flash.info}</div>}
-            {(flash?.danger || flash?.warning) && <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm">{flash.danger ?? flash.warning}</div>}
+            <FlashMessage />
 
             {(props.creating || props.editing) && <TemplateForm props={props} />}
 

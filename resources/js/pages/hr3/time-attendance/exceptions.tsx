@@ -1,7 +1,8 @@
+import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import AppLayout from '@/layouts/app-layout';
 import type { ReactNode } from 'react';
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { FormEvent } from 'react';
 
 type ExceptionRow = {
@@ -58,7 +59,6 @@ function post(event: FormEvent<HTMLFormElement>) {
 }
 
 export default function Exceptions(props: Props) {
-    const flash = usePage<{ flash?: { success?: string; danger?: string } }>().props.flash;
     const openRows = props.exceptions.filter((item) => ['Open', 'Explained'].includes(item.status));
     const actionable = new Set(props.actionableIds);
 
@@ -72,7 +72,7 @@ export default function Exceptions(props: Props) {
                         {props.scope === 'own' ? 'Differences between your attendance and schedule.' : 'Attendance problems for employees in your scope.'}
                     </p>
                 </header>
-                {(flash?.success || flash?.danger) && <p className="rounded border p-3 text-sm" role={flash.danger ? 'alert' : 'status'}>{flash.danger || flash.success}</p>}
+                <FlashMessage />
 
                 <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     {[

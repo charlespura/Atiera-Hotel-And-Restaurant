@@ -1,6 +1,6 @@
-import { RowAction, RowActionLink } from '@/components/erp';
+import { RowAction, RowActionLink, FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -184,7 +184,6 @@ function RoomEditor({ room, types, returnTo }: { room: Room | null; types: RoomT
         room_no: room?.room_no ?? '', floor: String(room?.floor ?? '1'), type_id: room?.type_id ?? '',
         is_active: room ? Boolean(room.is_active) : true,
     });
-    const { flash } = usePage<{ flash: { danger?: string } }>().props;
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -194,7 +193,7 @@ function RoomEditor({ room, types, returnTo }: { room: Room | null; types: RoomT
     return <Dialog open onOpenChange={(open) => { if (!open) router.visit(returnTo, { preserveScroll: true }); }}>
         <DialogContent>
             <DialogHeader><DialogTitle>{room ? 'Edit room ' + room.room_no : 'Add room'}</DialogTitle></DialogHeader>
-            {flash?.danger && <p role="alert" className="text-sm text-destructive">{flash.danger}</p>}
+            <FlashMessage />
             <form className="space-y-3" onSubmit={submit}>
                 <Field label="Room number" error={form.errors.room_no}><Input required maxLength={10} value={form.data.room_no} onChange={(event) => form.setData('room_no', event.target.value)} /></Field>
                 <Field label="Floor" error={form.errors.floor}><Input type="number" min={0} max={99} value={form.data.floor} onChange={(event) => form.setData('floor', event.target.value)} /></Field>
@@ -337,16 +336,13 @@ function SeasonalRates({ types, rates, today }: RateData & { today: string }) {
 
 export default function Rooms(props: Props) {
     const { today } = props;
-    const { flash } = usePage<{ flash: { success?: string; info?: string; danger?: string } }>().props;
 
     return <AppLayout breadcrumbs={[{ title: 'Rooms & rates', href: base }]}>
         <Head title="Rooms & rates" />
         <div className="space-y-4">
             <PageTitle title="Rooms & rates" fallback />
             {/* The module tabs are in main's tab row above the page (components/shell). */}
-            {(flash?.danger || flash?.success || flash?.info) && <p role={flash.danger ? 'alert' : 'status'} className={flash.danger ? 'text-sm text-destructive' : 'text-sm'}>
-                {flash.danger || flash.success || flash.info}
-            </p>}
+            <FlashMessage />
             {props.tab === 'board' && <Board {...props.data} today={today} />}
             {props.tab === 'types' && <Register {...props.data} />}
             {props.tab === 'rates' && <SeasonalRates {...props.data} today={today} />}

@@ -1,5 +1,6 @@
+import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import type { ReactNode } from 'react';
@@ -68,8 +69,6 @@ function Stat({
 }
 
 export default function Cutoff(props: Props) {
-    const flash = usePage<{ flash?: { success?: string; danger?: string } }>()
-        .props.flash;
     const [override, setOverride] = useState('');
     const [reason, setReason] = useState('');
     const { cutoff, closed, payroll, label } = props;
@@ -145,14 +144,7 @@ export default function Cutoff(props: Props) {
                     </p>
                 </header>
 
-                {(flash?.success || flash?.danger) && (
-                    <p
-                        className="rounded border p-3 text-sm"
-                        role={flash.danger ? 'alert' : 'status'}
-                    >
-                        {flash.danger || flash.success}
-                    </p>
-                )}
+                <FlashMessage />
 
                 <section className="flex flex-wrap gap-4 rounded-lg border p-4">
                     <label className="text-sm font-medium">

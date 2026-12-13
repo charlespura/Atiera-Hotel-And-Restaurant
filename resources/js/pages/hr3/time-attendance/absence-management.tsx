@@ -1,7 +1,8 @@
+import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import AppLayout from '@/layouts/app-layout';
 import type { ReactNode } from 'react';
-import { Head, useForm, usePage } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
 
 type Absence = {
@@ -47,7 +48,6 @@ function url(query: Record<string, string>): string {
 }
 
 export default function AbsenceManagement(props: Props) {
-    const flash = usePage<{ flash?: { success?: string; danger?: string } }>().props.flash;
     const form = useForm({
         action: '',
         absence_id: '',
@@ -78,11 +78,7 @@ export default function AbsenceManagement(props: Props) {
                         {props.scope === 'department' ? 'Your department' : props.scope === 'own' ? 'Your attendance' : 'All departments'}
                     </p>
                 </header>
-                {(flash?.success || flash?.danger) && (
-                    <p className="rounded border p-3 text-sm" role={flash.danger ? 'alert' : 'status'}>
-                        {flash.danger || flash.success}
-                    </p>
-                )}
+                <FlashMessage />
 
                 <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     {[

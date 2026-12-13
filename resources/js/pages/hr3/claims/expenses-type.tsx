@@ -1,5 +1,6 @@
+import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
@@ -165,8 +166,6 @@ function DeleteType({ type }: { type: ExpenseType }) {
 }
 
 export default function ExpenseTypes({ expenses, canEdit, editing }: Props) {
-    const flash = usePage<{ flash?: { success?: string; danger?: string } }>()
-        .props.flash;
     return (
         <>
             <Head title="Claim expense types" />
@@ -188,14 +187,7 @@ export default function ExpenseTypes({ expenses, canEdit, editing }: Props) {
                     )}
                 </header>
                 {/* The module tabs are in main's tab row above the page (components/shell). */}
-                {(flash?.success || flash?.danger) && (
-                    <p
-                        role={flash.danger ? 'alert' : 'status'}
-                        className="rounded border p-3 text-sm"
-                    >
-                        {flash.danger || flash.success}
-                    </p>
-                )}
+                <FlashMessage />
                 {canEdit && editing !== null && (
                     <TypeForm
                         key={editing.expense_type_id ?? 'new'}

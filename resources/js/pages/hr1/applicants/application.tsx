@@ -1,4 +1,5 @@
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { FlashMessage } from '@/components/erp';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -352,15 +353,12 @@ function HireSection({ props }: { props: Props }) {
 }
 
 export default function Application(props: Props) {
-    const flash = usePage<{ flash?: { success?: string; danger?: string; warning?: string; info?: string } }>().props.flash;
     const fullName = [props.application.first_name, props.application.last_name].join(' ');
     return <>
         <Head title={`Application · ${fullName}`} />
         <div className="space-y-4">
             <Link className="text-sm underline underline-offset-4" href={'/hr1/applicants/pipeline?posting=' + encodeURIComponent(props.application.posting_id)}>← Applicant pipeline</Link>
-            {flash?.success && <div role="status" className="rounded-md border border-green-600/30 bg-green-600/10 p-3 text-sm">{flash.success}</div>}
-            {(flash?.danger || flash?.warning) && <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm">{flash.danger ?? flash.warning}</div>}
-            {flash?.info && <div role="status" className="rounded-md border p-3 text-sm">{flash.info}</div>}
+            <FlashMessage />
             {props.panelOnly && <p className="text-sm text-muted-foreground">You are viewing an applicant assigned to your interview panel.</p>}
             <div className="hr-split">
                 <div className="space-y-4"><ApplicantDetails props={props} /><Interviews props={props} /><OffersSection props={props} /><HireSection props={props} /></div>

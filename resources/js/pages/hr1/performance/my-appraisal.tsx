@@ -1,5 +1,6 @@
+import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -19,7 +20,6 @@ const base = '/hr1/performance/my-appraisal';
 const control = 'h-9 rounded-md border bg-background px-3 text-sm';
 
 export default function MyAppraisal(props: Props) {
-    const flash = usePage<{ flash?: { success?: string; danger?: string; warning?: string } }>().props.flash;
     const reviewForm = useForm({ a: props.appraisal?.appraisal_id ?? '', action: 'self_review', score: {} as Record<string, string>, self_comments: '' });
     const acknowledgement = useForm({ a: props.appraisal?.appraisal_id ?? '', action: 'acknowledge', employee_remarks: '' });
 
@@ -31,8 +31,7 @@ export default function MyAppraisal(props: Props) {
                 <PageTitle title="My appraisal" fallback />
                 <p className="mt-1 text-sm text-muted-foreground">Review your goals, rate your work, and acknowledge the approved result.</p>
             </header>
-            {(flash?.success || flash?.warning) && <div role="status" className="rounded-md border p-3 text-sm">{flash.success ?? flash.warning}</div>}
-            {flash?.danger && <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm">{flash.danger}</div>}
+            <FlashMessage />
             <div className="hr-split">
                 <Card>
                     <CardHeader><CardTitle>{props.appraisal ? <>{props.appraisal.cycle_name} <Badge variant="outline">{props.appraisal.status}</Badge></> : 'My appraisal'}</CardTitle></CardHeader>

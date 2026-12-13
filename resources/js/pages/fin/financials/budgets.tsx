@@ -1,4 +1,5 @@
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { FlashMessage } from '@/components/erp';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -143,7 +144,6 @@ function BudgetRows({ rows, year }: Pick<Props, 'rows' | 'year'>) {
 
 export default function Budgets(props: Props) {
     const { year, years, canManage, allDepartments, rows, totals, detail, overrides } = props;
-    const { flash } = usePage<{ flash: { success?: string; info?: string; danger?: string } }>().props;
     const cards: [string, Amount][] = [
         ['Budget ' + year, totals.budget], ['Committed', totals.committed], ['Spent', totals.actual], ['Left', remaining(totals)],
     ];
@@ -159,9 +159,7 @@ export default function Budgets(props: Props) {
                     </Button>)}
                 </nav>
             </div>
-            {(flash?.success || flash?.info || flash?.danger) && <p role={flash.danger ? 'alert' : 'status'} className={flash.danger ? 'text-destructive' : 'text-sm'}>
-                {flash.danger || flash.success || flash.info}
-            </p>}
+            <FlashMessage />
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {cards.map(([label, amount]) => <Card key={label} className="gap-2 py-4">
                     <CardHeader><CardTitle className="text-sm text-muted-foreground">{label}</CardTitle></CardHeader>

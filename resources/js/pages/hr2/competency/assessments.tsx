@@ -1,5 +1,6 @@
+import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -42,10 +43,9 @@ function AssessmentForm({ props }: { props: Props }) {
 }
 
 export default function Assessments(props: Props) {
-    const flash = usePage<{ flash?: { success?: string; warning?: string } }>().props.flash;
     return <><Head title="Competency assessments" /><div className="space-y-6">
         <header className="flex flex-wrap items-center justify-between gap-3"><PageTitle title="Competency assessments" fallback /><Link className="text-sm underline" href="/hr2/competency/library">Competency library</Link></header>
-        {(flash?.success || flash?.warning) && <p role="status" className="rounded border p-3 text-sm">{flash.success || flash.warning}</p>}
+        <FlashMessage />
         <div className={'grid items-start gap-6 ' + (props.showGapReport ? 'xl:grid-cols-[minmax(0,1fr)_320px]' : '')}>
             <Card><CardHeader><CardTitle>{props.employee.full_name}</CardTitle><p className="text-sm text-muted-foreground">{props.employee.position_title || 'No position'} · {props.employee.department_name || 'No department'}</p>
                 {props.scope !== 'own' && <select aria-label="Employee" className={control} value={props.employee.employee_id} onChange={(event) => router.get(base, { employee: event.target.value })}>{props.employees.map((employee) => <option key={employee.employee_id} value={employee.employee_id}>{employee.full_name} · {employee.department_name || 'No department'}</option>)}</select>}

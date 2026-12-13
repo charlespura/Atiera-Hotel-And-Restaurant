@@ -1,5 +1,5 @@
-import { RowAction } from '@/components/erp';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { RowAction, FlashMessage } from '@/components/erp';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -22,11 +22,10 @@ function DeleteItem({ id, action, title, courseId }: { id: string; action: 'dele
 }
 
 export default function CoursePage(props: Props) {
-    const flash = usePage<{ flash?: { success?: string; warning?: string; danger?: string } }>().props.flash;
     const quiz = useForm<{ action: string; answer: Record<string, string> }>({ action: 'submit_quiz', answer: {} });
     return <><Head title={props.course.title} /><div className="space-y-6">
         <header className="flex flex-wrap items-end justify-between gap-3"><div><Link className="text-sm underline" href="/hr2/learning/courses">← Courses</Link><h2 className="hr-card-title" style={{ margin: 0 }}>{props.course.title}</h2></div><Link className="text-sm underline" href="/hr2/learning/my-learning">My learning</Link></header>
-        {(flash?.success || flash?.warning || flash?.danger) && <p role={flash?.danger ? 'alert' : 'status'} className="rounded border p-3 text-sm">{flash.success || flash.warning || flash.danger}</p>}
+        <FlashMessage />
         <div className={'grid items-start gap-6 ' + (props.canManage ? 'xl:grid-cols-[minmax(0,1fr)_360px]' : '')}>
             <div className="space-y-4">
                 <Card><CardContent className="space-y-3 pt-6"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-muted-foreground">{props.course.description}</p>{props.enrollment && <span className="rounded border px-2 py-1 text-xs">{props.enrollment.status}</span>}</div>

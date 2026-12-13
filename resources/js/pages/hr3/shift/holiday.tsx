@@ -1,5 +1,6 @@
+import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
@@ -445,8 +446,6 @@ export default function Holidays(props: Props) {
         editing,
         payRules,
     } = props;
-    const flash = usePage<{ flash?: { success?: string; danger?: string } }>()
-        .props.flash;
     return (
         <>
             <Head title="Holidays" />
@@ -470,14 +469,7 @@ export default function Holidays(props: Props) {
                         </Button>
                     )}
                 </header>
-                {(flash?.success || flash?.danger) && (
-                    <p
-                        role={flash.danger ? 'alert' : 'status'}
-                        className="rounded border p-3 text-sm"
-                    >
-                        {flash.danger || flash.success}
-                    </p>
-                )}
+                <FlashMessage />
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {[
                         ['Holidays this year', stats.total],

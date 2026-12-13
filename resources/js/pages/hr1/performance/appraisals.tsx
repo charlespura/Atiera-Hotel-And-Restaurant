@@ -1,4 +1,4 @@
-import { RowAction } from '@/components/erp';
+import { RowAction, FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -61,7 +61,6 @@ function ApprovalAction({ appraisalId, tab, action, label, note, variant }: { ap
 
 export default function Appraisals(props: Props) {
     const shared = usePage<{ flash?: { success?: string; info?: string; warning?: string; danger?: string; nextStep?: string | null }; auth?: { user?: { id?: string } } }>();
-    const flash = shared.props.flash;
     const currentUserId = shared.props.auth?.user?.id;
     const cycleForm = useForm({ action: 'create_cycle', name: '', cycle_type: props.cycleTypes[0] ?? 'Annual', period_start: '', period_end: '', due_date: '' });
     const goalForm = useForm({ a: props.appraisal?.appraisal_id ?? '', tab: props.tab, action: 'add_goal', title: '', measure: '', weight: '20' });
@@ -75,9 +74,7 @@ export default function Appraisals(props: Props) {
                     <p className="mt-1 text-sm text-muted-foreground">Regular employees. New hires use probation reviews.</p></div>
                 <Link href="/hr1/performance/probation" className="text-sm underline underline-offset-4">Probation reviews</Link>
             </header>
-            {(flash?.success || flash?.info || flash?.warning) && <div role="status" className="rounded-md border p-3 text-sm">{flash.success ?? flash.info ?? flash.warning}
-                {flash.nextStep && <a className="ml-2 underline" href={flash.nextStep}>Open next step</a>}</div>}
-            {flash?.danger && <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm">{flash.danger}</div>}
+            <FlashMessage />
 
             {props.appraisal && props.employee ? <div className="hr-split">
                 <Card>

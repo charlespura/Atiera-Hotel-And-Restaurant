@@ -1,5 +1,6 @@
+import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -61,7 +62,6 @@ function TaskAction({ task, employeeId }: { task: Task; employeeId: string }) {
 }
 
 export default function Tasks(props: Props) {
-    const flash = usePage<{ flash?: { success?: string; danger?: string; warning?: string; info?: string } }>().props.flash;
     const addForm = useForm({
         employee_id: props.employee?.employee_id ?? '',
         action: 'add',
@@ -82,8 +82,7 @@ export default function Tasks(props: Props) {
                 </div>
                 {props.canManageTemplates && <Link className="text-sm underline underline-offset-4" href="/hr1/onboarding/templates">Manage templates</Link>}
             </header>
-            {(flash?.success || flash?.info) && <div role="status" className="rounded-md border p-3 text-sm">{flash.success ?? flash.info}</div>}
-            {(flash?.danger || flash?.warning) && <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm">{flash.danger ?? flash.warning}</div>}
+            <FlashMessage />
 
             <div className="hr-split">
                 <Card>

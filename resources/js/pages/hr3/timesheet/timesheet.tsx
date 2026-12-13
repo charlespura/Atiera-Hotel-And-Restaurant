@@ -1,6 +1,6 @@
-import { ExportLinks } from '@/components/erp';
+import { ExportLinks, FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
@@ -111,8 +111,6 @@ function exportHref(type: string) {
 }
 
 export default function Timesheets(props: Props) {
-    const flash = usePage<{ flash?: { success?: string; danger?: string } }>()
-        .props.flash;
     const { stats, filters, canEdit } = props;
     const periodNote =
         filters.start_date && filters.end_date
@@ -138,14 +136,7 @@ export default function Timesheets(props: Props) {
                     <ExportLinks links={[['PDF', exportHref('pdf')], ['Excel', exportHref('excel')]]} />
                 </header>
 
-                {(flash?.success || flash?.danger) && (
-                    <p
-                        className="rounded border p-3 text-sm"
-                        role={flash.danger ? 'alert' : 'status'}
-                    >
-                        {flash.danger || flash.success}
-                    </p>
-                )}
+                <FlashMessage />
 
                 <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     <Stat

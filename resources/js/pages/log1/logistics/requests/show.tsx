@@ -1,5 +1,6 @@
+import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -25,14 +26,11 @@ function DecisionCard({ title, action, rejectLabel = 'Reject', approveLabel = 'A
 
 export default function ShowPurchaseRequest({ pr, lines, purchaseOrder, helpdeskUrl, approverNames, check, mine, can }: Props) {
     const cancel = useForm({});
-    const { flash } = usePage<{ flash: { success?: string; info?: string; danger?: string } }>().props;
     return <>
         <Head title={`${pr.pr_no} | Purchase request`} />
         <div className="space-y-6">
             <header className="flex flex-wrap items-start justify-between gap-3"><div><Link href={base} className="text-sm text-muted-foreground hover:underline">Purchase requests</Link><PageTitle title={`Purchase Requests | ${pr.pr_no}`} /><p className="text-sm text-muted-foreground">{pr.department_name} · Requested by {pr.requester}</p></div><div className="flex gap-2"><Badge variant="secondary">{pr.status}</Badge>{Boolean(pr.over_budget) && <Badge variant="destructive">Over budget</Badge>}</div></header>
-            {(flash?.success || flash?.info || flash?.danger) && <p role={flash.danger ? 'alert' : 'status'} className={flash.danger ? 'text-sm text-destructive' : 'text-sm'}>
-                {flash.danger || flash.success || flash.info}
-            </p>}
+            <FlashMessage />
             <Card><CardHeader><CardTitle>Request details</CardTitle></CardHeader><CardContent className="grid gap-4 sm:grid-cols-2"><div><p className="text-xs text-muted-foreground">Purpose</p><p>{pr.purpose}</p></div><div><p className="text-xs text-muted-foreground">Needed by</p><p>{pr.needed_by ?? 'Not specified'}</p></div><div><p className="text-xs text-muted-foreground">Estimate</p><p className="font-semibold">{money(pr.estimated_total)}</p></div><div><p className="text-xs text-muted-foreground">PO</p><p>{purchaseOrder
                     ? <><a className="underline underline-offset-4" href={'/log1/logistics/orders.php?id=' + encodeURIComponent(purchaseOrder.po_id)}>{purchaseOrder.po_no}</a> &middot; {purchaseOrder.status}</>
                     : 'Not ordered yet'}</p></div>
