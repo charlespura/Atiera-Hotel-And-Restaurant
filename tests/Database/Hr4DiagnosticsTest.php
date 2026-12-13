@@ -52,8 +52,10 @@ final class Hr4DiagnosticsTest extends TestCase
     {
         $year = date('Y');
 
+        $old = OldCode::find();
+
         return array_merge(
-            glob(OldCode::root()."/storage/private/hr/diagnostics/$year".'/*.pdf') ?: [],
+            $old === null ? [] : (glob("$old/storage/private/hr/diagnostics/$year/*.pdf") ?: []),
             glob(config('filesystems.disks.private_files.root')."/diagnostics/$year/*.pdf") ?: [],
         );
     }

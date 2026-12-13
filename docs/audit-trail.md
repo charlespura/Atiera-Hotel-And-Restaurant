@@ -20,20 +20,10 @@ Optional `.env` setting: `AUDIT_RETENTION_DAYS` (default `365`, minimum `30`, `0
    `hr_audit()` in `app/System/hr.php` forwards to it. Only fields that changed between `before`
    and `after` are kept. Named entries exist for sign-in/out, leave, claims, timesheet and shift
    request decisions, employee add/edit/delete, and the HR1/HR2/HR4 actions that already called `hr_audit()`.
-2. **Request safety net.** `bootstrap/app.php`, and `app/System/audit-request.php` in endpoints
-   without the bootstrap (APIs, mobile API, AJAX, sign-in flows), record every request that
-   changes something: any POST/PUT/PATCH/DELETE, and GET links such as `?action=Approved` or
-   `?delete=…`. Reads, searches, polling, heartbeats and chat messages are skipped. The entry
-   uses the page's own success or error message (`hr_flash`, `$message`/`$messageType`, the sign-in
-   page's `$errors`) and is skipped when the same request already wrote a named entry.
-
-**New PHP endpoint without the bootstrap?** Add this as its first line, or
-`tests/unit/audit-trail.test.cjs` fails. The same line also runs the form token check
-(`app/System/csrf-guard.php`; refusals are logged as `security.csrf_blocked`):
-
-```php
-require_once __DIR__ . '/../../app/System/audit-request.php'; // audit trail
-```
+2. **Request safety net.** The `AuditRequest` middleware records every request that changes something: any
+   POST/PUT/PATCH/DELETE. Reads, searches, polling, heartbeats and chat messages are skipped. The entry uses the
+   page's own success or error message and is skipped when the same request already wrote a named entry. Laravel's
+   CSRF check guards every form; `tests/Feature/AuditTrailTest.php` covers both.
 
 ## What is never stored
 
@@ -49,4 +39,4 @@ require_once __DIR__ . '/../../app/System/audit-request.php'; // audit trail
 - Outside systems calling `public/api/*` without a session: "Outside system" plus the calling host.
 - Scheduled jobs: "System". Visitors on the sign-in page: the username they typed.
 
-`npm test` sets `HR3_AUDIT_DISABLED=1` (`tests/test.env`) so test runs never add entries.
+Test runs never add entries to the live audit trail: they use their own test database.

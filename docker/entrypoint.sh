@@ -12,10 +12,6 @@ if [ ! -f .env ]; then
     cp .env.example .env
 fi
 
-if [ ! -f legacy/.env ]; then
-    cp .env legacy/.env
-fi
-
 mkdir -p \
     storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs \
     storage/cache/mpdf storage/reports storage/backups storage/chatbot storage/private/hr \

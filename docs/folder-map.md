@@ -1,60 +1,69 @@
-# Folder map: where each kind of file goes
+# Folder map
 
-Every module uses the **same department and module names in every layer**. If you know the department (`hr3`) and the
-module (`shift`), you know where every file of it is. [architecture.md](architecture.md) has the longer description of
-each folder.
+ATIERA is one Laravel 13 app with Inertia and React. Every layer uses the same department (`hr3`) and module
+(`claims`) names, so if you know the department and module, you know where every file of a page is.
+[architecture.md](architecture.md) has the longer description; [Laravel13.md](../Laravel13.md) records how each page
+moved from the old PHP app.
 
-## One module, five layers
+## One page, every layer
 
-Example: HR3 → Shift → Auto-balance.
+Example: HR3 claims (`/hr3/claims/claims`).
 
-| Layer | Folder | Example | What it does |
-|---|---|---|---|
-| Route | `app/Http/routes.php` | `'hr3/shift/shift-auto-balance.php' => 'Hr3/Shift/ShiftAutoBalanceController.php'` | Maps the page address to its controller (no file under `public/`) |
-| Controller | `app/Http/Controllers/<Dept>/<Module>/` | `Hr3/Shift/ShiftAutoBalanceController.php` | Checks the permission, reads the form, calls the service, shows the view |
-| Service (class) | `app/<Dept>/<Module>/` | `app/Hr3/Shift/AutoBalanceService.php` (`Atiera\Hr3\Shift`) | The rules; no HTML |
-| Helpers (functions) | `app/<Dept>/<Module>/` or `app/<Dept>/` | `app/Hr3/Shift/roster.php`, `app/Hr3/time.php` | Function rules shared by several pages |
-| View | `resources/views/<dept>/<module>/` | `hr3/shift/shift-auto-balance.php` | HTML only |
-| Public file (only when needed) | `public/<dept>/<module>/` | `public/hr3/shift/exportpdf.php` | Downloads, JSON endpoints, feeds, kiosk: things that are not a normal page |
+| Layer | Where |
+|---|---|
+| Address | `routes/departments/hr3.php` (an old `.php` address redirects from the same file or from `resources/data/legacy-addresses.php`) |
+| Controller | `app/Http/Controllers/Hr3/Claims/ClaimsController.php` |
+| Rules (service) | `app/Hr3/Claims/ClaimService.php`, `ClaimWorkflow.php` |
+| Page | `resources/js/pages/hr3/claims/claims.tsx` |
+| Tests | `tests/Feature/Hr3/Claims/` (SQLite) and `tests/Database/Hr3Claims*Test.php` (MariaDB) |
 
-## Where function helpers go
+## Departments
 
-- Used by **one module** → that module's folder: `app/Hr3/Leave/leave.php`, `app/Hr4/Loans/loans.php`.
-- Used by **most of one department** → the department folder: `app/Hr3/time.php`, `app/Hr4/hr4.php`, `app/Fin/fin.php`.
-- Used by **every department** → `app/System/` (database, security, RBAC, navigation, audit, exports) or a
-  `app/Shared/<Module>/` folder (`app/Shared/Notifications/`, `app/Shared/User/profile.php`).
+| Folder | Department |
+|---|---|
+| `Hr1` … `Hr4` | Talent acquisition, talent development, workforce (time, leave, claims), compensation and payroll |
+| `Core1`, `Core2` | Hotel front office and Lost & Found, restaurant |
+| `Log1`, `Log2` | Procurement and inventory, fleet |
+| `Fin` | Financials |
+| `Adm` | Administrative (documents, legal, visitors) |
+| `Shared` | Pages every department uses: users and roles, approvals, notifications, helpdesk, settings, the GM dashboard |
 
-## Naming
+The same names are used under `app/`, `app/Http/Controllers/`, `routes/departments/` (lowercase),
+`resources/js/pages/` (lowercase) and `tests/Feature/`.
 
-| Kind of file | Style | Example |
-|---|---|---|
-| Class | `PascalCase.php`, one class per file, namespace = folder | `app/Hr3/Leave/LeaveRequestService.php` → `Atiera\Hr3\Leave\LeaveRequestService` |
-| Function helper, view, page address, public file | `kebab-case.php` | `roster-sql.php`, `shift-auto-balance.php` |
-| Department folder in `app/` | `PascalCase` | `Hr3`, `Core1`, `Shared` |
-| Department folder in `resources/views/` and page addresses | lowercase | `hr3`, `core1`, `shared` |
-| Module folder in `app/` | `PascalCase` | `TimeAttendance` |
-| Module folder in `resources/views/` and page addresses | `kebab-case` | `time-attendance` |
-
-## Folders that are not a department
+## The rest of the repository
 
 | Folder | What goes there |
 |---|---|
-| `app/System/` | The core every page uses |
-| `app/Services/` | Department-less services without a namespace: `Chatbot/` (ATIERAbot), `Kiosk/`, `Mail/` |
-| `app/Http/Middleware/` | Checks that run before a page (active account) |
-| `app/Exceptions/` | `ValidationException` |
-| `bootstrap/` | Paths, autoloader, sign-in for department pages |
-| `config/` | Asset list, keyboard shortcuts, heartbeat |
-| `database/` | `schema/` snapshot, `migrations/`, `seeds/` |
-| `tools/` | Command-line scripts; `tools/cron/` for scheduled jobs |
-| `tests/` | `unit/` (`npm test`), `php/` (offline checks), `database/`, `browser/`, plus `support/`, `fixtures/` |
-| `python/face_service/` | The local face service |
-| `public/` | The web root: `index.php`, `router.php`, `assets/`, the guest sites (`booking/`, `careers/`, `kiosk/`) and the non-page endpoints |
+| `app/Support/` | What every page uses: `Db`, `Access` (permissions), audit trail, notifications, settings, field encryption, uploads, exports, sign-in helpers |
+| `app/System/` | Backups, scheduled-job status (`CronJobs`), System status |
+| `app/Services/` | Services without a department: `Chatbot/` (ATIERAbot), `Kiosk/`, `Careers/` |
+| `app/Console/Commands/` | `php artisan` commands: the scheduled jobs, backups, the chatbot evaluation, the operations demo |
+| `app/Http/Middleware/` | Session checks, permissions (`permission:`), step-up, audit, presence |
+| `app/Exceptions/` | `RuleViolation` (a rule said no; its message is shown to the person), `StepUpRequired` |
+| `config/` | Laravel settings; `config/atiera.php` holds the app's own (data key, data folder, backups) |
+| `routes/` | `web.php` loads `departments/*.php`; `auth.php`, `booking.php`, `careers.php`, `kiosk.php` for sign-in and the guest sites; `console.php` is the schedule |
+| `resources/js/` | React: `pages/`, `layouts/` (sidebar, header), `components/`, `lib/`; `routes/`, `actions/` and `wayfinder/` are generated |
+| `resources/views/` | The few Blade pages: sign-in, booking site, kiosk, Live Office, export downloads, the clock-in camera page |
+| `resources/data/` | Lists in PHP: old addresses, shared page assets, help guides, the chatbot's page catalog |
+| `resources/chatbot/` | ATIERAbot knowledge and its evaluation set |
+| `database/` | `schema/` snapshot, `migrations/` (dated `.sql` files and Laravel's `.php` ones), `seeds/` demo data |
+| `storage/` | Backups, reports, chatbot data, scheduled-job status, private staff files (`private/hr`) |
+| `public/` | The web root: `index.php`, `build/` (Vite), `assets/` (shared browser files), `picture/`, uploads |
+| `python/face_service/` | The local face service for clock-in |
+| `tests/` | `Feature/` (SQLite), `Database/` (MariaDB, opt-in), `js/` (`npm run test:js`), `ci/` (scripts CI runs on the demo database), `Fixtures/` |
+| `docker/`, `Dockerfile`, `docker-compose.yml` | The Docker set-up |
+| `docs/` | Guides per department and topic |
 
 ## Adding a new page
 
-1. Add the address to `app/Http/routes.php`.
-2. Write the controller in `app/Http/Controllers/<Dept>/<Module>/`.
-3. Put the rules in a service class in `app/<Dept>/<Module>/`.
-4. Put the HTML in `resources/views/<dept>/<module>/`.
-5. Register it in the navigation (see [architecture.md](architecture.md)).
+1. Put the rules in a service under `app/<Dept>/<Module>/`. Throw `App\Exceptions\RuleViolation` with the message the
+   person should see when a rule says no.
+2. Add a controller under `app/Http/Controllers/<Dept>/<Module>/` that renders with
+   `Inertia::render('<dept>/<module>/<page>')`.
+3. Add the routes to `routes/departments/<dept>.php` inside the signed-in group, with `permission:` middleware. The
+   service checks the scope again.
+4. Add the React page under `resources/js/pages/<dept>/<module>/`.
+5. Add it to the sidebar (`resources/js/components/app-sidebar.tsx`) and, if the chatbot should find it, to
+   `resources/data/hr-module-pages.php`.
+6. Add feature tests under `tests/Feature/<Dept>/`.

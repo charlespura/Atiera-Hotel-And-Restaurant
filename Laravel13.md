@@ -4,10 +4,11 @@ This guide explains how this project moves from its own PHP router and PHP views
 **Inertia.js v3** between server and browser, and **React** for the pages. It also shows how **every department keeps
 the same process**: the same steps, statuses, approvals, permissions, ledger postings and data.
 
-- **Status:** migration in progress on `laravel-13`. The implementation and department routes are the source of truth
-  for completed pages; the remaining sections below describe the migration plan (originally written 2026-12-09).
-- **Paths:** paths such as `app/Log1/Logistics/RequestService.php` are where the files are **today**. After
-  [Step 0](#6-step-0-create-the-laravel-project) they are under `legacy/`.
+- **Status:** every page has moved and `legacy/` was removed in Phase 9 (2026-12-13); the last commit that has it is
+  `230cec6`. `laravel-13` is ready for review and is not merged into `main`. The phase notes below are the
+  record; the sections after them are the original plan (written 2026-12-09).
+- **Paths:** in the plan sections, paths such as `app/Log1/Logistics/RequestService.php` mean the old PHP app's
+  files, which sat under `legacy/` from [Step 0](#6-step-0-create-the-laravel-project) until Phase 9.
 - **Business rules:** the department guides in `docs/` stay the description of each process. This guide does not change
   any rule; it only says where each rule will live.
 
@@ -773,12 +774,27 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
   or the old chatbot widget go with legacy/. The root `.env.example` now lists every setting Laravel and the face
   service read (backup key, audit retention, reCAPTCHA, face service, Groq kiosk model).
 - **Old database checks:** the MariaDB parity tests find the old code they compare with through
-  `Tests\Database\OldCode::root()`: `LEGACY_ROOT` when it is set, else `legacy/` while it is still here, else the
+  `Tests\Database\OldCode::root()`: `LEGACY_ROOT` when it is set (else `legacy/` while it was still here), else the
   comparison is skipped. `operations-seed-left` (proves `demo:operations --remove` leaves nothing) is now
   `tests/ci/operations-seed-left.php` and runs on Laravel's own database connection. The other scripts in
   `legacy/tests/database` drive the old services (department flows, HR3 processes, Lost & Found, the dashboards on the
   operations demo); the Laravel pages they match are covered by `Database/MigratedWorkflowsTest` and the parity tests,
   and CI keeps running the old scripts from the same frozen copy as a check that the current database still suits them.
+- **legacy/ removed:** the last commit that has it is `230cec66a4c82d9d702b1c2dd47bdaa6dab7ea4f` (`LEGACY_COMMIT` in
+  `ci.yml`). A tag would keep it safe if this branch is ever squashed; tag it with
+  `git tag legacy-final 230cec6 && git push origin legacy-final` (it could not be pushed from the session that removed
+  legacy/). CI fetches that commit, unpacks it whole (so the links inside it still resolve), runs `composer install` in
+  its `legacy/` folder and sets `LEGACY_ROOT` for the parity tests and the old database scripts; locally,
+  `git worktree add ../atiera-legacy 230cec6`, `composer install` in
+  `../atiera-legacy/legacy`, then `LEGACY_ROOT=../atiera-legacy/legacy php artisan test --testsuite=MariaDB`.
+  Without it those comparisons skip (74 of the 121 MariaDB tests) and the rest still run. `PageAccess::exists()`
+  asks Laravel's router instead of reading `legacy/app/Http/routes.php`. CI no longer installs or lints legacy code
+  and backs up with `php artisan backup:run` / `backup:tool list`. Docker no longer installs legacy packages or copies
+  `.env` into `legacy/`; `LEGACY_BRIDGE` and the `PROD_DB_*` settings are gone (nothing read them). `.gitignore` and
+  `.dockerignore` ignore a leftover `legacy/` folder, so an old checkout's `.env` and uploads there are never
+  committed or built into the image; move them with `atiera:move-legacy-files --apply` (README). The guides in
+  `docs/` now point at the artisan commands and Laravel tests; `architecture.md`, `folder-map.md` and
+  `ui-architecture.md` are rewritten for Laravel.
 
 ## Contents
 

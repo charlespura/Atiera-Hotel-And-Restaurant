@@ -29,8 +29,6 @@ WORKDIR /var/www/html
 
 COPY composer.json composer.lock package.json package-lock.json ./
 RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --no-autoloader
-COPY legacy/composer.json legacy/composer.lock legacy/
-RUN composer install --working-dir=legacy --no-dev --no-interaction --prefer-dist
 RUN npm ci
 
 COPY . .

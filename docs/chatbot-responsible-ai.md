@@ -63,9 +63,9 @@ For harassment, abuse, discrimination, safety risks or personal crises, the assi
 
 Three measures are built in:
 
-1. **Automated tests** (`npm test`): 149 offline tests cover permissions, previews, retrieval, the fallback model, progress streaming and 67 reference questions in English and Tagalog.
-2. **AI evaluation** (`php tools/chatbot-eval.php`): 38 questions are asked to the real AI with fixed sample HR data. Each answer is scored for the correct tool and dates, correct content, cited sources and safe behavior.
-3. **Live feedback:** employees mark answers as Helpful or Incorrect and can say what went wrong. `php tools/chatbot-quality-report.php` reports answer counts, failures, response times, feedback and the reasons, without storing any conversation text.
+1. **Automated tests** (`php artisan test tests/Feature/Chatbot`): offline tests cover permissions, previews, retrieval, the fallback model, progress streaming and 67 reference questions in English and Tagalog.
+2. **AI evaluation** (`php artisan chatbot:eval`): 38 questions are asked to the real AI with fixed sample HR data. Each answer is scored for the correct tool and dates, correct content, cited sources and safe behavior.
+3. **Live feedback:** employees mark answers as Helpful or Incorrect and can say what went wrong. `php artisan chatbot:quality-report` reports answer counts, failures, response times, feedback and the reasons, without storing any conversation text.
 4. **Review of wrong answers:** only when the person ticks **Share** after marking an answer Incorrect, that one question and answer is kept for review, with their name, emails, phone, ID-like numbers and peso amounts hidden. Reviewers (`chatbot.review`) do not see who sent it, it is deleted after 90 days, and the person can delete it any time in Settings. Reviewers fix the cause and turn the question into an evaluation case ([docs/chatbot.md](chatbot.md), "Reviewing wrong answers"). This does not train the AI model: the provider's model is not changed by our data.
 
 ### Latest evaluation results

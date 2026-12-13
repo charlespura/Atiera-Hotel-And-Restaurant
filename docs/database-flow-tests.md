@@ -1,12 +1,18 @@
 # Department flow tests
 
-One database test per department runs that department's main process with the demo accounts, through the real
-service classes, and checks the business rules: who may approve what, budgets, stock, the ledger. Each test runs inside
-one transaction that is rolled back at the end, so nothing it does stays in the database (rows, document numbers,
-notifications). CI runs them on its fresh demo database after every push ([ci.yml](../.github/workflows/ci.yml)).
+One database test per department ran that department's main process with the demo accounts, through the old PHP
+service classes, and checked the business rules: who may approve what, budgets, stock, the ledger. Each runs inside
+one transaction that is rolled back at the end, so nothing it does stays in the database.
+
+Since Phase 9 these scripts live only in commit `230cec6` (the last one with `legacy/`). CI unpacks that copy and
+runs them on its fresh demo database after every push ([ci.yml](../.github/workflows/ci.yml)), as a check that the
+current database still suits them. The Laravel pages' own flows are tested in
+`tests/Database/MigratedWorkflowsTest.php` (MariaDB suite) and the department tests under `tests/Feature/`.
 
 ```sh
-ATIERA_DB_TEST=1 php tests/database/purchase-to-pay-flow-database.php
+git worktree add ../atiera-legacy 230cec6
+cd ../atiera-legacy/legacy && composer install
+ATIERA_DB_TEST=1 APP_ENV=local LOCAL_DB_NAME=<copy> php tests/database/purchase-to-pay-flow-database.php
 ```
 
 | Test | Department | What it walks through |
@@ -20,12 +26,12 @@ ATIERA_DB_TEST=1 php tests/database/purchase-to-pay-flow-database.php
 | `administrative-flow-database.php` | ADM | Facility bookings (future only, size, overlaps, rejection note, cancel) → visitors in and out (host told) → records disposed only after retention |
 
 Every test also checks that each journal entry it made balances. The shared helpers (sign in as a demo account,
-`db_check`, `db_refuses`, the rollback) are in [tests/support/database-test.php](../tests/support/database-test.php).
+`db_check`, `db_refuses`, the rollback) are in `legacy/tests/support/database-test.php` in that copy.
 
 ## What they do not cover
 
 - **Pages.** They call the services directly, so a missing permission check or a broken form in a controller or view is
-  not caught here. `npm test` checks that every page checks a permission and a form token; use the browser for the rest.
+  not caught here. The feature tests under `tests/Feature/` check each page's permissions; use the browser for the rest.
 - **Steps outside the staff app.** The careers portal application, the applicant accepting an offer, uploaded
   requirements and the ADM approval of a training room are written straight to the database.
 - **Things outside the database.** Files, emails and Discord messages are not rolled back; the tests do not upload or

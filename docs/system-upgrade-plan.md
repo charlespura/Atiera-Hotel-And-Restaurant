@@ -420,7 +420,7 @@ The current payroll is a teaching implementation (see the testing guide's limita
 | Guided actions: enroll in a course, request a COE, file overtime | Missing | P2 | M |
 | Manager questions: "who in my team has expired health cards?", "pending approvals for me" | Missing | P2 | M |
 | Applicant chatbot on the careers portal (questions about jobs and hiring steps, no staff data) | Missing | P3 | M |
-| Answer-quality test set for the HR1–HR4 guide (extend `tools/chatbot-eval.php`) | Missing | P2 | S |
+| Answer-quality test set for the HR1–HR4 guide (extend `php artisan chatbot:eval`) | Missing | P2 | S |
 | Replace the sample policy with the HR-approved handbook | Partial | P1 | S (HR's time) |
 
 ### 9.4 Mobile app

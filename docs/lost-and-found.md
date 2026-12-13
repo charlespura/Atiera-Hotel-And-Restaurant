@@ -10,9 +10,9 @@ employee can report a found item.
 | Rules | [LostFoundService.php](../app/Core1/Hotel/LostFoundService.php) |
 | View | [lost-found.php](../resources/views/core1/hotel/lost-found.php) |
 | Guest page | [public/booking/lost-found.php](../public/booking/lost-found.php) ("Lost something?" in the website footer) |
-| Daily job | [tools/cron/lost-found-expiry.php](../tools/cron/lost-found-expiry.php) |
+| Daily job | `php artisan lostfound:expire` |
 | Tables | `lost_items`, `lost_inquiries`, `lost_item_events` ([migration](../database/migrations/20270106_lost_and_found.sql)) |
-| Test | `HR3_LOSTFOUND_DB_TEST=1 php tests/database/lost-found-database.php` |
+| Test | `tests/Feature/Core1/Hotel/LostFoundTest.php`, `tests/Feature/Booking/LostFoundGuestTest.php` |
 
 ## Who does what
 

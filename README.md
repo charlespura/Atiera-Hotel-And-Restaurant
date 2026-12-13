@@ -1,6 +1,6 @@
 # ATIERA Hotel & Restaurant
 
-The Laravel 13 migration is underway on the laravel-13 branch. The current application lives in legacy/ and remains available through the Laravel public entry point while pages move in phases.
+The laravel-13 branch is the whole system as one Laravel 13 app (PHP 8.3, Inertia 3 and React) on the same atiera_db database as main. Every page has moved and the old PHP app (legacy/) is gone; old page addresses redirect to their new pages. It is ready for review and has not been merged into main.
 
 ## Run the migration branch with Docker
 
@@ -30,14 +30,20 @@ Run each PHP and Composer command inside the app container:
 
 The app image uses PHP 8.3, MariaDB 10.11, Inertia 3, and React.
 
-## Migration layout
+## Layout
 
-- legacy/ contains the original application, database schema, SQL migrations, assets, and tests.
-- app/, routes/, resources/, and database/migrations/ contain Laravel code.
-- public/legacy.php passes unconverted requests to the existing PHP router.
-- Laravel13.md is the migration plan and checkpoint list.
+- app/, routes/, resources/ hold the Laravel code, one folder per department ([docs/folder-map.md](docs/folder-map.md), [docs/architecture.md](docs/architecture.md)).
+- database/ holds the schema snapshot, the dated SQL migrations, Laravel migrations and the demo seeds.
+- public/ is the web root; python/face_service is the clock-in face service.
+- Laravel13.md is the record of the move, page by page.
 
-## Legacy database upgrades
+## Moving an existing install off legacy/
+
+An older checkout of this branch may still have files under legacy/ that Git does not track (.env, uploads, backups, private staff files). Pulling leaves them there; Git ignores the folder. Run `php artisan atiera:move-legacy-files` to see what would move, then `php artisan atiera:move-legacy-files --apply` (it copies, checks each file, removes the old copy and never overwrites). Copy any settings you still need from legacy/.env into the root .env, then delete legacy/. If the face service starts by itself on your Mac, run python/face_service/install-autostart.sh again once.
+
+Scheduled jobs are one cron entry now: `* * * * * php /path/to/artisan schedule:run`. Remove the old tools/cron entries.
+
+## Database upgrades
 
 Docker applies every SQL migration in filename order when it initializes an empty MariaDB volume. For an existing database, use the SQL files in database/migrations and keep the imported migrations as recorded.
 

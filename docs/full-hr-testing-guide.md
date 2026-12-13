@@ -19,7 +19,7 @@ On this Mac, all of this is **already done**. Repeat it on another computer or s
    - Then import [database/migrations/20261121_overtime_requests.sql](../database/migrations/20261121_overtime_requests.sql) for HR3 overtime requests, and [database/migrations/20261121_self_service_upgrades.sql](../database/migrations/20261121_self_service_upgrades.sql) for documents, announcements, official business, half-day leave, the 13th-month run and applicant password reset.
    - For performance appraisals (regular employees) import [database/migrations/20261124_performance_appraisals.sql](../database/migrations/20261124_performance_appraisals.sql).
    - For the Administrative department import [database/migrations/20261121_administrative_module.sql](../database/migrations/20261121_administrative_module.sql), and for its demo data [database/seeds/20261121_administrative_seed.sql](../database/seeds/20261121_administrative_seed.sql) (remove it with `20261121_administrative_seed_remove.sql`, before the main demo remove file).
-   - Run `php tools/encrypt-sensitive-data.php --init` once (with XAMPP: `/Applications/XAMPP/xamppfiles/bin/php tools/encrypt-sensitive-data.php --init`). It adds `HR_DATA_KEY` to `.env` and encrypts stored government ID and bank numbers. Back up that key: without it the numbers cannot be read.
+   - Run `php artisan atiera:encrypt-sensitive-data --init` once (with XAMPP: `/Applications/XAMPP/xamppfiles/bin/php artisan atiera:encrypt-sensitive-data --init`). It adds `HR_DATA_KEY` to `.env` and encrypts stored government ID and bank numbers. Back up that key: without it the numbers cannot be read.
    - **Already imported an earlier copy?** Also import [database/migrations/20261121_rbac_access_fixes.sql](../database/migrations/20261121_rbac_access_fixes.sql). It removes the employee directory from the Recruiter and Training Officer roles. A fresh import of the first file already includes this.
 3. **(Optional) Import the demo data:** [database/seeds/20261120_full_hr_seed.sql](../database/seeds/20261120_full_hr_seed.sql). It adds one account per role plus sample data.
 4. **Make the private upload folder writable** by the web server. Resumes and IDs are stored here, never under `public/`.
@@ -28,7 +28,7 @@ On this Mac, all of this is **already done**. Repeat it on another computer or s
 5. **Server only:**
    - Requires MariaDB 10.4 or newer.
    - Set `MAIL_HOST`, `MAIL_USERNAME` and `MAIL_PASSWORD` in `.env` so emails are sent. On `localhost`, links are shown on screen instead, marked **Local dev mode**.
-   - Add a daily cron job: `php tools/cron/hr1-retention.php`. It deletes applications rejected more than a year ago, as promised in the applicant consent text.
+   - Add a daily cron job: `php artisan hr1:retention`. It deletes applications rejected more than a year ago, as promised in the applicant consent text.
 
 To remove the demo data later: [database/seeds/20261120_full_hr_seed_remove.sql](../database/seeds/20261120_full_hr_seed_remove.sql). To reset, run the remove file, then the demo file again.
 

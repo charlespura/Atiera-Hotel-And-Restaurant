@@ -116,7 +116,7 @@ Each onboarding task belongs to an area. The people who do that area's work are 
 | The last open task is completed (by hand, by finishing the required courses, or by saving government IDs and bank account) | `recruitment.hire` | "Ella Cruz (Kitchen) finished onboarding: all 9 tasks are done." | Off (bell only) |
 | Every morning (reminder job) | Each area, one message per department: tasks due tomorrow, due today or overdue | "Onboarding in Kitchen – Ella Cruz: Assign first shift (due tomorrow) and Enroll face (overdue since Dec 1)." | On when a task is due tomorrow or became overdue yesterday. Tasks that are only still overdue are listed again on Mondays, in the bell only, so nobody gets the same email every day. |
 
-The reminder job is `php tools/cron/notification-reminders.php` (add `--local` on XAMPP). Run it once every morning, for example at 7:00 AM. `--date=2026-12-01` runs it as if it were that day, for testing.
+The reminder job is `php artisan notifications:reminders` (Laravel's own database settings apply). Run it once every morning, for example at 7:00 AM. `--date=2026-12-01` runs it as if it were that day, for testing.
 
 ## Competency and succession (HR2)
 
@@ -139,11 +139,11 @@ Succession plans are confidential, so the candidate is not told and the message 
 
 ## Discord job
 
-There is one Discord job. The server's cron runs it every minute with `php tools/cron/discord-notifications.php` (add `--local` on XAMPP). It records each attempt in `discord_notification_log`, so a notification is sent once and a refused DM is not retried every minute. It only sends notifications from the last day, so turning the job on does not send old ones. A notification whose department the person turned Discord off for is recorded as `skipped`.
+There is one Discord job. The server's cron runs it every minute with `php artisan notifications:discord` (Laravel's own database settings apply). It records each attempt in `discord_notification_log`, so a notification is sent once and a refused DM is not retried every minute. It only sends notifications from the last day, so turning the job on does not send old ones. A notification whose department the person turned Discord off for is recorded as `skipped`.
 
 The job's web address, `shared/settings/process-discord-notifications-cron.php`, works only for a signed-in HR administrator (`user.manage`), like "Send now" for email. Before, anyone who opened it ran the job and saw which notification went to which employee ID. The old name, `shared/settings/cron_send_discord_notifications.php`, runs the same job with the same check. Its own copy had an empty send function and never delivered a message.
 
-The email job (`php tools/cron/email-notifications.php`) also looks back one day only, so turning email back on after a pause does not send week-old notifications.
+The email job (`php artisan notifications:email`) also looks back one day only, so turning email back on after a pause does not send week-old notifications.
 
 ## Preferences
 
@@ -160,7 +160,7 @@ Settings → Notification Management has the company-wide switch per department 
 
 ## Cleanup
 
-The morning job (`php tools/cron/notification-reminders.php`) also deletes old notifications:
+The morning job (`php artisan notifications:reminders`) also deletes old notifications:
 
 | Notifications | Deleted after |
 |---|---|

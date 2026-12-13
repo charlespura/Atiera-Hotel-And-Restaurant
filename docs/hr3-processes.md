@@ -9,16 +9,15 @@ channel (kiosk, approvals inbox, ATIERAbot, planner) calls the same rules, and t
 | Leave | `app/Hr3/Leave/leave.php` | `hr3/leave/assign-leave.php`, `hr3/leave/leave-balance.php`, `hr3/time-attendance/absence-management.php` |
 | Shift requests | `app/Hr3/Shift/shift-requests.php` | `hr3/shift/req-shift.php` |
 | Claims | `app/Hr3/Claims/claims.php` | `hr3/claims/claims.php`, `hr3/claims/view-assign-claim.php` |
-| Attendance exceptions and corrections | `app/Hr3/TimeAttendance/exceptions.php` | `hr3/time-attendance/exceptions.php`, `corrections.php`, `absence-management.php`, `time.php`, the kiosk, `tools/cron/attendance-exceptions.php` |
+| Attendance exceptions and corrections | `app/Hr3/TimeAttendance/exceptions.php` | `hr3/time-attendance/exceptions.php`, `corrections.php`, `absence-management.php`, `time.php`, the kiosk, `php artisan hr3:attendance-exceptions` |
 | Roster publishing | `app/Hr3/Shift/roster.php` (`hr3/roster-sql.php`) | `hr3/shift/publish.php`, `hr3/shift/assign-shift.php`, the dashboards, Self-Service, ATIERAbot |
 | Cut-off | `app/Hr3/Timesheet/cutoff.php` | `hr3/timesheet/cutoff.php`, `hr4/payroll/periods.php` |
 
 Install: import `database/migrations/20261113_chatbot_workflows.sql` for onboarding, then import
 `20261216_hr3_process_fixes.sql`, `20261217_hr3_security_cleanup.sql`, `20261218_hr3_workforce_flow.sql` and
-`20261219_chatbot_corrections_to_hr3.sql` (each safe to import twice). Then run `php tools/hr3-private-files.php --apply` once,
-restart the Python face service, and run `php tools/cron/attendance-exceptions.php` every night. Tests: `npm test`
-(`tests/unit/hr3-processes.test.cjs`, `tests/unit/hr3-workforce-flow.test.cjs`) and, on a copy of the database,
-`LOCAL_DB_NAME=<copy> HR3_OPERATIONS_DB_TEST=1 php tests/database/hr3-processes-database.php` and `… tests/database/hr3-workforce-flow-database.php`.
+`20261219_chatbot_corrections_to_hr3.sql` (each safe to import twice). Then run `php artisan hr3:private-files --apply` once,
+restart the Python face service, and run `php artisan hr3:attendance-exceptions` every night. Tests: `php artisan test tests/Feature/Hr3` and, on a disposable seeded database, the MariaDB suite
+(`tests/Database/Hr3*Test.php`).
 
 ## The HR3 flow
 
@@ -184,7 +183,7 @@ anomaly check, which flagged a "missing break" on almost every kiosk day (the ki
   an absence cannot be dismissed, or payroll would still deduct it). The resolution, who and when are saved and audited.
 - Who decides: `attendance.correction.approve` for the employee's department or everyone, never their own; HR items
   need company-wide scope. The decisions are in **My approvals** (manager items, and HR items for company-wide approvers).
-- When the check runs: at every clock-out (that day), every night (`tools/cron/attendance-exceptions.php`: absences,
+- When the check runs: at every clock-out (that day), every night (`php artisan hr3:attendance-exceptions`: absences,
   timesheets and exceptions of the last 3 days and the current cut-off's patterns), after an attendance correction or
   HR entry, when the Exceptions page opens (at most every 10 minutes), and with **Check again** for chosen dates.
   An open exception whose cause is gone closes itself as *fixed*; one a person decided is never reopened.
@@ -270,7 +269,7 @@ overtime, official business and shift requests, and timesheets not approved. Sta
 |---|---|---|
 | 1, 2, 13 | Timesheet sync API open to anyone, SQL injection, overwrote approved timesheets | Removed (not used): `timesheet_sync_api.php`, `timesheetSync.php`, `timesheetSyncOnline.php`, `api/timesheetApiOnline.php`, `syncOnlineToLocal/`, Settings → Sync To Cloud |
 | 3, 17 | SQL built from the address, form or session | Prepared queries in `claims.php`, the calendar endpoints, the shift PDF exports, `assign-shift.php`, `assign-leave.php`, `time.php` |
-| 4 | Medical certificates, receipts, clock-in and face photos in public folders | `app/Hr3/files.php` (storage/private/hr), `include/hr3-file.php` (permission check), `public/.htaccess` (old folders answer 404), `tools/hr3-private-files.php` (moves old files) |
+| 4 | Medical certificates, receipts, clock-in and face photos in public folders | `app/Hr3/files.php` (storage/private/hr), `include/hr3-file.php` (permission check), `public/.htaccess` (old folders answer 404), `php artisan hr3:private-files` (moves old files) |
 | 5, 6 | Face++ kiosk without a live check, one call per employee | Removed: `verify.php`, Face++ keys; `clockin.php` and `clock.php` redirect to the Python kiosk; new photos are checked by the local service (`hr3_face_photo_problem()`) |
 | 7 | Location could be faked and lasted the whole session | `app/Hr3/TimeCheck/kiosk.php`: registered kiosk devices (Set Office Location → Kiosk devices), optional office network, location valid 15 minutes with a believable accuracy |
 | 8 | Employee leave form script declared `leaveSelect` twice | `assign-leave.php` |

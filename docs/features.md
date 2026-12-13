@@ -114,7 +114,7 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - `hr3/time-attendance/absence-management.php`
 - `hr3/time-attendance/rules.php` (HR3 attendance rules)
 - `hr3/time-attendance/employee-attendance-report.php` (Attendance log → Export PDF)
-- `hr3/time-attendance/cronjob-absence.php`, `tools/cron/attendance-exceptions.php` (nightly check)
+- `hr3/time-attendance/cronjob-absence.php`, `php artisan hr3:attendance-exceptions` (nightly check)
 - `hr3/time-check/clockin-python.php` (the kiosk: local Python face service; `clockin.php` and `clock.php` redirect to it)
 - `hr3/time-check/verify-python.php`
 - `hr3/time-check/geo-location.php`
@@ -311,9 +311,9 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - `shared/settings/email-dashboard.php`
 - `shared/settings/discord-management-notification.php`
 - `shared/settings/send-discord-notification.php`
-- `tools/cron/email-notifications.php`
-- `tools/cron/discord-notifications.php`
-- `tools/cron/notification-reminders.php`
+- `php artisan notifications:email`
+- `php artisan notifications:discord`
+- `php artisan notifications:reminders`
 - `shared/settings/process-discord-notifications-cron.php` (admins only from the web)
 - `shared/settings/system-health.php`
 - `shared/settings/module-name.php`

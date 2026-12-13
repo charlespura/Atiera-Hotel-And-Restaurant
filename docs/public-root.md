@@ -37,8 +37,8 @@ Other existing admin, attendance, integration and help folders also moved under 
    ```sh
    composer install
    npm ci
-   npm run build:css
-   npm test
+   npm run build
+   php artisan test --exclude-testsuite=MariaDB
    ```
 
 2. Adapt [apache-vhost.conf](apache-vhost.conf) to your project directory and hostname. Include it in your Apache virtual-host configuration and ensure `mod_rewrite` and PHP are enabled. If using `atierahr3.local`, add `127.0.0.1 atierahr3.local` to your machine's hosts file. These machine-level files are not changed by this repository update.
@@ -63,22 +63,20 @@ The `public/.htaccess` rules disable directory listings, reject hidden files and
 
 These filesystem helpers do not create browser URLs. Existing relative links, form targets, API paths and stored attachment paths remain relative to the same web root as before. Shared CSS, JavaScript, chatbot navigation and demo media use the new filesystem paths.
 
-Update any external scheduled email command to `php /path/to/AtieraHotelAndRestaurant/tools/cron/email-notifications.php`. The former web path `shared/settings/cron_email_notifications.php` is no longer exposed. The shift exporter now uses the project's own Composer install (the second copy in `lib/shift/` was removed on 2026-12-05).
+Update any external scheduled email command to `php /path/to/AtieraHotelAndRestaurant/artisan notifications:email`. The former web path `shared/settings/cron_email_notifications.php` is no longer exposed. The shift exporter now uses the project's own Composer install (the second copy in `lib/shift/` was removed on 2026-12-05).
 
 `public/` means web-accessible, not logged-in-only. Protected PHP pages still enforce their existing session and role checks. Images and existing uploads retain their previous direct-download behavior. This migration does not add authentication to uploaded documents; confidential attachments require private storage and an authorized download handler.
 
 ## Verify an Apache deployment
 
-Run the offline tests and PHP lint first. To check a local Apache instance without opening application databases or contacting integrations:
+Run the test suite first. Then check the Apache rules by hand against the local instance, without signing in:
 
 ```sh
-HR3_HTTP_BASE_URL=http://atierahr3.local node --test tests/unit/public-root.test.cjs
+curl -sI http://atierahr3.local/ | head -1                                  # 200 or a redirect to the sign-in page
+curl -sI "http://atierahr3.local/hr3/leave/assign-leave.php?x=1" | grep -i location   # old address keeps its ?query
+curl -sI http://atierahr3.local/.env | head -1                              # 403 or 404, never the file
+curl -sI http://atierahr3.local/hr3/claims/uploads/test.php | head -1       # never runs a script in an upload folder
 ```
 
-For the existing XAMPP layout:
-
-```sh
-HR3_HTTP_BASE_URL=http://localhost/AtieraHotelAndRestaurant node --test tests/unit/public-root.test.cjs
-```
-
-The HTTP checks verify public assets and legacy asset paths, guest GET/POST redirects, bookmark query strings, rejection of POSTs to the legacy shell, missing pages, private configuration/source/dependency paths, and blocked executable upload paths. They do not submit authenticated business actions. Full logged-in database, mobile-client and external-service workflows still need a configured application environment.
+For the existing XAMPP layout, use `http://localhost/AtieraHotelAndRestaurant` as the address. Full logged-in
+database, mobile-client and external-service workflows still need a configured application environment.

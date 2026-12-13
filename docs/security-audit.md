@@ -639,7 +639,7 @@ An HR system handles **sensitive personal information** under the Data Privacy A
 - **Privacy notice and consent.** These exist (`shared/user/privacy-policy.php` and consent at first login). Update them to name the outside services from L2: Groq, Face++, Google/Firebase and Discord.
 - **Data Protection Officer.** Name a DPO for the company and check whether the company must register with the National Privacy Commission (NPC).
 - **Breach plan.** NPC rules expect notification of a serious breach within **72 hours** of finding it. Write down who decides, who notifies the NPC, and how affected employees are told. If Phase 0 finds that `fullApi.php` was reachable on the live server, this plan applies.
-- **Retention.** `tools/cron/hr1-retention.php` already cleans old applicant data. Set similar rules for attendance photos, chatbot history and login logs.
+- **Retention.** `php artisan hr1:retention` already cleans old applicant data. Set similar rules for attendance photos, chatbot history and login logs.
 - **Least data.** Send outside services only what they need. For example, do not send government IDs or salaries to the chatbot provider.
 
 ---

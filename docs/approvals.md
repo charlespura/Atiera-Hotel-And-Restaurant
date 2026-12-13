@@ -1,6 +1,6 @@
 # My approvals, backup approvers and escalation
 
-Migration: `database/migrations/20261213_approvals_inbox.sql` · Code: [app/Shared/Approvals/approvals.php](../app/Shared/Approvals/approvals.php) · Page: **Workspace → My Approvals** ([shared/approvals/inbox.php](../public/shared/approvals/inbox.php)) · Job: [tools/cron/approval-escalations.php](../tools/cron/approval-escalations.php)
+Migration: `database/migrations/20261213_approvals_inbox.sql` · Code: [app/Shared/Approvals/approvals.php](../app/Shared/Approvals/approvals.php) · Page: **Workspace → My Approvals** ([shared/approvals/inbox.php](../public/shared/approvals/inbox.php)) · Job: `php artisan approvals:escalate`
 
 ## The inbox
 
@@ -36,8 +36,8 @@ Setting a backup notifies the backup, and the approver when HR made the change. 
 
 ## Escalation
 
-`tools/cron/approval-escalations.php` runs every morning. Any request waiting longer than `approval_escalation_days` (erp setting, default **3**) is sent to the people who approve that kind of request company-wide: a bell notification, plus email and Discord if they are on. Each item is escalated **once**. `--dry-run` lists what would be sent.
+`php artisan approvals:escalate` runs every morning. Any request waiting longer than `approval_escalation_days` (erp setting, default **3**) is sent to the people who approve that kind of request company-wide: a bell notification, plus email and Discord if they are on. Each item is escalated **once**. `--dry-run` lists what would be sent.
 
 ```bash
-0 8 * * * /usr/local/bin/php /home/<account>/<project>/tools/cron/approval-escalations.php
+* * * * * /usr/local/bin/php /home/<account>/<project>/artisan schedule:run
 ```

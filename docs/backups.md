@@ -14,14 +14,14 @@ Every night an encrypted copy of `atiera_db` is saved, and that copy is immediat
 
 The backup is written by PHP through mysqli, so it also works on shared hosting where `mysqldump` or `exec()` is blocked, and the database password never appears in a command line.
 
-Tampering is detected. A changed byte, a missing or swapped part, a cut-off file and a wrong key are all refused with a clear message ([tests/unit/backup.test.cjs](../tests/unit/backup.test.cjs)).
+Tampering is detected. A changed byte, a missing or swapped part, a cut-off file and a wrong key are all refused with a clear message (`tests/Feature/System/ScheduledJobsTest.php`).
 
 ## Set it up
 
 1. Create a key and put it in `.env` (or skip this step to use `HR_DATA_KEY`):
 
    ```bash
-   php tools/backup-restore.php key
+   php artisan backup:tool key
    ```
 
    **Keep a copy of the key off the server** (a password manager). Without it no backup can be read.
@@ -30,9 +30,9 @@ Tampering is detected. A changed byte, a missing or swapped part, a cut-off file
 
    ```bash
    # XAMPP (crontab -e)
-   0 2 * * * /Applications/XAMPP/bin/php /Applications/XAMPP/xamppfiles/htdocs/AtieraHotelAndRestaurant/tools/cron/backup-database.php
+   * * * * * /Applications/XAMPP/bin/php /Applications/XAMPP/xamppfiles/htdocs/AtieraHotelAndRestaurant/artisan schedule:run
    # cPanel → Cron Jobs
-   0 2 * * * /usr/local/bin/php /home/<account>/<project>/tools/cron/backup-database.php
+   * * * * * /usr/local/bin/php /home/<account>/<project>/artisan schedule:run
    ```
 
    The job exits with code 1 when the backup or the restore test fails, so cron can email you.
@@ -55,10 +55,10 @@ Administrators can also click **Back up now** or **Test restore** on Monitoring 
 ## Restore for real
 
 ```bash
-php tools/backup-restore.php list                                   # every copy, newest first
-php tools/backup-restore.php restore daily/atiera_db-2026-11-29_020000.sql.gz.enc atiera_copy
-php tools/backup-restore.php restore weekly/atiera_db-2026-11-23_020000.sql.gz.enc atiera_db --overwrite
-php tools/backup-restore.php decrypt <file> plain.sql                # plain SQL for phpMyAdmin; delete it afterwards
+php artisan backup:tool list                                   # every copy, newest first
+php artisan backup:tool restore daily/atiera_db-2026-11-29_020000.sql.gz.enc atiera_copy
+php artisan backup:tool restore weekly/atiera_db-2026-11-23_020000.sql.gz.enc atiera_db --overwrite
+php artisan backup:tool decrypt <file> plain.sql                # plain SQL for phpMyAdmin; delete it afterwards
 ```
 
 - **Into a new database:** create it first (empty), then restore into it.
