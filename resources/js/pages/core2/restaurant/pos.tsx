@@ -1,3 +1,4 @@
+import { RowAction } from '@/components/erp';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -250,13 +251,7 @@ function OrderScreen({ data, canUse }: { data: OrderViewData; canUse: boolean })
                                                 </td>
                                                 <td className="text-right">
                                                     {isOpen && canUse && !line.sent_at && (
-                                                        <Button
-                                                            size="sm"
-                                                            variant="outline"
-                                                            onClick={() => router.delete(`${base}/${order.order_id}/lines/${line.line_id}`)}
-                                                        >
-                                                            Remove
-                                                        </Button>
+                                                        <RowAction kind="delete" label="Remove" onClick={() => router.delete(`${base}/${order.order_id}/lines/${line.line_id}`)} />
                                                     )}
                                                     {isOpen && canUse && line.sent_at && line.kitchen_status !== 'Void' && (
                                                         <Button

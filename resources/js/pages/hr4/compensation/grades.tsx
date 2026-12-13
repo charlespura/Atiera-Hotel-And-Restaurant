@@ -1,15 +1,7 @@
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
-import {
-    DataTable,
-    Field,
-    FlashMessage,
-    Panel,
-    StatusBadge,
-    linkClass,
-    selectClass,
-} from '@/components/erp';
+import { DataTable, Field, FlashMessage, Panel, StatusBadge, linkClass, selectClass, RowActionLink } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
@@ -208,13 +200,7 @@ export default function SalaryGrades({
                         {
                             label: 'Actions',
                             cell: (grade) => (
-                                <Link
-                                    className={linkClass}
-                                    href={`${base}?edit=${grade.grade_id}`}
-                                    aria-label={`Edit ${grade.code}`}
-                                >
-                                    Edit
-                                </Link>
+                                <RowActionLink kind="edit" label={`Edit ${grade.code}`} href={`${base}?edit=${grade.grade_id}`} />
                             ),
                         },
                     ]}

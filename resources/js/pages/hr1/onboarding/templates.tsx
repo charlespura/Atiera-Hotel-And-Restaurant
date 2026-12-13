@@ -1,4 +1,4 @@
-import { RowAction } from '@/components/erp';
+import { RowAction, RowActionLink } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -129,7 +129,7 @@ export default function Templates(props: Props) {
                                 <td className="p-2">{Boolean(template.is_active) ? <Badge>Active</Badge> : <Badge variant="secondary">Archived</Badge>}</td>
                                 <td className="p-2">
                                     <div className="flex gap-2">
-                                        <Link className="rounded-md border px-2 py-1 text-xs underline-offset-4 hover:underline" href={base + '?edit=' + encodeURIComponent(template.template_id)}>Edit</Link>
+                                        <RowActionLink kind="edit" href={base + '?edit=' + encodeURIComponent(template.template_id)} />
                                         <DeleteTemplate template={template} />
                                     </div>
                                 </td>

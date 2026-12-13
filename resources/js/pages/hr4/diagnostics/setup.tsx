@@ -1,18 +1,7 @@
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import {
-    DataTable,
-    Field,
-    FlashMessage,
-    Notice,
-    Panel,
-    Select,
-    StatusBadge,
-    Tabs,
-    query,
-    selectClass,
-} from '@/components/erp';
+import { DataTable, Field, FlashMessage, Notice, Panel, Select, StatusBadge, Tabs, query, selectClass, RowActionLink } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
@@ -181,23 +170,11 @@ function Branches({ props }: { props: Props }) {
                                 label: 'Actions',
                                 cell: (b) => (
                                     <div className="flex flex-wrap gap-2">
-                                        <Button
-                                            asChild
-                                            size="sm"
-                                            variant="outline"
-                                        >
-                                            <Link
-                                                href={
-                                                    BASE +
+                                        <RowActionLink kind="edit" href={BASE +
                                                     query({
                                                         tab: 'branches',
                                                         edit: b.branch_id,
-                                                    })
-                                                }
-                                            >
-                                                Edit
-                                            </Link>
-                                        </Button>
+                                                    })} />
                                         <form
                                             onSubmit={(event) =>
                                                 postForm(

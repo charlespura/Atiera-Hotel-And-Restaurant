@@ -1,18 +1,7 @@
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from "@inertiajs/react";
 import type { FormEvent, ReactNode } from "react";
-import {
-    DataTable,
-    Field,
-    FlashMessage,
-    linkClass,
-    Notice,
-    Panel,
-    Select,
-    Stat,
-    Stats,
-    StatusBadge,
-} from "@/components/erp";
+import { DataTable, Field, FlashMessage, linkClass, Notice, Panel, Select, Stat, Stats, StatusBadge, RowAction } from "@/components/erp";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import AppLayout from "@/layouts/app-layout";
@@ -361,17 +350,11 @@ export default function Inbox(props: Props) {
                                         {
                                             label: "",
                                             cell: (d) => (
-                                                <Button
-                                                    size="sm"
-                                                    variant="destructive"
-                                                    onClick={() =>
+                                                <RowAction kind="delete" label="Remove" onClick={() =>
                                                         remove(
                                                             d.approver_user_id,
                                                         )
-                                                    }
-                                                >
-                                                    Remove
-                                                </Button>
+                                                    } />
                                             ),
                                         },
                                     ]}

@@ -1,3 +1,4 @@
+import { RowAction } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import AppLayout from '@/layouts/app-layout';
 import type { ReactNode } from 'react';
@@ -216,7 +217,7 @@ export default function OfficeLocations(props: Props) {
                                         <td className="p-2">{location.allowed_radius} m</td><td className="p-2">{location.created_at}</td>
                                         <td className="p-2"><form onSubmit={post} data-confirm={`Delete ${location.office_name}? Clock-in checked by location will no longer be accepted here.`}>
                                             <input type="hidden" name="action" value="delete" /><input type="hidden" name="id" value={location.id} />
-                                            <button className="rounded border px-2 py-1 text-red-700">Delete</button>
+                                            <RowAction kind="delete" type="submit" />
                                         </form></td>
                                     </tr>)}
                                     {props.locations.length === 0 && <tr><td className="p-4 text-center text-muted-foreground" colSpan={6}>No office locations yet.</td></tr>}
@@ -270,7 +271,7 @@ export default function OfficeLocations(props: Props) {
                                     <td className="p-2">{kiosk.revoked_at ? 'Removed' : 'Active'}</td>
                                     <td className="p-2">{!kiosk.revoked_at && <form onSubmit={post} data-confirm={`Remove the kiosk ${kiosk.name}? It can no longer clock anyone in.`}>
                                         <input type="hidden" name="action" value="revoke_kiosk" /><input type="hidden" name="device_id" value={kiosk.device_id} />
-                                        <button className="rounded border px-2 py-1 text-red-700">Remove</button>
+                                        <RowAction kind="delete" label="Remove kiosk" type="submit" />
                                     </form>}</td>
                                 </tr>)}
                                 {props.kiosks.length === 0 && <tr><td className="p-4 text-center text-muted-foreground" colSpan={5}>No kiosks registered: clock-in works on any device.</td></tr>}

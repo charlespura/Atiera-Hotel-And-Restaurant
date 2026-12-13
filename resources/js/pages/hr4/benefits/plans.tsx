@@ -1,15 +1,7 @@
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
-import {
-    DataTable,
-    Field,
-    FlashMessage,
-    Panel,
-    Select,
-    StatusBadge,
-    linkClass,
-} from '@/components/erp';
+import { DataTable, Field, FlashMessage, Panel, Select, StatusBadge, linkClass, RowActionLink } from '@/components/erp';
 import type { Option } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -347,13 +339,7 @@ export default function BenefitPlans({
                                 {
                                     label: 'Actions',
                                     cell: (plan) => (
-                                        <Link
-                                            className={linkClass}
-                                            href={`${base}?edit=${plan.plan_id}`}
-                                            aria-label={`Edit ${plan.name}`}
-                                        >
-                                            Edit
-                                        </Link>
+                                        <RowActionLink kind="edit" label={`Edit ${plan.name}`} href={`${base}?edit=${plan.plan_id}`} />
                                     ),
                                 },
                             ]}

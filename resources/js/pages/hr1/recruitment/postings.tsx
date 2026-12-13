@@ -1,3 +1,4 @@
+import { RowActionLink } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -120,7 +121,7 @@ function PostingQuestions(json: string | null) {
 
 function PostingActions({ posting }: { posting: Posting }) {
     return <div className="flex flex-wrap gap-2">
-        <Link className="inline-flex h-8 items-center rounded-md border px-3 text-sm" href={base + '?edit=' + encodeURIComponent(posting.posting_id)}>Edit</Link>
+        <RowActionLink kind="edit" href={base + '?edit=' + encodeURIComponent(posting.posting_id)} />
         {posting.status === 'Published' && <a className="inline-flex h-8 items-center rounded-md border px-3 text-sm" href={'/careers/index.php?id=' + encodeURIComponent(posting.posting_id)} target="_blank" rel="noopener">View</a>}
         {(posting.status === 'Draft' || posting.status === 'Closed') && <Button size="sm" onClick={() => router.post(base + '/' + posting.posting_id + '/transition', { action: 'publish' }, { preserveScroll: true })}>Publish</Button>}
         {posting.status === 'Published' && <Button size="sm" variant="outline" onClick={() => router.post(base + '/' + posting.posting_id + '/transition', { action: 'close' }, { preserveScroll: true })}>Close</Button>}

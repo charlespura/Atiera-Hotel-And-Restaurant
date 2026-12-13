@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { DataTable, Details, Field, FlashMessage, Page, Panel, Select, StatusBadge, linkClass, query } from '@/components/erp';
+import { DataTable, Details, Field, FlashMessage, Page, Panel, Select, StatusBadge, linkClass, query, RowAction } from '@/components/erp';
 import type { Option } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -112,7 +112,7 @@ function RequestPage({ prView, today, poLimit, quotesFrom }: { prView: PrView; t
                     { label: 'Quoted (before VAT)', numeric: true, cell: (q) => money(q.amount) },
                     { label: 'Delivery', cell: (q) => q.delivery_days !== null ? Number(q.delivery_days) + ' days' : '—' },
                     { label: 'Notes', cell: (q) => q.notes ?? '' },
-                    { label: 'Action', cell: (q) => approved ? <Button size="sm" variant="ghost" onClick={() => router.post(base + '/requests/' + pr.pr_id + '/quotes/' + q.quote_id + '/delete', {}, { preserveScroll: true })}>Remove</Button> : null },
+                    { label: 'Action', cell: (q) => approved ? <RowAction kind="delete" label="Remove" onClick={() => router.post(base + '/requests/' + pr.pr_id + '/quotes/' + q.quote_id + '/delete', {}, { preserveScroll: true })} /> : null },
                 ]} />
                 {approved && <QuoteForm prId={pr.pr_id} suppliers={prView.suppliers} />}
             </Panel>

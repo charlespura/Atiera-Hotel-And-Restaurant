@@ -1,3 +1,4 @@
+import { RowAction } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { type FormEvent, type ReactNode } from 'react';
@@ -30,7 +31,7 @@ export default function LeaveBlackouts(props: Props) {
 
 function DeleteBlackout({ row }: { row: Row }) {
     const form = useForm({ action: 'delete', blackout_id: String(row.blackout_id) });
-    return <form onSubmit={event => { event.preventDefault(); if (window.confirm(`Remove blackout “${row.name}”?`)) form.post(base); }}><Button type="submit" size="sm" variant="destructive" disabled={form.processing}>Remove</Button></form>;
+    return <form onSubmit={event => { event.preventDefault(); if (window.confirm(`Remove blackout “${row.name}”?`)) form.post(base); }}><RowAction kind="delete" label="Remove blackout" type="submit" disabled={form.processing} /></form>;
 }
 
 LeaveBlackouts.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

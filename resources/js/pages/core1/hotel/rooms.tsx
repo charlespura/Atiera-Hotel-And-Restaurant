@@ -1,3 +1,4 @@
+import { RowAction, RowActionLink } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -228,9 +229,9 @@ function PhotoGallery({ type, photos, limit }: { type: RoomType; photos: Photo[]
                 <figcaption className={muted}>{position === 0 ? 'First / ' : ''}{photo.caption}{photo.sample ? ' (sample)' : ''}</figcaption>
                 <div className="flex flex-wrap gap-1">
                     {position > 0 && <Button type="button" variant="outline" size="sm" onClick={() => router.post(endpoint + '/' + encodeURIComponent(photo.id) + '/first', {}, { preserveScroll: true })}>Show first</Button>}
-                    <Button type="button" variant="ghost" size="sm" onClick={() => {
+                    <RowAction kind="delete" label="Remove" onClick={() => {
                         if (window.confirm('Remove this photo from the website?')) router.delete(endpoint + '/' + encodeURIComponent(photo.id), { preserveScroll: true });
-                    }}>Remove</Button>
+                    }} />
                 </div>
             </figure>)}
         </div> : <p className={muted}>The website uses a sample photo until you upload one.</p>}
@@ -276,7 +277,7 @@ function Register({ types, rooms, editingType, editingRoom, galleries, photoLimi
                                 <p className={muted}>{galleries[type.type_id].photos.length ? galleries[type.type_id].photos.length + ' photos' : 'Sample photo on the website'}</p></div>
                         </div>,
                         type.max_guests, price(type.base_rate), price(type.extra_person_rate), type.room_count,
-                        <Link href={typeUrl(type.type_id)} className={linkClass} aria-label={'Edit ' + type.name}>Edit</Link>,
+                        <RowActionLink kind="edit" label={'Edit ' + type.name} href={typeUrl(type.type_id)} />,
                     ] }))}
                 />
             </Panel>
@@ -285,7 +286,7 @@ function Register({ types, rooms, editingType, editingRoom, galleries, photoLimi
                     rows={rooms.map((room) => ({ id: room.room_id, cells: [
                         <>{room.room_no} {!room.is_active && <Badge variant="outline">Inactive</Badge>}</>,
                         room.type_name, room.floor, room.housekeeping_status,
-                        <Link href={returnTo + '&room=' + encodeURIComponent(room.room_id)} className={linkClass} aria-label={'Edit room ' + room.room_no}>Edit</Link>,
+                        <RowActionLink kind="edit" label={'Edit room ' + room.room_no} href={returnTo + '&room=' + encodeURIComponent(room.room_id)} />,
                     ] }))}
                 />
             </Panel>
@@ -315,9 +316,9 @@ function SeasonalRates({ types, rates, today }: RateData & { today: string }) {
                 rows={rates.map((rate) => ({ id: rate.rate_id, cells: [
                     <>{rate.name} {rate.end_date < today && <Badge variant="outline">Closed</Badge>}</>,
                     rate.type_name, rate.start_date + ' to ' + rate.end_date, <>{price(rate.rate)}<p className={muted}>Base {price(rate.base_rate)}</p></>,
-                    <Button type="button" variant="ghost" size="sm" onClick={() => {
+                    <RowAction kind="delete" label="Remove" onClick={() => {
                         if (window.confirm('Remove this seasonal rate?')) router.delete(base + '/rates/' + encodeURIComponent(rate.rate_id), { preserveScroll: true });
-                    }}>Remove</Button>,
+                    }} />,
                 ] }))}
             />
         </Panel>

@@ -46,8 +46,7 @@ type Props = {
 };
 
 const base = "/shared/settings/configurable-types";
-const iconButton =
-    "inline-flex size-8 items-center justify-center rounded-md border hover:bg-muted";
+const iconButton = "ui-action ui-action-icon";
 
 function TypeDialog({
     props,
@@ -255,7 +254,7 @@ export default function ConfigurableTypes(props: Props) {
                 <div className="flex gap-1.5">
                     <button
                         type="button"
-                        className={iconButton}
+                        className={`${iconButton} ui-action-edit`}
                         aria-label={`Edit ${t.name}`}
                         title={`Edit ${t.name}`}
                         onClick={() => setEditing(t)}
@@ -265,7 +264,7 @@ export default function ConfigurableTypes(props: Props) {
                     {!t.system && (
                         <button
                             type="button"
-                            className={`${iconButton} text-destructive`}
+                            className={`${iconButton} ui-action-delete`}
                             aria-label={`Remove ${t.name}`}
                             title={
                                 t.used > 0

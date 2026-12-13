@@ -1,3 +1,4 @@
+import { RowAction } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -37,7 +38,7 @@ const tabCount = (counts: Record<string, number>, key: string) => key === 'goals
 
 function GoalRemove({ appraisalId, goalId, tab }: { appraisalId: string; goalId: string; tab: string }) {
     const form = useForm({ a: appraisalId, goal: goalId, tab, action: 'delete_goal' });
-    return <form onSubmit={(event) => { event.preventDefault(); form.post(base, { preserveScroll: true }); }}><Button size="sm" variant="outline" disabled={form.processing}>Remove</Button></form>;
+    return <form onSubmit={(event) => { event.preventDefault(); form.post(base, { preserveScroll: true }); }}><RowAction kind="delete" label="Remove goal" type="submit" disabled={form.processing} /></form>;
 }
 
 function SimpleAction({ appraisalId, tab, action, label, variant = 'outline' }: { appraisalId: string; tab: string; action: string; label: string; variant?: 'default' | 'outline' }) {

@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { DataTable, Field, FlashMessage, Notice, Page, Pager, Panel, Select, StatusBadge, linkClass, query } from '@/components/erp';
+import { DataTable, Field, FlashMessage, Notice, Page, Pager, Panel, Select, StatusBadge, linkClass, query, RowActionLink } from '@/components/erp';
 import type { Option } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -210,7 +210,7 @@ function Items({ data, categories }: { data: ItemsData; categories: string[] }) 
                 { label: 'Reorder at', numeric: true, cell: (i) => qty(i.reorder_level) },
                 { label: 'Accounts', cell: (i) => <small>{i.accounts[0]} stock → {i.accounts[1]} when issued</small> },
                 { label: 'Status', cell: (i) => <StatusBadge status={Number(i.is_active) ? 'Active' : 'Inactive'} /> },
-                { label: 'Action', cell: (i) => <Link className={linkClass} href={base + query({ tab: 'items', edit: i.item_id })} aria-label={'Edit ' + i.name}>Edit</Link> },
+                { label: 'Action', cell: (i) => <RowActionLink kind="edit" label={'Edit ' + i.name} href={base + query({ tab: 'items', edit: i.item_id })} /> },
             ]} />
         </Panel>
         <Panel title={editing ? 'Edit item: ' + editing.name : 'Add item'}><ItemForm key={editing?.item_id ?? 'new'} item={editing} categories={categories} /></Panel>

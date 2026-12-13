@@ -1,6 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { DataTable, Details, Field, FlashMessage, Page, Panel, Pills, Select, StatusBadge, linkClass, query } from '@/components/erp';
+import { DataTable, Details, Field, FlashMessage, Page, Panel, Pills, Select, StatusBadge, linkClass, query, RowActionLink } from '@/components/erp';
 import type { Option } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -312,7 +312,7 @@ function Customers({ data }: { data: CustomersData }) {
                 { label: 'Terms', cell: (r) => Number(r.terms_days) + ' days' },
                 { label: 'Credit limit', numeric: true, cell: (r) => Number(r.credit_limit) > 0 ? money(r.credit_limit) : '—' },
                 { label: 'Balance', numeric: true, cell: (r) => <>{money(r.balance)} {Number(r.credit_limit) > 0 && Number(r.balance) > Number(r.credit_limit) && <StatusBadge status="Over limit" />}</> },
-                { label: 'Action', cell: (r) => <Link className={linkClass} href={base + query({ tab: 'customers', edit: r.customer_id })} aria-label={'Edit ' + r.name}>Edit</Link> },
+                { label: 'Action', cell: (r) => <RowActionLink kind="edit" label={'Edit ' + r.name} href={base + query({ tab: 'customers', edit: r.customer_id })} /> },
             ]} />}
         </Panel>
         <Panel title={data.editing ? 'Edit customer: ' + data.editing.name : 'Add customer'}>

@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
-import { DataTable, Field, FlashMessage, Page, Pager, Panel, Select, StatusBadge, linkClass, query } from '@/components/erp';
+import { DataTable, Field, FlashMessage, Page, Pager, Panel, Select, StatusBadge, linkClass, query, RowActionLink } from '@/components/erp';
 import type { Option } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -175,7 +175,7 @@ function ChartOfAccounts({ data, canApprove }: { data: Chart; canApprove: boolea
             </td>
             <td>{a.type}</td>
             <td className="text-right tabular-nums">{money(a.balance)}</td>
-            <td>{canApprove && <Link className={linkClass} href={base + query({ tab: 'accounts', edit: a.account_code })} aria-label={'Edit ' + a.account_code + ' ' + a.name}>Edit</Link>}</td>
+            <td>{canApprove && <RowActionLink kind="edit" label={'Edit ' + a.account_code + ' ' + a.name} href={base + query({ tab: 'accounts', edit: a.account_code })} />}</td>
         </tr>);
     }
 

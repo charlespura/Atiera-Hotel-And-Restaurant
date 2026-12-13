@@ -1,4 +1,4 @@
-import { RowAction } from '@/components/erp';
+import { RowAction, RowActionLink } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -124,18 +124,7 @@ export default function ShiftRequestStatuses({
                                                 </td>
                                                 <td className="p-2">
                                                     <div className="flex items-center gap-2">
-                                                        <Button
-                                                            asChild
-                                                            size="sm"
-                                                            variant="outline"
-                                                        >
-                                                            <Link
-                                                                href={`${base}?edit=${encodeURIComponent(status.status_id)}`}
-                                                                aria-label={`Edit ${status.status_name}`}
-                                                            >
-                                                                Edit
-                                                            </Link>
-                                                        </Button>
+                                                        <RowActionLink kind="edit" label={`Edit ${status.status_name}`} href={`${base}?edit=${encodeURIComponent(status.status_id)}`} />
                                                         {!isSystem(status) && (
                                                             <form
                                                                 method="post"

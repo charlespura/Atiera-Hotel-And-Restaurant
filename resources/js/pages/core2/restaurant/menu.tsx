@@ -1,3 +1,4 @@
+import { RowAction, RowActionLink } from '@/components/erp';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -211,15 +212,9 @@ function DishEditor({ data }: { data: MenuTabData }) {
                                                     {money(Number(line.qty) * Number(line.avg_cost))}
                                                 </td>
                                                 <td className="text-right">
-                                                    <Button
-                                                        size="sm"
-                                                        variant="outline"
-                                                        onClick={() =>
+                                                    <RowAction kind="delete" label="Remove" onClick={() =>
                                                             router.delete(`${base}/items/${editing.menu_item_id}/recipe/${line.item_id}`)
-                                                        }
-                                                    >
-                                                        Remove
-                                                    </Button>
+                                                        } />
                                                 </td>
                                             </tr>
                                         ))}
@@ -297,15 +292,9 @@ function DishEditor({ data }: { data: MenuTabData }) {
                                             ) : (
                                                 <span className={muted}>Cover</span>
                                             )}
-                                            <Button
-                                                size="sm"
-                                                variant="destructive"
-                                                onClick={() =>
+                                            <RowAction kind="delete" label="Remove" onClick={() =>
                                                     router.delete(`${base}/photos/menu_item/${editing.menu_item_id}/${p.id}`)
-                                                }
-                                            >
-                                                Remove
-                                            </Button>
+                                                } />
                                         </div>
                                     </div>
                                 ))}
@@ -504,9 +493,7 @@ export default function Menu({ tabs, tab, data }: Props) {
                                                         {o.show_online ? (o.takes_bookings ? 'Shown + bookings' : 'Shown') : 'Hidden'}
                                                     </td>
                                                     <td>
-                                                        <Link className={linkClass} href={`${base}?tab=outlets&outlet=${encodeURIComponent(o.outlet_id)}`}>
-                                                            Edit
-                                                        </Link>
+                                                        <RowActionLink kind="edit" href={`${base}?tab=outlets&outlet=${encodeURIComponent(o.outlet_id)}`} />
                                                     </td>
                                                 </tr>
                                             ))}

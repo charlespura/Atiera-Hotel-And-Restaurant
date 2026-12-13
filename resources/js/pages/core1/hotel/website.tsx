@@ -1,3 +1,4 @@
+import { RowAction } from '@/components/erp';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -89,13 +90,7 @@ function SlotPhotos({
                                             Show first
                                         </Button>
                                     )}
-                                    <Button
-                                        size="sm"
-                                        variant="destructive"
-                                        onClick={() => router.delete(`${base}/photos/${slot}/${photo.id}`)}
-                                    >
-                                        Remove
-                                    </Button>
+                                    <RowAction kind="delete" label="Remove" onClick={() => router.delete(`${base}/photos/${slot}/${photo.id}`)} />
                                 </div>
                             </div>
                         </div>

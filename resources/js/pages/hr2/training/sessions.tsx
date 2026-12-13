@@ -1,3 +1,4 @@
+import { RowAction } from '@/components/erp';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
@@ -45,7 +46,7 @@ function Attendance({ props }: { props: Props }) {
 
 function RemoveParticipant({ sessionId, participant }: { sessionId: string; participant: Participant }) {
     const form = useForm({ action: 'remove', employee_id: participant.employee_id });
-    return <Button type="button" size="sm" variant="outline" disabled={form.processing} onClick={() => { if (window.confirm('Remove ' + participant.name + ' from this session?')) form.post(base + '?id=' + encodeURIComponent(sessionId)); }}>Remove</Button>;
+    return <RowAction kind="delete" label="Remove" disabled={form.processing} onClick={() => { if (window.confirm('Remove ' + participant.name + ' from this session?')) form.post(base + '?id=' + encodeURIComponent(sessionId)); }} />;
 }
 
 function AddParticipants({ props }: { props: Props }) {

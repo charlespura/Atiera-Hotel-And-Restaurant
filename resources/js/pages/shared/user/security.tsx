@@ -2,7 +2,7 @@ import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from "@inertiajs/react";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { DataTable, Notice, Panel, StatusBadge } from "@/components/erp";
+import { DataTable, Notice, Panel, StatusBadge, RowAction } from "@/components/erp";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import AppLayout from "@/layouts/app-layout";
@@ -486,19 +486,13 @@ export default function Security(props: Props) {
                             {
                                 label: "Actions",
                                 cell: (p) => (
-                                    <Button
-                                        size="sm"
-                                        variant="destructive"
-                                        onClick={() =>
+                                    <RowAction kind="delete" label="Remove" onClick={() =>
                                             act(
                                                 "passkey_delete",
                                                 { passkey_id: p.passkey_id },
                                                 "Remove this passkey? It will no longer sign in to your account.",
                                             )
-                                        }
-                                    >
-                                        Remove
-                                    </Button>
+                                        } />
                                 ),
                             },
                         ]}
@@ -616,19 +610,13 @@ export default function Security(props: Props) {
                             {
                                 label: "Actions",
                                 cell: (d) => (
-                                    <Button
-                                        size="sm"
-                                        variant="destructive"
-                                        onClick={() =>
+                                    <RowAction kind="delete" label="Remove" onClick={() =>
                                             act(
                                                 "device_remove",
                                                 { device: d.id },
                                                 'Remove this browser? It is signed out, forgets "Remember me" and needs an email code next time.',
                                             )
-                                        }
-                                    >
-                                        Remove
-                                    </Button>
+                                        } />
                                 ),
                             },
                         ]}

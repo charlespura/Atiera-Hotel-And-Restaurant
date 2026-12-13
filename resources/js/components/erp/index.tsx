@@ -38,9 +38,18 @@ const ROW_ICONS = { edit: Pencil, delete: Trash2, view: Eye, approve: Check, rej
 export function RowAction({ kind, label, className, ...props }: { kind: keyof typeof ROW_ICONS; label?: string } & ButtonHTMLAttributes<HTMLButtonElement>) {
     const Icon = ROW_ICONS[kind];
     const text = label ?? kind[0].toUpperCase() + kind.slice(1);
-    return <button className={cn('ui-action ui-action-icon', `ui-action-${kind}`, className)} aria-label={text} title={text} {...props}>
+    return <button type="button" className={cn('ui-action ui-action-icon', `ui-action-${kind}`, className)} aria-label={text} title={text} {...props}>
         <Icon aria-hidden="true" /><span className="ui-action-label">{text}</span>
     </button>;
+}
+
+/** RowAction as a link (an Edit that opens the edit form by address). */
+export function RowActionLink({ kind, label, href, className, preserveScroll = false }: { kind: keyof typeof ROW_ICONS; label?: string; href: string; className?: string; preserveScroll?: boolean }) {
+    const Icon = ROW_ICONS[kind];
+    const text = label ?? kind[0].toUpperCase() + kind.slice(1);
+    return <Link href={href} preserveScroll={preserveScroll} className={cn('ui-action ui-action-icon', `ui-action-${kind}`, className)} aria-label={text} title={text}>
+        <Icon aria-hidden="true" /><span className="ui-action-label">{text}</span>
+    </Link>;
 }
 
 export const selectClass = 'hr-input';

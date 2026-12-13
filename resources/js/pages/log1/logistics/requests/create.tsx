@@ -1,6 +1,7 @@
+import { RowAction } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -45,7 +46,7 @@ export default function CreatePurchaseRequest({ departmentId, departments, accou
                             <label className="space-y-1 text-sm md:col-span-2">Quantity<Input type="number" min="0.001" step="0.001" value={line.qty} onChange={(event) => updateLine(index, 'qty', event.target.value)} /></label>
                             <label className="space-y-1 text-sm md:col-span-2">Unit cost<Input type="number" min="0.01" step="0.01" value={line.cost} onChange={(event) => updateLine(index, 'cost', event.target.value)} /></label>
                             <label className="space-y-1 text-sm md:col-span-10">Expense / asset account<select className="h-9 w-full rounded-md border bg-background px-3" value={line.account} onChange={(event) => updateLine(index, 'account', event.target.value)}>{accounts.map((account) => <option key={account.account_code} value={account.account_code}>{account.account_code} · {account.name}</option>)}</select></label>
-                            <div className="flex items-end justify-end md:col-span-2"><Button type="button" variant="outline" size="icon" aria-label="Remove line" onClick={() => removeLine(index)}><Trash2 /></Button></div>
+                            <div className="flex items-end justify-end md:col-span-2"><RowAction kind="delete" label="Remove line" onClick={() => removeLine(index)} /></div>
                             {Object.entries(form.errors).filter(([key]) => key.startsWith(`lines.${index}.`)).map(([key, message]) => <p key={key} className="text-sm text-destructive md:col-span-12">{message}</p>)}
                         </div>)}
                         {form.errors.lines && <p className="text-sm text-destructive">{form.errors.lines}</p>}

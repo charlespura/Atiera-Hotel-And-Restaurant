@@ -77,8 +77,7 @@ const tones: Record<Row["tone"], string> = {
     danger: "border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-300",
     neutral: "border-border bg-muted text-muted-foreground",
 };
-const iconButton =
-    "inline-flex size-8 items-center justify-center rounded-md border hover:bg-muted";
+const iconButton = "ui-action ui-action-icon";
 
 function act(row: Row, action: string, question?: string) {
     if (question && !window.confirm(question)) {
@@ -422,7 +421,7 @@ export default function UserProfile(props: Props) {
                                         <div className="flex gap-1.5">
                                             <button
                                                 type="button"
-                                                className={iconButton}
+                                                className={`${iconButton} ui-action-edit`}
                                                 title="Edit"
                                                 aria-label={`Edit ${r.username}`}
                                                 onClick={() => setEditing(r)}
@@ -492,7 +491,7 @@ export default function UserProfile(props: Props) {
                                             {r.can.delete && (
                                                 <button
                                                     type="button"
-                                                    className={`${iconButton} text-destructive`}
+                                                    className={`${iconButton} ui-action-delete`}
                                                     title="Delete"
                                                     aria-label={`Delete ${r.username}`}
                                                     onClick={() =>
