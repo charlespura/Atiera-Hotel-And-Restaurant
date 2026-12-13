@@ -795,6 +795,16 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
   committed or built into the image; move them with `atiera:move-legacy-files --apply` (README). The guides in
   `docs/` now point at the artisan commands and Laravel tests; `architecture.md`, `folder-map.md` and
   `ui-architecture.md` are rewritten for Laravel.
+- **Final check against main (Dec 13, 2026):** main has no commits since this branch left it (both at `bd77511`).
+  Laravel answers all 161 addresses in main's `app/Http/routes.php` and all 113 old addresses in `redirects.php`.
+  Of main's 71 `public/**/*.php` files, 63 keep their address; the other 8 are replaced: `shared/user/step-up` and
+  `shared/employee/delete-employee` (same address without `.php`), `include/mark-as-read` / `mark-all-as-read`
+  (`/shared/notifications/read`, `/read-all`), `include/update-fullscreen-pref` and `include/export-table` (header
+  routes in `HeaderController`), and `include/search-index.php` / `router.php`, which were never pages. Every main
+  migration is in `database/migrations`; of the seeds, only `20261214_operations_seed.php` is gone, replaced by
+  `php artisan demo:operations`. Every main tool and cron job is an artisan command or `schedule:run` entry, or is
+  listed above as left behind (the demo recorder). Pint, PHP lint, the build, types, 457 feature tests, 121 MariaDB
+  tests (with `LEGACY_ROOT`) and `npm run test:js` pass. Ready for review; not merged into main.
 
 ## Contents
 
