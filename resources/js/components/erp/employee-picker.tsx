@@ -25,15 +25,21 @@ export function matchOptions(options: PickerOption[], query: string, limit: numb
 }
 
 /** The id => label map the controllers send, as a list. */
-export function optionsFromMap(map: Record<string, string> | undefined | null): PickerOption[] {
+export function optionsFromMap(map: Record<string, string> | Array<string | PickerOption> | undefined | null): PickerOption[] {
+    if (Array.isArray(map)) {
+        return map.map((option) => (typeof option === 'string' ? { value: option, label: option } : { value: option.value, label: option.label || option.value }));
+    }
+
     return Object.entries(map ?? {}).map(([value, label]) => ({ value, label: label || value }));
 }
 
 type Props = {
     name?: string;
-    value: string;
-    onChange: (id: string) => void;
-    options: Record<string, string> | PickerOption[];
+    /** Controlled value; leave it out and pass defaultValue for a plain form field. */
+    value?: string;
+    defaultValue?: string;
+    onChange?: (id: string) => void;
+    options: Record<string, string> | Array<string | PickerOption>;
     /** Pinned at the top, for example Myself. */
     extraOptions?: PickerOption[];
     placeholder?: string;
@@ -43,16 +49,18 @@ type Props = {
 };
 
 /** Type-to-search employee picker; a hidden input keeps plain GET/POST forms and Inertia useForm working. */
-export function EmployeePicker({ name, value, onChange, options, extraOptions = [], placeholder = 'Select employee', required = false, disabled = false, className }: Props) {
+export function EmployeePicker({ name, value: controlled, defaultValue = '', onChange, options, extraOptions = [], placeholder = 'Select employee…', required = false, disabled = false, className }: Props) {
     const uid = useId();
     const input = useRef<HTMLInputElement>(null);
     const panel = useRef<HTMLDivElement>(null);
     const [open, setOpen] = useState(false);
+    const [own, setOwn] = useState(defaultValue);
+    const value = controlled ?? own;
     const [query, setQuery] = useState('');
     const [active, setActive] = useState(0);
     const [box, setBox] = useState<CSSProperties>({});
 
-    const all = useMemo(() => [...extraOptions, ...(Array.isArray(options) ? options : optionsFromMap(options))], [options, extraOptions]);
+    const all = useMemo(() => [...extraOptions, ...optionsFromMap(options)], [options, extraOptions]);
     const selected = all.find((option) => option.value === value);
     const { rows, total } = useMemo(() => matchOptions(all, query), [all, query]);
 
@@ -95,8 +103,12 @@ export function EmployeePicker({ name, value, onChange, options, extraOptions = 
         }
     }, [active, open, uid]);
 
+    const change = (id: string) => {
+        setOwn(id);
+        onChange?.(id);
+    };
     const pick = (id: string) => {
-        onChange(id);
+        change(id);
         setOpen(false);
         setQuery('');
     };
@@ -145,7 +157,7 @@ export function EmployeePicker({ name, value, onChange, options, extraOptions = 
             />
             {name && <input type="hidden" name={name} value={value} />}
             {value !== '' && !disabled && (
-                <button type="button" aria-label="Clear" className="absolute right-2 top-1/2 -translate-y-1/2 opacity-60 hover:opacity-100" onClick={() => { onChange(''); input.current?.focus(); }}>
+                <button type="button" aria-label="Clear" className="absolute right-2 top-1/2 -translate-y-1/2 opacity-60 hover:opacity-100" onClick={() => { change(''); input.current?.focus(); }}>
                     <X size={14} />
                 </button>
             )}
