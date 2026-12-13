@@ -2,7 +2,6 @@ import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import {
     Building2,
-    FileSpreadsheet,
     MapPin,
     Printer,
     Table,
@@ -10,6 +9,7 @@ import {
 import type { ReactNode } from 'react';
 import {
     DataTable,
+    ExportLinks,
     Field,
     Notice,
     Panel,
@@ -140,15 +140,7 @@ export default function DiagnosticReports(props: Props) {
                         </p>
                     </div>
                     <div className="flex flex-wrap gap-2 print:hidden">
-                        <Button asChild>
-                            <a href={exportUrl('csv')}>
-                                <FileSpreadsheet className="size-4" /> Export
-                                CSV
-                            </a>
-                        </Button>
-                        <Button asChild variant="outline">
-                            <a href={exportUrl('xlsx')}>Excel</a>
-                        </Button>
+                        <ExportLinks links={[['Excel', exportUrl('xlsx')], ['CSV', exportUrl('csv')]]} />
                         <Button
                             type="button"
                             variant="outline"

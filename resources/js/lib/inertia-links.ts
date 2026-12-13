@@ -14,8 +14,11 @@ const NATIVE =
 
 let installed = false;
 
+/** ?export=pdf, ?download=1, ?print=1: a file, not a page. */
+const NATIVE_QUERY = /(^|&)(export|download|print|format)=/i;
+
 function sameApp(url: URL): boolean {
-    return url.origin === window.location.origin && !NATIVE.test(url.pathname);
+    return url.origin === window.location.origin && !NATIVE.test(url.pathname) && !NATIVE_QUERY.test(url.search.slice(1));
 }
 
 function inApp(element: Element): boolean {

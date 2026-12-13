@@ -1,3 +1,4 @@
+import { ExportLinks } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
@@ -134,26 +135,7 @@ export default function Timesheets(props: Props) {
                                 : 'Review and approve daily timesheets'}
                         </p>
                     </div>
-                    <div className="flex gap-2 text-sm">
-                        <a
-                            className="rounded-md border px-3 py-2"
-                            href={exportHref('pdf')}
-                        >
-                            PDF
-                        </a>
-                        <a
-                            className="rounded-md border px-3 py-2"
-                            href={exportHref('excel')}
-                        >
-                            Excel
-                        </a>
-                        <a
-                            className="rounded-md border px-3 py-2"
-                            href={exportHref('csv')}
-                        >
-                            CSV
-                        </a>
-                    </div>
+                    <ExportLinks links={[['PDF', exportHref('pdf')], ['Excel', exportHref('excel')]]} />
                 </header>
 
                 {(flash?.success || flash?.danger) && (
@@ -319,7 +301,7 @@ export default function Timesheets(props: Props) {
                     )}
 
                     <div className="ui-table-scroll overflow-x-auto">
-                        <table className="ui-table w-full text-left text-sm">
+                        <table className="ui-table w-full text-left text-sm" data-no-export="">
                             <thead className="text-muted-foreground">
                                 <tr>
                                     {canEdit && <th className="p-2" />}

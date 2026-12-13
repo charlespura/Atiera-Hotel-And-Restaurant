@@ -52,6 +52,19 @@ export function RowActionLink({ kind, label, href, className, preserveScroll = f
     </Link>;
 }
 
+/**
+ * main's export bar for a report the server builds (?export=…): "🔒 Export  PDF  Excel", the same look as the bar the
+ * frame puts above each table (components/shell/table-export-bars.tsx). The files open as plain downloads.
+ */
+export function ExportLinks({ links }: { links: [label: string, href: string][] }) {
+    const { tableExport } = usePage<{ tableExport?: { level: string } | null }>().props;
+    const locked = tableExport?.level !== 'none';
+    return <div className="hr-export-bar">
+        <span className="hr-export-label" title={locked ? 'Files are locked with a one-time password shown after export' : 'Download this report'}>{locked ? '🔒 Export' : 'Export'}</span>
+        {links.map(([label, href]) => <a key={label} href={href} data-reload="" className="ui-button ui-button-secondary hr-export-button" title={`Download as ${label}`}>{label}</a>)}
+    </div>;
+}
+
 export const selectClass = 'hr-input';
 export const linkClass = 'hr-link';
 
