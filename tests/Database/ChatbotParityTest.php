@@ -75,7 +75,15 @@ final class ChatbotParityTest extends TestCase
             $this->assertSame($expected['actions'], array_column(array_column($actions->definitions(), 'function'), 'name'), $username);
             // Same pages; a page whose old .php address Laravel does not answer yet is linked at its Laravel address.
             $plain = static fn (array $links): array => array_map(static fn ($link) => ['title' => $link['title'], 'url' => preg_replace('/\.php$/', '', $link['url'])], $links);
-            $this->assertSame($plain($expected['links']), $plain((new ChatbotNavigation(''))->links($access->overall())), $username);
+            // Laravel fixes the old "My Profile" link (it pointed at the user-accounts page) and adds the signed-in
+            // password and security pages, so a signed-in person is not sent to "Forgot password?".
+            $old = $plain($expected['links']);
+            $old['profile'] = ['title' => 'My Profile', 'url' => '/shared/user/profile'];
+            $old = array_slice($old, 0, array_search('profile', array_keys($old), true) + 1, true)
+                + ['change_password' => ['title' => 'Change Password', 'url' => '/shared/user/change-password'],
+                    'security' => ['title' => 'Sign-in & security', 'url' => '/shared/user/security']]
+                + $old;
+            $this->assertSame($old, $plain((new ChatbotNavigation(''))->links($access->overall())), $username);
             $this->assertSame($expected['shortcuts'], array_merge(ChatbotIntents::shortcuts($access->overall()), ChatbotIntents::workflowShortcuts($access->overall(), $access)), $username);
             foreach (self::CALLS as $i => [$name, $arguments]) {
                 try {
