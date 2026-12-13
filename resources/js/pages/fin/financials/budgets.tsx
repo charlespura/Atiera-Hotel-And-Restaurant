@@ -1,4 +1,4 @@
-import { FlashMessage } from '@/components/erp';
+import { DataTable, FlashMessage } from '@/components/erp';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -107,39 +107,26 @@ function BudgetForm({ year, departments, accounts, selectedDepartment, selectedA
     </Card>;
 }
 
-function BudgetTable({ children }: { children: ReactNode }) {
-    return <div className="ui-table-scroll overflow-x-auto">
-        <table className="ui-table w-full text-sm [&_td]:border-b [&_td]:px-3 [&_td]:py-2 [&_th]:border-b [&_th]:px-3 [&_th]:py-2">
-            {children}
-        </table>
-    </div>;
+function BudgetRows({ rows, year }: Pick<Props, 'rows' | 'year'>) {
+    return <DataTable<Budget>
+        label="Department and account budgets"
+        rows={rows}
+        rowKey={(row) => row.department_id + '/' + row.account_code}
+        empty={`No budgets for ${year} yet.`}
+        columns={[
+            { label: 'Department', cell: (row) => row.department_name ?? 'Unknown' },
+            { label: 'Account', sort: (row) => row.account_code, cell: (row) => <Link className={linkClass} href={base + '?' + new URLSearchParams({ year: String(year), department: row.department_id, account: row.account_code })}>{row.account_code} {row.account_name}</Link> },
+            { label: 'Budget', numeric: true, sort: (row) => Number(row.budget), cell: (row) => <span className="tabular-nums">{money(row.budget)}</span> },
+            { label: 'Committed', numeric: true, sort: (row) => Number(row.committed), cell: (row) => <span className="tabular-nums">{money(row.committed)}</span> },
+            { label: 'Spent', numeric: true, sort: (row) => Number(row.actual), cell: (row) => <span className="tabular-nums">{money(row.actual)}</span> },
+            { label: 'Left', numeric: true, sort: (row) => remaining(row), cell: (row) => <span className="tabular-nums">{money(remaining(row))} {remaining(row) < 0 && <Badge variant="destructive">Over budget</Badge>}</span> },
+            { label: 'Used', sort: (row) => used(row), cell: (row) => used(row) + '%' },
+        ]}
+    />;
 }
 
-function BudgetRows({ rows, year }: Pick<Props, 'rows' | 'year'>) {
-    return <BudgetTable>
-        <thead><tr>
-            <th>Department</th><th>Account</th>
-            <th className="text-right">Budget</th><th className="text-right">Committed</th>
-            <th className="text-right">Spent</th><th className="text-right">Left</th><th>Used</th>
-        </tr></thead>
-        <tbody>
-            {rows.map((row) => {
-                const left = remaining(row);
-                const used = Number(row.budget) > 0 ? Math.round((Number(row.committed) + Number(row.actual)) / Number(row.budget) * 100) : 100;
-                const href = base + '?' + new URLSearchParams({ year: String(year), department: row.department_id, account: row.account_code });
-                return <tr key={row.department_id + '/' + row.account_code}>
-                    <td>{row.department_name ?? 'Unknown'}</td>
-                    <td><Link className={linkClass} href={href}>{row.account_code} {row.account_name}</Link></td>
-                    <td className="text-right tabular-nums">{money(row.budget)}</td>
-                    <td className="text-right tabular-nums">{money(row.committed)}</td>
-                    <td className="text-right tabular-nums">{money(row.actual)}</td>
-                    <td className="text-right tabular-nums">{money(left)} {left < 0 && <Badge variant="destructive">Over budget</Badge>}</td>
-                    <td>{used}%</td>
-                </tr>;
-            })}
-            {rows.length === 0 && <tr><td colSpan={7}>No budgets for {year} yet.</td></tr>}
-        </tbody>
-    </BudgetTable>;
+function used(row: Budget) {
+    return Number(row.budget) > 0 ? Math.round((Number(row.committed) + Number(row.actual)) / Number(row.budget) * 100) : 100;
 }
 
 export default function Budgets(props: Props) {
@@ -173,34 +160,35 @@ export default function Budgets(props: Props) {
                     </Card>
                     {detail && <Card>
                         <CardHeader><CardTitle>Usage for {detail.account}</CardTitle></CardHeader>
-                        <CardContent><BudgetTable>
-                            <thead><tr><th>Record</th><th>Kind</th><th className="text-right">Amount</th><th>When</th></tr></thead>
-                            <tbody>
-                                {detail.rows.map((usage) => <tr key={usage.usage_id}>
-                                    <td><a className={linkClass} href={usage.source_url}>{usage.source_label}</a></td>
-                                    <td>{usage.kind}</td><td className="text-right tabular-nums">{money(usage.amount)}</td><td>{usage.created_at}</td>
-                                </tr>)}
-                                {detail.rows.length === 0 && <tr><td colSpan={4}>Nothing has used this budget yet.</td></tr>}
-                            </tbody>
-                        </BudgetTable></CardContent>
+                        <CardContent><DataTable<Usage>
+                            label="Budget usage"
+                            rows={detail.rows}
+                            rowKey={(usage) => usage.usage_id}
+                            empty="Nothing has used this budget yet."
+                            columns={[
+                                { label: 'Record', sort: (usage) => usage.source_label, cell: (usage) => <a className={linkClass} href={usage.source_url}>{usage.source_label}</a> },
+                                { label: 'Kind', cell: (usage) => usage.kind },
+                                { label: 'Amount', numeric: true, sort: (usage) => Number(usage.amount), cell: (usage) => <span className="tabular-nums">{money(usage.amount)}</span> },
+                                { label: 'When', cell: (usage) => usage.created_at },
+                            ]}
+                        /></CardContent>
                     </Card>}
                     <Card>
                         <CardHeader><CardTitle>Approved over budget</CardTitle></CardHeader>
-                        <CardContent><BudgetTable>
-                            <thead><tr><th>When</th><th>Department and account</th><th className="text-right">Needed</th><th className="text-right">Left then</th><th>Reason</th></tr></thead>
-                            <tbody>
-                                {overrides.map((override) => <tr key={override.override_id}>
-                                    <td>{override.created_at}<span className="block text-muted-foreground">{override.username}</span></td>
-                                    <td>{override.department_name} {override.account_code}
-                                        <a className={'block ' + linkClass} href={override.source_url}>{override.source_label}</a>
-                                    </td>
-                                    <td className="text-right tabular-nums">{money(override.amount)}</td>
-                                    <td className="text-right tabular-nums">{money(override.available)}</td>
-                                    <td className="whitespace-normal">{override.reason}</td>
-                                </tr>)}
-                                {overrides.length === 0 && <tr><td colSpan={5}>No over-budget approvals.</td></tr>}
-                            </tbody>
-                        </BudgetTable></CardContent>
+                        <CardContent><DataTable<Override>
+                            label="Approved over budget"
+                            rows={overrides}
+                            rowKey={(override) => override.override_id}
+                            empty="No over-budget approvals."
+                            columns={[
+                                { label: 'When', sort: (override) => override.created_at, cell: (override) => <>{override.created_at}<span className="block text-muted-foreground">{override.username}</span></> },
+                                { label: 'Department and account', sort: (override) => `${override.department_name} ${override.account_code}`, cell: (override) => <>{override.department_name} {override.account_code}
+                                    <a className={'block ' + linkClass} href={override.source_url}>{override.source_label}</a></> },
+                                { label: 'Needed', numeric: true, sort: (override) => Number(override.amount), cell: (override) => <span className="tabular-nums">{money(override.amount)}</span> },
+                                { label: 'Left then', numeric: true, sort: (override) => Number(override.available), cell: (override) => <span className="tabular-nums">{money(override.available)}</span> },
+                                { label: 'Reason', cell: (override) => override.reason },
+                            ]}
+                        /></CardContent>
                     </Card>
                 </div>
                 {canManage && <BudgetForm key={[year, props.selectedDepartment, props.selectedAccount].join('/')} {...props} />}
