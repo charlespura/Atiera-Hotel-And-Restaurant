@@ -8,7 +8,6 @@ import {
     Field,
     linkClass,
     Notice,
-    Pager,
     Panel,
     query,
     Select,
@@ -471,7 +470,8 @@ export default function AuditTrail(props: Props) {
                                 </span>
                             }
                         >
-                            <DataTable
+                            <DataTable server={{ page: props.page, pages: props.pages, total: props.stats?.total ?? 0, href: (page) =>
+                                        base + query({ ...current, page }) }}
                                 label="Audit trail"
                                 rows={props.rows}
                                 rowKey={(r) => r.audit_id}
@@ -565,16 +565,6 @@ export default function AuditTrail(props: Props) {
                                     },
                                 ]}
                             />
-                            <div className="mt-3">
-                                <Pager
-                                    page={props.page}
-                                    pages={props.pages}
-                                    total={props.stats?.total ?? 0}
-                                    href={(page) =>
-                                        base + query({ ...current, page })
-                                    }
-                                />
-                            </div>
                         </Panel>
                     </>
                 )}

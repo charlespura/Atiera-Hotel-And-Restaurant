@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
-import { DataTable, Field, FlashMessage, Page, Pager, Panel, Select, StatusBadge, linkClass, query, RowActionLink } from '@/components/erp';
+import { DataTable, Field, FlashMessage, Page, Panel, Select, StatusBadge, linkClass, query, RowActionLink } from '@/components/erp';
 import type { Option } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -232,7 +232,7 @@ function JournalList({ data, from, to }: { data: Journal; from: string; to: stri
             <div className="w-48"><Select name="source" aria-label="Source" blank="All sources" options={data.sources} defaultValue={data.source} /></div>
             <Input className="w-56" type="search" name="q" defaultValue={data.q} placeholder="Entry no. or description" aria-label="Search entries" />
         </Filters>
-        <DataTable label="Journal entries" rows={data.entries} rowKey={(e) => e.entry_id} empty="No journal entries in this period." columns={[
+        <DataTable server={{ page: data.page, pages: data.pages, total: data.total, href: (page) => base + query({ ...filters, page }) }} label="Journal entries" rows={data.entries} rowKey={(e) => e.entry_id} empty="No journal entries in this period." columns={[
             { label: 'Entry', cell: (e) => <Link className={linkClass} href={base + '?id=' + e.entry_id}><strong>{e.entry_no}</strong></Link> },
             { label: 'Date', cell: (e) => date(e.entry_date) },
             { label: 'Source', cell: (e) => e.source },
@@ -240,7 +240,6 @@ function JournalList({ data, from, to }: { data: Journal; from: string; to: stri
             { label: 'Amount', numeric: true, cell: (e) => money(e.amount ?? 0) },
             { label: 'Status', cell: (e) => <StatusBadge status={e.status} /> },
         ]} />
-        <Pager page={data.page} pages={data.pages} total={data.total} href={(page) => base + query({ ...filters, page })} />
     </Panel>;
 }
 

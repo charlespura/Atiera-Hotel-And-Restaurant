@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { DataTable, Field, FlashMessage, Notice, Page, Pager, Panel, Select, StatusBadge, linkClass, query, RowActionLink } from '@/components/erp';
+import { DataTable, Field, FlashMessage, Notice, Page, Panel, Select, StatusBadge, linkClass, query, RowActionLink } from '@/components/erp';
 import type { Option } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -268,7 +268,7 @@ function Movements({ data, items }: { data: MovementsData; items: Option[] }) {
     return <Panel title="Inventory">
         <div className="w-80"><Select aria-label="Item" blank="All items" options={items} value={data.item}
             onChange={(e) => router.get(base + query({ tab: 'movements', item: e.target.value }), {}, { preserveState: true })} /></div>
-        <DataTable label="Stock movements" rows={data.rows} rowKey={(m) => m.movement_id} empty="No stock movements yet." columns={[
+        <DataTable server={{ page: data.page, pages: data.pages, total: data.total, href: (page) => base + query({ tab: 'movements', item: data.item, page }) }} label="Stock movements" rows={data.rows} rowKey={(m) => m.movement_id} empty="No stock movements yet." columns={[
             { label: 'When', cell: (m) => <>{dateTime(m.created_at)}<br /><small className="text-muted-foreground">{m.username ?? ''}</small></> },
             { label: 'Item', cell: (m) => m.name },
             { label: 'Storeroom', cell: (m) => m.storeroom },
@@ -277,7 +277,6 @@ function Movements({ data, items }: { data: MovementsData; items: Option[] }) {
             { label: 'Value', numeric: true, cell: (m) => money(m.total_cost) },
             { label: 'Reference', cell: (m) => <>{[m.ref_no, m.department_name ? '· ' + m.department_name : ''].filter(Boolean).join(' ')}{m.note && <><br /><small className="text-muted-foreground">{m.note}</small></>}</> },
         ]} />
-        <Pager page={data.page} pages={data.pages} total={data.total} href={(page) => base + query({ tab: 'movements', item: data.item, page })} />
     </Panel>;
 }
 

@@ -136,6 +136,8 @@ export function useTableControls<Row>(
         total: rows.length,
         filtered: filtered.length,
         start,
+        /** Every matching row, in order (a server-paged table shows them all). */
+        rows: filtered,
         visible: filtered.slice(start, start + pageSize),
     };
 }

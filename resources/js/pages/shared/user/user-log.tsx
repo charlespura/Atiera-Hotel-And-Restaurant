@@ -5,7 +5,6 @@ import type { FormEvent, ReactNode } from "react";
 import {
     DataTable,
     Field,
-    Pager,
     Panel,
     query,
     Select,
@@ -218,7 +217,8 @@ export default function UserLog(props: Props) {
                     </form>
                 </Panel>
                 <Panel title={`Sign-ins · ${props.total.toLocaleString()}`}>
-                    <DataTable
+                    <DataTable server={{ page: props.page, pages: props.pages, total: props.total, href: (page) =>
+                                base + query({ ...props.filters, page }) }}
                         label="Sign-ins"
                         rows={props.rows}
                         rowKey={(r) => String(r.log_id)}
@@ -284,16 +284,6 @@ export default function UserLog(props: Props) {
                             },
                         ]}
                     />
-                    <div className="mt-3">
-                        <Pager
-                            page={props.page}
-                            pages={props.pages}
-                            total={props.total}
-                            href={(page) =>
-                                base + query({ ...props.filters, page })
-                            }
-                        />
-                    </div>
                 </Panel>
             </div>
         </>

@@ -5,7 +5,6 @@ import type { FormEvent, ReactNode } from "react";
 import {
     DataTable,
     Field,
-    Pager,
     Panel,
     query,
     Select,
@@ -222,7 +221,8 @@ export default function NotificationManagement(props: Props) {
                             )}
                         </div>
                     </form>
-                    <DataTable
+                    <DataTable server={{ page: props.page, pages: props.pages, total: props.total, href: (page) =>
+                                base + query({ ...props.filters, page }) }}
                         label="Notifications"
                         rows={props.rows}
                         rowKey={(r) => String(r.notification_id)}
@@ -319,16 +319,6 @@ export default function NotificationManagement(props: Props) {
                             },
                         ]}
                     />
-                    <div className="mt-3">
-                        <Pager
-                            page={props.page}
-                            pages={props.pages}
-                            total={props.total}
-                            href={(page) =>
-                                base + query({ ...props.filters, page })
-                            }
-                        />
-                    </div>
                 </Panel>
             </div>
         </>

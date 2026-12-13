@@ -121,35 +121,40 @@ type Column<Row> = {
  * in DataTables' own markup so components.css styles it like main. A small table hides what it does not need: one
  * page → no page-size menu or pager; five rows or fewer → no search box. Cells in `numeric` columns are right-aligned.
  */
-export function DataTable<Row>({ label, columns, rows, rowKey, empty, footer }: {
+export type ServerPages = { page: number; pages: number; total: number; href: (page: number) => string };
+
+export function DataTable<Row>({ label, columns, rows, rowKey, empty, footer, server }: {
     label: string;
     columns: Column<Row>[];
     rows: Row[];
     rowKey: (row: Row) => string;
     empty: string;
     footer?: ReactNode;
+    /** The server pages this list: show all its rows and one pager (the server's), not a second one. */
+    server?: ServerPages;
 }) {
     const values = (row: Row) => columns.map((column) => {
         const value = column.sort ? column.sort(row) : textOf(column.cell(row));
         return value === null || value === undefined ? '' : String(value).replace(/\s+/g, ' ').trim();
     });
     const table = useTableControls(rows, values);
-    const singlePage = table.total <= Math.min(SMALL, table.pageSize);
-    const tiny = table.total <= 5 && table.search === '';
+    const singlePage = server ? false : table.total <= Math.min(SMALL, table.pageSize);
+    const tiny = table.total <= 5 && table.search === '' && (!server || server.pages < 2);
+    const visible = server ? table.rows : table.visible;
     const end = table.start + table.visible.length;
 
     return <div className="ui-table-scroll">
         <div className={cn('dt-container', singlePage && 'hr-dt-single-page', tiny && 'hr-dt-tiny')}>
             <div className="dt-layout-row">
                 <div className="dt-layout-cell dt-layout-start">
-                    <div className="dt-length">
+                    {!server && <div className="dt-length">
                         <label>
                             <select className="dt-input" aria-label="Rows per page" value={table.pageSize} onChange={(event) => table.setPageSize(Number(event.target.value))}>
                                 {PAGE_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
                             </select>
                             {' '}per page
                         </label>
-                    </div>
+                    </div>}
                 </div>
                 <div className="dt-layout-cell dt-layout-end">
                     <div className="dt-search">
@@ -188,16 +193,16 @@ export function DataTable<Row>({ label, columns, rows, rowKey, empty, footer }: 
                             })}
                         </tr></thead>
                         <tbody>
-                            {table.visible.map((row) => <tr key={rowKey(row)}>
+                            {visible.map((row) => <tr key={rowKey(row)}>
                                 {columns.map((column, index) => <td key={column.label || index} data-label={column.label || undefined} className={column.numeric ? 'hr-num' : undefined}>{column.cell(row)}</td>)}
                             </tr>)}
-                            {table.visible.length === 0 && <tr><td colSpan={columns.length} className="dt-empty hr-empty">{table.total === 0 ? empty : 'No matching records found.'}</td></tr>}
+                            {visible.length === 0 && <tr><td colSpan={columns.length} className="dt-empty hr-empty">{table.total === 0 ? empty : 'No matching records found.'}</td></tr>}
                         </tbody>
                         {footer && <tfoot>{footer}</tfoot>}
                     </table>
                 </div>
             </div>
-            <div className="dt-layout-row">
+            {server ? <ServerPager {...server} /> : <div className="dt-layout-row">
                 <div className="dt-layout-cell dt-layout-start">
                     <div className="dt-info" aria-live="polite">
                         {table.filtered === 0 ? 'No records to show' : `Showing ${table.start + 1} to ${end} of ${table.filtered} records`}
@@ -207,8 +212,25 @@ export function DataTable<Row>({ label, columns, rows, rowKey, empty, footer }: 
                 <div className="dt-layout-cell dt-layout-end">
                     <PageButtons page={table.page} pages={table.pages} onPage={table.setPage} />
                 </div>
-            </div>
+            </div>}
         </div>
+    </div>;
+}
+
+/** The pager row of a server-paged DataTable: "Page 1 of 18 · 895 in all" and links to the other pages. */
+function ServerPager({ page, pages, total, href }: ServerPages) {
+    const link = (target: number, text: ReactNode, labelText: string, current = false) => <Link key={labelText} href={href(target)} preserveScroll
+        className={cn('dt-paging-button', current && 'current')} aria-label={labelText} aria-current={current ? 'page' : undefined}>{text}</Link>;
+    const off = (text: string, labelText: string) => <span key={labelText} className="dt-paging-button disabled" aria-label={labelText}>{text}</span>;
+    return <div className="dt-layout-row">
+        <div className="dt-layout-cell dt-layout-start"><div className="dt-info" aria-live="polite">{pages > 1 ? `Page ${page} of ${pages} · ` : ''}{total} in all</div></div>
+        <div className="dt-layout-cell dt-layout-end">{pages > 1 && <div className="dt-paging"><nav aria-label="Pages">
+            {page > 1 ? link(page - 1, '‹', 'Previous page') : off('‹', 'Previous page')}
+            {pageNumbers(page, pages).map((number, index) => number === null
+                ? <span key={`gap-${index}`} className="dt-paging-button ellipsis" aria-hidden="true">…</span>
+                : link(number, number, `Page ${number}`, number === page))}
+            {page < pages ? link(page + 1, '›', 'Next page') : off('›', 'Next page')}
+        </nav></div>}</div>
     </div>;
 }
 
