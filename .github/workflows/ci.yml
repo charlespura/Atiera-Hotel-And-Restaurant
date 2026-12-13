@@ -59,11 +59,15 @@ jobs:
           composer tools:install --no-progress
           composer lint
 
-      # tests/unit/face-python.test.cjs runs the Python face service's own tests when this .venv exists (a fake engine stands in for the models).
+      # tests/js/face-service.test.cjs runs the Python face service's own tests when this .venv exists (a fake engine stands in for the models).
       - name: Install the Python face service packages (python/face_service)
         run: |
           python3 -m venv python/face_service/.venv
           python/face_service/.venv/bin/pip install --disable-pip-version-check -q -r python/face_service/requirements.txt
+
+      # Ported from legacy/tests/unit; the face service test runs the Python tests when the .venv above exists.
+      - name: Browser-script, shipped-asset and face service checks (tests/js)
+        run: npm run test:js
 
       - name: PHP syntax check (every tracked .php file)
         run: |

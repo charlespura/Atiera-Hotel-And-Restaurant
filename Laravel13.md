@@ -764,8 +764,14 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
   the old scripts had gone stale (they were not in CI): only the roles in `role-permissions.php` have permissions in
   the chatbot fixture, `restaurant_order_status` needs one exact order number, and on a fresh install Admin and Super
   Admin hold every permission that is in the schema dump, so they are left out of the "who holds it" lists.
-  `chatbot-preview.php` (README screenshots of the old widget) and `chatbot-budget-worker.php` (a helper for the
-  concurrency test) are not tests and go with legacy/.
+  `chatbot-preview.php` (README screenshots of the old widget) is not a test and goes with legacy/.
+- **Browser-script checks:** the Node tests in `legacy/tests/unit` that still apply are in `tests/js` and run with
+  `npm run test:js` (CI step "Browser-script, shipped-asset and face service checks"): the theme, page runtime, menu
+  and component scripts in `public/assets/js`, the shipped jQuery, DataTables, fonts, photos and QR files (no other
+  site is loaded), the kiosk and Live Office scripts, the face service settings and its own Python tests, and several
+  PHP processes sharing one AI budget (`tests/js/support/chatbot-budget-worker.php`). The ones that read legacy pages
+  or the old chatbot widget go with legacy/. The root `.env.example` now lists every setting Laravel and the face
+  service read (backup key, audit retention, reCAPTCHA, face service, Groq kiosk model).
 
 ## Contents
 
