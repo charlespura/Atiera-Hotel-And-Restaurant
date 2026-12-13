@@ -1,4 +1,5 @@
 import { FlashMessage } from '@/components/erp';
+import { EmployeePicker } from '@/components/erp/employee-picker';
 import { PageTitle } from '@/components/shell/page-title';
 import AppLayout from '@/layouts/app-layout';
 import type { ReactNode } from 'react';
@@ -116,9 +117,7 @@ export default function Corrections(props: Props) {
                         <h2 className="text-lg font-medium">{props.hrEntry ? 'Enter a correction for an employee' : 'Request or enter a correction'}</h2>
                         <form onSubmit={(event) => submit(event, 'file')} className="grid gap-4">
                             {props.canEnterForOthers && <label className="space-y-1 text-sm"><span className="block">Employee</span>
-                                <select className="hr-input w-full" name="employee_id" value={form.data.employee_id} onChange={(event) => router.get(page, { employee_id: event.target.value }, { preserveScroll: true })} required>
-                                    <option value="">Select employee</option>{props.canFile && <option value={props.currentEmployeeId}>Myself</option>}{Object.entries(props.employeeOptions).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-                                </select>
+                                <EmployeePicker name="employee_id" value={form.data.employee_id} options={props.employeeOptions} extraOptions={props.canFile ? [{ value: props.currentEmployeeId, label: 'Myself' }] : []} onChange={(id) => router.get(page, { employee_id: id }, { preserveScroll: true })} required />
                             </label>}
                             <label className="space-y-1 text-sm"><span className="block">Scheduled day</span>
                                 <select className="hr-input w-full" name="work_date" value={form.data.work_date} onChange={(event) => {
