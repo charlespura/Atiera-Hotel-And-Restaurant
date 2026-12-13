@@ -9,7 +9,7 @@ use RuntimeException;
 use stdClass;
 use Throwable;
 
-/** Server-side Groq adapter. The optional transport supports offline checks. */
+/** Server-side Groq adapter: budget, fallback model and response checks around one chat completion (sent with Laravel AI). */
 final class GroqClient
 {
     private const ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
@@ -47,7 +47,9 @@ final class GroqClient
     {
         $this->apiKey = trim($apiKey);
         $this->model = trim($model);
-        $this->transport = $transport;
+        // By default the request goes through Laravel AI's Groq driver (LaravelAiGroqTransport); GROQ_TRANSPORT=curl
+        // uses the direct request below instead. Tests pass their own offline transport.
+        $this->transport = $transport ?? (self::viaLaravelAi() ? new LaravelAi\LaravelAiGroqTransport($this->apiKey) : null);
         $this->retryAt = $retryAt;
         $this->retrySource = in_array($retrySource, ['provider', 'budget', 'queue'], true) ? $retrySource : 'provider';
         $this->budget = $budget;
@@ -344,6 +346,16 @@ final class GroqClient
             return ['status' => $status, 'body' => $body, 'timeout' => $timedOut, 'headers' => $headers];
         } finally {
             curl_close($handle);
+        }
+    }
+
+    /** Laravel AI is used inside the booted app unless GROQ_TRANSPORT=curl; plain PHP scripts use the direct request. */
+    private static function viaLaravelAi(): bool
+    {
+        try {
+            return function_exists('app') && app()->bound('config') && config('services.groq.transport', 'laravel-ai') !== 'curl';
+        } catch (Throwable) {
+            return false;
         }
     }
 
