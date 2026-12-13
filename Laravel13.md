@@ -807,6 +807,12 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
   tests (with `LEGACY_ROOT`) and `npm run test:js` pass. Ready for review; not merged into main.
   Found when run locally: a real web server runs `public/index.php` for `/index.php`, so Laravel sees the sign-in
   form's POST to `index.php` as a POST to `/`; `routes/auth.php` now accepts both (`SignInTest` posts the way a server does).
+  Also found when run locally: every page under the sidebar layout was blank, because the sidebar's tooltips had no
+  `TooltipProvider` (shadcn's `SidebarProvider` normally adds one; it is back in `components/ui/sidebar.tsx`). No test
+  rendered React, so `tests/Database/ReactPagesTest.php` now opens every React page without address parameters as
+  demo.admin and demo.employee and saves the page props (`REACT_PAGE_DUMP`), and `npm run test:react`
+  (`tests/react/pages.test.tsx`) renders each with them; CI runs both. It also caught the leave types page calling
+  `toFixed` on MariaDB's decimal strings.
 
 ## Contents
 

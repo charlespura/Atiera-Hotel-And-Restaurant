@@ -25,6 +25,7 @@ function toBase64url(buffer: ArrayBuffer): string {
 
 export function passkeysSupported(): boolean {
     return (
+        typeof window !== "undefined" &&
         typeof window.PublicKeyCredential === "function" &&
         typeof navigator.credentials?.create === "function"
     );

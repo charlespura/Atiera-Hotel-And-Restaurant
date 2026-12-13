@@ -103,7 +103,7 @@ function filter(event: FormEvent<HTMLFormElement>) {
 }
 
 function exportHref(type: string) {
-    const query = new URLSearchParams(window.location.search);
+    const query = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
     query.set('export', type);
     return `${page}?${query.toString()}`;
 }

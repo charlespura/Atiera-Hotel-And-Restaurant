@@ -73,5 +73,6 @@ function rulesText(type: LeaveType): string {
     if (type.convertible) parts.push('cash at year end');
     return parts.join(' · ');
 }
-function formatNumber(value: number): string { return value.toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1'); }
+// MariaDB sends decimal columns as strings ("5.00"), so convert before formatting.
+function formatNumber(value: number | string): string { return Number(value).toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1'); }
 LeaveTypes.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

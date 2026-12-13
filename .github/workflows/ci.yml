@@ -123,6 +123,10 @@ jobs:
           tools: composer:v2
           coverage: none
 
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
       - name: Install PHP packages
         run: composer install --no-interaction --no-progress --prefer-dist
 
@@ -221,8 +225,24 @@ jobs:
           DB_DATABASE: atiera_db_test
           DB_USERNAME: root
           ATIERA_MARIADB_TEST: '1'
+          REACT_PAGE_DUMP: ${{ runner.temp }}/react-pages
         run: |
           cp .env.example .env
           php artisan key:generate
           php artisan migrate --force
           php artisan test --testsuite=MariaDB
+
+      # tests/Database/ReactPagesTest.php saved every React page Laravel served (as demo.admin and demo.employee);
+      # render each with its real props, which catches a page that crashes in the browser (PHP tests cannot see that).
+      - name: Render every React page with its real props (tests/react)
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_DATABASE: atiera_db_test
+          DB_USERNAME: root
+          REACT_PAGE_DUMP: ${{ runner.temp }}/react-pages
+        run: |
+          npm ci
+          php artisan wayfinder:generate --with-form
+          npm run test:react
