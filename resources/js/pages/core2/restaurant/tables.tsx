@@ -95,23 +95,12 @@ function BookingActions({ b, activeTables }: { b: BookingRow; activeTables: Tabl
     );
 }
 
-function RequestRow({ r, activeTables }: { r: BookingRow; activeTables: TableRow[] }) {
+function RequestActions({ r, activeTables }: { r: BookingRow; activeTables: TableRow[] }) {
     const [tableId, setTableId] = useState('');
     const [note, setNote] = useState('');
 
     return (
-        <tr className="border-b last:border-0">
-            <td>
-                <strong>{r.booking_no}</strong>
-                <div className={muted}>{r.reserved_at}</div>
-            </td>
-            <td>
-                {r.guest_name} ({r.party_size})
-                <div className={muted}>{[r.phone, r.email].filter(Boolean).join(' ')}</div>
-            </td>
-            <td>{r.notes ?? '—'}</td>
-            <td>
-                <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
                     <select
                         aria-label="Table"
                         className="hr-input h-8 text-xs"
@@ -143,8 +132,6 @@ function RequestRow({ r, activeTables }: { r: BookingRow; activeTables: TableRow
                         Decline
                     </Button>
                 </div>
-            </td>
-        </tr>
     );
 }
 
@@ -344,30 +331,18 @@ export default function Tables({ tabs, tab, day, outlets, outletId, tables, acti
                             <CardTitle>Online requests</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="ui-table-scroll overflow-x-auto rounded-md border">
-                                <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
-                                    <thead className="border-b bg-muted/40">
-                                        <tr>
-                                            <th>Request</th>
-                                            <th>Guest</th>
-                                            <th>Notes</th>
-                                            <th>Action</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {requests.map((r) => (
-                                            <RequestRow key={r.booking_id} r={r} activeTables={activeTables} />
-                                        ))}
-                                        {requests.length === 0 && (
-                                            <tr>
-                                                <td colSpan={4} className={muted}>
-                                                    No online table requests waiting.
-                                                </td>
-                                            </tr>
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
+                            <DataTable<BookingRow>
+                                label="Online table requests"
+                                rows={requests}
+                                rowKey={(r) => r.booking_id}
+                                empty="No online table requests waiting."
+                                columns={[
+                                    { label: 'Request', sort: (r) => r.reserved_at, cell: (r) => <><strong>{r.booking_no}</strong><div className={muted}>{r.reserved_at}</div></> },
+                                    { label: 'Guest', sort: (r) => r.guest_name, cell: (r) => <>{r.guest_name} ({r.party_size})<div className={muted}>{[r.phone, r.email].filter(Boolean).join(' ')}</div></> },
+                                    { label: 'Notes', cell: (r) => r.notes ?? '—' },
+                                    { label: 'Action', cell: (r) => <RequestActions r={r} activeTables={activeTables} /> },
+                                ]}
+                            />
                         </CardContent>
                     </Card>
                 ) : (

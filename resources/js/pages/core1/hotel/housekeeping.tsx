@@ -160,27 +160,12 @@ function TaskActions({
     );
 }
 
-function RoomStatusRow({ room }: { room: RoomRow }) {
+function RoomStatusForm({ room }: { room: RoomRow }) {
     const [status, setStatus] = useState(room.housekeeping_status);
     const [note, setNote] = useState('');
 
     return (
-        <tr className="border-b last:border-0">
-            <td>
-                <strong>{room.room_no}</strong>{' '}
-                <span className={muted}>
-                    {room.code} · floor {room.floor}
-                </span>
-            </td>
-            <td>{room.occupied ? 'Yes' : 'No'}</td>
-            <td>
-                <Badge variant={room.housekeeping_status === 'Out of order' ? 'destructive' : 'outline'}>
-                    {room.housekeeping_status}
-                </Badge>
-                {room.status_note && <div className={muted}>{room.status_note}</div>}
-            </td>
-            <td>
-                <form
+        <form
                     className="flex flex-wrap items-center gap-2"
                     onSubmit={(e: FormEvent) => {
                         e.preventDefault();
@@ -211,8 +196,6 @@ function RoomStatusRow({ room }: { room: RoomRow }) {
                         Save
                     </Button>
                 </form>
-            </td>
-        </tr>
     );
 }
 
@@ -325,30 +308,21 @@ export default function Housekeeping({
                             <CardTitle>Room status</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="ui-table-scroll overflow-x-auto rounded-md border">
-                                <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
-                                    <thead className="border-b bg-muted/40">
-                                        <tr>
-                                            <th>Room</th>
-                                            <th>Occupied</th>
-                                            <th>Status</th>
-                                            <th>Change</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {(data as RoomsTabData).rooms.map((room) => (
-                                            <RoomStatusRow key={room.room_id} room={room} />
-                                        ))}
-                                        {(data as RoomsTabData).rooms.length === 0 && (
-                                            <tr>
-                                                <td colSpan={4} className={muted}>
-                                                    No rooms yet.
-                                                </td>
-                                            </tr>
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
+                            <DataTable<RoomRow>
+                                label="Room housekeeping status"
+                                rows={(data as RoomsTabData).rooms}
+                                rowKey={(room) => room.room_id}
+                                empty="No rooms yet."
+                                columns={[
+                                    { label: 'Room', sort: (room) => room.room_no, cell: (room) => <><strong>{room.room_no}</strong>{' '}<span className={muted}>{room.code} · floor {room.floor}</span></> },
+                                    { label: 'Occupied', sort: (room) => (room.occupied ? 1 : 0), cell: (room) => (room.occupied ? 'Yes' : 'No') },
+                                    { label: 'Status', sort: (room) => room.housekeeping_status, cell: (room) => <>
+                                        <Badge variant={room.housekeeping_status === 'Out of order' ? 'destructive' : 'outline'}>{room.housekeeping_status}</Badge>
+                                        {room.status_note && <div className={muted}>{room.status_note}</div>}
+                                    </> },
+                                    { label: 'Change', cell: (room) => <RoomStatusForm room={room} /> },
+                                ]}
+                            />
                         </CardContent>
                     </Card>
                 ) : (
