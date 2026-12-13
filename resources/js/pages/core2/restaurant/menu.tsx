@@ -460,79 +460,28 @@ export default function Menu({ tabs, tab, data }: Props) {
                                     <CardTitle>Menu and recipes</CardTitle>
                                 </CardHeader>
                                 <CardContent>
-                                    <div className="ui-table-scroll overflow-x-auto rounded-md border">
-                                        <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
-                                            <thead className="border-b bg-muted/40">
-                                                <tr>
-                                                    <th>Dish</th>
-                                                    <th>Category</th>
-                                                    <th className="text-right">Price</th>
-                                                    <th className="text-right">Food cost</th>
-                                                    <th>Status</th>
-                                                    <th></th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {menuData.items.map((item) => {
-                                                    const priceNum = Number(item.price);
-                                                    const costNum = Number(item.cost ?? 0);
-                                                    const pct = priceNum > 0 ? Math.round((costNum / priceNum) * 100) : 0;
-                                                    return (
-                                                        <tr key={item.menu_item_id} className="border-b last:border-0">
-                                                            <td>
-                                                                <div className="flex items-center gap-2">
-                                                                    {menuData.photos[item.menu_item_id] && (
-                                                                        <img
-                                                                            src={menuData.photos[item.menu_item_id]}
-                                                                            alt=""
-                                                                            className="h-9 w-9 rounded object-cover"
-                                                                        />
-                                                                    )}
-                                                                    <div>
-                                                                        <strong>{item.name}</strong>
-                                                                        <div className={muted}>{item.code}</div>
-                                                                    </div>
-                                                                </div>
-                                                            </td>
-                                                            <td>
-                                                                {item.category}
-                                                                <div className={muted}>{item.kind}</div>
-                                                            </td>
-                                                            <td className="text-right tabular-nums">{money(item.price)}</td>
-                                                            <td className="text-right tabular-nums">
-                                                                {money(costNum)}{' '}
-                                                                <span className={muted}>({pct}% · {item.ingredients ?? 0} ing.)</span>
-                                                            </td>
-                                                            <td>
-                                                                <Button
-                                                                    size="sm"
-                                                                    variant={item.is_available ? 'default' : 'outline'}
-                                                                    onClick={() => router.post(`${base}/items/${item.menu_item_id}/toggle`)}
-                                                                >
-                                                                    {item.is_available ? 'Available' : '86 / Off'}
-                                                                </Button>
-                                                            </td>
-                                                            <td>
-                                                                <Link
-                                                                    className={linkClass}
-                                                                    href={`${base}?tab=menu&item=${encodeURIComponent(item.menu_item_id)}`}
-                                                                >
-                                                                    Edit / Recipe
-                                                                </Link>
-                                                            </td>
-                                                        </tr>
-                                                    );
-                                                })}
-                                                {menuData.items.length === 0 && (
-                                                    <tr>
-                                                        <td colSpan={6} className={muted}>
-                                                            No menu items yet.
-                                                        </td>
-                                                    </tr>
-                                                )}
-                                            </tbody>
-                                        </table>
-                                    </div>
+                                    <DataTable label="Menu" rows={menuData.items} rowKey={(item) => String(item.menu_item_id)} empty="No menu items yet." columns={[
+    { label: 'Dish', cell: (item) => (
+        <div className="flex items-center gap-2">
+            {menuData.photos[item.menu_item_id] && <img src={menuData.photos[item.menu_item_id]} alt="" className="h-9 w-9 rounded object-cover" />}
+            <div><strong>{item.name}</strong><div className={muted}>{item.code}</div></div>
+        </div>
+    ) },
+    { label: 'Category', cell: (item) => <>{item.category}<div className={muted}>{item.kind}</div></> },
+    { label: 'Price', numeric: true, cell: (item) => money(item.price) },
+    { label: 'Food cost', numeric: true, cell: (item) => {
+        const priceNum = Number(item.price);
+        const costNum = Number(item.cost ?? 0);
+        const pct = priceNum > 0 ? Math.round((costNum / priceNum) * 100) : 0;
+        return <>{money(costNum)} <span className={muted}>({pct}% · {item.ingredients ?? 0} ing.)</span></>;
+    } },
+    { label: 'Status', cell: (item) => (
+        <Button size="sm" variant={item.is_available ? 'default' : 'outline'} onClick={() => router.post(`${base}/items/${item.menu_item_id}/toggle`)}>
+            {item.is_available ? 'Available' : '86 / Off'}
+        </Button>
+    ) },
+    { label: 'Actions', cell: (item) => <Link className={linkClass} href={`${base}?tab=menu&item=${encodeURIComponent(item.menu_item_id)}`}>Edit / Recipe</Link> },
+]} />
                                 </CardContent>
                             </Card>
                             {menuData.editing && <FormModal wide onClose={() => router.visit(base, { preserveScroll: true })}><DishEditor data={menuData} /></FormModal>}

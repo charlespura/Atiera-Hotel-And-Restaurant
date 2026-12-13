@@ -1,4 +1,4 @@
-import { FlashMessage } from '@/components/erp';
+import { FlashMessage, DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -99,36 +99,24 @@ export default function Tasks(props: Props) {
                             </div>
                             {props.tasks.length === 0
                                 ? <p className="py-5 text-sm text-muted-foreground">No onboarding tasks for this employee.</p>
-                                : <div className="ui-table-scroll overflow-x-auto">
-                                    <table className="ui-table w-full min-w-[720px] text-left text-sm">
-                                        <thead><tr className="border-b text-muted-foreground">
-                                            <th className="p-2 font-medium">Task</th><th className="p-2 font-medium">Owner</th>
-                                            <th className="p-2 font-medium">Due</th><th className="p-2 font-medium">Status</th>
-                                            {props.canComplete && <th className="p-2 font-medium" />}
-                                        </tr></thead>
-                                        <tbody>{props.tasks.map((task) => {
-                                            const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
-                                            const overdue = !task.completed_at && task.due_date && task.due_date < today;
-                                            const actionUrl = task.action_url
-                                                ? task.action_url + (task.action_url.includes('governmentIds') ? '?employee=' + encodeURIComponent(props.employee!.employee_id) : '')
-                                                : null;
-                                            return <tr key={task.task_id} className="border-b align-top last:border-0">
-                                                <td className="p-2">
-                                                    {task.title}
-                                                    {actionUrl && !task.completed_at && <Link className="mt-1 block text-xs underline underline-offset-4" href={actionUrl}>Open related page</Link>}
-                                                </td>
-                                                <td className="p-2">{task.owner_area}</td>
-                                                <td className="p-2">{dateLabel(task.due_date)}</td>
-                                                <td className="p-2">
-                                                    {task.completed_at
-                                                        ? <><Badge variant="secondary">Done</Badge><span className="mt-1 block text-xs text-muted-foreground">{task.completed_by_name ?? 'Staff'} ? {dateLabel(task.completed_at, true)}</span></>
-                                                        : <Badge variant={overdue ? 'destructive' : 'outline'}>{overdue ? 'Overdue' : 'Pending'}</Badge>}
-                                                </td>
-                                                {props.canComplete && <td className="p-2"><TaskAction task={task} employeeId={props.employee!.employee_id} /></td>}
-                                            </tr>;
-                                        })}</tbody>
-                                    </table>
-                                </div>}
+                                : <DataTable label="Tasks" rows={props.tasks} rowKey={(task) => String(task.task_id)} empty="No tasks yet." columns={[
+                                    { label: 'Task', cell: (task) => {
+                                        const actionUrl = task.action_url
+                                            ? task.action_url + (task.action_url.includes('governmentIds') ? '?employee=' + encodeURIComponent(props.employee!.employee_id) : '')
+                                            : null;
+                                        return <>{task.title}{actionUrl && !task.completed_at && <Link className="mt-1 block text-xs underline underline-offset-4" href={actionUrl}>Open related page</Link>}</>;
+                                    } },
+                                    { label: 'Owner', cell: (task) => task.owner_area },
+                                    { label: 'Due', cell: (task) => dateLabel(task.due_date) },
+                                    { label: 'Status', cell: (task) => {
+                                        const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+                                        const overdue = !task.completed_at && task.due_date && task.due_date < today;
+                                        return task.completed_at
+                                            ? <><Badge variant="secondary">Done</Badge><span className="mt-1 block text-xs text-muted-foreground">{task.completed_by_name ?? 'Staff'} · {dateLabel(task.completed_at, true)}</span></>
+                                            : <Badge variant={overdue ? 'destructive' : 'outline'}>{overdue ? 'Overdue' : 'Pending'}</Badge>;
+                                    } },
+                                    ...(props.canComplete ? [{ label: 'Actions', cell: (task: (typeof props.tasks)[number]) => <TaskAction task={task} employeeId={props.employee!.employee_id} /> }] : []),
+                                ]} />}
 
                             {props.canAdd && <form className="grid gap-3 border-t pt-4 md:grid-cols-4" onSubmit={(event) => {
                                 event.preventDefault();

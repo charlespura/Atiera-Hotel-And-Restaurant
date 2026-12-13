@@ -1,11 +1,11 @@
-import { FlashMessage, FormModal, DataTable } from "@/components/erp";
-import { PageTitle } from "@/components/shell/page-title";
-import { Head, Link, useForm, router } from "@inertiajs/react";
-import type { ReactNode } from "react";
-import AppLayout from "@/layouts/app-layout";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { FlashMessage, FormModal, DataTable } from '@/components/erp';
+import { PageTitle } from '@/components/shell/page-title';
+import { Head, Link, useForm, router } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+import AppLayout from '@/layouts/app-layout';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 
 type HolidayType = {
     holiday_type_id: string;
@@ -33,7 +33,7 @@ type Props = {
     year: number;
     thisYear: number;
     month: number;
-    tab: "holidays" | "types";
+    tab: 'holidays' | 'types';
     types: HolidayType[];
     holidays: Holiday[];
     stats: { total: number; this_month: number; upcoming: number };
@@ -42,13 +42,13 @@ type Props = {
     editing: Partial<Holiday & HolidayType> | null;
     payRules: Record<string, string>;
 };
-const base = "/hr3/shift/holiday";
-const control = "w-full rounded-md border bg-background px-3 py-2 text-sm";
+const base = '/hr3/shift/holiday';
+const control = 'w-full rounded-md border bg-background px-3 py-2 text-sm';
 const date = (value: string) =>
-    new Date(`${value}T00:00:00`).toLocaleDateString("en-PH", {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
+    new Date(`${value}T00:00:00`).toLocaleDateString('en-PH', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
     });
 
 function Swatch({ color }: { color: string }) {
@@ -59,7 +59,7 @@ function Swatch({ color }: { color: string }) {
             style={{
                 backgroundColor: /^#[0-9a-fA-F]{6}$/.test(color)
                     ? color
-                    : "#94a3b8",
+                    : '#94a3b8',
             }}
         />
     );
@@ -87,7 +87,7 @@ function Action({
         >
             <Button
                 size="sm"
-                variant={destructive ? "destructive" : "outline"}
+                variant={destructive ? 'destructive' : 'outline'}
                 disabled={form.processing}
             >
                 {label}
@@ -106,20 +106,20 @@ function HolidayForm({
     year: number;
 }) {
     const form = useForm({
-        action: "save_holiday",
-        holiday_id: holiday.holiday_id ?? "",
-        holiday_name: holiday.holiday_name ?? "",
-        holiday_date: holiday.holiday_date ?? "",
-        holiday_type_id: holiday.holiday_type_id ?? "",
-        status: holiday.status ?? "Active",
-        description: holiday.description ?? "",
-        is_recurring_yearly: Number(holiday.is_recurring_yearly) ? "1" : "",
+        action: 'save_holiday',
+        holiday_id: holiday.holiday_id ?? '',
+        holiday_name: holiday.holiday_name ?? '',
+        holiday_date: holiday.holiday_date ?? '',
+        holiday_type_id: holiday.holiday_type_id ?? '',
+        status: holiday.status ?? 'Active',
+        description: holiday.description ?? '',
+        is_recurring_yearly: Number(holiday.is_recurring_yearly) ? '1' : '',
     });
     return (
         <Card>
             <CardHeader>
                 <CardTitle>
-                    {holiday.holiday_id ? "Edit holiday" : "Add holiday"}
+                    {holiday.holiday_id ? 'Edit holiday' : 'Add holiday'}
                 </CardTitle>
             </CardHeader>
             <CardContent>
@@ -137,7 +137,7 @@ function HolidayForm({
                             maxLength={200}
                             value={form.data.holiday_name}
                             onChange={(e) =>
-                                form.setData("holiday_name", e.target.value)
+                                form.setData('holiday_name', e.target.value)
                             }
                         />
                     </label>
@@ -149,13 +149,13 @@ function HolidayForm({
                                 required
                                 value={form.data.holiday_date}
                                 onChange={(e) =>
-                                    form.setData("holiday_date", e.target.value)
+                                    form.setData('holiday_date', e.target.value)
                                 }
                             />
                         </label>
                         <label className="space-y-1 text-sm">
                             <span>
-                                Type ·{" "}
+                                Type ·{' '}
                                 <Link
                                     className="underline"
                                     href={`${base}?tab=types`}
@@ -169,7 +169,7 @@ function HolidayForm({
                                 value={form.data.holiday_type_id}
                                 onChange={(e) =>
                                     form.setData(
-                                        "holiday_type_id",
+                                        'holiday_type_id',
                                         e.target.value,
                                     )
                                 }
@@ -192,7 +192,7 @@ function HolidayForm({
                             className={control}
                             value={form.data.status}
                             onChange={(e) =>
-                                form.setData("status", e.target.value)
+                                form.setData('status', e.target.value)
                             }
                         >
                             <option>Active</option>
@@ -207,18 +207,18 @@ function HolidayForm({
                             maxLength={1000}
                             value={form.data.description}
                             onChange={(e) =>
-                                form.setData("description", e.target.value)
+                                form.setData('description', e.target.value)
                             }
                         />
                     </label>
                     <label className="flex items-center gap-2 text-sm">
                         <input
                             type="checkbox"
-                            checked={form.data.is_recurring_yearly === "1"}
+                            checked={form.data.is_recurring_yearly === '1'}
                             onChange={(e) =>
                                 form.setData(
-                                    "is_recurring_yearly",
-                                    e.target.checked ? "1" : "",
+                                    'is_recurring_yearly',
+                                    e.target.checked ? '1' : '',
                                 )
                             }
                         />
@@ -256,21 +256,21 @@ function TypeForm({
     payRules: Record<string, string>;
 }) {
     const form = useForm({
-        action: "save_type",
-        type_id: type.holiday_type_id ?? "",
-        type_name: type.type_name ?? "",
-        description: type.description ?? "",
-        color_code: type.color_code ?? "#3b82f6",
-        is_paid: Number(type.is_paid ?? 1) ? "1" : "",
-        pay_rule: type.pay_rule ?? "none",
+        action: 'save_type',
+        type_id: type.holiday_type_id ?? '',
+        type_name: type.type_name ?? '',
+        description: type.description ?? '',
+        color_code: type.color_code ?? '#3b82f6',
+        is_paid: Number(type.is_paid ?? 1) ? '1' : '',
+        pay_rule: type.pay_rule ?? 'none',
     });
     return (
         <Card>
             <CardHeader>
                 <CardTitle>
                     {type.holiday_type_id
-                        ? "Edit holiday type"
-                        : "Add holiday type"}
+                        ? 'Edit holiday type'
+                        : 'Add holiday type'}
                 </CardTitle>
             </CardHeader>
             <CardContent>
@@ -288,7 +288,7 @@ function TypeForm({
                             maxLength={100}
                             value={form.data.type_name}
                             onChange={(e) =>
-                                form.setData("type_name", e.target.value)
+                                form.setData('type_name', e.target.value)
                             }
                         />
                     </label>
@@ -298,7 +298,7 @@ function TypeForm({
                             className={control}
                             value={form.data.pay_rule}
                             onChange={(e) =>
-                                form.setData("pay_rule", e.target.value)
+                                form.setData('pay_rule', e.target.value)
                             }
                         >
                             {Object.entries(payRules).map(([key, label]) => (
@@ -314,7 +314,7 @@ function TypeForm({
                             type="color"
                             value={form.data.color_code}
                             onChange={(e) =>
-                                form.setData("color_code", e.target.value)
+                                form.setData('color_code', e.target.value)
                             }
                         />
                     </label>
@@ -326,18 +326,18 @@ function TypeForm({
                             maxLength={1000}
                             value={form.data.description}
                             onChange={(e) =>
-                                form.setData("description", e.target.value)
+                                form.setData('description', e.target.value)
                             }
                         />
                     </label>
                     <label className="flex items-center gap-2 text-sm">
                         <input
                             type="checkbox"
-                            checked={form.data.is_paid === "1"}
+                            checked={form.data.is_paid === '1'}
                             onChange={(e) =>
                                 form.setData(
-                                    "is_paid",
-                                    e.target.checked ? "1" : "",
+                                    'is_paid',
+                                    e.target.checked ? '1' : '',
                                 )
                             }
                         />
@@ -379,9 +379,9 @@ function HolidayFilters({
     thisYear: number;
 }) {
     const filters = useForm({
-        tab: "holidays",
+        tab: 'holidays',
         year: String(year),
-        month: String(month >= 1 && month <= 12 ? month : ""),
+        month: String(month >= 1 && month <= 12 ? month : ''),
     });
     const years = [
         ...new Set([
@@ -402,7 +402,7 @@ function HolidayFilters({
                 <select
                     className={control}
                     value={filters.data.year}
-                    onChange={(e) => filters.setData("year", e.target.value)}
+                    onChange={(e) => filters.setData('year', e.target.value)}
                 >
                     {years.map((y) => (
                         <option key={y}>{y}</option>
@@ -414,13 +414,13 @@ function HolidayFilters({
                 <select
                     className={control}
                     value={filters.data.month}
-                    onChange={(e) => filters.setData("month", e.target.value)}
+                    onChange={(e) => filters.setData('month', e.target.value)}
                 >
                     <option value="">All months</option>
                     {Array.from({ length: 12 }, (_, i) => (
                         <option key={i} value={i + 1}>
-                            {new Date(2000, i, 1).toLocaleString("en-PH", {
-                                month: "long",
+                            {new Date(2000, i, 1).toLocaleString('en-PH', {
+                                month: 'long',
                             })}
                         </option>
                     ))}
@@ -462,9 +462,9 @@ export default function Holidays(props: Props) {
                             <Link
                                 href={`${base}?tab=${tab}&year=${year}&edit=new`}
                             >
-                                {tab === "types"
-                                    ? "Add holiday type"
-                                    : "Add holiday"}
+                                {tab === 'types'
+                                    ? 'Add holiday type'
+                                    : 'Add holiday'}
                             </Link>
                         </Button>
                     )}
@@ -472,10 +472,10 @@ export default function Holidays(props: Props) {
                 <FlashMessage />
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {[
-                        ["Holidays this year", stats.total],
-                        ["This month", stats.this_month],
-                        ["Upcoming", stats.upcoming],
-                        ["Next holiday", next ? date(next.holiday_date) : "—"],
+                        ['Holidays this year', stats.total],
+                        ['This month', stats.this_month],
+                        ['Upcoming', stats.upcoming],
+                        ['Next holiday', next ? date(next.holiday_date) : '—'],
                     ].map(([label, value]) => (
                         <Card key={label}>
                             <CardHeader>
@@ -483,9 +483,9 @@ export default function Holidays(props: Props) {
                             </CardHeader>
                             <CardContent>
                                 <p className="text-xl font-semibold">{value}</p>
-                                {label === "Next holiday" && next && (
+                                {label === 'Next holiday' && next && (
                                     <p className="mt-1 text-sm text-muted-foreground">
-                                        {next.holiday_name} · in {next.days}{" "}
+                                        {next.holiday_name} · in {next.days}{' '}
                                         day(s)
                                     </p>
                                 )}
@@ -498,14 +498,14 @@ export default function Holidays(props: Props) {
                     className="flex gap-4 text-sm"
                 >
                     <Link
-                        aria-current={tab === "holidays" ? "page" : undefined}
+                        aria-current={tab === 'holidays' ? 'page' : undefined}
                         className="underline"
                         href={`${base}?year=${year}`}
                     >
                         Holidays ({holidays.length})
                     </Link>
                     <Link
-                        aria-current={tab === "types" ? "page" : undefined}
+                        aria-current={tab === 'types' ? 'page' : undefined}
                         className="underline"
                         href={`${base}?tab=types&year=${year}`}
                     >
@@ -514,43 +514,25 @@ export default function Holidays(props: Props) {
                 </nav>
                 {canEdit &&
                     editing !== null &&
-                    (tab === "types" ? (
-                        <FormModal
-                            onClose={() =>
-                                router.visit(
-                                    `${base}?tab=${tab}&year=${year}`,
-                                    { preserveScroll: true },
-                                )
-                            }
-                        >
-                            <TypeForm
-                                key={editing.holiday_type_id ?? "new-type"}
-                                type={editing}
-                                payRules={payRules}
-                            />
-                        </FormModal>
+                    (tab === 'types' ? (
+                        <FormModal onClose={() => router.visit(`${base}?tab=${tab}&year=${year}`, { preserveScroll: true })}><TypeForm
+                            key={editing.holiday_type_id ?? 'new-type'}
+                            type={editing}
+                            payRules={payRules}
+                        /></FormModal>
                     ) : (
-                        <FormModal
-                            onClose={() =>
-                                router.visit(
-                                    `${base}?tab=${tab}&year=${year}`,
-                                    { preserveScroll: true },
-                                )
-                            }
-                        >
-                            <HolidayForm
-                                key={editing.holiday_id ?? "new-holiday"}
-                                holiday={editing}
-                                types={types}
-                                year={year}
-                            />
-                        </FormModal>
+                        <FormModal onClose={() => router.visit(`${base}?tab=${tab}&year=${year}`, { preserveScroll: true })}><HolidayForm
+                            key={editing.holiday_id ?? 'new-holiday'}
+                            holiday={editing}
+                            types={types}
+                            year={year}
+                        /></FormModal>
                     ))}
                 <Card>
                     <CardHeader>
                         <CardTitle>
-                            {tab === "types"
-                                ? "Holiday types"
+                            {tab === 'types'
+                                ? 'Holiday types'
                                 : `Holidays of ${year}`}
                         </CardTitle>
                         {!canEdit && (
@@ -560,7 +542,7 @@ export default function Holidays(props: Props) {
                         )}
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        {tab === "holidays" ? (
+                        {tab === 'holidays' ? (
                             <>
                                 <div className="flex flex-wrap items-end justify-between gap-4">
                                     <HolidayFilters
@@ -573,7 +555,7 @@ export default function Holidays(props: Props) {
                                         <Action
                                             key={year}
                                             data={{
-                                                action: "copy_recurring",
+                                                action: 'copy_recurring',
                                                 year: String(year),
                                             }}
                                             label={`Copy recurring to ${year + 1}`}
@@ -582,17 +564,8 @@ export default function Holidays(props: Props) {
                                     )}
                                 </div>
                                 <div className="ui-table-scroll overflow-x-auto">
-                                    <DataTable
-                                        label="Records"
-                                        rows={holidays}
-                                        rowKey={(h) => String(h.holiday_id)}
-                                        empty="Nothing to show."
-                                        columns={[
-                                            {
-                                                label: "Holiday",
-                                                cell: (h) => (
-                                                    <>
-                                                        {canEdit ? (
+                                    <DataTable label="Records" rows={holidays} rowKey={(h) => String(h.holiday_id)} empty="Nothing to show." columns={[
+    { label: 'Holiday', cell: (h) => <>{canEdit ? (
                                                             <Link
                                                                 className="font-medium underline"
                                                                 href={`${base}?year=${year}&edit=${h.holiday_id}`}
@@ -608,98 +581,51 @@ export default function Holidays(props: Props) {
                                                             <p className="text-xs text-muted-foreground">
                                                                 {h.description}
                                                             </p>
-                                                        )}
-                                                    </>
-                                                ),
-                                            },
-                                            {
-                                                label: "Date",
-                                                cell: (h) => (
-                                                    <>
-                                                        {date(h.holiday_date)}
+                                                        )}</> },
+    { label: 'Date', cell: (h) => <>{date(h.holiday_date)}
                                                         <p className="text-xs text-muted-foreground">
                                                             {new Date(
                                                                 `${h.holiday_date}T00:00:00`,
                                                             ).toLocaleDateString(
-                                                                "en-PH",
+                                                                'en-PH',
                                                                 {
                                                                     weekday:
-                                                                        "long",
+                                                                        'long',
                                                                 },
                                                             )}
-                                                        </p>
-                                                    </>
-                                                ),
-                                            },
-                                            {
-                                                label: "Type",
-                                                cell: (h) => (
-                                                    <>
-                                                        <Swatch
+                                                        </p></> },
+    { label: 'Type', cell: (h) => <><Swatch
                                                             color={h.color_code}
                                                         />
-                                                        {h.type_name}
-                                                    </>
-                                                ),
-                                            },
-                                            {
-                                                label: "Pay",
-                                                cell: (h) => (
-                                                    <>
-                                                        {payRules[h.pay_rule] ??
+                                                        {h.type_name}</> },
+    { label: 'Pay', cell: (h) => <>{payRules[h.pay_rule] ??
                                                             h.pay_rule}
                                                         {Number(h.type_is_paid)
-                                                            ? ""
-                                                            : " · unpaid"}
-                                                    </>
-                                                ),
-                                            },
-                                            {
-                                                label: "Recurring",
-                                                cell: (h) =>
-                                                    Number(
-                                                        h.is_recurring_yearly,
-                                                    )
-                                                        ? "Every year"
-                                                        : "This year",
-                                            },
-                                            {
-                                                label: "Status",
-                                                cell: (h) => h.status,
-                                            },
-                                            ...(canEdit
-                                                ? [
-                                                      {
-                                                          label: "Actions",
-                                                          cell: (
-                                                              h: NonNullable<
-                                                                  typeof holidays
-                                                              >[number],
-                                                          ) => (
-                                                              <>
-                                                                  <Action
-                                                                      destructive
-                                                                      data={{
-                                                                          action: "delete_holiday",
-                                                                          holiday_id:
-                                                                              h.holiday_id,
-                                                                      }}
-                                                                      label="Delete"
-                                                                      confirm={`Delete ${h.holiday_name} on ${date(h.holiday_date)}? Payroll no longer pays it as a holiday.`}
-                                                                  />
-                                                              </>
-                                                          ),
-                                                      },
-                                                  ]
-                                                : []),
-                                        ]}
-                                    />
+                                                            ? ''
+                                                            : ' · unpaid'}</> },
+    { label: 'Recurring', cell: (h) => Number(
+                                                            h.is_recurring_yearly,
+                                                        )
+                                                            ? 'Every year'
+                                                            : 'This year' },
+    { label: 'Status', cell: (h) => h.status },
+    ...(canEdit ? [{ label: 'Actions', cell: (h: (typeof holidays)[number]) => <><Action
+                                                                destructive
+                                                                data={{
+                                                                    action: 'delete_holiday',
+                                                                    holiday_id:
+                                                                        h.holiday_id,
+                                                                }}
+                                                                label="Delete"
+                                                                confirm={`Delete ${h.holiday_name} on ${date(h.holiday_date)}? Payroll no longer pays it as a holiday.`}
+                                                            /></> }] : []),
+]} />
                                     {holidays.length === 0 && (
                                         <p className="py-5 text-sm text-muted-foreground">
                                             No holidays in {year}
                                             {month >= 1 && month <= 12
-                                                ? " for this month"
-                                                : ""}
+                                                ? ' for this month'
+                                                : ''}
                                             .
                                         </p>
                                     )}
@@ -707,17 +633,8 @@ export default function Holidays(props: Props) {
                             </>
                         ) : (
                             <div className="ui-table-scroll overflow-x-auto">
-                                <DataTable
-                                    label="Records"
-                                    rows={types}
-                                    rowKey={(t) => String(t.holiday_type_id)}
-                                    empty="Nothing to show."
-                                    columns={[
-                                        {
-                                            label: "Type",
-                                            cell: (t) => (
-                                                <>
-                                                    <Swatch
+                                <DataTable label="Records" rows={types} rowKey={(t) => String(t.holiday_type_id)} empty="Nothing to show." columns={[
+    { label: 'Type', cell: (t) => <><Swatch
                                                         color={t.color_code}
                                                     />
                                                     {canEdit ? (
@@ -736,54 +653,27 @@ export default function Holidays(props: Props) {
                                                         <p className="text-xs text-muted-foreground">
                                                             {t.description}
                                                         </p>
-                                                    )}
-                                                </>
-                                            ),
-                                        },
-                                        {
-                                            label: "Pay rule",
-                                            cell: (t) =>
-                                                payRules[t.pay_rule] ??
-                                                t.pay_rule,
-                                        },
-                                        {
-                                            label: "Paid",
-                                            cell: (t) =>
-                                                Number(t.is_paid)
-                                                    ? "Paid"
-                                                    : "Unpaid",
-                                        },
-                                        {
-                                            label: "Holidays",
-                                            cell: (t) => t.used,
-                                        },
-                                        ...(canEdit
-                                            ? [
-                                                  {
-                                                      label: "Actions",
-                                                      cell: (
-                                                          t: NonNullable<
-                                                              typeof types
-                                                          >[number],
-                                                      ) =>
-                                                          Number(t.used) ===
-                                                              0 && (
-                                                              <Action
-                                                                  destructive
-                                                                  data={{
-                                                                      action: "delete_type",
-                                                                      type_id:
-                                                                          t.holiday_type_id,
-                                                                  }}
-                                                                  label="Delete"
-                                                                  confirm={`Delete ${t.type_name}?`}
-                                                              />
-                                                          ),
-                                                  },
-                                              ]
-                                            : []),
-                                    ]}
-                                />
+                                                    )}</> },
+    { label: 'Pay rule', cell: (t) => payRules[t.pay_rule] ??
+                                                        t.pay_rule },
+    { label: 'Paid', cell: (t) => Number(t.is_paid)
+                                                        ? 'Paid'
+                                                        : 'Unpaid' },
+    { label: 'Holidays', cell: (t) => t.used },
+    ...(canEdit ? [{ label: 'Actions', cell: (t: (typeof types)[number]) => Number(t.used) ===
+                                                            0 && (
+                                                            <Action
+                                                                destructive
+                                                                data={{
+                                                                    action: 'delete_type',
+                                                                    type_id:
+                                                                        t.holiday_type_id,
+                                                                }}
+                                                                label="Delete"
+                                                                confirm={`Delete ${t.type_name}?`}
+                                                            />
+                                                        ) }] : []),
+]} />
                                 {types.length === 0 && (
                                     <p className="py-5 text-sm text-muted-foreground">
                                         No holiday types yet.

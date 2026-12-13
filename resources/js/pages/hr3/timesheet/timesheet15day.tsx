@@ -1,8 +1,8 @@
-import { FlashMessage, DataTable } from "@/components/erp";
-import { PageTitle } from "@/components/shell/page-title";
-import { Head, Link, router } from "@inertiajs/react";
-import type { ReactNode } from "react";
-import AppLayout from "@/layouts/app-layout";
+import { FlashMessage, DataTable } from '@/components/erp';
+import { PageTitle } from '@/components/shell/page-title';
+import { Head, Link, router } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+import AppLayout from '@/layouts/app-layout';
 
 type Period = {
     start: string;
@@ -26,7 +26,7 @@ type EmployeeRow = {
 };
 
 type Props = {
-    scope: "all" | "department" | "own";
+    scope: 'all' | 'department' | 'own';
     canEdit: boolean;
     periods: Period[];
     detail: Period | null;
@@ -34,17 +34,17 @@ type Props = {
     current: { start: string; end: string; status: string | null };
 };
 
-const page = "/hr3/timesheet/timesheet15day";
+const page = '/hr3/timesheet/timesheet15day';
 
 function parts(value: string) {
-    const [year, month, day] = value.slice(0, 10).split("-").map(Number);
+    const [year, month, day] = value.slice(0, 10).split('-').map(Number);
     return new Date(Date.UTC(year, month - 1, day));
 }
 
 function format(date: Date, options: Intl.DateTimeFormatOptions) {
-    return new Intl.DateTimeFormat("en-US", {
+    return new Intl.DateTimeFormat('en-US', {
         ...options,
-        timeZone: "UTC",
+        timeZone: 'UTC',
     }).format(date);
 }
 
@@ -57,12 +57,12 @@ function periodLabel(start: string, end: string) {
     const first = format(
         s,
         sameYear
-            ? { month: "short", day: "numeric" }
-            : { month: "short", day: "numeric", year: "numeric" },
+            ? { month: 'short', day: 'numeric' }
+            : { month: 'short', day: 'numeric', year: 'numeric' },
     );
     const last = sameMonth
         ? `${e.getUTCDate()}, ${e.getUTCFullYear()}`
-        : format(e, { month: "short", day: "numeric", year: "numeric" });
+        : format(e, { month: 'short', day: 'numeric', year: 'numeric' });
     return `${first} – ${last}`;
 }
 
@@ -80,11 +80,11 @@ function DecideButtons({
     back,
 }: {
     period: Period;
-    back: "list" | "detail";
+    back: 'list' | 'detail';
 }) {
     const label = periodLabel(period.start, period.end);
-    const send = (action: "Approved" | "Rejected") => {
-        const verb = action === "Approved" ? "Approve" : "Reject";
+    const send = (action: 'Approved' | 'Rejected') => {
+        const verb = action === 'Approved' ? 'Approve' : 'Reject';
         const question = `${verb} ${label}?\n\nEvery Pending timesheet in this period that you may decide is ${action.toLowerCase()}. Your own and payroll-approved dates are skipped.`;
         if (!window.confirm(question)) return;
         router.post(
@@ -103,14 +103,14 @@ function DecideButtons({
             <button
                 type="button"
                 className="ui-button ui-button-secondary"
-                onClick={() => send("Approved")}
+                onClick={() => send('Approved')}
             >
                 Approve
             </button>
             <button
                 type="button"
                 className="ui-button ui-button-secondary"
-                onClick={() => send("Rejected")}
+                onClick={() => send('Rejected')}
             >
                 Reject
             </button>
@@ -156,8 +156,8 @@ export default function CutoffReview(props: Props) {
                                 value={String(detail.pending)}
                                 note={
                                     canEdit
-                                        ? "Waiting for a decision"
-                                        : "In review"
+                                        ? 'Waiting for a decision'
+                                        : 'In review'
                                 }
                             />
                             <Stat
@@ -229,25 +229,25 @@ export default function CutoffReview(props: Props) {
                                                 </td>
                                                 <td className="p-2">
                                                     {row.department_name ??
-                                                        "N/A"}
+                                                        'N/A'}
                                                 </td>
                                                 <td className="p-2">
                                                     {row.position_title ??
-                                                        "N/A"}
+                                                        'N/A'}
                                                 </td>
                                                 <td className="p-2 text-right">
                                                     {row.days_worked} days
                                                 </td>
                                                 <td className="p-2 text-right">
-                                                    {row.total_hours.toFixed(2)}{" "}
+                                                    {row.total_hours.toFixed(2)}{' '}
                                                     hrs
                                                 </td>
                                                 <td className="p-2 text-right">
-                                                    {row.overtime.toFixed(2)}{" "}
+                                                    {row.overtime.toFixed(2)}{' '}
                                                     hrs
                                                 </td>
                                                 <td className="p-2 text-right">
-                                                    {row.undertime.toFixed(2)}{" "}
+                                                    {row.undertime.toFixed(2)}{' '}
                                                     hrs
                                                 </td>
                                                 <td className="p-2">
@@ -268,9 +268,9 @@ export default function CutoffReview(props: Props) {
                                 value={String(props.periods.length)}
                                 note={
                                     {
-                                        all: "All departments",
-                                        department: "My department",
-                                        own: "My timesheets",
+                                        all: 'All departments',
+                                        department: 'My department',
+                                        own: 'My timesheets',
                                     }[props.scope]
                                 }
                             />
@@ -279,13 +279,13 @@ export default function CutoffReview(props: Props) {
                                 value={String(pendingPeriods)}
                                 note={
                                     canEdit
-                                        ? "Waiting for a decision"
-                                        : "In review"
+                                        ? 'Waiting for a decision'
+                                        : 'In review'
                                 }
                             />
                             <Stat
                                 label="This period"
-                                value={props.current.status ?? "—"}
+                                value={props.current.status ?? '—'}
                                 note={periodLabel(
                                     props.current.start,
                                     props.current.end,
@@ -301,91 +301,54 @@ export default function CutoffReview(props: Props) {
                                     review employee hours first.
                                 </p>
                             </div>
-                            <DataTable
-                                label="Pay periods"
-                                rows={props.periods}
-                                rowKey={(period) => String(period.start)}
-                                empty="No timesheet periods yet. Periods appear here when timesheet records are available."
-                                columns={[
-                                    {
-                                        label: "Period",
-                                        cell: (period) => (
-                                            <>
-                                                <Link
-                                                    className="underline"
-                                                    href={`${page}?period=${period.start}`}
-                                                >
-                                                    <strong>
-                                                        {periodLabel(
-                                                            period.start,
-                                                            period.end,
-                                                        )}
-                                                    </strong>
-                                                </Link>
-                                                <br />
-                                                <small className="text-muted-foreground">
-                                                    {days(period)} calendar days
-                                                </small>
-                                            </>
-                                        ),
-                                    },
-                                    {
-                                        label: "Employees",
-                                        numeric: true,
-                                        cell: (period) => period.people,
-                                    },
-                                    {
-                                        label: "Timesheets",
-                                        numeric: true,
-                                        cell: (period) => period.timesheets,
-                                    },
-                                    {
-                                        label: "Pending",
-                                        numeric: true,
-                                        cell: (period) => period.pending,
-                                    },
-                                    {
-                                        label: "Total hours",
-                                        numeric: true,
-                                        cell: (period) => (
-                                            <>{period.hours.toFixed(1)}h</>
-                                        ),
-                                    },
-                                    {
-                                        label: "Status",
-                                        cell: (period) =>
-                                            period.status === "Mixed" ? (
-                                                <span title="This period contains more than one approval status">
-                                                    Mixed
-                                                </span>
-                                            ) : (
-                                                period.status
-                                            ),
-                                    },
-                                    {
-                                        label: "Actions",
-                                        cell: (period) => (
-                                            <>
-                                                <div className="flex gap-2">
-                                                    <Link
-                                                        className="ui-button ui-button-secondary"
+                            <DataTable label="Pay periods" rows={props.periods} rowKey={(period) => String(period.start)} empty="No timesheet periods yet. Periods appear here when timesheet records are available." columns={[
+    { label: 'Period', cell: (period) => <><Link
+                                                        className="underline"
                                                         href={`${page}?period=${period.start}`}
                                                     >
-                                                        View
+                                                        <strong>
+                                                            {periodLabel(
+                                                                period.start,
+                                                                period.end,
+                                                            )}
+                                                        </strong>
                                                     </Link>
-                                                    {canEdit &&
-                                                        period.pending > 0 && (
-                                                            <DecideButtons
-                                                                period={period}
-                                                                back="list"
-                                                            />
-                                                        )}
-                                                </div>
-                                            </>
-                                        ),
-                                    },
-                                ]}
-                            />
+                                                    <br />
+                                                    <small className="text-muted-foreground">
+                                                        {days(period)} calendar
+                                                        days
+                                                    </small></> },
+    { label: 'Employees', numeric: true, cell: (period) => period.people },
+    { label: 'Timesheets', numeric: true, cell: (period) => period.timesheets },
+    { label: 'Pending', numeric: true, cell: (period) => period.pending },
+    { label: 'Total hours', numeric: true, cell: (period) => <>{period.hours.toFixed(1)}h</> },
+    { label: 'Status', cell: (period) => period.status ===
+                                                    'Mixed' ? (
+                                                        <span title="This period contains more than one approval status">
+                                                            Mixed
+                                                        </span>
+                                                    ) : (
+                                                        period.status
+                                                    ) },
+    { label: 'Actions', cell: (period) => <><div className="flex gap-2">
+                                                        <Link
+                                                            className="ui-button ui-button-secondary"
+                                                            href={`${page}?period=${period.start}`}
+                                                        >
+                                                            View
+                                                        </Link>
+                                                        {canEdit &&
+                                                            period.pending >
+                                                                0 && (
+                                                                <DecideButtons
+                                                                    period={
+                                                                        period
+                                                                    }
+                                                                    back="list"
+                                                                />
+                                                            )}
+                                                    </div></> },
+]} />
                         </section>
                     </>
                 )}

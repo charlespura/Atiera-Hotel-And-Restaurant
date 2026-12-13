@@ -1,4 +1,5 @@
 import { PageTitle } from '@/components/shell/page-title';
+import { DataTable } from '@/components/erp';
 import { Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
@@ -37,76 +38,16 @@ export default function EmployeeClaimsList({
                         </p>
                     </CardHeader>
                     <CardContent>
-                        <div className="ui-table-scroll overflow-x-auto">
-                            <table className="ui-table w-full text-left text-sm">
-                                <thead>
-                                    <tr className="border-b">
-                                        {[
-                                            'Employee',
-                                            'Department',
-                                            'Pending',
-                                            'Approved',
-                                            'Paid',
-                                            'Rejected',
-                                            'Total claims',
-                                            'Total amount',
-                                        ].map((label) => (
-                                            <th key={label} className="p-2">
-                                                {label}
-                                            </th>
-                                        ))}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {employees.map((employee) => (
-                                        <tr
-                                            key={employee.employee_id}
-                                            className="border-b"
-                                        >
-                                            <td className="p-2 font-medium">
-                                                <Link
-                                                    className="underline"
-                                                    href={`/hr3/claims/employee-claims-detail?employee_id=${encodeURIComponent(employee.employee_id)}`}
-                                                >
-                                                    {employee.employee_name}
-                                                </Link>
-                                            </td>
-                                            <td className="p-2">
-                                                {employee.department_name ??
-                                                    'No Department'}
-                                            </td>
-                                            {(
-                                                [
-                                                    'pending_claims',
-                                                    'approved_claims',
-                                                    'paid_claims',
-                                                    'rejected_claims',
-                                                    'total_claims',
-                                                ] as const
-                                            ).map((key) => (
-                                                <td key={key} className="p-2">
-                                                    {employee[key]}
-                                                </td>
-                                            ))}
-                                            <td className="p-2">
-                                                ₱
-                                                {Number(
-                                                    employee.total_amount,
-                                                ).toLocaleString('en-PH', {
-                                                    minimumFractionDigits: 2,
-                                                    maximumFractionDigits: 2,
-                                                })}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                            {employees.length === 0 && (
-                                <p className="py-5 text-sm text-muted-foreground">
-                                    No employees with claims.
-                                </p>
-                            )}
-                        </div>
+                        <DataTable label="Employees" rows={employees} rowKey={(e) => String(e.employee_id)} empty="Nothing to show." columns={[
+    { label: 'Employee', cell: (e) => <Link className="font-medium underline" href={`/hr3/claims/employee-claims-detail?employee_id=${encodeURIComponent(e.employee_id)}`}>{e.employee_name}</Link> },
+    { label: 'Department', cell: (e) => e.department_name ?? 'No Department' },
+    { label: 'Pending', numeric: true, cell: (e) => e.pending_claims },
+    { label: 'Approved', numeric: true, cell: (e) => e.approved_claims },
+    { label: 'Paid', numeric: true, cell: (e) => e.paid_claims },
+    { label: 'Rejected', numeric: true, cell: (e) => e.rejected_claims },
+    { label: 'Total claims', numeric: true, cell: (e) => e.total_claims },
+    { label: 'Total amount', numeric: true, cell: (e) => <>₱{Number(e.total_amount).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</> },
+]} />
                     </CardContent>
                 </Card>
             </div>

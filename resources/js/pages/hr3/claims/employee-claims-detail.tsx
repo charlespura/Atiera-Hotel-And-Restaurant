@@ -1,11 +1,11 @@
-import { DataTable } from "@/components/erp";
-import { ClaimsVerifyCard } from "@/components/claims-verify";
-import { Head, Link, useForm, usePage } from "@inertiajs/react";
-import type { ReactNode } from "react";
-import AppLayout from "@/layouts/app-layout";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { DataTable } from '@/components/erp';
+import { ClaimsVerifyCard } from '@/components/claims-verify';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+import AppLayout from '@/layouts/app-layout';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 
 type Employee = {
     employee_id: string;
@@ -34,19 +34,19 @@ type Props = {
 };
 const amount = (value: string | number | null | undefined) =>
     value === null || value === undefined
-        ? "••••"
-        : Number(value).toLocaleString("en-PH", {
+        ? '••••'
+        : Number(value).toLocaleString('en-PH', {
               minimumFractionDigits: 2,
               maximumFractionDigits: 2,
           });
 const date = (value: string | null) =>
     value
-        ? new Date(`${value}T00:00:00`).toLocaleDateString("en-PH", {
-              month: "short",
-              day: "numeric",
-              year: "numeric",
+        ? new Date(`${value}T00:00:00`).toLocaleDateString('en-PH', {
+              month: 'short',
+              day: 'numeric',
+              year: 'numeric',
           })
-        : "—";
+        : '—';
 
 function Verification({
     locked,
@@ -57,11 +57,11 @@ function Verification({
 }) {
     const url = usePage().url;
     const form = useForm({
-        user_password: "",
-        money_password: "",
+        user_password: '',
+        money_password: '',
         ...(locked
-            ? { verify_password: "1" }
-            : { amounts: revealed ? "hide" : "reveal" }),
+            ? { verify_password: '1' }
+            : { amounts: revealed ? 'hide' : 'reveal' }),
     });
     return (
         <form
@@ -71,14 +71,14 @@ function Verification({
                 form.post(url, {
                     preserveScroll: true,
                     onFinish: () =>
-                        form.reset("user_password", "money_password"),
+                        form.reset('user_password', 'money_password'),
                 });
             }}
         >
             {(locked || !revealed) && (
                 <label className="space-y-1 text-sm">
                     <span>
-                        {locked ? "Your password" : "Password to show amounts"}
+                        {locked ? 'Your password' : 'Password to show amounts'}
                     </span>
                     <Input
                         type="password"
@@ -91,7 +91,7 @@ function Verification({
                         }
                         onChange={(e) =>
                             form.setData(
-                                locked ? "user_password" : "money_password",
+                                locked ? 'user_password' : 'money_password',
                                 e.target.value,
                             )
                         }
@@ -99,10 +99,10 @@ function Verification({
                 </label>
             )}
             <Button
-                variant={locked ? "default" : "outline"}
+                variant={locked ? 'default' : 'outline'}
                 disabled={form.processing}
             >
-                {locked ? "Verify" : revealed ? "Hide amounts" : "Show amounts"}
+                {locked ? 'Verify' : revealed ? 'Hide amounts' : 'Show amounts'}
             </Button>
             {Object.entries(form.errors).map(([key, error]) => (
                 <p key={key} role="alert" className="text-sm text-destructive">
@@ -118,19 +118,19 @@ export default function EmployeeClaimsDetail(props: Props) {
         .flash;
     const name = props.employee
         ? `${props.employee.first_name} ${props.employee.last_name}`.trim()
-        : "";
-    const title = name ? `Claims of ${name}` : "Employee claims";
+        : '';
+    const title = name ? `Claims of ${name}` : 'Employee claims';
     const counts = props.counts ?? {};
     const stats = [
-        ["Total claims", props.claims?.length ?? 0, "All statuses"],
+        ['Total claims', props.claims?.length ?? 0, 'All statuses'],
         [
-            "Waiting for approval",
+            'Waiting for approval',
             (counts.Submitted ?? 0) + (counts.Endorsed ?? 0),
-            "Submitted or endorsed",
+            'Submitted or endorsed',
         ],
-        ["Approved", counts.Approved ?? 0, `${counts.Paid ?? 0} paid`],
+        ['Approved', counts.Approved ?? 0, `${counts.Paid ?? 0} paid`],
         [
-            "Drafts",
+            'Drafts',
             counts.Initiated ?? 0,
             `${counts.Rejected ?? 0} rejected, ${counts.Cancelled ?? 0} cancelled`,
         ],
@@ -140,9 +140,7 @@ export default function EmployeeClaimsDetail(props: Props) {
             <Head title={title} />
             <div className="space-y-6">
                 <header className="space-y-3">
-                    <h2 className="hr-card-title" style={{ margin: 0 }}>
-                        {title}
-                    </h2>
+                    <h2 className="hr-card-title" style={{ margin: 0 }}>{title}</h2>
                     <Link
                         className="text-sm underline"
                         href="/hr3/claims/view-assign-claim"
@@ -155,7 +153,7 @@ export default function EmployeeClaimsDetail(props: Props) {
                     .map(([key, value]) => (
                         <p
                             key={key}
-                            role={key === "danger" ? "alert" : "status"}
+                            role={key === 'danger' ? 'alert' : 'status'}
                             className="hr-alert hr-alert-info"
                         >
                             {value}
@@ -173,11 +171,11 @@ export default function EmployeeClaimsDetail(props: Props) {
                                 <dl className="grid grid-cols-2 gap-2 text-sm">
                                     <dt className="font-medium">Department</dt>
                                     <dd>
-                                        {props.employee?.department_name ?? "—"}
+                                        {props.employee?.department_name ?? '—'}
                                     </dd>
                                     <dt className="font-medium">Position</dt>
                                     <dd>
-                                        {props.employee?.position_title ?? "—"}
+                                        {props.employee?.position_title ?? '—'}
                                     </dd>
                                 </dl>
                             </CardContent>
@@ -205,68 +203,31 @@ export default function EmployeeClaimsDetail(props: Props) {
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 <Verification
-                                    key={props.revealed ? "hide" : "reveal"}
+                                    key={props.revealed ? 'hide' : 'reveal'}
                                     locked={false}
                                     revealed={props.revealed}
                                 />
                                 <div className="ui-table-scroll overflow-x-auto">
-                                    <DataTable
-                                        label="Claim history"
-                                        rows={props.claims ?? []}
-                                        rowKey={(claim) =>
-                                            String(claim.claim_id)
-                                        }
-                                        empty="Nothing to show."
-                                        columns={[
-                                            {
-                                                label: "Reference",
-                                                cell: (claim) =>
-                                                    claim.reference_id,
-                                            },
-                                            {
-                                                label: "Event",
-                                                cell: (claim) =>
-                                                    claim.event_name ?? "—",
-                                            },
-                                            {
-                                                label: "Currency",
-                                                cell: (claim) =>
-                                                    claim.currency_code,
-                                            },
-                                            {
-                                                label: "Created",
-                                                cell: (claim) =>
-                                                    date(claim.submitted_date),
-                                            },
-                                            {
-                                                label: "Status",
-                                                cell: (claim) => claim.status,
-                                            },
-                                            {
-                                                label: "Amount",
-                                                cell: (claim) =>
-                                                    amount(claim.total_amount),
-                                            },
-                                            {
-                                                label: "Remarks",
-                                                cell: (claim) =>
-                                                    claim.remarks ?? "",
-                                            },
-                                            {
-                                                label: "Actions",
-                                                cell: (claim) => (
-                                                    <>
-                                                        <Link
+                                    <DataTable label="Claim history" rows={props.claims ?? []} rowKey={(claim) => String(claim.claim_id)} empty="Nothing to show." columns={[
+    { label: 'Reference', cell: (claim) => claim.reference_id },
+    { label: 'Event', cell: (claim) => claim.event_name ??
+                                                            '—' },
+    { label: 'Currency', cell: (claim) => claim.currency_code },
+    { label: 'Created', cell: (claim) => date(
+                                                            claim.submitted_date,
+                                                        ) },
+    { label: 'Status', cell: (claim) => claim.status },
+    { label: 'Amount', cell: (claim) => amount(
+                                                            claim.total_amount,
+                                                        ) },
+    { label: 'Remarks', cell: (claim) => claim.remarks ?? '' },
+    { label: 'Actions', cell: (claim) => <><Link
                                                             className="underline"
                                                             href={`/hr3/claims/claims?claim_id=${encodeURIComponent(claim.claim_id)}`}
                                                         >
                                                             Open
-                                                        </Link>
-                                                    </>
-                                                ),
-                                            },
-                                        ]}
-                                    />
+                                                        </Link></> },
+]} />
                                     {!props.claims?.length && (
                                         <p className="py-5 text-sm text-muted-foreground">
                                             This employee has no claims.
@@ -274,7 +235,7 @@ export default function EmployeeClaimsDetail(props: Props) {
                                     )}
                                 </div>
                                 <p className="text-sm text-muted-foreground">
-                                    Total of all claims:{" "}
+                                    Total of all claims:{' '}
                                     {amount(props.total_amount)}
                                 </p>
                             </CardContent>

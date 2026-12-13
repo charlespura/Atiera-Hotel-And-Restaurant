@@ -1,11 +1,11 @@
-import { FlashMessage, DataTable } from "@/components/erp";
-import { PageTitle } from "@/components/shell/page-title";
-import { Head, Link, useForm } from "@inertiajs/react";
-import type { ReactNode } from "react";
-import AppLayout from "@/layouts/app-layout";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { FlashMessage, DataTable } from '@/components/erp';
+import { PageTitle } from '@/components/shell/page-title';
+import { Head, Link, useForm } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+import AppLayout from '@/layouts/app-layout';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 
 type ExpenseType = {
     expense_type_id: string;
@@ -21,25 +21,25 @@ type Props = {
     canEdit: boolean;
     editing: Partial<ExpenseType> | null;
 };
-const base = "/hr3/claims/expenses-type";
+const base = '/hr3/claims/expenses-type';
 
 function TypeForm({ type }: { type: Partial<ExpenseType> }) {
     const form = useForm({
-        action: "save",
-        expense_type_id: type.expense_type_id ?? "",
-        expense_name: type.expense_name ?? "",
-        description: type.description ?? "",
-        max_amount: String(type.max_amount ?? ""),
-        is_active: Number(type.is_active ?? 1) ? "1" : "",
-        receipt_required: Number(type.receipt_required ?? 1) ? "1" : "",
+        action: 'save',
+        expense_type_id: type.expense_type_id ?? '',
+        expense_name: type.expense_name ?? '',
+        description: type.description ?? '',
+        max_amount: String(type.max_amount ?? ''),
+        is_active: Number(type.is_active ?? 1) ? '1' : '',
+        receipt_required: Number(type.receipt_required ?? 1) ? '1' : '',
     });
     return (
         <Card>
             <CardHeader>
                 <CardTitle>
                     {type.expense_type_id
-                        ? "Edit expense type"
-                        : "Add expense type"}
+                        ? 'Edit expense type'
+                        : 'Add expense type'}
                 </CardTitle>
             </CardHeader>
             <CardContent>
@@ -57,7 +57,7 @@ function TypeForm({ type }: { type: Partial<ExpenseType> }) {
                             maxLength={100}
                             value={form.data.expense_name}
                             onChange={(e) =>
-                                form.setData("expense_name", e.target.value)
+                                form.setData('expense_name', e.target.value)
                             }
                         />
                     </label>
@@ -69,7 +69,7 @@ function TypeForm({ type }: { type: Partial<ExpenseType> }) {
                             maxLength={255}
                             value={form.data.description}
                             onChange={(e) =>
-                                form.setData("description", e.target.value)
+                                form.setData('description', e.target.value)
                             }
                         />
                     </label>
@@ -81,18 +81,18 @@ function TypeForm({ type }: { type: Partial<ExpenseType> }) {
                             step="0.01"
                             value={form.data.max_amount}
                             onChange={(e) =>
-                                form.setData("max_amount", e.target.value)
+                                form.setData('max_amount', e.target.value)
                             }
                         />
                     </label>
                     <label className="flex items-center gap-2 text-sm">
                         <input
                             type="checkbox"
-                            checked={form.data.is_active === "1"}
+                            checked={form.data.is_active === '1'}
                             onChange={(e) =>
                                 form.setData(
-                                    "is_active",
-                                    e.target.checked ? "1" : "",
+                                    'is_active',
+                                    e.target.checked ? '1' : '',
                                 )
                             }
                         />
@@ -101,11 +101,11 @@ function TypeForm({ type }: { type: Partial<ExpenseType> }) {
                     <label className="flex items-center gap-2 text-sm">
                         <input
                             type="checkbox"
-                            checked={form.data.receipt_required === "1"}
+                            checked={form.data.receipt_required === '1'}
                             onChange={(e) =>
                                 form.setData(
-                                    "receipt_required",
-                                    e.target.checked ? "1" : "",
+                                    'receipt_required',
+                                    e.target.checked ? '1' : '',
                                 )
                             }
                         />
@@ -136,7 +136,7 @@ function TypeForm({ type }: { type: Partial<ExpenseType> }) {
 
 function DeleteType({ type }: { type: ExpenseType }) {
     const form = useForm({
-        action: "delete",
+        action: 'delete',
         expense_type_id: type.expense_type_id,
     });
     const used = Number(type.used) > 0;
@@ -156,10 +156,10 @@ function DeleteType({ type }: { type: ExpenseType }) {
         >
             <Button
                 size="sm"
-                variant={used ? "outline" : "destructive"}
+                variant={used ? 'outline' : 'destructive'}
                 disabled={form.processing}
             >
-                {used ? "Switch off" : "Delete"}
+                {used ? 'Switch off' : 'Delete'}
             </Button>
         </form>
     );
@@ -190,7 +190,7 @@ export default function ExpenseTypes({ expenses, canEdit, editing }: Props) {
                 <FlashMessage />
                 {canEdit && editing !== null && (
                     <TypeForm
-                        key={editing.expense_type_id ?? "new"}
+                        key={editing.expense_type_id ?? 'new'}
                         type={editing}
                     />
                 )}
@@ -205,75 +205,30 @@ export default function ExpenseTypes({ expenses, canEdit, editing }: Props) {
                     </CardHeader>
                     <CardContent>
                         <div className="ui-table-scroll overflow-x-auto">
-                            <DataTable
-                                label="Expense types"
-                                rows={expenses}
-                                rowKey={(type) => String(type.expense_type_id)}
-                                empty="Nothing to show."
-                                columns={[
-                                    {
-                                        label: "Expense",
-                                        cell: (type) =>
-                                            canEdit ? (
-                                                <Link
-                                                    className="underline"
-                                                    href={`${base}?edit=${type.expense_type_id}`}
-                                                >
-                                                    {type.expense_name}
-                                                </Link>
-                                            ) : (
-                                                type.expense_name
-                                            ),
-                                    },
-                                    {
-                                        label: "Description",
-                                        cell: (type) => type.description || "—",
-                                    },
-                                    {
-                                        label: "Maximum per expense",
-                                        cell: (type) =>
-                                            type.max_amount === null
-                                                ? "No limit"
-                                                : `₱${Number(type.max_amount).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-                                    },
-                                    {
-                                        label: "Receipt",
-                                        cell: (type) =>
-                                            Number(type.receipt_required)
-                                                ? "Required"
-                                                : "Optional",
-                                    },
-                                    {
-                                        label: "Status",
-                                        cell: (type) =>
-                                            Number(type.is_active)
-                                                ? "Active"
-                                                : "Inactive",
-                                    },
-                                    {
-                                        label: "Claim lines",
-                                        cell: (type) => type.used,
-                                    },
-                                    ...(canEdit
-                                        ? [
-                                              {
-                                                  label: "Actions",
-                                                  cell: (
-                                                      type: NonNullable<
-                                                          typeof expenses
-                                                      >[number],
-                                                  ) => (
-                                                      <>
-                                                          <DeleteType
-                                                              type={type}
-                                                          />
-                                                      </>
-                                                  ),
-                                              },
-                                          ]
-                                        : []),
-                                ]}
-                            />
+                            <DataTable label="Expense types" rows={expenses} rowKey={(type) => String(type.expense_type_id)} empty="Nothing to show." columns={[
+    { label: 'Expense', cell: (type) => canEdit ? (
+                                                    <Link
+                                                        className="underline"
+                                                        href={`${base}?edit=${type.expense_type_id}`}
+                                                    >
+                                                        {type.expense_name}
+                                                    </Link>
+                                                ) : (
+                                                    type.expense_name
+                                                ) },
+    { label: 'Description', cell: (type) => type.description || '—' },
+    { label: 'Maximum per expense', cell: (type) => type.max_amount === null
+                                                    ? 'No limit'
+                                                    : `₱${Number(type.max_amount).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` },
+    { label: 'Receipt', cell: (type) => Number(type.receipt_required)
+                                                    ? 'Required'
+                                                    : 'Optional' },
+    { label: 'Status', cell: (type) => Number(type.is_active)
+                                                    ? 'Active'
+                                                    : 'Inactive' },
+    { label: 'Claim lines', cell: (type) => type.used },
+    ...(canEdit ? [{ label: 'Actions', cell: (type: (typeof expenses)[number]) => <><DeleteType type={type} /></> }] : []),
+]} />
                             {expenses.length === 0 && (
                                 <p className="py-5 text-sm text-muted-foreground">
                                     No expense types yet.

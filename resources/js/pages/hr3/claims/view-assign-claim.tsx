@@ -1,3 +1,4 @@
+import { DataTable } from '@/components/erp';
 import { ClaimsVerifyCard } from '@/components/claims-verify';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
@@ -376,92 +377,19 @@ export default function ClaimsToReview(props: Props) {
                                     locked={false}
                                     revealed={props.revealed}
                                 />
-                                <div className="ui-table-scroll overflow-x-auto">
-                                    <table className="ui-table w-full text-left text-sm">
-                                        <thead>
-                                            <tr className="border-b">
-                                                {[
-                                                    'Employee',
-                                                    'Department',
-                                                    'Total',
-                                                    'Draft',
-                                                    'Waiting',
-                                                    'Approved',
-                                                    'Paid',
-                                                    'Rejected',
-                                                    'Cancelled',
-                                                    'Amount',
-                                                    'Actions',
-                                                ].map((label) => (
-                                                    <th
-                                                        key={label}
-                                                        className="p-2"
-                                                    >
-                                                        {label}
-                                                    </th>
-                                                ))}
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {props.employees?.map(
-                                                (employee) => (
-                                                    <tr
-                                                        key={
-                                                            employee.employee_id
-                                                        }
-                                                        className="border-b"
-                                                    >
-                                                        <td className="p-2 font-medium">
-                                                            {
-                                                                employee.employee_name
-                                                            }
-                                                        </td>
-                                                        <td className="p-2">
-                                                            {employee.department_name ??
-                                                                '—'}
-                                                        </td>
-                                                        {(
-                                                            [
-                                                                'total_claims',
-                                                                'initiated_claims',
-                                                                'pending_claims',
-                                                                'approved_claims',
-                                                                'paid_claims',
-                                                                'rejected_claims',
-                                                                'cancelled_claims',
-                                                            ] as const
-                                                        ).map((key) => (
-                                                            <td
-                                                                key={key}
-                                                                className="p-2"
-                                                            >
-                                                                {employee[key]}
-                                                            </td>
-                                                        ))}
-                                                        <td className="p-2">
-                                                            {amount(
-                                                                employee.total_amount,
-                                                            )}
-                                                        </td>
-                                                        <td className="p-2">
-                                                            <Link
-                                                                className="underline"
-                                                                href={`/hr3/claims/employee-claims-detail?employee_id=${encodeURIComponent(employee.employee_id)}`}
-                                                            >
-                                                                View claims
-                                                            </Link>
-                                                        </td>
-                                                    </tr>
-                                                ),
-                                            )}
-                                        </tbody>
-                                    </table>
-                                    {!props.employees?.length && (
-                                        <p className="py-5 text-sm text-muted-foreground">
-                                            No claims match these filters.
-                                        </p>
-                                    )}
-                                </div>
+                                <DataTable label="Employees" rows={props.employees ?? []} rowKey={(e) => String(e.employee_id)} empty="No claims match these filters." columns={[
+    { label: 'Employee', cell: (e) => <span className="font-medium">{e.employee_name}</span> },
+    { label: 'Department', cell: (e) => e.department_name ?? '—' },
+    { label: 'Total', numeric: true, cell: (e) => e.total_claims },
+    { label: 'Draft', numeric: true, cell: (e) => e.initiated_claims },
+    { label: 'Waiting', numeric: true, cell: (e) => e.pending_claims },
+    { label: 'Approved', numeric: true, cell: (e) => e.approved_claims },
+    { label: 'Paid', numeric: true, cell: (e) => e.paid_claims },
+    { label: 'Rejected', numeric: true, cell: (e) => e.rejected_claims },
+    { label: 'Cancelled', numeric: true, cell: (e) => e.cancelled_claims },
+    { label: 'Amount', numeric: true, cell: (e) => amount(e.total_amount) },
+    { label: 'Actions', cell: (e) => <Link className="underline" href={`/hr3/claims/employee-claims-detail?employee_id=${encodeURIComponent(e.employee_id)}`}>View claims</Link> },
+]} />
                                 {props.metrics && (
                                     <p className="text-sm text-muted-foreground">
                                         Total amount in scope:{' '}
