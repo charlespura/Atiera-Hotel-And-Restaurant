@@ -33,7 +33,7 @@
         </style>
 
         <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/assets/pwa/icon-192.png" type="image/png">
+        <link rel="icon" href="/picture/logo2.png" type="image/png">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
         @viteReactRefresh
