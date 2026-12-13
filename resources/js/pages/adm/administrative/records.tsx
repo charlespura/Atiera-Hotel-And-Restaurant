@@ -1,5 +1,6 @@
+import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -214,14 +215,12 @@ function Register(props: Props) {
 }
 
 export default function Records(props: Props) {
-    const flash = usePage<{ flash?: { danger?: string; success?: string; info?: string } }>().props.flash;
-    const message = flash?.danger ?? flash?.success ?? flash?.info;
 
     return <>
         <Head title={props.view?.title ?? 'Documents & records'} />
         <div className="space-y-5">
             <PageTitle title="Documents & records" fallback />
-            {message && <p role={flash?.danger ? 'alert' : 'status'} className="rounded-md border bg-muted p-3 text-sm">{message}</p>}
+            <FlashMessage />
             {props.view ? <Detail key={props.view.document_id} document={props.view} {...props} /> : <Register {...props} />}
         </div>
     </>;

@@ -1,6 +1,6 @@
-import { RowAction } from '@/components/erp';
+import { RowAction, FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
@@ -62,11 +62,9 @@ function routerPost(data: Record<string, string>) {
 }
 
 export default function Plans(props: Props) {
-    const flash = usePage<{ flash?: { success?: string; info?: string; warning?: string; danger?: string } }>().props.flash;
-    const message = flash?.success || flash?.info || flash?.warning || flash?.danger;
     return <><Head title="Succession plans" /><div className="space-y-6">
         <header><PageTitle title="Succession plans" fallback /><p className="text-sm text-muted-foreground">Confidential development plans for key positions. Candidates are not notified.</p></header>
-        {message && <p role={flash?.danger ? 'alert' : 'status'} className="rounded border p-3 text-sm">{message}</p>}
+        <FlashMessage />
         <div className="hr-split hr-split-form"><div className="space-y-5">{props.plans.map((plan) => <PlanCard key={plan.plan_id} plan={plan} props={props} />)}{props.plans.length === 0 && <Card><CardContent className="py-6 text-sm text-muted-foreground">No succession plans yet.</CardContent></Card>}</div>{props.canManage && <CreatePlan props={props} />}</div>
     </div></>;
 }

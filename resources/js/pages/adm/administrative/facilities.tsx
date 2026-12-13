@@ -1,5 +1,6 @@
+import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -187,14 +188,12 @@ function FacilityForm({ editing, from, types, canManageTypes }: Pick<Props, 'edi
 
 export default function Facilities(props: Props) {
     const { canManage, canReserve, editing, facilities, from, days, queue, mine } = props;
-    const flash = usePage<{ flash?: { danger?: string; success?: string; info?: string } }>().props.flash;
-    const message = flash?.danger ?? flash?.success ?? flash?.info;
 
     return <>
         <Head title="Facilities" />
         <div className="space-y-5">
             <PageTitle title="Facilities" fallback />
-            {message && <p role={flash?.danger ? 'alert' : 'status'} className="rounded-md border bg-muted p-3 text-sm">{message}</p>}
+            <FlashMessage />
             <div className="hr-split hr-split-form">
                 <div className="space-y-5">
                     {canManage && <Panel title="Bookings to approve">

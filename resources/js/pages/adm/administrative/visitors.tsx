@@ -1,5 +1,6 @@
+import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -144,14 +145,12 @@ function VisitCard({ visit, children }: { visit: Visit; children?: ReactNode }) 
 export default function Visitors(props: Props) {
     const { canManage, canRegister, day, search, board, mine, log, idTypes } = props;
     const [query, setQuery] = useState(search);
-    const flash = usePage<{ flash?: { danger?: string; success?: string; info?: string } }>().props.flash;
-    const message = flash?.danger ?? flash?.success ?? flash?.info;
 
     return <>
         <Head title="Visitors" />
         <div className="space-y-5">
             <PageTitle title="Visitors" fallback />
-            {message && <p role={flash?.danger ? 'alert' : 'status'} className="rounded-md border bg-muted p-3 text-sm">{message}</p>}
+            <FlashMessage />
             <div className={canRegister ? 'grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : ''}>
                 <div className="space-y-5">
                     {canManage && <Panel title="Front desk">

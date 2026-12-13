@@ -1,5 +1,6 @@
+import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -185,15 +186,13 @@ function Detail({ matter, canManage, notes }: { matter: Matter; canManage: boole
 
 export default function Legal(props: Props) {
     const { view, editing, types, items, notes, canManage, showClosed, type } = props;
-    const flash = usePage<{ flash?: { danger?: string; success?: string; info?: string } }>().props.flash;
-    const message = flash?.danger ?? flash?.success ?? flash?.info;
     const filter = (kind: string, closed: boolean) => pageUrl({ type: kind, closed: closed ? '1' : '0' });
 
     return <>
         <Head title={view?.title ?? 'Legal'} />
         <div className="space-y-5">
             <PageTitle title="Legal" fallback />
-            {message && <p role={flash?.danger ? 'alert' : 'status'} className="rounded-md border bg-muted p-3 text-sm">{message}</p>}
+            <FlashMessage />
             {view ? <Detail key={view.matter_id} matter={view} canManage={canManage} notes={notes} /> :
                 <div className={canManage ? 'grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : ''}>
                     <Card>

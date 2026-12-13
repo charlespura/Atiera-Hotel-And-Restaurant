@@ -118,40 +118,40 @@ export default function AttendanceLog(props: Props) {
 
                 {own ? (
                     <>
-                        <section className="grid gap-4 md:grid-cols-3">
-                            <article className="rounded-lg border p-4">
-                                <h2 className="text-sm text-muted-foreground">
+                        <section className="hr-grid hr-grid-3">
+                            <article className="hr-stat">
+                                <h2 className="hr-stat-label">
                                     Today’s status
                                 </h2>
-                                <p className="mt-2 text-xl font-semibold">
+                                <p className="hr-stat-value">
                                     {props.latest.clock_in
                                         ? props.latest.clock_out
                                             ? 'Clocked out'
                                             : 'Clocked in'
                                         : 'Not clocked in'}
                                 </p>
-                                <p className="text-sm text-muted-foreground">
+                                <p className="hr-stat-note">
                                     {props.latest.clock_in
                                         ? `In at ${time(String(props.latest.clock_in))}`
                                         : 'Latest attendance'}
                                 </p>
                             </article>
-                            <article className="rounded-lg border p-4">
-                                <h2 className="text-sm text-muted-foreground">
+                            <article className="hr-stat">
+                                <h2 className="hr-stat-label">
                                     Hours worked
                                 </h2>
-                                <p className="mt-2 text-xl font-semibold">
+                                <p className="hr-stat-value">
                                     {duration(props.workedSeconds)}
                                 </p>
-                                <p className="text-sm text-muted-foreground">
+                                <p className="hr-stat-note">
                                     Latest attendance, less the break
                                 </p>
                             </article>
-                            <article className="rounded-lg border p-4">
-                                <h2 className="text-sm text-muted-foreground">
+                            <article className="hr-stat">
+                                <h2 className="hr-stat-label">
                                     Break
                                 </h2>
-                                <p className="mt-2 text-xl font-semibold">
+                                <p className="hr-stat-value">
                                     {props.latest.break_in &&
                                     !props.latest.break_out
                                         ? 'On break'
@@ -159,7 +159,7 @@ export default function AttendanceLog(props: Props) {
                                           ? 'Taken'
                                           : 'Not taken'}
                                 </p>
-                                <p className="text-sm text-muted-foreground">
+                                <p className="hr-stat-note">
                                     {props.latest.break_in &&
                                     !props.latest.break_out
                                         ? `Since ${time(String(props.latest.break_in))}`
@@ -168,7 +168,7 @@ export default function AttendanceLog(props: Props) {
                             </article>
                         </section>
 
-                        <section className="rounded-lg border p-5">
+                        <section className="hr-card">
                             <h2 className="mb-1 text-lg font-medium">
                                 My attendance
                             </h2>
@@ -183,7 +183,7 @@ export default function AttendanceLog(props: Props) {
                                     props.latest.clock_in &&
                                     !props.latest.clock_out && (
                                         <button
-                                            className="rounded-md border px-3 py-2"
+                                            className="ui-button ui-button-secondary"
                                             type="submit"
                                             onClick={() =>
                                                 form.setData(
@@ -200,7 +200,7 @@ export default function AttendanceLog(props: Props) {
                                     !props.latest.break_out &&
                                     !props.latest.clock_out && (
                                         <button
-                                            className="rounded-md border px-3 py-2"
+                                            className="ui-button ui-button-secondary"
                                             type="submit"
                                             onClick={() =>
                                                 form.setData(
@@ -286,7 +286,7 @@ export default function AttendanceLog(props: Props) {
                 ) : (
                     <>
                         {props.stats && (
-                            <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                            <section className="hr-grid hr-grid-4">
                                 {[
                                     [
                                         'Employees',
@@ -313,15 +313,15 @@ export default function AttendanceLog(props: Props) {
                                 ].map(([label, value, note]) => (
                                     <article
                                         key={String(label)}
-                                        className="rounded-lg border p-4"
+                                        className="hr-stat"
                                     >
-                                        <p className="text-sm text-muted-foreground">
+                                        <p className="hr-stat-label">
                                             {label}
                                         </p>
-                                        <p className="mt-2 text-2xl font-semibold">
+                                        <p className="hr-stat-value">
                                             {value}
                                         </p>
-                                        <p className="text-sm text-muted-foreground">
+                                        <p className="hr-stat-note">
                                             {note}
                                         </p>
                                     </article>
@@ -329,7 +329,7 @@ export default function AttendanceLog(props: Props) {
                             </section>
                         )}
                         {props.canEnterForOthers && (
-                            <p className="rounded-md border border-blue-200 bg-blue-50 p-3 text-sm">
+                            <p className="hr-alert hr-alert-info">
                                 To fix clock times, use{' '}
                                 <a
                                     className="underline"
@@ -340,7 +340,7 @@ export default function AttendanceLog(props: Props) {
                                 .
                             </p>
                         )}
-                        <section className="space-y-4 rounded-lg border p-5">
+                        <section className="hr-card space-y-4">
                             <div className="flex flex-wrap items-baseline justify-between gap-2">
                                 <h2 className="text-lg font-medium">
                                     Attendance records
@@ -357,7 +357,7 @@ export default function AttendanceLog(props: Props) {
                                 <label className="space-y-1 text-sm">
                                     <span className="block">From</span>
                                     <input
-                                        className="rounded-md border px-3 py-2"
+                                        className="hr-input"
                                         type="date"
                                         name="from"
                                         defaultValue={props.from}
@@ -366,7 +366,7 @@ export default function AttendanceLog(props: Props) {
                                 <label className="space-y-1 text-sm">
                                     <span className="block">To</span>
                                     <input
-                                        className="rounded-md border px-3 py-2"
+                                        className="hr-input"
                                         type="date"
                                         name="to"
                                         defaultValue={props.to}
@@ -375,7 +375,7 @@ export default function AttendanceLog(props: Props) {
                                 <label className="space-y-1 text-sm">
                                     <span className="block">Search</span>
                                     <input
-                                        className="rounded-md border px-3 py-2"
+                                        className="hr-input"
                                         name="q"
                                         defaultValue={props.search}
                                         placeholder="Employee name or ID"
@@ -387,26 +387,26 @@ export default function AttendanceLog(props: Props) {
                                     value={props.filter}
                                 />
                                 <button
-                                    className="rounded-md bg-primary px-4 py-2 text-primary-foreground"
+                                    className="ui-button ui-button-primary"
                                     type="submit"
                                 >
                                     Show
                                 </button>
                                 <a
-                                    className="rounded-md border px-4 py-2"
+                                    className="ui-button ui-button-secondary"
                                     href="/hr3/time-attendance/time"
                                 >
                                     Last 31 days
                                 </a>
                                 <a
-                                    className="rounded-md border px-4 py-2"
+                                    className="ui-button ui-button-secondary"
                                     href={`/hr3/time-attendance/employee-attendance-report?${new URLSearchParams({ start: props.from, end: props.to })}`}
                                 >
                                     Export PDF
                                 </a>
                             </form>
                             <nav
-                                className="flex flex-wrap gap-2"
+                                className="hr-pills"
                                 aria-label="Filter attendance records"
                             >
                                 {filters.map(([value, label]) => (
@@ -417,7 +417,7 @@ export default function AttendanceLog(props: Props) {
                                                 ? 'page'
                                                 : undefined
                                         }
-                                        className={`rounded-md border px-3 py-2 text-sm ${props.filter === value ? 'bg-muted font-medium' : ''}`}
+                                        className={`hr-pill${props.filter === value ? ' is-active' : ''}`}
                                         href={filterUrl(value)}
                                     >
                                         {label}
@@ -530,7 +530,7 @@ export default function AttendanceLog(props: Props) {
                             {props.lastPage > 1 && (
                                 <div className="flex items-center justify-between">
                                     <a
-                                        className="rounded-md border px-3 py-2"
+                                        className="ui-button ui-button-secondary"
                                         href={filterUrl(
                                             props.filter,
                                             Math.max(1, props.page - 1),
@@ -542,7 +542,7 @@ export default function AttendanceLog(props: Props) {
                                         Page {props.page} of {props.lastPage}
                                     </span>
                                     <a
-                                        className="rounded-md border px-3 py-2"
+                                        className="ui-button ui-button-secondary"
                                         href={filterUrl(
                                             props.filter,
                                             Math.min(

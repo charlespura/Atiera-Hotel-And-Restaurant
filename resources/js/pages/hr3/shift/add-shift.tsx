@@ -1,5 +1,6 @@
+import { FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
@@ -51,12 +52,10 @@ function time(value: string): string {
 }
 
 export default function Shifts({ shifts, canEdit, editing }: Props) {
-    const flash = usePage<{ flash?: { success?: string; warning?: string; danger?: string } }>().props.flash;
-    const message = flash?.danger || flash?.warning || flash?.success;
     const active = shifts.filter((shift) => Number(shift.is_active)).length;
     return <><Head title="Shifts" /><div className="space-y-6">
         <header className="flex flex-wrap items-center justify-between gap-4"><div><PageTitle title="Shifts" fallback /><p className="text-sm text-muted-foreground">Company-wide shift definitions for employee schedules.</p></div>{canEdit && <Button asChild><Link href={`${base}?edit=new`}>Add shift</Link></Button>}</header>
-        {message && <p role={flash?.danger || flash?.warning ? 'alert' : 'status'} className="rounded border p-3 text-sm">{message}</p>}
+        <FlashMessage />
         <div className="grid gap-4 sm:grid-cols-3">{[['Shifts', shifts.length], ['Active', active], ['Switched off', shifts.length - active]].map(([label, count]) => <Card key={label}><CardHeader><CardTitle>{label}</CardTitle></CardHeader><CardContent className="text-2xl font-semibold">{count}</CardContent></Card>)}</div>
         {canEdit && editing !== null && <ShiftForm key={editing.shift_id ?? 'new'} shift={editing} />}
         <Card><CardHeader><CardTitle>All shifts</CardTitle>{!canEdit && <p className="text-sm text-muted-foreground">Only HR changes shifts.</p>}</CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full text-left text-sm">

@@ -1,6 +1,6 @@
-import { RowActionLink } from '@/components/erp';
+import { RowActionLink, FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -129,14 +129,12 @@ function PostingActions({ posting }: { posting: Posting }) {
 }
 
 export default function Postings(props: Props) {
-    const flash = usePage<{ flash?: { success?: string; danger?: string } }>().props.flash;
-    const message = flash?.danger ?? flash?.success;
     return <>
         <Head title="Job postings" />
         <div className="space-y-5">
             <header><p className="text-sm text-muted-foreground">HR1 · Talent Acquisition</p><PageTitle title="Job postings" fallback />
                 <p className="mt-1 text-sm text-muted-foreground">Published postings appear on the public careers page.</p></header>
-            {message && <p role={flash?.danger ? 'alert' : 'status'} className="rounded-md border bg-muted p-3 text-sm">{message}</p>}
+            <FlashMessage />
             <div className="hr-split hr-split-form">
                 <Card>
                     <CardHeader><CardTitle>Job postings</CardTitle></CardHeader>

@@ -1,6 +1,6 @@
-import { positionsOf } from '@/components/erp';
+import { positionsOf, FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -137,14 +137,12 @@ function RequisitionActions({ row, budget, props }: { row: Requisition; budget?:
 }
 
 export default function Requisitions(props: Props) {
-    const flash = usePage<{ flash?: { success?: string; danger?: string; warning?: string; info?: string } }>().props.flash;
-    const message = flash?.danger ?? flash?.success ?? flash?.warning ?? flash?.info;
     return <>
         <Head title="Manpower requisitions" />
         <div className="space-y-5">
             <header><p className="text-sm text-muted-foreground">HR1 · Talent Acquisition</p><PageTitle title="Manpower requisitions" fallback />
                 <p className="mt-1 text-sm text-muted-foreground">Step 1 of hiring: a department requests headcount for approval.</p></header>
-            {message && <p role={flash?.danger ? 'alert' : 'status'} className="rounded-md border bg-muted p-3 text-sm">{message}</p>}
+            <FlashMessage />
             <nav className="flex flex-wrap gap-2 border-b pb-3" aria-label="Filter requisitions">
                 <Link href={base} className={'rounded-md px-3 py-2 text-sm ' + (!props.status ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted')}>All</Link>
                 {statuses.map((item) => <Link key={item} href={base + '?status=' + encodeURIComponent(item)} className={'rounded-md px-3 py-2 text-sm ' + (props.status === item ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted')}>
