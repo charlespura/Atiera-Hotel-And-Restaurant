@@ -1,3 +1,4 @@
+import { EmployeePicker } from '@/components/erp/employee-picker';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from "@inertiajs/react";
 import type { FormEvent, ReactNode } from "react";
@@ -197,14 +198,7 @@ export default function JobHistory(props: Props) {
                 <FlashMessage />
                 <Panel>
                     <Field label="Employee" className="max-w-md">
-                        <Select
-                            blank="Select employee…"
-                            options={props.employees}
-                            value={props.employeeId}
-                            onChange={(e) =>
-                                router.get(base, { employee: e.target.value })
-                            }
-                        />
+                        <EmployeePicker options={props.employees} value={props.employeeId} onChange={(id) => router.get(base, { employee: id })} />
                     </Field>
                 </Panel>
                 {employee && (
