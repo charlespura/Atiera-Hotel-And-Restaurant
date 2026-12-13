@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { BottomNav } from './bottom-nav';
+import { installInertiaLinks } from '@/lib/inertia-links';
 import { ConfirmHost, installConfirm } from './confirm-dialog';
 import { MobileBar, MobileOverlay } from './mobile-bar';
 import { ModuleTabs } from './module-tabs';
@@ -24,6 +25,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
     useEffect(() => {
         installConfirm();
+        installInertiaLinks();
         document.body.classList.add('app-page');
 
         return () => document.body.classList.remove('app-page');

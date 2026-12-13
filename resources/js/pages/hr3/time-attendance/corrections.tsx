@@ -1,7 +1,7 @@
 import { PageTitle } from '@/components/shell/page-title';
 import AppLayout from '@/layouts/app-layout';
 import type { ReactNode } from 'react';
-import { Head, useForm, usePage } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { FormEvent } from 'react';
 
 type Correction = Record<string, string | null> & {
@@ -66,7 +66,7 @@ export default function Corrections(props: Props) {
                         <h2 className="text-lg font-medium">{props.hrEntry ? 'Enter a correction for an employee' : 'Request or enter a correction'}</h2>
                         <form onSubmit={(event) => submit(event, 'file')} className="grid gap-4 sm:grid-cols-2">
                             {props.canEnterForOthers && <label className="space-y-1 text-sm"><span className="block">Employee</span>
-                                <select className="w-full rounded-md border px-3 py-2" name="employee_id" value={form.data.employee_id} onChange={(event) => { window.location.href = `${page}?employee_id=${encodeURIComponent(event.target.value)}`; }} required>
+                                <select className="w-full rounded-md border px-3 py-2" name="employee_id" value={form.data.employee_id} onChange={(event) => router.get(page, { employee_id: event.target.value }, { preserveScroll: true })} required>
                                     <option value="">Select employee</option>{props.canFile && <option value={props.currentEmployeeId}>Myself</option>}{Object.entries(props.employeeOptions).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                                 </select>
                             </label>}

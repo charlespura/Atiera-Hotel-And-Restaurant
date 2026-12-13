@@ -39,6 +39,14 @@ class HandleInertiaRequests extends Middleware
             return Inertia::location($response->getTargetUrl());
         }
 
+        // A plain link inside the React app is followed as an Inertia visit (resources/js/lib/inertia-links.ts). When
+        // the page is not a React page (a Blade page, a file), Inertia would show it in a box, so the browser opens it
+        // as a full page instead.
+        if ($request->header('X-Inertia') && $request->isMethod('GET') && ! $response->headers->has('X-Inertia')
+            && $response->isSuccessful()) {
+            return Inertia::location($request->fullUrl());
+        }
+
         return $response;
     }
 

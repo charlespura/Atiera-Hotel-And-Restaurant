@@ -283,7 +283,7 @@ function SidebarLink({
     );
 
     return link.reload ? (
-        <a href={link.href} {...props}>
+        <a href={link.href} data-reload="" {...props}>
             {content}
         </a>
     ) : (

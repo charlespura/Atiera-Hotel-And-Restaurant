@@ -1,4 +1,4 @@
-import { usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import {
     Bell,
     ChevronDown,
@@ -12,7 +12,7 @@ import {
     User,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAppearance } from '@/hooks/use-appearance';
 import type { Appearance } from '@/hooks/use-appearance';
 import { useDismiss } from './page-title';
@@ -61,6 +61,8 @@ export function AccountMenu({ account }: { account: ShellData['account'] }) {
     const close = useCallback(() => setOpen(false), []);
     const box = useRef<HTMLDivElement>(null);
     useDismiss(box, open, close);
+    // The frame stays mounted between pages, so a visit closes the menu.
+    useEffect(() => router.on('navigate', close), [close]);
     const photo = (className: string) => (
         <img
             src={account.photo}
@@ -151,6 +153,7 @@ export function AccountMenu({ account }: { account: ShellData['account'] }) {
                     <div className="my-1 border-t border-gray-100" />
                     <a
                         href="/logout.php"
+                        data-reload=""
                         className="group flex items-center gap-2 px-3 py-2 text-xs text-[var(--danger-text)] transition-colors sm:gap-3 sm:px-4 sm:py-2.5 sm:text-sm"
                     >
                         <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--danger-bg)] sm:h-8 sm:w-8">
