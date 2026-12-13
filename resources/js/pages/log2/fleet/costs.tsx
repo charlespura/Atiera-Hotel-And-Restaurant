@@ -1,4 +1,4 @@
-import { FlashMessage } from '@/components/erp';
+import { DataTable, FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -71,20 +71,6 @@ function Period({ tab, from, to }: Pick<Props, 'tab' | 'from' | 'to'>) {
     </form>;
 }
 
-function Table({ label, head, children, footer }: { label: string; head: ReactNode; children: ReactNode; footer?: ReactNode }) {
-    return <div className="ui-table-scroll overflow-x-auto rounded-lg border">
-        <table aria-label={label} className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2 [&_tbody_tr]:border-b [&_tbody_tr:last-child]:border-0">
-            <thead className="border-b bg-muted/40">{head}</thead>
-            <tbody>{children}</tbody>
-            {footer && <tfoot className="border-t">{footer}</tfoot>}
-        </table>
-    </div>;
-}
-
-function Empty({ columns, children }: { columns: number; children: ReactNode }) {
-    return <tr><td colSpan={columns} className="text-muted-foreground">{children}</td></tr>;
-}
-
 function Stat({ label, value, detail }: { label: string; value: string; detail?: string }) {
     return <Card className="gap-2 py-4">
         <CardHeader><CardTitle className="text-sm text-muted-foreground">{label}</CardTitle></CardHeader>
@@ -107,34 +93,44 @@ function Costs({ report, tab, from, to }: { report: Report } & Pick<Props, 'tab'
             <CardHeader><CardTitle>Fleet</CardTitle></CardHeader>
             <CardContent className="space-y-4">
                 <Period tab={tab} from={from} to={to} />
-                <Table label="Cost per vehicle" head={<tr>
-                    <th>Vehicle</th><th className="text-right">Trips</th><th className="text-right">km</th><th className="text-right">Fuel</th>
-                    <th className="text-right">km / L</th><th className="text-right">Repairs</th><th className="text-right">Cost / km</th>
-                </tr>}>
-                    {report.vehicles.map((vehicle) => <tr key={vehicle.vehicle_id}>
-                        <td><strong>{vehicle.plate_no}</strong> {vehicle.name}</td>
-                        <td className="text-right tabular-nums">{vehicle.trips}</td>
-                        <td className="text-right tabular-nums">{whole(vehicle.km)}</td>
-                        <td className="text-right tabular-nums">{money(vehicle.fuel)}<br /><small className="text-muted-foreground">{qty(vehicle.liters)} L</small></td>
-                        <td className="text-right tabular-nums">{vehicle.liters > 0 ? (vehicle.km / vehicle.liters).toFixed(1) : '—'}</td>
-                        <td className="text-right tabular-nums">{money(vehicle.repairs)}</td>
-                        <td className="text-right tabular-nums">{vehicle.km ? money((vehicle.fuel + vehicle.repairs) / vehicle.km) : '—'}</td>
-                    </tr>)}
-                    {report.vehicles.length === 0 && <Empty columns={7}>No vehicles yet.</Empty>}
-                </Table>
+                <DataTable<VehicleCost>
+                    label="Cost per vehicle"
+                    rows={report.vehicles}
+                    rowKey={(vehicle) => vehicle.vehicle_id}
+                    empty="No vehicles yet."
+                    columns={[
+                        { label: 'Vehicle', sort: (vehicle) => vehicle.plate_no, cell: (vehicle) => <><strong>{vehicle.plate_no}</strong> {vehicle.name}</> },
+                        { label: 'Trips', numeric: true, cell: (vehicle) => vehicle.trips },
+                        { label: 'km', numeric: true, sort: (vehicle) => vehicle.km, cell: (vehicle) => whole(vehicle.km) },
+                        { label: 'Fuel', numeric: true, sort: (vehicle) => vehicle.fuel, cell: (vehicle) => <>{money(vehicle.fuel)}<br /><small className="text-muted-foreground">{qty(vehicle.liters)} L</small></> },
+                        { label: 'km / L', numeric: true, sort: (vehicle) => vehicle.liters > 0 ? vehicle.km / vehicle.liters : 0, cell: (vehicle) => vehicle.liters > 0 ? (vehicle.km / vehicle.liters).toFixed(1) : '—' },
+                        { label: 'Repairs', numeric: true, sort: (vehicle) => vehicle.repairs, cell: (vehicle) => money(vehicle.repairs) },
+                        { label: 'Cost / km', numeric: true, sort: (vehicle) => vehicle.km ? (vehicle.fuel + vehicle.repairs) / vehicle.km : 0, cell: (vehicle) => vehicle.km ? money((vehicle.fuel + vehicle.repairs) / vehicle.km) : '—' },
+                    ]}
+                />
                 <div className="grid items-start gap-4 lg:grid-cols-2">
-                    <Table label="Fuel per department" head={<tr><th>Department (fuel)</th><th className="text-right">Fill-ups</th><th className="text-right">Amount</th></tr>}>
-                        {report.byDepartment.map((row) => <tr key={row.name ?? ''}>
-                            <td>{row.name ?? 'No department'}</td><td className="text-right tabular-nums">{row.count}</td><td className="text-right tabular-nums">{money(row.amount)}</td>
-                        </tr>)}
-                        {report.byDepartment.length === 0 && <Empty columns={3}>No fuel in this period.</Empty>}
-                    </Table>
-                    <Table label="Trips per type" head={<tr><th>Trip type</th><th className="text-right">Trips</th><th className="text-right">km</th></tr>}>
-                        {report.byType.map((row) => <tr key={row.trip_type}>
-                            <td>{row.trip_type}</td><td className="text-right tabular-nums">{row.count}</td><td className="text-right tabular-nums">{whole(row.km)}</td>
-                        </tr>)}
-                        {report.byType.length === 0 && <Empty columns={3}>No completed trips.</Empty>}
-                    </Table>
+                    <DataTable<Report['byDepartment'][number]>
+                        label="Fuel per department"
+                        rows={report.byDepartment}
+                        rowKey={(row) => row.name ?? ''}
+                        empty="No fuel in this period."
+                        columns={[
+                            { label: 'Department (fuel)', cell: (row) => row.name ?? 'No department' },
+                            { label: 'Fill-ups', numeric: true, cell: (row) => row.count },
+                            { label: 'Amount', numeric: true, sort: (row) => row.amount, cell: (row) => money(row.amount) },
+                        ]}
+                    />
+                    <DataTable<Report['byType'][number]>
+                        label="Trips per type"
+                        rows={report.byType}
+                        rowKey={(row) => row.trip_type}
+                        empty="No completed trips."
+                        columns={[
+                            { label: 'Trip type', cell: (row) => row.trip_type },
+                            { label: 'Trips', numeric: true, cell: (row) => row.count },
+                            { label: 'km', numeric: true, sort: (row) => row.km, cell: (row) => whole(row.km) },
+                        ]}
+                    />
                 </div>
             </CardContent>
         </Card>
@@ -216,17 +212,20 @@ function Fuel(props: Props) {
             <CardHeader><CardTitle>Fleet</CardTitle></CardHeader>
             <CardContent className="space-y-4">
                 <Period tab={tab} from={from} to={to} />
-                <Table label="Fuel log" head={<tr><th>Date</th><th>Vehicle</th><th className="text-right">Liters</th><th className="text-right">Amount</th><th>Charged to</th></tr>}
-                    footer={<tr><th colSpan={2}>Total</th><td className="text-right font-semibold tabular-nums">{qty(liters)}</td><td className="text-right font-semibold tabular-nums">{money(amount)}</td><td /></tr>}>
-                    {logs.map((row) => <tr key={row.fuel_id}>
-                        <td>{date(row.fuel_date)}</td>
-                        <td>{row.plate_no}{row.trip_no && <><br /><small className="text-muted-foreground">{row.trip_no}</small></>}</td>
-                        <td className="text-right tabular-nums">{qty(row.liters)}</td>
-                        <td className="text-right tabular-nums">{money(row.amount)}<br /><small className="text-muted-foreground">{[row.station, row.receipt_no].filter(Boolean).join(' ')}</small></td>
-                        <td>{row.department_name ?? '—'}</td>
-                    </tr>)}
-                    {logs.length === 0 && <Empty columns={5}>No fuel in this period.</Empty>}
-                </Table>
+                <DataTable<FuelRow>
+                    label="Fuel log"
+                    rows={logs}
+                    rowKey={(row) => row.fuel_id}
+                    empty="No fuel in this period."
+                    columns={[
+                        { label: 'Date', sort: (row) => row.fuel_date, cell: (row) => date(row.fuel_date) },
+                        { label: 'Vehicle', sort: (row) => row.plate_no, cell: (row) => <>{row.plate_no}{row.trip_no && <><br /><small className="text-muted-foreground">{row.trip_no}</small></>}</> },
+                        { label: 'Liters', numeric: true, sort: (row) => Number(row.liters), cell: (row) => qty(row.liters) },
+                        { label: 'Amount', numeric: true, sort: (row) => Number(row.amount), cell: (row) => <>{money(row.amount)}<br /><small className="text-muted-foreground">{[row.station, row.receipt_no].filter(Boolean).join(' ')}</small></> },
+                        { label: 'Charged to', cell: (row) => row.department_name ?? '—' },
+                    ]}
+                    footer={<tr><th colSpan={2}>Total</th><td className="hr-num font-semibold tabular-nums">{qty(liters)}</td><td className="hr-num font-semibold tabular-nums">{money(amount)}</td><td /></tr>}
+                />
             </CardContent>
         </Card>
         <FuelForm {...props} />
