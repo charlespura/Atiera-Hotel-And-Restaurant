@@ -1,8 +1,8 @@
-import { RowAction, FlashMessage } from '@/components/erp';
+import { RowAction, RowActionLink, FlashMessage } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import AppLayout from '@/layouts/app-layout';
 import type { ReactNode } from 'react';
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 
 type Office = {
@@ -40,6 +40,7 @@ type MapInstance = {
     setView(point: [number, number], zoom: number): MapInstance;
     on(event: 'click', listener: (event: { latlng: { lat: number; lng: number } }) => void): void;
     remove(): void;
+    invalidateSize(): void;
 };
 
 type MapLayer = {
@@ -192,6 +193,20 @@ export default function OfficeLocations(props: Props) {
 
     const editing = props.editing !== null;
     const editingExisting = editing && Boolean(props.editing?.id);
+    const formCard = useRef<HTMLElement>(null);
+
+    // Opening the form puts it beside the map: bring it into view and let the map fit its new width.
+    useEffect(() => {
+        // After Inertia restores the scroll position (preserveScroll), not before it.
+        const timer = window.setTimeout(() => {
+            mapRef.current?.invalidateSize();
+            if (editing) {
+                formCard.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                formCard.current?.querySelector<HTMLInputElement>('input[name="office_name"]')?.focus({ preventScroll: true });
+            }
+        }, 150);
+        return () => window.clearTimeout(timer);
+    }, [editing, props.editing?.id]);
 
     return (
         <>
@@ -203,50 +218,58 @@ export default function OfficeLocations(props: Props) {
                 </header>
                 <FlashMessage />
 
-                <div className="grid gap-6 xl:grid-cols-2">
-                    <section className="hr-card space-y-4">
-                        <h2 className="text-lg font-medium">Office locations</h2>
-                        <div className="ui-table-scroll overflow-x-auto">
-                            <table className="ui-table w-full text-left text-sm">
-                                <thead><tr className="border-b"><th className="p-2">Office</th><th className="p-2">Latitude</th><th className="p-2">Longitude</th><th className="p-2">Radius</th><th className="p-2">Added</th><th /></tr></thead>
-                                <tbody>
-                                    {props.locations.map((location) => <tr key={location.id} className="border-b">
-                                        <td className="p-2"><a className="underline" href={`${page}?edit=${location.id}`}>{location.office_name}</a></td>
-                                        <td className="p-2">{location.latitude}</td><td className="p-2">{location.longitude}</td>
-                                        <td className="p-2">{location.allowed_radius} m</td><td className="p-2">{location.created_at}</td>
-                                        <td className="p-2"><form onSubmit={post} data-confirm={`Delete ${location.office_name}? Clock-in checked by location will no longer be accepted here.`}>
+                <section className="hr-card space-y-4">
+                    <div className="hr-card-title">
+                        <span>Office locations</span>
+                        {!editing && <Link className="ui-button ui-button-primary" href={`${page}?edit=new`} preserveScroll>+ New office location</Link>}
+                    </div>
+                    <div className="ui-table-scroll overflow-x-auto">
+                        <table className="ui-table w-full text-left text-sm">
+                            <thead><tr className="border-b"><th className="p-2">Office</th><th className="p-2">Latitude</th><th className="p-2">Longitude</th><th className="p-2">Radius</th><th className="p-2">Added</th><th className="p-2 ui-table-actions-heading">Actions</th></tr></thead>
+                            <tbody>
+                                {props.locations.map((location) => <tr key={location.id} className="border-b">
+                                    <td className="p-2 font-medium">{location.office_name}</td>
+                                    <td className="p-2 tabular-nums">{location.latitude}</td><td className="p-2 tabular-nums">{location.longitude}</td>
+                                    <td className="p-2 whitespace-nowrap">{location.allowed_radius} m</td><td className="p-2 whitespace-nowrap">{location.created_at}</td>
+                                    <td className="p-2"><div className="ui-actions">
+                                        <RowActionLink kind="edit" label={`Edit ${location.office_name}`} href={`${page}?edit=${location.id}`} preserveScroll />
+                                        <form onSubmit={post} data-confirm={`Delete ${location.office_name}? Clock-in checked by location will no longer be accepted here.`}>
                                             <input type="hidden" name="action" value="delete" /><input type="hidden" name="id" value={location.id} />
-                                            <RowAction kind="delete" type="submit" />
-                                        </form></td>
-                                    </tr>)}
-                                    {props.locations.length === 0 && <tr><td className="p-4 text-center text-muted-foreground" colSpan={6}>No office locations yet.</td></tr>}
-                                </tbody>
-                            </table>
-                        </div>
-                        {editing ? <h3 className="font-medium">{editingExisting ? `Edit ${props.editing?.office_name}` : 'New office location'}</h3>
-                            : <a className="ui-button ui-button-secondary inline-flex" href={`${page}?edit=new`}>+ New office location</a>}
-                        {editing && <form onSubmit={post} className="space-y-3">
-                            <input type="hidden" name="action" value="save" /><input type="hidden" name="id" value={props.editing?.id ?? ''} />
-                            <label className="block space-y-1 text-sm"><span>Office name</span><input className="hr-input w-full" name="office_name" required maxLength={100} defaultValue={props.editing?.office_name ?? ''} /></label>
-                            <div className="grid gap-3 sm:grid-cols-2">
-                                <label className="space-y-1 text-sm"><span className="block">Latitude</span><input ref={latitudeRef} onInput={moveFromInputs} className="hr-input w-full" type="number" step="0.00000001" min="-90" max="90" name="latitude" required defaultValue={props.editing?.latitude ?? ''} /></label>
-                                <label className="space-y-1 text-sm"><span className="block">Longitude</span><input ref={longitudeRef} onInput={moveFromInputs} className="hr-input w-full" type="number" step="0.00000001" min="-180" max="180" name="longitude" required defaultValue={props.editing?.longitude ?? ''} /></label>
-                            </div>
-                            <label className="block space-y-1 text-sm"><span>Allowed radius (meters)</span><input ref={radiusRef} onInput={moveFromInputs} className="hr-input w-full" type="number" min="1" name="allowed_radius" required defaultValue={props.editing?.allowed_radius ?? 100} /></label>
-                            <div className="flex flex-wrap gap-2">
-                                <button type="button" onClick={useCurrentLocation} className="ui-button ui-button-secondary">Use my current location</button>
-                                <button className="ui-button ui-button-secondary">{editingExisting ? 'Update location' : 'Save location'}</button>
-                                <a className="ui-button ui-button-secondary" href={page}>Close</a>
-                            </div>
-                            <p className="text-sm text-muted-foreground" role="status">{locationStatus || 'Stand in the office and use your current location, or type the coordinates. Click the map to move the point.'}</p>
-                        </form>}
-                        {!editing && <p className="text-sm text-muted-foreground">A clock-in checked by location is accepted inside the configured radius.</p>}
-                    </section>
+                                            <RowAction kind="delete" label={`Delete ${location.office_name}`} type="submit" />
+                                        </form>
+                                    </div></td>
+                                </tr>)}
+                                {props.locations.length === 0 && <tr><td className="p-4 text-center text-muted-foreground" colSpan={6}>No office locations yet.</td></tr>}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p className="text-sm text-muted-foreground">A clock-in checked by location is accepted inside the configured radius.</p>
+                </section>
 
+                <div className={editing ? 'hr-split' : ''}>
                     <section className="hr-card space-y-3">
-                        <h2 className="text-lg font-medium">Map</h2>
-                        <div ref={mapElement} className="h-80 rounded-md border" aria-label="Map of office locations" />
+                        <h2 className="hr-card-title">Map</h2>
+                        <div ref={mapElement} className={`${editing ? 'h-[420px]' : 'h-80'} rounded-md border`} aria-label="Map of office locations" />
+                        {editing && <p className="text-sm text-muted-foreground">Click the map to move the point.</p>}
                     </section>
+                    {editing && <section ref={formCard} className="hr-card space-y-4" style={{ scrollMarginTop: 16 }}>
+                        <h2 className="hr-card-title">{editingExisting ? `Edit ${props.editing?.office_name}` : 'New office location'}</h2>
+                    <form onSubmit={post} className="space-y-3">
+                        <input type="hidden" name="action" value="save" /><input type="hidden" name="id" value={props.editing?.id ?? ''} />
+                        <label className="block space-y-1 text-sm"><span>Office name</span><input className="hr-input w-full" name="office_name" required maxLength={100} defaultValue={props.editing?.office_name ?? ''} /></label>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <label className="space-y-1 text-sm"><span className="block">Latitude</span><input ref={latitudeRef} onInput={moveFromInputs} className="hr-input w-full" type="number" step="0.00000001" min="-90" max="90" name="latitude" required defaultValue={props.editing?.latitude ?? ''} /></label>
+                            <label className="space-y-1 text-sm"><span className="block">Longitude</span><input ref={longitudeRef} onInput={moveFromInputs} className="hr-input w-full" type="number" step="0.00000001" min="-180" max="180" name="longitude" required defaultValue={props.editing?.longitude ?? ''} /></label>
+                        </div>
+                        <label className="block space-y-1 text-sm"><span>Allowed radius (meters)</span><input ref={radiusRef} onInput={moveFromInputs} className="hr-input w-full" type="number" min="1" name="allowed_radius" required defaultValue={props.editing?.allowed_radius ?? 100} /></label>
+                        <div className="flex flex-wrap gap-2">
+                            <button type="button" onClick={useCurrentLocation} className="ui-button ui-button-secondary">Use my current location</button>
+                            <button className="ui-button ui-button-primary">{editingExisting ? 'Update location' : 'Save location'}</button>
+                            <Link className="ui-button ui-button-secondary" href={page} preserveScroll>Cancel</Link>
+                        </div>
+                        <p className="text-sm text-muted-foreground" role="status">{locationStatus || 'Stand in the office and use your current location, or type the coordinates. Click the map to move the point.'}</p>
+                    </form>
+                    </section>}
                 </div>
 
                 <section className="hr-card space-y-4">
