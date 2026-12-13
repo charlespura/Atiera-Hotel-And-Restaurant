@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from "@inertiajs/react";
 import type { FormEvent, ReactNode } from "react";
 import {
@@ -157,16 +158,16 @@ export default function ContractTypes({ types, editing, used }: Props) {
     return (
         <>
             <Head title="Employment types" />
-            <main className="space-y-4 p-4 md:p-6">
+            <div className="space-y-4">
                 <header>
-                    <h1 className="text-2xl font-semibold">Employment types</h1>
+                    <PageTitle title="Employment types" fallback />
                     <p className="text-sm text-muted-foreground">
                         Used for employee records, requisitions and offers.
                         “Any” on a requisition means no type restriction.
                     </p>
                 </header>
                 <FlashMessage />
-                <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+                <div className="hr-split hr-split-form">
                     <DataTable
                         label="Employment types"
                         rows={types}
@@ -255,7 +256,7 @@ export default function ContractTypes({ types, editing, used }: Props) {
                         />
                     ) : (
                         <Panel title="How employment types work">
-                            <ol className="list-decimal space-y-1 pl-5 text-sm">
+                            <ol className="hr-timeline">
                                 <li>
                                     Active types appear in employee, requisition
                                     and offer forms.
@@ -282,7 +283,7 @@ export default function ContractTypes({ types, editing, used }: Props) {
                         </Panel>
                     )}
                 </div>
-            </main>
+            </div>
         </>
     );
 }

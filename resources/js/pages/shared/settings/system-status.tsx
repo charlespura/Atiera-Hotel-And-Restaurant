@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from "@inertiajs/react";
 import type { ReactNode } from "react";
 import {
@@ -77,8 +78,8 @@ export default function SystemStatus(props: Props) {
     return (
         <>
             <Head title="System status" />
-            <main className="space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">System status</h1>
+            <div className="space-y-4">
+                <PageTitle title="System status" fallback />
                 <Stats>
                     <Stat
                         label="Departments ready"
@@ -115,8 +116,8 @@ export default function SystemStatus(props: Props) {
                 </Stats>
 
                 <Panel title="Departments · setup is checked against the database tables; last change comes from the audit trail (viewing a page is not a change)">
-                    <div className="overflow-x-auto rounded-lg border">
-                        <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_td]:align-top [&_th]:px-3 [&_th]:py-2">
+                    <div className="ui-table-scroll overflow-x-auto rounded-lg border">
+                        <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_td]:align-top [&_th]:px-3 [&_th]:py-2">
                             <thead className="border-b bg-muted/40">
                                 <tr>
                                     <th>Department</th>
@@ -347,7 +348,7 @@ export default function SystemStatus(props: Props) {
                         is information only: a page nobody opened recently still
                         works.
                     </p>
-                    <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-1.5 [&_th]:px-3 [&_th]:py-1.5">
+                    <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-1.5 [&_th]:px-3 [&_th]:py-1.5">
                         <thead className="border-b">
                             <tr>
                                 <th>Page</th>
@@ -377,7 +378,7 @@ export default function SystemStatus(props: Props) {
                         </tbody>
                     </table>
                 </details>
-            </main>
+            </div>
         </>
     );
 }

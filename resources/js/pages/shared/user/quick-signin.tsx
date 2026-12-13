@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from "@inertiajs/react";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -180,8 +181,8 @@ export default function QuickSignin({ pending, me }: Props) {
     return (
         <>
             <Head title="Approve a sign-in" />
-            <main className="max-w-5xl space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">Approve a sign-in</h1>
+            <div className="space-y-4">
+                <PageTitle title="Approve a sign-in" fallback />
                 {pending ? (
                     <Panel
                         title="Is this you? Only approve if you are in front of that screen right now"
@@ -270,7 +271,7 @@ export default function QuickSignin({ pending, me }: Props) {
                         </Panel>
                     </div>
                 )}
-            </main>
+            </div>
         </>
     );
 }

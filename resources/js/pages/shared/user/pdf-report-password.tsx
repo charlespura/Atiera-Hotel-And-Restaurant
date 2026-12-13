@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from "@inertiajs/react";
 import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -82,8 +83,8 @@ export default function ExportProtection(props: Props) {
     return (
         <>
             <Head title="Export protection" />
-            <main className="space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">Export protection</h1>
+            <div className="space-y-4">
+                <PageTitle title="Export protection" fallback />
                 <FlashMessage />
                 {!props.ready && (
                     <Notice>
@@ -285,7 +286,7 @@ export default function ExportProtection(props: Props) {
                         ]}
                     />
                 </Panel>
-            </main>
+            </div>
         </>
     );
 }

@@ -164,7 +164,7 @@ export default function TicketPage(props: Props) {
     return (
         <>
             <Head title={`Helpdesk | ${ticket.ticket_no}`} />
-            <main className="space-y-4 p-4 md:p-6">
+            <div className="space-y-4">
                 <p>
                     <Link
                         className={linkClass}
@@ -178,7 +178,7 @@ export default function TicketPage(props: Props) {
                     </Link>
                 </p>
                 <FlashMessage />
-                <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+                <div className="hr-split">
                     <div className="space-y-4">
                         <Panel
                             title={
@@ -673,7 +673,7 @@ export default function TicketPage(props: Props) {
                         )}
                     </aside>
                 </div>
-            </main>
+            </div>
         </>
     );
 }

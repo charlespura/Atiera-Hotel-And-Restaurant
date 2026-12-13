@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router } from "@inertiajs/react";
 import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -322,8 +323,8 @@ export default function AuditTrail(props: Props) {
     return (
         <>
             <Head title="Audit trail" />
-            <main className="space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">Audit trail</h1>
+            <div className="space-y-4">
+                <PageTitle title="Audit trail" fallback />
                 {!props.ready ? (
                     <Notice>
                         The audit trail database update is not imported yet.
@@ -577,7 +578,7 @@ export default function AuditTrail(props: Props) {
                         </Panel>
                     </>
                 )}
-            </main>
+            </div>
         </>
     );
 }

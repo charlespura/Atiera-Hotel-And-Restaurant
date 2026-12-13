@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from "@inertiajs/react";
 import type { FormEvent, ReactNode } from "react";
 import {
@@ -58,7 +59,7 @@ export default function NewTicket(props: Props) {
     return (
         <>
             <Head title="New helpdesk request" />
-            <main className="space-y-4 p-4 md:p-6">
+            <div className="space-y-4">
                 <p>
                     <Link
                         className={linkClass}
@@ -67,7 +68,7 @@ export default function NewTicket(props: Props) {
                         ← My requests
                     </Link>
                 </p>
-                <h1 className="text-2xl font-semibold">New helpdesk request</h1>
+                <PageTitle title="New helpdesk request" fallback />
                 <FlashMessage />
                 <Panel className="max-w-3xl">
                     <form onSubmit={submit} className="space-y-3">
@@ -210,7 +211,7 @@ export default function NewTicket(props: Props) {
                         <Button disabled={form.processing}>Send request</Button>
                     </form>
                 </Panel>
-            </main>
+            </div>
         </>
     );
 }

@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from "@inertiajs/react";
 import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -76,9 +77,9 @@ export default function Employees(props: Props) {
     return (
         <>
             <Head title="Employees" />
-            <main className="space-y-4 p-4 md:p-6">
+            <div className="space-y-4">
                 <header className="flex flex-wrap items-center justify-between gap-2">
-                    <h1 className="text-2xl font-semibold">Employees</h1>
+                    <PageTitle title="Employees" fallback />
                     {props.canDelete && (
                         <Button asChild>
                             <a href="/shared/employee/addemployee">
@@ -236,7 +237,7 @@ export default function Employees(props: Props) {
                         Select all {props.employees.length}
                     </label>
                 )}
-            </main>
+            </div>
         </>
     );
 }

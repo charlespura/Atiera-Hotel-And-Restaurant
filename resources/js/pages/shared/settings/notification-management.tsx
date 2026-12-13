@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router } from "@inertiajs/react";
 import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -89,10 +90,8 @@ export default function NotificationManagement(props: Props) {
     return (
         <>
             <Head title="Notification management" />
-            <main className="space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">
-                    Notification management
-                </h1>
+            <div className="space-y-4">
+                <PageTitle title="Notification management" fallback />
                 <Panel title="Alerts by department">
                     <p className="mb-3 text-sm text-muted-foreground">
                         Alerts are the email, Discord and browser pop-up
@@ -331,7 +330,7 @@ export default function NotificationManagement(props: Props) {
                         />
                     </div>
                 </Panel>
-            </main>
+            </div>
         </>
     );
 }

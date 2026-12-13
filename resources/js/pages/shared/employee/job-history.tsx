@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from "@inertiajs/react";
 import type { FormEvent, ReactNode } from "react";
 import {
@@ -172,10 +173,8 @@ export default function JobHistory(props: Props) {
     return (
         <>
             <Head title="201 file and job history" />
-            <main className="space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">
-                    201 file and job history
-                </h1>
+            <div className="space-y-4">
+                <PageTitle title="201 file and job history" fallback />
                 <FlashMessage />
                 <Panel>
                     <Field label="Employee" className="max-w-md">
@@ -190,7 +189,7 @@ export default function JobHistory(props: Props) {
                     </Field>
                 </Panel>
                 {employee && (
-                    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+                    <div className="hr-split">
                         <div className="space-y-4">
                             <Panel
                                 title={
@@ -369,7 +368,7 @@ export default function JobHistory(props: Props) {
                         )}
                     </div>
                 )}
-            </main>
+            </div>
         </>
     );
 }

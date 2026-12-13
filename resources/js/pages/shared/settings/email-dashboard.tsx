@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head } from "@inertiajs/react";
 import type { ReactNode } from "react";
 import { DataTable, Panel, Stat, Stats, StatusBadge } from "@/components/erp";
@@ -28,8 +29,8 @@ export default function EmailDashboard({ stats, pending }: Props) {
     return (
         <>
             <Head title="Email dashboard" />
-            <main className="space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">Email dashboard</h1>
+            <div className="space-y-4">
+                <PageTitle title="Email dashboard" fallback />
                 <Stats>
                     <Stat
                         label="Pending notifications"
@@ -108,7 +109,7 @@ export default function EmailDashboard({ stats, pending }: Props) {
                         ]}
                     />
                 </Panel>
-            </main>
+            </div>
         </>
     );
 }

@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from "@inertiajs/react";
 import { useEffect } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -89,7 +90,7 @@ export default function AddEmployee(props: Props) {
     return (
         <>
             <Head title="Add employee" />
-            <main className="space-y-4 p-4 md:p-6">
+            <div className="space-y-4">
                 <p>
                     <Link
                         className={linkClass}
@@ -98,7 +99,7 @@ export default function AddEmployee(props: Props) {
                         ← All employees
                     </Link>
                 </p>
-                <h1 className="text-2xl font-semibold">Add employee</h1>
+                <PageTitle title="Add employee" fallback />
                 <FlashMessage />
                 {props.formErrors.length > 0 && (
                     <Notice tone="danger">
@@ -289,7 +290,7 @@ export default function AddEmployee(props: Props) {
                     )}
                     <Button disabled={form.processing}>Add employee</Button>
                 </form>
-            </main>
+            </div>
         </>
     );
 }

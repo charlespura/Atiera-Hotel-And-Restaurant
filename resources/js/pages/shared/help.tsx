@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head } from "@inertiajs/react";
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -209,8 +210,8 @@ export default function Help(props: Props) {
     return (
         <>
             <Head title="System Help" />
-            <main className="space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">System Help</h1>
+            <div className="space-y-4">
+                <PageTitle title="System Help" fallback />
                 <Panel title="How to do your work: step by step">
                     <p className="mb-4 text-sm text-muted-foreground">
                         Click a task to see the steps. You only see the tasks
@@ -317,7 +318,7 @@ export default function Help(props: Props) {
                         ))}
                     </div>
                 </Panel>
-            </main>
+            </div>
             {demoOpen && (
                 <DemoDialog
                     demos={props.demos}

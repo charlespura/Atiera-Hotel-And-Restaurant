@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, useForm } from "@inertiajs/react";
 import type { FormEvent, ReactNode } from "react";
 import { Field, FlashMessage, Panel } from "@/components/erp";
@@ -31,8 +32,8 @@ export default function ApprovalRules({ rules, groups, values }: Props) {
     return (
         <>
             <Head title="Approval limits" />
-            <main className="space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">Approval limits</h1>
+            <div className="space-y-4">
+                <PageTitle title="Approval limits" fallback />
                 <FlashMessage />
                 <div className="grid max-w-6xl items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
                     <Panel title="Payment and manager approval limits">
@@ -98,7 +99,7 @@ export default function ApprovalRules({ rules, groups, values }: Props) {
                         </form>
                     </Panel>
                     <Panel title="How the limits work">
-                        <ol className="list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
+                        <ol className="hr-timeline">
                             <li>
                                 <strong>Payments:</strong> a payment equal to or
                                 above the FIN amount waits for a second approver
@@ -125,7 +126,7 @@ export default function ApprovalRules({ rules, groups, values }: Props) {
                         </ol>
                     </Panel>
                 </div>
-            </main>
+            </div>
         </>
     );
 }

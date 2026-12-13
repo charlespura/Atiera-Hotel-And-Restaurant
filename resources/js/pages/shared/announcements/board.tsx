@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from "@inertiajs/react";
 import type { FormEvent, ReactNode } from "react";
 import {
@@ -248,8 +249,8 @@ export default function Board(props: Props) {
     return (
         <>
             <Head title={props.report ? "Acknowledgments" : "Announcements"} />
-            <main className="space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">Announcements</h1>
+            <div className="space-y-4">
+                <PageTitle title="Announcements" fallback />
                 <FlashMessage />
                 {props.report ? (
                     <ReportView report={props.report} />
@@ -454,7 +455,7 @@ export default function Board(props: Props) {
                         )}
                     </div>
                 )}
-            </main>
+            </div>
         </>
     );
 }

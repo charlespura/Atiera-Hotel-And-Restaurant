@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from "@inertiajs/react";
 import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -99,8 +100,8 @@ export default function Assignments(props: Props) {
     return (
         <>
             <Head title="User roles" />
-            <main className="space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">User roles</h1>
+            <div className="space-y-4">
+                <PageTitle title="User roles" fallback />
                 <FlashMessage />
                 <Panel>
                     <form
@@ -248,7 +249,7 @@ export default function Assignments(props: Props) {
                         ]}
                     />
                 </Panel>
-            </main>
+            </div>
         </>
     );
 }

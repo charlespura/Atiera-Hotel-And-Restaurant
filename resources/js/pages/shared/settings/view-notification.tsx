@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from "@inertiajs/react";
 import { BellOff, CheckCheck, SlidersHorizontal } from "lucide-react";
 import { DynamicIcon } from "lucide-react/dynamic";
@@ -182,12 +183,10 @@ export default function ViewNotification() {
     return (
         <>
             <Head title="Notifications" />
-            <main className="mx-auto w-full max-w-5xl space-y-3.5 p-4 md:p-6">
+            <div className="space-y-3.5">
                 <header className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h1 className="text-2xl font-semibold">
-                            Notifications
-                        </h1>
+                        <PageTitle title="Notifications" fallback />
                         <p className="text-sm text-muted-foreground">
                             <strong className="text-foreground">
                                 {unread}
@@ -369,7 +368,7 @@ export default function ViewNotification() {
                         </Button>
                     </div>
                 )}
-            </main>
+            </div>
         </>
     );
 }

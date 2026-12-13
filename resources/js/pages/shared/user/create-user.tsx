@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, usePage } from "@inertiajs/react";
 import { useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -669,7 +670,7 @@ function Bulk({ props }: { props: Props }) {
                         setDept={setDept}
                     />
                     <div className="max-h-96 overflow-auto rounded-lg border">
-                        <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+                        <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                             <thead className="border-b bg-muted/40">
                                 <tr>
                                     <th>
@@ -832,9 +833,9 @@ export default function CreateUser(props: Props) {
     return (
         <>
             <Head title="Create account" />
-            <main className="space-y-4 p-4 md:p-6">
+            <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h1 className="text-2xl font-semibold">Create account</h1>
+                    <PageTitle title="Create account" fallback />
                     <Link
                         className={linkClass}
                         href="/shared/user/user-profile"
@@ -882,7 +883,7 @@ export default function CreateUser(props: Props) {
                 ) : (
                     <Single key={url} props={props} />
                 )}
-            </main>
+            </div>
         </>
     );
 }

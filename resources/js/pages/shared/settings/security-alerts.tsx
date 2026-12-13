@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router } from "@inertiajs/react";
 import type { ReactNode } from "react";
 import {
@@ -37,8 +38,8 @@ export default function SecurityAlerts(props: Props) {
     return (
         <>
             <Head title="Security alerts" />
-            <main className="space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">Security alerts</h1>
+            <div className="space-y-4">
+                <PageTitle title="Security alerts" fallback />
                 <FlashMessage />
                 <Panel
                     title={`Security alerts · ${props.highOpen} unchecked High`}
@@ -157,7 +158,7 @@ export default function SecurityAlerts(props: Props) {
                         ]}
                     />
                 </Panel>
-            </main>
+            </div>
         </>
     );
 }

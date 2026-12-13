@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from "@inertiajs/react";
 import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -283,11 +284,9 @@ export default function ConfigurableTypes(props: Props) {
     return (
         <>
             <Head title="Configurable dropdown types" />
-            <main className="space-y-4 p-4 md:p-6">
+            <div className="space-y-4">
                 <div>
-                    <h1 className="text-2xl font-semibold">
-                        Configurable dropdowns
-                    </h1>
+                    <PageTitle title="Configurable dropdowns" fallback />
                     <p className="text-sm text-muted-foreground">
                         Add, edit, deactivate or remove business-defined
                         options.
@@ -338,7 +337,7 @@ export default function ConfigurableTypes(props: Props) {
                         columns={columns}
                     />
                 </Panel>
-            </main>
+            </div>
             {editing !== null && (
                 <TypeDialog
                     key={editing === "new" ? "new" : editing.type_id}

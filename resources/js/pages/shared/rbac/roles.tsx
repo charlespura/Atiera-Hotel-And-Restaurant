@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from "@inertiajs/react";
 import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -68,8 +69,8 @@ export default function Roles({ roles, canManage }: Props) {
     return (
         <>
             <Head title="Roles" />
-            <main className="space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">Roles</h1>
+            <div className="space-y-4">
+                <PageTitle title="Roles" fallback />
                 <FlashMessage />
                 <div
                     className={
@@ -223,7 +224,7 @@ export default function Roles({ roles, canManage }: Props) {
                         </Panel>
                     )}
                 </div>
-            </main>
+            </div>
         </>
     );
 }

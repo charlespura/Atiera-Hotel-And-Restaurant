@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from "@inertiajs/react";
 import { Fragment } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -56,8 +57,8 @@ function EditRole({
     return (
         <form onSubmit={submit}>
             <Panel title={`Permissions of ${roleName}`} actions={save}>
-                <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
+                <div className="ui-table-scroll overflow-x-auto">
+                    <table className="ui-table w-full text-sm">
                         <thead>
                             <tr className="border-b text-left">
                                 <th className="py-2">Module</th>
@@ -135,8 +136,8 @@ export default function Matrix(props: Props) {
     return (
         <>
             <Head title="Permission matrix" />
-            <main className="space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">Permission matrix</h1>
+            <div className="space-y-4">
+                <PageTitle title="Permission matrix" fallback />
                 <FlashMessage />
                 {props.canManage && (
                     <Panel>
@@ -177,8 +178,8 @@ export default function Matrix(props: Props) {
                     />
                 ) : (
                     <Panel title="Permission matrix · every staff user also has Employee, so self-service is granted once">
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
+                        <div className="ui-table-scroll overflow-x-auto">
+                            <table className="ui-table w-full text-sm">
                                 <thead>
                                     <tr className="border-b">
                                         <th className="py-2 text-left">
@@ -264,7 +265,7 @@ export default function Matrix(props: Props) {
                         </div>
                     </Panel>
                 )}
-            </main>
+            </div>
         </>
     );
 }

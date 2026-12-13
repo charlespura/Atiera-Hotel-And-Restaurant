@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head } from "@inertiajs/react";
 import type { ReactNode } from "react";
 import { DataTable, Panel, Stat, Stats } from "@/components/erp";
@@ -44,8 +45,8 @@ export default function HelpdeskDashboard({
     return (
         <>
             <Head title="Helpdesk dashboard" />
-            <main className="space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">Helpdesk dashboard</h1>
+            <div className="space-y-4">
+                <PageTitle title="Helpdesk dashboard" fallback />
                 <Stats>
                     <Stat label="Tickets" value={summary.total} />
                     <Stat label="Open" value={summary.open_count} />
@@ -125,7 +126,7 @@ export default function HelpdeskDashboard({
                         />
                     </Panel>
                 </div>
-            </main>
+            </div>
         </>
     );
 }

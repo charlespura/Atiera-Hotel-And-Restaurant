@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, useForm } from '@inertiajs/react';
 import { Eye, EyeOff, KeyRound, LockKeyhole } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -213,8 +214,8 @@ export default function ChangePassword({ mustChange, signOut }: Props) {
     return (
         <>
             <Head title="Change Password" />
-            <div className="max-w-2xl space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">Change Password</h1>
+            <div className="space-y-4">
+                <PageTitle title="Change Password" fallback />
                 {mustChange && (
                     <Notice tone="info">
                         <strong>Welcome!</strong> You signed in with a one-time

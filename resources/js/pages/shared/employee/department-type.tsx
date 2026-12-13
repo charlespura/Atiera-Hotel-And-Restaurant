@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from "@inertiajs/react";
 import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -87,9 +88,9 @@ export default function DepartmentTypes({ rows }: { rows: Department[] }) {
     return (
         <>
             <Head title="Department types" />
-            <main className="space-y-4 p-4 md:p-6">
+            <div className="space-y-4">
                 <header className="flex flex-wrap items-center justify-between gap-2">
-                    <h1 className="text-2xl font-semibold">Department types</h1>
+                    <PageTitle title="Department types" fallback />
                     <Button onClick={() => setEditing("new")}>
                         Add department
                     </Button>
@@ -144,7 +145,7 @@ export default function DepartmentTypes({ rows }: { rows: Department[] }) {
                         />
                     )}
                 </div>
-            </main>
+            </div>
         </>
     );
 }

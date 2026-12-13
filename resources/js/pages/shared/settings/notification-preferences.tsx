@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, useForm } from "@inertiajs/react";
 import type { FormEvent, ReactNode } from "react";
 import { FlashMessage, linkClass, Notice, Panel } from "@/components/erp";
@@ -94,10 +95,8 @@ export default function NotificationPreferences(props: Props) {
     return (
         <>
             <Head title="Notification preferences" />
-            <main className="max-w-4xl space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">
-                    Notification preferences
-                </h1>
+            <div className="space-y-4">
+                <PageTitle title="Notification preferences" fallback />
                 <FlashMessage />
                 <form onSubmit={submit} className="space-y-4">
                     <Panel title="Channels">
@@ -153,8 +152,8 @@ export default function NotificationPreferences(props: Props) {
                             Choose where each department's notifications reach
                             you. A dimmed column is off under Channels.
                         </p>
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
+                        <div className="ui-table-scroll overflow-x-auto">
+                            <table className="ui-table w-full text-sm">
                                 <thead>
                                     <tr className="border-b text-left">
                                         <th className="py-2">Department</th>
@@ -247,7 +246,7 @@ export default function NotificationPreferences(props: Props) {
                     </Panel>
                     <Button disabled={form.processing}>Save preferences</Button>
                 </form>
-            </main>
+            </div>
         </>
     );
 }

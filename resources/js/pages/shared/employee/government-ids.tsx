@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from "@inertiajs/react";
 import type { FormEvent, ReactNode } from "react";
 import {
@@ -128,10 +129,8 @@ export default function GovernmentIds(props: Props) {
     return (
         <>
             <Head title="Government IDs" />
-            <main className="space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">
-                    Government IDs and bank account
-                </h1>
+            <div className="space-y-4">
+                <PageTitle title="Government IDs and bank account" fallback />
                 <FlashMessage />
                 {!props.isOwnView && (
                     <Panel>
@@ -184,7 +183,7 @@ export default function GovernmentIds(props: Props) {
                         </>
                     )}
                 </Panel>
-            </main>
+            </div>
         </>
     );
 }

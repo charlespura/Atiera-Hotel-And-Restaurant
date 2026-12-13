@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, useForm } from "@inertiajs/react";
 import type { FormEvent, ReactNode } from "react";
 import {
@@ -145,8 +146,8 @@ export default function HelpdeskAdmin(props: Props) {
     return (
         <>
             <Head title="Helpdesk settings" />
-            <main className="space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">Helpdesk settings</h1>
+            <div className="space-y-4">
+                <PageTitle title="Helpdesk settings" fallback />
                 <FlashMessage />
                 <Panel title="Target times (SLA)">
                     <div className="space-y-3">
@@ -191,7 +192,7 @@ export default function HelpdeskAdmin(props: Props) {
                         ]}
                     />
                 </Panel>
-            </main>
+            </div>
         </>
     );
 }

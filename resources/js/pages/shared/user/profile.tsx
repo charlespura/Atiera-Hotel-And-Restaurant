@@ -224,7 +224,7 @@ export default function Profile(props: Props) {
     return (
         <>
             <Head title="My profile" />
-            <main className="space-y-5 p-4 md:p-6">
+            <div className="space-y-5">
                 <section
                     aria-label="Profile summary"
                     className="flex flex-wrap items-center gap-x-6 gap-y-5 rounded-xl border bg-card p-5"
@@ -616,7 +616,7 @@ export default function Profile(props: Props) {
                         </dl>
                     </Panel>
                 </div>
-            </main>
+            </div>
 
             <Dialog open={mineOpen} onOpenChange={setMineOpen}>
                 <DialogContent>

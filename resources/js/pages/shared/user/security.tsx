@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from "@inertiajs/react";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -253,10 +254,8 @@ export default function Security(props: Props) {
     return (
         <>
             <Head title="Sign-in & security" />
-            <main className="max-w-5xl space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">
-                    Sign-in &amp; security
-                </h1>
+            <div className="space-y-4">
+                <PageTitle title="Sign-in & security" fallback />
                 {!props.ready && (
                     <Notice>
                         Sign-in security is not installed yet. An administrator
@@ -683,7 +682,7 @@ export default function Security(props: Props) {
                         .
                     </p>
                 </Panel>
-            </main>
+            </div>
         </>
     );
 }

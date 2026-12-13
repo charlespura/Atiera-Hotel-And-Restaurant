@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router } from "@inertiajs/react";
 import type { ReactNode } from "react";
 import {
@@ -152,12 +153,10 @@ export default function EmailNotification(props: Props) {
     return (
         <>
             <Head title="Email notification" />
-            <main className="space-y-4 p-4 md:p-6">
+            <div className="space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <h1 className="text-2xl font-semibold">
-                            Email notification system
-                        </h1>
+                        <PageTitle title="Email notification system" fallback />
                         <p className="text-sm text-muted-foreground">
                             Sends in-app notifications by email and keeps a
                             delivery log.
@@ -403,7 +402,7 @@ export default function EmailNotification(props: Props) {
                         </div>
                     </>
                 )}
-            </main>
+            </div>
         </>
     );
 }

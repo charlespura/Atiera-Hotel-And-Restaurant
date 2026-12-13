@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from "@inertiajs/react";
 import type { FormEvent, ReactNode } from "react";
 import {
@@ -268,8 +269,8 @@ export default function ChatbotReview(props: Props) {
     return (
         <>
             <Head title="ATIERAbot review" />
-            <main className="space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">ATIERAbot review</h1>
+            <div className="space-y-4">
+                <PageTitle title="ATIERAbot review" fallback />
                 {!props.ready && (
                     <Notice>
                         Import{" "}
@@ -488,7 +489,7 @@ export default function ChatbotReview(props: Props) {
                         </Panel>
                     </>
                 )}
-            </main>
+            </div>
         </>
     );
 }

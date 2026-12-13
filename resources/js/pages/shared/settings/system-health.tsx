@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router } from "@inertiajs/react";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
@@ -133,11 +134,9 @@ export default function SystemHealth(props: Props) {
     return (
         <>
             <Head title="Monitoring & Maintenance" />
-            <main className="space-y-4 p-4 md:p-6">
+            <div className="space-y-4">
                 <div>
-                    <h1 className="text-2xl font-semibold">
-                        Monitoring &amp; Maintenance
-                    </h1>
+                    <PageTitle title="Monitoring & Maintenance" fallback />
                     <p className="text-sm text-muted-foreground">
                         Real-time system health · refreshes in {countdown} s ·
                         checked {props.checkedAt}
@@ -294,7 +293,7 @@ export default function SystemHealth(props: Props) {
                         id="scheduled-jobs"
                         className="overflow-x-auto rounded-lg border"
                     >
-                        <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_td]:align-top [&_th]:px-3 [&_th]:py-2">
+                        <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_td]:align-top [&_th]:px-3 [&_th]:py-2">
                             <thead className="border-b bg-muted/40">
                                 <tr>
                                     <th>Job</th>
@@ -424,7 +423,7 @@ export default function SystemHealth(props: Props) {
                         ))}
                     </div>
                 </Panel>
-            </main>
+            </div>
         </>
     );
 }

@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router } from "@inertiajs/react";
 import type { ReactNode } from "react";
 import { DataTable, Notice, Panel, StatusBadge } from "@/components/erp";
@@ -32,8 +33,8 @@ export default function Setting(props: Props) {
     return (
         <>
             <Head title="Settings" />
-            <main className="max-w-4xl space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">Settings</h1>
+            <div className="space-y-4">
+                <PageTitle title="Settings" fallback />
 
                 <Panel title="Sign-in & security">
                     <p className="mb-3 text-sm text-muted-foreground">
@@ -168,7 +169,7 @@ export default function Setting(props: Props) {
                         </Button>
                     )}
                 </Panel>
-            </main>
+            </div>
         </>
     );
 }

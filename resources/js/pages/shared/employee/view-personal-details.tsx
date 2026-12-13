@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from "@inertiajs/react";
 import type { FormEvent, ReactNode } from "react";
 import {
@@ -90,7 +91,7 @@ export default function ViewPersonalDetails(props: Props) {
     return (
         <>
             <Head title={title} />
-            <main className="space-y-4 p-4 md:p-6">
+            <div className="space-y-4">
                 <p>
                     <Link
                         className={linkClass}
@@ -99,7 +100,7 @@ export default function ViewPersonalDetails(props: Props) {
                         ← All employees
                     </Link>
                 </p>
-                <h1 className="text-2xl font-semibold">{title}</h1>
+                <PageTitle title={title} fallback />
                 <FlashMessage />
                 {!canEdit && (
                     <Notice tone="info">
@@ -254,7 +255,7 @@ export default function ViewPersonalDetails(props: Props) {
                         )}
                     </fieldset>
                 </form>
-            </main>
+            </div>
         </>
     );
 }

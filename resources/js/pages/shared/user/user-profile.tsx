@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from "@inertiajs/react";
 import { KeyRound, Mail, Pencil, Power, PowerOff, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -268,9 +269,9 @@ export default function UserProfile(props: Props) {
     return (
         <>
             <Head title="User accounts" />
-            <main className="space-y-4 p-4 md:p-6">
+            <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h1 className="text-2xl font-semibold">User accounts</h1>
+                    <PageTitle title="User accounts" fallback />
                     {props.canInvite && (
                         <Button asChild>
                             <a href="/shared/user/create-user">
@@ -511,7 +512,7 @@ export default function UserProfile(props: Props) {
                         ]}
                     />
                 </Panel>
-            </main>
+            </div>
             {editing && (
                 <EditDialog
                     row={editing}

@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from "@inertiajs/react";
 import type { FormEvent, ReactNode } from "react";
 import {
@@ -185,8 +186,8 @@ export default function Inbox(props: Props) {
     return (
         <>
             <Head title="My approvals" />
-            <main className="space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">My approvals</h1>
+            <div className="space-y-4">
+                <PageTitle title="My approvals" fallback />
                 <FlashMessage />
                 {props.covering.map(([name, until]) => (
                     <Notice key={name} tone="info">
@@ -230,7 +231,7 @@ export default function Inbox(props: Props) {
                         }
                     />
                 </Stats>
-                <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+                <div className="hr-split hr-split-form">
                     <div className="space-y-4">
                         {Object.keys(byDepartment)
                             .sort()
@@ -423,7 +424,7 @@ export default function Inbox(props: Props) {
                         )}
                     </Panel>
                 </div>
-            </main>
+            </div>
         </>
     );
 }

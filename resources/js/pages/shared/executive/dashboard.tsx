@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, router } from "@inertiajs/react";
 import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -405,7 +406,7 @@ function TrendTable({
                 Show as table
             </summary>
             <div className="mt-2 max-h-72 overflow-auto rounded border">
-                <table className="w-full text-left [&_td]:px-2 [&_td]:py-1 [&_th]:px-2 [&_th]:py-1">
+                <table className="ui-table w-full text-left [&_td]:px-2 [&_td]:py-1 [&_th]:px-2 [&_th]:py-1">
                     <thead className="bg-muted/50">
                         <tr>
                             <th>Day</th>
@@ -471,8 +472,8 @@ export default function ExecutiveDashboard(props: Props) {
     return (
         <>
             <Head title="GM dashboard" />
-            <main className="space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">GM dashboard</h1>
+            <div className="space-y-4">
+                <PageTitle title="GM dashboard" fallback />
                 {f.highSecurityAlerts > 0 && (
                     <Notice tone="danger">
                         <strong>
@@ -662,8 +663,8 @@ export default function ExecutiveDashboard(props: Props) {
                         </dl>
                     </Panel>
                     <Panel title="Waiting for a decision · company-wide, by department · oldest in days">
-                        <div className="overflow-x-auto rounded-lg border">
-                            <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+                        <div className="ui-table-scroll overflow-x-auto rounded-lg border">
+                            <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                                 <thead className="border-b bg-muted/40">
                                     <tr>
                                         <th>Department</th>
@@ -719,7 +720,7 @@ export default function ExecutiveDashboard(props: Props) {
                         </div>
                     </Panel>
                 </div>
-            </main>
+            </div>
         </>
     );
 }

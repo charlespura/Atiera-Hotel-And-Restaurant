@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, useForm } from "@inertiajs/react";
 import type { FormEvent, ReactNode } from "react";
 import { Field, FlashMessage, Notice, Panel, Select } from "@/components/erp";
@@ -22,8 +23,8 @@ export default function SessionTimeout(props: Props) {
     return (
         <>
             <Head title="Session timeout" />
-            <main className="max-w-3xl space-y-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold">Session timeout</h1>
+            <div className="space-y-4">
+                <PageTitle title="Session timeout" fallback />
                 <FlashMessage />
                 {!props.ready && (
                     <Notice>
@@ -89,7 +90,7 @@ export default function SessionTimeout(props: Props) {
                         <li>Every change is recorded in the audit trail.</li>
                     </ul>
                 </Panel>
-            </main>
+            </div>
         </>
     );
 }
