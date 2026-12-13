@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -91,11 +92,11 @@ export default function Templates(props: Props) {
 
     return <>
         <Head title="Onboarding templates" />
-        <main className="mx-auto w-full max-w-7xl space-y-4 p-4 md:p-6">
+        <div className="space-y-4">
             <header className="flex flex-wrap items-end justify-between gap-3">
                 <div>
                     <p className="text-sm text-muted-foreground">HR1 / Onboarding</p>
-                    <h1 className="text-2xl font-semibold">Onboarding templates</h1>
+                    <PageTitle title="Onboarding templates" fallback />
                     <p className="mt-1 text-sm text-muted-foreground">Active templates are copied to new hires; edits do not change existing checklists.</p>
                 </div>
                 <div className="flex gap-3">
@@ -111,8 +112,8 @@ export default function Templates(props: Props) {
             <Card>
                 <CardHeader><CardTitle>Checklist templates</CardTitle></CardHeader>
                 <CardContent>
-                    {props.templates.length === 0 ? <p className="py-4 text-sm text-muted-foreground">No templates yet.</p> : <div className="overflow-x-auto">
-                        <table className="w-full min-w-[780px] text-left text-sm">
+                    {props.templates.length === 0 ? <p className="py-4 text-sm text-muted-foreground">No templates yet.</p> : <div className="ui-table-scroll overflow-x-auto">
+                        <table className="ui-table w-full min-w-[780px] text-left text-sm">
                             <thead><tr className="border-b text-muted-foreground">
                                 <th className="p-2 font-medium">Order</th><th className="p-2 font-medium">Task</th>
                                 <th className="p-2 font-medium">Owner</th><th className="p-2 font-medium">Due</th>
@@ -136,7 +137,7 @@ export default function Templates(props: Props) {
                     </div>}
                 </CardContent>
             </Card>
-        </main>
+        </div>
     </>;
 }
 

@@ -356,17 +356,17 @@ export default function Application(props: Props) {
     const fullName = [props.application.first_name, props.application.last_name].join(' ');
     return <>
         <Head title={`Application · ${fullName}`} />
-        <main className="mx-auto w-full max-w-7xl space-y-4 p-4 md:p-6">
+        <div className="space-y-4">
             <Link className="text-sm underline underline-offset-4" href={'/hr1/applicants/pipeline?posting=' + encodeURIComponent(props.application.posting_id)}>← Applicant pipeline</Link>
             {flash?.success && <div role="status" className="rounded-md border border-green-600/30 bg-green-600/10 p-3 text-sm">{flash.success}</div>}
             {(flash?.danger || flash?.warning) && <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm">{flash.danger ?? flash.warning}</div>}
             {flash?.info && <div role="status" className="rounded-md border p-3 text-sm">{flash.info}</div>}
             {props.panelOnly && <p className="text-sm text-muted-foreground">You are viewing an applicant assigned to your interview panel.</p>}
-            <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(300px,0.8fr)]">
+            <div className="hr-split">
                 <div className="space-y-4"><ApplicantDetails props={props} /><Interviews props={props} /><OffersSection props={props} /><HireSection props={props} /></div>
                 <SidePanel props={props} />
             </div>
-        </main>
+        </div>
     </>;
 }
 

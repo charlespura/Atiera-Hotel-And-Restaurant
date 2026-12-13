@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Award, Heart, Trophy } from 'lucide-react';
@@ -67,16 +68,16 @@ export default function RecognitionWall(props: Props) {
 
     return <>
         <Head title="Recognition wall" />
-        <main className="mx-auto w-full max-w-7xl space-y-4 p-4 md:p-6">
+        <div className="space-y-4">
             <header>
                 <p className="text-sm text-muted-foreground">HR1 / Recognition</p>
-                <h1 className="text-2xl font-semibold">Recognition wall</h1>
+                <PageTitle title="Recognition wall" fallback />
                 <p className="mt-1 text-sm text-muted-foreground">Thank a co-worker for the care and effort they bring to the team.</p>
             </header>
             {(flash?.success || flash?.info || flash?.warning) && <div role="status" className="rounded-md border p-3 text-sm">{flash.success ?? flash.info ?? flash.warning}</div>}
             {flash?.danger && <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm">{flash.danger}</div>}
 
-            <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(300px,0.8fr)]">
+            <div className="hr-split hr-split-form">
                 <section className="space-y-3" aria-label="Recent recognitions">
                     {props.posts.map((post) => {
                         const timestamp = post.created_at.includes('T') ? post.created_at : post.created_at.replace(' ', 'T') + '+08:00';
@@ -115,7 +116,7 @@ export default function RecognitionWall(props: Props) {
                     </Card>
                 </aside>
             </div>
-        </main>
+        </div>
     </>;
 }
 

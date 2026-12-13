@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -24,15 +25,15 @@ export default function MyAppraisal(props: Props) {
 
     return <>
         <Head title="My appraisal" />
-        <main className="mx-auto w-full max-w-7xl space-y-4 p-4 md:p-6">
+        <div className="space-y-4">
             <header>
                 <p className="text-sm text-muted-foreground">HR1 / Performance</p>
-                <h1 className="text-2xl font-semibold">My appraisal</h1>
+                <PageTitle title="My appraisal" fallback />
                 <p className="mt-1 text-sm text-muted-foreground">Review your goals, rate your work, and acknowledge the approved result.</p>
             </header>
             {(flash?.success || flash?.warning) && <div role="status" className="rounded-md border p-3 text-sm">{flash.success ?? flash.warning}</div>}
             {flash?.danger && <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm">{flash.danger}</div>}
-            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,0.7fr)]">
+            <div className="hr-split">
                 <Card>
                     <CardHeader><CardTitle>{props.appraisal ? <>{props.appraisal.cycle_name} <Badge variant="outline">{props.appraisal.status}</Badge></> : 'My appraisal'}</CardTitle></CardHeader>
                     <CardContent className="space-y-4">
@@ -91,7 +92,7 @@ export default function MyAppraisal(props: Props) {
                     </CardContent>
                 </Card>
             </div>
-        </main>
+        </div>
     </>;
 }
 

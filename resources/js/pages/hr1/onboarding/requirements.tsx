@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -54,10 +55,10 @@ export default function Requirements(props: Props) {
 
     return <>
         <Head title="Pre-employment requirements" />
-        <main className="mx-auto w-full max-w-7xl space-y-4 p-4 md:p-6">
+        <div className="space-y-4">
             <header>
                 <p className="text-sm text-muted-foreground">HR1 / Onboarding</p>
-                <h1 className="text-2xl font-semibold">Pre-employment requirements</h1>
+                <PageTitle title="Pre-employment requirements" fallback />
                 <p className="mt-1 text-sm text-muted-foreground">Applicants upload these after accepting an offer. Review, reject, or waive each requirement.</p>
             </header>
             {flash?.success && <div role="status" className="rounded-md border border-green-600/30 bg-green-600/10 p-3 text-sm">{flash.success}</div>}
@@ -72,8 +73,8 @@ export default function Requirements(props: Props) {
                             {item.label}<span className="ml-2 rounded-full bg-background/50 px-1.5 py-0.5 text-xs">{props.counts[item.value] ?? 0}</span>
                         </Link>)}
                     </nav>
-                    {props.documents.length === 0 ? <p className="py-5 text-sm text-muted-foreground">Nothing here.</p> : <div className="overflow-x-auto">
-                        <table className="w-full min-w-[980px] text-left text-sm">
+                    {props.documents.length === 0 ? <p className="py-5 text-sm text-muted-foreground">Nothing here.</p> : <div className="ui-table-scroll overflow-x-auto">
+                        <table className="ui-table w-full min-w-[980px] text-left text-sm">
                             <thead><tr className="border-b text-muted-foreground">
                                 <th className="p-2 font-medium">Applicant</th><th className="p-2 font-medium">Requirement</th>
                                 <th className="p-2 font-medium">ID number</th><th className="p-2 font-medium">File</th>
@@ -94,7 +95,7 @@ export default function Requirements(props: Props) {
                     </div>}
                 </CardContent>
             </Card>
-        </main>
+        </div>
     </>;
 }
 

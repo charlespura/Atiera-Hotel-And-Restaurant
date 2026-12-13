@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -67,9 +68,9 @@ export default function Appraisals(props: Props) {
 
     return <>
         <Head title="Performance appraisals" />
-        <main className="mx-auto w-full max-w-7xl space-y-4 p-4 md:p-6">
+        <div className="space-y-4">
             <header className="flex flex-wrap items-end justify-between gap-3">
-                <div><p className="text-sm text-muted-foreground">HR1 / Performance</p><h1 className="text-2xl font-semibold">Performance appraisals</h1>
+                <div><p className="text-sm text-muted-foreground">HR1 / Performance</p><PageTitle title="Performance appraisals" fallback />
                     <p className="mt-1 text-sm text-muted-foreground">Regular employees. New hires use probation reviews.</p></div>
                 <Link href="/hr1/performance/probation" className="text-sm underline underline-offset-4">Probation reviews</Link>
             </header>
@@ -77,7 +78,7 @@ export default function Appraisals(props: Props) {
                 {flash.nextStep && <a className="ml-2 underline" href={flash.nextStep}>Open next step</a>}</div>}
             {flash?.danger && <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm">{flash.danger}</div>}
 
-            {props.appraisal && props.employee ? <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,0.7fr)]">
+            {props.appraisal && props.employee ? <div className="hr-split">
                 <Card>
                     <CardHeader><CardTitle>{props.employee.full_name} · {props.appraisal.cycle_name} <Badge variant="outline">{props.appraisal.status}</Badge></CardTitle>
                         <p className="text-sm text-muted-foreground">{props.employee.position_title ?? 'Position'} · {props.employee.department_name ?? 'No department'} · {props.appraisal.period_start} to {props.appraisal.period_end} · due {props.appraisal.due_date}</p>
@@ -137,7 +138,7 @@ export default function Appraisals(props: Props) {
                     <CardContent className="space-y-2">{props.attendance && Object.entries(attendanceLabels).map(([key, label]) => <div key={key} className="flex justify-between gap-3 border-b py-2 text-sm"><span>{label}</span><strong>{props.attendance?.[key] ?? 0}</strong></div>)}
                         <h3 className="pt-3 font-medium">Rating scale</h3><p className="text-sm text-muted-foreground">4.50–5.00 Outstanding · 3.50–4.49 Exceeds · 2.50–3.49 Meets · 1.50–2.49 Needs improvement · below 1.50 Unsatisfactory</p>
                     </CardContent></Card>
-            </div> : <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(280px,0.7fr)]">
+            </div> : <div className="hr-split">
                 <Card><CardHeader className="flex-row items-center justify-between"><CardTitle>Appraisal cycles</CardTitle>{props.cycles.length > 0 && <select className={control} aria-label="Appraisal cycle" value={props.cycle?.cycle_id ?? ''}
                     onChange={(event) => router.get(base, { cycle: event.target.value, tab: props.tab }, { preserveState: true })}>{props.cycles.map((cycle) => <option key={cycle.cycle_id} value={cycle.cycle_id}>{cycle.name}{cycle.status === 'Closed' ? ' (closed)' : ''}</option>)}</select>}</CardHeader>
                     <CardContent className="space-y-4">
@@ -145,7 +146,7 @@ export default function Appraisals(props: Props) {
                             <div className="grid gap-3 sm:grid-cols-4"><Stat label="Employees" value={props.stats.total} note={props.cycle.cycle_type + ' · due ' + props.cycle.due_date} /><Stat label="Approved" value={props.stats.approved} note={(props.stats.total ? Math.round(props.stats.approved * 100 / props.stats.total) : 0) + '% complete'} /><Stat label="Average score" value={props.stats.avg === null ? '—' : Number(props.stats.avg).toFixed(2)} note="Approved ratings" /><Stat label="For HR" value={props.counts.Submitted ?? 0} note={props.cycle.status} /></div>
                             <nav className="flex flex-wrap gap-2">{props.tabs.map((tab) => <Link key={tab.key} href={base + '?cycle=' + props.cycle!.cycle_id + '&tab=' + tab.key}
                                 className={'rounded-full border px-3 py-1.5 text-sm ' + (props.tab === tab.key ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>{tab.label} ({tabCount(props.counts, tab.key)})</Link>)}</nav>
-                            <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b"><th className="p-2">Employee</th><th className="p-2">Goals</th><th className="p-2">Status</th><th className="p-2">Score</th><th /></tr></thead><tbody>
+                            <div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full text-left text-sm"><thead><tr className="border-b"><th className="p-2">Employee</th><th className="p-2">Goals</th><th className="p-2">Status</th><th className="p-2">Score</th><th /></tr></thead><tbody>
                                 {props.rows.map((row) => <tr key={row.appraisal_id} className="border-b"><td className="p-2">{row.name}<span className="block text-xs text-muted-foreground">{row.position_title ?? '—'} · {row.department_name ?? 'No department'}{row.employee_id === props.employee?.employee_id ? ' · you' : ''}</span></td><td className="p-2">{row.goal_count}</td><td className="p-2"><Badge variant="outline">{row.status}</Badge>{row.acknowledged_at && <span className="ml-2 text-xs">Acknowledged</span>}</td><td className="p-2">{row.final_score === null ? '—' : Number(row.final_score).toFixed(2) + ' · ' + row.overall_rating}</td><td className="p-2"><Link className="underline" href={base + '?a=' + row.appraisal_id + '&tab=' + props.tab}>Open</Link></td></tr>)}
                                 {props.rows.length === 0 && <tr><td className="p-4 text-muted-foreground" colSpan={5}>No appraisals in this list.</td></tr>}
                             </tbody></table></div>
@@ -161,10 +162,10 @@ export default function Appraisals(props: Props) {
                         <Button disabled={cycleForm.processing}>Open cycle</Button>
                     </form>}
                     {props.canManage && props.cycle?.status === 'Open' && <CycleClose cycleId={props.cycle.cycle_id} label={'Close ' + props.cycle.name} />}
-                    <ol className="list-inside list-decimal space-y-2 text-sm text-muted-foreground"><li>HR opens a cycle for active regular employees.</li><li>The manager sets goals with weights totaling 100%.</li><li>The employee completes a self-review.</li><li>The manager rates each goal with HR3 attendance attached.</li><li>HR approves without self-approval; the employee acknowledges.</li></ol>
+                    <ol className="hr-timeline"><li>HR opens a cycle for active regular employees.</li><li>The manager sets goals with weights totaling 100%.</li><li>The employee completes a self-review.</li><li>The manager rates each goal with HR3 attendance attached.</li><li>HR approves without self-approval; the employee acknowledges.</li></ol>
                 </CardContent></Card>
             </div>}
-        </main>
+        </div>
     </>;
 }
 

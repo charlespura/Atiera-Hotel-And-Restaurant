@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -139,8 +140,8 @@ export default function Requisitions(props: Props) {
     const message = flash?.danger ?? flash?.success ?? flash?.warning ?? flash?.info;
     return <>
         <Head title="Manpower requisitions" />
-        <main className="mx-auto w-full max-w-7xl space-y-5 p-4 md:p-6">
-            <header><p className="text-sm text-muted-foreground">HR1 · Talent Acquisition</p><h1 className="text-2xl font-semibold">Manpower requisitions</h1>
+        <div className="space-y-5">
+            <header><p className="text-sm text-muted-foreground">HR1 · Talent Acquisition</p><PageTitle title="Manpower requisitions" fallback />
                 <p className="mt-1 text-sm text-muted-foreground">Step 1 of hiring: a department requests headcount for approval.</p></header>
             {message && <p role={flash?.danger ? 'alert' : 'status'} className="rounded-md border bg-muted p-3 text-sm">{message}</p>}
             <nav className="flex flex-wrap gap-2 border-b pb-3" aria-label="Filter requisitions">
@@ -153,7 +154,7 @@ export default function Requisitions(props: Props) {
                 <Card>
                     <CardHeader><CardTitle>Manpower requests</CardTitle></CardHeader>
                     <CardContent className="overflow-x-auto p-0">
-                        <table className="w-full min-w-[850px] text-left text-sm">
+                        <table className="ui-table w-full min-w-[850px] text-left text-sm">
                             <thead className="border-b bg-muted/50 text-muted-foreground"><tr>
                                 <th className="p-3">Position</th><th className="p-3">Department</th><th className="p-3">Slots</th>
                                 <th className="p-3">Salary range</th><th className="p-3">Requested by</th><th className="p-3">Status</th><th className="p-3">Actions</th>
@@ -177,7 +178,7 @@ export default function Requisitions(props: Props) {
                 </Card>
                 {props.canCreate && <RequestForm props={props} />}
             </div>
-        </main>
+        </div>
     </>;
 }
 

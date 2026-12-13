@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -131,15 +132,15 @@ export default function Postings(props: Props) {
     const message = flash?.danger ?? flash?.success;
     return <>
         <Head title="Job postings" />
-        <main className="mx-auto w-full max-w-7xl space-y-5 p-4 md:p-6">
-            <header><p className="text-sm text-muted-foreground">HR1 · Talent Acquisition</p><h1 className="text-2xl font-semibold">Job postings</h1>
+        <div className="space-y-5">
+            <header><p className="text-sm text-muted-foreground">HR1 · Talent Acquisition</p><PageTitle title="Job postings" fallback />
                 <p className="mt-1 text-sm text-muted-foreground">Published postings appear on the public careers page.</p></header>
             {message && <p role={flash?.danger ? 'alert' : 'status'} className="rounded-md border bg-muted p-3 text-sm">{message}</p>}
-            <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)]">
+            <div className="hr-split hr-split-form">
                 <Card>
                     <CardHeader><CardTitle>Job postings</CardTitle></CardHeader>
                     <CardContent className="overflow-x-auto p-0">
-                        <table className="w-full min-w-[700px] text-left text-sm">
+                        <table className="ui-table w-full min-w-[700px] text-left text-sm">
                             <thead className="border-b bg-muted/50 text-muted-foreground"><tr><th className="p-3">Job</th><th className="p-3">Open dates</th><th className="p-3">Applicants</th><th className="p-3">Status</th><th className="p-3">Actions</th></tr></thead>
                             <tbody>
                                 {props.postings.map((posting) => <tr key={posting.posting_id} className="border-b align-top last:border-0">
@@ -156,7 +157,7 @@ export default function Postings(props: Props) {
                 </Card>
                 <Editor props={props} />
             </div>
-        </main>
+        </div>
     </>;
 }
 

@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -72,11 +73,11 @@ export default function Tasks(props: Props) {
 
     return <>
         <Head title="Onboarding tasks" />
-        <main className="mx-auto w-full max-w-7xl space-y-4 p-4 md:p-6">
+        <div className="space-y-4">
             <header className="flex flex-wrap items-end justify-between gap-3">
                 <div>
                     <p className="text-sm text-muted-foreground">HR1 / Onboarding</p>
-                    <h1 className="text-2xl font-semibold">Onboarding tasks</h1>
+                    <PageTitle title="Onboarding tasks" fallback />
                     <p className="mt-1 text-sm text-muted-foreground">Track each new hire?s checklist and complete or add tasks.</p>
                 </div>
                 {props.canManageTemplates && <Link className="text-sm underline underline-offset-4" href="/hr1/onboarding/templates">Manage templates</Link>}
@@ -84,7 +85,7 @@ export default function Tasks(props: Props) {
             {(flash?.success || flash?.info) && <div role="status" className="rounded-md border p-3 text-sm">{flash.success ?? flash.info}</div>}
             {(flash?.danger || flash?.warning) && <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm">{flash.danger ?? flash.warning}</div>}
 
-            <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(300px,0.8fr)]">
+            <div className="hr-split">
                 <Card>
                     <CardHeader>
                         <CardTitle>{props.employee ? props.employee.full_name : 'Onboarding'}</CardTitle>
@@ -100,8 +101,8 @@ export default function Tasks(props: Props) {
                             </div>
                             {props.tasks.length === 0
                                 ? <p className="py-5 text-sm text-muted-foreground">No onboarding tasks for this employee.</p>
-                                : <div className="overflow-x-auto">
-                                    <table className="w-full min-w-[720px] text-left text-sm">
+                                : <div className="ui-table-scroll overflow-x-auto">
+                                    <table className="ui-table w-full min-w-[720px] text-left text-sm">
                                         <thead><tr className="border-b text-muted-foreground">
                                             <th className="p-2 font-medium">Task</th><th className="p-2 font-medium">Owner</th>
                                             <th className="p-2 font-medium">Due</th><th className="p-2 font-medium">Status</th>
@@ -176,7 +177,7 @@ export default function Tasks(props: Props) {
                     </CardContent>
                 </Card>
             </div>
-        </main>
+        </div>
     </>;
 }
 

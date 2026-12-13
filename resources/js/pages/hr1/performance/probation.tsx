@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -36,15 +37,15 @@ export default function Probation(props: Props) {
 
     return <>
         <Head title="Probation reviews" />
-        <main className="mx-auto w-full max-w-7xl space-y-4 p-4 md:p-6">
+        <div className="space-y-4">
             <header className="flex flex-wrap items-end justify-between gap-3">
-                <div><p className="text-sm text-muted-foreground">HR1 / Performance</p><h1 className="text-2xl font-semibold">Probation reviews</h1>
+                <div><p className="text-sm text-muted-foreground">HR1 / Performance</p><PageTitle title="Probation reviews" fallback />
                     <p className="mt-1 text-sm text-muted-foreground">Review new hires at month 3 and month 5; a different approver handles the decision.</p></div>
                 <Link href="/hr1/performance/appraisals" className="text-sm underline underline-offset-4">Performance appraisals</Link>
             </header>
             {(flash?.success || flash?.info || flash?.warning) && <div role="status" className="rounded-md border p-3 text-sm">{flash.success ?? flash.info ?? flash.warning}</div>}
             {flash?.danger && <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm">{flash.danger}</div>}
-            <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(280px,0.7fr)]">
+            <div className="hr-split">
                 <Card>
                     <CardHeader><CardTitle>{props.review && props.employee ? <>{props.employee.full_name} · month {props.review.review_month} <Badge variant="outline">{props.review.status}</Badge></> : 'Reviews'}</CardTitle></CardHeader>
                     <CardContent className="space-y-4">
@@ -76,7 +77,7 @@ export default function Probation(props: Props) {
                         </> : <>
                             <nav className="flex flex-wrap gap-2">{Object.entries(props.tabs).map(([key, label]) => <Link key={key} href={base + '?tab=' + key}
                                 className={'rounded-full border px-3 py-1.5 text-sm ' + (props.tab === key ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>{label}</Link>)}</nav>
-                            <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b"><th className="p-2">Employee</th><th className="p-2">Review</th><th className="p-2">Due</th><th className="p-2">Status</th><th /></tr></thead><tbody>
+                            <div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full text-left text-sm"><thead><tr className="border-b"><th className="p-2">Employee</th><th className="p-2">Review</th><th className="p-2">Due</th><th className="p-2">Status</th><th /></tr></thead><tbody>
                                 {props.reviews.map((item) => <tr key={item.review_id} className="border-b"><td className="p-2">{item.name}<span className="block text-xs text-muted-foreground">{item.position_title ?? '—'} · {item.department_name ?? 'No department'} · hired {item.hire_date ?? '—'}</span></td>
                                     <td className="p-2">Month {item.review_month}</td><td className="p-2">{item.due_date}</td><td className="p-2"><Badge variant="outline">{item.status}</Badge></td>
                                     <td className="p-2"><Link className="underline" href={reviewUrl(item.review_id)}>Open</Link></td></tr>)}
@@ -85,11 +86,11 @@ export default function Probation(props: Props) {
                         </>}
                     </CardContent>
                 </Card>
-                <Card><CardHeader><CardTitle>How probation works</CardTitle></CardHeader><CardContent><ol className="list-inside list-decimal space-y-2 text-sm text-muted-foreground">
+                <Card><CardHeader><CardTitle>How probation works</CardTitle></CardHeader><CardContent><ol className="hr-timeline">
                     <li>Hiring creates month-3 and month-5 reviews.</li><li>The manager submits a rating and HR3 attendance facts.</li><li>A different approver approves or returns it.</li><li>Final review with Regularize updates the contract and job history.</li>
                 </ol></CardContent></Card>
             </div>
-        </main>
+        </div>
     </>;
 }
 

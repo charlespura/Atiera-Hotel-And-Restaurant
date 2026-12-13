@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -24,15 +25,15 @@ function dateLabel(value: string) {
 export default function Offers(props: Props) {
     return <>
         <Head title="Job offers" />
-        <main className="mx-auto w-full max-w-7xl space-y-4 p-4 md:p-6">
-            <header><p className="text-sm text-muted-foreground">HR1 · Applicants</p><h1 className="text-2xl font-semibold">Job offers</h1><p className="mt-1 text-sm text-muted-foreground">Offers need approval by someone other than the person who prepared them.</p></header>
+        <div className="space-y-4">
+            <header><p className="text-sm text-muted-foreground">HR1 · Applicants</p><PageTitle title="Job offers" fallback /><p className="mt-1 text-sm text-muted-foreground">Offers need approval by someone other than the person who prepared them.</p></header>
             <Card>
                 <CardHeader><CardTitle>Offers</CardTitle></CardHeader>
                 <CardContent className="space-y-4">
                     <nav className="flex flex-wrap gap-2" aria-label="Filter offers">
                         {props.filters.map((filter) => <Link key={filter.value || 'all'} className={'rounded-full border px-3 py-1.5 text-sm ' + (props.status === filter.value ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')} href={filter.value ? `${base}?status=${encodeURIComponent(filter.value)}` : base}>{filter.label}</Link>)}
                     </nav>
-                    {props.offers.length === 0 ? <p className="py-5 text-sm text-muted-foreground">No offers.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[850px] text-left text-sm">
+                    {props.offers.length === 0 ? <p className="py-5 text-sm text-muted-foreground">No offers.</p> : <div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full min-w-[850px] text-left text-sm">
                         <thead><tr className="border-b text-muted-foreground"><th className="p-2 font-medium">Applicant</th><th className="p-2 font-medium">Position</th><th className="p-2 font-medium">Salary</th><th className="p-2 font-medium">Start</th><th className="p-2 font-medium">Prepared by</th><th className="p-2 font-medium">Status</th><th className="p-2" /></tr></thead>
                         <tbody>{props.offers.map((offer) => <tr key={offer.offer_id} className="border-b last:border-0">
                             <td className="p-2">{offer.applicant}<span className="block text-xs text-muted-foreground">{offer.reference_no}</span></td>
@@ -46,7 +47,7 @@ export default function Offers(props: Props) {
                     </table></div>}
                 </CardContent>
             </Card>
-        </main>
+        </div>
     </>;
 }
 

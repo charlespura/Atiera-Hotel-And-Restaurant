@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head } from '@inertiajs/react';
 import { type ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
@@ -59,10 +60,10 @@ function StageBoard({ stages, byStage }: { stages: string[]; byStage: Props['byS
 export default function Pipeline(props: Props) {
     return <>
         <Head title="Applicant pipeline" />
-        <main className="mx-auto w-full max-w-7xl space-y-5 p-4 md:p-6">
+        <div className="space-y-5">
             <header>
                 <p className="text-sm text-muted-foreground">HR1 · Applicants</p>
-                <h1 className="text-2xl font-semibold">Applicant pipeline</h1>
+                <PageTitle title="Applicant pipeline" fallback />
                 <p className="mt-1 text-sm text-muted-foreground">{props.total} application(s) · screening, interviews, offers, and hiring</p>
             </header>
 
@@ -92,7 +93,7 @@ export default function Pipeline(props: Props) {
 
             <StageBoard stages={openStages} byStage={props.byStage} />
             {props.showClosed && <StageBoard stages={closedStages} byStage={props.byStage} />}
-        </main>
+        </div>
     </>;
 }
 

@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -84,7 +85,7 @@ function Schedule({ rows }: { rows: ScheduledInterview[] }) {
     return <Card>
         <CardHeader><CardTitle>Interview schedule</CardTitle><p className="text-sm text-muted-foreground">Interviews from the last 30 days and upcoming, based on your scope.</p></CardHeader>
         <CardContent>
-            {rows.length === 0 ? <p className="text-sm text-muted-foreground">No interviews in this period.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm">
+            {rows.length === 0 ? <p className="text-sm text-muted-foreground">No interviews in this period.</p> : <div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full min-w-[760px] text-left text-sm">
                 <thead><tr className="border-b text-muted-foreground"><th className="p-2 font-medium">When</th><th className="p-2 font-medium">Applicant</th><th className="p-2 font-medium">Job</th><th className="p-2 font-medium">Round</th><th className="p-2 font-medium">Scores</th><th className="p-2 font-medium">Status</th></tr></thead>
                 <tbody>{rows.map((row) => <tr key={row.interview_id} className="border-b last:border-0">
                     <td className="p-2">{dateLabel(row.scheduled_at)}</td>
@@ -103,13 +104,13 @@ export default function Interviews(props: Props) {
     const flash = usePage<{ flash?: { success?: string; danger?: string; warning?: string } }>().props.flash;
     return <>
         <Head title="Interviews" />
-        <main className="mx-auto w-full max-w-7xl space-y-4 p-4 md:p-6">
-            <header><p className="text-sm text-muted-foreground">HR1 · Applicants</p><h1 className="text-2xl font-semibold">Interviews</h1></header>
+        <div className="space-y-4">
+            <header><p className="text-sm text-muted-foreground">HR1 · Applicants</p><PageTitle title="Interviews" fallback /></header>
             {flash?.success && <div role="status" className="rounded-md border border-green-600/30 bg-green-600/10 p-3 text-sm">{flash.success}</div>}
             {(flash?.danger || flash?.warning) && <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm">{flash.danger ?? flash.warning}</div>}
             {props.canScore && <MyPanels props={props} />}
             {props.canSchedule && <Schedule rows={props.scheduled} />}
-        </main>
+        </div>
     </>;
 }
 
