@@ -158,7 +158,7 @@ final class Hr3TimesheetTest extends TestCase
     private function legacy(string $code, array $input): array
     {
         $mysql = config('database.connections.mysql');
-        $process = new Process([PHP_BINARY, '-r', $code, '--', json_encode($input, JSON_THROW_ON_ERROR)], base_path('legacy'), [
+        $process = new Process([PHP_BINARY, '-r', $code, '--', json_encode($input, JSON_THROW_ON_ERROR)], OldCode::root(), [
             'APP_ENV' => 'local', 'LOCAL_DB_HOST' => $mysql['host'], 'LOCAL_DB_USER' => $mysql['username'],
             'LOCAL_DB_PASS' => $mysql['password'], 'LOCAL_DB_NAME' => $mysql['database'],
         ]);

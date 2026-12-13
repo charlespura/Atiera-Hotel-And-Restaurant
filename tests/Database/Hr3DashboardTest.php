@@ -116,7 +116,7 @@ final class Hr3DashboardTest extends TestCase
             } catch (DbTestRollback) {
             }
             echo json_encode($out, JSON_THROW_ON_ERROR);
-            PHP, '--', json_encode([$username, $department, $days], JSON_THROW_ON_ERROR)], base_path('legacy'), [
+            PHP, '--', json_encode([$username, $department, $days], JSON_THROW_ON_ERROR)], OldCode::root(), [
             'APP_ENV' => 'local', 'ATIERA_DB_TEST' => '1', 'LOCAL_DB_HOST' => $mysql['host'],
             'LOCAL_DB_USER' => $mysql['username'], 'LOCAL_DB_PASS' => $mysql['password'], 'LOCAL_DB_NAME' => $mysql['database'],
         ]);

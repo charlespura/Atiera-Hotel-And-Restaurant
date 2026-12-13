@@ -3,8 +3,8 @@
 namespace Tests\Database;
 
 use App\Hr3\Claims\ClaimService;
-use App\Support\Access;
 use App\Models\User;
+use App\Support\Access;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use Symfony\Component\Process\Process;
@@ -28,7 +28,7 @@ final class Hr3EmployeeClaimsListTest extends TestCase
     private function legacy(string $script, array $env = [], array $args = []): mixed
     {
         $mysql = config('database.connections.mysql');
-        $process = new Process([PHP_BINARY, '-r', "require 'app/System/hr.php'; require_once 'app/System/audit.php'; ".$script, ...$args], base_path('legacy'), array_merge([
+        $process = new Process([PHP_BINARY, '-r', "require 'app/System/hr.php'; require_once 'app/System/audit.php'; ".$script, ...$args], OldCode::root(), array_merge([
             'APP_ENV' => 'local', 'LOCAL_DB_HOST' => $mysql['host'].':'.$mysql['port'], 'LOCAL_DB_USER' => $mysql['username'],
             'LOCAL_DB_PASS' => $mysql['password'], 'LOCAL_DB_NAME' => $mysql['database'], 'HR3_AUDIT_DISABLED' => '1',
         ], $env));

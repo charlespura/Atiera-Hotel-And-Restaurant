@@ -33,7 +33,7 @@ final class Hr3ShiftDefinitionsTest extends TestCase
             $service = new Atiera\Hr3\Shift\ShiftService();
             echo json_encode($service->all(), JSON_THROW_ON_ERROR);
             PHP,
-        ], base_path('legacy'), [
+        ], OldCode::root(), [
             'APP_ENV' => 'local', 'LOCAL_DB_HOST' => $mysql['host'].':'.$mysql['port'], 'LOCAL_DB_USER' => $mysql['username'],
             'LOCAL_DB_PASS' => $mysql['password'], 'LOCAL_DB_NAME' => $mysql['database'],
         ]);
@@ -77,7 +77,7 @@ final class Hr3ShiftDefinitionsTest extends TestCase
                 echo json_encode($out, JSON_THROW_ON_ERROR);
             } finally { hr_db()->rollback(); }
             PHP,
-        ], base_path('legacy'), [
+        ], OldCode::root(), [
             'APP_ENV' => 'local', 'LOCAL_DB_HOST' => $mysql['host'].':'.$mysql['port'], 'LOCAL_DB_USER' => $mysql['username'],
             'LOCAL_DB_PASS' => $mysql['password'], 'LOCAL_DB_NAME' => $mysql['database'],
             'HR3_AUDIT_DISABLED' => '1', 'SHIFT_TEST_ROW' => json_encode($row, JSON_THROW_ON_ERROR),

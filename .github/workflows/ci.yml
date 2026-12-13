@@ -220,9 +220,9 @@ jobs:
           DB_HOST: 127.0.0.1
           DB_DATABASE: atiera_db_test
         run: |
-          HR3_OPERATIONS_DB_TEST=1 php legacy/tests/database/operations-seed-left.php --save
+          php tests/ci/operations-seed-left.php --save
           php artisan demo:operations --remove
-          HR3_OPERATIONS_DB_TEST=1 php legacy/tests/database/operations-seed-left.php
+          php tests/ci/operations-seed-left.php
 
       - name: Apply Laravel migrations and test the migrated workflows on MariaDB
         env:

@@ -36,7 +36,7 @@ final class Hr2SuccessionPlansTest extends TestCase
             $plans = $service->plans(true, '');
             echo json_encode([$plans, $service->candidates($plans)], JSON_THROW_ON_ERROR);
             PHP,
-        ], base_path('legacy'), [
+        ], OldCode::root(), [
             'APP_ENV' => 'local', 'LOCAL_DB_HOST' => $mysql['host'], 'LOCAL_DB_USER' => $mysql['username'],
             'LOCAL_DB_PASS' => $mysql['password'], 'LOCAL_DB_NAME' => $mysql['database'],
         ]);

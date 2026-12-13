@@ -35,7 +35,7 @@ final class Hr3LeaveTypesTest extends TestCase
             $types = $service->all();
             echo json_encode([$types, array_map([$service, 'rulesText'], $types)], JSON_THROW_ON_ERROR);
             PHP,
-        ], base_path('legacy'), [
+        ], OldCode::root(), [
             'APP_ENV' => 'local', 'LOCAL_DB_HOST' => $mysql['host'], 'LOCAL_DB_USER' => $mysql['username'],
             'LOCAL_DB_PASS' => $mysql['password'], 'LOCAL_DB_NAME' => $mysql['database'],
         ]);

@@ -772,6 +772,13 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
   PHP processes sharing one AI budget (`tests/js/support/chatbot-budget-worker.php`). The ones that read legacy pages
   or the old chatbot widget go with legacy/. The root `.env.example` now lists every setting Laravel and the face
   service read (backup key, audit retention, reCAPTCHA, face service, Groq kiosk model).
+- **Old database checks:** the MariaDB parity tests find the old code they compare with through
+  `Tests\Database\OldCode::root()`: `LEGACY_ROOT` when it is set, else `legacy/` while it is still here, else the
+  comparison is skipped. `operations-seed-left` (proves `demo:operations --remove` leaves nothing) is now
+  `tests/ci/operations-seed-left.php` and runs on Laravel's own database connection. The other scripts in
+  `legacy/tests/database` drive the old services (department flows, HR3 processes, Lost & Found, the dashboards on the
+  operations demo); the Laravel pages they match are covered by `Database/MigratedWorkflowsTest` and the parity tests,
+  and CI keeps running the old scripts from the same frozen copy as a check that the current database still suits them.
 
 ## Contents
 

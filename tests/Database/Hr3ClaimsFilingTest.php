@@ -2,11 +2,13 @@
 
 namespace Tests\Database;
 
+use App\Fin\Financials\HrVoucherSync;
+use App\Fin\Financials\VoucherRelease;
 use App\Hr3\Claims\ClaimService;
 use App\Hr3\Claims\ClaimWorkflow;
 use App\Hr3\Claims\ExpenseTypeService;
-use App\Support\Access;
 use App\Models\User;
+use App\Support\Access;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use Symfony\Component\Process\Process;
@@ -30,7 +32,7 @@ final class Hr3ClaimsFilingTest extends TestCase
     private function legacy(string $script, array $env = [], array $args = []): mixed
     {
         $mysql = config('database.connections.mysql');
-        $process = new Process([PHP_BINARY, '-r', "require 'app/System/hr.php'; require_once 'app/System/audit.php'; ".$script, ...$args], base_path('legacy'), array_merge([
+        $process = new Process([PHP_BINARY, '-r', "require 'app/System/hr.php'; require_once 'app/System/audit.php'; ".$script, ...$args], OldCode::root(), array_merge([
             'APP_ENV' => 'local', 'LOCAL_DB_HOST' => $mysql['host'].':'.$mysql['port'], 'LOCAL_DB_USER' => $mysql['username'],
             'LOCAL_DB_PASS' => $mysql['password'], 'LOCAL_DB_NAME' => $mysql['database'], 'HR3_AUDIT_DISABLED' => '1',
         ], $env));
@@ -84,13 +86,13 @@ final class Hr3ClaimsFilingTest extends TestCase
         $scenario = require $fixture;
         $this->assertEquals($expected, $scenario(app(ClaimWorkflow::class), app(ExpenseTypeService::class), $actor, $people, $name));
         $claimId = DB::table('claim_expenses as x')->join('claim_expense_types as t', 't.expense_type_id', '=', 'x.expense_type_id')->where('t.expense_name', $name)->value('x.claim_id');
-        app(\App\Fin\Financials\HrVoucherSync::class)->sync();
+        app(HrVoucherSync::class)->sync();
         $voucher = (array) DB::table('fin_vouchers')->where('source_type', 'claims')->where('source_id', $claimId)->sole();
         $this->assertSame('Approved', $voucher['status']);
         $this->assertSame(17.23, (float) $voucher['net_amount']);
         $this->assertSame($people['owner']['user_id'], $voucher['prepared_by']);
         $this->assertSame($people['finance']['user_id'], $voucher['approved_by']);
-        app(\App\Fin\Financials\VoucherRelease::class)->release($voucher, 'Cash', 'CLAIM-TEST', '1010', 'user-finance', 'Finance');
+        app(VoucherRelease::class)->release($voucher, 'Cash', 'CLAIM-TEST', '1010', 'user-finance', 'Finance');
         $this->assertDatabaseHas('claims', ['claim_id' => $claimId, 'status' => 'Paid']);
         $this->assertDatabaseHas('fin_vouchers', ['voucher_id' => $voucher['voucher_id'], 'status' => 'Released']);
         $entry = DB::table('fin_journal')->where('source', 'Claim')->where('source_id', $claimId)->sole();

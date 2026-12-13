@@ -44,7 +44,7 @@ final class Hr2EssPayslipsTest extends TestCase
             echo json_encode([$list, $detail], JSON_THROW_ON_ERROR);
             PHP,
             $employee->username,
-        ], base_path('legacy'), [
+        ], OldCode::root(), [
             'APP_ENV' => 'local', 'ATIERA_DB_TEST' => '1', 'LOCAL_DB_HOST' => $mysql['host'],
             'LOCAL_DB_USER' => $mysql['username'], 'LOCAL_DB_PASS' => $mysql['password'], 'LOCAL_DB_NAME' => $mysql['database'],
         ]);

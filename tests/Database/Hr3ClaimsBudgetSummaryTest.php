@@ -27,7 +27,7 @@ final class Hr3ClaimsBudgetSummaryTest extends TestCase
     private function legacy(string $script, array $env = [], array $args = []): mixed
     {
         $mysql = config('database.connections.mysql');
-        $process = new Process([PHP_BINARY, '-r', "require 'app/System/hr.php'; require_once 'app/System/audit.php'; ".$script, ...$args], base_path('legacy'), array_merge([
+        $process = new Process([PHP_BINARY, '-r', "require 'app/System/hr.php'; require_once 'app/System/audit.php'; ".$script, ...$args], OldCode::root(), array_merge([
             'APP_ENV' => 'local', 'LOCAL_DB_HOST' => $mysql['host'].':'.$mysql['port'], 'LOCAL_DB_USER' => $mysql['username'],
             'LOCAL_DB_PASS' => $mysql['password'], 'LOCAL_DB_NAME' => $mysql['database'], 'HR3_AUDIT_DISABLED' => '1',
         ], $env));
@@ -88,6 +88,7 @@ final class Hr3ClaimsBudgetSummaryTest extends TestCase
             foreach ($rows as &$row) {
                 unset($row['updated_at']);
             } unset($row);
+
             return $rows;
         };
         $body = ['department_code' => $department, 'period' => 'yearly', 'currency' => 'USD', 'total_budget' => 1000, 'allocated' => 200, 'spent' => 50];

@@ -47,13 +47,13 @@ final class Hr4DiagnosticsTest extends TestCase
         parent::tearDown();
     }
 
-    /** Referral slips from both runs: the old code writes under legacy/storage, Laravel under storage/private/hr. */
+    /** Referral slips from both runs: the old code writes under its own storage folder, Laravel under storage/private/hr. */
     private function slips(): array
     {
         $year = date('Y');
 
         return array_merge(
-            glob(base_path("legacy/storage/private/hr/diagnostics/$year").'/*.pdf') ?: [],
+            glob(OldCode::root()."/storage/private/hr/diagnostics/$year".'/*.pdf') ?: [],
             glob(config('filesystems.disks.private_files.root')."/diagnostics/$year/*.pdf") ?: [],
         );
     }

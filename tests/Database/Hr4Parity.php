@@ -25,7 +25,7 @@ trait Hr4Parity
         $this->withoutVite();
     }
 
-    /** @param list<string> $requires legacy files (under legacy/app) loaded before signing in, since some start the session */
+    /** @param list<string> $requires old files (under its app folder) loaded before signing in, since some start the session */
     private function legacy(string $username, string $script, array $args = [], array $requires = []): mixed
     {
         $mysql = config('database.connections.mysql');
@@ -46,7 +46,7 @@ trait Hr4Parity
             }
             echo json_encode($out, JSON_THROW_ON_ERROR);
             PHP;
-        $process = new Process([PHP_BINARY, '-d', 'display_errors=stderr', '-r', $code, '--', json_encode(['__user' => $username] + $args, JSON_THROW_ON_ERROR)], base_path('legacy'), [
+        $process = new Process([PHP_BINARY, '-d', 'display_errors=stderr', '-r', $code, '--', json_encode(['__user' => $username] + $args, JSON_THROW_ON_ERROR)], OldCode::root(), [
             'APP_ENV' => 'local', 'ATIERA_DB_TEST' => '1', 'LOCAL_DB_HOST' => $mysql['host'],
             'LOCAL_DB_USER' => $mysql['username'], 'LOCAL_DB_PASS' => $mysql['password'], 'LOCAL_DB_NAME' => $mysql['database'],
         ]);
