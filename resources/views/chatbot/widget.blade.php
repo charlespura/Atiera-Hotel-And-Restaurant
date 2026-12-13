@@ -409,19 +409,30 @@ button:disabled {
 }
 
 /* Wake word settings panel - Mobile friendly */
+/* Voice settings: the system's small card (hr-card look) with main's checkbox and primary button. */
 .wake-settings {
     position: absolute;
     bottom: 100%;
     right: 0;
-    background: #1f2937;
-    border: 1px solid #374151;
-    border-radius: 8px;
-    padding: 12px;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 12px 32px rgb(15 23 42 / .16);
+    padding: 16px;
     margin-bottom: 10px;
     display: none;
     z-index: 10001;
-    min-width: 200px;
+    width: 248px;
 }
+.dark .wake-settings { box-shadow: 0 12px 32px rgb(0 0 0 / .5); }
+.wake-settings-title { margin: 0 0 12px; font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--text); }
+.wake-settings-option { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-size: 14px; font-weight: 500; color: var(--text); cursor: pointer; }
+.wake-settings-option input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.wake-settings-note { margin: 0 0 14px 26px; font-size: 12px; color: var(--muted); }
+.wake-settings .ui-button { width: 100%; justify-content: center; }
+.wake-settings-result { margin-top: 8px; font-size: 12px; color: var(--muted); }
+.wake-settings-result:empty { display: none; }
 
 @media (max-width: 767px) {
     .wake-settings {
@@ -613,17 +624,15 @@ button:disabled {
   </div>
   
   <!-- Wake word settings panel -->
-  <div id="wakeSettingsPanel" class="wake-settings">
-    <div class="text-white text-sm mb-2">Voice Settings</div>
-    <label class="flex items-center gap-2 text-white text-sm mb-2">
-      <input type="checkbox" id="wakeWordEnabled" class="rounded">
+  <div id="wakeSettingsPanel" class="wake-settings" role="dialog" aria-labelledby="wakeSettingsTitle">
+    <h2 id="wakeSettingsTitle" class="wake-settings-title">Voice settings</h2>
+    <label class="wake-settings-option">
+      <input type="checkbox" id="wakeWordEnabled">
       <span>Enable "Hey Chatbot"</span>
     </label>
-    <div class="text-xs text-gray-400 mb-2">Wake word: "Hey Chatbot"</div>
-    <button id="testWakeWord" class="w-full bg-blue-600 text-white text-xs py-1 rounded hover:bg-blue-700 mb-1">
-      Test Microphone
-    </button>
-    <div id="micTestResult" class="text-xs text-gray-400 mt-1"></div>
+    <p class="wake-settings-note">Say "Hey Chatbot" to open the assistant.</p>
+    <button id="testWakeWord" type="button" class="ui-button ui-button-primary">Test microphone</button>
+    <div id="micTestResult" class="wake-settings-result" role="status" aria-live="polite"></div>
   </div>
 </div>
 
