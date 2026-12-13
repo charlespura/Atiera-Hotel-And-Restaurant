@@ -33,7 +33,7 @@ final class TaskService
                JOIN employees e ON e.employee_id = t.employee_id
                LEFT JOIN departments d ON d.department_id = e.department_id
               WHERE '.$scope.'
-              GROUP BY e.employee_id
+              GROUP BY e.employee_id, e.first_name, e.last_name, e.hire_date, d.name
               '.($showAll ? '' : 'HAVING SUM(t.completed_at IS NULL) > 0').'
               ORDER BY e.hire_date DESC',
             [now()->toDateString(), ...$params],
