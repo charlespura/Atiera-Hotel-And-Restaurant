@@ -717,6 +717,8 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
   help videos, the kiosk scripts and the PDF logos read `public_path()` only. Docker no longer aliases
   `legacy/public`. MediaPipe for the Python clock-in page is now looked for in `public/assets/vendor/mediapipe`
   (still gitignored; the kiosk uses the CDN until it is downloaded there).
+  Until legacy/ is deleted, `legacy/public/{assets,picture,manifest.webmanifest,sw.js}` and
+  `legacy/config/assets.php` are symlinks to the new places, so the old test suite still reads them.
 
 ## Contents
 
