@@ -26,8 +26,8 @@ function Stat({ label, value, note }: { label: string; value: string | number; n
 export default function Home(props: Props) {
     const first = props.employee?.first_name || props.me.name;
     const nextShift = props.shifts[0];
-    return <><Head title="Self-Service" /><main className="space-y-6 p-4 md:p-6">
-        <header><h1 className="text-2xl font-semibold">Hello, {first}</h1><p className="text-sm text-muted-foreground">{[props.employee?.position_title, props.employee?.department_name, props.employee?.contract_name].filter(Boolean).join(' · ')}{props.employee?.hire_date ? ` · Since ${day(props.employee.hire_date)}` : ''}</p></header>
+    return <><Head title="Self-Service" /><div className="space-y-6">
+        <header><h2 className="hr-card-title" style={{ margin: 0 }}>Hello, {first}</h2><p className="text-sm text-muted-foreground">{[props.employee?.position_title, props.employee?.department_name, props.employee?.contract_name].filter(Boolean).join(' · ')}{props.employee?.hire_date ? ` · Since ${day(props.employee.hire_date)}` : ''}</p></header>
         <nav className="flex flex-wrap gap-2">{props.quick.map(([path, label]) => <a key={path} className="rounded-md border px-3 py-2 text-sm hover:bg-muted" href={path}>{label}</a>)}</nav>
         {props.toAcknowledge > 0 && <p role="status" className="rounded border p-3 text-sm">{props.toAcknowledge} announcement(s) or policies need your “I have read this”. <a className="underline" href="/shared/announcements/board.php">Read them now</a></p>}
         {props.separation && <p role="status" className="rounded border border-amber-600 p-3 text-sm">Your separation is {props.separation.status}. Last day: {day(props.separation.last_day)}.</p>}
@@ -54,6 +54,6 @@ export default function Home(props: Props) {
             </CardContent></Card>
         </section>
         {props.benefits.length > 0 && <Card><CardHeader><CardTitle>My benefits <span className="text-sm font-normal text-muted-foreground">HR4</span></CardTitle></CardHeader><CardContent className="flex flex-wrap gap-3">{props.benefits.map((benefit) => <span key={benefit.name} className="rounded border px-3 py-2 text-sm">{benefit.name} · {benefit.status}</span>)}</CardContent></Card>}
-    </main></>;
+    </div></>;
 }
 Home.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

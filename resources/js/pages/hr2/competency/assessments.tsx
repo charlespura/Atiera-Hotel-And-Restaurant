@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
@@ -21,7 +22,7 @@ function AssessmentForm({ props }: { props: Props }) {
     const form = useForm({ employee: props.employee.employee_id, notes: '',
         level: Object.fromEntries(props.rows.map((row) => [row.competency_id, ''])) });
     return <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); form.post(base, { preserveScroll: true, onSuccess: () => form.reset() }); }}>
-        <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b">{['Competency', 'Required', 'Self', 'Manager / HR', 'Gap', 'Your rating (' + props.assessorType + ')'].map((heading) => <th key={heading} className="p-2">{heading}</th>)}</tr></thead><tbody>
+        <div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full text-left text-sm"><thead><tr className="border-b">{['Competency', 'Required', 'Self', 'Manager / HR', 'Gap', 'Your rating (' + props.assessorType + ')'].map((heading) => <th key={heading} className="p-2">{heading}</th>)}</tr></thead><tbody>
             {props.rows.map((row) => {
                 const ratings = props.latest[row.competency_id];
                 const current = ratings?.official?.level ?? ratings?.self?.level;
@@ -42,8 +43,8 @@ function AssessmentForm({ props }: { props: Props }) {
 
 export default function Assessments(props: Props) {
     const flash = usePage<{ flash?: { success?: string; warning?: string } }>().props.flash;
-    return <><Head title="Competency assessments" /><main className="space-y-6 p-4 md:p-6">
-        <header className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-semibold">Competency assessments</h1><Link className="text-sm underline" href="/hr2/competency/library">Competency library</Link></header>
+    return <><Head title="Competency assessments" /><div className="space-y-6">
+        <header className="flex flex-wrap items-center justify-between gap-3"><PageTitle title="Competency assessments" fallback /><Link className="text-sm underline" href="/hr2/competency/library">Competency library</Link></header>
         {(flash?.success || flash?.warning) && <p role="status" className="rounded border p-3 text-sm">{flash.success || flash.warning}</p>}
         <div className={'grid items-start gap-6 ' + (props.showGapReport ? 'xl:grid-cols-[minmax(0,1fr)_320px]' : '')}>
             <Card><CardHeader><CardTitle>{props.employee.full_name}</CardTitle><p className="text-sm text-muted-foreground">{props.employee.position_title || 'No position'} · {props.employee.department_name || 'No department'}</p>
@@ -54,6 +55,6 @@ export default function Assessments(props: Props) {
                 {props.gapReport.length === 0 && <p className="text-sm text-muted-foreground">No gaps found. Set required levels in the library, then rate employees.</p>}
             </CardContent></Card>}
         </div>
-    </main></>;
+    </div></>;
 }
 Assessments.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

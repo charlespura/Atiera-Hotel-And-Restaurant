@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
@@ -46,11 +47,11 @@ function RequiredLevels({ props }: { props: Props }) {
 
 export default function Library(props: Props) {
     const flash = usePage<{ flash?: { success?: string; info?: string; danger?: string } }>().props.flash;
-    return <><Head title="Competency library" /><main className="space-y-6 p-4 md:p-6">
-        <header><h1 className="text-2xl font-semibold">Competency library</h1><p className="text-sm text-muted-foreground">Skills and behaviors the hotel expects</p><Link className="text-sm underline" href="/hr2/competency/assessments">Competency assessments</Link></header>
+    return <><Head title="Competency library" /><div className="space-y-6">
+        <header><PageTitle title="Competency library" fallback /><p className="text-sm text-muted-foreground">Skills and behaviors the hotel expects</p><Link className="text-sm underline" href="/hr2/competency/assessments">Competency assessments</Link></header>
         {(flash?.success || flash?.info || flash?.danger) && <p role={flash?.danger ? 'alert' : 'status'} className="rounded border p-3 text-sm">{flash.success || flash.info || flash.danger}</p>}
-        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-            <div className="space-y-6"><Card><CardHeader><CardTitle>Competencies</CardTitle></CardHeader><CardContent><div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b"><th className="p-2">Competency</th><th className="p-2">Category</th><th className="p-2">Used by</th>{props.canManage && <th className="p-2">Actions</th>}</tr></thead><tbody>
+        <div className="hr-split hr-split-form">
+            <div className="space-y-6"><Card><CardHeader><CardTitle>Competencies</CardTitle></CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full text-left text-sm"><thead><tr className="border-b"><th className="p-2">Competency</th><th className="p-2">Category</th><th className="p-2">Used by</th>{props.canManage && <th className="p-2">Actions</th>}</tr></thead><tbody>
                 {props.competencies.map((row) => <tr key={row.competency_id} className="border-b"><td className="p-2"><strong>{row.name}</strong><p className="text-muted-foreground">{row.description}</p></td><td className="p-2">{row.category}</td><td className="p-2">{row.positions} position(s)</td>{props.canManage && <td className="p-2"><div className="flex items-center gap-3"><Link className="underline" href={base + '?edit=' + encodeURIComponent(row.competency_id) + '&position=' + encodeURIComponent(props.position)}>Edit</Link><DeleteCompetency id={row.competency_id} position={props.position} /></div></td>}</tr>)}
             </tbody></table>{props.competencies.length === 0 && <p className="py-4 text-sm text-muted-foreground">No competencies yet.</p>}</div></CardContent></Card>
             <Card><CardHeader><CardTitle>Required levels by position</CardTitle></CardHeader><CardContent className="space-y-4"><label className="block space-y-1 text-sm"><span>Position</span><select className={control} value={props.position} onChange={(event) => router.get(base, { position: event.target.value }, { preserveScroll: true })}><option value="">Choose position</option>{props.positions.map((position) => <option key={position.position_id} value={position.position_id}>{position.title}</option>)}</select></label>
@@ -58,6 +59,6 @@ export default function Library(props: Props) {
             </CardContent></Card></div>
             {props.canManage && <CompetencyForm key={(props.editing?.competency_id ?? 'new') + props.position} props={props} />}
         </div>
-    </main></>;
+    </div></>;
 }
 Library.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

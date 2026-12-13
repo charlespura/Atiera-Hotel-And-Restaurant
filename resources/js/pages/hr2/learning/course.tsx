@@ -23,8 +23,8 @@ function DeleteItem({ id, action, title, courseId }: { id: string; action: 'dele
 export default function CoursePage(props: Props) {
     const flash = usePage<{ flash?: { success?: string; warning?: string; danger?: string } }>().props.flash;
     const quiz = useForm<{ action: string; answer: Record<string, string> }>({ action: 'submit_quiz', answer: {} });
-    return <><Head title={props.course.title} /><main className="space-y-6 p-4 md:p-6">
-        <header className="flex flex-wrap items-end justify-between gap-3"><div><Link className="text-sm underline" href="/hr2/learning/courses">← Courses</Link><h1 className="mt-2 text-2xl font-semibold">{props.course.title}</h1></div><Link className="text-sm underline" href="/hr2/learning/my-learning">My learning</Link></header>
+    return <><Head title={props.course.title} /><div className="space-y-6">
+        <header className="flex flex-wrap items-end justify-between gap-3"><div><Link className="text-sm underline" href="/hr2/learning/courses">← Courses</Link><h2 className="hr-card-title" style={{ margin: 0 }}>{props.course.title}</h2></div><Link className="text-sm underline" href="/hr2/learning/my-learning">My learning</Link></header>
         {(flash?.success || flash?.warning || flash?.danger) && <p role={flash?.danger ? 'alert' : 'status'} className="rounded border p-3 text-sm">{flash.success || flash.warning || flash.danger}</p>}
         <div className={'grid items-start gap-6 ' + (props.canManage ? 'xl:grid-cols-[minmax(0,1fr)_360px]' : '')}>
             <div className="space-y-4">
@@ -46,7 +46,7 @@ export default function CoursePage(props: Props) {
             </div>
             {props.canManage && <aside className="space-y-4"><AddLesson courseId={props.courseId} lessonCount={props.lessons.length} /><AddQuestion courseId={props.courseId} questionCount={props.questions.length} /></aside>}
         </div>
-    </main></>;
+    </div></>;
 }
 
 function EnrollFromCourse({ courseId }: { courseId: string }) {
