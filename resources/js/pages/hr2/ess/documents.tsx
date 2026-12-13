@@ -1,3 +1,4 @@
+import { DataTable } from '@/components/erp';
 import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
@@ -40,29 +41,28 @@ function RequestForm({ periods }: { periods: Props['periods'] }) {
     </form>;
 }
 
-function QueueRow({ row }: { row: DocumentRow }) {
+function IssueForm({ row }: { row: DocumentRow }) {
     const form = useForm<{ request_id: string; action: string; note: string; file: File | null }>({ request_id: row.request_id, action: '', note: '', file: null });
     function send(action: string) {
         form.setData('action', action);
         form.transform((data) => ({ ...data, action }));
         form.post('/hr2/ess/documents', { forceFormData: row.doc_type === 'BIR2316' });
     }
-    return <tr className="border-b align-top"><td className="p-3"><strong>{row.name}</strong><p className="text-xs text-muted-foreground">{row.department_name || ''}</p></td><td className="p-3">{detail(row)}</td><td className="p-3">{row.purpose}</td><td className="p-3">{date(row.created_at)}</td><td className="p-3"><form className="space-y-2" onSubmit={(e) => { e.preventDefault(); send('issue'); }}>
+    return <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); send('issue'); }}>
         <input type="hidden" name="request_id" value={row.request_id} />
         {row.doc_type === 'BIR2316' && <input type="file" accept=".pdf,application/pdf" aria-label="Signed BIR 2316 PDF" onChange={(e) => form.setData('file', e.target.files?.[0] ?? null)} />}
         <input className="w-full rounded border bg-background p-2 text-sm" maxLength={500} placeholder="Note (needed to reject)" aria-label="Note" value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} />
         <div className="flex gap-2"><button disabled={form.processing} className="rounded border px-2 py-1 text-xs">{row.doc_type === 'BIR2316' ? 'Upload and issue' : 'Issue'}</button><button type="button" disabled={form.processing} className="rounded border px-2 py-1 text-xs" onClick={() => send('reject')}>Reject</button></div>
         {form.errors.file && <p className="text-xs text-destructive">{form.errors.file}</p>}
-    </form></td></tr>;
+    </form>;
 }
 
-function MineRow({ row }: { row: DocumentRow }) {
+function MineActions({ row }: { row: DocumentRow }) {
     const form = useForm({ request_id: row.request_id, action: 'cancel' });
-    return <tr className="border-b"><td className="p-3">{detail(row)}</td><td className="p-3">{row.purpose}{row.note && <p className="text-xs text-muted-foreground">HR: {row.note}</p>}</td><td className="p-3">{date(row.created_at)}</td><td className="p-3"><span className="rounded border px-2 py-1 text-xs">{row.status}</span></td><td className="p-3">
-        {row.status === 'Ready' && row.doc_type === 'BIR2316' && <a className="underline" href={'/hr2/ess/documents?download=' + encodeURIComponent(row.request_id)} target="_blank" rel="noreferrer">Download</a>}
+    return <>{row.status === 'Ready' && row.doc_type === 'BIR2316' && <a className="underline" href={'/hr2/ess/documents?download=' + encodeURIComponent(row.request_id)} target="_blank" rel="noreferrer">Download</a>}
         {row.status === 'Ready' && row.doc_type !== 'BIR2316' && <a className="underline" href={'/hr2/ess/documents?view=' + encodeURIComponent(row.request_id)}>View / print</a>}
         {row.status === 'Pending' && <form onSubmit={(e) => { e.preventDefault(); form.post('/hr2/ess/documents'); }}><button className="text-sm underline">Cancel</button></form>}
-    </td></tr>;
+    </>;
 }
 
 function DocumentView({ row, data }: { row: DocumentRow; data: Record<string, any> | null }) {
@@ -86,8 +86,20 @@ export default function Documents({ canRequest, canManage, mine, queue, periods,
     return <><Head title={view ? labels[view.doc_type] : 'Documents'} /><div className="space-y-6">
         {view ? <><div className="print:hidden"><a className="underline" href="/hr2/ess/documents"> -  Documents</a>  -  <button className="underline" onClick={() => window.print()}>Print / save as PDF</button></div><DocumentView row={view} data={viewData} /></> : <div className="hr-split hr-split-form">
             <div className="space-y-5">
-                {canManage && <section className="overflow-hidden rounded-lg border bg-card"><header className="border-b p-4"><h2 className="font-semibold">Requests to issue <small className="text-muted-foreground">{queue.length} pending</small></h2></header><div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full text-left text-sm"><thead><tr className="border-b"><th className="p-3">Employee</th><th className="p-3">Document</th><th className="p-3">Purpose</th><th className="p-3">Requested</th><th className="p-3">Issue</th></tr></thead><tbody>{queue.map((row) => <QueueRow key={row.request_id} row={row} />)}{queue.length === 0 && <tr><td colSpan={5} className="p-4 text-muted-foreground">No document requests waiting.</td></tr>}</tbody></table></div></section>}
-                {canRequest && <section className="overflow-hidden rounded-lg border bg-card"><header className="border-b p-4"><h2 className="font-semibold">My document requests</h2></header><div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full text-left text-sm"><thead><tr className="border-b"><th className="p-3">Document</th><th className="p-3">Purpose</th><th className="p-3">Requested</th><th className="p-3">Status</th><th className="p-3" /></tr></thead><tbody>{mine.map((row) => <MineRow key={row.request_id} row={row} />)}{mine.length === 0 && <tr><td colSpan={5} className="p-4 text-muted-foreground">No requests yet.</td></tr>}</tbody></table></div></section>}
+                {canManage && <section className="overflow-hidden rounded-lg border bg-card"><header className="border-b p-4"><h2 className="font-semibold">Requests to issue <small className="text-muted-foreground">{queue.length} pending</small></h2></header><DataTable<DocumentRow> label="Requests to issue" rows={queue} rowKey={(row) => row.request_id} empty="No document requests waiting." columns={[
+                    { label: 'Employee', sort: (row) => row.name, cell: (row) => <><strong>{row.name}</strong><p className="text-xs text-muted-foreground">{row.department_name || ''}</p></> },
+                    { label: 'Document', sort: (row) => detail(row), cell: (row) => detail(row) },
+                    { label: 'Purpose', cell: (row) => row.purpose },
+                    { label: 'Requested', sort: (row) => row.created_at, cell: (row) => date(row.created_at) },
+                    { label: 'Issue', cell: (row) => <IssueForm row={row} /> },
+                ]} /></section>}
+                {canRequest && <section className="overflow-hidden rounded-lg border bg-card"><header className="border-b p-4"><h2 className="font-semibold">My document requests</h2></header><DataTable<DocumentRow> label="My document requests" rows={mine} rowKey={(row) => row.request_id} empty="No requests yet." columns={[
+                    { label: 'Document', sort: (row) => detail(row), cell: (row) => detail(row) },
+                    { label: 'Purpose', sort: (row) => row.purpose, cell: (row) => <>{row.purpose}{row.note && <p className="text-xs text-muted-foreground">HR: {row.note}</p>}</> },
+                    { label: 'Requested', sort: (row) => row.created_at, cell: (row) => date(row.created_at) },
+                    { label: 'Status', cell: (row) => <span className="rounded border px-2 py-1 text-xs">{row.status}</span> },
+                    { label: '', cell: (row) => <MineActions row={row} /> },
+                ]} /></section>}
             </div>
             {canRequest && <RequestForm periods={periods} />}
         </div>}

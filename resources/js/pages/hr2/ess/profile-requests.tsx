@@ -27,15 +27,21 @@ function RequestForm({ labels }: { labels: Props['labels'] }) {
     </form>;
 }
 
-function QueueRow({ row }: { row: Row }) {
+function QueueActions({ row }: { row: Row }) {
     const form = useForm({ request_id: row.request_id, action: '' });
-    return <tr className="border-b align-top"><td className="p-3">{row.name}</td><td className="p-3">{row.field_name}</td><td className="p-3"><s className="text-muted-foreground">{row.old_value || '—'}</s><span className="px-2">to</span><strong>{row.new_value}</strong></td><td className="p-3">{row.reason || '—'}</td><td className="p-3"><div className="flex gap-2">{['approve', 'reject'].map((action) => <button key={action} disabled={form.processing} className="rounded border px-2 py-1 text-xs capitalize" onClick={() => { form.transform((data) => ({ ...data, action })); form.post('/hr2/ess/profile-requests'); }}>{action}</button>)}</div></td></tr>;
+    return <div className="flex gap-2">{['approve', 'reject'].map((action) => <button key={action} disabled={form.processing} className="rounded border px-2 py-1 text-xs capitalize" onClick={() => { form.transform((data) => ({ ...data, action })); form.post('/hr2/ess/profile-requests'); }}>{action}</button>)}</div>;
 }
 
 export default function ProfileRequests({ labels, employee, canRequest, mine, queue }: Props) {
     return <><Head title="Profile requests" /><div className="hr-split hr-split-form">
         <div className="space-y-5">
-            {queue.length > 0 && <section className="overflow-hidden rounded-lg border bg-card"><header className="border-b p-4"><h2 className="font-semibold">Waiting for your approval</h2></header><div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full text-left text-sm"><thead><tr className="border-b"><th className="p-3">Employee</th><th className="p-3">Change</th><th className="p-3">Values</th><th className="p-3">Reason</th><th className="p-3" /></tr></thead><tbody>{queue.map((row) => <QueueRow key={row.request_id} row={{ ...row, field_name: labels[row.field_name] || row.field_name }} />)}</tbody></table></div></section>}
+            {queue.length > 0 && <section className="overflow-hidden rounded-lg border bg-card"><header className="border-b p-4"><h2 className="font-semibold">Waiting for your approval</h2></header><DataTable<Row> label="Waiting for your approval" rows={queue.map((row) => ({ ...row, field_name: labels[row.field_name] || row.field_name }))} rowKey={(row) => String(row.request_id)} empty="Nothing waiting." columns={[
+                { label: 'Employee', cell: (row) => row.name },
+                { label: 'Change', cell: (row) => row.field_name },
+                { label: 'Values', sort: (row) => row.new_value, cell: (row) => <><s className="text-muted-foreground">{row.old_value || '—'}</s><span className="px-2">to</span><strong>{row.new_value}</strong></> },
+                { label: 'Reason', cell: (row) => row.reason || '—' },
+                { label: '', cell: (row) => <QueueActions row={row} /> },
+            ]} /></section>}
             <section className="overflow-hidden rounded-lg border bg-card"><header className="border-b p-4"><h2 className="font-semibold">My requests</h2></header><DataTable label="My requests" rows={mine} rowKey={(row) => String(row.request_id)} empty="No requests yet." columns={[
     { label: 'Detail', cell: (row) => labels[row.field_name] || row.field_name },
     { label: 'New value', cell: (row) => row.new_value },
