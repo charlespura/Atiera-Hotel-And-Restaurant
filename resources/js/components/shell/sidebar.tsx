@@ -100,6 +100,24 @@ export function Sidebar({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [current]);
 
+    // Keep the open page's link in view: after a full load (or a long jump in the list) the sidebar would otherwise
+    // start at the top, far from the department the reader is working in.
+    const activeHref = shell.sections
+        .flatMap((section) => section.links)
+        .find((link) => link.active)?.href;
+    useEffect(() => {
+        const link = aside.current?.querySelector<HTMLElement>('.sidebar-link.is-active');
+        const box = aside.current?.querySelector<HTMLElement>('.sidebar-navigation');
+        if (!link || !box) {
+            return;
+        }
+        const linkBox = link.getBoundingClientRect();
+        const view = box.getBoundingClientRect();
+        if (linkBox.top < view.top || linkBox.bottom > view.bottom) {
+            box.scrollTop += linkBox.top - view.top - view.height / 3;
+        }
+    }, [activeHref]);
+
     // Phone: focus the close button, keep Tab inside, Escape closes.
     useEffect(() => {
         if (!phone || !open) {
