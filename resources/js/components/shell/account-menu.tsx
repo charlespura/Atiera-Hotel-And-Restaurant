@@ -1,0 +1,247 @@
+import { usePage } from '@inertiajs/react';
+import {
+    Bell,
+    ChevronDown,
+    CircleHelp,
+    Lock,
+    LogIn,
+    LogOut,
+    Monitor,
+    Settings,
+    ShieldCheck,
+    User,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { useCallback, useRef, useState } from 'react';
+import { useAppearance } from '@/hooks/use-appearance';
+import type { Appearance } from '@/hooks/use-appearance';
+import { useDismiss } from './page-title';
+import type { ShellData } from './types';
+
+const ITEMS: [string, string, string, LucideIcon][] = [
+    ['/shared/user/profile', 'My Profile', 'View and edit profile', User],
+    ['/shared/help', 'Help', 'Step-by-step guides', CircleHelp],
+    [
+        '/shared/user/change-password',
+        'Change Password',
+        'Update your password',
+        Lock,
+    ],
+    [
+        '/shared/user/security',
+        'Sign-in & security',
+        '2FA, passkeys, devices',
+        ShieldCheck,
+    ],
+    [
+        '/shared/user/quick-signin',
+        'Approve a sign-in',
+        'Code or QR from another screen',
+        LogIn,
+    ],
+    [
+        '/shared/settings/notification-preferences',
+        'Notification Pref.',
+        'Manage notifications',
+        Bell,
+    ],
+    ['/shared/user/setting', 'Settings', 'Account preferences', Settings],
+];
+
+const THEMES: [Appearance, string][] = [
+    ['light', 'Light mode'],
+    ['dark', 'Dark mode'],
+    ['system', 'System'],
+];
+
+/** main's account button and menu (resources/views/layouts/header.php #profileContainer). */
+export function AccountMenu({ account }: { account: ShellData['account'] }) {
+    const name = usePage().props.auth.user?.name ?? 'Guest';
+    const [open, setOpen] = useState(false);
+    const close = useCallback(() => setOpen(false), []);
+    const box = useRef<HTMLDivElement>(null);
+    useDismiss(box, open, close);
+    const photo = (className: string) => (
+        <img
+            src={account.photo}
+            alt="profile picture"
+            className={className}
+            onError={(event) => {
+                event.currentTarget.src = '/picture/placeholder.jpg';
+            }}
+        />
+    );
+
+    return (
+        <div className="relative" id="profileContainer" ref={box}>
+            <button
+                id="userDropdownToggle"
+                type="button"
+                aria-label="Account menu"
+                aria-controls="userDropdown"
+                aria-expanded={open}
+                className="account-profile-button group flex items-center gap-1 focus:outline-none sm:gap-3"
+                onClick={() => setOpen((value) => !value)}
+            >
+                <div className="relative">
+                    {photo(
+                        'h-8 w-8 rounded-lg border-2 border-[var(--border)] object-cover shadow-sm sm:h-10 sm:w-10 sm:rounded-xl',
+                    )}
+                    <span className="absolute right-0 bottom-0 h-2 w-2 rounded-full border-2 border-[var(--surface)] bg-green-500 sm:h-3 sm:w-3" />
+                </div>
+                <div className="hidden flex-col items-start md:flex">
+                    <span className="text-sm font-semibold text-[var(--text)]">
+                        {name}
+                    </span>
+                    <div className="flex items-center gap-2 text-xs">
+                        <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 font-medium whitespace-nowrap text-[var(--accent)]">
+                            {account.role}
+                        </span>
+                        <span className="text-[var(--muted)]">•</span>
+                        <span className="text-[var(--muted)]">
+                            {account.department}
+                        </span>
+                    </div>
+                </div>
+                <ChevronDown
+                    aria-hidden="true"
+                    className="hidden h-4 w-4 text-[var(--muted)] md:block"
+                />
+            </button>
+
+            <div
+                id="userDropdown"
+                className="account-menu absolute top-full right-0 z-50 mt-2 w-56 sm:w-64"
+                hidden={!open}
+            >
+                <div className="rounded-lg border border-[var(--border)] bg-white py-1 shadow-2xl sm:rounded-xl sm:py-2">
+                    <div className="border-b border-gray-100 px-3 py-2 sm:px-4 sm:py-3 md:hidden">
+                        <div className="flex items-center gap-2 sm:gap-3">
+                            {photo(
+                                'h-8 w-8 rounded-lg border-2 border-[var(--border)] object-cover sm:h-10 sm:w-10',
+                            )}
+                            <div className="min-w-0">
+                                <div className="truncate text-sm font-medium text-[var(--text)] sm:text-base">
+                                    {name}
+                                </div>
+                                <div className="truncate text-[10px] text-gray-500 sm:text-xs">
+                                    {account.role} • {account.department}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="py-1">
+                        {ITEMS.map(([href, label, note, Icon]) => (
+                            <a
+                                key={href}
+                                href={href}
+                                className="group flex items-center gap-2 px-3 py-2 text-xs text-[var(--text)] transition-colors sm:gap-3 sm:px-4 sm:py-2.5 sm:text-sm"
+                            >
+                                <MenuIcon Icon={Icon} />
+                                <div className="min-w-0">
+                                    <span className="font-medium">{label}</span>
+                                    <p className="hidden truncate text-[10px] text-gray-400 sm:block sm:text-xs">
+                                        {note}
+                                    </p>
+                                </div>
+                            </a>
+                        ))}
+                        <ThemeSetting />
+                    </div>
+                    <div className="my-1 border-t border-gray-100" />
+                    <a
+                        href="/logout.php"
+                        className="group flex items-center gap-2 px-3 py-2 text-xs text-[var(--danger-text)] transition-colors sm:gap-3 sm:px-4 sm:py-2.5 sm:text-sm"
+                    >
+                        <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--danger-bg)] sm:h-8 sm:w-8">
+                            <LogOut
+                                aria-hidden="true"
+                                className="h-3 w-3 sm:h-4 sm:w-4"
+                            />
+                        </div>
+                        <div className="min-w-0">
+                            <span className="font-medium">Sign out</span>
+                            <p className="hidden truncate text-[10px] opacity-80 sm:block sm:text-xs">
+                                Sign out of your account
+                            </p>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+function MenuIcon({ Icon }: { Icon: LucideIcon }) {
+    return (
+        <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--surface-muted)] group-hover:bg-[var(--accent-soft)] sm:h-8 sm:w-8">
+            <Icon
+                aria-hidden="true"
+                className="h-3 w-3 text-[var(--muted)] group-hover:text-[var(--accent)] sm:h-4 sm:w-4"
+            />
+        </div>
+    );
+}
+
+/** main's Appearance row: Light, Dark or System (hooks/use-appearance.tsx stores it like main's HRTheme). */
+function ThemeSetting() {
+    const { appearance, updateAppearance } = useAppearance();
+    const [open, setOpen] = useState(false);
+    const close = useCallback(() => setOpen(false), []);
+    const picker = useRef<HTMLDivElement>(null);
+    useDismiss(picker, open, close);
+    const current =
+        THEMES.find(([value]) => value === appearance)?.[1] ?? 'System';
+
+    return (
+        <div className="account-theme-setting group flex items-center gap-2 px-3 py-2 text-xs text-[var(--text)] sm:px-4 sm:py-2.5 sm:text-sm">
+            <MenuIcon Icon={Monitor} />
+            <span className="flex-shrink-0 font-medium whitespace-nowrap">
+                Appearance
+            </span>
+            <div className="account-theme-picker ml-auto" ref={picker}>
+                <button
+                    type="button"
+                    className="account-theme-trigger"
+                    aria-haspopup="listbox"
+                    aria-controls="accountThemeOptions"
+                    aria-expanded={open}
+                    aria-label={`Color theme: ${current}`}
+                    onClick={() => setOpen((value) => !value)}
+                >
+                    <span>{current}</span>
+                    <ChevronDown aria-hidden="true" />
+                </button>
+                <div
+                    className="account-theme-options"
+                    id="accountThemeOptions"
+                    role="listbox"
+                    aria-label="Color theme"
+                    hidden={!open}
+                >
+                    {THEMES.map(([value, label]) => (
+                        <button
+                            key={value}
+                            type="button"
+                            className="account-theme-option"
+                            role="option"
+                            aria-selected={appearance === value}
+                            onClick={() => {
+                                updateAppearance(value);
+                                close();
+                            }}
+                        >
+                            <span>{label}</span>
+                            <span
+                                className="account-theme-check"
+                                aria-hidden="true"
+                            >
+                                ✓
+                            </span>
+                        </button>
+                    ))}
+                </div>
+            </div>
+        </div>
+    );
+}

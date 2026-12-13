@@ -1,0 +1,89 @@
+import { router } from '@inertiajs/react';
+import { useCallback, useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
+import { BottomNav } from './bottom-nav';
+import { MobileBar, MobileOverlay } from './mobile-bar';
+import { ModuleTabs } from './module-tabs';
+import { PageHeader } from './page-header';
+import { PageTitleProvider, usePageTitleState } from './page-title';
+import { Sidebar } from './sidebar';
+import { useShell } from './types';
+
+/*
+ * Main's page frame (hr_shell_open() + resources/views/layouts/navigation.php), so main's sidebar.css, app.css and
+ * hr-modules.css style it with no new CSS:
+ *   body.app-page > .app-page-layout > [phone bar, #sidebar, overlay, bottom bar, .app-page-content > main.hr-page]
+ */
+export function Shell({ children }: { children: ReactNode }) {
+    const shell = useShell();
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [ownTitle, setOwnTitle] = usePageTitleState();
+    const closeMenu = useCallback(() => setMenuOpen(false), []);
+
+    useEffect(() => {
+        document.body.classList.add('app-page');
+
+        return () => document.body.classList.remove('app-page');
+    }, []);
+    useEffect(() => {
+        document.documentElement.classList.toggle(
+            'mobile-navigation-open',
+            menuOpen,
+        );
+    }, [menuOpen]);
+    // Any visit closes the phone menu.
+    useEffect(() => router.on('navigate', () => setMenuOpen(false)), []);
+
+    const active = shell?.sections
+        .flatMap((section) => section.links)
+        .find((link) => link.active)?.label;
+    const title = ownTitle ?? shell?.title ?? active ?? 'ATIERA';
+
+    return (
+        <PageTitleProvider onChange={setOwnTitle}>
+            <div
+                className="app-page-layout flex h-full"
+                style={{ height: '100dvh' }}
+            >
+                <a className="skip-link" href="#app-page-content">
+                    Skip to main content
+                </a>
+                {shell && (
+                    <>
+                        <MobileBar
+                            dashboard={shell.dashboard}
+                            open={menuOpen}
+                            onToggle={() => setMenuOpen((value) => !value)}
+                        />
+                        <Sidebar
+                            shell={shell}
+                            open={menuOpen}
+                            onClose={closeMenu}
+                        />
+                        <MobileOverlay open={menuOpen} onClose={closeMenu} />
+                        <BottomNav links={shell.mobile} />
+                    </>
+                )}
+                <div
+                    className="app-page-content flex flex-1 flex-col overflow-y-auto"
+                    id="app-page-content"
+                    tabIndex={-1}
+                    scroll-region=""
+                >
+                    <main className="hr-page space-y-4 p-6">
+                        {shell && (
+                            <PageHeader title={title} account={shell.account} />
+                        )}
+                        {shell?.module && shell.tabs.length > 0 && (
+                            <ModuleTabs
+                                module={shell.module}
+                                tabs={shell.tabs}
+                            />
+                        )}
+                        {children}
+                    </main>
+                </div>
+            </div>
+        </PageTitleProvider>
+    );
+}

@@ -17,6 +17,7 @@
                 root.classList.toggle('theme-dark', dark);
                 root.classList.toggle('theme-light', !dark);
                 root.style.colorScheme = dark ? 'dark' : 'light';
+                try { root.classList.toggle('sidebar-collapsed', localStorage.getItem('sidebar_state') === 'collapsed'); } catch (e) {}
             })();
         </script>
 
@@ -43,6 +44,7 @@
         <link rel="stylesheet" href="{{ \App\Support\Asset::v('assets/css/components.css') }}">
         <link rel="stylesheet" href="{{ \App\Support\Asset::v('assets/css/sidebar.css') }}">
         <link rel="stylesheet" href="{{ \App\Support\Asset::v('assets/css/hr-modules.css') }}">
+        <link rel="stylesheet" href="{{ \App\Support\Asset::v('assets/css/header.css') }}">
         <x-inertia::head>
             <title>{{ config('app.name', 'Laravel') }}</title>
         </x-inertia::head>

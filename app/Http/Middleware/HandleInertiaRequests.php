@@ -6,6 +6,7 @@ use App\Http\Controllers\Shared\HeaderController;
 use App\Shared\Notifications\NotificationFeed;
 use App\Support\Access;
 use App\Support\Exports\ProtectedExport;
+use App\Support\Navigation\Shell;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -32,7 +33,8 @@ class HandleInertiaRequests extends Middleware
                 ] : null,
                 'permissions' => $user ? array_keys(app(Access::class)->for($user)['permissions']) : [],
             ],
-            'navigation' => [],
+            // Main's page frame: sidebar sections, "Module | Tab" heading, module tabs, phone shortcuts (components/shell).
+            'shell' => fn (): ?array => $user ? (new Shell($user, $request, app(Access::class), app('router')))->toArray() : null,
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'info' => fn () => $request->session()->get('info'),
@@ -54,8 +56,6 @@ class HandleInertiaRequests extends Middleware
                 return $report ? ['endpoint' => route('shared.exports.table', absolute: false), 'token' => csrf_token(),
                     'level' => app(ProtectedExport::class)->level($report[0])] : null;
             },
-            'sidebarOpen' => ! $request->hasCookie('sidebar_state')
-                || $request->cookie('sidebar_state') === 'true',
         ];
     }
 }

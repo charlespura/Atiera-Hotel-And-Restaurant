@@ -2637,3 +2637,29 @@ props or permissions. The full guide is [UIux.md](UIux.md). One short note per s
 - Checked: `npm run types:check`, `vp check` on the changed files, `npm run build`, `php artisan test` (458 passed,
   123 skipped); the rendered shell has `data-theme="dark"` with a dark cookie and the five CSS files.
 - Known until step 2: main's `main { padding }` rule adds to the page's own padding.
+
+### Step 2: sidebar, title row, module tabs and phone bars
+
+- `app/Support/Navigation/Shell.php` (shared as the `shell` prop by `HandleInertiaRequests`): main's sidebar sections
+  from `resources/views/layouts/navigation.php` (same labels, icons, active prefixes and permission checks, `.php`
+  dropped), the page → heading/module list of every `hr_shell_open()` call on main, the phone shortcuts and the account
+  button (role, department, photo). `NavAccess.php` asks the permission questions like main's rbac helpers.
+- `app/Support/Navigation/ModuleTabs.php`: main's `hr_module_tabs_config()` (all modules), `hr_module_tabs()`,
+  `hr_module_landing()` and `hr_module_active_tab_label()`. It is a class, not `config/module-tabs.php`, because some
+  labels and rules are closures, which `config:cache` cannot store. A label is only run when it is a closure (a string
+  such as "Report" is callable in PHP because Laravel defines `report()`).
+- `resources/js/components/shell/`: `shell.tsx` (main's `.app-page-layout` frame, `main.hr-page`), `sidebar.tsx`,
+  `sidebar-search.tsx`, `page-header.tsx`, `module-tabs.tsx`, `account-menu.tsx`, `mobile-bar.tsx`, `bottom-nav.tsx`,
+  `sidebar-icon.tsx` (main's exact sidebar SVG paths), `tab-icon.tsx`, and `page-title.tsx` (`<PageTitle>` for a page
+  that names its own heading, e.g. one record). `layouts/app-layout.tsx` uses `Shell`, so every page has main's frame.
+- Behaviour copied from main's `sidebar.js`: collapse saved in `localStorage.sidebar_state` (and set before the first
+  paint in `app.blade.php`), folded sections in `atiera:sidebar-collapsed-sections`, the open page's section unfolds,
+  phone menu with overlay, Escape and focus trap, `/` or Ctrl+K focuses search.
+- `public/assets/css/header.css`: main's notification panel and theme picker rules, moved unchanged from the inline
+  `<style>` in main's `header.php`.
+- The starter-kit sidebar (`app-sidebar`, `app-sidebar-header`, `layouts/app/*`, `ui/sidebar` and the pieces only it
+  used) is removed; `HeaderSearch` moved into the sidebar; the `sidebarOpen` and empty `navigation` props are gone.
+- Checked: types, lint, `php artisan test`, the React page sweep plus `npm run test:react` (212 pages render), and
+  screenshots of main and laravel-13 side by side (Shifts page, light, dark, 390 px phone): same frame. Main's second
+  header button is keyboard shortcuts; laravel-13 shows Help there (it has no shortcuts window).
+- Expected until step 4: pages still print their own heading and padding, and some their own tab row.
