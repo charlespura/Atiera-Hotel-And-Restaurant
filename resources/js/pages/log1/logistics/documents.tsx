@@ -68,7 +68,7 @@ function DocumentView({ view, types }: { view: NonNullable<Props['view']>; types
 
     return <>
         <p><Link className={linkClass} href={base}>← All documents</Link></p>
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="hr-split hr-split-form">
             <div className="min-w-0 space-y-4">
                 <Panel title={<>{types[doc.doc_type]} {doc.doc_no} <StatusBadge status={doc.status} /></>} actions={<a className={linkClass} href={view.url}>Open the document</a>}>
                     <p className="text-sm">{doc.about}{doc.amount !== null ? ' · ' + money(doc.amount) : ''} · {dateTime(doc.doc_date)}</p>

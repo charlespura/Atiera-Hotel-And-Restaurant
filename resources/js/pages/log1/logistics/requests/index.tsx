@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import { Badge } from '@/components/ui/badge';
@@ -17,24 +18,18 @@ export default function PurchaseRequests({ tab, tabs, requests, checks }: Props)
     return (
         <>
             <Head title={`Purchase Requests | ${tabs[tab]?.label ?? 'Requests'}`} />
-            <main className="mx-auto w-full max-w-7xl space-y-6 p-6">
+            <div className="space-y-6">
                 <header className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <p className="text-sm text-muted-foreground">LOG1 · Logistics</p>
-                        <h1 className="text-2xl font-semibold">Purchase requests</h1>
+                        <PageTitle title="Purchase requests" fallback />
                     </div>
                     {tabs.new && <Link className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground" href={`${base}/create`}>New request</Link>}
                 </header>
-                <nav className="flex flex-wrap gap-2 border-b pb-3" aria-label="Purchase request tabs">
-                    {Object.entries(tabs).filter(([key]) => key !== 'new').map(([key, item]) => (
-                        <Link key={key} href={`${base}?tab=${key}`} className={`rounded-md px-3 py-2 text-sm ${tab === key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'}`}>
-                            {item.label}{item.count !== null ? ` · ${item.count}` : ''}
-                        </Link>
-                    ))}
-                </nav>
+                {/* The module tabs are in main's tab row above the page (components/shell). */}
                 <Card>
                     <CardContent className="overflow-x-auto p-0">
-                        <table className="w-full min-w-[760px] text-left text-sm">
+                        <table className="ui-table w-full min-w-[760px] text-left text-sm">
                             <thead className="border-b bg-muted/50 text-muted-foreground"><tr>
                                 <th className="p-3">PR</th><th className="p-3">Department</th><th className="p-3">Purpose</th>
                                 <th className="p-3 text-right">Estimate</th><th className="p-3">Status</th><th className="p-3">PO</th>
@@ -52,7 +47,7 @@ export default function PurchaseRequests({ tab, tabs, requests, checks }: Props)
                         </table>
                     </CardContent>
                 </Card>
-            </main>
+            </div>
         </>
     );
 }

@@ -1,3 +1,4 @@
+import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { Plus, Trash2 } from 'lucide-react';
 import AppLayout from '@/layouts/app-layout';
@@ -28,8 +29,8 @@ export default function CreatePurchaseRequest({ departmentId, departments, accou
     return (
         <>
             <Head title="New purchase request" />
-            <main className="mx-auto w-full max-w-5xl space-y-6 p-6">
-                <header><Link href={base} className="text-sm text-muted-foreground hover:underline">Purchase requests</Link><h1 className="mt-2 text-2xl font-semibold">New purchase request</h1></header>
+            <div className="space-y-6">
+                <header><Link href={base} className="text-sm text-muted-foreground hover:underline">Purchase requests</Link><PageTitle title="New purchase request" fallback /></header>
                 {helpdeskTicket && <p className="rounded-md border bg-muted/40 p-3 text-sm">Related ticket {helpdeskTicket.ticket_no}: {helpdeskTicket.title}</p>}
                 <form onSubmit={(event) => { event.preventDefault(); form.post(base); }} className="space-y-5">
                     <Card><CardHeader><CardTitle>Request details</CardTitle></CardHeader><CardContent className="grid gap-4 md:grid-cols-2">
@@ -52,7 +53,7 @@ export default function CreatePurchaseRequest({ departmentId, departments, accou
                     </CardContent></Card>
                     <div className="flex justify-end gap-3"><Button asChild variant="outline"><Link href={base}>Cancel</Link></Button><Button type="submit" disabled={form.processing}>Send for approval</Button></div>
                 </form>
-            </main>
+            </div>
         </>
     );
 }

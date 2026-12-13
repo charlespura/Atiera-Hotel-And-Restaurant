@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
-import { DataTable, Details, Field, FlashMessage, Page, Panel, Select, StatusBadge, Tabs, linkClass, query, selectClass } from '@/components/erp';
+import { DataTable, Details, Field, FlashMessage, Page, Panel, Select, StatusBadge, linkClass, query, selectClass } from '@/components/erp';
 import type { Option } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -367,8 +367,8 @@ export default function Assets(props: Props) {
         <Head title={title} />
         <Page title="Assets & maintenance">
             <FlashMessage />
-            <Tabs tabs={tabs} current={tab} href={(t) => base + '?tab=' + t} label="Assets sections" />
-            <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+            {/* The module tabs are in main's tab row above the page (components/shell). */}
+            <div className="hr-split hr-split-form">
                 <div className="min-w-0 space-y-4">
                     {register && (register.view ? <AssetView view={register.view} /> : <AssetList data={register} canManage={canManage} />)}
                     {maintenance && (maintenance.view ? <WorkOrderPanel view={maintenance.view} priorities={props.priorities} /> : <WorkOrderList orders={maintenance.orders ?? []} />)}

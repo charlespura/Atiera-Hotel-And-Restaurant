@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { DataTable, Details, Field, FlashMessage, Page, Panel, Select, StatusBadge, Tabs, linkClass, query } from '@/components/erp';
+import { DataTable, Details, Field, FlashMessage, Page, Panel, Select, StatusBadge, linkClass, query } from '@/components/erp';
 import type { Option } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -102,7 +102,7 @@ function RequestPage({ prView, today, poLimit, quotesFrom }: { prView: PrView; t
 
     return <>
         <p><Link className={linkClass} href={base + '?tab=ready'}>← Ready to order</Link></p>
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
+        <div className="hr-split hr-split-form">
             <Panel title={<><Link className={linkClass} href={'/log1/logistics/requests/' + pr.pr_id}>{pr.pr_no}</Link> <StatusBadge status={pr.status} /></>}
                 actions={<small className="text-muted-foreground">{pr.department_name} · estimate {money(pr.estimated_total)}</small>}>
                 <p className="text-sm">{pr.purpose}</p>
@@ -195,7 +195,7 @@ function OrderPage({ view, storerooms, today, poLimit }: { view: PoView; storero
 
     return <>
         <p><Link className={linkClass} href={base}>← Purchase orders</Link></p>
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
+        <div className="hr-split hr-split-form">
             <div className="min-w-0 space-y-4">
                 <Panel title={<>{po.po_no} <StatusBadge status={po.status} /></>}
                     actions={<small className="text-muted-foreground">{po.supplier} · {po.department_name}{po.pr_no && po.pr_id && <> · <Link className={linkClass} href={'/log1/logistics/requests/' + po.pr_id}>{po.pr_no}</Link></>}</small>}>
@@ -260,7 +260,7 @@ export default function Orders(props: Props) {
     return <AppLayout breadcrumbs={[{ title: 'Purchase orders', href: base }]}>
         <Head title={'Purchase Orders | ' + title} />
         <Page title="Purchase orders">
-            <Tabs label="Purchase orders" tabs={tabs} current={view || prView ? '' : tab} href={(key) => base + '?tab=' + key} />
+            {/* The module tabs are in main's tab row above the page (components/shell). */}
             <FlashMessage />
             {view ? <OrderPage view={view} storerooms={props.storerooms} today={props.today} poLimit={props.poLimit} />
                 : prView ? <RequestPage prView={prView} today={props.today} poLimit={props.poLimit} quotesFrom={props.quotesFrom} />

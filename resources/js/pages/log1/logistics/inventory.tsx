@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { DataTable, Field, FlashMessage, Notice, Page, Pager, Panel, Select, StatusBadge, Tabs, linkClass, query } from '@/components/erp';
+import { DataTable, Field, FlashMessage, Notice, Page, Pager, Panel, Select, StatusBadge, linkClass, query } from '@/components/erp';
 import type { Option } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -151,7 +151,7 @@ function RequestForm({ data, storerooms, items }: { data: RequestsData; storeroo
 }
 
 function Requests({ data, canManage, canRequest, myEmployeeId, storerooms, items }: { data: RequestsData; canManage: boolean; canRequest: boolean; myEmployeeId: string | null; storerooms: Option[]; items: Option[] }) {
-    return <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+    return <div className="hr-split hr-split-form">
         <Panel title="Inventory">
             {data.view ? <RequestDetail view={data.view} canManage={canManage} myEmployeeId={myEmployeeId} />
                 : <DataTable label="Stock requests" rows={data.requests} rowKey={(r) => r.request_id} empty="No requests yet." columns={[
@@ -201,7 +201,7 @@ function ItemForm({ item, categories }: { item: Item | null; categories: string[
 function Items({ data, categories }: { data: ItemsData; categories: string[] }) {
     const editing = data.editing && !Array.isArray(data.editing) ? data.editing : null;
 
-    return <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+    return <div className="hr-split hr-split-form">
         <Panel title="Inventory">
             <DataTable label="Items" rows={data.rows} rowKey={(i) => i.item_id} empty="No items yet." columns={[
                 { label: 'Item', cell: (i) => <><strong>{i.name}</strong><br /><small className="text-muted-foreground">{i.sku}</small></> },
@@ -248,14 +248,14 @@ function AdjustForm({ kind, title, help, storerooms, items }: { kind: string; ti
 }
 
 function Adjust({ storerooms, items }: { storerooms: Option[]; items: Option[] }) {
-    return <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+    return <div className="hr-split hr-split-form">
         <Panel title="Inventory">
             <div className="grid gap-4 lg:grid-cols-2">
                 {KINDS.map(([kind, title, help]) => <AdjustForm key={kind} kind={kind} title={title} help={help} storerooms={storerooms} items={items} />)}
             </div>
         </Panel>
         <Panel title="Good practice">
-            <ol className="list-decimal space-y-2 pl-5 text-sm">
+            <ol className="hr-timeline">
                 <li>Count the storerooms at month end, with someone from Finance.</li>
                 <li>Write a clear reason: it appears in the movement log and the audit trail.</li>
                 <li>Use opening stock only once, when you start using the system.</li>
@@ -287,7 +287,7 @@ export default function Inventory(props: Props) {
     return <AppLayout breadcrumbs={[{ title: 'Inventory', href: base }]}>
         <Head title={'Inventory | ' + tabs[tab]} />
         <Page title="Inventory">
-            <Tabs label="Inventory" tabs={tabs} current={tab} href={(key) => base + '?tab=' + key} />
+            {/* The module tabs are in main's tab row above the page (components/shell). */}
             <FlashMessage />
             {tab === 'stock' && <Stock data={data as StockData} storerooms={props.storerooms} categories={props.categories} canManage={props.canManage} />}
             {tab === 'requests' && <Requests data={data as RequestsData} canManage={props.canManage} canRequest={props.canRequest} myEmployeeId={props.myEmployeeId} storerooms={props.storerooms} items={props.items} />}

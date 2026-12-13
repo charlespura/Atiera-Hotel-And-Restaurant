@@ -206,7 +206,7 @@ export default function Suppliers(props: Props) {
         <Head title="Suppliers" />
         <Page title="Suppliers">
             <FlashMessage />
-            <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+            <div className="hr-split hr-split-form">
                 <div className="min-w-0 space-y-4">
                     {view && detail ? <SupplierView view={view} detail={detail} today={props.today} canManage={canManage} ewt={props.ewt} />
                         : <SupplierList suppliers={props.suppliers} status={props.status} q={props.q} counts={props.counts} statuses={props.statuses} />}
@@ -215,7 +215,7 @@ export default function Suppliers(props: Props) {
                     <SupplierForm key={supplier?.supplier_id ?? 'new'} supplier={supplier} categories={props.categories} ewt={props.ewt} canManageTypes={props.canManageTypes} />
                 </Panel> : view && canManage ? <Panel title="Accreditation"><ReviewForm key={view.supplier_id + view.status} view={view} statuses={props.statuses} /></Panel>
                     : <Panel title="How suppliers work">
-                        <ol className="list-decimal space-y-2 pl-5 text-sm">
+                        <ol className="hr-timeline">
                             <li>Procurement adds the supplier with its TIN, VAT status and payment terms.</li>
                             <li>After checking documents, Procurement accredits it. Only accredited suppliers get purchase orders.</li>
                             <li>Each delivery is rated on time and quality when it is received.</li>
