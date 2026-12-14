@@ -41,7 +41,7 @@ final class Hr4AnalyticsOverviewTest extends TestCase
                 $actual[] = ['figures' => $figures, 'charts' => OverviewService::charts($figures)];
             }
         }
-        $this->assertSame(self::ties(json_decode(json_encode($expected), true)), self::ties(json_decode(json_encode($actual), true)));
+        $this->assertSame(self::ties(json_decode(json_encode($expected), true)), self::ties(json_decode(json_encode(self::legacyPayroll($actual)), true)));
 
         // The added rows reach every section, so each query is compared on real data.
         $all = $actual[0]['figures'];
@@ -51,8 +51,33 @@ final class Hr4AnalyticsOverviewTest extends TestCase
         $this->assertNotNull($all['timeToHire']);
         $this->assertEquals(50, $all['acceptance']);
         $this->assertGreaterThan(0, $all['attendance30']);
-        $this->assertSame([12345.67, 1000.1], array_slice($actual[0]['charts']['payroll']['values'], -2));
         $this->assertNotEquals($actual[0]['figures']['headcount'], $actual[1]['figures']['headcount']);
+    }
+
+    public function test_payroll_chart_totals_follow_the_department_scope(): void
+    {
+        $args = $this->rows();
+        foreach ($args['seed'] as [$sql, $params]) {
+            DB::statement($sql, $params);
+        }
+        $service = app(OverviewService::class);
+        $company = array_column(OverviewService::charts($service->figures(false, '', 90))['payroll'], null, 'id');
+        $department = array_column(OverviewService::charts($service->figures(true, $args['dept'], 90))['payroll'], null, 'id');
+        $this->assertSame(['id' => 'pp-parity-1', 'label' => 'Parity A', 'gross' => 13000.0, 'net' => 12000.0, 'deductions' => 1000.0], $company['pp-parity-1']);
+        $this->assertSame(['id' => 'pp-parity-1', 'label' => 'Parity A', 'gross' => 12345.67, 'net' => 11456.78, 'deductions' => 888.89], $department['pp-parity-1']);
+        $this->assertArrayNotHasKey('pp-parity-2', $department);
+    }
+
+    /** Compare the gross payroll totals using the legacy chart's shape. */
+    private static function legacyPayroll(array $runs): array
+    {
+        foreach ($runs as &$run) {
+            $run['figures']['payroll'] = array_map(static fn (array $row): array => ['label' => $row['label'], 'n' => $row['gross_pay']], $run['figures']['payroll']);
+            $periods = $run['charts']['payroll'];
+            $run['charts']['payroll'] = ['type' => 'line', 'labels' => array_column($periods, 'label'), 'values' => array_column($periods, 'gross'), 'unit' => 'PHP gross'];
+        }
+
+        return $runs;
     }
 
     /**
@@ -83,7 +108,7 @@ final class Hr4AnalyticsOverviewTest extends TestCase
     {
         $schedule = DB::selectOne('SELECT s.schedule_id, e.employee_id, e.user_id, e.department_id FROM employee_schedules s
             JOIN employees e ON e.employee_id = s.employee_id WHERE e.department_id IS NOT NULL LIMIT 1');
-        $other = (string) DB::table('employees')->where('employee_id', '<>', $schedule->employee_id)->whereIn('status', [1, 2])->value('employee_id');
+        $other = (string) DB::table('employees')->where('department_id', '<>', $schedule->department_id)->whereIn('status', [1, 2])->value('employee_id');
         $posting = (string) DB::table('job_postings')->value('posting_id');
         $position = (string) DB::table('positions')->value('position_id');
         $contract = (string) DB::table('contract_types')->value('contract_type_id');
@@ -92,7 +117,10 @@ final class Hr4AnalyticsOverviewTest extends TestCase
 
         return ['dept' => (string) $schedule->department_id, 'seed' => [
             ["INSERT INTO payroll_periods (period_id, name, start_date, end_date, pay_date, status) VALUES ('pp-parity-1', 'Parity A', CURDATE() - INTERVAL 40 DAY, CURDATE() - INTERVAL 30 DAY, CURDATE() - INTERVAL 29 DAY, 'Released'), ('pp-parity-2', 'Parity B', CURDATE() - INTERVAL 14 DAY, CURDATE() + INTERVAL 500 DAY, CURDATE(), 'Released')", []],
-            ["INSERT INTO payslips (payslip_id, period_id, employee_id, gross_pay) VALUES ('ps-parity-1', 'pp-parity-1', ?, 12345.67), ('ps-parity-2', 'pp-parity-2', ?, 1000.10)", [$schedule->employee_id, $other]],
+            ["INSERT INTO payslips (payslip_id, period_id, employee_id, gross_pay, net_pay, total_deductions) VALUES
+                ('ps-parity-1', 'pp-parity-1', ?, 12345.67, 11456.78, 888.89),
+                ('ps-parity-extra', 'pp-parity-1', ?, 654.33, 543.22, 111.11),
+                ('ps-parity-2', 'pp-parity-2', ?, 1000.10, 900.10, 100.00)", [$schedule->employee_id, $other, $other]],
             ["INSERT INTO applicants (applicant_id, email, password_hash, first_name, last_name, consent_accepted_at) VALUES ('apl-parity-1', 'parity1@example.test', 'x', 'Pat', 'One', NOW()), ('apl-parity-2', 'parity2@example.test', 'x', 'Pat', 'Two', NOW())", []],
             ["INSERT INTO applications (application_id, reference_no, posting_id, applicant_id, resume_path, stage, created_at) VALUES ('app-parity-1', 'PARITY-1', ?, 'apl-parity-1', 'x.pdf', 'Interview', NOW()), ('app-parity-2', 'PARITY-2', ?, 'apl-parity-2', 'y.pdf', 'Hired', NOW() - INTERVAL 10 DAY)", [$posting, $posting]],
             ["INSERT INTO application_stage_history (id, application_id, to_stage, changed_at) VALUES ('ash-parity-1', 'app-parity-2', 'Hired', NOW())", []],

@@ -38,7 +38,10 @@ final class AnalyticsOverviewTest extends TestCase
                     'stageCounts' => ['New' => 4, 'Hired' => 2], 'timeToHire' => '12.5', 'acceptance' => 50.0,
                     'byDept' => [['label' => 'Kitchen', 'n' => 25], ['label' => 'No department', 'n' => 15]],
                     'attendance30' => 300, 'anomalies30' => 5, 'late30' => 90, 'leave30' => 2.5, 'completion' => null,
-                    'mandatoryGap' => 0, 'payroll' => [['label' => 'Nov 1-15', 'n' => '120000.50']],
+                    'mandatoryGap' => 0, 'payroll' => [[
+                        'period_id' => 'nov-1', 'label' => 'Nov 1-15', 'gross_pay' => '120000.50',
+                        'net_pay' => '104000.25', 'total_deductions' => '16000.25',
+                    ]],
                 ];
             }
         });
@@ -60,7 +63,9 @@ final class AnalyticsOverviewTest extends TestCase
             ->where('figures.applications', 6)->where('figures.timeToHire', '12.5')->missing('figures.byDept')
             ->where('charts.stages.labels', OverviewService::STAGES)->where('charts.stages.values', [4, 0, 0, 0, 0, 0, 2, 0, 0])
             ->where('charts.departments.labels', ['Kitchen', 'No department'])->where('charts.departments.values', [25, 15])
-            ->where('charts.payroll', ['type' => 'line', 'labels' => ['Nov 1-15'], 'values' => [120000.5], 'unit' => 'PHP gross']));
+            ->where('charts.payroll', [[
+                'id' => 'nov-1', 'label' => 'Nov 1-15', 'gross' => 120000.5, 'net' => 104000.25, 'deductions' => 16000.25,
+            ]]));
         $this->get($this->base.'?days=7')->assertInertia(fn (AssertableInertia $page) => $page->where('days', 90));
         $this->get($this->base.'?days=365')->assertInertia(fn (AssertableInertia $page) => $page->where('days', 365));
         $this->assertSame([[false, '', 30], [false, '', 90], [false, '', 365]], $this->calls);

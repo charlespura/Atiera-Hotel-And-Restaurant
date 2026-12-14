@@ -1,15 +1,32 @@
 import { PageTitle } from '@/components/shell/page-title';
 import { Head } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import {
+    Bar,
+    BarChart as RechartsBarChart,
+    CartesianGrid,
+    Legend,
+    ResponsiveContainer,
+    Tooltip,
+    XAxis,
+    YAxis,
+} from 'recharts';
 import { Panel, Pills, Stat, Stats, query } from '@/components/erp';
 import AppLayout from '@/layouts/app-layout';
 import { money } from '@/lib/format';
 
 type Chart = {
-    type: 'bar' | 'hbar' | 'line';
     labels: string[];
     values: number[];
     unit: string;
+};
+
+type PayrollPeriod = {
+    id: string;
+    label: string;
+    gross: number;
+    net: number;
+    deductions: number;
 };
 
 type Figures = {
@@ -33,7 +50,7 @@ type Props = {
     days: number;
     deptOnly: boolean;
     figures: Figures;
-    charts: { stages: Chart; departments: Chart; payroll: Chart };
+    charts: { stages: Chart; departments: Chart; payroll: PayrollPeriod[] };
 };
 
 const BASE = '/hr4/analytics/overview';
@@ -44,6 +61,12 @@ const PERIODS = [
 ];
 
 const whole = (n: number) => Number(n).toLocaleString('en-US');
+const compactMoney = new Intl.NumberFormat('en-PH', {
+    style: 'currency',
+    currency: 'PHP',
+    notation: 'compact',
+    maximumFractionDigits: 1,
+});
 const decimals = (n: number, digits: number) =>
     Number(n).toLocaleString('en-US', {
         minimumFractionDigits: digits,
@@ -62,9 +85,15 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
     );
 }
 
-/** The chart's figures as a table, collapsed under "Show data" like the legacy page. */
-function ChartData({ chart }: { chart: Chart }) {
-    const digits = chart.unit === 'PHP gross' ? 2 : 0;
+function ChartData({
+    label = 'Label',
+    columns,
+    rows,
+}: {
+    label?: string;
+    columns: string[];
+    rows: { id: string; label: string; values: string[] }[];
+}) {
     return (
         <details className="text-sm">
             <summary className="cursor-pointer text-muted-foreground">
@@ -74,33 +103,61 @@ function ChartData({ chart }: { chart: Chart }) {
                 <table className="ui-table w-full text-left [&_td]:px-2 [&_td]:py-1 [&_th]:px-2 [&_th]:py-1">
                     <thead className="bg-muted/50">
                         <tr>
-                            <th>Label</th>
-                            <th className="text-right">{chart.unit}</th>
+                            <th scope="col">{label}</th>
+                            {columns.map((column) => (
+                                <th
+                                    key={column}
+                                    scope="col"
+                                    className="text-right"
+                                >
+                                    {column}
+                                </th>
+                            ))}
                         </tr>
                     </thead>
                     <tbody>
-                        {chart.labels.length === 0 && (
+                        {rows.length === 0 && (
                             <tr>
                                 <td
-                                    colSpan={2}
+                                    colSpan={columns.length + 1}
                                     className="text-muted-foreground"
                                 >
                                     No data
                                 </td>
                             </tr>
                         )}
-                        {chart.labels.map((label, i) => (
-                            <tr key={`${label}-${i}`} className="border-t">
-                                <td>{label}</td>
-                                <td className="text-right tabular-nums">
-                                    {decimals(chart.values[i], digits)}
-                                </td>
+                        {rows.map((row) => (
+                            <tr key={row.id} className="border-t">
+                                <th scope="row" className="font-normal">
+                                    {row.label}
+                                </th>
+                                {row.values.map((value, index) => (
+                                    <td
+                                        key={columns[index]}
+                                        className="text-right tabular-nums"
+                                    >
+                                        {value}
+                                    </td>
+                                ))}
                             </tr>
                         ))}
                     </tbody>
                 </table>
             </div>
         </details>
+    );
+}
+
+function CountChartData({ chart }: { chart: Chart }) {
+    return (
+        <ChartData
+            columns={[chart.unit]}
+            rows={chart.labels.map((label, index) => ({
+                id: `${label}-${index}`,
+                label,
+                values: [whole(chart.values[index])],
+            }))}
+        />
     );
 }
 
@@ -204,77 +261,115 @@ function HorizontalBars({ chart, aria }: { chart: Chart; aria: string }) {
     );
 }
 
-/** Gross pay per released period as a line, oldest period on the left; the axis is in thousands of pesos. */
-function LineChart({ chart, aria }: { chart: Chart; aria: string }) {
-    const width = 640,
-        height = 220,
-        left = 56,
-        right = 24,
-        top = 16,
-        bottom = 36;
-    const max = Math.max(1, ...chart.values);
-    const n = chart.values.length;
-    const x = (i: number) =>
-        n < 2
-            ? (left + width - right) / 2
-            : left + (i / (n - 1)) * (width - left - right);
-    const y = (v: number) => top + (1 - v / max) * (height - top - bottom);
-    const path = chart.values
-        .map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`)
-        .join(' ');
+function PayrollChart({ periods }: { periods: PayrollPeriod[] }) {
+    if (periods.length === 0) {
+        return (
+            <p className="text-sm text-muted-foreground">
+                No released payroll yet.
+            </p>
+        );
+    }
+
+    const byId = new Map(periods.map((period) => [period.id, period]));
+
     return (
-        <svg
-            viewBox={`0 0 ${width} ${height}`}
-            className="h-56 w-full"
-            role="img"
-            aria-label={aria}
-        >
-            {[0, 0.5, 1].map((f) => (
-                <g key={f}>
-                    <line
-                        x1={left}
-                        x2={width - right}
-                        y1={y(max * f)}
-                        y2={y(max * f)}
-                        className="stroke-border"
-                    />
-                    <text
-                        x={left - 6}
-                        y={y(max * f) + 4}
-                        textAnchor="end"
-                        className="fill-muted-foreground text-[10px]"
+        <>
+            <div className="h-64 min-w-0">
+                <ResponsiveContainer width="100%" height="100%">
+                    <RechartsBarChart
+                        data={periods}
+                        title="Gross and net pay by released payroll period"
+                        accessibilityLayer
+                        maxBarSize={32}
+                        margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
                     >
-                        {`₱${whole(Math.round((max * f) / 1000))}k`}
-                    </text>
-                </g>
-            ))}
-            <path
-                d={path}
-                className="fill-none stroke-primary"
-                strokeWidth={2}
+                        <CartesianGrid
+                            stroke="var(--border)"
+                            vertical={false}
+                        />
+                        <XAxis
+                            dataKey="id"
+                            tickFormatter={(id: string) =>
+                                byId.get(id)?.label ?? ''
+                            }
+                            tick={{ fill: 'var(--muted)', fontSize: 11 }}
+                            tickLine={false}
+                            axisLine={false}
+                            minTickGap={16}
+                        />
+                        <YAxis
+                            tickFormatter={(value: number) =>
+                                compactMoney.format(value)
+                            }
+                            tick={{ fill: 'var(--muted)', fontSize: 11 }}
+                            tickLine={false}
+                            axisLine={false}
+                            width="auto"
+                        />
+                        <Tooltip
+                            cursor={{ fill: 'var(--surface-muted)' }}
+                            content={({ active, label }) => {
+                                const period =
+                                    typeof label === 'string'
+                                        ? byId.get(label)
+                                        : undefined;
+
+                                return active && period ? (
+                                    <div
+                                        className="rounded-lg border bg-popover p-3 text-xs text-popover-foreground shadow-sm"
+                                        role="status"
+                                    >
+                                        <p className="mb-1 font-medium">
+                                            {period.label}
+                                        </p>
+                                        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+                                            <dt>Gross pay</dt>
+                                            <dd className="text-right tabular-nums">
+                                                {money(period.gross)}
+                                            </dd>
+                                            <dt>Net pay</dt>
+                                            <dd className="text-right tabular-nums">
+                                                {money(period.net)}
+                                            </dd>
+                                            <dt>Total deductions</dt>
+                                            <dd className="text-right tabular-nums">
+                                                {money(period.deductions)}
+                                            </dd>
+                                        </dl>
+                                    </div>
+                                ) : null;
+                            }}
+                        />
+                        <Legend wrapperStyle={{ fontSize: 12 }} />
+                        <Bar
+                            dataKey="gross"
+                            name="Gross pay"
+                            fill="var(--accent)"
+                            isAnimationActive={false}
+                        />
+                        <Bar
+                            dataKey="net"
+                            name="Net pay"
+                            fill="var(--success-text)"
+                            isAnimationActive={false}
+                        />
+                    </RechartsBarChart>
+                </ResponsiveContainer>
+            </div>
+            <ChartData
+                label="Payroll period"
+                columns={['Gross pay', 'Net pay', 'Total deductions']}
+                rows={periods.map((period) => ({
+                    id: period.id,
+                    label: period.label,
+                    values: [
+                        money(period.gross),
+                        money(period.net),
+                        money(period.deductions),
+                    ],
+                }))}
             />
-            {chart.values.map((v, i) => (
-                <g key={`${chart.labels[i]}-${i}`}>
-                    <circle
-                        cx={x(i)}
-                        cy={y(v)}
-                        r={4}
-                        className="fill-primary stroke-background"
-                        strokeWidth={2}
-                    >
-                        <title>{`${chart.labels[i]}: ${money(v)}`}</title>
-                    </circle>
-                    <text
-                        x={x(i)}
-                        y={height - 12}
-                        textAnchor="middle"
-                        className="fill-muted-foreground text-[10px]"
-                    >
-                        {chart.labels[i]}
-                    </text>
-                </g>
-            ))}
-        </svg>
+        </>
     );
 }
 
@@ -387,38 +482,28 @@ export default function AnalyticsOverview({
                             chart={charts.stages}
                             aria="Bar chart of applications by stage"
                         />
-                        <ChartData chart={charts.stages} />
+                        <CountChartData chart={charts.stages} />
                     </Panel>
                     <Panel title="Headcount by department">
                         <HorizontalBars
                             chart={charts.departments}
                             aria="Bar chart of active employees by department"
                         />
-                        <ChartData chart={charts.departments} />
+                        <CountChartData chart={charts.departments} />
                     </Panel>
                 </div>
 
                 <Panel
                     title={
                         <>
-                            Gross payroll per released period{' '}
+                            Gross and net pay by payroll period{' '}
                             <small className="font-normal text-muted-foreground">
-                                PHP
+                                Last six released periods · PHP
                             </small>
                         </>
                     }
                 >
-                    {charts.payroll.values.length > 0 ? (
-                        <LineChart
-                            chart={charts.payroll}
-                            aria="Line chart of gross payroll per period"
-                        />
-                    ) : (
-                        <p className="text-sm text-muted-foreground">
-                            No released payroll yet.
-                        </p>
-                    )}
-                    <ChartData chart={charts.payroll} />
+                    <PayrollChart periods={charts.payroll} />
                 </Panel>
             </div>
         </>

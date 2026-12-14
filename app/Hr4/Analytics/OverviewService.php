@@ -7,7 +7,7 @@ use App\Support\Db;
 /**
  * HR analytics overview (legacy app/Hr4/Analytics/OverviewService.php): headcount and turnover, recruitment,
  * attendance, training and payroll figures for the last $days days, for one department or the whole company.
- * The queries are the legacy MariaDB queries unchanged (MariaDB only; the feature test swaps in a stub, so the class is not final).
+ * The queries use MariaDB (the feature test swaps in a stub, so the class is not final).
  */
 class OverviewService
 {
@@ -53,8 +53,10 @@ class OverviewService
         $completion = $training && $training['total'] ? round($training['done'] / $training['total'] * 100) : null;
         $mandatoryGap = (int) Db::val("SELECT COUNT(*) FROM course_enrollments x JOIN courses c ON c.course_id = x.course_id JOIN employees e ON e.employee_id = x.employee_id
                                        WHERE c.is_mandatory = 1 AND x.status <> 'Completed' AND e.status IN (1, 2)$e", $p);
-        $payroll = Db::all("SELECT pp.name AS label, ROUND(SUM(ps.gross_pay), 2) n FROM payroll_periods pp JOIN payslips ps ON ps.period_id = pp.period_id JOIN employees e ON e.employee_id = ps.employee_id
-                            WHERE pp.status = 'Released'$e GROUP BY pp.period_id, pp.name, pp.end_date ORDER BY pp.end_date DESC LIMIT 6", $p);
+        $payroll = Db::all("SELECT pp.period_id, pp.name AS label, SUM(ps.gross_pay) AS gross_pay,
+                                   SUM(ps.net_pay) AS net_pay, SUM(ps.total_deductions) AS total_deductions
+                            FROM payroll_periods pp JOIN payslips ps ON ps.period_id = pp.period_id JOIN employees e ON e.employee_id = ps.employee_id
+                            WHERE pp.status = 'Released'$e GROUP BY pp.period_id, pp.name, pp.end_date ORDER BY pp.end_date DESC, pp.period_id DESC LIMIT 6", $p);
         $payroll = array_reverse($payroll);
 
         return compact(
@@ -77,7 +79,7 @@ class OverviewService
         );
     }
 
-    /** The three charts: application stages, headcount by department and released gross pay. */
+    /** The three charts: application stages, headcount by department and released payroll totals. */
     public static function charts(array $figures): array
     {
         $stageCounts = $figures['stageCounts'];
@@ -85,7 +87,13 @@ class OverviewService
         return [
             'stages' => ['type' => 'bar', 'labels' => self::STAGES, 'values' => array_map(static fn ($s) => (int) ($stageCounts[$s] ?? 0), self::STAGES), 'unit' => 'applications'],
             'departments' => ['type' => 'hbar', 'labels' => array_column($figures['byDept'], 'label'), 'values' => array_map('intval', array_column($figures['byDept'], 'n')), 'unit' => 'employees'],
-            'payroll' => ['type' => 'line', 'labels' => array_column($figures['payroll'], 'label'), 'values' => array_map('floatval', array_column($figures['payroll'], 'n')), 'unit' => 'PHP gross'],
+            'payroll' => array_map(static fn (array $period): array => [
+                'id' => $period['period_id'],
+                'label' => $period['label'],
+                'gross' => (float) $period['gross_pay'],
+                'net' => (float) $period['net_pay'],
+                'deductions' => (float) $period['total_deductions'],
+            ], $figures['payroll']),
         ];
     }
 }
