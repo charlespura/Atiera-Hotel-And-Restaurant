@@ -76,8 +76,10 @@ final class ChatbotParityTest extends TestCase
             // Same pages; a page whose old .php address Laravel does not answer yet is linked at its Laravel address.
             $plain = static fn (array $links): array => array_map(static fn ($link) => ['title' => $link['title'], 'url' => preg_replace('/\.php$/', '', $link['url'])], $links);
             // Laravel fixes the old "My Profile" link (it pointed at the user-accounts page) and adds the signed-in
-            // password and security pages, so a signed-in person is not sent to "Forgot password?".
+            // password and security pages, so a signed-in person is not sent to "Forgot password?". The home
+            // dashboard moved from /hr3/timesheet/dashboard to /shared/dashboard (the old address redirects there).
             $old = $plain($expected['links']);
+            $old['dashboard'] = ['title' => 'Dashboard', 'url' => '/shared/dashboard'];
             $old['profile'] = ['title' => 'My Profile', 'url' => '/shared/user/profile'];
             $old = array_slice($old, 0, array_search('profile', array_keys($old), true) + 1, true)
                 + ['change_password' => ['title' => 'Change Password', 'url' => '/shared/user/change-password'],
