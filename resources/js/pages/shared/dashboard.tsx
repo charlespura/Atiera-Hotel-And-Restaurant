@@ -61,6 +61,17 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import {
+    Area,
+    Bar as ChartBar,
+    CartesianGrid,
+    ComposedChart,
+    Line,
+    ResponsiveContainer,
+    Tooltip,
+    XAxis,
+    YAxis,
+} from 'recharts';
 import { StatusBadge } from '@/components/erp';
 import { cn } from '@/lib/utils';
 import AppLayout from '@/layouts/app-layout';
@@ -612,105 +623,100 @@ function ChartTable({ children }: { children: ReactNode }) {
     );
 }
 
-/** Attendance per day: present (area), expected (dashed line), late (bars). Drawn as SVG; the same figures are in the table. */
 function TrendChart({ trend }: { trend: Record<string, Trend> }) {
-    const days = Object.entries(trend);
-    const width = 640,
-        height = 200,
-        pad = 28;
-    const max = Math.max(
-        1,
-        ...days.map(([, t]) => Math.max(t.scheduled - t.leave, t.present)),
-    );
-    const x = (i: number) =>
-        pad +
-        (days.length < 2 ? 0 : (i / (days.length - 1)) * (width - pad * 2));
-    const y = (v: number) => height - pad - (v / max) * (height - pad * 2);
-    const line = (values: number[]) =>
-        values
-            .map(
-                (v, i) =>
-                    `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`,
-            )
-            .join(' ');
-    const present = days.map(([, t]) => t.present);
-    const expected = days.map(([, t]) => t.scheduled - t.leave);
-    const barWidth = Math.max(
-        2,
-        Math.min(14, (width - pad * 2) / Math.max(days.length, 1) - 2),
-    );
-    const step = Math.max(1, Math.ceil(days.length / 8));
+    const days = Object.entries(trend).map(([day, row]) => ({
+        day,
+        expected: row.scheduled - row.leave,
+        present: row.present,
+        late: row.late,
+        absent: row.absent,
+    }));
+
+    if (days.length === 0) {
+        return <Empty>No attendance data for this period.</Empty>;
+    }
+
     return (
-        <svg
-            viewBox={`0 0 ${width} ${height}`}
-            className="h-52 w-full"
-            role="img"
-            aria-label="Line chart of employees present and expected per day, with late arrivals as bars"
-        >
-            {[0, 0.5, 1].map((f) => (
-                <g key={f}>
-                    <line
-                        x1={pad}
-                        x2={width - pad}
-                        y1={y(max * f)}
-                        y2={y(max * f)}
-                        className="stroke-border"
+        <div className="h-52 min-w-0">
+            <ResponsiveContainer width="100%" height="100%">
+                <ComposedChart
+                    data={days}
+                    title="Daily attendance"
+                    accessibilityLayer
+                    margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
+                    maxBarSize={14}
+                    barGap={1}
+                >
+                    <CartesianGrid stroke="var(--border)" vertical={false} />
+                    <XAxis
+                        dataKey="day"
+                        tickFormatter={(day: string) =>
+                            date(day, { month: 'short', day: 'numeric' })
+                        }
+                        tick={{ fill: 'var(--muted)', fontSize: 11 }}
+                        tickLine={false}
+                        axisLine={false}
+                        minTickGap={16}
                     />
-                    <text
-                        x={4}
-                        y={y(max * f) + 4}
-                        className="fill-muted-foreground text-[10px]"
-                    >
-                        {Math.round(max * f)}
-                    </text>
-                </g>
-            ))}
-            {days.map(
-                ([, t], i) =>
-                    t.late > 0 && (
-                        <rect
-                            key={i}
-                            x={x(i) - barWidth / 2}
-                            y={y(t.late)}
-                            width={barWidth}
-                            height={height - pad - y(t.late)}
-                            rx={2}
-                            className="fill-orange-500"
-                        >
-                            <title>{`${t.late} late`}</title>
-                        </rect>
-                    ),
-            )}
-            <path
-                d={`${line(present)} L${x(days.length - 1)},${y(0)} L${x(0)},${y(0)} Z`}
-                className="fill-primary/10"
-            />
-            <path
-                d={line(present)}
-                className="fill-none stroke-primary"
-                strokeWidth={2}
-            />
-            <path
-                d={line(expected)}
-                className="fill-none stroke-muted-foreground"
-                strokeWidth={1.5}
-                strokeDasharray="5 4"
-            />
-            {days.map(
-                ([day], i) =>
-                    i % step === 0 && (
-                        <text
-                            key={day}
-                            x={x(i)}
-                            y={height - 8}
-                            textAnchor="middle"
-                            className="fill-muted-foreground text-[10px]"
-                        >
-                            {date(day, { month: 'short', day: 'numeric' })}
-                        </text>
-                    ),
-            )}
-        </svg>
+                    <YAxis
+                        allowDecimals={false}
+                        tick={{ fill: 'var(--muted)', fontSize: 11 }}
+                        tickLine={false}
+                        axisLine={false}
+                        width="auto"
+                    />
+                    <Tooltip
+                        labelFormatter={(day) =>
+                            typeof day === 'string'
+                                ? date(day, {
+                                      weekday: 'short',
+                                      month: 'short',
+                                      day: 'numeric',
+                                  })
+                                : ''
+                        }
+                        cursor={{ stroke: 'var(--border)' }}
+                        contentStyle={{
+                            backgroundColor: 'var(--surface)',
+                            borderColor: 'var(--border)',
+                            borderRadius: 8,
+                            color: 'var(--text)',
+                            fontSize: 12,
+                        }}
+                    />
+                    <Area
+                        dataKey="present"
+                        name="Present"
+                        fill="var(--accent)"
+                        fillOpacity={0.1}
+                        stroke="var(--accent)"
+                        strokeWidth={2}
+                        isAnimationActive={false}
+                    />
+                    <ChartBar
+                        dataKey="late"
+                        name="Late"
+                        fill="var(--warning-text)"
+                        isAnimationActive={false}
+                    />
+                    <ChartBar
+                        dataKey="absent"
+                        name="Absent"
+                        fill="var(--danger-text)"
+                        isAnimationActive={false}
+                    />
+                    <Line
+                        dataKey="expected"
+                        name="Expected"
+                        stroke="var(--muted)"
+                        strokeWidth={1.5}
+                        strokeDasharray="5 4"
+                        dot={false}
+                        isAnimationActive={false}
+                    />
+                </ComposedChart>
+            </ResponsiveContainer>
+        </div>
     );
 }
 
@@ -1347,11 +1353,11 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                         }
                     >
                         <ul
-                            className="mb-2 flex gap-4 text-xs text-muted-foreground"
+                            className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
                             aria-hidden="true"
                         >
                             <li className="flex items-center gap-1">
-                                <i className="h-0.5 w-4 bg-primary" />
+                                <i className="h-0.5 w-4 bg-chart-1" />
                                 Present
                             </li>
                             <li className="flex items-center gap-1">
@@ -1359,8 +1365,12 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                                 Expected
                             </li>
                             <li className="flex items-center gap-1">
-                                <i className="size-2.5 rounded-sm bg-orange-500" />
+                                <i className="size-2.5 rounded-sm bg-chart-3" />
                                 Late
+                            </li>
+                            <li className="flex items-center gap-1">
+                                <i className="size-2.5 rounded-sm bg-chart-5" />
+                                Absent
                             </li>
                         </ul>
                         <TrendChart trend={w.trend} />
@@ -2303,7 +2313,10 @@ export default function Dashboard(props: Props) {
                             {props.scopeLabel}
                         </span>
                         {props.quick.length > 0 && (
-                            <nav className="dash-actions" aria-label="Quick actions">
+                            <nav
+                                className="dash-actions"
+                                aria-label="Quick actions"
+                            >
                                 {props.quick.map((action) => (
                                     <a
                                         key={action.href}
@@ -2330,7 +2343,9 @@ export default function Dashboard(props: Props) {
                             <div className="dash-myday-head">
                                 <span>My day</span>
                                 {props.links.timesheet && (
-                                    <a href={props.links.timesheet}>My timesheet</a>
+                                    <a href={props.links.timesheet}>
+                                        My timesheet
+                                    </a>
                                 )}
                             </div>
                             <div className="dash-myday-status">
@@ -2341,7 +2356,9 @@ export default function Dashboard(props: Props) {
                                 {myDay.text}
                             </div>
                             {myDay.detail !== '' && (
-                                <div className="dash-myday-detail">{myDay.detail}</div>
+                                <div className="dash-myday-detail">
+                                    {myDay.detail}
+                                </div>
                             )}
                             <div className="dash-myday-shift">
                                 {myDay.shift ? (
