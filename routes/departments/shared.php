@@ -18,6 +18,7 @@ use App\Http\Controllers\Shared\Exports\ExportDownloadController;
 use App\Http\Controllers\Shared\HeaderController;
 use App\Http\Controllers\Shared\HelpController;
 use App\Http\Controllers\Shared\Helpdesk\HelpdeskController;
+use App\Http\Controllers\Shared\Helpdesk\SignInHelpController;
 use App\Http\Controllers\Shared\Rbac\AuditTrailController;
 use App\Http\Controllers\Shared\Rbac\RbacController;
 use App\Http\Controllers\Shared\Settings\ApprovalRulesController;
@@ -109,6 +110,13 @@ Route::middleware(['auth', 'session.checks'])->prefix('shared/helpdesk')->name('
     Route::match(['get', 'post'], '/admin', 'admin')->name('admin');
     Route::get('/dashboard', 'dashboard')->name('dashboard');
     Route::get('/{page}.php', 'legacy')->whereIn('page', ['new', 'my-tickets', 'queue', 'ticket', 'admin', 'dashboard'])->name('legacy');
+});
+
+// Help requests from the sign-in page: anyone may send one (rate limited), helpdesk admins work them.
+Route::post('/sign-in-help', [SignInHelpController::class, 'store'])->name('sign-in-help.send');
+Route::middleware(['auth', 'session.checks', 'permission:helpdesk.admin'])->group(function (): void {
+    Route::get('/shared/helpdesk/sign-in-requests', [SignInHelpController::class, 'index'])->name('shared.helpdesk.sign-in-requests');
+    Route::post('/shared/helpdesk/sign-in-requests', [SignInHelpController::class, 'resolve'])->name('shared.helpdesk.sign-in-requests.resolve');
 });
 
 Route::middleware(['auth', 'session.checks'])->match(['get', 'post'], '/shared/approvals/inbox', [InboxController::class, 'index'])->name('shared.approvals.inbox');

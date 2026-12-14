@@ -161,6 +161,7 @@ final class Shell
         '/shared/helpdesk/my-tickets' => ['Helpdesk | My requests', 'shared_helpdesk'],
         '/shared/helpdesk/new' => ['Helpdesk | New request', 'shared_helpdesk'],
         '/shared/helpdesk/queue' => ['Helpdesk | Department queue', 'shared_helpdesk'],
+        '/shared/helpdesk/sign-in-requests' => ['Helpdesk | Sign-in requests', 'shared_helpdesk'],
         '/shared/helpdesk/ticket' => ['Helpdesk', 'shared_helpdesk'],
         '/shared/rbac/assignments' => ['Roles & Permissions', 'rbac'],
         '/shared/rbac/audit-trail' => ['Roles & Permissions', 'rbac'],

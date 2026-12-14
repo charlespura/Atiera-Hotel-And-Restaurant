@@ -94,6 +94,7 @@ final class NotificationRoutes
             'approval_delegations' => ['ATIERA · Approvals', 'user-check', 'info'],
             // Helpdesk (app/Shared/Helpdesk): requests between departments, SLA warnings and breaches
             'helpdesk' => ['ATIERA · Helpdesk', 'life-buoy', 'info'],
+            'sign_in_help' => ['ATIERA · Helpdesk', 'life-buoy', 'warning'],
         ];
     }
 
@@ -195,6 +196,7 @@ final class NotificationRoutes
             'approval_escalations' => ['/shared/approvals/inbox.php'],
             'approval_delegations' => ['/shared/approvals/inbox.php'],
             'helpdesk' => ['/shared/helpdesk/ticket.php'],
+            'sign_in_help' => ['/shared/helpdesk/sign-in-requests'],
             // HR1 / HR2 / HR4
             'employees' => ['/hr1/onboarding/tasks.php', '/shared/employee/employee.php'],
             'applications' => ['/hr1/applicants/pipeline.php'],

@@ -36,6 +36,7 @@ final class PageAccess
         '/fin/financials/ledger.php' => ['ledger.view', 'ledger.post'],
         '/shared/settings/security-alerts.php' => ['security.alerts.receive'],
         '/shared/helpdesk/ticket.php' => ['helpdesk.create', 'helpdesk.handle', 'helpdesk.admin'],
+        '/shared/helpdesk/sign-in-requests' => ['helpdesk.admin'],
         '/core1/hotel/reservations.php' => ['reservation.manage'],
         '/core1/hotel/housekeeping.php' => ['housekeeping.view', 'housekeeping.manage'],
         '/core1/hotel/lost-found.php' => ['lostfound.report', 'lostfound.manage', 'lostfound.dispose'],

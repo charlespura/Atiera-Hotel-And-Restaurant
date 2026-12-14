@@ -47,6 +47,38 @@
     @endif
     <p class="mt-2">Keep your password and verification codes private.</p>
   </section>
+
+  <section>
+    <details>
+      <summary>Send a request to IT</summary>
+      <form class="sign-in-help-form" data-sign-in-help-form action="{{ route('sign-in-help.send', absolute: false) }}" method="post">
+        @csrf
+        <label>Your name
+          <input type="text" name="name" maxlength="120" autocomplete="name" required>
+        </label>
+        <label>Work email or phone number
+          <input type="text" name="contact" maxlength="190" autocomplete="email" required>
+        </label>
+        <label>What is the problem?
+          <select name="issue" required>
+            <option value="">Choose one</option>
+            @foreach (\App\Shared\Helpdesk\SignInHelpService::ISSUES as $key => $label)
+              <option value="{{ $key }}">{{ $label }}</option>
+            @endforeach
+          </select>
+        </label>
+        <label>Details (optional)
+          <textarea name="message" rows="3" maxlength="1000"></textarea>
+        </label>
+        <p>Never put a password or verification code in this form.</p>
+        <div class="sign-in-help-trap" aria-hidden="true">
+          <label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+        </div>
+        <button type="submit" class="ui-button ui-button-primary">Send request</button>
+        <p class="sign-in-help-status" role="status" data-sign-in-help-status></p>
+      </form>
+    </details>
+  </section>
 </dialog>
 
 <script>
@@ -56,5 +88,30 @@
     trigger.addEventListener('click', () => drawer.showModal());
   });
   drawer.querySelector('[data-sign-in-help-close]').addEventListener('click', () => drawer.close());
+
+  // Send without leaving the sign-in screen.
+  const form = drawer.querySelector('[data-sign-in-help-form]');
+  const status = form.querySelector('[data-sign-in-help-status]');
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = form.querySelector('[type="submit"]');
+    button.disabled = true;
+    status.textContent = 'Sending…';
+    try {
+      const response = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+      const result = await response.json().catch(() => ({}));
+      if (response.ok && result.success) {
+        form.reset();
+        status.textContent = result.message;
+      } else {
+        status.textContent = response.status === 419 ? 'This page has expired. Reload it and try again.'
+          : (result.message || 'The request could not be sent. Try again.');
+      }
+    } catch {
+      status.textContent = 'The request could not be sent. Check your connection and try again.';
+    } finally {
+      button.disabled = false;
+    }
+  });
 })();
 </script>

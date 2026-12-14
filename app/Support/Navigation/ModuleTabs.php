@@ -381,6 +381,7 @@ final class ModuleTabs
                 ['/shared/helpdesk/my-tickets', 'My requests', 'list', ['helpdesk.create']],
                 ['/shared/helpdesk/new', 'New request', 'file-plus', ['helpdesk.create']],
                 ['/shared/helpdesk/queue', 'Department queue', 'inbox', ['helpdesk.handle', 'helpdesk.admin']],
+                ['/shared/helpdesk/sign-in-requests', 'Sign-in requests', 'key', ['helpdesk.admin']],
                 ['/shared/helpdesk/dashboard', 'Dashboard', 'bar-chart-2', ['helpdesk.admin']],
                 ['/shared/helpdesk/admin', 'Categories and SLA', 'sliders-horizontal', ['helpdesk.admin'], false, ['configure' => true]],
             ]],

@@ -70,6 +70,11 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - Account and notification menus close on outside click or Escape, with keyboard focus restored to the trigger.
 - Loads keyboard shortcuts support.
 
+### Sign-in help
+- "Need help signing in?" on the sign-in screen: password reset, verification code help and the IT helpdesk contact.
+- People who are locked out can send IT a request there. Helpdesk admins work them at `/shared/helpdesk/sign-in-requests`.
+- Needs `database/migrations/20270108_sign_in_help_requests.sql`.
+
 ## 3. Dashboard
 
 ### `/shared/dashboard`
