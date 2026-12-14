@@ -38,8 +38,10 @@ type SignInRequest = {
 
 function IdentityCheck({ row }: { row: SignInRequest }) {
     return (
-        <div className="space-y-1">
-            <span className={`hr-badge hr-badge-${row.identity.tone}`}>
+        <div className="max-w-72 min-w-48 space-y-1">
+            <span
+                className={`hr-badge hr-badge-${row.identity.tone} rounded-lg! whitespace-normal!`}
+            >
                 {row.identity.label}
             </span>
             {row.account.length > 0 && (
