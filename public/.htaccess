@@ -20,6 +20,10 @@ RewriteRule ^(?:uploads/(?:leave_attachments|reference_image|attenance|attendanc
 # Preserve Apache's former folder index behavior for guest sites.
 RewriteRule ^(booking|careers|kiosk|verify)$ /$1/ [R=301,L]
 
+# Canonicalize dashboard links generated with the front controller in the path.
+RewriteCond %{REQUEST_URI} ^(/(?:[^/]+/)*)index\.php/shared/dashboard$
+RewriteRule ^index\.php/shared/dashboard$ %1shared/dashboard [R=308,END]
+
 # Let Laravel hand these starter-kit addresses to the legacy account pages.
 RewriteRule ^settings(?:/(?:profile|security|appearance))?/?$ index.php [L]
 

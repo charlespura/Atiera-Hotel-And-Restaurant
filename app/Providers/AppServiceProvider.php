@@ -11,6 +11,7 @@ use App\Support\Notifications\Notifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 final class AppServiceProvider extends ServiceProvider
@@ -26,6 +27,15 @@ final class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Direct requests to the legacy sign-in script include /index.php in the request base URL.
+        URL::formatHostUsing(static function (string $root): string {
+            $script = '/index.php';
+
+            return str_ends_with(request()->getBaseUrl(), $script) && str_ends_with($root, $script)
+                ? substr($root, 0, -strlen($script))
+                : $root;
+        });
+
         Auth::viaRequest('applicant', static function (Request $request) {
             $token = $request->cookie(ApplicantSessionService::COOKIE);
 

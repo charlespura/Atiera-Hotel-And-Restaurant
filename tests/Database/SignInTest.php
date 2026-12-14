@@ -67,6 +67,12 @@ final class SignInTest extends TestCase
             ->post('/index.php', ['action' => 'login', 'username' => 'demo.employee', 'password' => 'Correct-Horse-9', 'terms' => 'on'])
             ->assertOk()->assertSee('id="deviceVerificationForm"', false);
         $this->assertSame('/', request()->getPathInfo());
+
+        $this->keepSession();
+        Db::exec('UPDATE users SET login_verification_code = ?, login_verification_attempts = 0 WHERE user_id = ?', [password_hash('123456', PASSWORD_DEFAULT), $this->userId]);
+        $response = $this->post('/index.php', ['action' => 'verify_device', 'verification_code' => '123456'])->assertStatus(303);
+        $this->assertSame('/shared/dashboard', parse_url($response->headers->get('Location'), PHP_URL_PATH));
+        $this->assertAuthenticatedAs(User::find($this->userId));
     }
 
     public function test_password_then_email_code_on_a_new_browser(): void

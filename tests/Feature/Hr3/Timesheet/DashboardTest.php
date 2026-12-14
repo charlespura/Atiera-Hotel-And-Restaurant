@@ -30,6 +30,24 @@ final class DashboardTest extends TestCase
         }
     }
 
+    public function test_the_signed_in_landing_url_omits_the_front_controller(): void
+    {
+        TimesheetSchema::create();
+        $user = (new User)->forceFill(['user_id' => 'dash-user', 'username' => 'dash', 'is_active' => true]);
+        $this->actingAs($user);
+
+        foreach (['', '/atiera'] as $basePath) {
+            $script = $basePath.'/index.php';
+            $response = $this->withServerVariables([
+                'SCRIPT_NAME' => $script,
+                'SCRIPT_FILENAME' => public_path('index.php'),
+                'PHP_SELF' => $script,
+            ])->get('http://localhost'.$script)->assertRedirect();
+
+            $this->assertSame($basePath.'/shared/dashboard', parse_url($response->headers->get('Location'), PHP_URL_PATH));
+        }
+    }
+
     public function test_shift_state_follows_the_grace_minutes(): void
     {
         $now = strtotime('2026-12-11 09:00:00');
