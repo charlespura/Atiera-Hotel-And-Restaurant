@@ -12,7 +12,8 @@ use Illuminate\Support\Str;
 
 /**
  * Help requests from the sign-in page. The sender is not signed in, so nothing they type is matched to an account
- * (that would tell a stranger which accounts exist). Helpdesk admins check who it is before changing anything.
+ * while they wait (the reply would tell a stranger which accounts exist). The list helpdesk admins open shows the
+ * match (SignInIdentityCheck), and they check who it is before changing anything.
  */
 final class SignInHelpService
 {
@@ -28,6 +29,7 @@ final class SignInHelpService
         private Access $access,
         private Notifier $notifier,
         private AuditTrail $audit,
+        private SignInIdentityCheck $identity,
     ) {}
 
     /**
@@ -69,16 +71,16 @@ final class SignInHelpService
         return 'SH-'.date('ymd').'-'.strtoupper(bin2hex(random_bytes(3)));
     }
 
-    /** @return list<array<string, mixed>> open requests first, oldest waiting at the top */
+    /** @return list<array<string, mixed>> open requests first, oldest waiting at the top, with the identity checks */
     public function all(User $user): array
     {
         $this->assertAdmin($user);
 
-        return Db::all("SELECT r.request_id, r.request_no, r.name, r.contact, r.issue, r.message, r.status, r.resolution_note, r.created_at, r.resolved_at,
+        return $this->identity->annotate(Db::all("SELECT r.request_id, r.request_no, r.name, r.contact, r.issue, r.message, r.ip_address, r.status, r.resolution_note, r.created_at, r.resolved_at,
                                u.username AS resolved_by_name
                           FROM sign_in_help_requests r LEFT JOIN users u ON u.user_id = r.resolved_by
                          ORDER BY CASE r.status WHEN 'Open' THEN 0 ELSE 1 END, CASE WHEN r.status = 'Open' THEN r.created_at END, r.resolved_at DESC
-                         LIMIT 300");
+                         LIMIT 300"));
     }
 
     public function resolve(User $user, string $id, string $note): void

@@ -16,6 +16,8 @@ import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { dateTime } from '@/lib/format';
 
+type Badge = { tone: string; label: string };
+
 type SignInRequest = {
     request_id: string;
     request_no: string;
@@ -23,12 +25,50 @@ type SignInRequest = {
     contact: string;
     issue: string;
     message: string | null;
+    ip_address: string | null;
+    identity: Badge;
+    account: Badge[];
+    flags: string[];
     status: string;
     resolution_note: string | null;
     resolved_by_name: string | null;
     created_at: string;
     resolved_at: string | null;
 };
+
+function IdentityCheck({ row }: { row: SignInRequest }) {
+    return (
+        <div className="space-y-1">
+            <span className={`hr-badge hr-badge-${row.identity.tone}`}>
+                {row.identity.label}
+            </span>
+            {row.account.length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                    {row.account.map((badge) => (
+                        <span
+                            key={badge.label}
+                            className={`hr-badge hr-badge-${badge.tone}`}
+                        >
+                            {badge.label}
+                        </span>
+                    ))}
+                </div>
+            )}
+            {row.flags.length > 0 && (
+                <div>
+                    <span className="hr-badge hr-badge-danger">
+                        Check carefully
+                    </span>
+                    <ul className="mt-1 list-disc pl-4 text-muted-foreground">
+                        {row.flags.map((flag) => (
+                            <li key={flag}>{flag}</li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+        </div>
+    );
+}
 
 function ResolveForm({
     row,
@@ -87,7 +127,8 @@ export default function SignInRequests({
                 <FlashMessage />
                 <Notice>
                     Anyone can send this form. Confirm who the person is before
-                    you reset or unlock an account.
+                    you reset or unlock an account. A match only means the name
+                    and contact are on file, which a coworker could also know.
                 </Notice>
                 <DataTable
                     label="Sign-in requests"
@@ -114,6 +155,10 @@ export default function SignInRequests({
                                     {row.contact}
                                 </>
                             ),
+                        },
+                        {
+                            label: 'Identity check',
+                            cell: (row) => <IdentityCheck row={row} />,
                         },
                         {
                             label: 'Problem',
