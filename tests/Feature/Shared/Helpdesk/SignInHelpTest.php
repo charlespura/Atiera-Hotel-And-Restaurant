@@ -78,4 +78,28 @@ final class SignInHelpTest extends TestCase
         $this->assertDatabaseHas('sign_in_help_requests', ['request_id' => $id, 'status' => 'Resolved', 'resolved_by' => 'u-admin']);
         $this->post($url, ['request_id' => $id, 'note' => 'Again'])->assertSessionHas('danger', 'This request is already resolved or no longer exists.');
     }
+
+    public function test_the_help_drawer_offers_a_reset_button_and_the_request_step_and_hides_sample_contacts(): void
+    {
+        config(['atiera.sign_in_support' => ['email' => 'it.helpdesk@example.com', 'phone' => '+63 2 8123 4567', 'hours' => 'Mon-Fri, 8:00 AM - 5:00 PM']]);
+        $html = view('auth.sign-in-help')->render();
+
+        $this->assertStringContainsString('class="ui-button ui-button-primary sih-wide" href="'.route('auth.forgot', absolute: false).'">Reset your password</a>', $html);
+        $this->assertStringContainsString('data-sih-open-request>Send a request to IT</button>', $html);
+        $this->assertStringContainsString('action="'.route('sign-in-help.send', absolute: false).'"', $html);
+        foreach (['name="name"', 'name="contact"', 'name="issue"', 'name="message"', 'name="website"', 'data-sih-success'] as $part) {
+            $this->assertStringContainsString($part, $html);
+        }
+        $this->assertStringNotContainsString('example.com', $html);
+        $this->assertStringContainsString('href="tel:+63281234567"', $html);
+        $this->assertStringContainsString('Mon-Fri, 8:00 AM - 5:00 PM', $html);
+
+        config(['atiera.sign_in_support.email' => 'helpdesk@atiera-hotel.ph']);
+        $this->assertStringContainsString('href="mailto:helpdesk@atiera-hotel.ph"', view('auth.sign-in-help')->render());
+
+        config(['atiera.sign_in_support' => ['email' => '', 'phone' => '', 'hours' => '']]);
+        $html = view('auth.sign-in-help')->render();
+        $this->assertStringContainsString('Ask your supervisor for the IT helpdesk contact', $html);
+        $this->assertStringContainsString('data-sih-open-request', $html);
+    }
 }
