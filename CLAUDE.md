@@ -11,7 +11,7 @@ of the move). Development is local XAMPP at `/Applications/XAMPP/xamppfiles/htdo
 from `public/`. Docker (`docker-compose.yml`) is an alternative. There is no live server.
 
 `laravel-13` was merged into `main`, and `main` is the only working branch. `UIux.md` is a finished plan written
-before the merge, so its branch notes are out of date.
+before the merge; the note at its top says how its branch steps read now.
 
 ## Commands
 

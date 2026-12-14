@@ -1,6 +1,8 @@
 # UIux.md: make laravel-13 look like main
 
-Branch: `laravel-13` (Laravel 13 + Inertia + React). **Never merge into main.**
+Branch: written for `laravel-13` (Laravel 13 + Inertia + React), which has since been merged into `main`; `main` is
+now the only working branch. "Main" below means main's design from before the merge, and the branch checkout and
+worktree steps in section 5 no longer apply: work on `main`.
 Goal: the screens look like main's old design. The Laravel controllers, routes, permissions and React page logic
 underneath stay as they are.
 
@@ -52,7 +54,7 @@ Because most pages use the shared components, steps 1–3 change most pages at o
 
 ## 4. Rules for the whole job
 
-- Work on `laravel-13`. `git pull` first. **Never merge into main.**
+- Work on `main` (`laravel-13` has been merged into it). `git pull` first.
 - Do not change controllers, routes, Inertia props or permissions. This is a look-only job.
 - Change the **inside** of shared components and keep their props, so pages keep compiling.
 - One commit per step; in step 4, one commit per department. Push only what passes CI.
