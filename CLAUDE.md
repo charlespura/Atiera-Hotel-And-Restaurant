@@ -10,8 +10,8 @@ pages. It was ported page by page from an older plain-PHP app (`legacy/`, now de
 of the move). Development is local XAMPP at `/Applications/XAMPP/xamppfiles/htdocs/AtieraHotelAndRestaurant`, served
 from `public/`. Docker (`docker-compose.yml`) is an alternative. There is no live server.
 
-The README still says laravel-13 is unmerged. That is out of date: it was merged into `main`, and `main` is the only
-working branch. `UIux.md` is a finished plan and is out of date in the same way.
+`laravel-13` was merged into `main`, and `main` is the only working branch. `UIux.md` is a finished plan written
+before the merge, so its branch notes are out of date.
 
 ## Commands
 

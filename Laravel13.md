@@ -5,7 +5,7 @@ This guide explains how this project moves from its own PHP router and PHP views
 the same process**: the same steps, statuses, approvals, permissions, ledger postings and data.
 
 - **Status:** every page has moved and `legacy/` was removed in Phase 9 (2026-12-13); the last commit that has it is
-  `230cec6`. `laravel-13` is ready for review and is not merged into `main`. The phase notes below are the
+  `230cec6`. `laravel-13` has been merged into `main`, which is now the only working branch. The phase notes below are the
   record; the sections after them are the original plan (written 2026-12-09).
 - **Paths:** in the plan sections, paths such as `app/Log1/Logistics/RequestService.php` mean the old PHP app's
   files, which sat under `legacy/` from [Step 0](#6-step-0-create-the-laravel-project) until Phase 9.
@@ -804,7 +804,7 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
   migration is in `database/migrations`; of the seeds, only `20261214_operations_seed.php` is gone, replaced by
   `php artisan demo:operations`. Every main tool and cron job is an artisan command or `schedule:run` entry, or is
   listed above as left behind (the demo recorder). Pint, PHP lint, the build, types, 457 feature tests, 121 MariaDB
-  tests (with `LEGACY_ROOT`) and `npm run test:js` pass. Ready for review; not merged into main.
+  tests (with `LEGACY_ROOT`) and `npm run test:js` pass. Ready for review; since merged into main.
   Found when run locally: a real web server runs `public/index.php` for `/index.php`, so Laravel sees the sign-in
   form's POST to `index.php` as a POST to `/`; `routes/auth.php` now accepts both (`SignInTest` posts the way a server does).
   Also found when run locally: every page under the sidebar layout was blank, because the sidebar's tooltips had no
