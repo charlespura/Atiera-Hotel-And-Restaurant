@@ -1,23 +1,23 @@
 # ATIERA Hotel & Restaurant
 
-The laravel-13 branch is the whole system as one Laravel 13 app (PHP 8.3, Inertia 3 and React) on the same atiera_db database as main. Every page has moved and the old PHP app (legacy/) is gone; old page addresses redirect to their new pages. It is ready for review and has not been merged into main.
+The main branch is the whole system as one Laravel 13 app (PHP 8.3, Inertia 3 and React 19) on the atiera_db MariaDB database. The laravel-13 branch has been merged into main, which is now the only working branch. Every page has moved, the old PHP app (legacy/) is gone, and old page addresses redirect to their new pages. Laravel13.md is the record of the move.
 
-## Run the migration branch with Docker
+## Run it with Docker
 
-In the separate laravel-13 checkout, copy .env.example to .env and set these values for a preview alongside main.
+In a checkout of main, copy .env.example to .env. The defaults work as they are; set any of these in .env to change the ports.
 
-    APP_URL=http://localhost:8090
-    HR3_HTTP_PORT=8090
-    HR3_DB_PORT=3311
-    HR3_PMA_PORT=8082
+    APP_URL=http://localhost:8080
+    HR3_HTTP_PORT=8080
+    HR3_DB_PORT=3307
+    HR3_PMA_PORT=8081
 
-Run the preview with its own Compose project and MariaDB volume.
+Build and start the app, MariaDB and phpMyAdmin.
 
-    docker compose -p atiera-laravel13 up --build -d
+    docker compose up --build -d
 
-Open http://localhost:8090. The container creates an APP_KEY when needed. Keep the same HR_DATA_KEY when using a copy of an existing database so the encrypted fields are readable.
+Open http://localhost:8080 (phpMyAdmin is on http://localhost:8081). The container creates an APP_KEY when needed. Keep the same HR_DATA_KEY when using a copy of an existing database so the encrypted fields are readable.
 
-For an in-place upgrade, the default Compose project name reuses the existing MariaDB volume. Back up the database before applying the Laravel migrations. Container startup leaves those migrations for a separate deployment step.
+The Compose project is named atierahr3, so an existing install reuses its MariaDB volume. Back up the database before applying the Laravel migrations. Container startup leaves those migrations for a separate deployment step.
 
 Rebuild the Docker image after frontend source changes; Node 22 builds the Vite assets as part of the image.
 
@@ -25,10 +25,10 @@ Rebuild the Docker image after frontend source changes; Node 22 builds the Vite 
 
 Run each PHP and Composer command inside the app container:
 
-    docker compose -p atiera-laravel13 exec app php artisan route:list
-    docker compose -p atiera-laravel13 --profile test run --rm --no-deps tests
+    docker compose exec app php artisan route:list
+    docker compose --profile test run --rm --no-deps tests
 
-The app image uses PHP 8.3, MariaDB 10.11, Inertia 3, and React.
+The app image uses PHP 8.3, MariaDB 10.11, Inertia 3, and React 19.
 
 ## Layout
 
@@ -39,7 +39,7 @@ The app image uses PHP 8.3, MariaDB 10.11, Inertia 3, and React.
 
 ## Moving an existing install off legacy/
 
-An older checkout of this branch may still have files under legacy/ that Git does not track (.env, uploads, backups, private staff files). Pulling leaves them there; Git ignores the folder. Run `php artisan atiera:move-legacy-files` to see what would move, then `php artisan atiera:move-legacy-files --apply` (it copies, checks each file, removes the old copy and never overwrites). Copy any settings you still need from legacy/.env into the root .env, then delete legacy/. If the face service starts by itself on your Mac, run python/face_service/install-autostart.sh again once.
+A checkout from before legacy/ was removed may still have files under legacy/ that Git does not track (.env, uploads, backups, private staff files). Pulling leaves them there; Git ignores the folder. Run `php artisan atiera:move-legacy-files` to see what would move, then `php artisan atiera:move-legacy-files --apply` (it copies, checks each file, removes the old copy and never overwrites). Copy any settings you still need from legacy/.env into the root .env, then delete legacy/. If the face service starts by itself on your Mac, run python/face_service/install-autostart.sh again once.
 
 Scheduled jobs are one cron entry now: `* * * * * php /path/to/artisan schedule:run`. Remove the old tools/cron entries.
 
