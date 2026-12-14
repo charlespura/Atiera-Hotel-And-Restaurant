@@ -281,8 +281,6 @@ type Props = {
     links: Links;
 };
 
-const page = '/hr3/timesheet/dashboard';
-
 const ICONS: Record<string, LucideIcon> = {
     activity: Activity,
     'alarm-clock': AlarmClock,
@@ -1190,7 +1188,7 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
             days: values.days ?? props.days,
         };
         router.get(
-            page,
+            '/shared/dashboard',
             Object.fromEntries(
                 Object.entries({
                     dept: next.dept,

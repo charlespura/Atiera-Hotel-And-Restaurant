@@ -2,9 +2,9 @@
 
 namespace Tests\Database;
 
-use App\Hr3\Timesheet\DashboardOverview;
 use App\Hr3\Timesheet\DashboardService;
 use App\Models\User;
+use App\Shared\Dashboard\DashboardOverview;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use Symfony\Component\Process\Process;
@@ -74,15 +74,15 @@ final class Hr3DashboardTest extends TestCase
     public function test_the_page_renders_for_a_manager_and_an_employee_and_the_old_address_redirects(): void
     {
         $manager = User::where('username', 'demo.manager')->firstOrFail();
-        $this->actingAs($manager)->get('/hr3/timesheet/dashboard.php?days=7')->assertStatus(308)->assertRedirect('/hr3/timesheet/dashboard?days=7');
-        $this->actingAs($manager)->get('/hr3/timesheet/dashboard?days=7')
-            ->assertInertia(fn (AssertableInertia $page) => $page->component('hr3/timesheet/dashboard')
+        $this->actingAs($manager)->get('/hr3/timesheet/dashboard.php?days=7')->assertStatus(308)->assertRedirect('/shared/dashboard?days=7');
+        $this->actingAs($manager)->get('/shared/dashboard?days=7')
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('shared/dashboard')
                 ->where('scope', 'department')->where('days', 7)->where('departments', [])
                 ->has('workforce.trend', 7)->where('personal', null));
 
         $employee = User::where('username', 'demo.employee')->firstOrFail();
-        $this->actingAs($employee)->get('/hr3/timesheet/dashboard?days=90&dept=x')
-            ->assertInertia(fn (AssertableInertia $page) => $page->component('hr3/timesheet/dashboard')
+        $this->actingAs($employee)->get('/shared/dashboard?days=90&dept=x')
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('shared/dashboard')
                 ->where('scope', 'own')->where('days', 90)->where('department', '')->where('workforce', null)
                 ->has('personal.strip', 14)->where('scopeLabel', 'Your own records'));
     }

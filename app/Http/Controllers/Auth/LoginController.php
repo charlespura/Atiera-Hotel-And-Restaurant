@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Auth;
 use App\Support\Auth\AuthMail;
 use App\Support\Auth\LoginSecurity;
 use App\Support\Db;
+use App\Support\Navigation\Shell;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -40,7 +41,7 @@ final class LoginController
     public function show(Request $request): Response|RedirectResponse
     {
         if (Auth::check()) {
-            return redirect('/hr3/timesheet/dashboard.php');
+            return redirect(Shell::DASHBOARD);
         }
         $notice = '';
         try {

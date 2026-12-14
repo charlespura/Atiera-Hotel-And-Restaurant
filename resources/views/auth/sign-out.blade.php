@@ -23,7 +23,7 @@ h1 { margin: 0 0 8px; font-size: 22px; } p { margin: 0 0 20px; color: var(--mute
   <p>You are still signed in. Choose Sign out to end this session on this browser.</p>
   <div class="actions">
     <form method="post" action="/logout.php">@csrf<button type="submit" class="primary">Sign out</button></form>
-    <a href="/hr3/timesheet/dashboard.php">Stay signed in</a>
+    <a href="{{ route('shared.dashboard', absolute: false) }}">Stay signed in</a>
   </div>
 </main>
 </body>

@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Home dashboard data for HR3 (legacy app/Shared/dashboard.php and app/Hr3/Timesheet/DashboardService.php):
+ * Workforce and personal attendance data for the shared home dashboard:
  *  - myDay():     today's shift, clock-in, leave and holiday for the signed-in person (dash_my_day()).
  *  - workforce(): attendance, leave and claims for a team (department scope) or the company (all scope) (dash_workforce()).
  *  - personal():  the person's own month, last 14 days, leave balances, shifts and requests (dash_personal()).

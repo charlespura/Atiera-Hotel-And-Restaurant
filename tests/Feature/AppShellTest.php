@@ -11,7 +11,7 @@ use Tests\TestCase;
  */
 final class AppShellTest extends TestCase
 {
-    private const HOME = '/hr3/timesheet/dashboard.php';
+    private const HOME = '/shared/dashboard';
 
     protected function setUp(): void
     {

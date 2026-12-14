@@ -39,13 +39,14 @@ use App\Http\Controllers\Hr3\TimeAttendance\TimeController;
 use App\Http\Controllers\Hr3\TimeCheck\KioskController;
 use App\Http\Controllers\Hr3\TimeCheck\OfficeLocationController;
 use App\Http\Controllers\Hr3\Timesheet\CutoffController;
-use App\Http\Controllers\Hr3\Timesheet\DashboardController;
 use App\Http\Controllers\Hr3\Timesheet\Timesheet15dayController;
 use App\Http\Controllers\Hr3\Timesheet\TimesheetController;
 use App\Http\Controllers\Hr3\Timesheet\TimesheetReportController;
+use App\Http\Controllers\LegacyAddressController;
 use App\Http\Middleware\ClaimsSummarySession;
 use App\Hr3\TimeCheck\Hr3Files;
 use App\Support\Access;
+use App\Support\Navigation\Shell;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -357,12 +358,11 @@ Route::get('/hr3/timesheet/cutoff.php', [CutoffController::class, 'legacy'])
 Route::post('/hr3/timesheet/cutoff.php', [CutoffController::class, 'index'])
     ->middleware(['auth', 'session.checks', 'permission:timesheet.approve,payroll.run']);
 
-// The home dashboard: every signed-in person; each block checks its own permission.
-Route::middleware(['auth', 'session.checks'])
-    ->get('/hr3/timesheet/dashboard', [DashboardController::class, 'index'])
-    ->name('hr3.timesheet.dashboard');
-Route::get('/hr3/timesheet/dashboard.php', [DashboardController::class, 'legacy'])
-    ->middleware(['auth', 'session.checks'])->name('hr3.timesheet.dashboard.legacy');
+// Keep the old bookmarks and route names for the shared home dashboard.
+Route::get('/hr3/timesheet/dashboard', LegacyAddressController::class)
+    ->middleware(['auth', 'session.checks'])->defaults('to', ltrim(Shell::DASHBOARD, '/'))->name('hr3.timesheet.dashboard');
+Route::get('/hr3/timesheet/dashboard.php', LegacyAddressController::class)
+    ->middleware(['auth', 'session.checks'])->defaults('to', ltrim(Shell::DASHBOARD, '/'))->name('hr3.timesheet.dashboard.legacy');
 
 Route::get('/hr3/time-attendance/employee-attendance-report', [AttendanceReportController::class, 'show'])
     ->middleware(['auth', 'session.checks', 'permission:attendance.view'])->name('hr3.time-attendance.report');

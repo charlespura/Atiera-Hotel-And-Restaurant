@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Navigation;
 
 use App\Hr3\TimeCheck\Hr3Files;
-use App\Http\Controllers\Hr3\Timesheet\DashboardController;
+use App\Http\Controllers\Shared\DashboardController;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use App\Support\Access;
@@ -18,7 +18,7 @@ use Illuminate\Routing\Router;
  */
 final class Shell
 {
-    public const DASHBOARD = '/hr3/timesheet/dashboard';
+    public const DASHBOARD = '/shared/dashboard';
 
     /** Pages that are not React pages: the sidebar opens them with a full page load. */
     private const FULL_LOAD = ['/shared/executive/live-office', '/hr3/time-check/clockin-python.php', '/careers', '/booking'];
@@ -117,7 +117,7 @@ final class Shell
         '/hr3/time-attendance/time' => ['Time and attendance', 'attendance'],
         '/hr3/time-check/set-office-location' => ['Time and attendance', 'attendance'],
         '/hr3/timesheet/cutoff' => ['Timesheet | Close the cut-off', 'timesheet'],
-        '/hr3/timesheet/dashboard' => ['Dashboard', null],
+        self::DASHBOARD => ['Dashboard', null],
         '/hr3/timesheet/timesheet' => ['Timesheet', 'timesheet'],
         '/hr3/timesheet/timesheet-report' => ['Timesheet', 'timesheet'],
         '/hr3/timesheet/timesheet15day' => ['Timesheet', 'timesheet'],
@@ -376,7 +376,7 @@ final class Shell
         ];
         return [
             'Workspace' => [
-                ['Dashboard', self::DASHBOARD, 'home', '/hr3/timesheet/dashboard|/hr3/timesheet/employee_dashboard', true],
+                ['Dashboard', self::DASHBOARD, 'home', self::DASHBOARD, true],
                 ['GM Dashboard', '/shared/executive/dashboard', 'chart', '/shared/executive/dashboard', $a->any('executive.dashboard.view')],
                 ['Live Office', '/shared/executive/live-office', 'building', '/shared/executive/live-office', $a->any('executive.dashboard.view')],
                 ['Announcements', '/shared/announcements/board', 'megaphone', '/shared/announcements/', true],

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Hr3\Timesheet;
+namespace App\Shared\Dashboard;
 
 use App\Fin\Financials\HrVoucherSync;
 use App\Fin\Financials\PayablesService;

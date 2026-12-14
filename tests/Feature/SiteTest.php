@@ -47,10 +47,10 @@ final class SiteTest extends TestCase
         $this->actingAs(Hr4Schema::user('u-ana'));
         $this->get('/app-shell.php?page=/hr3/leave/leave.php?tab=mine')->assertRedirect('/hr3/leave/leave.php?tab=mine');
         $this->get('/app-shell.php?page=/AtieraHr3/hr3/leave/leave.php')->assertRedirect('/hr3/leave/leave.php');
-        $this->get('/app-shell.php?page=https://evil.test/')->assertRedirect('/hr3/timesheet/dashboard.php');
-        $this->get('/app-shell.php?page=/../etc/passwd')->assertRedirect('/hr3/timesheet/dashboard.php');
+        $this->get('/app-shell.php?page=https://evil.test/')->assertRedirect('/shared/dashboard');
+        $this->get('/app-shell.php?page=/../etc/passwd')->assertRedirect('/shared/dashboard');
         $this->post('/app-shell.php')->assertStatus(405);
-        $this->get('/fullscreen.php')->assertRedirect('/hr3/timesheet/dashboard.php');
+        $this->get('/fullscreen.php')->assertRedirect('/shared/dashboard');
         $this->get('/shared/employee/update-employee.php?id=e1')->assertStatus(308)->assertRedirect('/shared/employee/view-personal-details?id=e1');
     }
 }

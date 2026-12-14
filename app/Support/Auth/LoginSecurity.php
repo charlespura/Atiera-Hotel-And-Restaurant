@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
 use App\Support\FieldCrypto;
+use App\Support\Navigation\Shell;
 use App\Support\Notifications\Notifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -798,7 +799,7 @@ final class LoginSecurity
         }
 
         return $mustChangePassword ? '/shared/user/change-password?first=1'
-            : ($requiredRoles ? '/shared/user/security?setup=2fa' : '/hr3/timesheet/dashboard.php');
+            : ($requiredRoles ? '/shared/user/security?setup=2fa' : Shell::DASHBOARD);
     }
 
     /** Old rows that nobody needs any more. */

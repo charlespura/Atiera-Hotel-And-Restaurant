@@ -3,6 +3,7 @@
 use App\Http\Controllers\Shared\Announcements\BoardController;
 use App\Http\Controllers\Shared\Approvals\InboxController;
 use App\Http\Controllers\Shared\ChatbotController;
+use App\Http\Controllers\Shared\DashboardController;
 use App\Http\Controllers\Shared\Employee\AddemployeeController;
 use App\Http\Controllers\Shared\Employee\ContractTypeController;
 use App\Http\Controllers\Shared\Employee\DepartmentTypeController;
@@ -38,10 +39,15 @@ use App\Http\Controllers\Shared\User\ProfileController;
 use App\Http\Controllers\Shared\User\SettingController;
 use App\Http\Controllers\Shared\User\UserLogController;
 use App\Http\Controllers\Shared\User\UserProfileController;
+use App\Support\Navigation\Shell;
 use Illuminate\Support\Facades\Route;
 
 // Shared pages (employee, RBAC, approvals, announcements, helpdesk, executive, settings, user). Each page keeps its
 // .php address as a 308 redirect for old links; forms already open on a legacy page still post there.
+
+// The home dashboard is available to every signed-in user. Each section checks its permissions.
+Route::get(Shell::DASHBOARD, [DashboardController::class, 'index'])
+    ->middleware(['auth', 'session.checks'])->name('shared.dashboard');
 
 Route::middleware(['auth', 'session.checks', 'permission:employee.edit'])
     ->match(['get', 'post'], '/shared/employee/contract-type', [ContractTypeController::class, 'index'])

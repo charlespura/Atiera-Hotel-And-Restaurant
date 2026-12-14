@@ -8,8 +8,8 @@
 return [
     // Renamed pages (legacy app/Http/redirects.php)
     'hr3/leave/leave.php' => 'hr3/leave/assign-leave.php',
-    'hr3/timesheet/dashboard2.php' => 'hr3/timesheet/dashboard.php',
-    'hr3/timesheet/employee_dashboard.php' => 'hr3/timesheet/dashboard.php',
+    'hr3/timesheet/dashboard2.php' => 'shared/dashboard',
+    'hr3/timesheet/employee_dashboard.php' => 'shared/dashboard',
     'hr3/timesheet/manageAllowedLocation.php' => 'hr3/time-check/set-office-location.php',
     'hr3/timeAndattendance/anomaly_checker.php' => 'hr3/time-attendance/exceptions.php',
     'hr3/timeAndattendance/timeAnomaly.php' => 'hr3/time-attendance/exceptions.php',

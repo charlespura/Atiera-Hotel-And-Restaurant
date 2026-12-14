@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Shared\User;
 
 use App\Hr3\TimeCheck\Hr3Files;
 use App\Hr2\Ess\ProfileRequestService;
-use App\Http\Controllers\Hr3\Timesheet\DashboardController;
+use App\Http\Controllers\Shared\DashboardController;
 use App\Shared\Employee\EmployeeRecords;
 use App\Shared\Employee\EmployeeService;
 use App\Shared\User\ProfileService;

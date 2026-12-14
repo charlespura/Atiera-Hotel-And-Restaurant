@@ -82,7 +82,7 @@ final class SignInTest extends TestCase
         $this->post('/index.php', ['action' => 'verify_device', 'verification_code' => '000000'])->assertSee('That code is not right.');
 
         Db::exec('UPDATE users SET login_verification_code = ?, login_verification_attempts = 0 WHERE user_id = ?', [password_hash('123456', PASSWORD_DEFAULT), $this->userId]);
-        $this->post('/index.php', ['action' => 'verify_device', 'verification_code' => '123456'])->assertRedirect('/hr3/timesheet/dashboard.php');
+        $this->post('/index.php', ['action' => 'verify_device', 'verification_code' => '123456'])->assertRedirect('/shared/dashboard');
         $this->assertAuthenticatedAs(User::find($this->userId));
         $this->keepSession();
         $hash = hash('sha256', session()->getId());
@@ -103,7 +103,7 @@ final class SignInTest extends TestCase
         $this->signIn()->assertOk()->assertSee('id="twoFAForm"', false);
         $this->post('/index.php', ['action' => 'verify_2fa', '2fa_code' => '000000'])->assertSee('That code did not work.');
         $code = (new Google2FA)->getCurrentOtp($secret);
-        $this->post('/index.php', ['action' => 'verify_2fa', '2fa_code' => $code])->assertRedirect('/hr3/timesheet/dashboard.php');
+        $this->post('/index.php', ['action' => 'verify_2fa', '2fa_code' => $code])->assertRedirect('/shared/dashboard');
         $this->assertAuthenticated();
         $this->keepSession();
 
@@ -126,7 +126,7 @@ final class SignInTest extends TestCase
         Auth::logout();
 
         $status = $this->getJson('/shared/user/check-code-status.php?id='.$code['id'])->assertJson(['approved' => true])->json();
-        $this->get('/shared/user/quick-login-redirect.php?token='.$status['token'])->assertRedirect('/hr3/timesheet/dashboard.php');
+        $this->get('/shared/user/quick-login-redirect.php?token='.$status['token'])->assertRedirect('/shared/dashboard');
         $this->assertAuthenticated();
         $this->get('/shared/user/quick-login-redirect.php?token='.$status['token'])->assertRedirect('/index.php?link=expired');
     }

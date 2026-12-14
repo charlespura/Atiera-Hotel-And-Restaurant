@@ -2,10 +2,10 @@
 
 namespace Tests\Feature\Hr3\Timesheet;
 
-use App\Hr3\Timesheet\DashboardOverview;
 use App\Hr3\Timesheet\DashboardService;
-use App\Http\Controllers\Hr3\Timesheet\DashboardController;
+use App\Http\Controllers\Shared\DashboardController;
 use App\Models\User;
+use App\Shared\Dashboard\DashboardOverview;
 use App\Shared\Navigation\PageAccess;
 use Tests\TestCase;
 
@@ -15,15 +15,19 @@ use Tests\TestCase;
  */
 final class DashboardTest extends TestCase
 {
-    public function test_guests_sign_in_first_and_the_old_address_redirects_with_its_filters(): void
+    public function test_the_shared_dashboard_requires_sign_in_and_old_bookmarks_keep_their_filters(): void
     {
+        $this->get('/shared/dashboard')->assertRedirect('/index.php');
         $this->get('/hr3/timesheet/dashboard')->assertRedirect('/index.php');
         $this->get('/hr3/timesheet/dashboard.php')->assertRedirect('/index.php');
 
         TimesheetSchema::create();
         $user = (new User)->forceFill(['user_id' => 'dash-user', 'username' => 'dash', 'is_active' => true]);
-        $this->actingAs($user)->get('/hr3/timesheet/dashboard.php?dept=d1&days=7')
-            ->assertStatus(308)->assertRedirect('/hr3/timesheet/dashboard?days=7&dept=d1');
+        $this->actingAs($user)->get('/index.php')->assertRedirect('/shared/dashboard');
+        foreach (['dashboard', 'dashboard.php', 'dashboard2.php', 'employee_dashboard.php'] as $bookmark) {
+            $this->get('/hr3/timesheet/'.$bookmark.'?dept=d1&days=7')
+                ->assertStatus(308)->assertRedirect('/shared/dashboard?days=7&dept=d1');
+        }
     }
 
     public function test_shift_state_follows_the_grace_minutes(): void

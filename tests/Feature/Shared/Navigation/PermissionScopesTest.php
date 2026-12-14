@@ -67,7 +67,7 @@ final class PermissionScopesTest extends TestCase
         $this->assertFalse($this->pages()->ruleAllows($approver, ['user.manage', 'all']), 'single rule');
         $this->assertTrue($this->pages()->allowed($approver, 'hr3/leave/leave-type.php'), 'pages follow their rules');
         $this->assertFalse($this->pages()->allowed($approver, 'shared/settings/system-health.php'));
-        $this->assertTrue($this->pages()->allowed($approver, 'hr3/timesheet/dashboard.php'), 'a page without a rule is open to signed-in people');
+        $this->assertTrue($this->pages()->allowed($approver, '/shared/dashboard'), 'the shared dashboard is open to signed-in people');
 
         $hr3Admin = $this->as(['leave.approve' => 'all', 'schedule.manage' => 'all']);
         $this->assertFalse($this->pages()->ruleAllows($hr3Admin, ['admin_menu' => true]), 'HR3 Admin does not (as before)');

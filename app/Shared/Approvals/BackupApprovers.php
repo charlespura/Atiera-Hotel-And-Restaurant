@@ -3,7 +3,7 @@
 namespace App\Shared\Approvals;
 
 use App\Exceptions\RuleViolation;
-use App\Hr3\Timesheet\DashboardOverview;
+use App\Shared\Dashboard\DashboardOverview;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
 use App\Support\Format;

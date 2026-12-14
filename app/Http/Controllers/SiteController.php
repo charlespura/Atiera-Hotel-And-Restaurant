@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\Db;
+use App\Support\Navigation\Shell;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,8 +18,6 @@ use Inertia\Response as InertiaResponse;
  */
 final class SiteController
 {
-    private const HOME = '/hr3/timesheet/dashboard.php';
-
     /**
      * Public check of a document issued through Self-Service (COE or payslip copy): a bank or employer enters the code
      * printed on it. Only what the document already shows is confirmed. 20 checks per session and 60 per address in 10 minutes.
@@ -58,7 +57,7 @@ final class SiteController
         $safe = $page !== '' && strlen($page) < 2048 && preg_match('~^/?[A-Za-z0-9_./-]+$~D', $path) && ! str_contains($path, '//')
             && ! array_intersect(explode('/', trim($path, '/')), ['.', '..']) && ! preg_match('/[\x00-\x1F\x7F\\\\]/', $page);
         if (! $safe) {
-            return redirect(self::HOME);
+            return redirect(Shell::DASHBOARD);
         }
         $path = '/'.ltrim((string) preg_replace('~^/?(AtieraHotelAndRestaurant|AtieraHr3)/~', '', $path), '/');
         // Older bookmarks of the clock-in screen (with or without .php, and the retired Face++ pages) open the kiosk.
@@ -99,7 +98,7 @@ final class SiteController
 
     public function home(): RedirectResponse
     {
-        return redirect(self::HOME);
+        return redirect(Shell::DASHBOARD);
     }
 
     /** The old HR3 pages' module_heartbeat ping: nothing to do any more (System status shows the audit trail). */

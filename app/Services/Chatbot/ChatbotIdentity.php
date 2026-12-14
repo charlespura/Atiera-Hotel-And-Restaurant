@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Chatbot;
 
-use App\Http\Controllers\Hr3\Timesheet\DashboardController;
+use App\Http\Controllers\Shared\DashboardController;
 use App\Models\User;
 use App\Support\Access;
 use App\Support\Db;

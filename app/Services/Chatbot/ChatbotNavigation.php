@@ -4,6 +4,7 @@ namespace App\Services\Chatbot;
 
 use App\Models\User;
 use App\Support\Access;
+use App\Support\Navigation\Shell;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use InvalidArgumentException;
@@ -28,7 +29,7 @@ final class ChatbotNavigation
     {
         $staff = in_array($scope, ['all', 'department'], true);
         $pages = [
-            'dashboard' => ['Dashboard', '/hr3/timesheet/dashboard.php'],
+            'dashboard' => ['Dashboard', Shell::DASHBOARD],
             'claims' => ['Claims', $staff ? '/hr3/claims/claims.php' : '/hr3/claims/employee-claims-list.php'],
             'timesheet' => ['Timesheet Report', '/hr3/timesheet/timesheet-report.php'],
             'leave' => ['Leave Requests', '/hr3/leave/leave.php'],

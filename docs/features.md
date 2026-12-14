@@ -19,7 +19,7 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - Logs login activity into `user_logins`.
 - Forces email verification before full access.
 - Can resend verification email.
-- Redirects successful login to `hr3/timesheet/dashboard.php`.
+- Redirects successful login to `/shared/dashboard`.
 
 ### `logout.php`
 - Ends the session.
@@ -34,7 +34,7 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 - Resolves existing UI pages through an explicit allowlist in `app/System/navigation.php`.
 - Blocks external URLs, traversal, header injection, non-PHP files, and API or mutation-only endpoints.
 - Preserves module filters and anchors while removing obsolete `embed` parameters.
-- Defaults invalid bookmarks to `hr3/timesheet/dashboard.php`.
+- Defaults invalid bookmarks to `/shared/dashboard`.
 - Sends clock-in bookmarks directly to the standalone clock-in page.
 - Rejects legacy POST requests with HTTP 405 so submitted data is never silently discarded.
 - Does not render an iframe or an additional document.
@@ -72,16 +72,16 @@ This document summarizes the features implemented in the PHP code inside `Atiera
 
 ## 3. Dashboard
 
-### `hr3/timesheet/dashboard.php`
-- Central HR dashboard.
+### `/shared/dashboard`
+- Shared home dashboard for all departments.
 - Role-aware summary for Admin, Manager, and Employee views.
 - Displays employee counts, status counts, claim counts, leave counts, attendance counts, and anomaly counts.
 - Shows attendance trend charts.
 - Shows claims trend data.
 - Filters data by manager department where applicable.
 
-### `hr3/timesheet/dashboard2.php`, `hr3/timesheet/employee_dashboard.php`
-- Older dashboard addresses kept for bookmarks: both send people to `hr3/timesheet/dashboard.php`.
+### Older dashboard bookmarks
+- `/hr3/timesheet/dashboard`, `/hr3/timesheet/dashboard.php`, `/hr3/timesheet/dashboard2.php`, and `/hr3/timesheet/employee_dashboard.php` redirect to `/shared/dashboard` and keep their filters.
 
 ## 4. Employee Management
 

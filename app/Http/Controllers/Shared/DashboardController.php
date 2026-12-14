@@ -1,22 +1,20 @@
 <?php
 
-namespace App\Http\Controllers\Hr3\Timesheet;
+namespace App\Http\Controllers\Shared;
 
-use App\Hr3\Timesheet\DashboardOverview;
 use App\Hr3\Timesheet\DashboardService;
 use App\Models\User;
 use App\Shared\Approvals\ApprovalInbox;
+use App\Shared\Dashboard\DashboardOverview;
 use App\Shared\Navigation\PageAccess;
 use App\Support\Access;
 use App\Support\Format;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Dashboard (legacy app/Http/Controllers/Hr3/Timesheet/DashboardController.php): the first page after sign-in, for
- * every role.
+ * The shared dashboard is the first page after sign-in for every role.
  *  1. Welcome banner: greeting, what this person sees (company, department or own records), quick actions and My day.
  *  2. Needs your attention: My approvals by kind plus other to-dos, most urgent first.
  *  3. Department snapshot: a figure for each department the person has a permission in.
@@ -26,18 +24,11 @@ use Inertia\Response;
  */
 final class DashboardController
 {
-    private const BASE = '/hr3/timesheet/dashboard';
-
     /** hr_display_role(): the role shown under the greeting. */
     private const DISPLAY_ROLE_ORDER = ['Super Admin', 'Admin', 'HR3 Admin', 'Payroll Officer', 'Finance Manager', 'Accountant', 'Finance',
         'Administrative Officer', 'Procurement Officer', 'Inventory Officer', 'Front Desk Officer', 'Housekeeping Supervisor', 'Restaurant Supervisor',
         'Banquet Coordinator', 'Fleet Dispatcher', 'Recruiter', 'Training Officer', 'Manager', 'Restaurant Server', 'Kitchen Staff', 'Room Attendant',
         'Driver', 'Interviewer'];
-
-    public function legacy(Request $request): RedirectResponse
-    {
-        return redirect(self::BASE.($request->getQueryString() ? '?'.$request->getQueryString() : ''), 308);
-    }
 
     public function index(Request $request, DashboardService $dashboard, DashboardOverview $overview, ApprovalInbox $approvals, PageAccess $pages, Access $access): Response
     {
@@ -92,7 +83,7 @@ final class DashboardController
 
         $link = static fn (string $path): ?string => $pages->link($user, $path);
 
-        return Inertia::render('hr3/timesheet/dashboard', [
+        return Inertia::render('shared/dashboard', [
             'greeting' => $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good evening'),
             'firstName' => $firstName,
             'today' => date('l, F j, Y', $now),
