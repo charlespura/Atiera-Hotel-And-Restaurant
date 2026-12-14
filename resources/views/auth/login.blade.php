@@ -204,7 +204,10 @@ Welcome to ATIERA HOTEL & RESTAURANT HR3! -->
         </button>
       </div>
     </div>
-    <div class="w-full flex justify-end">
+    <div class="flex flex-wrap justify-between gap-x-3">
+  <button type="button" class="auth-text-link" data-sign-in-help aria-haspopup="dialog" aria-controls="sign-in-help">
+    Need help signing in?
+  </button>
   <a href="/shared/user/forgot-password.php"
      class="auth-text-link">
     Forgot password?
@@ -369,6 +372,7 @@ document.querySelector("form").addEventListener("submit", function () {
                         <input type="hidden" name="action" value="cancel">
                         <button type="submit" class="auth-link-button">Use a different account</button>
                     </form>
+                    <button type="button" class="auth-link-button" data-sign-in-help aria-haspopup="dialog" aria-controls="sign-in-help">Need help signing in?</button>
                 </div>
             </div>
         </div>
@@ -910,6 +914,7 @@ qrModal.addEventListener('click', (e) => {
         </button>
       </div>
     </form>
+    <button type="button" class="auth-link-button" data-sign-in-help aria-haspopup="dialog" aria-controls="sign-in-help">Need help signing in?</button>
     <form id="cancelLoginForm" method="POST" action="index.php" hidden>
       @csrf
       <input type="hidden" name="action" value="cancel">
@@ -1304,18 +1309,19 @@ localStorage.removeItem('chatHistory');
 
 
 @include('partials.system-demo')
+@include('auth.sign-in-help')
 <script>
 (function () {
   const widget = document.getElementById('a11yWidget');
   const toggle = document.getElementById('a11yToggle');
   if (!widget) return;
 
-  const modals = ['#cookieModal', '#deviceVerificationModal', '#quickSignModal', '#qrSignModal', '#twoFAModal', '#popupRoot', '#system-demo']
+  const modals = ['#cookieModal', '#deviceVerificationModal', '#quickSignModal', '#qrSignModal', '#twoFAModal', '#popupRoot', '#system-demo', '#sign-in-help']
     .map((selector) => document.querySelector(selector))
     .filter(Boolean);
 
   function isOpen(modal) {
-    if (modal.id === 'system-demo') return modal.open;
+    if (modal.tagName === 'DIALOG') return modal.open;
     if (modal.id === 'deviceVerificationModal') return modal.classList.contains('active');
     return !modal.classList.contains('hidden');
   }
