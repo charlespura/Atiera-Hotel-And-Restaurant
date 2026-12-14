@@ -75,6 +75,11 @@ final class Hr4DiagnosticsTest extends TestCase
         $this->files = $this->slips();
         $this->app['env'] = 'local';
         $args = ['today' => date('Y-m-d'), 'later' => date('Y-m-d', strtotime('+5 days')), 'ortigas' => DB::table('diag_branches')->where('code', 'CF-ORTIGAS')->value('branch_id')];
+        // The demo seed dates diag-3's check-up from the day it was loaded, so the billing and report dates follow it
+        // (a fixed SOA date started failing once the check-up moved past it).
+        $checkup = (string) DB::table('diag_requests')->where('request_id', 'diag-3')->value('actual_checkup_date');
+        $day = static fn (string $shift): string => date('Y-m-d', (int) strtotime("$checkup $shift"));
+        $args += ['soaEarly' => $day('-7 days'), 'soaEarlyDue' => $day('+23 days'), 'soa' => $checkup, 'soaDue' => $day('+31 days'), 'from' => $day('-60 days'), 'to' => $day('+30 days')];
         $read = self::READ;
         $script = <<<PHP
             \$s = new Atiera\\Hr4\\Diagnostics\\RequestService(); \$me = hr_me(); \$out = [];
@@ -132,14 +137,14 @@ final class Hr4DiagnosticsTest extends TestCase
             \$out['move'] = \$s->changeBranch(diag_request('diag-6'), \$args['ortigas'], diag_request('diag-6')['schedule_date'], 'Renovation');
             \$out['reschedule'] = \$s->reschedule(diag_request('diag-6'), \$args['later'], 'return', 'Slot full', \$me);
             \$out['confirm'] = \$s->confirm(diag_request('diag-5'), '', \$me);
-            try { \$s->bill(diag_request('diag-3'), 'SOA-P1', '2026-12-01', 1500, '2026-12-31', \$me); } catch (Throwable \$e) { \$out['early'] = \$e->getMessage(); }
-            \$out['bill'] = \$s->bill(diag_request('diag-3'), 'SOA-P1', '2026-12-08', 1500.25, '2027-01-08', \$me);
+            try { \$s->bill(diag_request('diag-3'), 'SOA-P1', \$args['soaEarly'], 1500, \$args['soaEarlyDue'], \$me); } catch (Throwable \$e) { \$out['early'] = \$e->getMessage(); }
+            \$out['bill'] = \$s->bill(diag_request('diag-3'), 'SOA-P1', \$args['soa'], 1500.25, \$args['soaDue'], \$me);
             unset(\$out['approve']['id'], \$out['move']['id']);
             \$out['notices'] = array_map(static fn (\$f) => ['text' => \$f['message'], 'url' => \$f['link']], array_values(array_filter(\$_SESSION['hr_flash'] ?? [], static fn (\$f) => \$f['type'] === 'dev')));
             \$out['list'] = \$s->list('', 'care', true);
             \$out['completed'] = \$s->list('Completed', '', true);
-            \$out['report'] = (new Atiera\\Hr4\\Diagnostics\\ReportService())->report('2026-11-01', null, '', '', '');
-            \$out['byStatus'] = (new Atiera\\Hr4\\Diagnostics\\ReportService())->report(null, '2026-12-31', '', '', 'Billed / Closed');
+            \$out['report'] = (new Atiera\\Hr4\\Diagnostics\\ReportService())->report(\$args['from'], null, '', '', '');
+            \$out['byStatus'] = (new Atiera\\Hr4\\Diagnostics\\ReportService())->report(null, \$args['to'], '', '', 'Billed / Closed');
             \$out['rows'] = hr_all("$read");
             \$out['events'] = hr_all("SELECT r.patient_name, ev.action, ev.note, ev.actor_id FROM diag_request_events ev JOIN diag_requests r ON r.request_id = ev.request_id WHERE ev.created_at >= NOW() - INTERVAL 5 MINUTE ORDER BY r.patient_name, ev.action, ev.note");
             \$out['told'] = hr_all("SELECT recipient_role, recipient_id, department_id, title, message, needs_action FROM notifications WHERE source_table = 'diag_requests' AND created_at >= NOW() - INTERVAL 5 MINUTE ORDER BY title, recipient_role, recipient_id");
@@ -163,18 +168,18 @@ final class Hr4DiagnosticsTest extends TestCase
         $out['reschedule'] = $s->reschedule($diagnostics->request('diag-6'), $args['later'], 'return', 'Slot full', $admin);
         $out['confirm'] = $s->confirm($diagnostics->request('diag-5'), '', $admin);
         try {
-            $s->bill($diagnostics->request('diag-3'), 'SOA-P1', '2026-12-01', 1500, '2026-12-31', $admin);
+            $s->bill($diagnostics->request('diag-3'), 'SOA-P1', $args['soaEarly'], 1500, $args['soaEarlyDue'], $admin);
         } catch (RuleViolation $e) {
             $out['early'] = $e->getMessage();
         }
-        $out['bill'] = $s->bill($diagnostics->request('diag-3'), 'SOA-P1', '2026-12-08', 1500.25, '2027-01-08', $admin);
+        $out['bill'] = $s->bill($diagnostics->request('diag-3'), 'SOA-P1', $args['soa'], 1500.25, $args['soaDue'], $admin);
         unset($out['approve']['id'], $out['move']['id']);
         $out['notices'] = $diagnostics->notices();
         $out['list'] = $s->list($admin, '', 'care', true);
         $out['completed'] = $s->list($admin, 'Completed', '', true);
         $reports = app(ReportService::class);
-        $out['report'] = $reports->report($admin, '2026-11-01', null, '', '', '');
-        $out['byStatus'] = $reports->report($admin, null, '2026-12-31', '', '', 'Billed / Closed');
+        $out['report'] = $reports->report($admin, $args['from'], null, '', '', '');
+        $out['byStatus'] = $reports->report($admin, null, $args['to'], '', '', 'Billed / Closed');
         $out['rows'] = $this->rows(self::READ);
         $out['events'] = $this->rows(self::EVENTS);
         $out['told'] = $this->rows(self::TOLD);

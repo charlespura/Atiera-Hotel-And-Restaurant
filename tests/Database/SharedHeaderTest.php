@@ -20,9 +20,12 @@ final class SharedHeaderTest extends TestCase
             $base = app_url('');
             foreach ($queries as $q) {
                 $found = [];
+                $seen = [];
                 foreach ($SEARCH_PAGES as $page) {
                     $allowed = isset($page['permission']) ? hr_can($page['permission']) : hr_url_allowed($page['url'], $page['access'] ?? null);
-                    if ($allowed && (str_contains(strtolower($page['title']), $q) || array_filter($page['keywords'], fn ($k) => str_contains($k, $q)))) {
+                    // The new search shows a page once when two entries open the same address (Assign Leave, Request Leave).
+                    if ($allowed && ! isset($seen[$page['url']]) && (str_contains(strtolower($page['title']), $q) || array_filter($page['keywords'], fn ($k) => str_contains($k, $q)))) {
+                        $seen[$page['url']] = true;
                         $found[] = $page['title'];
                     }
                 }
