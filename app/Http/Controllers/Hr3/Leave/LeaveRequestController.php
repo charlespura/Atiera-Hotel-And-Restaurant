@@ -107,28 +107,14 @@ final class LeaveRequestController
             $view['days_text'] = LeaveRequestService::daysText($view);
         }
         $showForm = ! $view && $request->boolean('new');
-        $types = $showForm ? DB::table('leave_types')->orderBy('leave_name')->get(['leave_type_id', 'leave_name', 'gender', 'balance_rule'])->map(fn ($t) => (array) $t)->all() : [];
-        $selectedEmployee = (string) $request->query('employee', $employeeId);
-        if ($showForm && ! $isApprover && $selectedEmployee === $employeeId) {
-            $person = DB::table('employees')->where('employee_id', $employeeId)->first(['gender']);
-            $types = array_values(array_filter($types, function (array $type) use ($employeeId, $person) {
-                if ($type['gender'] !== 'Both' && strcasecmp((string) $type['gender'], (string) ($person->gender ?? '')) !== 0) {
-                    return false;
-                }
-                if ($type['balance_rule'] !== 'yearly') {
-                    return true;
-                }
-                $year = (int) now()->format('Y');
-                $balance = DB::table('employee_leave_balance')->where('employee_id', $employeeId)->where('leave_type_id', $type['leave_type_id'])->where('year', $year)->first();
-                if (! $balance) {
-                    return false;
-                }
-                $pending = (float) DB::table('leave_requests')->where('employee_id', $employeeId)->where('leave_type_id', $type['leave_type_id'])->where('status', 'Pending')->where('balance_year', $year)->sum('total_days');
-
-                return (float) $balance->total_days - (float) $balance->used_days - $pending > 0;
-            }));
-        }
         $employees = $showForm && $isApprover ? DB::table('employees as e')->whereIn('e.status', [1, 2])->when($access->scope($user, 'leave.approve') !== 'all', fn ($q) => $q->where('e.department_id', $me['department_id']))->orderBy('e.first_name')->get(['e.employee_id', 'e.first_name', 'e.last_name'])->map(fn ($e) => (array) $e)->all() : [];
+        $selectedEmployee = (string) $request->query('employee', $employeeId);
+        if (! $isApprover || ! in_array($selectedEmployee, array_column($employees, 'employee_id'), true)) {
+            $selectedEmployee = $employeeId;
+        }
+        $year = (int) now()->format('Y');
+        $types = $showForm && $selectedEmployee !== '' ? $leaves->typeOptions($selectedEmployee, $year) : [];
+        $balanceOf = $showForm ? $selectedEmployee : $employeeId;
         $canDecide = $view && $view['status'] === 'Pending' && $view['employee_id'] !== $employeeId && $access->can($user, 'leave.approve', $view);
         $canCancel = $view && in_array($view['status'], ['Pending', 'Approved'], true) && ($access->can($user, 'leave.approve', $view) || ($view['employee_id'] === $employeeId && ($view['status'] === 'Pending' || $view['start_date'] > now()->toDateString())));
 
@@ -136,7 +122,7 @@ final class LeaveRequestController
             'view' => $view, 'mine' => $view && $view['employee_id'] === $employeeId, 'canDecide' => $canDecide, 'canCancel' => $canCancel,
             'isApprover' => $isApprover, 'canRequest' => $canRequest, 'tab' => $tab, 'tabs' => $tabs, 'requests' => $rows,
             'stats' => $summary['stats'], 'toApprove' => $summary['toApprove'], 'showForm' => $showForm,
-            'types' => $types, 'employees' => $employees, 'balances' => $employeeId ? $leaves->balances($employeeId, (int) now()->format('Y')) : [],
+            'types' => $types, 'employees' => $employees, 'balances' => $balanceOf ? $leaves->balances($balanceOf, $year) : [],
             'selectedEmployee' => $selectedEmployee,
         ]);
     }
