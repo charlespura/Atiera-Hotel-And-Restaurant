@@ -48,11 +48,24 @@ final class NotificationMail extends Mailable
 
     public static function openUrl(int $notificationId): string
     {
+        return self::appLink('shared.notifications.open', ['id' => $notificationId], '/include/open-notification.php?id='.$notificationId);
+    }
+
+    /**
+     * An email link always starts at APP_URL, never at the host or folder of the request that queued the email
+     * (such as http://localhost/.../public when the email was sent from a local page).
+     *
+     * @param  array<string, mixed>  $parameters
+     */
+    public static function appLink(string $route, array $parameters, string $fallbackPath): string
+    {
         try {
-            return route('shared.notifications.open', ['id' => $notificationId]);
+            $path = route($route, $parameters, false);
         } catch (Throwable) {
-            return rtrim((string) config('app.url'), '/').'/include/open-notification.php?id='.$notificationId;
+            $path = $fallbackPath;
         }
+
+        return rtrim((string) config('app.url'), '/').'/'.ltrim($path, '/');
     }
 
     public function envelope(): Envelope
@@ -70,11 +83,7 @@ final class NotificationMail extends Mailable
     {
         $source = strtolower((string) ($this->notification['source_table'] ?? ''));
         $createdAt = strtotime((string) ($this->notification['created_at'] ?? '')) ?: time();
-        try {
-            $all = route('shared.settings.view-notification');
-        } catch (Throwable) {
-            $all = rtrim((string) config('app.url'), '/').'/shared/settings/view-notification';
-        }
+        $all = self::appLink('shared.settings.view-notification', [], '/shared/settings/view-notification');
 
         return [
             'appName' => (string) config('app.name', 'ATIERA Hotel & Restaurant'),
