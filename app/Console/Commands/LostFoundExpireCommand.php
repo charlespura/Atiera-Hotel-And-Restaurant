@@ -5,7 +5,8 @@ namespace App\Console\Commands;
 use App\Core1\Hotel\LostFoundService;
 use App\Exceptions\RuleViolation;
 
-/** Lost & Found hold dates (legacy tools/cron/lost-found-expiry.php): unclaimed items past their hold date go to the disposal approvers. */
+/** Lost & Found hold dates (legacy tools/cron/lost-found-expiry.php): unclaimed items past their hold date go to the disposal approvers,
+ * and items whose hold ends within 3 days are announced to the Lost & Found team. */
 final class LostFoundExpireCommand extends TrackedCommand
 {
     protected $signature = 'lostfound:expire {--dry-run} {--by=cron}';
@@ -36,5 +37,9 @@ final class LostFoundExpireCommand extends TrackedCommand
             }
         }
         $this->say(($dryRun ? 'Dry run: ' : '')."$proposed unclaimed item(s) proposed for disposal.");
+        if (! $dryRun) {
+            $warned = $this->lostFound->warnExpiring();
+            $this->say("$warned item(s) whose hold ends within 3 days: the Lost & Found team was told.");
+        }
     }
 }

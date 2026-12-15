@@ -22,6 +22,7 @@ final class NotificationMail extends Mailable
         'ob_requests' => 'View official business request', 'attendance_exceptions' => 'View attendance exception',
         'attendance_corrections' => 'View attendance correction', 'diag_requests' => 'View check-up request',
         'separations' => 'View separation', 'compensation_adjustments' => 'View salary adjustment', 'fin_vouchers' => 'View voucher',
+        'lost_items' => 'View found item', 'lost_inquiries' => 'View lost item report',
     ];
 
     /**

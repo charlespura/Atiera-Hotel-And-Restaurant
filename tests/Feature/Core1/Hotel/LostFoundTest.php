@@ -224,3 +224,66 @@ it('prevents the disposal proposer from approving their own disposal', function 
     expect($result)->toBe('destroy');
     expect($service->find((string) $item['item_id'])['status'])->toBe('Disposed');
 });
+
+function lostFoundNoticeTables(): void
+{
+    Schema::table('employees', fn (Blueprint $table) => $table->string('department_id')->nullable());
+    Schema::create('users', function (Blueprint $table): void {
+        $table->string('user_id')->primary();
+        $table->boolean('is_active')->default(true);
+    });
+    foreach (['roles' => ['role_id'], 'permissions' => ['permission_id', 'name'], 'role_permissions' => ['role_id', 'permission_id', 'scope'], 'user_roles' => ['role_id', 'user_id']] as $name => $columns) {
+        Schema::create($name, function (Blueprint $table) use ($columns): void {
+            foreach ($columns as $column) {
+                $table->string($column);
+            }
+        });
+    }
+    Schema::create('notifications', function (Blueprint $table): void {
+        $table->increments('notification_id');
+        foreach (['recipient_role', 'recipient_id', 'department_id', 'source_table', 'source_id', 'title', 'message'] as $column) {
+            $table->string($column)->nullable();
+        }
+        $table->boolean('is_enabled')->default(true);
+        $table->boolean('needs_action')->default(false);
+    });
+    DB::table('permissions')->insert(['permission_id' => 'p-manage', 'name' => 'lostfound.manage']);
+    foreach (['desk-1', 'mgr-1'] as $user) {
+        DB::table('users')->insert(['user_id' => $user]);
+        DB::table('user_roles')->insert(['role_id' => 'lf', 'user_id' => $user]);
+    }
+    DB::table('role_permissions')->insert(['role_id' => 'lf', 'permission_id' => 'p-manage', 'scope' => 'all']);
+}
+
+it('tells the Lost & Found team about new reports, claim decisions and holds about to end', function (): void {
+    lostFoundTables();
+    lostFoundNoticeTables();
+    config(['mail.notifications.realtime' => false]);
+    $service = app(LostFoundService::class);
+    $desk = ['user_id' => 'desk-1', 'employee_id' => 'emp-1', 'name' => 'Desk Clerk'];
+    $manager = ['user_id' => 'mgr-1', 'employee_id' => 'emp-2', 'name' => 'Manager'];
+    $notices = fn (string $title) => DB::table('notifications')->where('title', 'like', $title.'%')->pluck('recipient_id')->sort()->values()->all();
+
+    $item = $service->report($desk, true, ['category' => 'Umbrella', 'description' => 'Red umbrella', 'found_area' => 'Other', 'found_place' => 'Lobby', 'found_at' => date('Y-m-d\TH:i', strtotime('-1 hour'))], null);
+    expect($notices('Found item to receive'))->toBe(['desk-1', 'mgr-1']);
+    $service->receive($item, $desk, ['storage_location' => 'Shelf A1']);
+
+    // claim filed at the desk: the team hears; the person filing is told what became of it
+    $this->actingAs((new App\Models\User)->forceFill(['user_id' => 'desk-1']));
+    $inquiry = $service->createInquiry(['guest_name' => 'Elena Cruz', 'phone' => '09171234567', 'email' => '', 'category' => 'Umbrella', 'description' => 'Red umbrella'], 'Phone', $desk);
+    expect($notices('Guest lost an item'))->toBe(['mgr-1']);
+
+    $this->actingAs((new App\Models\User)->forceFill(['user_id' => 'mgr-1']));
+    $service->match($service->find((string) $item['item_id']), $inquiry, $manager);
+    expect($notices('Lost item claim matched'))->toBe(['desk-1']);
+    $service->unmatch($service->find((string) $item['item_id']), $manager, 'Different umbrella');
+    expect($notices('Lost item claim not matched'))->toBe(['desk-1']);
+    $service->closeInquiry($service->findInquiry((string) $inquiry['inquiry_id']), 'Checked all shelves');
+    expect(DB::table('notifications')->where('title', 'like', 'Lost item claim closed%')->value('message'))->toContain('the item was not found. Note: Checked all shelves');
+
+    // hold ends in 2 days: told once, however often the daily job runs
+    DB::table('lost_items')->where('item_id', $item['item_id'])->update(['hold_until' => date('Y-m-d', strtotime('+2 days'))]);
+    expect($service->warnExpiring())->toBe(1);
+    expect($service->warnExpiring())->toBe(0);
+    expect($notices('Hold ends soon'))->toBe(['desk-1']);
+});
