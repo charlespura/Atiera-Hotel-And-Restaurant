@@ -27,7 +27,7 @@
             "Composer",
             "mPDF",
             "PhpSpreadsheet",
-            "PHPMailer",
+            "Laravel Mail (queued emails)",
             "vlucas\/phpdotenv",
             "FPDI",
             "HTMLPurifier"

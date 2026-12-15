@@ -19,7 +19,6 @@
         "laravel/wayfinder": "^0.1.14",
         "lbuchs/webauthn": "^2.2",
         "mpdf/mpdf": "^8.0",
-        "phpmailer/phpmailer": "^7.4",
         "phpoffice/phpspreadsheet": "1.30.*"
     },
     "require-dev":  {
