@@ -7,6 +7,7 @@ use App\Fin\Financials\BudgetGuard;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
 use App\Support\Lookups;
+use App\Support\Notifications\Notifier;
 use Illuminate\Support\Str;
 
 /**
@@ -19,7 +20,7 @@ final class SupplierService
     public const EWT = ['0.0100' => '1% (goods)', '0.0200' => '2% (services)', '0.0000' => 'None'];
     public const FIELDS = ['name', 'email', 'category', 'tin', 'contact_person', 'phone', 'address', 'vat_registered', 'ewt_rate', 'payment_terms_days'];
 
-    public function __construct(private BudgetGuard $budgets, private AuditTrail $audit)
+    public function __construct(private BudgetGuard $budgets, private AuditTrail $audit, private Notifier $notifier)
     {
     }
 
@@ -56,6 +57,8 @@ final class SupplierService
         Db::exec('INSERT INTO suppliers (name, category, contact_person, phone, email, address, tin, vat_registered, ewt_rate, payment_terms_days, supplier_id, code, created_by)
                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [...$values, $id, $this->budgets->nextNumber('SUP'), $userId]);
         $this->audit->log('log1.supplier.create', ['supplier_id' => $id, 'name' => $name]);
+        $this->notifier->permission('supplier.manage', null, 'suppliers', $id, 'Supplier to review: '.$name,
+            $name.' was added as a supplier. Check its TIN and accredit it before purchase orders are sent to it.');
 
         return [$id, true];
     }
@@ -76,6 +79,9 @@ final class SupplierService
         Db::exec('UPDATE suppliers SET status = ?, status_note = ?, reviewed_by = ?, reviewed_at = NOW() WHERE supplier_id = ?', [$status, $note ?: null, $userId, $id]);
         $this->audit->log('log1.supplier.' . strtolower($status), ['supplier_id' => $id, 'name' => $supplier['name'], 'note' => $note]);
         $open = (int) Db::val("SELECT COUNT(*) FROM purchase_orders WHERE supplier_id = ? AND status IN ('Pending approval', 'Issued', 'Partially received')", [$id]);
+        if ($status !== $supplier['status']) {
+            $this->notifyReviewed($supplier, $status, $note, $open, $userId);
+        }
 
         return [$supplier['name'], $open];
     }
@@ -83,6 +89,25 @@ final class SupplierService
     public function find(string $id): ?array
     {
         return Db::one('SELECT * FROM suppliers WHERE supplier_id = ?', [$id]);
+    }
+
+    /**
+     * Who added the supplier hears the review; when it can no longer be used and purchase orders are still open,
+     * the people who send purchase orders hear too.
+     */
+    private function notifyReviewed(array $supplier, string $status, string $note, int $open, string $userId): void
+    {
+        $name = (string) $supplier['name'];
+        $title = 'Supplier '.strtolower($status).': '.$name;
+        $message = $name.' is now '.strtolower($status).'.'.($note !== '' ? ' Note: '.$note : '');
+        $creator = (string) ($supplier['created_by'] ?? '');
+        if ($creator !== '' && $creator !== $userId) {
+            $this->notifier->user('employee', $creator, null, 'suppliers', (string) $supplier['supplier_id'], $title, $message);
+        }
+        if ($open > 0 && $status !== 'Accredited') {
+            $this->notifier->permission('purchase.order', null, 'suppliers', (string) $supplier['supplier_id'], $title,
+                $message.' '.$open.' open purchase order(s) with this supplier are not affected: cancel them in Purchase orders if needed.');
+        }
     }
 
     /** The supplier with the name of who reviewed it. */
