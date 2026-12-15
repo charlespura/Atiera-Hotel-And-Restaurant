@@ -5,10 +5,14 @@ namespace App\Support\Files;
 use App\Exceptions\RuleViolation;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Throwable;
 use ZipArchive;
 
-/** Validates and stores private staff documents under the legacy-compatible private directory. */
+/**
+ * Validates and stores private staff documents on the private_files disk (the legacy-compatible private directory).
+ * Face photos (storeFace) still go straight to the folder the Python face service reads.
+ */
 final class UploadStore
 {
     private const MIME_TYPES = [
@@ -68,15 +72,14 @@ final class UploadStore
             throw new RuleViolation('The upload category is invalid.');
         }
         $relative = $folder.'/'.date('Y').'/'.bin2hex(random_bytes(16)).'.'.$extension;
-        $destination = $this->privatePath($relative);
-        $directory = dirname($destination);
-        if (! is_dir($directory) && ! @mkdir($directory, 0775, true) && ! is_dir($directory)) {
-            throw new RuleViolation('Upload storage is not writable. Ask the administrator to check storage/private.');
-        }
         try {
-            $file->move($directory, basename($destination));
+            // The private_files disk creates the year folder itself and throws on failure ('throw' => true).
+            $saved = Storage::disk('private_files')->putFileAs(dirname($relative), $file, basename($relative));
         } catch (Throwable $exception) {
             Log::error('Private upload could not be saved.', ['exception' => $exception]);
+            $saved = false;
+        }
+        if ($saved === false) {
             throw new RuleViolation('Could not save the file. Please try again.');
         }
 
