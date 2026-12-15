@@ -15,7 +15,9 @@ body {
 :where(button, [role="button"]) { cursor: pointer; }
 :where(button:disabled, input:disabled, select:disabled) { cursor: not-allowed; }
 :where(input[type="checkbox"], input[type="radio"]) { accent-color: #315b99; }
-::selection { background: var(--accent-soft); color: var(--text); }
+/* Highlighted text: a clear tint of the accent in both themes (the soft accent was almost the page colour). */
+::selection { background: color-mix(in srgb, var(--accent) 32%, transparent); color: inherit; }
+::-moz-selection { background: color-mix(in srgb, var(--accent) 32%, transparent); color: inherit; }
 :where(hr) { border-color: var(--border); }
 
 /* Keep data-heavy pages spacious without spreading content across very wide screens. */
