@@ -243,6 +243,52 @@ it('runs POS order, kitchen display, and manager-approved discount flow', functi
     expect($discount)->toBe(140.0);
 });
 
+it('tells the other POS supervisors when a manager PIN approves a void or discount, emailing only order voids', function (): void {
+    core2PosKitchenQrSchema();
+    config(['mail.notifications.realtime' => false]);
+    Schema::create('employees', function (Blueprint $table): void {
+        $table->string('employee_id')->primary();
+        $table->string('user_id')->nullable();
+        $table->string('department_id')->nullable();
+        $table->string('first_name');
+        $table->string('last_name');
+    });
+    Schema::create('notifications', function (Blueprint $table): void {
+        $table->increments('notification_id');
+        foreach (['recipient_role', 'recipient_id', 'department_id', 'source_table', 'source_id', 'title', 'message'] as $column) {
+            $table->string($column)->nullable();
+        }
+        $table->boolean('is_enabled')->default(true);
+        $table->boolean('needs_action')->default(false);
+    });
+    DB::table('users')->insert(['user_id' => 'mgr-2', 'username' => 'nightmgr', 'is_active' => 1]);
+    DB::table('user_roles')->insert(['user_id' => 'mgr-2', 'role_id' => 'role-pos']);
+    DB::table('employees')->insert(['employee_id' => 'emp-1', 'user_id' => 'srv-1', 'first_name' => 'Rico', 'last_name' => 'Santos']);
+    $pos = app(PosService::class);
+    $manager = ['username' => 'posmgr', 'pin' => '135790'];
+    [$orderId] = $pos->open('out-1', ['order_type' => 'Dine-in', 'table_id' => 'tbl-1', 'covers' => 2], ['user_id' => 'srv-1', 'employee_id' => 'emp-1']);
+    $order = $pos->order($orderId);
+    $pos->add($order, 'mnu-1', 2, '');
+    $pos->send($order);
+    $notices = fn () => DB::table('notifications')->orderBy('notification_id')->get(['recipient_id', 'title', 'is_enabled', 'needs_action'])->map(fn ($row) => (array) $row)->all();
+    expect($notices())->toBe([]);
+
+    $pos->discount($pos->order($orderId), 'percent', 20, 'VIP', 'srv-1', $manager);
+    $orderNo = $order['order_no'];
+    expect($notices())->toEqual([
+        ['recipient_id' => 'mgr-2', 'title' => 'Discount approved on '.$orderNo, 'is_enabled' => 0, 'needs_action' => 0],
+        ['recipient_id' => 'mgr-1', 'title' => 'Discount approved on '.$orderNo, 'is_enabled' => 0, 'needs_action' => 0],
+    ]);
+    expect(DB::table('notifications')->where('recipient_id', 'mgr-2')->value('message'))
+        ->toContain('given by Rico Santos with posmgr\'s manager PIN. Reason: VIP');
+
+    $pos->voidOrder($pos->order($orderId), 'Guest walked out', 'srv-1', $manager);
+    expect(array_slice($notices(), 2))->toEqual([
+        ['recipient_id' => 'mgr-2', 'title' => 'Voided order '.$orderNo, 'is_enabled' => 1, 'needs_action' => 0],
+        ['recipient_id' => 'mgr-1', 'title' => 'Voided order '.$orderNo, 'is_enabled' => 1, 'needs_action' => 0],
+    ]);
+});
+
 it('accepts QR orders into POS and manages QR keys and kiosks', function (): void {
     core2PosKitchenQrSchema();
     $qr = app(QrService::class);

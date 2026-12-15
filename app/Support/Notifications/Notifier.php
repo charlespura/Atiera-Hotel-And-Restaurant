@@ -67,7 +67,7 @@ final class Notifier
 
     /**
      * Notify every active user whose permission covers the event, excluding its actor.
-     * Options: scope ('all' or 'department'), alerts, once, action.
+     * Options: scope ('all' or 'department'), alerts, once, action, except (user ids to leave out).
      *
      * @param array<string, mixed> $options
      */
@@ -82,6 +82,9 @@ final class Notifier
     ): int {
         try {
             $recipients = $this->permissionHolders($permission, $departmentId, isset($options['scope']) ? (string) $options['scope'] : null);
+            foreach ((array) ($options['except'] ?? []) as $userId) {
+                unset($recipients[(string) $userId]);
+            }
 
             if (!empty($options['once']) && $recipients !== []) {
                 $alreadyNotified = DB::table('notifications')

@@ -8,9 +8,13 @@ use App\Fin\Financials\BudgetGuard;
 use App\Fin\Financials\JournalPoster;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
+use App\Support\Format;
 use App\Support\ManagerOverride;
+use App\Support\Notifications\Notifier;
 use App\Support\Settings;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Throwable;
 
 /** CORE2 Point of sale: open orders, dish lines, kitchen send, manager-approved voids/discounts, and closing bills. */
 final class PosService
@@ -25,6 +29,7 @@ final class PosService
         private ManagerOverride $overrides,
         private Settings $settings,
         private AuditTrail $audit,
+        private Notifier $notifier,
     ) {
     }
 
@@ -180,6 +185,9 @@ final class PosService
             'reason' => $reason,
             'approved_by' => $manager['username'],
         ]);
+        $this->tellManagers($order, 'Voided dish on ' . $order['order_no'],
+            $line['name'] . ' x' . (int) $line['qty'] . ' (' . Format::money((float) $line['qty'] * (float) $line['unit_price']) . ') on ' . $order['order_no'],
+            $reason, $userId, $manager, false);
     }
 
     public function discount(array $order, string $kind, float $value, string $reason, string $userId, array $managerAuth): float
@@ -211,6 +219,11 @@ final class PosService
             'reason' => $reason,
             'approved_by' => $manager['username'] ?? null,
         ]);
+        if ($manager !== null) {
+            $this->tellManagers($order, 'Discount approved on ' . $order['order_no'],
+                'A ' . Format::money($amount) . ' discount on ' . $order['order_no'] . ' (bill ' . Format::money($totals['subtotal']) . ')',
+                $reason, $userId, $manager, false);
+        }
 
         return $amount;
     }
@@ -242,6 +255,41 @@ final class PosService
             'reason' => $reason,
             'approved_by' => $manager['username'],
         ]);
+        $this->tellManagers($order, 'Voided order ' . $order['order_no'],
+            $order['order_no'] . ' (' . Format::money((float) $order['total']) . ')', $reason, $userId, $manager, true);
+    }
+
+    /**
+     * A void or discount approved with a manager PIN is reported to the other POS supervisors of the outlet's department
+     * and to the approving manager when someone else asked. Only whole-order voids are emailed; the rest stay in the bell.
+     * Ordinary orders send nothing.
+     *
+     * @param  array{user_id: string, username: string}  $manager
+     */
+    private function tellManagers(array $order, string $title, string $what, string $reason, string $userId, array $manager, bool $email): void
+    {
+        try {
+            $this->sendManagerNotice($order, $title, $what, $reason, $userId, $manager, $email);
+        } catch (Throwable $exception) {
+            Log::warning('POS manager notice failed.', ['exception' => $exception, 'order_id' => $order['order_id'] ?? null]);
+        }
+    }
+
+    /** @param  array{user_id: string, username: string}  $manager */
+    private function sendManagerNotice(array $order, string $title, string $what, string $reason, string $userId, array $manager, bool $email): void
+    {
+        $departmentId = Db::val('SELECT department_id FROM rest_outlets WHERE outlet_id = ?', [$order['outlet_id'] ?? '']);
+        $departmentId = $departmentId !== null && $departmentId !== false ? (string) $departmentId : null;
+        $who = Db::one('SELECT u.username, e.first_name, e.last_name FROM users u LEFT JOIN employees e ON e.user_id = u.user_id WHERE u.user_id = ?', [$userId]);
+        $by = $who ? (trim($who['first_name'] . ' ' . $who['last_name']) ?: (string) $who['username']) : 'a cashier';
+        $message = $what . ' was ' . (str_starts_with($title, 'Discount') ? 'given' : 'voided') . ' by ' . $by
+            . ' with ' . $manager['username'] . "'s manager PIN. Reason: " . $reason;
+        $this->notifier->permission('pos.supervise', $departmentId, 'rest_orders', (string) $order['order_id'], $title, $message,
+            ['action' => false, 'alerts' => $email, 'except' => [$manager['user_id'], $userId]]);
+        if ((string) $manager['user_id'] !== $userId) {
+            $this->notifier->user('employee', (string) $manager['user_id'], $departmentId, 'rest_orders', (string) $order['order_id'], $title,
+                'You approved this. ' . $message, $email);
+        }
     }
 
     public function openCount(string $outletId): int

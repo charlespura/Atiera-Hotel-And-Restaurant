@@ -24,7 +24,7 @@ final class NotificationMail extends Mailable
         'separations' => 'View separation', 'compensation_adjustments' => 'View salary adjustment', 'fin_vouchers' => 'View voucher',
         'lost_items' => 'View found item', 'lost_inquiries' => 'View lost item report',
         'suppliers' => 'View supplier', 'applicant_documents' => 'View applicant document',
-        'interviews' => 'View interview',
+        'interviews' => 'View interview', 'rest_orders' => 'View restaurant order',
     ];
 
     /**
