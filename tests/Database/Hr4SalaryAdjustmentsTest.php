@@ -34,6 +34,8 @@ final class Hr4SalaryAdjustmentsTest extends TestCase
             try { $service->decide($id, 'reject', ['user_id' => $args['approver']]); } catch (Throwable $e) { $out['done'] = [$e->getMessage(), $e->getCode()]; }
             PHP;
         $expected = $this->legacy('demo.admin', $script, ['employee' => $employee, 'approver' => $approver]);
+        // Laravel also tells the person who proposed the adjustment that it was approved; the old PHP page did not.
+        $expected['told']++;
 
         $admin = User::where('username', 'demo.admin')->firstOrFail();
         $this->actingAs($admin);
