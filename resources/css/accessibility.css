@@ -18,7 +18,7 @@ html.a11y-dyslexia input,
 html.a11y-dyslexia button,
 html.a11y-dyslexia select,
 html.a11y-dyslexia textarea {
-    font-family: "Trebuchet MS", Verdana, Arial, sans-serif !important;
+    font-family: 'Trebuchet MS', Verdana, Arial, sans-serif !important;
 }
 
 html.a11y-highlight-titles h1,
@@ -111,13 +111,8 @@ html.a11y-saturation-low {
     top: 18px;
     z-index: 2147483000;
     font-family:
-        Inter,
-        ui-sans-serif,
-        system-ui,
-        -apple-system,
-        BlinkMacSystemFont,
-        "Segoe UI",
-        sans-serif;
+        Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+        'Segoe UI', sans-serif;
     color: #111827;
 }
 
@@ -155,15 +150,34 @@ html.a11y-saturation-low {
     transform: translateY(-8px);
     opacity: 0;
     pointer-events: none;
+    /* Hidden, not just transparent, so its buttons leave the Tab order while the menu is closed. */
+    visibility: hidden;
     transition:
         opacity 0.18s ease,
-        transform 0.18s ease;
+        transform 0.18s ease,
+        visibility 0s linear 0.18s;
 }
 
 .a11y-widget.is-open .a11y-panel {
     transform: translateY(0);
     opacity: 1;
     pointer-events: auto;
+    visibility: visible;
+    transition-delay: 0s;
+}
+
+/* The sign-in text is sized in px, so the font-size step zooms the page content instead of only the body. */
+html.a11y-ready .auth-shell,
+html.a11y-ready .auth-page .modal,
+html.a11y-ready dialog {
+    zoom: var(--a11y-font-scale);
+}
+html.a11y-ready .auth-shell {
+    min-height: calc(100svh / var(--a11y-font-scale));
+}
+/* The menu sits inside the zoomed shell; undo it so the menu itself keeps its size. */
+html.a11y-ready .auth-shell .a11y-widget {
+    zoom: calc(1 / var(--a11y-font-scale));
 }
 
 .a11y-header {
@@ -237,7 +251,7 @@ html.a11y-saturation-low {
     cursor: pointer;
 }
 
-.a11y-control[aria-pressed="true"] {
+.a11y-control[aria-pressed='true'] {
     border-color: #1b2f73;
     background: #dbeafe;
     color: #15265e;

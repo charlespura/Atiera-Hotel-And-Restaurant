@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const isDark = () =>
     document.documentElement.classList.contains('dark') ||
@@ -10,6 +10,8 @@ export default function CookieNotice() {
     const [open, setOpen] = useState(false);
     const [shown, setShown] = useState(false);
     const [dark, setDark] = useState(false);
+    const trigger = useRef<HTMLButtonElement>(null);
+    const accept = useRef<HTMLButtonElement>(null);
 
     useEffect(() => {
         const sync = () => setDark(isDark());
@@ -21,6 +23,25 @@ export default function CookieNotice() {
         });
         return () => observer.disconnect();
     }, []);
+    // While the modal is open, Escape closes it, Tab stays inside it, and focus returns to the cookie button afterwards.
+    useEffect(() => {
+        if (!open) return;
+        accept.current?.focus();
+        const keys = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                setOpen(false);
+            } else if (event.key === 'Tab') {
+                event.preventDefault();
+                accept.current?.focus();
+            }
+        };
+        document.addEventListener('keydown', keys);
+        return () => {
+            document.removeEventListener('keydown', keys);
+            trigger.current?.focus();
+        };
+    }, [open]);
     useEffect(() => {
         if (!open) {
             setShown(false);
@@ -37,6 +58,7 @@ export default function CookieNotice() {
                 className="fixed bottom-6 left-6 z-[9999] flex items-center"
             >
                 <button
+                    ref={trigger}
                     id="cookieBtn"
                     className="ui-icon-button cookie-btn"
                     aria-label="Cookie notice"
@@ -69,6 +91,12 @@ export default function CookieNotice() {
 
             <div
                 id="cookieModal"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="cookieModalTitle"
+                onClick={(event) => {
+                    if (event.target === event.currentTarget) setOpen(false);
+                }}
                 className={
                     'fixed inset-0 z-[10000] items-center justify-center p-4 transition-colors duration-300 ' +
                     (open ? 'flex' : 'hidden')
@@ -113,6 +141,7 @@ export default function CookieNotice() {
                     </p>
                     <div className="mt-6 flex justify-center sm:justify-end">
                         <button
+                            ref={accept}
                             id="cookieModalBtn"
                             className="ui-button ui-button-primary"
                             onClick={() => setOpen(false)}

@@ -233,6 +233,15 @@ export default function Verification({
                             >
                                 Need help signing in?
                             </button>
+                            <button
+                                type="button"
+                                className="auth-link-button"
+                                data-demo-open
+                                aria-haspopup="dialog"
+                                aria-controls="system-demo"
+                            >
+                                Watch the HR3 walkthrough
+                            </button>
                         </div>
                     </div>
                 </div>
