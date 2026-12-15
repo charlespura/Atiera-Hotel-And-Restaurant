@@ -5,6 +5,7 @@ namespace Tests\Database;
 use App\Shared\Executive\LiveOffice;
 use App\Shared\Executive\Presence;
 use App\Support\Db;
+use Carbon\CarbonImmutable;
 use Tests\TestCase;
 
 final class SharedLiveOfficeTest extends TestCase
@@ -36,8 +37,10 @@ final class SharedLiveOfficeTest extends TestCase
 
         $admin = (string) Db::val("SELECT user_id FROM users WHERE username = 'demo.admin'");
         $presence = app(Presence::class);
-        $presence->save($admin, 'fin/financials/reports.php', 'financials');
-        $presence->save($admin, 'fin/financials/reports.php', 'financials');
+        // One fixed instant: two saves a second apart would move seen_at away from opened_at and make this flaky.
+        $now = CarbonImmutable::now('UTC');
+        $presence->save($admin, 'fin/financials/reports.php', 'financials', $now);
+        $presence->save($admin, 'fin/financials/reports.php', 'financials', $now);
         $this->assertEquals($expected['presence'], Db::one('SELECT page, module, opened_at = seen_at AS same FROM user_presence WHERE user_id = ?', [$admin]));
 
         $office = app(LiveOffice::class);
