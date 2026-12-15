@@ -8,8 +8,8 @@ the server.
 
 | Part | Where |
 |---|---|
-| Page shell | `resources/js/layouts/app-layout.tsx` → `layouts/app/app-sidebar-layout.tsx` |
-| Sidebar | `resources/js/components/app-sidebar.tsx`: the menu is built from the person's permissions (`auth.permissions`) |
+| Page shell | `resources/js/layouts/app-layout.tsx` → `components/shell/shell.tsx` |
+| Sidebar | `resources/js/components/shell/sidebar.tsx`: the menu is built from the person's permissions (`auth.permissions`) |
 | Header tools | `resources/js/components/header-tools.tsx`: page search, notifications bell, help, table export, full screen, the clock |
 | Shared building blocks | `resources/js/components/ui/` (buttons, dialogs, selects, sheets, tooltips…) and `components/erp/` |
 | Helpers | `resources/js/lib/` (`format.ts` for money and dates, `table-export.ts`, `form-post.ts`) |

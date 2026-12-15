@@ -147,11 +147,11 @@ The retired mobile app's endpoints (`mobileAppApi/`, including its separate pass
 
 ## 9. Security Risks Visible In The Code
 
-These are not protections. These are risks visible from the PHP files that should be treated seriously.
+These are not protections. These are risks that were visible in the old plain-PHP files (November 2026). Most were fixed during the move to Laravel; see the [archived security audit](archive/security-audit.md) for what was found then and [improvement-guide.md](improvement-guide.md) for what is open now.
 
 ### Hardcoded secrets and credentials
 - `index.php` contains a hardcoded Google reCAPTCHA secret.
-- `shared/user/create-user.php` contains hardcoded Face++ API credentials.
+- `shared/user/create-user.php` contained hardcoded Face++ API credentials. Face++ was removed on 2026-11-30; clock-in now uses the local face service in `python/face_service/`.
 - `shared/user/setting.php` contains hardcoded Discord client ID and callback details.
 - `shared/settings/system-health.php` contains live-looking database credentials directly in code.
 - JSON key files such as `firebase-admin-key.json` and `vision-api-sa.json` remain in the private project root, outside `public/`.
@@ -175,7 +175,7 @@ These are not protections. These are risks visible from the PHP files that shoul
 
 ### External API fallback and credential spread
 - Multiple integrations exist:
-  - Face++
+  - Face++ (removed on 2026-11-30; replaced by the local face service in `python/face_service/`)
   - Firebase
   - Discord
   - email services

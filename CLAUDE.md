@@ -90,8 +90,8 @@ Key conventions:
 ## Frontend
 
 - Staff pages render inside one persistent layout (`resources/js/layouts/app-layout.tsx` plus
-  `components/shell/`). The sidebar menu (`components/shell/sidebar.tsx`; `docs/folder-map.md` still names the old
-  `app-sidebar.tsx`) is built from `auth.permissions`. Shared props come from `HandleInertiaRequests`.
+  `components/shell/`). The sidebar menu (`components/shell/sidebar.tsx`) is built from `auth.permissions`. Shared
+  props come from `HandleInertiaRequests`.
 - Styling comes from main's original CSS in `public/assets/css/` (`theme.css`, `app.css`, `components.css`,
   `sidebar.css`, `hr-modules.css`, ...), loaded by `resources/views/app.blade.php`. Use its class names (`hr-card`,
   `hr-input`, `ui-button`, `ui-table`, `hr-badge-*`). Dark mode uses `data-theme="dark"` on `<html>`. Check new

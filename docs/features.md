@@ -432,7 +432,7 @@ Suppliers, purchase requests with a budget check, quotations and purchase orders
 There is no sync any more: the timesheet cloud sync (`syncOnlineToLocal/`, `api/timesheetApiOnline.php` and the
 `timesheet/*Sync*` files) was not used and was removed on 2026-11-30. One system, one database.
 
-The `sampleSync/` todo experiments, `api/fullApi.php` (whole tables without login) and `api/leavereqSample.php` (unchecked upload) were removed on 2026-11-21 as security risks; see [security audit](security-audit.md).
+The `sampleSync/` todo experiments, `api/fullApi.php` (whole tables without login) and `api/leavereqSample.php` (unchecked upload) were removed on 2026-11-21 as security risks; see the [archived security audit](archive/security-audit.md).
 
 ## 17. Cross-Cutting Technical Features
 

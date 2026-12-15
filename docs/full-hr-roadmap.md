@@ -81,7 +81,7 @@ END  Resignation → Clearance → Final pay → Account deactivated → clock-i
 
 | Direction | Data | File | Problem to fix |
 | --- | --- | --- | --- |
-| HR1 → HR3 | Hired employees | [syncEmployee.php](../public/shared/employee/syncEmployee.php) (calls `hr1…/api/hr4_api.php`) | Insert-only. Later department or status changes never reach HR3 (see B19 in the [improvement guide](improvement-guide.md)). |
+| HR1 → HR3 | Hired employees | [syncEmployee.php](../public/shared/employee/syncEmployee.php) (calls `hr1…/api/hr4_api.php`) | Insert-only. Later department or status changes never reach HR3 (see B19 in the [archived improvement guide](archive/improvement-guide.md)). |
 | HR1 → HR3 | Hired employees (second importer) | [employeeNewhired.php](../public/shared/employee/employeeNewhired.php) (calls `api_onboarding.php`) | Duplicates the importer above. It also shows PHP errors to users, uses `die()` on failure and turns off SSL verification. Keep only one importer. |
 | Superadmin → HR3 | SSO login | Removed on 2026-11-21 (`HRSuperadmin/` and `hr3/sso-login.php`) | Not used; staff sign in through the normal login. |
 | HR3 → HR2 | Leave | [api/leaveApihr2.php](../public/api/leaveApihr2.php) | No login or API-key check |
@@ -551,7 +551,7 @@ if ($leave['employee_id'] === $_SESSION['employee_id']) {
 1. Run the migration, add `rbac.php` and load it in the bootstrap. Nothing breaks, because old pages still read `$_SESSION['roles']`.
 2. Fix both login paths to load **all** roles, not one: [LoginController.php](../app/Http/Controllers/Auth/LoginController.php) and the SSO receiver (since removed). The primary role string stays for old code.
 3. Make all new modules (HR1, HR2, HR4) use only `hr_require()` / `hr_can()`.
-4. Convert the HR3 **write, approve and export** endpoints first. These are listed in B02 of the [improvement guide](improvement-guide.md).
+4. Convert the HR3 **write, approve and export** endpoints first. These are listed in B02 of the [archived improvement guide](archive/improvement-guide.md).
 5. Replace [shared/user/role-type.php](../public/shared/user/role-type.php) with `public/shared/rbac/`: assign several roles per user, view the matrix, and let Super Admin edit permissions.
 6. Show sidebar links only when `hr_can()` passes.
 7. Make the chatbot tools ([HrDataTools.php](../app/Services/Chatbot/HrDataTools.php), [HrWorkflowTools.php](../app/Services/Chatbot/HrWorkflowTools.php)) read `hr_scope()`, so chat and pages follow the same rules.

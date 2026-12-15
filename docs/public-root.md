@@ -28,7 +28,7 @@ tools/               CLI tools and cron jobs
 tests/, docs/        Tests and project documentation
 ```
 
-Other existing admin, attendance, integration and help folders also moved under `public/`. Their names and URL paths remain the same. The old `NeedTOadd.md` guide is now `docs/improvement-guide.md`.
+Other existing admin, attendance, integration and help folders also moved under `public/`. Their names and URL paths remain the same. The old `NeedTOadd.md` guide became `docs/improvement-guide.md`, which is now archived at `docs/archive/improvement-guide.md`.
 
 ## XAMPP virtual host
 

@@ -1,11 +1,13 @@
 # ATIERA HR System: Full Upgrade and Improvement List
 
+> **Archived on 15 December 2026.** This file was written for the old plain-PHP app (before the move to Laravel 13). Most file paths and line numbers in it no longer exist, and many items were fixed during the move. It is kept as history. The current list is [docs/improvement-guide.md](../improvement-guide.md).
+
 This is the to-do list for making the whole system better: every function, every process, and the platform underneath. It also answers whether to add an **Administrative** module.
 
 **How this file relates to the other guides**
 
 - [improvement-guide.md](improvement-guide.md) lists **bugs in the original HR3 code** (B01–B19: API logins, clock-out, leave balance math and so on). Fix those first. This file does not repeat them.
-- [full-hr-roadmap.md](full-hr-roadmap.md) explains how HR1, HR2 and HR4 were designed. [full-hr-testing-guide.md](full-hr-testing-guide.md) shows how to test what exists today.
+- [full-hr-roadmap.md](../full-hr-roadmap.md) explains how HR1, HR2 and HR4 were designed. [full-hr-testing-guide.md](../full-hr-testing-guide.md) shows how to test what exists today.
 - This file is about **what to add or upgrade next**.
 
 **Labels used below**
@@ -46,10 +48,10 @@ This is the to-do list for making the whole system better: every function, every
 
 | Module | Page | What it does | Connects to |
 | --- | --- | --- | --- |
-| Facilities reservation | [adm/administrative/facilities.php](../public/adm/administrative/facilities.php) | Rooms, halls, equipment, vehicles; clash and capacity checks; approval | HR2 training and meetings book rooms |
-| Documents and records | [adm/administrative/records.php](../public/adm/administrative/records.php) | Access levels, versions, retention and disposal, audited downloads | Legal items link to stored contracts and permits |
-| Legal management | [adm/administrative/legal.php](../public/adm/administrative/legal.php) | Contracts, permits and licenses, cases; expiry warnings; notes | Labor cases; department-scoped for managers |
-| Visitor management | [adm/administrative/visitors.php](../public/adm/administrative/visitors.php) | Pre-registration, check-in/out, host notification, visitor log | HR1 on-site interviews pre-register applicants |
+| Facilities reservation | [adm/administrative/facilities.php](../../public/adm/administrative/facilities.php) | Rooms, halls, equipment, vehicles; clash and capacity checks; approval | HR2 training and meetings book rooms |
+| Documents and records | [adm/administrative/records.php](../../public/adm/administrative/records.php) | Access levels, versions, retention and disposal, audited downloads | Legal items link to stored contracts and permits |
+| Legal management | [adm/administrative/legal.php](../../public/adm/administrative/legal.php) | Contracts, permits and licenses, cases; expiry warnings; notes | Labor cases; department-scoped for managers |
+| Visitor management | [adm/administrative/visitors.php](../../public/adm/administrative/visitors.php) | Pre-registration, check-in/out, host notification, visitor log | HR1 on-site interviews pre-register applicants |
 
 Still to do for this department: email reminders for expiring permits and contracts (a daily cron), facility booking from the training session form, and an Administrative dashboard with charts.
 
@@ -63,10 +65,10 @@ These are admin functions that belong to HR itself. Some exist in pieces under *
 | Organization structure (departments, positions, reporting lines, org chart) | Partial | Reporting manager per employee and an org chart view |
 | Approval rules (who approves what, how many levels) | Missing | See [§3.1](#31-one-approval-engine-for-every-request) |
 | Audit log viewer | Partial | `user_audit_logs` is written; add a searchable page with filters and export |
-| Announcements and policies (handbook, memos, acknowledgment) | Done (Nov 21, 2026) | [/shared/announcements/board.php](../public/shared/announcements/board.php) |
+| Announcements and policies (handbook, memos, acknowledgment) | Done (Nov 21, 2026) | [/shared/announcements/board.php](../../public/shared/announcements/board.php) |
 | Data privacy requests | Missing | See [§9.2](#92-security-and-data-privacy) |
-| Backup and restore | Done (Nov 29, 2026) | Encrypted daily backup with a restore test: [backups.md](backups.md) |
-| System health | Partial | [shared/settings/system-health.php](../public/shared/settings/system-health.php) exists; add HR1–HR4 checks (cron last run, email, storage) |
+| Backup and restore | Done (Nov 29, 2026) | Encrypted daily backup with a restore test: [backups.md](../backups.md) |
+| System health | Partial | [shared/settings/system-health.php](../../public/shared/settings/system-health.php) exists; add HR1–HR4 checks (cron last run, email, storage) |
 
 ---
 
@@ -79,8 +81,8 @@ These are admin functions that belong to HR itself. Some exist in pieces under *
 | 3 | ~~Applicant forgot password~~ **Done (Nov 21, 2026)** | Careers sign-in → Forgot password? | §4.1 |
 | 4 | Email the applicant when an interview is scheduled | Today only offers are emailed; interviews show only on the portal | §4.3 |
 | 5 | One approval engine plus a ~~"My approvals" inbox~~ (**inbox, backups and escalation done Nov 29, 2026**) | Configurable approval levels per request type are still to do | §3.1 |
-| 6 | Payroll: ~~13th-month run~~ (**done Nov 21, 2026**), ~~loans and cash advances~~ (**done Nov 29, 2026**) | Done: [payroll-upgrades.md](payroll-upgrades.md) | §7.1 |
-| 7 | ~~Government remittance reports (SSS, PhilHealth, Pag-IBIG, BIR)~~ **Done (Nov 29, 2026)** | Payroll → Remittances ([payroll-upgrades.md](payroll-upgrades.md#remittance-reports)) | §7.1 |
+| 6 | Payroll: ~~13th-month run~~ (**done Nov 21, 2026**), ~~loans and cash advances~~ (**done Nov 29, 2026**) | Done: [payroll-upgrades.md](../payroll-upgrades.md) | §7.1 |
+| 7 | ~~Government remittance reports (SSS, PhilHealth, Pag-IBIG, BIR)~~ **Done (Nov 29, 2026)** | Payroll → Remittances ([payroll-upgrades.md](../payroll-upgrades.md#remittance-reports)) | §7.1 |
 | 8 | Leave accrual and pro-rating | New hires get the full year's leave on day one (known limitation) | §6.2 |
 | 9 | ~~Overtime request and pre-approval~~ **Done (Nov 21, 2026)** | HR3 → Overtime; payroll pays only approved overtime | §6.3 |
 | 10 | Performance appraisal (beyond probation) | Only probation reviews exist; succession and pay raises need ratings | §8.1 |
@@ -96,7 +98,7 @@ These are admin functions that belong to HR itself. Some exist in pieces under *
 
 ### 3.1 One approval engine for every request
 
-**Partial · P1 · L.** Each module now has its own approve/reject buttons and rules (leave, claims, timesheets, requisitions, offers, probation, adjustments, payroll, separation, profile changes, benefits). **Done (Nov 29, 2026):** the "My approvals" inbox for every department, backup approvers while on leave and escalation after 3 days ([approvals.md](approvals.md)). Still to do: the approval rules table (levels and amount limits as settings) and approving from email.
+**Partial · P1 · L.** Each module now has its own approve/reject buttons and rules (leave, claims, timesheets, requisitions, offers, probation, adjustments, payroll, separation, profile changes, benefits). **Done (Nov 29, 2026):** the "My approvals" inbox for every department, backup approvers while on leave and escalation after 3 days ([approvals.md](../approvals.md)). Still to do: the approval rules table (levels and amount limits as settings) and approving from email.
 
 - One `approval_rules` table: request type, department, level 1/2/3 approver (role or person), amount limits (for example claims over ₱5,000 need Finance).
 - **Delegation:** when an approver is on approved leave, their approvals go to a named backup automatically.
@@ -260,11 +262,11 @@ These are admin functions that belong to HR itself. Some exist in pieces under *
 
 | Improvement | Status | Priority | Effort |
 | --- | --- | --- | --- |
-| **Document requests:** COE, BIR 2316, payslip copy, with a verification code ([/hr2/ess/documents.php](../public/hr2/ess/documents.php)) | Done (Nov 21, 2026) | — | — |
+| **Document requests:** COE, BIR 2316, payslip copy, with a verification code ([/hr2/ess/documents.php](../../public/hr2/ess/documents.php)) | Done (Nov 21, 2026) | — | — |
 | Overtime request: **File overtime** shortcut on the Self-Service home | Done (Nov 21, 2026) | — | — |
-| Loan and cash advance request: Self-Service → My loans ([/hr4/loans/my-loans.php](../public/hr4/loans/my-loans.php)) | Done (Nov 29, 2026) | — | — |
+| Loan and cash advance request: Self-Service → My loans ([/hr4/loans/my-loans.php](../../public/hr4/loans/my-loans.php)) | Done (Nov 29, 2026) | — | — |
 | More fields in profile change requests: address, civil status, emergency contact, dependents (today only mobile number, personal email and preferred name) | Partial | P2 | S |
-| Announcements and policy acknowledgment ([/shared/announcements/board.php](../public/shared/announcements/board.php)) | Done (Nov 21, 2026) | — | — |
+| Announcements and policy acknowledgment ([/shared/announcements/board.php](../../public/shared/announcements/board.php)) | Done (Nov 21, 2026) | — | — |
 | Same Self-Service pages in the mobile app | Missing | P2 | L |
 
 ---
@@ -275,7 +277,7 @@ Start with the bug list in [improvement-guide.md](improvement-guide.md). The ite
 
 ### 6.1 Access inside old pages
 
-**Done (2026-11-30).** The page gate ([app/System/page-access.php](../app/System/page-access.php)) blocks pages a role should not open, and inside each page the rows are filtered by `hr_view_scope('permission')`. The old `$_SESSION['roles']` word, `hr3_role()` and `hr_has_role()` are removed; see the README section *Roles and access (RBAC)*.
+**Done (2026-11-30).** The page gate ([app/System/page-access.php](../../app/System/page-access.php)) blocks pages a role should not open, and inside each page the rows are filtered by `hr_view_scope('permission')`. The old `$_SESSION['roles']` word, `hr3_role()` and `hr_has_role()` are removed; see the README section *Roles and access (RBAC)*.
 
 ### 6.2 Leave
 
@@ -292,10 +294,10 @@ Start with the bug list in [improvement-guide.md](improvement-guide.md). The ite
 
 | Improvement | Status | Priority | Effort |
 | --- | --- | --- | --- |
-| **Overtime request and pre-approval**, with only approved overtime going to payroll ([/hr3/overtime/requests.php](../public/hr3/overtime/requests.php)) | Done (Nov 21, 2026) | — | — |
+| **Overtime request and pre-approval**, with only approved overtime going to payroll ([/hr3/overtime/requests.php](../../public/hr3/overtime/requests.php)) | Done (Nov 21, 2026) | — | — |
 | Overtime premiums by day type (rest day, holiday, night) instead of one 125% rate | Missing | P2 | M |
 | Manager files overtime for a team member (assigned overtime) | Missing | P3 | S |
-| Official business (OB) requests ([/hr3/overtime/official-business.php](../public/hr3/overtime/official-business.php)) | Done (Nov 21, 2026) | — | — |
+| Official business (OB) requests ([/hr3/overtime/official-business.php](../../public/hr3/overtime/official-business.php)) | Done (Nov 21, 2026) | — | — |
 | Undertime requests (leave early with approval) | Missing | P2 | S |
 | Liveness check on face clock-in (blink or turn) against photo spoofing | Missing | P2 | M |
 | Kiosk mode (one shared tablet at the staff entrance) | Missing | P3 | M |
@@ -331,10 +333,10 @@ The current payroll is a teaching implementation (see the testing guide's limita
 | Improvement | Status | Priority | Effort |
 | --- | --- | --- | --- |
 | **13th-month pay run** (December, from basic pay earned in the year) | Done (Nov 21, 2026) | — | — |
-| **Loans and cash advances:** SSS and Pag-IBIG salary loans, company advances, with installments deducted each period ([payroll-upgrades.md](payroll-upgrades.md)) | Done (Nov 29, 2026) | — | — |
+| **Loans and cash advances:** SSS and Pag-IBIG salary loans, company advances, with installments deducted each period ([payroll-upgrades.md](../payroll-upgrades.md)) | Done (Nov 29, 2026) | — | — |
 | **Government remittance reports:** SSS R3 / contribution list, PhilHealth RF-1, Pag-IBIG MCRF, BIR 1601-C | Done (Nov 29, 2026): Excel and PDF in each agency's layout, not the agencies' upload files | — | — |
 | Year-end tax: annualized withholding, BIR 2316 per employee, alphalist | Done (Nov 29, 2026): adjustment in the last December payroll and the alphalist; BIR 2316 was already in Self-Service | — | — |
-| **Service charge distribution** (hotel and restaurant: 100% to covered employees, RA 11360) | Done (Nov 29, 2026): [payroll-upgrades.md](payroll-upgrades.md#service-charge-ra-11360) | — | — |
+| **Service charge distribution** (hotel and restaurant: 100% to covered employees, RA 11360) | Done (Nov 29, 2026): [payroll-upgrades.md](../payroll-upgrades.md#service-charge-ra-11360) | — | — |
 | Bank payroll file export (the bank's upload format) | Missing | P2 | S |
 | Payroll journal entry sent to FIN1 General Ledger | Missing | P2 | M |
 | Variance report before approval (this period vs last period, per employee) | Missing | P1 | S |
@@ -405,7 +407,7 @@ The current payroll is a teaching implementation (see the testing guide's limita
 | Improvement | Status | Priority | Effort |
 | --- | --- | --- | --- |
 | API authentication for every HR3 API and mobile API (improvement guide B01) | Missing | P1 | L |
-| **Encrypt** government ID numbers and bank account numbers in the database ([app/System/crypto.php](../app/System/crypto.php)) | Done (Nov 21, 2026) | — | — |
+| **Encrypt** government ID numbers and bank account numbers in the database ([app/System/crypto.php](../../app/System/crypto.php)) | Done (Nov 21, 2026) | — | — |
 | Require two-factor login for Admin, Payroll Officer and Finance | Partial (2FA exists, optional) | P1 | S |
 | Data Privacy Act requests: an employee or applicant asks for a copy, correction or deletion of their data; HR tracks the request | Missing | P2 | M |
 | Retention schedule per record type (applicants: 1 year, done; payroll: years required by law; CCTV: days) | Partial | P2 | M |
@@ -435,12 +437,12 @@ The current payroll is a teaching implementation (see the testing guide's limita
 
 | From → To | What should flow | Status | Priority |
 | --- | --- | --- | --- |
-| HR4 payroll → FIN General Ledger and Disbursement | Payroll journal, net pay to release | **Done (Nov 27, 2026)**: released in FIN → Payments ([log1-fin.md](log1-fin.md)) | — |
+| HR4 payroll → FIN General Ledger and Disbursement | Payroll journal, net pay to release | **Done (Nov 27, 2026)**: released in FIN → Payments ([log1-fin.md](../log1-fin.md)) | — |
 | HR3 claims → FIN Disbursement | Approved claims to pay; "paid" status back | **Done (Nov 27, 2026)** | — |
 | HR4 final pay → FIN Disbursement | Final pay of completed separations | **Done (Nov 27, 2026)** | — |
 | HR1 requisitions → FIN Budget Management | Is there budget for this headcount? | **Done (Nov 27, 2026)**: blocked over budget unless a Finance Manager overrides | — |
 | Logistics → HR | Uniform and equipment issued to each employee, returned at clearance | **Done (Nov 27, 2026)**: HR4 Logistics clearance area | — |
-| Core 1/2 → HR3 | Occupancy and event forecast for staffing | **Done (Nov 28, 2026)**: *Staffing outlook* card and the HR3 *Staffing planner*, which suggests free employees and assigns shifts ([department-links.md](department-links.md)) | — |
+| Core 1/2 → HR3 | Occupancy and event forecast for staffing | **Done (Nov 28, 2026)**: *Staffing outlook* card and the HR3 *Staffing planner*, which suggests free employees and assigns shifts ([department-links.md](../department-links.md)) | — |
 | HR3 → LOG2, CORE1, LOG1 | Leave and shifts before assigning drivers, room attendants and technicians | **Done (Nov 28, 2026)**: approved leave blocks; no shift warns | — |
 | Core 1/2 ↔ FIN, LOG1, LOG2, ADM | Folios, sales, recipes, banquets, transfers, shared halls | **Done (Nov 28, 2026)** | — |
 | HR ↔ Administrative | Interview visitors, LOG1 suppliers ↔ ADM Legal contracts and HR2 training-room booking done (training cost also commits the FIN budget); disciplinary cases in Legal still to do | Partial | P3 |
@@ -465,10 +467,10 @@ The current payroll is a teaching implementation (see the testing guide's limita
 | Improvement | Status | Priority | Effort |
 | --- | --- | --- | --- |
 | **Browser tests** for the main flows (apply → hire → payroll → separation) with demo accounts | Missing | P1 | M |
-| **CI pipeline** (GitHub Actions) running `npm test`, PHP tests and PHP lint on every push | Done (Nov 29, 2026): [ci.yml](../.github/workflows/ci.yml), which also installs a new database and restores its backup | — | — |
+| **CI pipeline** (GitHub Actions) running `npm test`, PHP tests and PHP lint on every push | Done (Nov 29, 2026): [ci.yml](../../.github/workflows/ci.yml), which also installs a new database and restores its backup | — | — |
 | Staging server for testing before production | Missing | P2 | M |
 | Migration runner that records which SQL files ran (instead of importing by hand) | Missing | P2 | M |
-| **Automatic daily database backup** plus a tested restore | Done (Nov 29, 2026): [backups.md](backups.md) | — | — |
+| **Automatic daily database backup** plus a tested restore | Done (Nov 29, 2026): [backups.md](../backups.md) | — | — |
 | Background job queue for emails and notifications (so pages don't wait for the mail server) | Missing | P2 | M |
 | Database indexes and pagination review for big tables (attendance, notifications, audit logs) | Partial | P2 | S |
 | Error logging and uptime alerts (cron jobs that stop running, email failures) | Partial | P2 | S |
@@ -488,13 +490,13 @@ The current payroll is a teaching implementation (see the testing guide's limita
 
 ## 12. How to add any new module to this codebase
 
-Use these steps for a new HR module (for example Announcements). The Overtime module ([/hr3/overtime/requests.php](../public/hr3/overtime/requests.php), [20261121_overtime_requests.sql](../database/migrations/20261121_overtime_requests.sql)) follows them and is a good example to copy. Administrative pages built on the same codebase follow them too.
+Use these steps for a new HR module (for example Announcements). The Overtime module ([/hr3/overtime/requests.php](../../public/hr3/overtime/requests.php), [20261121_overtime_requests.sql](../../database/migrations/20261121_overtime_requests.sql)) follows them and is a good example to copy. Administrative pages built on the same codebase follow them too.
 
 1. **Tables and permissions:** create a new file in `database/migrations/` (for example `2026xxxx_announcements.sql`). Add the tables, then `INSERT IGNORE` the new permissions into `permissions` and grant them to roles in `role_permissions` with a scope (own, department or all).
-2. **Pages:** create them under `public/<module>/`. Start each page with `hr_require('your.permission')`, and use the helpers in [app/System/hr.php](../app/System/hr.php) (`hr_shell_open()`, `hr_csrf_check()`, `hr_all()`, `hr_exec()`) and the shared components (`ui-button`, `ui-table`, `data-ui-confirm`).
-3. **Navigation:** add the page to the sidebar and module tabs in [app/System/navigation.php](../app/System/navigation.php) and `hr_module_tabs_config()` in `hr.php`.
-4. **Search and chatbot links:** add one line to [app/System/hr-pages.php](../app/System/hr-pages.php). Global search and ATIERAbot then offer the page only to people with the permission.
-5. **Notifications:** send with `hr_notify_permission()` (approvers) or `hr_notify()` (one person). Add the source table and its pages to `hr_notification_targets()` in [app/Shared/Notifications/notification-scope.php](../app/Shared/Notifications/notification-scope.php), so a click opens the right page.
-6. **Old pages only:** if you protect an existing HR3 page, add it to `hr_page_access_rules()` in [app/System/page-access.php](../app/System/page-access.php).
+2. **Pages:** create them under `public/<module>/`. Start each page with `hr_require('your.permission')`, and use the helpers in [app/System/hr.php](../../app/System/hr.php) (`hr_shell_open()`, `hr_csrf_check()`, `hr_all()`, `hr_exec()`) and the shared components (`ui-button`, `ui-table`, `data-ui-confirm`).
+3. **Navigation:** add the page to the sidebar and module tabs in [app/System/navigation.php](../../app/System/navigation.php) and `hr_module_tabs_config()` in `hr.php`.
+4. **Search and chatbot links:** add one line to [app/System/hr-pages.php](../../app/System/hr-pages.php). Global search and ATIERAbot then offer the page only to people with the permission.
+5. **Notifications:** send with `hr_notify_permission()` (approvers) or `hr_notify()` (one person). Add the source table and its pages to `hr_notification_targets()` in [app/Shared/Notifications/notification-scope.php](../../app/Shared/Notifications/notification-scope.php), so a click opens the right page.
+6. **Old pages only:** if you protect an existing HR3 page, add it to `hr_page_access_rules()` in [app/System/page-access.php](../../app/System/page-access.php).
 7. **Audit:** call `hr_audit()` on every approve, reject, delete and money change.
-8. **Tests and docs:** add checks to `tests/` (see [tests/php/notification-links.php](../tests/php/notification-links.php) for a small example), demo rows to the seed, a scenario to [full-hr-testing-guide.md](full-hr-testing-guide.md), and a line to the README module table.
+8. **Tests and docs:** add checks to `tests/` (see [tests/php/notification-links.php](../../tests/php/notification-links.php) for a small example), demo rows to the seed, a scenario to [full-hr-testing-guide.md](../full-hr-testing-guide.md), and a line to the README module table.

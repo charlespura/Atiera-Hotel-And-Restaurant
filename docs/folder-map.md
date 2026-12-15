@@ -64,6 +64,6 @@ The same names are used under `app/`, `app/Http/Controllers/`, `routes/departmen
 3. Add the routes to `routes/departments/<dept>.php` inside the signed-in group, with `permission:` middleware. The
    service checks the scope again.
 4. Add the React page under `resources/js/pages/<dept>/<module>/`.
-5. Add it to the sidebar (`resources/js/components/app-sidebar.tsx`) and, if the chatbot should find it, to
+5. Add it to the sidebar (`resources/js/components/shell/sidebar.tsx`) and, if the chatbot should find it, to
    `resources/data/hr-module-pages.php`.
 6. Add feature tests under `tests/Feature/<Dept>/`.
