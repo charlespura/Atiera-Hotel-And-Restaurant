@@ -30,7 +30,10 @@ final class ChatbotQuickReplies
         $this->context = [];
         $plan ??= ChatbotIntents::match($question, $scope, $clock['date']);
         if ($plan === null) {
-            return null;
+            // "How do I...?" answers come from the System Help guides: verified steps, no AI request.
+            $guide = (new ChatbotGuides($this->navigation, $this->access))->answer($question, $scope);
+
+            return $guide === null ? null : $this->response($guide['reply'], $guide['links'], $clock, $guide);
         }
         if ($plan['kind'] === 'clarification') {
             return $this->response($plan['reply'], [], $clock, $plan);

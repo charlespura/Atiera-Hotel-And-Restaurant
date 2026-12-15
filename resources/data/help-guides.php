@@ -164,6 +164,49 @@ return [
             'Go to <b>HR2 · Talent Development → Self-Service → My payslips</b>.',
             'Open the payslip of the period.',
         ], ['A payslip shows only after finance releases the payroll.'], ['payslip.view']],
+        ['File a claim (reimbursement)', 'Every employee', [
+            'Go to <b>HR3 · Workforce → Claims → File a claim</b>. If the page asks for your password before it shows amounts, enter it.',
+            'Under <b>Create claim request</b>, choose the <b>Event</b> and the <b>Currency</b> (PHP is chosen for you), write the <b>Remarks</b>, then click <b>Create claim</b>. This makes a draft.',
+            'Open the claim. Under <b>Expenses</b>, choose the expense type, date and amount (add a note if needed) and click <b>Add expense</b>. Repeat for each expense.',
+            'Under <b>Receipts and attachments</b>, choose the file, add a description and click <b>Upload receipt</b>.',
+            'Under <b>What you can do</b>, click <b>Submit</b> and confirm.',
+        ], [
+            'Your manager endorses the claim and Finance approves it for payment.',
+            'Only the actions that apply to the claim’s status are shown under <b>What you can do</b>.',
+            'To see how a claim is going, open <b>My claims</b>; it lists every claim with its status.',
+        ], ['claims.submit', 'claims.approve']],
+    ],
+    'Employees' => [
+        ['Add an employee', 'HR / people managers', [
+            'Go to <b>Employee</b> and click <b>Add employee</b>.',
+            'Fill in <b>Personal information</b> and <b>Contact information</b>.',
+            'Under <b>Employment details</b>, choose the <b>Department</b>, <b>Position</b> and <b>Status</b>. Positions shown depend on the department you pick.',
+            'Under <b>Compensation</b>, enter the currency and monthly salary if you have them.',
+            'If you can create accounts, tick <b>Create a sign-in account</b> to give the employee a login with the Employee role.',
+            'Click <b>Add employee</b>.',
+        ], [
+            'With a sign-in account, an invite is emailed to the personal email. With no email, a one-time password is shown on screen.',
+            'Add more roles later in <b>Administration → User Management</b> or <b>Roles &amp; Permissions</b>.',
+        ], ['employee.edit']],
+        ['Edit an employee’s details', 'HR / people managers', [
+            'Go to <b>Employee</b>. Use the search form (name, department, position) to find the person.',
+            'Click <b>Open</b> on the employee’s row.',
+            'Change the <b>Personal information</b>, <b>Contact information</b> or <b>Employment details</b> (department, position, status).',
+            'Click <b>Save changes</b>.',
+        ], [
+            'The Save changes button shows only if your account may edit that employee.',
+            'The <b>Compensation</b> section shows only to people allowed to see salaries.',
+        ], ['employee.edit']],
+        ['Remove or deactivate an employee', 'HR / system admin', [
+            'These are three different things. Pick the one you mean:',
+            '<b>Employee left the company (keeps history):</b> open the employee under <b>Employee → Open</b>, set <b>Status</b> to <b>Terminated</b> and click <b>Save changes</b>. Attendance, payroll and other records stay.',
+            '<b>Stop the person signing in:</b> go to <b>Administration → User Management</b> and click <b>Turn off</b> on their account (you will be asked for your password). They are signed out and cannot sign in or clock in until you click <b>Turn on</b>.',
+            '<b>Delete the employee record for good:</b> on <b>Employee</b>, tick the person (or click the delete icon on the row), click <b>Delete selected</b> and confirm.',
+        ], [
+            'Delete cannot be undone, and only people with company-wide edit access can do it.',
+            'Delete fails if the employee still has attendance, payroll or account records. Use Terminated instead.',
+            'Turning off an account does not change the employee record.',
+        ], ['employee.edit', 'user.manage']],
     ],
     'Accounts' => [
         ['Give a new employee a login', 'HR / system admin', [
@@ -177,5 +220,80 @@ return [
             'Department managers can only create accounts for their own department.',
             'To use the face clock-in, upload the employee’s face photo: in <b>User Management</b>, edit their account and set the <b>Profile Image</b>.',
         ], ['user.manage']],
+        ['Change your password', 'Every user', [
+            'Click your name or photo at the top right and choose <b>Change Password</b>.',
+            'Enter your <b>current password</b>, then the <b>new password</b> twice. The strength bar shows Weak, Medium or Strong; <b>Generate Strong Password</b> can make one for you.',
+            'Click <b>Change Password</b>.',
+        ], [
+            'If you forgot your password, use <b>Forgot password?</b> on the sign-in page instead.',
+            'If HR gave you a one-time password, you must replace it here before you can use the system.',
+        ], []],
+    ],
+    'Requests and self-service' => [
+        ['Ask for a cash advance or loan', 'Every employee', [
+            'Go to <b>HR2 · Talent Development → Self-Service → My loans</b>.',
+            'Under <b>Ask for a cash advance or loan</b>, choose the <b>Type</b>, enter the <b>Amount</b> and <b>Pay back over (payrolls)</b>, and write <b>What is it for?</b>.',
+            'Click <b>Send to HR</b>.',
+        ], ['The page shows how much you can borrow and how much is still to pay. A request that is not decided yet can be cancelled from the same page.'], ['loan.request']],
+        ['Request a document (COE, BIR 2316, payslip copy)', 'Every employee', [
+            'Go to <b>HR2 · Talent Development → Self-Service → Documents</b>.',
+            'Under <b>Request a document</b>, choose the <b>Document</b> and write the <b>Purpose</b>. For a BIR 2316 choose the tax year; for a payslip copy choose the payroll period.',
+            'Click <b>Send request</b>.',
+        ], [
+            'HR issues a COE and payslip copies with a verification code. HR uploads the signed BIR 2316.',
+            'Under <b>My document requests</b> you see the status and can view or download the file when it is Ready. A Pending request can be cancelled.',
+        ], ['document.request']],
+        ['File overtime', 'Every employee', [
+            'Go to <b>HR3 · Workforce → Overtime &amp; OB → Overtime requests</b>.',
+            'Under <b>File overtime</b>, enter the <b>Date</b>, <b>From</b>, <b>To</b> and the <b>Reason</b>.',
+            'Click <b>Send for approval</b>.',
+        ], ['Your approver decides on it. You can follow it under your own requests on the same page.'], ['overtime.request']],
+        ['File official business (OB)', 'Every employee', [
+            'Go to <b>HR3 · Workforce → Overtime &amp; OB → Official business</b>.',
+            'Under <b>File official business</b>, enter the <b>Date</b>, <b>From</b>, <b>To</b>, the <b>Destination</b> and the <b>Purpose</b>.',
+            'Click <b>Send for approval</b>.',
+        ], ['Your approver decides on it. You can follow it under your own requests on the same page.'], ['ob.request']],
+        ['File your resignation', 'Every employee', [
+            'Go to <b>HR2 · Talent Development → Self-Service → Resignation</b>.',
+            'Enter your <b>Intended last working day</b> and the <b>Reason</b> (at least 10 characters).',
+            'Click <b>File resignation</b>.',
+        ], [
+            'The Labor Code asks for at least 30 days’ written notice.',
+            'After HR approves, you go through clearance. While a resignation is open, the page shows its status and a <b>Withdraw resignation</b> button when withdrawing is still allowed.',
+        ], ['separation.request']],
+        ['Ask to change your profile details', 'Every employee', [
+            'Go to <b>HR2 · Talent Development → Self-Service → Profile requests</b>.',
+            'Under <b>Request a change</b>, choose the <b>Detail</b>, enter the <b>New value</b> and a <b>Reason</b>, then click <b>Send request</b>.',
+            'Follow the status under <b>My requests</b>.',
+        ], ['Your details change only after the person responsible approves the request.'], ['ess.profile.update']],
+    ],
+    'Logistics, fleet and administrative' => [
+        ['Make a purchase request', 'Any department that needs supplies', [
+            'Go to <b>LOG1 · Logistics 1 → Purchase Requests → New request</b>.',
+            'Choose the <b>Department</b> (if shown), the <b>Needed by</b> date and the <b>Purpose</b>.',
+            'For each item, choose the <b>Stock item</b> (optional), write the <b>Description</b>, enter the <b>Quantity</b> and <b>Unit cost</b>, and choose the <b>Expense / asset account</b>. Click <b>Add line</b> for more items; the delete icon removes a line.',
+            'Click <b>Send for approval</b>.',
+        ], ['It then goes to the approver, then budget check, then purchasing. Follow it in the <b>Requests</b> tab.'], ['purchase.request']],
+        ['Report something broken (maintenance request)', 'Any employee', [
+            'Go to <b>LOG1 · Logistics 1 → Assets &amp; Maintenance</b>. The <b>Report a problem</b> box is on the side of the page.',
+            'Choose the <b>Asset</b> if you know it, enter the <b>Location</b>, describe <b>What is wrong?</b> and choose the <b>Priority</b>.',
+            'Click <b>Send to maintenance</b>.',
+        ], ['Maintenance assigns a technician and updates the work order. You can follow it under <b>Work orders</b>.'], ['maintenance.request']],
+        ['Request a vehicle (trip)', 'Any employee', [
+            'Go to <b>LOG2 · Fleet → Trips → Requests</b>. The <b>Request a vehicle</b> form is on the page.',
+            'Enter the <b>Passengers</b>, <b>Purpose</b>, <b>Pickup</b> and <b>Destination</b>, the <b>Departure</b> date and time and <b>Back by</b> date and time. Fill in the optional fields only if they apply.',
+            'Click <b>Send request</b>.',
+        ], ['Dispatch approves it and assigns a vehicle and driver. The status is shown on the trip.'], ['trip.request']],
+        ['Book a facility (meeting room, hall)', 'Any employee', [
+            'Go to <b>ADM · Administrative → Facilities</b>.',
+            'Under <b>Book a facility</b>, choose the <b>Facility</b>, the <b>Date</b>, <b>From</b> and <b>To</b>, the number of people (optional) and the <b>Purpose</b>.',
+            'Click <b>Request booking</b> (people who manage facilities see <b>Book</b>).',
+        ], ['A request waits for approval under <b>Bookings to approve</b>. Your own bookings are listed under <b>My bookings</b>.'], ['facility.reserve']],
+        ['Register or pre-register a visitor', 'Any employee; front desk', [
+            'Go to <b>ADM · Administrative → Visitors</b>.',
+            'Fill in the visitor’s details, choose the <b>Host</b> and the <b>Expected arrival</b>.',
+            'Click <b>Pre-register visitor</b> (front desk sees <b>Register visitor</b>).',
+            'On the day, the front desk checks the visitor in with the <b>Badge number</b> and the <b>Type of ID shown</b>.',
+        ], ['Your own visitors are listed under <b>My visitors</b>.'], ['visitor.register']],
     ],
 ];

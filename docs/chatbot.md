@@ -33,6 +33,39 @@ Each successful change inserts an entry into the existing `user_audit_logs` tabl
 
 Run `php artisan test tests/Feature/Chatbot` for the offline authorization, AI preparation, button and endpoint checks. On a disposable seeded MariaDB database, `tests/Database/ChatbotParityTest.php` and `ChatbotDataToolsTest.php` (the MariaDB suite) check previews, confirmed changes, scopes and the data tools against real rows, all rolled back. Onboarding storage requires `database/migrations/20261113_chatbot_workflows.sql`; attendance corrections use the shared HR3 `attendance_corrections` table from `database/migrations/20261218_hr3_workforce_flow.sql`. Apply the one-time legacy correction backfill in `database/migrations/20261219_chatbot_corrections_to_hr3.sql` after those migrations.
 
+## System-wide conversations and direct module answers
+
+ATIERAbot is shared by all authenticated staff with a verified employee profile. Module access comes from current RBAC permissions, not from a role name or HR department membership. Hotel, restaurant, LOG1 inventory/purchasing, FIN, LOG2 fleet, Administrative and HR1–4 all use the existing permission-scoped data tools. No schema migration or new external provider is needed for these optimizations.
+
+Whole-question shortcuts now cover each existing module dataset. Examples: `Show hotel rooms`, `Show occupancy today`, `Show open orders`, `Show restaurant sales today`, `Show low stock`, `Show budgets`, `Show supplier bills`, `Show my trips`, `Show vehicles`, `Show facilities`, `Show courses` and `Show job openings`. Related module shortcuts appear according to the caller's permissions. These questions need zero provider calls. The server renders live totals, limited records, status counts/sums when available, scope, dates, dataset notes and a verified module link. A failed or forbidden query says unavailable, never zero. Special filters, combined requests and ambiguous wording continue through AI. A current room listing is not a future availability check: shortcuts never discard an unsupported date filter.
+
+A small server-side conversation hint records only the last successful read tool and bounded filters (dataset, dates, name, status and self scope), never result rows, totals, permissions or action tokens. Short follow-ups use that hint plus the previous user question to select tools. Exact date-only follow-ups such as `Paano naman bukas?` can repeat a dated module query directly, preserving filters and reloading fresh records. Other follow-ups use recent messages and hints in the AI prompt. Every lookup still rechecks current permissions; context never grants access. Hints live in the authenticated session, not the saved chat history or telemetry.
+
+The stable common instructions precede retrieved evidence, request clock, user context and recent history so supported providers can reuse a matching prompt prefix. Tool schemas are narrowed by topic and the permission-filtered module dataset enum, with separate action groups instead of the entire change catalog. Unclear questions get a small discovery set. The normal AI path allows two model rounds (batched independent tool requests followed by an answer). Change preparation can use a third round for dependent lookups. The Laravel AI adapter disables its internal short-delay retries so each HTTP attempt passes through the shared coordinator. Fallback and explicit provider recovery attempts can add actual HTTP requests; `api_calls` measures them. No workflow silently commits a change.
+
+Groq prompt caching is automatic for GPT-OSS 120B and 20B. Hits are not guaranteed and do not increase request/day capacity. `cached_tokens` in telemetry reports actual provider cache usage; unreported cache usage remains zero. Total input tokens remain visible, while confirmed cached tokens are excluded from reconciled local token consumption. The final answer round offers no tools, bounding further lookups.
+
+## Leave filing instructions without AI
+
+Whole workflow questions such as `paano mag file ng leave`, `paano mag-file ng leave`, `paano mag request ng leave`, `How do I apply for leave?` and `How can I submit a leave request?` return a fixed system guide and a verified Request Leave / Assign Leave link. No Groq completion, leave lookup or write is needed: the only tool resolves navigation. The guide covers the actual File leave form, type/balance details, dates/duration, reason/attachments, validation and checking the saved status. It does not invent entitlements, deadlines, required documents or approval outcomes. Accounts without leave request/approval access are directed to HR/the administrator. Keep this guide in `ChatbotQuickReplies` aligned with `resources/chatbot/knowledge/leave-guide.md` and the actual form when the workflow changes. Questions containing specific dates, policy conditions or instructions to file a request remain on the normal verified-data/preparation path.
+
+## How-to questions from the System Help guides (no AI)
+
+Whole "how do I...?" questions in any department (`Paano mag-add ng employee?`, `How do I edit an employee?`, `paano magpalit ng password`, `Paano mag-reimburse?`, `How do I request a vehicle?`) are answered by `ChatbotGuides` from the same guides as System Help (`resources/data/help-guides.php`): verified steps, a good-to-know list, the permissions the guide needs and a verified page link. No Groq completion or record lookup is made. `ChatbotQuickReplies` tries this only after the fixed intents (leave filing, "my claims", module records) found nothing, so live lookups and change requests are unaffected:
+
+| Question | Path |
+|---|---|
+| "Paano mag-file ng claim?" | System guide, no AI |
+| "Ano status ng claim ko?" | Live database lookup |
+| "Gawan mo ako ng claim." | Prepare tool with preview and Confirm (where supported) |
+| Unclear or conceptual ("paano i-compute ang overtime?") | Policy search and AI |
+
+- **Aliases:** `resources/data/chatbot-guide-aliases.php` maps each guide title to `[page, action, topic phrases]`. Actions are `create` (add, file, submit, request, book, register, gumawa, magdagdag), `edit` (change, update, baguhin, palitan) and `remove` (delete, remove, deactivate, tanggalin, burahin), or `use` for a task that is not about one record. An alias never adds a step. A test fails if a guide has no alias entry, or an alias has no guide.
+- **Remove is not one thing.** "Remove an employee" shows one guide that separates setting the status to Terminated (keeps history), turning off the login (User Management) and deleting the record for good.
+- **Permissions:** the guide's own permission list decides. Someone without any of them, who asked with a clear action, gets "your account does not have access" and no steps. Without a clear action the question goes to the policy search.
+- **No verified guide:** if the topic is known but the action is not covered (for example "how do I edit a claim"), or a module page is named but has no guide, the reply says so, links the closest page and System Help, and writes no steps.
+- **Adding a workflow:** write the guide in `help-guides.php` from the real form (labels, buttons, permission) and add its alias entry. The System Help page shows it too.
+
 ## Employee questions and answer cards
 
 Common personal questions use fresh scoped tools and fixed answer cards without contacting Groq: shifts for today/tomorrow/yesterday, attendance, leave balances, pending leave, claims, pending claims, and timesheets. `My pending claims` means Submitted claims, matching the Claims module. English and Tagalog aliases include `schedule ko ngayon`, `may pasok ba ako bukas`, `remaining leave ko`, `pending leave ko`, `claims ko`, and `timesheet ko`. The full reference set is `tests/fixtures/chatbot-questions.json`.
@@ -49,13 +82,13 @@ Groq's request and token limits apply across the organization. A question can re
 
 The server now coordinates all employee sessions and PHP workers using file locks, rolling request/token reservations, expiring in-flight leases and a bounded FIFO queue. The state is grouped by model, not employee or API key. The queue waits briefly rather than leaving PHP workers blocked for minutes. Request and token usage reported by the provider reconcile reservations. Provider `Retry-After` and exhaustion/reset headers update a shared cooldown, so other sessions avoid repeating a known-exhausted provider call. An existing per-session cooldown is also respected. Questions answered directly from system tools bypass this coordinator and continue to work, subject to the 15-message-per-minute session protection.
 
-The browser shows a retry countdown for provider limits, shared-budget exhaustion or queue saturation; it never automatically resends. Duplicate clicks while a question is running send only one request. Failed requests stay in a retry notice and are not saved as assistant answers. Local token-budget waits, queue saturation and provider rate limits have distinct messages. A local budget wait does not mean the API key or Groq account quota is exhausted. Cooldowns retain their source across requests. The indicator has no artificial minimum loading delay.
+The browser shows a retry countdown for provider limits, shared-budget exhaustion or queue saturation; for an explicitly retryable cooldown of at most 60 seconds it automatically retries once, after the server delay plus a small random spread. The notice has Cancel automatic retry. Another question or leaving the screen cancels the pending retry. A second failure stays available for manual retry. Daily quota errors, longer waits, network failures and action confirmations are never automatically retried. Duplicate clicks while a question is running send only one request. Failed requests stay in a retry notice and are not saved as assistant answers. Local token-budget waits, queue saturation and provider rate limits have distinct messages. A local budget wait does not mean the API key or Groq account quota is exhausted. Cooldowns retain their source across requests. The indicator has no artificial minimum loading delay.
 
 These optional server-side environment entries control the coordinator. Set them according to the actual Groq organization limits, leaving capacity for other integrations:
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `GROQ_CHATBOT_RPM` | `20` | Shared maximum provider calls per rolling minute |
+| `GROQ_CHATBOT_RPM` | `10` | Shared maximum provider calls per rolling minute |
 | `GROQ_CHATBOT_TPM` | `0` | Optional shared local token ceiling per rolling minute; `0` uses provider limits |
 | `GROQ_CHATBOT_CONCURRENT` | `2` | Maximum active provider calls |
 | `GROQ_CHATBOT_QUEUE` | `4` | Maximum waiting calls |
@@ -140,7 +173,7 @@ When validating the integration, sign in as an Employee, a Manager, and an Admin
 
 Run `php artisan test tests/Feature/Chatbot` for the offline chatbot provider, retrieval, orchestration, and HTTP authentication checks. The database checks are opt-in: `tests/Database/ChatbotDataToolsTest.php` runs with the MariaDB suite and rolls back everything it touches.
 
-The browser sends a session-bound CSRF token; a page already open before the integration must be refreshed. Chat requests allow up to 4,000 UTF-8 bytes, 15 requests per minute per session, and eight tool lookups across at most four Groq completions. The last five successful exchanges are retained in the PHP session for follow-ups; up to 4,000 bytes of recent history are sent with a request. Initial document retrieval includes two passages; the AI can search for more if needed. Shared tool descriptions are sent once to reduce token usage. Groq applies its own account request/token limits; if these are reached, the chatbot reports that limit rather than inventing a response. Existing saved conversations remain visible, while live records are queried again for new answers.
+The browser sends a session-bound CSRF token; a page already open before the integration must be refreshed. Chat requests allow up to 4,000 UTF-8 bytes, 15 requests per minute per session, and eight tool lookups across at most two model rounds for ordinary questions, or three for change preparation. The last five successful exchanges are retained in the PHP session for follow-ups; only the last three exchanges and up to 2,400 bytes of recent message text are sent with a request, along with the bounded lookup hint. Initial document retrieval includes two passages; the AI can search for more if needed. Shared tool descriptions are sent once to reduce token usage. Groq applies its own account request/token limits; if these are reached, the chatbot reports that limit rather than inventing a response. Existing saved conversations remain visible, while live records are queried again for new answers.
 
 ## Employee workflows and exports
 
@@ -155,3 +188,9 @@ Claim drafts use the existing `claims` table with status Initiated, an actual ac
 ## Responsible AI and privacy
 
 See [Responsible AI in ATIERAbot](chatbot-responsible-ai.md) for what data reaches Groq, what is excluded, human confirmation of every change, sensitive-topic handling, disclosure of sample and legal-reference content, and how quality is measured.
+
+## Local validation and capacity
+
+Run `php artisan test tests/Feature/Chatbot tests/Feature/Shared/ChatbotTest.php` and `npm run test:react`. The system conversation checks exercise cross-module shortcuts, scope enforcement, fresh date follow-ups, compact stable prompts, daily-limit retry refusal and cached usage without external AI calls. Retry tests cover timing, one-attempt bounds, cancellation and long/daily waits. Database integration remains opt-in on a disposable MariaDB database; these offline checks do not prove the live provider/account quota or all production datasets.
+
+Use `php artisan chatbot:quality-report --days=7` to inspect direct answers, actual API calls, total input/output tokens, cached tokens, limit_sources and response latency. Compare against the organization's actual Groq limits. With 100 provider requests/day, two-call answers alone can consume that model allowance in around 50 answers before other traffic; prompt caching cannot remove this request limit. Increase provider capacity separately when measured demand requires it. There is no promise of unlimited hosted AI usage.
