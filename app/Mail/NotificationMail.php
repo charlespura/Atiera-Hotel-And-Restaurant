@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Mail;
+
+use App\Shared\Notifications\NotificationRoutes;
+use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Content;
+use Illuminate\Mail\Mailables\Envelope;
+use Throwable;
+
+/**
+ * The email for one bell notification: who it is for, what happened, and one button that opens it in Atiera. The
+ * button goes through the notification's open address, which marks it read and lands the person on the page their
+ * role may open (NotificationRoutes::link()).
+ */
+final class NotificationMail extends Mailable
+{
+    /** Button text for the common types; every other type says "Open in Atiera". */
+    private const LABELS = [
+        'leave_requests' => 'View leave request', 'employee_shift_requests' => 'View shift request', 'employee_schedules' => 'View schedule',
+        'claims' => 'View claim', 'timesheet' => 'View timesheet', 'overtime_requests' => 'View overtime request',
+        'ob_requests' => 'View official business request', 'attendance_exceptions' => 'View attendance exception',
+        'attendance_corrections' => 'View attendance correction', 'diag_requests' => 'View check-up request',
+        'separations' => 'View separation', 'compensation_adjustments' => 'View salary adjustment', 'fin_vouchers' => 'View voucher',
+    ];
+
+    /**
+     * @param  array{name?: string, role?: string}  $recipient
+     * @param  array<string, mixed>  $notification
+     */
+    public function __construct(public array $recipient, public array $notification) {}
+
+    /** "Action needed: Ana Cruz filed a leave request" for work waiting on the person, else the notification title. */
+    public static function subjectFor(array $notification): string
+    {
+        $title = trim((string) ($notification['title'] ?? '')) ?: 'Notification';
+        if (empty($notification['needs_action']) || stripos($title, 'action needed') === 0) {
+            return $title;
+        }
+        $message = trim((string) ($notification['message'] ?? ''));
+        $short = $message !== '' && mb_strlen($message) <= 90 && ! str_contains($message, "\n") && substr_count(rtrim($message, '.'), '. ') === 0;
+
+        return 'Action needed: '.($short ? rtrim($message, '.') : $title);
+    }
+
+    public static function openUrl(int $notificationId): string
+    {
+        try {
+            return route('shared.notifications.open', ['id' => $notificationId]);
+        } catch (Throwable) {
+            return rtrim((string) config('app.url'), '/').'/include/open-notification.php?id='.$notificationId;
+        }
+    }
+
+    public function envelope(): Envelope
+    {
+        return new Envelope(subject: self::subjectFor($this->notification));
+    }
+
+    public function content(): Content
+    {
+        return new Content(view: 'mail.notification', text: 'mail.notification-text', with: $this->details());
+    }
+
+    /** @return array<string, mixed> */
+    public function details(): array
+    {
+        $source = strtolower((string) ($this->notification['source_table'] ?? ''));
+        $createdAt = strtotime((string) ($this->notification['created_at'] ?? '')) ?: time();
+        try {
+            $all = route('shared.settings.view-notification');
+        } catch (Throwable) {
+            $all = rtrim((string) config('app.url'), '/').'/shared/settings/view-notification';
+        }
+
+        return [
+            'appName' => (string) config('app.name', 'ATIERA Hotel & Restaurant'),
+            'name' => trim((string) ($this->recipient['name'] ?? '')) ?: 'there',
+            'title' => trim((string) ($this->notification['title'] ?? '')) ?: 'Notification',
+            'body' => (string) ($this->notification['message'] ?? 'You have a new notification.'),
+            'module' => NotificationRoutes::meta($source)['module'],
+            'date' => date('F j, Y g:i A', $createdAt),
+            'needsAction' => ! empty($this->notification['needs_action']),
+            'openUrl' => self::openUrl((int) ($this->notification['notification_id'] ?? 0)),
+            'allUrl' => $all,
+            'label' => self::LABELS[$source] ?? 'Open in Atiera',
+        ];
+    }
+}

@@ -115,4 +115,27 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Notification emails
+    |--------------------------------------------------------------------------
+    |
+    | When Notifier saves a bell notification, its email is queued at once and the queue worker
+    | (php artisan queue:work) sends it within seconds. php artisan notifications:email stays as the
+    | backup for anything the worker missed. The limits keep a burst (a bulk approval, a roster
+    | publish) under the mail provider's sending limits: Gmail allows about 500 messages a day.
+    | Delays hold an email for a few minutes for types that change again soon after (a roster being
+    | edited), so the person gets one email with the final version.
+    |
+    */
+
+    'notifications' => [
+        'realtime' => (bool) env('NOTIFICATION_EMAIL_REALTIME', true),
+        'per_minute' => (int) env('NOTIFICATION_EMAIL_PER_MINUTE', 20),
+        'per_recipient_per_minute' => (int) env('NOTIFICATION_EMAIL_PER_RECIPIENT_PER_MINUTE', 5),
+        'delays' => [
+            'employee_schedules' => 300,
+        ],
+    ],
+
 ];

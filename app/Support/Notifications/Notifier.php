@@ -2,13 +2,14 @@
 
 namespace App\Support\Notifications;
 
+use App\Shared\Notifications\EmailDelivery;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-/** Writes personal notifications to the same bell, email, and Discord queue as legacy pages. */
+/** Writes personal notifications to the bell; one with alerts on is also emailed right away and sent to Discord. */
 final class Notifier
 {
     /** @var array<string, bool> */
@@ -45,16 +46,22 @@ final class Notifier
             ];
 
             try {
-                DB::table('notifications')->insert($values);
+                $id = (int) DB::table('notifications')->insertGetId($values, 'notification_id');
             } catch (QueryException $exception) {
                 if (!$this->unknownColumn($exception, 'needs_action')) {
                     throw $exception;
                 }
                 unset($values['needs_action']);
-                DB::table('notifications')->insert($values);
+                $id = (int) DB::table('notifications')->insertGetId($values, 'notification_id');
             }
         } catch (Throwable $exception) {
             Log::warning('Notification write failed; request will continue.', ['exception' => $exception]);
+            return;
+        }
+
+        // Alerts on: email it now (the queue worker sends it within seconds of the commit).
+        if ($values['is_enabled']) {
+            app(EmailDelivery::class)->queue($id, (string) $recipientUserId, $source);
         }
     }
 
