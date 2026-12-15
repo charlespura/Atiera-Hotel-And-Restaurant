@@ -8,7 +8,10 @@ use App\Support\Files\UploadStore;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 final class ApplicantFiles
 {
@@ -63,11 +66,14 @@ final class ApplicantFiles
             return;
         }
         try {
-            @unlink($this->resolve($relative));
+            $this->resolve($relative); // only names the upload code writes; a missing file stops here
+            Storage::disk('private_files')->delete($relative);
             $pending = request()->attributes->get('careers.pending_uploads', []);
             unset($pending[$relative]);
             request()->attributes->set('careers.pending_uploads', $pending);
-        } catch (\Throwable) {
+        } catch (HttpExceptionInterface) {
+        } catch (\Throwable $exception) {
+            Log::warning('An applicant file could not be deleted.', ['path' => $relative, 'exception' => $exception]);
         }
     }
 

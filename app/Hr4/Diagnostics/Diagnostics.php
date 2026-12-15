@@ -13,6 +13,7 @@ use Exception;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Mpdf\Mpdf;
 use Mpdf\Output\Destination;
@@ -370,8 +371,14 @@ final class Diagnostics
     /** Removes a stored file the request no longer uses (missing files are fine). */
     public function forget(?string $relative): void
     {
-        if ($relative) {
-            @unlink($this->privatePath($relative));
+        if (! $relative) {
+            return;
+        }
+        try {
+            Storage::disk('private_files')->delete($relative);
+        } catch (Throwable $exception) {
+            // The request's own change is already saved; a leftover file must not undo it, but it is reported.
+            Log::warning('An old diagnostics file could not be deleted.', ['path' => $relative, 'exception' => $exception]);
         }
     }
 
