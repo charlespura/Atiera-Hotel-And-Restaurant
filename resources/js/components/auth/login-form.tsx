@@ -90,7 +90,7 @@ export default function LoginForm({
                 <label htmlFor="username" className="float-label">
                     Email or username
                 </label>
-                <span className="icon-right pr-2" aria-hidden="true">
+                <span className="icon-right" aria-hidden="true">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
                         <path
                             d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5Zm0 2c-5.33 0-8 2.67-8 5v1h16v-1c0-2.33-2.67-5-8-5Z"
@@ -136,7 +136,7 @@ export default function LoginForm({
                     <label htmlFor="password" className="float-label">
                         Password
                     </label>
-                    <div className="icon-right flex items-center gap-1">
+                    <div className="icon-right">
                         <button
                             type="button"
                             id="togglePw"

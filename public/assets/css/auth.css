@@ -76,7 +76,9 @@
 .auth-page .float-label { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); padding: 0 4px; color: var(--muted); background: var(--surface); font-size: 12px; pointer-events: none; transition: top .15s, font-size .15s, color .15s; }
 .auth-page .input:focus + .float-label, .auth-page .input:not(:placeholder-shown) + .float-label { top: 0; color: var(--accent); font-size: 10px; }
 .auth-page .icon-right { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); color: var(--muted); }
-.auth-page .icon-right > svg { width: 17px; height: 17px; }
+.auth-page .icon-right { right: 8px; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; }
+.auth-page .icon-right svg { width: 18px; height: 18px; }
+.auth-page .icon-right .ui-icon-button { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; margin: 0; }
 .auth-page .input:-webkit-autofill { -webkit-text-fill-color: var(--text); -webkit-box-shadow: 0 0 0 1000px var(--surface) inset; caret-color: var(--text); }
 .auth-page .auth-caps-row:has(.hidden) { display: none; }
 .auth-page .auth-caps-row:has(:not(.hidden)) { margin-bottom: 8px; }
@@ -238,6 +240,8 @@
 .auth-page .auth-footer a { color: var(--muted); text-decoration: none; }
 .auth-page .auth-footer a:hover { color: var(--accent); text-decoration: underline; }
 .auth-page :is(button, a, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Text fields already show a border + soft ring on focus; a third outline made a doubled, heavy edge. */
+.auth-page :is(.input, .code-input, .otp-box, .sih-form input, .sih-form select, .sih-form textarea):focus-visible { outline: none; }
 
 /* Device verification, one-time codes, and sign-in feedback. */
 .auth-page .modal { display: none; position: fixed; inset: 0; z-index: 10000; align-items: center; justify-content: center; padding: 20px; background: rgba(6, 15, 31, .65); backdrop-filter: blur(5px); }
