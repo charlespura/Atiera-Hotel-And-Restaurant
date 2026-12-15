@@ -4,15 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Http\Controllers\Shared\HelpController;
+use App\Shared\Helpdesk\SignInHelpService;
 use App\Support\Auth\AuthMail;
 use App\Support\Auth\LoginSecurity;
 use App\Support\Db;
 use App\Support\Navigation\Shell;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 /**
@@ -294,9 +296,42 @@ final class LoginController
             Log::warning('Sign-in page check failed: '.$error->getMessage());
         }
 
-        return response()->view('auth.login', [
+        return AuthPage::render('login', [
+            'deviceDays' => LoginSecurity::DEVICE_DAYS, 'totpSeconds' => 30 - time() % 30,
+            'captchaKey' => $this->showCaptcha ? config('services.recaptcha.site_key') : null,
             'loginErrors' => $this->errors, 'stepErrors' => $this->stepErrors, 'notice' => $this->errors ? '' : $notice, 'stepNotice' => $this->stepNotice,
-            'showCaptcha' => $this->showCaptcha, 'postedUsername' => $posted, 'loginStep' => $step, 'codeSecondsLeft' => $seconds,
-        ])->header('Cache-Control', 'no-store');
+            'postedUsername' => $posted, 'loginStep' => $step, 'codeSecondsLeft' => $seconds,
+            'support' => $this->support(), 'issues' => SignInHelpService::ISSUES, 'demos' => $this->demos(),
+        ]);
+    }
+
+    /**
+     * The IT helpdesk contact for the sign-in help drawer. A sample address left in .env (example.com, a .test domain, ...)
+     * would send people nowhere, so it is not shown.
+     *
+     * @return array{email: string|null, phone: string, hours: string}
+     */
+    private function support(): array
+    {
+        $support = config('atiera.sign_in_support');
+        $email = filter_var(trim((string) $support['email']), FILTER_VALIDATE_EMAIL);
+        if ($email && preg_match('/@(?:[^@]+\.)?(?:example\.(?:com|net|org)|[^@.]+\.(?:example|test|invalid|localhost))$/i', $email)) {
+            $email = false;
+        }
+
+        return ['email' => $email ?: null, 'phone' => trim((string) $support['phone']), 'hours' => trim((string) $support['hours'])];
+    }
+
+    /**
+     * The walkthrough videos for the sign-in page, story first.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function demos(): array
+    {
+        return array_values(array_map(
+            static fn (array $demo): array => $demo + ['download' => $demo['key'] === 'story' ? 'Atiera-HR3-Story.mp4' : 'Atiera-HR3-Demonstration.mp4'],
+            HelpController::demos(),
+        ));
     }
 }

@@ -4,11 +4,12 @@ namespace App\Http\Controllers\Booking;
 
 use App\Core1\Booking\BookingSite;
 use App\Support\Db;
+use App\Support\Format;
 use App\Support\Notifications\Notifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
-use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Guest feedback after check-out (legacy public/booking/feedback.php). The link (?t=token) is given at check-out and
@@ -16,7 +17,7 @@ use Illuminate\View\View;
  */
 final class FeedbackController
 {
-    public function __invoke(Request $request, BookingSite $site, Notifier $notifier): View|RedirectResponse
+    public function __invoke(Request $request, BookingSite $site, Notifier $notifier): Response|RedirectResponse
     {
         $token = (string) preg_replace('/[^a-f0-9]/', '', is_string($t = $request->input('t')) ? $t : '');
         $stay = strlen($token) === 32 ? Db::one("SELECT r.reservation_id, r.res_no, r.guest_id, r.arrival, r.departure, g.first_name, t.name AS type_name,
@@ -45,6 +46,9 @@ final class FeedbackController
             return redirect('/booking/feedback.php?'.http_build_query(['t' => $token]));
         }
 
-        return view('booking.feedback', ['stay' => $stay, 'token' => $token]);
+        return BookingPage::render('feedback', ['token' => $token, 'stay' => $stay ? [
+            'first_name' => $stay['first_name'], 'type_name' => $stay['type_name'], 'res_no' => $stay['res_no'], 'answered' => (bool) $stay['answered'],
+            'arrival_text' => Format::date($stay['arrival']), 'departure_text' => Format::date($stay['departure']),
+        ] : null]);
     }
 }

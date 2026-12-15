@@ -43,7 +43,8 @@ final class ChatbotBudgetWorkflowTest extends TestCase
             $payloads = [];
             $client = new GroqClient('offline-key', 'offline-model', static function (array $payload) use (&$payloads, $check, $toolCount): array {
                 $payloads[] = $payload;
-                $check(count($payload['tools'] ?? []) === $toolCount, 'The regression must use the full current production catalog.');
+                $names = array_column(array_column($payload['tools'] ?? [], 'function'), 'name');
+                $check(count($names) < $toolCount && in_array('get_employee_directory', $names, true) && in_array('search_knowledge', $names, true), 'A people question must send only its relevant tools, not the full catalog.');
                 if (count($payloads) === 1) {
                     $message = ['role' => 'assistant', 'content' => null, 'tool_calls' => [[
                         'id' => 'directory', 'type' => 'function', 'function' => [

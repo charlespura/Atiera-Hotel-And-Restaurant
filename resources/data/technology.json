@@ -13,7 +13,6 @@
         "title": "Frontend UI Libraries",
         "items": [
             "Tailwind CSS",
-            "jQuery",
             "DataTables",
             "Select2",
             "Chart.js",

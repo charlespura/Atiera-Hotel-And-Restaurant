@@ -1,0 +1,316 @@
+/* Floating accessibility menu on the sign-in page (components/auth/accessibility-menu.tsx). */
+:root {
+    --a11y-font-scale: 1;
+    --a11y-letter-spacing: 0px;
+    --a11y-line-height: normal;
+    --a11y-font-weight: inherit;
+}
+
+html.a11y-ready body {
+    font-size: calc(100% * var(--a11y-font-scale));
+    letter-spacing: var(--a11y-letter-spacing);
+    line-height: var(--a11y-line-height);
+    font-weight: var(--a11y-font-weight);
+}
+
+html.a11y-dyslexia body,
+html.a11y-dyslexia input,
+html.a11y-dyslexia button,
+html.a11y-dyslexia select,
+html.a11y-dyslexia textarea {
+    font-family: 'Trebuchet MS', Verdana, Arial, sans-serif !important;
+}
+
+html.a11y-highlight-titles h1,
+html.a11y-highlight-titles h2,
+html.a11y-highlight-titles h3,
+html.a11y-highlight-titles h4,
+html.a11y-highlight-titles h5,
+html.a11y-highlight-titles h6 {
+    outline: 3px solid #facc15 !important;
+    outline-offset: 3px !important;
+    background: rgba(250, 204, 21, 0.18) !important;
+}
+
+html.a11y-highlight-links a {
+    outline: 3px solid #22c55e !important;
+    outline-offset: 2px !important;
+    background: rgba(34, 197, 94, 0.16) !important;
+    text-decoration: underline !important;
+    text-decoration-thickness: 2px !important;
+}
+
+html.a11y-stop-animations *,
+html.a11y-stop-animations *::before,
+html.a11y-stop-animations *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+}
+
+html.a11y-big-cursor,
+html.a11y-big-cursor * {
+    cursor: zoom-in !important;
+}
+
+html.a11y-contrast-dark body {
+    background: #000 !important;
+    color: #fff !important;
+}
+
+html.a11y-contrast-dark .card,
+html.a11y-contrast-dark input,
+html.a11y-contrast-dark textarea,
+html.a11y-contrast-dark select,
+html.a11y-contrast-dark .modal-content {
+    background: #050505 !important;
+    color: #fff !important;
+    border-color: #fff !important;
+}
+
+html.a11y-contrast-light body {
+    background: #fff !important;
+    color: #000 !important;
+}
+
+html.a11y-contrast-light .card,
+html.a11y-contrast-light input,
+html.a11y-contrast-light textarea,
+html.a11y-contrast-light select,
+html.a11y-contrast-light .modal-content {
+    background: #fff !important;
+    color: #000 !important;
+    border-color: #000 !important;
+}
+
+html.a11y-contrast-high body {
+    background: #000 !important;
+    color: #ff0 !important;
+}
+
+html.a11y-contrast-high a,
+html.a11y-contrast-high button {
+    color: #ff0 !important;
+}
+
+html.a11y-monochrome {
+    filter: grayscale(1) !important;
+}
+
+html.a11y-saturation-high {
+    filter: saturate(1.8) !important;
+}
+
+html.a11y-saturation-low {
+    filter: saturate(0.45) !important;
+}
+
+.a11y-widget {
+    position: fixed;
+    right: 18px;
+    top: 18px;
+    z-index: 2147483000;
+    font-family:
+        Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+        'Segoe UI', sans-serif;
+    color: #111827;
+}
+
+.a11y-toggle {
+    width: 58px;
+    height: 58px;
+    border: 0;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    background: #1b2f73;
+    color: #fff;
+    box-shadow: 0 14px 35px rgba(2, 6, 23, 0.32);
+    cursor: pointer;
+}
+
+.a11y-toggle:focus-visible,
+.a11y-panel button:focus-visible,
+.a11y-panel select:focus-visible {
+    outline: 3px solid #facc15;
+    outline-offset: 3px;
+}
+
+.a11y-panel {
+    position: absolute;
+    right: 0;
+    top: 72px;
+    width: min(380px, calc(100vw - 28px));
+    max-height: min(680px, calc(100vh - 110px));
+    overflow: auto;
+    background: #fff;
+    border: 1px solid #d1d5db;
+    border-radius: 16px;
+    box-shadow: 0 24px 70px rgba(15, 23, 42, 0.28);
+    transform: translateY(-8px);
+    opacity: 0;
+    pointer-events: none;
+    /* Hidden, not just transparent, so its buttons leave the Tab order while the menu is closed. */
+    visibility: hidden;
+    transition:
+        opacity 0.18s ease,
+        transform 0.18s ease,
+        visibility 0s linear 0.18s;
+}
+
+.a11y-widget.is-open .a11y-panel {
+    transform: translateY(0);
+    opacity: 1;
+    pointer-events: auto;
+    visibility: visible;
+    transition-delay: 0s;
+}
+
+/* The sign-in text is sized in px, so the font-size step zooms the page content instead of only the body. */
+html.a11y-ready .auth-shell,
+html.a11y-ready .auth-page .modal,
+html.a11y-ready dialog {
+    zoom: var(--a11y-font-scale);
+}
+html.a11y-ready .auth-shell {
+    min-height: calc(100svh / var(--a11y-font-scale));
+}
+/* The menu sits inside the zoomed shell; undo it so the menu itself keeps its size. */
+html.a11y-ready .auth-shell .a11y-widget {
+    zoom: calc(1 / var(--a11y-font-scale));
+}
+
+.a11y-header {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px;
+    background: #1b2f73;
+    color: #fff;
+    border-radius: 16px 16px 0 0;
+}
+
+.a11y-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.a11y-close {
+    width: 36px;
+    height: 36px;
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    cursor: pointer;
+}
+
+.a11y-content {
+    padding: 14px;
+}
+
+.a11y-group {
+    margin-bottom: 16px;
+}
+
+.a11y-group-title {
+    margin: 0 0 8px;
+    font-size: 13px;
+    font-weight: 800;
+    color: #4b5563;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.a11y-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.a11y-control,
+.a11y-step,
+.a11y-select,
+.a11y-reset {
+    min-height: 46px;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    background: #f9fafb;
+    color: #111827;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.a11y-control,
+.a11y-step,
+.a11y-reset {
+    cursor: pointer;
+}
+
+.a11y-control[aria-pressed='true'] {
+    border-color: #1b2f73;
+    background: #dbeafe;
+    color: #15265e;
+    box-shadow: inset 0 0 0 1px #1b2f73;
+}
+
+.a11y-step-row {
+    display: grid;
+    grid-template-columns: 46px 1fr 46px;
+    gap: 8px;
+}
+
+.a11y-step-value {
+    min-height: 46px;
+    display: grid;
+    place-items: center;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    background: #fff;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.a11y-select {
+    width: 100%;
+    padding: 0 12px;
+}
+
+.a11y-reset {
+    width: 100%;
+    background: #111827;
+    color: #fff;
+}
+
+.a11y-reading-guide {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 50%;
+    z-index: 2147482999;
+    height: 12px;
+    background: rgba(250, 204, 21, 0.85);
+    border-block: 2px solid rgba(17, 24, 39, 0.75);
+    pointer-events: none;
+    display: none;
+}
+
+html.a11y-reading-guide-on .a11y-reading-guide {
+    display: block;
+}
+
+@media (max-width: 640px) {
+    .a11y-widget {
+        right: 12px;
+        top: 12px;
+    }
+
+    .a11y-toggle {
+        width: 54px;
+        height: 54px;
+    }
+}

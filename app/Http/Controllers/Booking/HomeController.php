@@ -13,7 +13,7 @@ use DateTimeImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
-use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The guest website's landing page (legacy public/booking/index.php): the stay planner and room types with the price
@@ -25,7 +25,7 @@ final class HomeController
 {
     private const BASE = '/booking/index.php';
 
-    public function __invoke(Request $request, BookingSite $site, HotelOperations $hotel, BudgetGuard $numbers, Notifier $notifier): View|RedirectResponse
+    public function __invoke(Request $request, BookingSite $site, HotelOperations $hotel, BudgetGuard $numbers, Notifier $notifier): Response|RedirectResponse
     {
         $session = $request->session();
         $in = fn (string $key, string $default = ''): string => is_scalar($value = $request->input($key)) ? trim((string) $value) : $default;
@@ -71,7 +71,6 @@ final class HomeController
             return redirect($self());
         }
 
-        $nights = static fn (string $from, string $to): int => $hotel->nights($from, $to);
         $searched = $request->query('arrival', '') !== '' || $request->query('departure', '') !== '';
         $validDates = $arrival >= $today && $departure > $arrival && $hotel->nights($arrival, $departure) <= 30;
         $rooms = [];
@@ -115,39 +114,78 @@ final class HomeController
             default => 'home',
         };
 
-        return view('booking.index', [
+        $peso = static fn ($value): string => '₱'.number_format((float) $value, fmod((float) $value, 1.0) == 0.0 ? 0 : 2);
+        $photos = static fn (array $list): array => array_map(static fn (array $p): array => ['url' => $p['url'], 'caption' => (string) ($p['caption'] ?? '')], array_values($list));
+        $roomOut = static fn (array $r): array => [
+            'type_id' => $r['type_id'], 'name' => $r['name'], 'description' => (string) ($r['description'] ?? ''),
+            'amenities' => array_values(array_filter(array_map('trim', explode('·', (string) ($r['amenities'] ?? ''))))),
+            'max_guests' => (int) $r['max_guests'], 'photos' => $photos($r['photos']), 'state' => $r['state'], 'free' => $r['free'],
+            'base_text' => $peso($r['base_rate']),
+            'quote' => $r['quote'] ? ['rate_text' => $peso($r['quote']['rate']), 'total_text' => $peso($r['quote']['total']), 'nights' => (int) $r['quote']['nights']] : null,
+        ];
+        $lookup = $view === 'status' ? $session->pull('booking_lookup') : null;
+        if (is_array($lookup)) {
+            $off = in_array($lookup['status'], ['Cancelled', 'No-show'], true);
+            $lookup = $lookup['kind'] === 'room' ? [
+                'kind' => 'room', 'ref' => $lookup['ref'], 'name' => $lookup['type_name'],
+                'when' => Format::date($lookup['arrival'], 'D, M j').' to '.Format::date($lookup['departure'], 'D, M j, Y').' · '.$peso($lookup['stay_total']), 'off' => $off,
+                'status_text' => match ($lookup['status']) {
+                    'Request' => 'Waiting for confirmation', 'Confirmed' => 'Confirmed', 'Checked in' => 'In house', 'Checked out' => 'Completed', default => $lookup['status']
+                },
+                'note' => null,
+            ] : [
+                'kind' => 'table', 'ref' => $lookup['ref'], 'name' => $lookup['outlet_name'],
+                'when' => date('D, M j, Y · g:i A', strtotime($lookup['reserved_at'])).' · '.(int) $lookup['party_size'].' guest(s)', 'off' => $off,
+                'status_text' => match ($lookup['status']) {
+                    'Requested' => 'Waiting for the restaurant', 'Booked' => 'Confirmed', 'Seated' => 'Completed', 'Cancelled' => 'Not available', default => $lookup['status']
+                },
+                'note' => $lookup['status'] === 'Cancelled' ? ($lookup['review_note'] ?: null) : null,
+            ];
+        }
+        $bookable = array_values(array_filter($outlets, static fn ($o) => $o['takes_bookings'] && BookingSite::tableSlots($o)));
+        $eventPhotos = BookingSite::photos('site', 'events') ?: [['url' => QrGuestService::photoUrl('asset:events-ballroom.jpg'), 'caption' => 'Function hall'],
+            ['url' => QrGuestService::photoUrl('asset:events-wedding.jpg'), 'caption' => '']];
+        $tagline = explode(',', $info['tagline'], 2);
+
+        return BookingPage::render('home', [
             'view' => $view,
-            'titles' => ['done' => 'Request sent', 'table_done' => 'Table request sent', 'status' => 'My booking', 'request' => $chosen['name'] ?? 'Book', 'home' => 'Stay and dine'],
-            'self' => $self,
-            'customer' => $customer,
-            'info' => $info,
-            'icon' => self::icon(...),
-            'peso' => static fn ($value): string => '₱'.number_format((float) $value, fmod((float) $value, 1.0) == 0.0 ? 0 : 2),
-            'time12' => static fn (string $t): string => date('g:i A', strtotime("2000-01-01 $t")),
-            'bookingDone' => $bookingDone,
-            'tableDone' => $tableDone,
-            'lookup' => $view === 'status' ? $session->pull('booking_lookup') : null,
-            'today' => $today,
-            'arrival' => $arrival,
-            'departure' => $departure,
-            'guests' => $guests,
-            'nights' => $nights,
-            'searched' => $searched,
-            'validDates' => $validDates,
-            'editingDates' => $request->query('edit_dates') === '1',
-            'rooms' => $rooms,
-            'chosen' => $chosen,
-            'hero' => $hero,
-            'eventPhotos' => BookingSite::photos('site', 'events') ?: [['url' => QrGuestService::photoUrl('asset:events-ballroom.jpg'), 'caption' => 'Function hall'],
-                ['url' => QrGuestService::photoUrl('asset:events-wedding.jpg'), 'caption' => '']],
-            'outlets' => $outlets,
-            'bookable' => array_values(array_filter($outlets, static fn ($o) => $o['takes_bookings'] && BookingSite::tableSlots($o))),
-            'menu' => Db::all("SELECT m.name, m.category, m.price, m.description FROM rest_menu_items m
-                                LEFT JOIN hr_configurable_types ct ON ct.group_key = 'restaurant_category' AND ct.name = m.category
-                               WHERE m.is_available = 1 ORDER BY COALESCE(ct.sort_order, 9999), m.category, m.name LIMIT 8"),
-            'halls' => Db::all("SELECT name, capacity FROM facilities WHERE type = 'Hall' AND is_active = 1 ORDER BY capacity DESC"),
+            'title' => ['done' => 'Request sent', 'table_done' => 'Table request sent', 'status' => 'My booking', 'request' => $chosen['name'] ?? 'Book', 'home' => 'Stay and dine'][$view],
+            'customer' => $customer ? ['first_name' => $customer['first_name'], 'last_name' => $customer['last_name'], 'email' => $customer['email'], 'phone' => $customer['phone'] ?? ''] : null,
+            'bookingDone' => $view === 'done' ? [
+                'no' => $bookingDone['no'], 'room' => $bookingDone['room'], 'email' => $bookingDone['email'], 'total_text' => $peso($bookingDone['total']),
+                'arrival_text' => Format::date($bookingDone['arrival'], 'D, M j'), 'departure_text' => Format::date($bookingDone['departure'], 'D, M j'),
+            ] : null,
+            'tableDone' => $view === 'table_done' ? [
+                'no' => $tableDone['no'], 'outlet' => $tableDone['outlet'], 'party' => (int) $tableDone['party'], 'email' => $tableDone['email'],
+                'at_text' => date('D, M j · g:i A', strtotime($tableDone['at'])),
+            ] : null,
+            'lookup' => $lookup,
+            'today' => $today, 'tomorrow' => date('Y-m-d', strtotime('+1 day')), 'maxTableDate' => date('Y-m-d', strtotime('+60 days')),
+            'arrival' => $arrival, 'departure' => $departure, 'guests' => $guests,
+            'arrivalText' => Format::date($arrival, 'D, M j'), 'departureText' => Format::date($departure, 'D, M j'),
+            'arrivalShort' => Format::date($arrival, 'M j'), 'departureShort' => Format::date($departure, 'M j'),
+            'arrivalDay' => Format::date($arrival, 'D'), 'departureDay' => Format::date($departure, 'D'),
+            'nights' => $hotel->nights($arrival, $departure),
+            'searched' => $searched, 'validDates' => $validDates, 'editingDates' => $request->query('edit_dates') === '1',
+            'rooms' => array_map($roomOut, $rooms),
+            'chosen' => $chosen ? $roomOut($chosen) + ['total_text' => $chosen['quote'] ? $peso($chosen['quote']['total']) : null] : null,
+            'hero' => $photos($hero),
+            'eventPhotos' => $photos($eventPhotos),
+            'region' => $info['address'] !== '' ? trim((string) array_slice(explode(',', $info['address']), -1)[0]) : '',
+            'tagline' => [trim($tagline[0]), isset($tagline[1]) ? trim($tagline[1]) : null],
+            'outlets' => array_map(static fn (array $o): array => [
+                'outlet_id' => $o['outlet_id'], 'name' => $o['name'], 'description' => (string) ($o['description'] ?? ''), 'hours' => BookingSite::hours($o),
+                'takes_bookings' => (bool) $o['takes_bookings'], 'photo' => $o['photos'][0]['url'] ?? QrGuestService::photoUrl('asset:hero-dining.jpg'),
+            ], $outlets),
+            'bookable' => array_map(static fn (array $o): array => ['outlet_id' => $o['outlet_id'], 'name' => $o['name'], 'slots' => BookingSite::tableSlots($o)], $bookable),
+            'menu' => array_map(static fn (array $m): array => ['name' => $m['name'], 'category' => $m['category'], 'price_text' => $peso($m['price'])],
+                Db::all("SELECT m.name, m.category, m.price FROM rest_menu_items m
+                          LEFT JOIN hr_configurable_types ct ON ct.group_key = 'restaurant_category' AND ct.name = m.category
+                         WHERE m.is_available = 1 ORDER BY COALESCE(ct.sort_order, 9999), m.category, m.name LIMIT 8")),
+            'halls' => array_map(static fn (array $h): array => ['name' => $h['name'], 'capacity' => $h['capacity'] ? (int) $h['capacity'] : null],
+                Db::all("SELECT name, capacity FROM facilities WHERE type = 'Hall' AND is_active = 1 ORDER BY capacity DESC")),
             'tableForm' => (array) $session->pull('table_form', []),
-            'tagline' => explode(',', $info['tagline'], 2),
+            'mobileHint' => BookingSite::MOBILE_HINT,
         ]);
     }
 
@@ -264,19 +302,5 @@ final class HomeController
         $request->session()->put('table_done', ['no' => $no, 'outlet' => $outlet['name'], 'at' => $at, 'party' => $party, 'email' => $email]);
 
         return redirect($self(['table_done' => 1]));
-    }
-
-    /** The landing page's small line icons (legacy $icon). */
-    public static function icon(string $name): string
-    {
-        return match ($name) {
-            'flame' => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 3.5-1.5 5-1.5 8a3 3 0 0 0 6 0c0-1-.4-2-1-2.8C19 9 20 12 20 14a8 8 0 0 1-16 0c0-4.5 4-7 8-12z"/></svg>',
-            'clock' => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
-            'guests' => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/></svg>',
-            'pin' => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>',
-            'phone' => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg>',
-            'key' => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14 9l2 2"/></svg>',
-            default => '',
-        };
     }
 }

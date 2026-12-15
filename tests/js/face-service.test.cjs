@@ -39,7 +39,7 @@ test('a helper starts and stops Python as php artisan face:switch says; staff ar
         assert.ok(fs.statSync(path.join(root, service, file)).mode & 0o111, file + ' is executable');
     }
 
-    const kiosk = read('public/assets/js/face-clock-python.js');
+    const kiosk = read('resources/js/lib/face-clock-python.js');
     assert.match(kiosk, /service === 'disabled'[\s\S]*Face recognition is turned off\. Ask HR to enter your attendance\./);
     assert.match(kiosk, /Face recognition is starting or not responding\. Try again in a minute/);
     assert.doesNotMatch(kiosk, /Terminal|start\.sh/);

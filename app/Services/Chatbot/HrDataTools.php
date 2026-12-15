@@ -88,7 +88,7 @@ class HrDataTools
         $add('get_shift_requests', 'Read shift change requests, optionally by status and date range, with exact counts.', array_merge($employee, $dates, $status, $paging));
         $add('get_claims', 'Read reimbursement claim statuses, reference numbers, and creation dates with exact counts. Monetary amounts and attachments require the Claims page and are unavailable to the chatbot.', array_merge($employee, $dates, $status, $paging));
         $add('get_timesheets', 'Read timesheet periods, hours and statuses with exact counts, optionally overlapping a date range.', array_merge($employee, $dates, $status, $paging));
-        $add('get_employee_directory', 'Find or count accessible employees by name. Returns only name, department and position; employees see themselves and managers see their department.', array_merge($employee, $paging));
+        $add('get_employee_directory', 'Find or count accessible employees by name. Returns only name, department and position; employees see themselves and managers see their department.', array_merge($employee, ['department' => ['type' => 'string', 'description' => 'Optional department code or name, e.g. HR3.']], $paging));
         $add('get_departments', 'List/count departments visible within the signed-in employee access scope.', $paging);
         $add('get_positions', 'List/count positions visible within the signed-in employee access scope.', $paging);
         $add('get_attendance_anomalies', 'Read recorded attendance anomaly categories and dates. Excludes private explanations. Date filters are optional.', array_merge($employee, $dates, $paging));
@@ -157,7 +157,7 @@ class HrDataTools
 
     private function validateArguments(array $arguments): void
     {
-        foreach (['employee_name', 'status', 'page', 'start_date', 'end_date', 'mode'] as $key) {
+        foreach (['employee_name', 'department', 'status', 'page', 'start_date', 'end_date', 'mode'] as $key) {
             if (array_key_exists($key, $arguments) && (! is_string($arguments[$key]) || strlen($arguments[$key]) > 160)) {
                 throw new InvalidArgumentException('Invalid '.$key.'.');
             }
@@ -218,8 +218,16 @@ class HrDataTools
         }
         $name = trim($arguments['employee_name'] ?? '');
         if ($name !== '') {
-            $conditions[] = "LOCATE(LOWER(?), LOWER(CONCAT(e.first_name, ' ', e.last_name))) > 0";
+            // A name fragment, or an exact employee code such as EMP-010.
+            $conditions[] = "(LOCATE(LOWER(?), LOWER(CONCAT(e.first_name, ' ', e.last_name))) > 0 OR LOWER(e.employee_code) = LOWER(?))";
             $params[] = $name;
+            $params[] = $name;
+        }
+        $department = trim((string) ($arguments['department'] ?? ''));
+        if ($department !== '') {
+            $conditions[] = 'EXISTS (SELECT 1 FROM departments dd WHERE dd.department_id = e.department_id AND (LOWER(dd.code) = LOWER(?) OR LOWER(TRIM(dd.name)) = LOWER(?)))';
+            $params[] = $department;
+            $params[] = $department;
         }
 
         return [$conditions ?: ['1 = 1'], $params];

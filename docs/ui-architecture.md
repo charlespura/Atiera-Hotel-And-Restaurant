@@ -23,12 +23,23 @@ Light, dark or system. `HandleAppearance` reads the `appearance`
 cookie so the first paint already has the right theme, and `use-appearance` switches it in the browser. Tailwind's
 dark variant follows that setting.
 
-## Blade pages
+## Authentication
 
-Sign-in, the booking site, the guest kiosk, Live Office, export downloads and the clock-in camera page are Blade views
-in `resources/views/`. They load the shared stylesheets and scripts listed in `resources/data/page-assets.php` through
-`partials/page-assets.blade.php`; those files are in `public/assets/` (theme, sidebar, components, jQuery and
-DataTables, all shipped with the app, nothing loaded from other sites).
+Staff sign-in, recovery, password setup, sign-out confirmation and sign-in alerts use Inertia pages under
+`resources/js/pages/auth/` with `AuthLayout`. Full-page visits load `resources/views/auth/root.blade.php`
+with the existing theme and standalone widgets. Forms submit directly to Laravel so session changes and redirects
+load a fresh document.
+
+## Pages with their own document
+
+Sign-in and the legal pages (`auth/*`), the guest website (`booking/*`), the kiosk, the time clock, Live Office and
+the ATIERAbot panel are React too, but they do not sit inside the staff shell. Each uses a small root view in
+`resources/views/` (`auth/root`, `booking/root`, `standalone/*`) and its own layout (`layouts/auth-layout.tsx`,
+`layouts/guest-layout.tsx`). The kiosk is drawn by React (`pages/kiosk/guest.tsx`, `components/kiosk/`).
+The time clock and Live Office render their markup once and start their camera or 3D code from `resources/js/lib/`
+(`face-clock-python.js`, `live-office.js`), which returns a cleanup function React calls when the page closes; ATIERAbot's
+behaviour is `resources/js/lib/chatbot-controller.ts`. These pages use `App\Http\Controllers\StandalonePage`. Only the export download (`exports/ready`) is still plain Blade.
+The few pages that load the shared theme scripts list them in `resources/data/page-assets.php`.
 
 ## Adding or changing a page
 

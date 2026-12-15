@@ -85,8 +85,12 @@ final class ChatbotIntents
                 'scope' => 'all', 'kind' => 'order_status', 'tool' => 'get_module_records', 'page' => 'pos',
             ];
         }
-        for ($i = 0; $i < 2; $i++) {
-            $text = preg_replace('/^(?:please |show me |what is |what\x{2019}s |what\x{27}s |pakita |paki )/u', '', $text) ?? $text;
+        for ($i = 0; $i < 3; $i++) {
+            $text = preg_replace('/^(?:(?:hi|hello|hey|good (?:morning|afternoon|evening))[ ,!]+|and |please |show me |what is |what\x{2019}s |what\x{27}s |pakita |paki )/u', '', $text) ?? $text;
+        }
+        if (preg_match('/^(?:hi|hello|hey|good (?:morning|afternoon|evening))$/D', $text)) {
+            return ['arguments' => [], 'language' => 'en', 'scope' => 'self', 'kind' => 'clarification',
+                'reply' => 'Hi! Ask me about your shift, attendance, leave, claims, or who is absent today.'];
         }
         $aliases = [
             'schedule ko ngayon' => 'my shift today', 'shift ko ngayon' => 'my shift today', 'may pasok ba ako ngayon' => 'my shift today',
@@ -156,12 +160,83 @@ final class ChatbotIntents
 
             return $plan + ['kind' => $noShift ? 'no_shifts' : 'attendance', 'tool' => $noShift ? 'get_employees_without_shifts' : 'get_attendance', 'page' => $noShift ? 'no_shifts' : 'attendance'];
         }
+        if (preg_match('/^(?:who(?: is|\x{2019}s|\x{27}s|s| are)? (?:absent|absentees?)|(?:list |show )?(?:the )?(?:absent|absentees|absences)|sino (?:ang )?(?:absent|wala))(?: today| ngayon)?$/Du', $text)) {
+            $plan['scope'] = $scope;
+            if ($scope === 'self') {
+                return $plan + ['kind' => 'clarification', 'reply' => 'You can view your own records. Try “My attendance today”.'];
+            }
+            $plan['arguments'] = ['start_date' => $today, 'end_date' => $today, 'limit' => 25];
+
+            return $plan + ['kind' => 'absent', 'tool' => 'get_absences', 'page' => 'attendance'];
+        }
+        $named = self::named($text, $scope, $today, $plan);
+        if ($named !== null) {
+            return $named;
+        }
         $pages = ['help' => 'help', 'system help' => 'help', 'open help' => 'help', 'request leave' => 'assign_leave', 'request shift' => 'shift_requests', '/request_shift' => 'shift_requests',
             'change password' => 'change_password', 'change my password' => 'change_password', 'reset password' => 'change_password', 'new password' => 'change_password'];
         if (isset($pages[$text])) {
             $plan['arguments'] = ['page' => $pages[$text]];
 
             return $plan + ['kind' => 'navigation', 'tool' => 'get_navigation_link', 'page' => $pages[$text]];
+        }
+
+        return null;
+    }
+
+    private const NAME = "([\p{L}0-9][\p{L}0-9 .'\-]{1,60}?)";
+
+    /** Names that are really pronouns or whole groups: these stay with the AI. */
+    private static function plausibleName(string $name): bool
+    {
+        $name = trim($name);
+
+        return $name !== ''
+            && ! preg_match('/^(?:my|me|i|we|you|he|she|they|him|her|anyone|anybody|everyone|someone|somebody|all|the|an?|employees?|staff|people|team|department|dept)$/u', $name)
+            && ! preg_match('/^(?:i|my|we|you|our|all|the) |\b(?:and|or|have|has|for|am|is|are|do|does|did|i|entitled|to|in|left)\b/u', $name); // several people or a sentence: leave it to the AI
+    }
+
+    /** Menu prices, department headcount and named-employee lookups answered from live records. */
+    private static function named(string $text, string $scope, string $today, array $plan): ?array
+    {
+        $n = self::NAME;
+        // Menu price: "how much is chicken adobo", "price of halo-halo", "magkano mango shake".
+        $item = null;
+        if (preg_match('/^(?:how much (?:is|are|does|do) (?:the |a |an )?'.$n.'(?: cost| price)?|(?:the )?price of (?:the |a |an )?'.$n.'|magkano (?:ang |yung )?'.$n.'|'.$n.' price)$/Du', $text, $m)) {
+            $item = trim(implode('', array_slice($m, 1)));
+        }
+        if ($item !== null && self::plausibleName($item)
+            && ! preg_match('/\b(?:my|our|your|leave|salary|pay|payslip|claim|balance|overtime|bonus|tax|sss|deduction|loan|room|rate)\b/u', $item)) {
+            return ['arguments' => ['dataset' => 'menu_items', 'employee_name' => $item, 'limit' => 5], 'language' => str_starts_with($text, 'magkano') ? 'tl' : 'en',
+                'scope' => 'all', 'kind' => 'menu', 'tool' => 'get_module_records', 'page' => 'menu'];
+        }
+        // How many employees are in a department.
+        if (preg_match('/^(?:how many|ilan(?:g)?) (?:employees?|empleyado|staff|people|tao|workers?) (?:are |ang )?(?:there )?(?:in|sa|at) (?:the )?'.$n.'(?: department| dept)?$/Du', $text, $m) && self::plausibleName($m[1])) {
+            if ($scope === 'self') {
+                return $plan + ['kind' => 'clarification', 'reply' => 'You can view your own records. Headcount needs department or all-employee access.'];
+            }
+
+            return ['arguments' => ['department' => trim($m[1]), 'limit' => 25], 'language' => str_starts_with($text, 'ilan') ? 'tl' : 'en',
+                'scope' => $scope, 'kind' => 'headcount', 'tool' => 'get_employee_directory', 'page' => ''];
+        }
+        // Another employee's leave balance or clock-in (name or code such as EMP-010).
+        $who = null;
+        $kind = null;
+        if (preg_match('/^(?:how many )?leave (?:balances?|days?)(?: of| for)? '.$n.'(?: have| has| left| remaining)?$/Du', $text, $m)
+            || preg_match('/^'.$n.'(?:\'s)? leave balances?$/Du', $text, $m)) {
+            [$who, $kind] = [$m[1], 'balance'];
+        } elseif (preg_match('/^(?:is|did|has|does) '.$n.' (?:clock(?:ed)?[ -]?in|time[ -]?in|timed in)(?: yet| already)?(?: today| now)?$/Du', $text, $m)
+            || preg_match('/^'.$n.'(?:\'s)? attendance(?: today)?$/Du', $text, $m)) {
+            [$who, $kind] = [$m[1], 'attendance'];
+        }
+        if ($who !== null && self::plausibleName($who)) {
+            $arguments = ['employee_name' => trim($who), 'limit' => 25];
+            if ($kind === 'attendance') {
+                $arguments += ['start_date' => $today, 'end_date' => $today];
+            }
+
+            return ['arguments' => $arguments, 'language' => 'en', 'scope' => $scope, 'kind' => $kind, 'named' => true,
+                'tool' => $kind === 'balance' ? 'get_leave_balances' : 'get_attendance', 'page' => $kind === 'balance' ? 'leave_balance' : 'attendance'];
         }
 
         return null;

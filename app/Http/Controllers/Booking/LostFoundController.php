@@ -8,7 +8,7 @@ use App\Exceptions\RuleViolation;
 use App\Support\Lookups;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * "Lost something?" on the guest website (legacy public/booking/lost-found.php): a guest reports a lost item (a CORE1
@@ -21,7 +21,7 @@ final class LostFoundController
 
     private const FIELDS = ['guest_name', 'email', 'phone', 'res_no', 'category', 'description', 'lost_place', 'lost_on'];
 
-    public function __invoke(Request $request, BookingSite $site, LostFoundService $lostFound): View|RedirectResponse
+    public function __invoke(Request $request, BookingSite $site, LostFoundService $lostFound): Response|RedirectResponse
     {
         $session = $request->session();
         if ($request->isMethod('post')) {
@@ -72,13 +72,16 @@ final class LostFoundController
 
         $view = in_array($request->query('view'), ['status', 'done'], true) ? $request->query('view') : 'report';
 
-        return view('booking.lost-found', [
+        return BookingPage::render('lost-found', [
             'view' => $view,
             'form' => (array) $session->pull('lost_found_form', []) + ['lost_on' => date('Y-m-d')] + array_fill_keys(self::FIELDS, ''),
-            'ref' => $session->get('lost_found_ref'),
+            'reference' => $session->get('lost_found_ref'),
             'status' => $session->pull('lost_found_status'),
             'categories' => Lookups::types('lost_item_category'),
-            'info' => $site->info(),
+            'phone' => $site->info()['phone'],
+            'today' => date('Y-m-d'),
+            'yearAgo' => date('Y-m-d', strtotime('-1 year')),
+            'example' => 'LQ-'.date('Y').'-0001',
         ]);
     }
 }

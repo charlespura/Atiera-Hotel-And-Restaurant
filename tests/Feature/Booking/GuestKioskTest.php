@@ -8,6 +8,8 @@ use Tests\TestCase;
 
 final class GuestKioskTest extends TestCase
 {
+    use ReadsGuestPages;
+
     private string $api = '/kiosk/api.php';
 
     private string $key;
@@ -15,6 +17,7 @@ final class GuestKioskTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->withoutVite();
         BookingSchema::base();
         BookingSchema::qr();
         BookingSchema::accounts();
@@ -46,8 +49,9 @@ final class GuestKioskTest extends TestCase
 
     public function test_the_page_keeps_its_address_and_a_bad_key_is_refused(): void
     {
-        $this->get('/kiosk/')->assertOk()->assertSee('ATIÉRA · Self-service', false)->assertSee('/kiosk/api.php"', false)
-            ->assertHeader('X-Frame-Options', 'DENY');
+        $page = $this->get('/kiosk/')->assertOk()->assertHeader('X-Frame-Options', 'DENY')->viewData('page');
+        $this->assertSame('kiosk/guest', $page['component']);
+        $this->assertSame(url('/kiosk/api.php'), $page['props']['api']);
         $this->withHeaders(['X-Kiosk-Key' => str_repeat('d', 32)])->getJson($this->api.'?action=state')->assertForbidden()->assertJsonPath('code', 'kiosk');
         [, $state] = $this->state();
         $this->assertSame(['Lobby kiosk', true, true], [$state['kiosk']['name'], $state['kiosk']['takes_food'], $state['kiosk']['takes_rooms']]);
@@ -72,9 +76,10 @@ final class GuestKioskTest extends TestCase
         $this->assertDatabaseHas('rest_qr_order_lines', ['qr_order_id' => $row['qr_order_id'], 'menu_item_id' => 'm1', 'qty' => 2, 'notes' => 'Less salt']);
         $this->assertStringEndsWith('/kiosk/status.php?o='.$row['guest_token'], $order['status_url']);
 
-        $this->get('/kiosk/status.php?o='.$row['guest_token'])->assertOk()->assertSee('Received · please pay at the counter')->assertSee($row['ref_no'])
-            ->assertSee('<meta http-equiv="refresh" content="20">', false);
-        $this->get('/kiosk/status.php?o='.str_repeat('e', 32))->assertSee('Order not found');
+        $page = $this->props($this->get('/kiosk/status.php?o='.$row['guest_token'])->assertOk());
+        $this->assertSame('Received · please pay at the counter', $page['status']['label']);
+        $this->assertSame($row['ref_no'], $page['order']['ref_no']);
+        $this->assertNull($this->props($this->get('/kiosk/status.php?o='.str_repeat('e', 32)))['order']);
         $this->send($token, ['action' => 'order', 'name' => 'Ana'])->assertStatus(422)->assertJsonPath('error', 'Choose at least one dish.');
     }
 

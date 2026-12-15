@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Shared\Helpdesk;
 
+use App\Shared\Helpdesk\SignInHelpService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -140,28 +141,20 @@ final class SignInHelpTest extends TestCase
         $this->post($url, ['request_id' => $id, 'note' => 'Again'])->assertSessionHas('danger', 'This request is already resolved or no longer exists.');
     }
 
-    public function test_the_help_drawer_offers_a_reset_button_and_the_request_step_and_hides_sample_contacts(): void
+    public function test_the_sign_in_page_sends_the_help_contacts_and_the_issue_list_and_hides_sample_contacts(): void
     {
-        config(['atiera.sign_in_support' => ['email' => 'it.helpdesk@example.com', 'phone' => '+63 2 8123 4567', 'hours' => 'Mon-Fri, 8:00 AM - 5:00 PM']]);
-        $html = view('auth.sign-in-help')->render();
+        $support = fn (): array => $this->get('/index.php')->assertOk()->viewData('page')['props'];
 
-        $this->assertStringContainsString('class="ui-button ui-button-primary sih-wide" href="'.route('auth.forgot', absolute: false).'">Reset your password</a>', $html);
-        $this->assertStringContainsString('data-sih-open-request>Send a request to IT</button>', $html);
-        $this->assertStringContainsString('action="'.route('sign-in-help.send', absolute: false).'"', $html);
-        foreach (['name="name"', 'name="contact"', 'name="issue"', 'name="message"', 'name="website"', 'data-sih-success'] as $part) {
-            $this->assertStringContainsString($part, $html);
-        }
-        $this->assertStringNotContainsString('example.com', $html);
-        $this->assertStringContainsString('href="tel:+63281234567"', $html);
-        $this->assertStringContainsString('Mon-Fri, 8:00 AM - 5:00 PM', $html);
+        config(['atiera.sign_in_support' => ['email' => 'it.helpdesk@example.com', 'phone' => '+63 2 8123 4567', 'hours' => 'Mon-Fri, 8:00 AM - 5:00 PM']]);
+        $props = $support();
+        $this->assertSame(['email' => null, 'phone' => '+63 2 8123 4567', 'hours' => 'Mon-Fri, 8:00 AM - 5:00 PM'], $props['support']);
+        $this->assertSame(SignInHelpService::ISSUES, $props['issues']);
 
         config(['atiera.sign_in_support.email' => 'helpdesk@atiera-hotel.ph']);
-        $this->assertStringContainsString('href="mailto:helpdesk@atiera-hotel.ph"', view('auth.sign-in-help')->render());
+        $this->assertSame('helpdesk@atiera-hotel.ph', $support()['support']['email']);
 
         config(['atiera.sign_in_support' => ['email' => '', 'phone' => '', 'hours' => '']]);
-        $html = view('auth.sign-in-help')->render();
-        $this->assertStringContainsString('Ask your supervisor for the IT helpdesk contact', $html);
-        $this->assertStringContainsString('data-sih-open-request', $html);
+        $this->assertSame(['email' => null, 'phone' => '', 'hours' => ''], $support()['support']);
     }
 
     public function test_it_sees_whose_records_a_request_matches_and_that_accounts_state(): void

@@ -1,17 +1,23 @@
-import AuthLayoutTemplate from '@/layouts/auth/auth-simple-layout';
+import { Head } from '@inertiajs/react';
+import { useEffect, type ReactNode } from 'react';
 
 export default function AuthLayout({
-    title = '',
-    description = '',
+    title,
     children,
 }: {
-    title?: string;
-    description?: string;
-    children: React.ReactNode;
+    title: string;
+    children: ReactNode;
 }) {
+    useEffect(() => {
+        // The shared theme script loads before React mounts its controls.
+        (
+            window as Window & { HRTheme?: { refresh: () => void } }
+        ).HRTheme?.refresh();
+    }, []);
     return (
-        <AuthLayoutTemplate title={title} description={description}>
+        <>
+            <Head title={title} />
             {children}
-        </AuthLayoutTemplate>
+        </>
     );
 }

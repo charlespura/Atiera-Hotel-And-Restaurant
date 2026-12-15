@@ -5,13 +5,14 @@ namespace App\Http\Controllers\Hr3\TimeCheck;
 use App\Hr3\TimeCheck\FaceAttendance;
 use App\Hr3\TimeCheck\FaceService;
 use App\Hr3\TimeCheck\KioskGuard;
+use App\Http\Controllers\StandalonePage;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
 use App\Support\RateLimit;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The clock-in kiosk (legacy public/hr3/time-check/clockin-python.php, verify-python.php, geo-location.php). Kiosk
@@ -26,15 +27,13 @@ final class KioskController
     private const ATTEMPTS_PER_MINUTE = 10;  // per browser session: stops someone trying photo after photo
 
     /** GET clockin-python.php */
-    public function page(): View
+    public function page(): Response
     {
-        $script = public_path('assets/js/face-clock-python.js');
         // MediaPipe (about 14 MB) from this computer when python/face_service/start.sh has downloaded it, otherwise from the internet.
         $vision = public_path('assets/vendor/mediapipe');
         $local = is_file($vision.'/vision_bundle.js') && is_file($vision.'/wasm/vision_wasm_internal.wasm') && is_file($vision.'/face_landmarker.task');
 
-        return view('hr3.clockin-python', [
-            'faceScript' => asset('assets/js/face-clock-python.js').'?v='.(is_file($script) ? filemtime($script) : '1'),
+        return StandalonePage::render('hr3/time-check/clockin-python', 'standalone.clockin', [
             'vision' => $local
                 ? ['bundle' => asset('assets/vendor/mediapipe/vision_bundle.js'), 'wasm' => asset('assets/vendor/mediapipe/wasm'),
                     'model' => asset('assets/vendor/mediapipe/face_landmarker.task'), 'local' => true]

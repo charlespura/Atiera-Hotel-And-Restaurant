@@ -53,6 +53,10 @@ final class ChatbotQuickReplies
         if (is_string($result['report_url'] ?? null) && $this->navigation->allows($result['report_url'], $scope)) {
             $links = [['page' => $plan['page'], 'title' => 'Open filtered report', 'url' => $result['report_url']]];
         }
+        if (in_array($plan['kind'], ['menu', 'headcount'], true)) {
+            // No match or no access: let the AI route (which must use tools) take over.
+            return $this->lookup($plan, $result, $links, $clock);
+        }
         if (($result['success'] ?? false) !== true) {
             $message = $plan['kind'] === 'order_status'
                 ? 'Restaurant order records are temporarily unavailable. Please open Restaurant POS or try again.'
@@ -106,9 +110,54 @@ final class ChatbotQuickReplies
         if (! isset($result['total']) || ! is_array($result['records'] ?? null)) {
             return $this->response('HR records are temporarily unavailable. Please open the system page or try again.', $links, $clock, $plan, false);
         }
+        if (! empty($plan['named']) && (int) $result['total'] === 0) {
+            return $this->noRecords($plan, $links, $clock, $scope);
+        }
         $card = ChatbotAnswerCard::make($plan, $result);
 
         return $this->response(ChatbotAnswerCard::textReply($card), $links, $clock, $plan) + ['card' => $card];
+    }
+
+    private function lookup(array $plan, array $result, array $links, array $clock): ?array
+    {
+        $records = $result['records'] ?? null;
+        if (($result['success'] ?? false) !== true || ! is_array($records) || $records === []) {
+            return null;
+        }
+        if ($plan['kind'] === 'menu') {
+            $lines = [];
+            foreach (array_slice($records, 0, 5) as $item) {
+                $lines[] = '• '.($item['name'] ?? 'Item').(empty($item['code']) ? '' : ' ('.$item['code'].')').' – ₱'.number_format((float) ($item['price'] ?? 0), 2)
+                    .(empty($item['category']) ? '' : ' · '.$item['category']).((int) ($item['is_available'] ?? 1) === 1 ? '' : ' · currently unavailable');
+            }
+            $total = (int) ($result['total'] ?? count($records));
+
+            return $this->response('Menu price'.(count($lines) > 1 ? 's' : '').":\n".implode("\n", $lines).($total > count($lines) ? "\nShowing ".count($lines).' of '.$total.' matches.' : ''), $links, $clock, $plan);
+        }
+        $count = (int) ($result['total'] ?? count($records));
+        $department = trim((string) ($records[0]['department'] ?? $plan['arguments']['department']));
+        $scopeNote = $plan['scope'] === 'all' ? '' : ' (within your department access)';
+
+        return $this->response('There '.($count === 1 ? 'is 1 employee' : 'are '.$count.' employees').' in '.$department.$scopeNote.'.', $links, $clock, $plan);
+    }
+
+    /** A named lookup with no rows: either the person is not visible to this user, or there is simply no record. */
+    private function noRecords(array $plan, array $links, array $clock, string $scope): array
+    {
+        $name = $plan['arguments']['employee_name'];
+        try {
+            $found = ($this->execute)('get_employee_directory', ['employee_name' => $name, 'limit' => 1]);
+        } catch (Throwable $error) {
+            $found = [];
+        }
+        if (($found['success'] ?? false) === true && (int) ($found['total'] ?? 0) === 0) {
+            return $this->response('I could not find “'.$name.'” among the employees you can access.', [], $clock, $plan);
+        }
+        $reply = $plan['kind'] === 'attendance'
+            ? $name.' has no clock-in recorded for '.$clock['date'].' (Asia/Manila).'
+            : 'No leave balance records were found for '.$name.'.';
+
+        return $this->response($reply, $links, $clock, $plan);
     }
 
     private function response(string $reply, array $links, array $clock, array $plan, bool $available = true): array

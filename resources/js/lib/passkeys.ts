@@ -4,8 +4,8 @@
  */
 
 function toBuffer(value: string): ArrayBuffer {
-    let base64 = String(value).replace(/-/g, "+").replace(/_/g, "/");
-    while (base64.length % 4) base64 += "=";
+    let base64 = String(value).replace(/-/g, '+').replace(/_/g, '/');
+    while (base64.length % 4) base64 += '=';
     const binary = atob(base64);
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
@@ -14,44 +14,45 @@ function toBuffer(value: string): ArrayBuffer {
 
 function toBase64url(buffer: ArrayBuffer): string {
     const bytes = new Uint8Array(buffer);
-    let binary = "";
+    let binary = '';
     for (let i = 0; i < bytes.length; i++)
         binary += String.fromCharCode(bytes[i]);
     return btoa(binary)
-        .replace(/\+/g, "-")
-        .replace(/\//g, "_")
-        .replace(/=+$/, "");
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/, '');
 }
 
 export function passkeysSupported(): boolean {
     return (
-        typeof window !== "undefined" &&
-        typeof window.PublicKeyCredential === "function" &&
-        typeof navigator.credentials?.create === "function"
+        typeof window !== 'undefined' &&
+        typeof window.PublicKeyCredential === 'function' &&
+        typeof navigator.credentials?.create === 'function'
     );
 }
 
 function csrf(): string {
     return (
         document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')
-            ?.content ?? ""
+            ?.content ?? ''
     );
 }
 
 async function post(url: string, body: Record<string, unknown>, token: string) {
     const response = await fetch(url, {
-        method: "POST",
-        credentials: "same-origin",
+        method: 'POST',
+        credentials: 'same-origin',
         headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-            "X-CSRF-TOKEN": token,
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            'X-CSRF-TOKEN': token,
         },
         body: JSON.stringify(body),
     });
     let data: {
         success?: boolean;
         message?: string;
+        redirect?: string;
         options?: { publicKey: Record<string, any> };
     } | null;
     try {
@@ -59,12 +60,12 @@ async function post(url: string, body: Record<string, unknown>, token: string) {
     } catch {
         data = {
             success: false,
-            message: "The server did not answer. Please try again.",
+            message: 'The server did not answer. Please try again.',
         };
     }
     if (!response.ok || !data || data.success === false) {
         throw new Error(
-            data?.message || "Something went wrong. Please try again.",
+            data?.message || 'Something went wrong. Please try again.',
         );
     }
     return data;
@@ -76,8 +77,8 @@ export async function registerPasskey(
     password: string,
     token = csrf(),
 ): Promise<void> {
-    const url = "/shared/user/passkey-register.php";
-    const { options } = await post(url, { action: "options", password }, token);
+    const url = '/shared/user/passkey-register.php';
+    const { options } = await post(url, { action: 'options', password }, token);
     const publicKey = options!.publicKey;
     publicKey.challenge = toBuffer(publicKey.challenge);
     publicKey.user.id = toBuffer(publicKey.user.id);
@@ -93,7 +94,7 @@ export async function registerPasskey(
     await post(
         url,
         {
-            action: "finish",
+            action: 'finish',
             name,
             clientDataJSON: toBase64url(response.clientDataJSON),
             attestationObject: toBase64url(response.attestationObject),
@@ -106,15 +107,48 @@ export async function registerPasskey(
 export function passkeyMessage(error: unknown): string {
     const e = error as { name?: string; message?: string } | null;
     switch (e?.name) {
-        case "NotAllowedError":
-            return "The passkey request was cancelled or timed out.";
-        case "InvalidStateError":
-            return "This device already has a passkey for your account.";
-        case "SecurityError":
+        case 'NotAllowedError':
+            return 'The passkey request was cancelled or timed out.';
+        case 'InvalidStateError':
+            return 'This device already has a passkey for your account.';
+        case 'SecurityError':
             return "Passkeys work only on this site's secure (https) address.";
-        case "NotSupportedError":
-            return "This browser or device cannot use passkeys.";
+        case 'NotSupportedError':
+            return 'This browser or device cannot use passkeys.';
         default:
-            return e?.message || "The passkey did not work. Please try again.";
+            return e?.message || 'The passkey did not work. Please try again.';
     }
+}
+
+export async function signInWithPasskey(token: string): Promise<string> {
+    const url = '/shared/user/passkey-login.php';
+    const { options } = await post(url, { action: 'options' }, token);
+    if (!options) throw new Error('Unable to start passkey sign-in.');
+    const publicKey = options.publicKey;
+    publicKey.challenge = toBuffer(publicKey.challenge);
+    for (const item of publicKey.allowCredentials ?? []) {
+        item.id = toBuffer(item.id);
+    }
+    const credential = await navigator.credentials.get({
+        publicKey,
+    } as CredentialRequestOptions);
+    if (!(credential instanceof PublicKeyCredential))
+        throw new Error('Passkey sign-in cancelled.');
+    const response = credential.response as AuthenticatorAssertionResponse;
+    const { redirect } = await post(
+        url,
+        {
+            action: 'finish',
+            id: toBase64url(credential.rawId),
+            clientDataJSON: toBase64url(response.clientDataJSON),
+            authenticatorData: toBase64url(response.authenticatorData),
+            signature: toBase64url(response.signature),
+            userHandle: response.userHandle
+                ? toBase64url(response.userHandle)
+                : '',
+        },
+        token,
+    );
+    if (!redirect) throw new Error('Unable to finish passkey sign-in.');
+    return redirect;
 }

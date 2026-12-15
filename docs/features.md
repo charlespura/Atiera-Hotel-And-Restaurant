@@ -55,14 +55,8 @@ This document summarizes the features implemented in the PHP code inside `Atiera
   - Leave Management
   - Claims and Reimbursement
 
-### `assets/js/navigation.js`, `page-runtime.js` and `app/System/page-response.php`
-- Loads same-origin allowlisted UI GET destinations and filter forms without an iframe.
-- Replaces the content column, page dialogs and styles while preserving the shared navigation/search/chatbot region.
-- Updates the URL, document title, active navigation, heading focus and loading announcement.
-- Initializes page scripts in order inside a disposable scope, including existing inline handlers and DOM-ready callbacks.
-- Cleans up page listeners, timers, requests, observers, registered plugins and tracked media/resources when leaving.
-- Retains native navigation for POST forms, uploads, destructive actions, downloads, token/authentication and standalone flows.
-- Falls back to normal navigation when a response cannot be displayed as workspace content.
+### Page loading
+- Staff pages are Inertia visits (`resources/js/lib/inertia-links.ts`); the old `navigation.js` and `page-runtime.js` scripts were removed with the last Blade pages.
 
 ### `resources/views/layouts/header.php`
 - Shows current user profile summary in the header.

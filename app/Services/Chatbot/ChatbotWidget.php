@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-/** What the ATIERAbot panel shows: the same RBAC as the sidebar and pages (resources/views/chatbot/widget.blade.php). */
+/** What the ATIERAbot panel shows: the same RBAC as the sidebar and pages (resources/js/components/chatbot/chatbot-widget.tsx). */
 final class ChatbotWidget
 {
     /** Null for guests and accounts without an employee record (the chatbot needs one). Never breaks the page. */

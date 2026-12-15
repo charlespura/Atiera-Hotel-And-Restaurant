@@ -2,18 +2,18 @@
 
 namespace App\Http\Controllers\Shared\Executive;
 
+use App\Http\Controllers\StandalonePage;
 use App\Shared\Executive\LiveOffice;
-use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 /**
  * Live Office (legacy shared/executive/live-office.php and live-office-feed.php; executive.dashboard.view, the route
- * middleware): the 3D floor of every department and its JSON feed, polled every few seconds. View only. The page is a
- * full Blade page (resources/views/executive/live-office.blade.php) around the legacy scene, public/assets/js/live-office.js.
+ * middleware): the 3D floor of every department and its JSON feed, polled every few seconds. View only. React mounts the Three.js scene in its own document.
  */
 final class LiveOfficeController
 {
@@ -22,13 +22,10 @@ final class LiveOfficeController
         return redirect('/shared/executive/live-office'.($request->getQueryString() ? '?'.$request->getQueryString() : ''), 308);
     }
 
-    public function index(): View
+    public function index(): Response
     {
-        $script = public_path('assets/js/live-office.js');
-
-        return view('executive.live-office', [
+        return StandalonePage::render('shared/executive/live-office', 'standalone.live-office', [
             'config' => ['feed' => route('shared.executive.live-office.feed', absolute: false), 'zones' => LiveOffice::ZONES],
-            'version' => is_file($script) ? filemtime($script) : 1,
         ]);
     }
 

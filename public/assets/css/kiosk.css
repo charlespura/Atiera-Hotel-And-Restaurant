@@ -54,6 +54,7 @@ button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--gold-2); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
+body.kiosk #app { height: 100%; }
 .k-app { height: 100%; display: flex; flex-direction: column; }
 .k-loading, .k-noscript { margin: auto; text-align: center; color: var(--muted); }
 .k-loading img { animation: k-pulse 1.4s ease-in-out infinite; }

@@ -31,13 +31,16 @@ final class SiteTest extends TestCase
 
     public function test_documents_verify_without_signing_in_and_are_rate_limited(): void
     {
-        $this->get('/verify/document.php')->assertOk()->assertSee('Verify a document')->assertDontSee('Valid document');
-        $this->get('/verify/document.php?code=3fa91c07be')->assertOk()->assertSee('Valid document.')->assertSee('Certificate of Employment')->assertSee('Ana Cruz')->assertSee('December 1, 2026');
-        $this->get('/verify/document.php?code=0000000000')->assertSee('Not found.');
+        $this->withoutVite();
+        $props = fn (string $query = ''): array => $this->get('/verify/document.php'.$query)->assertOk()->viewData('page')['props'];
+        $this->assertNull($props()['result']);
+        $result = $props('?code=3fa91c07be')['result'];
+        $this->assertSame(['Certificate of Employment', 'Ana Cruz', 'December 1, 2026'], [$result['type'], $result['name'], $result['issued_text']]);
+        $this->assertNull($props('?code=0000000000')['result']);
         for ($i = 0; $i < 20; $i++) {
             $this->get('/verify/document.php?code=0000000000');
         }
-        $this->get('/verify/document.php?code=3FA91C07BE')->assertSee('Too many checks.');
+        $this->assertTrue($props('?code=3FA91C07BE')['limited']);
     }
 
     public function test_old_site_addresses(): void

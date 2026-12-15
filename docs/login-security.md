@@ -112,7 +112,7 @@ Adding a passkey, turning 2FA on or off, and a blocked copied cookie also notify
 | `app/Http/Controllers/Auth/LoginController.php` | The sign-in page's steps |
 | `app/Http/Controllers/Auth/LogoutController.php` | Sign out (POST with the form token; a link only asks) |
 | `app/System/csrf-guard.php`, `public/assets/js/csrf.js` | Form token on every POST, sent by the browser script |
-| `resources/views/auth/login.php` | Sign-in page |
+| `resources/js/pages/auth/login.tsx` | Sign-in page |
 | `/shared/user/security.php` | Sign-in & security page |
 | `public/shared/user/quick-signin.php` | Approve a sign-in (code and camera) |
 | `public/shared/user/passkey-login.php`, `passkey-register.php` | Passkey JSON endpoints |
