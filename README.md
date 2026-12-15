@@ -41,7 +41,19 @@ The app image uses PHP 8.3, MariaDB 10.11, Inertia 3, and React 19.
 
 A checkout from before legacy/ was removed may still have files under legacy/ that Git does not track (.env, uploads, backups, private staff files). Pulling leaves them there; Git ignores the folder. Run `php artisan atiera:move-legacy-files` to see what would move, then `php artisan atiera:move-legacy-files --apply` (it copies, checks each file, removes the old copy and never overwrites). Copy any settings you still need from legacy/.env into the root .env, then delete legacy/. If the face service starts by itself on your Mac, run python/face_service/install-autostart.sh again once.
 
-Scheduled jobs are one cron entry now: `* * * * * php /path/to/artisan schedule:run`. Remove the old tools/cron entries.
+Scheduled jobs are one cron entry now (see [Scheduled jobs](#scheduled-jobs)). Remove the old tools/cron entries.
+
+## Scheduled jobs
+
+Backups, emailed and Discord notifications, approval escalation, the helpdesk SLA check and the other jobs in routes/console.php only run while Laravel's scheduler runs. Every server that installs the app needs this one cron entry for the web server's user (`crontab -e`, or Cron Jobs in cPanel), with the PHP path and project folder of that server:
+
+    * * * * * cd /var/www/Atiera-Hotel-And-Restaurant && php artisan schedule:run >> /dev/null 2>&1
+
+Laravel checks every minute and starts only the jobs that are due. With Docker, run it from the host's cron instead:
+
+    * * * * * cd /path/to/Atiera-Hotel-And-Restaurant && docker compose exec -T app php artisan schedule:run >> /dev/null 2>&1
+
+For a quick local test, `php artisan schedule:work` runs the scheduler in an open terminal until you close it. Settings → System status shows each job's last run, and "Not run yet" or "Late" means the scheduler is not running. See [docs/backups.md](docs/backups.md) for the backup key and restore test.
 
 ## Database upgrades
 
