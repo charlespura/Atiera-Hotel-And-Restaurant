@@ -2,7 +2,7 @@
 
 ATIERA is one Laravel 13 app with Inertia and React. Every layer uses the same department (`hr3`) and module
 (`claims`) names, so if you know the department and module, you know where every file of a page is.
-[architecture.md](architecture.md) has the longer description; [Laravel13.md](../Laravel13.md) records how each page
+[architecture.md](architecture.md) has the longer description; [Laravel13.md](archive/Laravel13.md) records how each page
 moved from the old PHP app.
 
 ## One page, every layer

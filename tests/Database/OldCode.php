@@ -15,7 +15,7 @@ final class OldCode
     public static function root(): string
     {
         return self::find()
-            ?? Assert::markTestSkipped('The old code is not here: check out the last commit with legacy/ (Laravel13.md, Phase 9) and set LEGACY_ROOT to compare with it.');
+            ?? Assert::markTestSkipped('The old code is not here: check out the last commit with legacy/ (docs/archive/Laravel13.md, Phase 9) and set LEGACY_ROOT to compare with it.');
     }
 
     /** The old code's folder, or null when it is not here (for clean-up that must not skip). */
@@ -27,7 +27,7 @@ final class OldCode
             return $root;
         }
         if ($set) {
-            throw new RuntimeException("LEGACY_ROOT=$set is not a legacy/ folder with its composer install (Laravel13.md, Phase 9).");
+            throw new RuntimeException("LEGACY_ROOT=$set is not a legacy/ folder with its composer install (docs/archive/Laravel13.md, Phase 9).");
         }
 
         return null;

@@ -26,7 +26,7 @@ days). Line references can move after edits.
   escalation, helpdesk SLA, reminders, lost and found expiry, HR1 retention, attendance exceptions) only run when
   something starts Laravel's scheduler. A fresh install has nothing set up.
 - **Why it matters:** without it there are no backups, no emailed notifications and no escalations.
-- **What to do:** add the one cron line on every server ([README](../README.md#scheduled-jobs)). Settings → System
+- **What to do:** add the one cron line on every server ([setup guide](setup.md#6-keep-the-two-background-jobs-running)). Settings → System
   status shows each job as "Not run yet" or "Late" until it runs.
 - **Size:** small (setup only, no code).
 

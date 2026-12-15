@@ -28,7 +28,7 @@
 /storage/chatbot/
 /tools/php-cs-fixer/vendor/
 # legacy/ was removed in Phase 9; an old checkout keeps its .env, vendor and uploads there until
-# php artisan atiera:move-legacy-files --apply has moved the files (Laravel13.md), so never commit it.
+# php artisan atiera:move-legacy-files --apply has moved the files (docs/archive/Laravel13.md), so never commit it.
 /legacy/
 /python/face_service/.venv/
 /python/face_service/data/

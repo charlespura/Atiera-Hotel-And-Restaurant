@@ -6,12 +6,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ATIERA Hotel & Restaurant ERP: one Laravel 13 app (PHP 8.3) with Inertia 3 + React 19 + TypeScript, on a single
 MariaDB database `atiera_db`. It covers ten departments (HR1–HR4, CORE1, CORE2, LOG1, LOG2, FIN, ADM) plus shared
-pages. It was ported page by page from an older plain-PHP app (`legacy/`, now deleted; `Laravel13.md` is the record
-of the move). Development is local XAMPP at `/Applications/XAMPP/xamppfiles/htdocs/AtieraHotelAndRestaurant`, served
-from `public/`. Docker (`docker-compose.yml`) is an alternative. There is no live server.
+pages. It was ported page by page from an older plain-PHP app (`legacy/`, now deleted; `docs/archive/Laravel13.md` is
+the record of the move). Development is local XAMPP at `/Applications/XAMPP/xamppfiles/htdocs/AtieraHotelAndRestaurant`, served
+from `public/`. Docker (`docker-compose.yml`) is an alternative. `docs/setup.md` is the install guide. There is no live server.
 
-`laravel-13` was merged into `main`, and `main` is the only working branch. `UIux.md` is a finished plan written
-before the merge; the note at its top says how its branch steps read now.
+`laravel-13` was merged into `main`, and `main` is the only working branch. `docs/archive/UIux.md` is a finished plan
+written before the merge; the note at its top says how its branch steps read now.
 
 ## Commands
 

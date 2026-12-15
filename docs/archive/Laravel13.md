@@ -876,8 +876,8 @@ The user pages are done except **Sign-in & security**, which moves with Phase 8.
   that nobody approves their own request.
 - **Permission names, scopes and roles** (`purchase.approve` with `own`, `department` or `all`), including backup
   approvers.
-- **Ledger postings**: each event posts the same accounts as in [log1-fin.md](docs/log1-fin.md) §2 and
-  [core1-core2-log2.md](docs/core1-core2-log2.md) §4.
+- **Ledger postings**: each event posts the same accounts as in [log1-fin.md](../log1-fin.md) §2 and
+  [core1-core2-log2.md](../core1-core2-log2.md) §4.
 - **Settings keys** (`erp_settings`, `payroll_settings`, HR3 attendance rules) and their defaults.
 - **Audit trail action names** (`log1.pr.approve`) and the `user_audit_logs` table.
 - **Notifications**: the same `notifications` table, the same people, bell + email + Discord.
@@ -918,7 +918,7 @@ problems come from the move, not from PHP.
 
 ## 5. The new folder layout
 
-Department and module names stay the same in every layer, as in [folder-map.md](docs/folder-map.md). If you know the
+Department and module names stay the same in every layer, as in [folder-map.md](../folder-map.md). If you know the
 department (`log1`) and the module (`logistics`), you know where every file is.
 
 ```text
@@ -2074,7 +2074,7 @@ name are saved in the audit trail."). Its route has the `step-up` middleware, so
 ### 9.7 Feature tests
 
 Tests run on `atiera_db_test` with the demo seeds, inside a transaction that is rolled back after each test. The
-examples follow the demo script in [log1-fin.md](docs/log1-fin.md) §6.
+examples follow the demo script in [log1-fin.md](../log1-fin.md) §6.
 
 ```php
 <?php
@@ -2209,7 +2209,7 @@ Self-service: home; document requests (COE, BIR 2316, payslip copy) issued by an
 
 ### 10.3 HR3 Workforce
 
-HR3 is one pipeline that ends with clean, approved time for HR4 payroll ([hr3-processes.md](docs/hr3-processes.md)):
+HR3 is one pipeline that ends with clean, approved time for HR4 payroll ([hr3-processes.md](../hr3-processes.md)):
 
 ```text
 1 PLAN        Staffing planner (CORE1 occupancy, CORE2 banquets) ─► auto-balance ─► roster ─► PUBLISH the week
@@ -2229,7 +2229,7 @@ Side flow:    Claims: Draft ─► Submitted (locked) ─► Endorsed by the man
 - A shift change is refused on approved whole-day leave, on a day with a clock-in, or with less than `min_rest_hours`
   of rest.
 - Leave checks: dates, backdating, overlap, gender, months of service, attachments, balance minus pending requests.
-- The settings in [hr3-processes.md](docs/hr3-processes.md) keep their keys and defaults.
+- The settings in [hr3-processes.md](../hr3-processes.md) keep their keys and defaults.
 
 | Module | Pages | Services |
 | --- | --- | --- |
@@ -2263,7 +2263,7 @@ Analytics:    overview for one department or the company
 ```
 
 **Must not change:** payroll figures to the centavo (Ella's payslip in
-[full-hr-testing-guide.md](docs/full-hr-testing-guide.md) scenario E is the test). Contribution tables are read by
+[full-hr-testing-guide.md](../full-hr-testing-guide.md) scenario E is the test). Contribution tables are read by
 effective date. The person who computes payroll cannot approve or release it. Only released payslips are visible.
 
 | Module | Pages | Services |
@@ -2311,7 +2311,7 @@ Lost & Found: logged by any employee ─► received into storage ─► matched
 ```
 
 **Must not change:** a room type is never sold beyond its rooms that are not out of order. A blacklisted guest cannot
-book or check in. Each event posts exactly the lines in [core1-core2-log2.md](docs/core1-core2-log2.md) §4.
+book or check in. Each event posts exactly the lines in [core1-core2-log2.md](../core1-core2-log2.md) §4.
 
 | Module | Pages | Services |
 | --- | --- | --- |
@@ -2440,7 +2440,7 @@ they are.
 ## 11. How the departments connect
 
 The departments connect through the shared database and direct function calls, not APIs
-([department-links.md](docs/department-links.md)). That stays the same: each shared function becomes a class method
+([department-links.md](../department-links.md)). That stays the same: each shared function becomes a class method
 that the other departments call.
 
 ```mermaid
@@ -2529,11 +2529,11 @@ Move a department only after the shared classes it calls are ported. Each phase 
 | 1. Foundation | `User`, `Access` + Gate, the per-page checks, `Db`, `AuditTrail`, `Notifier`, `Settings`, `FieldCrypto`, `UploadStore`, `AppLayout` with sidebar, header, search and notifications, the small components | A test page in Laravel shows the same sidebar and menu for each demo account as the old pages. |
 | 2. Shared rules | `JournalPoster`, `BudgetGuard`, `HrVoucherSync`, `StockLedger`, `Availability`, `Folio`, `SaleCloser`, hall calendar | Their tests (copied from `tests/database/*`) pass: same rows written as the old functions. |
 | 3. Pilot: ADM | 4 pages | Demo scenario Q passes. Measure how long one page took, then plan the rest. |
-| 4. LOG2, LOG1, FIN | 14 pages | [log1-fin.md](docs/log1-fin.md) §6 and the LOG2 steps of [core1-core2-log2.md](docs/core1-core2-log2.md) §8 pass; the trial balance balances. |
-| 5. CORE1, CORE2 | 13 pages + booking site, QR ordering, guest kiosk | [core1-core2-log2.md](docs/core1-core2-log2.md) §8 passes; printed QR codes still work. |
-| 6. HR1, HR2, HR3, HR4 | 80 pages + careers portal, clock-in kiosk | [full-hr-testing-guide.md](docs/full-hr-testing-guide.md) passes. **Payroll:** compute one real period in both systems on a copy of the database and compare every payslip to the centavo before switching. |
-| 7. Shared pages | Employee, RBAC, approvals inbox, announcements, helpdesk, executive, settings, user accounts, search, exports, ATIERAbot | [helpdesk.md](docs/helpdesk.md), [approvals.md](docs/approvals.md) and the RBAC checks (scenario I) pass. |
-| 8. Sign-in and security | Login, reCAPTCHA, lockout, email and device verification, 2FA, passkeys, QR sign-in, quick codes, step-up | [login-security.md](docs/login-security.md) checks pass. Then delete `LegacySessionBridge` and set `LEGACY_BRIDGE=false`. |
+| 4. LOG2, LOG1, FIN | 14 pages | [log1-fin.md](../log1-fin.md) §6 and the LOG2 steps of [core1-core2-log2.md](../core1-core2-log2.md) §8 pass; the trial balance balances. |
+| 5. CORE1, CORE2 | 13 pages + booking site, QR ordering, guest kiosk | [core1-core2-log2.md](../core1-core2-log2.md) §8 passes; printed QR codes still work. |
+| 6. HR1, HR2, HR3, HR4 | 80 pages + careers portal, clock-in kiosk | [full-hr-testing-guide.md](../full-hr-testing-guide.md) passes. **Payroll:** compute one real period in both systems on a copy of the database and compare every payslip to the centavo before switching. |
+| 7. Shared pages | Employee, RBAC, approvals inbox, announcements, helpdesk, executive, settings, user accounts, search, exports, ATIERAbot | [helpdesk.md](../helpdesk.md), [approvals.md](../approvals.md) and the RBAC checks (scenario I) pass. |
+| 8. Sign-in and security | Login, reCAPTCHA, lockout, email and device verification, 2FA, passkeys, QR sign-in, quick codes, step-up | [login-security.md](../login-security.md) checks pass. Then delete `LegacySessionBridge` and set `LEGACY_BRIDGE=false`. |
 | 9. Clean-up | Delete `legacy/` and `public/legacy.php`; move the old-address redirects into Laravel; update `docs/`, Docker and CI | No request reaches old code. |
 
 ## 14. Proving that the process did not change
@@ -2598,12 +2598,12 @@ department's old code is gone. Use Laravel Pint with the `psr12` preset for code
 - Inertia.js v3 upgrade guide: <https://inertiajs.com/docs/v3/getting-started/upgrade-guide>
 - PHP for Windows (Thread Safe builds for Apache): <https://windows.php.net/download/>
 - This project:
-  - [architecture.md](docs/architecture.md), [folder-map.md](docs/folder-map.md)
-  - [department-links.md](docs/department-links.md), [log1-fin.md](docs/log1-fin.md),
-    [core1-core2-log2.md](docs/core1-core2-log2.md), [hr3-processes.md](docs/hr3-processes.md)
-  - [full-hr-testing-guide.md](docs/full-hr-testing-guide.md), [helpdesk.md](docs/helpdesk.md),
-    [lost-and-found.md](docs/lost-and-found.md), [approvals.md](docs/approvals.md),
-    [login-security.md](docs/login-security.md)
+  - [architecture.md](../architecture.md), [folder-map.md](../folder-map.md)
+  - [department-links.md](../department-links.md), [log1-fin.md](../log1-fin.md),
+    [core1-core2-log2.md](../core1-core2-log2.md), [hr3-processes.md](../hr3-processes.md)
+  - [full-hr-testing-guide.md](../full-hr-testing-guide.md), [helpdesk.md](../helpdesk.md),
+    [lost-and-found.md](../lost-and-found.md), [approvals.md](../approvals.md),
+    [login-security.md](../login-security.md)
 
 ## UI: main's design on laravel-13
 

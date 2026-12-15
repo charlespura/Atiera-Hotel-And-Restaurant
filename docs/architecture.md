@@ -3,7 +3,7 @@
 ATIERA Hotel & Restaurant is one Laravel 13 app (PHP 8.3) with Inertia v3 and React. It uses the same MariaDB
 database (`atiera_db`) the earlier plain-PHP version used: every table, status and setting stayed, and the old page
 addresses still work. [folder-map.md](folder-map.md) lists where each kind of file lives; [ui-architecture.md](ui-architecture.md)
-covers the screen layout. [Laravel13.md](../Laravel13.md) is the record of the move, page by page.
+covers the screen layout. [Laravel13.md](archive/Laravel13.md) is the record of the move, page by page.
 
 ## A request, start to finish
 
@@ -87,6 +87,6 @@ npm run test:js          # shipped browser scripts, the face service, the shared
 ```
 
 The MariaDB suite (`tests/Database`) runs against a disposable seeded database with `ATIERA_MARIADB_TEST=1`; its
-comparisons with the old code also need `LEGACY_ROOT` ([Laravel13.md](../Laravel13.md), Phase 9). CI
+comparisons with the old code also need `LEGACY_ROOT` ([Laravel13.md](archive/Laravel13.md), Phase 9). CI
 (`.github/workflows/ci.yml`) runs all of it and installs a brand-new database from the schema, every migration and
 every demo seed. Docker builds the same app (`Dockerfile`, `docker-compose.yml`, [README](../README.md)).

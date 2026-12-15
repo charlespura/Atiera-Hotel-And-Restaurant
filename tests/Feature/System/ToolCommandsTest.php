@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
-/** The old tools/ scripts as artisan commands (Laravel13.md, Phase 9). */
+/** The old tools/ scripts as artisan commands (docs/archive/Laravel13.md, Phase 9). */
 final class ToolCommandsTest extends TestCase
 {
     private string $base;

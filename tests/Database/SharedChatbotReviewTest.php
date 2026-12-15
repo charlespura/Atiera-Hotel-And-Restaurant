@@ -52,7 +52,7 @@ final class SharedChatbotReviewTest extends TestCase
         $this->assertEquals($expected['row'], Db::one('SELECT status, review_note, test_case, reviewed_by FROM chatbot_review_items WHERE review_id = ?', [$id]));
         $this->assertSame($expected['list'], array_column($s->list(null, 200), 'review_id'));
         $this->assertSame($expected['counts'], $s->counts());
-        // Same cases; only the description line names the artisan commands now (Laravel13.md, Phase 9).
+        // Same cases; only the description line names the artisan commands now (docs/archive/Laravel13.md, Phase 9).
         $this->assertSame(json_decode($expected['file'], true)['cases'], json_decode(ChatbotReviewService::casesFile($s->testCases()), true)['cases']);
     }
 }
