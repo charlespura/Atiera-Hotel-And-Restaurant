@@ -105,7 +105,7 @@ function Value({ value, names }: { value: unknown; names: Entry["names"] }) {
             </pre>
         );
     }
-    const text = String(value);
+    const text = String(value as string | number | boolean);
     return (
         <>
             {text}

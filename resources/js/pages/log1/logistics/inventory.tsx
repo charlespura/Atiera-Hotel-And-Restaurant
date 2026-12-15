@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { dateTime, money, qty } from '@/lib/format';
 import type { Amount } from '@/lib/format';
+import { formText } from '@/lib/form-post';
 
 type Item = { item_id: string; sku: string; name: string; category: string; unit: string; reorder_level: Amount; avg_cost: Amount; is_active: number | string };
 type StockRow = Item & { rooms: Record<string, number>; total: number; low: boolean; value: number };
@@ -52,7 +53,7 @@ function Stock({ data, storerooms, categories, canManage }: { data: StockData; s
     const totalValue = data.rows.reduce((sum, r) => sum + r.value, 0);
 
     return <Panel title="Inventory" actions={data.lowCount > 0 ? <Button variant="secondary" asChild><Link href="/log1/logistics/requests/create?prefill=low">Request purchase of {data.lowCount} low-stock item(s)</Link></Button> : null}>
-        <form className="flex flex-wrap items-center gap-3" role="search" onSubmit={(e: FormEvent<HTMLFormElement>) => { e.preventDefault(); go({ q: String(new FormData(e.currentTarget).get('q') ?? '') }); }}>
+        <form className="flex flex-wrap items-center gap-3" role="search" onSubmit={(e: FormEvent<HTMLFormElement>) => { e.preventDefault(); go({ q: formText(new FormData(e.currentTarget), 'q') }); }}>
             <div className="w-56"><Select aria-label="Category" blank="All categories" options={categories} value={data.category} onChange={(e) => go({ category: e.target.value })} /></div>
             <Input type="search" name="q" defaultValue={data.q} placeholder="Search item or SKU" aria-label="Search items" className="w-64" />
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={data.low} onChange={(e) => go({ low: e.target.checked })} /> Low stock only</label>

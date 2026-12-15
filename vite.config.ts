@@ -49,6 +49,19 @@ export default defineConfig({
             denyWarnings: true,
             typeAware: true,
         },
+        overrides: [
+            {
+                // node:test files and their small DOM stubs: test() calls
+                // are run by the runner, and listener lists are copied on
+                // purpose so a handler can remove itself.
+                files: ['tests/js/**'],
+                rules: {
+                    'typescript/no-floating-promises': 'off',
+                    'no-unused-expressions': 'off',
+                    'unicorn/no-useless-spread': 'off',
+                },
+            },
+        ],
     },
     fmt: {
         printWidth: 80,
@@ -60,6 +73,8 @@ export default defineConfig({
         ignorePatterns: [
             '.github/**',
             'composer.json',
+            'public/**',
+            'bootstrap/ssr/**',
             'resources/js/components/ui/*',
             'resources/views/mail/*',
         ],

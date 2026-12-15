@@ -116,7 +116,7 @@ export default function Templates(props: Props) {
     { label: 'Owner', cell: (template) => template.owner_area },
     { label: 'Due', cell: (template) => <>Day {template.days_after_hire}</> },
     { label: 'Department', cell: (template) => template.department_name ?? 'Every department' },
-    { label: 'Status', cell: (template) => Boolean(template.is_active) ? <Badge>Active</Badge> : <Badge variant="secondary">Archived</Badge> },
+    { label: 'Status', cell: (template) => template.is_active ? <Badge>Active</Badge> : <Badge variant="secondary">Archived</Badge> },
     { label: 'Actions', cell: (template) => <><div className="flex gap-2">
                                         <RowActionLink kind="edit" href={base + '?edit=' + encodeURIComponent(template.template_id)} />
                                         <DeleteTemplate template={template} />

@@ -18,7 +18,7 @@ const empty: Omit<LeaveType, 'leave_type_id'> = { leave_name: '', description: '
     balance_rule: 'yearly', count_rule: 'work_days', min_service_months: 0, max_events: null, carry_over_max: 0, convertible: 0, attachment_after_days: null, notice_days: 0 };
 
 function LeaveTypeForm({ props }: { props: Props }) {
-    const current = { ...empty, ...(props.editing ?? {}) } as LeaveType;
+    const current = { ...empty, ...props.editing } as LeaveType;
     const form = useForm({ action: 'save', leave_type_id: String(current.leave_type_id ?? ''), leave_name: current.leave_name,
         description: current.description ?? '', max_days_per_year: current.max_days_per_year == null ? '' : String(current.max_days_per_year),
         gender: current.gender, is_paid: String(current.is_paid), balance_rule: current.balance_rule, count_rule: current.count_rule,

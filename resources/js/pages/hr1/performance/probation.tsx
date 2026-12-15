@@ -5,7 +5,6 @@ import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 
 type Employee = { employee_id: string; full_name: string; hire_date: string | null; contract_name: string | null; position_title: string | null; department_name: string | null };

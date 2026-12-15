@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { date, dateTime, money, qty } from '@/lib/format';
 import type { Amount } from '@/lib/format';
+import { formText } from '@/lib/form-post';
 
 type Asset = {
     asset_id: string;
@@ -139,7 +140,7 @@ function AssetList({ data, canManage }: { data: RegisterData; canManage: boolean
     const today = data.today ?? '';
     function search(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        const q = String(new FormData(event.currentTarget).get('q') ?? '');
+        const q = formText(new FormData(event.currentTarget), 'q');
         router.get(base, { tab: 'register', ...(q ? { q } : {}) }, { preserveState: true });
     }
     return <Panel title="Assets and maintenance">
@@ -253,7 +254,8 @@ function Preventive({ data }: { data: PreventiveData }) {
 
 function AssetForm({ editing, statuses }: { editing: Editing; statuses: string[] }) {
     const a = editing.asset;
-    const str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
+    const str = (v: unknown) =>
+        typeof v === 'string' || typeof v === 'number' ? String(v) : '';
     const form = useForm({
         asset_id: str(a.asset_id),
         po_id: str(a.po_id),

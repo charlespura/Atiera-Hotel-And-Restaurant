@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { date, dateTime, money } from '@/lib/format';
 import type { Amount } from '@/lib/format';
+import { formText } from '@/lib/form-post';
 
 type Rating = { deliveries: number | string; on_time: number | string; quality: number | string } | null;
 type Supplier = {
@@ -113,7 +114,7 @@ function SupplierList({ suppliers, status, q, counts, statuses }: Pick<Props, 's
     const total = Object.values(counts).reduce((sum, n) => sum + Number(n), 0);
     function search(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        const text = String(new FormData(event.currentTarget).get('q') ?? '');
+        const text = formText(new FormData(event.currentTarget), 'q');
         router.get(base + query({ status, q: text }), {}, { preserveState: true });
     }
 

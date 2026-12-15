@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
+import { formText } from '@/lib/form-post';
 
 type Tab = 'fuel' | 'costs';
 type Amount = number | string;
@@ -61,7 +62,7 @@ function Period({ tab, from, to }: Pick<Props, 'tab' | 'from' | 'to'>) {
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
-        router.get(base, { tab, from: String(data.get('from') ?? ''), to: String(data.get('to') ?? '') });
+        router.get(base, { tab, from: formText(data, 'from'), to: formText(data, 'to') });
     }
 
     return <form onSubmit={submit} className="flex flex-wrap items-end gap-3">

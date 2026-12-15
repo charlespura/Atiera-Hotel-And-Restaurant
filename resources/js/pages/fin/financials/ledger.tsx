@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { date, dateTime, money } from '@/lib/format';
+import { formText } from '@/lib/form-post';
 
 type Amount = number | string;
 type Entry = {
@@ -197,7 +198,7 @@ function ChartOfAccounts({ data, canApprove }: { data: Chart; canApprove: boolea
 
 function AccountLedger({ data, from, to }: { data: Ledger; from: string; to: string }) {
     return <Panel title="Financials">
-        <Filters onSubmit={(f) => router.get(base, { tab: 'gl', account: String(f.get('account')), from: String(f.get('from')), to: String(f.get('to')) })}>
+        <Filters onSubmit={(f) => router.get(base, { tab: 'gl', account: formText(f, 'account'), from: formText(f, 'from'), to: formText(f, 'to') })}>
             <Select name="account" aria-label="Account" options={data.accounts} defaultValue={data.account} />
             <label className="grid gap-1 text-sm">From<Input type="date" name="from" defaultValue={from} /></label>
             <label className="grid gap-1 text-sm">To<Input type="date" name="to" defaultValue={to} /></label>
@@ -226,7 +227,7 @@ function AccountLedger({ data, from, to }: { data: Ledger; from: string; to: str
 function JournalList({ data, from, to }: { data: Journal; from: string; to: string }) {
     const filters = { tab: 'journal', from, to, source: data.source, q: data.q };
     return <Panel title="Financials">
-        <Filters onSubmit={(f) => router.get(base + query({ tab: 'journal', from: String(f.get('from')), to: String(f.get('to')), source: String(f.get('source')), q: String(f.get('q')) }))}>
+        <Filters onSubmit={(f) => router.get(base + query({ tab: 'journal', from: formText(f, 'from'), to: formText(f, 'to'), source: formText(f, 'source'), q: formText(f, 'q') }))}>
             <label className="grid gap-1 text-sm">From<Input type="date" name="from" defaultValue={from} /></label>
             <label className="grid gap-1 text-sm">To<Input type="date" name="to" defaultValue={to} /></label>
             <div className="w-48"><Select name="source" aria-label="Source" blank="All sources" options={data.sources} defaultValue={data.source} /></div>

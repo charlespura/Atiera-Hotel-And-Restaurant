@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
+import { formText } from '@/lib/form-post';
 
 type Money = string | number;
 type Flag = boolean | number;
@@ -759,7 +760,7 @@ export default function Reservations({ tabs, tab, today, view, data }: Props) {
                             <form
                                 onSubmit={(e: FormEvent<HTMLFormElement>) => {
                                     e.preventDefault();
-                                    const q = new FormData(e.currentTarget).get('q')?.toString() ?? '';
+                                    const q = formText(new FormData(e.currentTarget), 'q');
                                     router.get(base, { tab, q });
                                 }}
                             >

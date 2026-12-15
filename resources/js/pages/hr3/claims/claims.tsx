@@ -65,6 +65,10 @@ const options = (rows: Row[], value: string, label: string) =>
         label: String(row[label]),
     }));
 
+function textValue(value: string | File | null | undefined): string {
+    return typeof value === 'string' ? value : '';
+}
+
 function Form({
     url,
     action,
@@ -111,7 +115,7 @@ function Form({
                         <select
                             className={control}
                             required={field.required}
-                            value={String(form.data[field.name] ?? '')}
+                            value={textValue(form.data[field.name])}
                             onChange={(e) =>
                                 form.setData(field.name, e.target.value)
                             }
@@ -129,7 +133,7 @@ function Form({
                             required={field.required}
                             rows={3}
                             maxLength={field.maxLength}
-                            value={String(form.data[field.name] ?? '')}
+                            value={textValue(form.data[field.name])}
                             onChange={(e) =>
                                 form.setData(field.name, e.target.value)
                             }
@@ -171,7 +175,7 @@ function Form({
                             min={field.min}
                             maxLength={field.maxLength}
                             required={field.required}
-                            value={String(form.data[field.name] ?? '')}
+                            value={textValue(form.data[field.name])}
                             onChange={(e) =>
                                 form.setData(field.name, e.target.value)
                             }

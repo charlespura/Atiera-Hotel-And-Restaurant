@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
+import { formText } from '@/lib/form-post';
 
 type Flag = number | boolean;
 type Guest = {
@@ -223,7 +224,7 @@ function ProfilePanel({ guest, stats, stays, customers }: { guest: Profile; stat
 function GuestList({ search, guests }: Pick<Props, 'search' | 'guests'>) {
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        const query = String(new FormData(event.currentTarget).get('q') ?? '');
+        const query = formText(new FormData(event.currentTarget), 'q');
         router.get(base, query ? { q: query } : {});
     }
 

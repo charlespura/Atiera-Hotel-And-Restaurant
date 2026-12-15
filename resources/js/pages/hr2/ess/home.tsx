@@ -63,7 +63,7 @@ export default function Home(props: Props) {
             </CardContent></Card>
             <Card><CardHeader><CardTitle>To do</CardTitle></CardHeader><CardContent className="space-y-3">
                 {props.tasks.map((task, index) => <div key={index} className="rounded border p-3 text-sm"><strong>{task.title}</strong><p className="text-xs text-muted-foreground">Onboarding · due {day(task.due_date)}</p></div>)}
-                {props.courses.map((course) => <Link key={course.course_id} href={'/hr2/learning/course?id=' + encodeURIComponent(course.course_id)} className="block rounded border p-3 text-sm"><strong>{course.title}</strong><p className="text-xs text-muted-foreground">Course · {course.status}{Boolean(course.is_mandatory) ? ' · required' : ''}</p></Link>)}
+                {props.courses.map((course) => <Link key={course.course_id} href={'/hr2/learning/course?id=' + encodeURIComponent(course.course_id)} className="block rounded border p-3 text-sm"><strong>{course.title}</strong><p className="text-xs text-muted-foreground">Course · {course.status}{course.is_mandatory ? ' · required' : ''}</p></Link>)}
                 {props.sessions.map((session, index) => <div key={index} className="rounded border p-3 text-sm"><strong>{session.title}</strong><p className="text-xs text-muted-foreground">Training · {dateTime(session.starts_at)} · {session.location || 'TBA'}</p></div>)}
                 {!props.tasks.length && !props.courses.length && !props.sessions.length && <p className="text-sm text-muted-foreground">You are all caught up.</p>}
             </CardContent></Card>

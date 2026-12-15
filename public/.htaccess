@@ -45,7 +45,6 @@ RewriteRule ^(employee|announcements|approvals|executive|rbac|settings|user)(/.*
 # Preserve the old asset aliases.
 RewriteRule ^src/output\.css$ assets/css/tailwind.css [L]
 RewriteRule ^css/styles\.css$ assets/css/legacy.css [L]
-RewriteRule ^js/qrcode\.min\.js$ assets/vendor/qrcode/qrcode.min.js [L]
 
 # .php routes go to the bridge; all remaining application paths go to Laravel.
 RewriteCond %{REQUEST_FILENAME} !-f

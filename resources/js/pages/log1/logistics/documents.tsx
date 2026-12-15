@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { date, dateTime, money } from '@/lib/format';
 import type { Amount } from '@/lib/format';
+import { formText } from '@/lib/form-post';
 
 type Doc = {
     doc_type: string;
@@ -104,7 +105,7 @@ function Register({ docs, types, type, q, allDepartments }: Omit<Props, 'view'>)
     const go = (values: { type: string; q: string }) => router.get(base + query(values), {}, { preserveState: true });
     function search(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        go({ type, q: String(new FormData(event.currentTarget).get('q') ?? '') });
+        go({ type, q: formText(new FormData(event.currentTarget), 'q') });
     }
 
     return <Panel title={<>Logistics documents <small className="font-normal text-muted-foreground">{allDepartments ? 'All departments' : 'Your department'}</small></>}>

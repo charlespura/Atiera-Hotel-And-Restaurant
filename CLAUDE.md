@@ -34,6 +34,10 @@ npm run types:check              # tsc --noEmit
 `composer test` runs pint --test, phpstan and `artisan test` together. Run Prettier/format fixes only on files you
 created or changed: an earlier reformat of whole existing `.tsx` files was reverted.
 
+CI's "Code style and types" job runs PHPStan (old errors are listed in `phpstan-baseline.neon`, so only new ones fail),
+`vp lint` on every file (warnings fail), and Pint / `vp fmt --check` on the files a push adds. Older files are not
+formatted yet, so `pint --test` and `npm run check` over the whole repo still report them.
+
 The MariaDB suite (`tests/Database`) is skipped unless `ATIERA_MARIADB_TEST=1` is set and Laravel points at a
 disposable, seeded MariaDB. Some of its tests compare results with the old code and also need `LEGACY_ROOT`.
 CI (`.github/workflows/ci.yml`) sets all of this up. It also installs a fresh database from `database/schema/` plus

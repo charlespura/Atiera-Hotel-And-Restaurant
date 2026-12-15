@@ -1,4 +1,5 @@
 includes:
+    - phpstan-baseline.neon
     - vendor/larastan/larastan/extension.neon
     - vendor/nesbot/carbon/extension.neon
 
@@ -11,3 +12,7 @@ parameters:
         - routes/
 
     level: 7
+
+    # phpstan-baseline.neon lists the type errors that were already there on Dec 15, 2026, so CI fails only on new
+    # ones. Fixing an old one is fine; regenerate the list with: vendor/bin/phpstan analyse --generate-baseline
+    reportUnmatchedIgnoredErrors: false

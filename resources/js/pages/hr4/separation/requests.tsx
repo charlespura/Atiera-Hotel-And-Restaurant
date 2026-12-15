@@ -9,7 +9,6 @@ import {
     Field,
     FlashMessage,
     linkClass,
-    Notice,
     Panel,
     Select,
     StatusBadge,
@@ -20,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import AppLayout from "@/layouts/app-layout";
 import { date, dateTime, money } from "@/lib/format";
 import type { Amount } from "@/lib/format";
+import { formText } from "@/lib/form-post";
 
 type Separation = {
     separation_id: string;
@@ -174,8 +174,9 @@ function Clearance({ props }: { props: Props }) {
     function sign(area: string) {
         return (event: FormEvent<HTMLFormElement>) => {
             event.preventDefault();
-            const remarks = String(
-                new FormData(event.currentTarget).get("remarks") ?? "",
+            const remarks = formText(
+                new FormData(event.currentTarget),
+                "remarks",
             );
             form.transform((data) => ({ ...data, area, remarks }));
             form.post(base, { preserveScroll: true });
