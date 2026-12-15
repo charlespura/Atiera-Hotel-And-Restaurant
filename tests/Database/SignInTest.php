@@ -61,11 +61,11 @@ final class SignInTest extends TestCase
     {
         // The page's form posts to "index.php". A real server runs public/index.php for that address, so Laravel
         // sees the path as "/"; the test client keeps "/index.php" unless it is given the same script name.
-        $this->get('/')->assertOk()->assertSee('id="loginForm" class="auth-form" novalidate action="index.php" method="POST"', false);
+        $this->get('/')->assertOk()->assertInertia(fn ($page) => $page->component('auth/login')->where('loginStep', null));
 
         $this->withServerVariables(['SCRIPT_NAME' => '/index.php', 'SCRIPT_FILENAME' => public_path('index.php'), 'PHP_SELF' => '/index.php'])
             ->post('/index.php', ['action' => 'login', 'username' => 'demo.employee', 'password' => 'Correct-Horse-9', 'terms' => 'on'])
-            ->assertOk()->assertSee('id="deviceVerificationForm"', false);
+            ->assertOk()->assertInertia(fn ($page) => $page->component('auth/login')->where('loginStep', 'email'));
         $this->assertSame('/', request()->getPathInfo());
 
         $this->keepSession();
@@ -77,13 +77,13 @@ final class SignInTest extends TestCase
 
     public function test_password_then_email_code_on_a_new_browser(): void
     {
-        $this->get('/index.php')->assertOk()->assertSee('id="loginForm"', false);
+        $this->get('/index.php')->assertOk()->assertInertia(fn ($page) => $page->component('auth/login')->where('loginStep', null));
 
         $this->signIn('wrong')->assertOk()->assertSee('Invalid username or password.');
         $this->assertGuest();
         $this->assertSame(1, (int) Db::val("SELECT COUNT(*) FROM login_attempts WHERE ip_address = ? AND attempt_status = 'FAILED'", [$this->ip]));
 
-        $this->signIn()->assertOk()->assertSee('id="deviceVerificationForm"', false);
+        $this->signIn()->assertOk()->assertInertia(fn ($page) => $page->component('auth/login')->where('loginStep', 'email'));
         $this->assertGuest();
         $this->post('/index.php', ['action' => 'verify_device', 'verification_code' => '000000'])->assertSee('That code is not right.');
 
@@ -106,7 +106,7 @@ final class SignInTest extends TestCase
     {
         $secret = LoginSecurity::newSecret();
         Db::exec('UPDATE users SET two_factor_enabled = 1, two_factor_secret = ?, two_factor_last_step = NULL WHERE user_id = ?', [app(FieldCrypto::class)->encrypt($secret), $this->userId]);
-        $this->signIn()->assertOk()->assertSee('id="twoFAForm"', false);
+        $this->signIn()->assertOk()->assertInertia(fn ($page) => $page->component('auth/login')->where('loginStep', '2fa'));
         $this->post('/index.php', ['action' => 'verify_2fa', '2fa_code' => '000000'])->assertSee('That code did not work.');
         $code = (new Google2FA)->getCurrentOtp($secret);
         $this->post('/index.php', ['action' => 'verify_2fa', '2fa_code' => $code])->assertRedirect('/shared/dashboard');

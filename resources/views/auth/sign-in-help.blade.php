@@ -190,12 +190,12 @@
     errorBox.hidden = false;
   }
 
-  document.querySelectorAll('[data-sign-in-help]').forEach((trigger) => {
-    trigger.addEventListener('click', () => {
-      opener = trigger;
-      show('help');
-      drawer.showModal();
-    });
+  document.addEventListener('click', (event) => {
+    const trigger = event.target.closest('[data-sign-in-help]');
+    if (!trigger) return;
+    opener = trigger;
+    show('help');
+    drawer.showModal();
   });
   drawer.querySelectorAll('[data-sign-in-help-close]').forEach((button) => button.addEventListener('click', () => drawer.close()));
   // A click on the dimmed area lands on the <dialog> itself; the panel fills the dialog, so clicks inside never do.

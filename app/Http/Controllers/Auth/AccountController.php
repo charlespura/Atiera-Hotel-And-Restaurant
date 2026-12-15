@@ -13,9 +13,9 @@ use App\Support\RateLimit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 /**
@@ -39,7 +39,7 @@ final class AccountController
                 return redirect('/index.php'.($request->has('timeout') ? '?timeout=1' : ''));
             }
 
-            return response()->view('auth.sign-out')->header('Cache-Control', 'no-store');
+            return AuthPage::render('sign-out', ['dashboard' => route('shared.dashboard', absolute: false)]);
         }
         if ($userId !== '') {
             $this->audit->log('auth.logout', [], ['module' => 'auth', 'description' => 'Signed out'.($timedOut ? ' (no activity for the session timeout)' : ''), 'target_user_id' => $userId]);
@@ -143,8 +143,8 @@ final class AccountController
             }
         }
 
-        return response()->view('auth.forgot-password', ['message' => $message, 'messageType' => $type, 'showResetForm' => $showReset,
-            'showRequestForm' => $showRequest, 'resetToken' => $resetToken, 'theme' => $request->cookie('theme') === 'dark' ? 'dark' : 'light']);
+        return AuthPage::render('forgot-password', ['message' => $message, 'messageType' => $type, 'showResetForm' => $showReset,
+            'showRequestForm' => $showRequest, 'resetToken' => $resetToken]);
     }
 
     private function resetEmail(string $token): ?string
@@ -189,9 +189,10 @@ final class AccountController
             }
         }
 
-        return response()->view('auth.reset-password', ['linkValid' => $valid, 'done' => $done, 'message' => $message, 'messageType' => $done ? 'success' : 'error',
-            'row' => $row, 'invite' => $request->has('invite'), 'theme' => $request->cookie('theme') === 'dark' ? 'dark' : 'light',
-            'inputClass' => 'ui-input w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-black dark:text-white bg-white dark:bg-gray-900 placeholder:text-gray-500 dark:placeholder:text-gray-400']);
+        return AuthPage::render('reset-password', [
+            'linkValid' => $valid, 'done' => $done, 'message' => $message, 'invite' => $request->has('invite'),
+            'username' => $valid && ! $done && $request->has('invite') ? $row['username'] : null,
+        ]);
     }
 
     /** The emailed link that verifies a new account. */
@@ -244,8 +245,11 @@ final class AccountController
             $state = 'done';
         }
 
-        return response()->view('auth.not-me', ['state' => $state, 'alert' => $alert, 'alertId' => $alertId, 'key' => $key])
-            ->header('Cache-Control', 'no-store')->header('Referrer-Policy', 'no-referrer');
+        return AuthPage::render('not-me', [
+            'state' => $state,
+            'details' => $state === 'ask' ? array_intersect_key($alert, array_flip(['label', 'ip_address', 'method', 'when_text'])) : null,
+            'alertId' => $state === 'ask' ? $alertId : null, 'alertKey' => $state === 'ask' ? $key : null,
+        ]);
     }
 
     public function terms(): Response

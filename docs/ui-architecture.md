@@ -23,9 +23,16 @@ Light, dark or system. `HandleAppearance` reads the `appearance`
 cookie so the first paint already has the right theme, and `use-appearance` switches it in the browser. Tailwind's
 dark variant follows that setting.
 
+## Authentication
+
+Staff sign-in, recovery, password setup, sign-out confirmation and sign-in alerts use Inertia pages under
+`resources/js/pages/auth/` with `AuthLayout`. Full-page visits load `resources/views/auth/root.blade.php`
+with the existing theme and standalone widgets. Forms submit directly to Laravel so session changes and redirects
+load a fresh document.
+
 ## Blade pages
 
-Sign-in, the booking site, the guest kiosk, Live Office, export downloads and the clock-in camera page are Blade views
+The booking site, the guest kiosk, Live Office, export downloads and the clock-in camera page are Blade views
 in `resources/views/`. They load the shared stylesheets and scripts listed in `resources/data/page-assets.php` through
 `partials/page-assets.blade.php`; those files are in `public/assets/` (theme, sidebar, components, jQuery and
 DataTables, all shipped with the app, nothing loaded from other sites).

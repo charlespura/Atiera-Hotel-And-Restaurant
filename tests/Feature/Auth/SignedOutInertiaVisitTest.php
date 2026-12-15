@@ -9,7 +9,7 @@ use Tests\TestCase;
 
 /**
  * A click inside the React app after the session ended must open the sign-in page as a full page. A plain redirect
- * makes Inertia show the Blade sign-in HTML in a box over the old page.
+ * would leave the staff document and its assets in place.
  */
 final class SignedOutInertiaVisitTest extends TestCase
 {

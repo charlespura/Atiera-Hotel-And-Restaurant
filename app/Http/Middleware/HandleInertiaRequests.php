@@ -18,7 +18,7 @@ class HandleInertiaRequests extends Middleware
 {
     protected $rootView = 'app';
 
-    /** The sign-in page is plain Blade (auth.login), not an Inertia page. */
+    /** Sign-in has its own HTML document and assets. */
     private const SIGN_IN_PATHS = ['/index.php', '/login'];
 
     public function version(Request $request): ?string
@@ -27,11 +27,16 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
-     * A signed-out Inertia click (idle timeout, session ended, guest) is redirected to the Blade sign-in page.
-     * Inertia would show that HTML in a box over the old page, so it gets a full-page visit (409 + X-Inertia-Location).
+     * A signed-out Inertia click (idle timeout, session ended, guest) is redirected to sign-in.
+     * Use a full visit to leave the staff document and load the authentication assets.
      */
     public function handle(Request $request, Closure $next): Response
     {
+        if ($request->header('X-Inertia') && $request->isMethod('GET')
+            && $request->routeIs('home', 'auth.login', 'auth.logout', 'auth.forgot', 'auth.reset', 'auth.not-me')) {
+            return Inertia::location($request->fullUrl());
+        }
+
         $response = parent::handle($request, $next);
 
         if ($request->header('X-Inertia') && $response instanceof RedirectResponse

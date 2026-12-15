@@ -10,9 +10,9 @@ use App\Support\Db;
 use App\Support\Navigation\Shell;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 /**
@@ -294,9 +294,11 @@ final class LoginController
             Log::warning('Sign-in page check failed: '.$error->getMessage());
         }
 
-        return response()->view('auth.login', [
+        return AuthPage::render('login', [
+            'deviceDays' => LoginSecurity::DEVICE_DAYS, 'totpSeconds' => 30 - time() % 30,
+            'captchaKey' => $this->showCaptcha ? config('services.recaptcha.site_key') : null,
             'loginErrors' => $this->errors, 'stepErrors' => $this->stepErrors, 'notice' => $this->errors ? '' : $notice, 'stepNotice' => $this->stepNotice,
-            'showCaptcha' => $this->showCaptcha, 'postedUsername' => $posted, 'loginStep' => $step, 'codeSecondsLeft' => $seconds,
-        ])->header('Cache-Control', 'no-store');
+            'postedUsername' => $posted, 'loginStep' => $step, 'codeSecondsLeft' => $seconds,
+        ]);
     }
 }
