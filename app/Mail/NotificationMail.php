@@ -60,7 +60,10 @@ final class NotificationMail extends Mailable
     public static function appLink(string $route, array $parameters, string $fallbackPath): string
     {
         try {
-            $path = route($route, $parameters, false);
+            // route(..., false) keeps the folder of the current root (e.g. /Atiera/public), so cut the whole root off
+            $absolute = route($route, $parameters);
+            $root = rtrim(url('/'), '/');
+            $path = str_starts_with($absolute, $root) ? substr($absolute, strlen($root)) : (string) parse_url($absolute, PHP_URL_PATH).(($query = parse_url($absolute, PHP_URL_QUERY)) ? '?'.$query : '');
         } catch (Throwable) {
             $path = $fallbackPath;
         }
