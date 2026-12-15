@@ -69,6 +69,13 @@ final class AdjustmentService
             }
         });
         $this->audit->log('hr4.compensation.'.$action, ['adjustment_id' => $adj['adjustment_id']]);
+        // The person who proposed it hears the decision.
+        if ($adj['requested_by'] && ($employee = Lookups::employee($adj['employee_id']))) {
+            $approved = $action === 'approve';
+            $this->notifier->user('employee', (string) $adj['requested_by'], $employee['department_id'], 'compensation_adjustments', $adj['adjustment_id'],
+                $approved ? 'Salary adjustment approved' : 'Salary adjustment not approved',
+                $employee['full_name'].': '.Format::money($adj['current_salary']).' → '.Format::money($adj['proposed_salary']).($approved ? ' was approved.' : ' was not approved.'));
+        }
     }
 
     /** Every adjustment with the employee's grade range, pending first. */

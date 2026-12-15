@@ -125,7 +125,16 @@ final class SeparationService
 
     public function reject(string $separationId): void
     {
-        Db::exec("UPDATE separations SET status = 'Rejected' WHERE separation_id = ? AND status = 'Pending'", [$separationId]);
+        if (! Db::exec("UPDATE separations SET status = 'Rejected' WHERE separation_id = ? AND status = 'Pending'", [$separationId])) {
+            return;
+        }
+        // An employee who filed their own resignation hears the answer; HR's own records stay between HR.
+        $row = Db::one('SELECT s.type, s.filed_by, e.user_id, e.department_id FROM separations s JOIN employees e ON e.employee_id = s.employee_id
+                         WHERE s.separation_id = ?', [$separationId]);
+        if ($row && ! empty($row['user_id']) && (string) $row['filed_by'] === (string) $row['user_id']) {
+            $this->notifier->user('employee', (string) $row['user_id'], $row['department_id'], 'separations', $separationId,
+                'Your '.strtolower((string) $row['type']).' was not approved', 'HR did not approve your '.strtolower((string) $row['type']).' request. Talk to HR if you have questions.');
+        }
     }
 
     /** Signs one clearance area; HR3 needs no open leave, timesheets or claims, Logistics no issued assets. */
