@@ -82,6 +82,19 @@ final class SeparationRequestsTest extends TestCase
         $this->post($this->base, ['action' => 'approve', 'id' => 'missing'])->assertRedirect($this->base)->assertSessionHas('danger', 'Separation not found.');
         $this->post($this->base, ['action' => 'reject', 'id' => $id])->assertSessionHas('info', 'Separation rejected.');
         $this->assertSame('Rejected', DB::table('separations')->where('separation_id', $id)->value('status'));
+        $this->assertDatabaseMissing('notifications', ['recipient_id' => 'u-ana'], 'a separation HR recorded is not announced to the employee');
+    }
+
+    public function test_an_employee_hears_when_their_own_resignation_is_rejected(): void
+    {
+        DB::table('separations')->where('separation_id', 's-ben')->update(['filed_by' => 'u-ben']);
+        $this->actingAs($this->approver());
+        $this->post($this->base, ['action' => 'reject', 'id' => 's-ben'])->assertSessionHas('info', 'Separation rejected.');
+        $this->assertDatabaseHas('notifications', ['recipient_id' => 'u-ben', 'source_table' => 'separations', 'source_id' => 's-ben',
+            'title' => 'Your resignation was not approved']);
+
+        $this->post($this->base, ['action' => 'reject', 'id' => 's-ben']);
+        $this->assertSame(1, DB::table('notifications')->where('recipient_id', 'u-ben')->count(), 'only a pending one changes, once');
     }
 
     public function test_approve_clearance_checks_exit_interview_and_deductions(): void
