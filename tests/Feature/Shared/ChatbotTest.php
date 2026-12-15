@@ -108,15 +108,15 @@ final class ChatbotTest extends TestCase
 
         $this->get('/api/chatbot-api.php')->assertStatus(410);
         $this->post('/api/chatbot-api.php', ['action' => 'chatbot', 'message' => 'what time is it'])->assertJson(['intent' => 'clock']);
-        $this->get('/chatbot.php')->assertOk()->assertSee('id="chatbotBox"', false);
+        $this->get('/chatbot.php')->assertOk()->assertSee('id="chatbot-root"', false);
     }
 
     public function test_the_panel_is_on_staff_pages_only_for_people_with_an_employee_record(): void
     {
-        $this->get('/shared/help')->assertOk()->assertSee('id="chatbotBox"', false)->assertSee('/api/chatbot.php', false);
+        $this->get('/shared/help')->assertOk()->assertSee('id="chatbot-root"', false)->assertSee('&quot;userId&quot;', false);
 
         $this->actingAs(Hr4Schema::user('u-system'));
-        $this->get('/shared/help')->assertOk()->assertDontSee('id="chatbotBox"', false);
+        $this->get('/shared/help')->assertOk()->assertDontSee('id="chatbot-root"', false);
         $this->postJson('/api/chatbot.php', ['message' => 'what time is it'])->assertStatus(401);
     }
 }

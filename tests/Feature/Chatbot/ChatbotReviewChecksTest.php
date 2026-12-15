@@ -91,7 +91,7 @@ final class ChatbotReviewChecksTest extends TestCase
         $check(str_contains($migration, "enum('".implode("','", array_keys(ChatbotReview::REASONS))."')"), 'REASONS must match the reason enum.');
         $check(str_contains($migration, "enum('".implode("','", ChatbotReview::STATUSES)."')"), 'STATUSES must match the status enum.');
         $check(str_contains($migration, (string) ChatbotReview::RETENTION_DAYS.' days'), 'The migration must state the retention.');
-        $component = file_get_contents(resource_path('views/chatbot/widget.blade.php'));
+        $component = file_get_contents(resource_path('js/lib/chatbot-controller.ts'));
         foreach (ChatbotReview::REASONS as $reason => $label) {
             $check(str_contains($component, "['$reason', '$label']"), "The chat window must offer the $reason reason.");
         }
