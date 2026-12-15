@@ -33,7 +33,8 @@ class HandleInertiaRequests extends Middleware
     public function handle(Request $request, Closure $next): Response
     {
         if ($request->header('X-Inertia') && $request->isMethod('GET')
-            && $request->routeIs('home', 'auth.login', 'auth.logout', 'auth.forgot', 'auth.reset', 'auth.not-me')) {
+            && $request->routeIs('home', 'auth.login', 'auth.logout', 'auth.forgot', 'auth.reset', 'auth.not-me', 'auth.terms', 'auth.privacy',
+                'booking.*', 'site.verify-document', 'kiosk.page', 'kiosk.index', 'kiosk.status', 'hr3.time-check.kiosk', 'shared.executive.live-office')) {
             return Inertia::location($request->fullUrl());
         }
 

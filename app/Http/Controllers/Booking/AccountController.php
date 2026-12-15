@@ -4,11 +4,12 @@ namespace App\Http\Controllers\Booking;
 
 use App\Core1\Booking\BookingSite;
 use App\Support\Db;
+use App\Support\Format;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The optional guest account (legacy public/booking/account.php): sign-up with a verified email, sign-in, password
@@ -64,14 +65,44 @@ final class AccountController
             $view = 'register';
         }
 
-        return $this->private(response()->view('booking.account', [
+        return $this->private(BookingPage::render('account', [
             'view' => $view,
             'title' => self::TITLES[$view],
-            'customer' => $customer,
-            'rows' => $view === 'dashboard' && $customer ? $this->bookings((string) $customer['email']) : [],
+            'customer' => $customer ? ['first_name' => $customer['first_name'], 'email' => $customer['email']] : null,
+            'rows' => $view === 'dashboard' && $customer ? array_map($this->row(...), $this->bookings((string) $customer['email'])) : [],
             'verifyToken' => $verifyToken,
             'resetToken' => $resetToken,
+            'mobileHint' => BookingSite::MOBILE_HINT,
         ]));
+    }
+
+    /**
+     * One request of the signed-in guest, with the words the page shows.
+     *
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private function row(array $row): array
+    {
+        $status = (string) $row['status'];
+        $table = $row['kind'] === 'Table';
+
+        return [
+            'kind' => $row['kind'], 'ref' => $row['ref'], 'place' => $row['place'],
+            'when' => $table
+                ? date('D, M j, Y · g:i A', (int) strtotime((string) $row['reserved_at'])).' · '.(int) $row['party_size'].' guest(s)'
+                : Format::date($row['arrival'], 'D, M j, Y').' to '.Format::date($row['departure'], 'D, M j, Y').' · ₱'.number_format((float) $row['stay_total'], 2),
+            'note' => $table && $status === 'Cancelled' && ! empty($row['review_note']) ? $row['review_note'] : null,
+            'label' => match ($status) {
+                'Request', 'Requested' => 'Waiting for confirmation',
+                'Confirmed', 'Booked' => 'Confirmed',
+                'Checked in' => 'In house',
+                'Checked out', 'Seated' => 'Completed',
+                'Cancelled' => $table ? 'Not available' : 'Cancelled',
+                default => $status,
+            },
+            'chip' => in_array($status, ['Cancelled', 'No-show'], true) ? 'site-chip-off' : (in_array($status, ['Request', 'Requested'], true) ? 'site-chip-warn' : 'site-chip-ok'),
+        ];
     }
 
     private function register(Request $request, BookingSite $site, callable $in, string $now): RedirectResponse

@@ -7,7 +7,7 @@ ATIERA's public website, for guests rather than staff. It shows the rooms with p
 - Files:
   - Pages: [booking/index.php](../public/booking/index.php) (landing page, room request, confirmation and guest lookup), [booking/account.php](../public/booking/account.php) (optional customer account and booking dashboard), and [booking/feedback.php](../public/booking/feedback.php) (rating after check-out).
   - Helpers: [app/Core1/Hotel/site.php](../app/Core1/Hotel/site.php) (photos and hotel details) and [app/Core1/Hotel/booking.php](../app/Core1/Hotel/booking.php) (layout and rate limit).
-  - Look and behaviour: [site.css](../public/assets/css/site.css) and [site.js](../public/assets/js/site.js).
+  - Look and behaviour: [site.css](../public/assets/css/site.css) and the React pages in `resources/js/pages/booking/` with `layouts/guest-layout.tsx`.
 
 ## 1. The look: "Hearth"
 

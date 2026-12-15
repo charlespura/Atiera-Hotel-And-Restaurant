@@ -16,4 +16,4 @@ Route::match(['get', 'post'], '/booking/lost-found.php', LostFoundController::cl
 Route::match(['get', 'post'], '/booking/order.php', OrderController::class)->name('booking.order');
 Route::match(['get', 'post'], '/booking/account.php', AccountController::class)->name('booking.account');
 Route::match(['get', 'post'], '/booking/index.php', HomeController::class)->name('booking.home');
-Route::match(['get', 'post'], '/booking', HomeController::class);
+Route::match(['get', 'post'], '/booking', HomeController::class)->name('booking.root');

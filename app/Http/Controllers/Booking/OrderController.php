@@ -8,9 +8,10 @@ use App\Exceptions\RuleViolation;
 use App\Hr4\Payroll\ServiceChargeRules;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
+use App\Support\Format;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * QR ordering for guests (legacy public/booking/order.php, no staff login): digital room service and QR table
@@ -21,7 +22,7 @@ final class OrderController
 {
     private const BASE = '/booking/order.php';
 
-    public function __invoke(Request $request, BookingSite $site, QrGuestService $qr, AuditTrail $audit): View|RedirectResponse
+    public function __invoke(Request $request, BookingSite $site, QrGuestService $qr, AuditTrail $audit): Response|RedirectResponse
     {
         $session = $request->session();
         $key = QrGuestService::cleanKey($request->input('k'));
@@ -102,22 +103,45 @@ final class OrderController
         $status = $mine ? $qr->guestStatus($mine) : null;
         $menu = $target && ! $mine && ! ($target['kind'] === 'room' && ! $stayId) ? $qr->menu() : [];
 
-        return view('booking.order', [
-            'qr' => $qr,
-            'key' => $key,
-            'target' => $target,
-            'enabled' => $qr->enabled(),
-            'stayId' => $stayId,
+        $scRate = $qr->serviceChargeApplies($type) ? app(ServiceChargeRules::class)->rate() : 0.0;
+        $photos = QrGuestService::menuPhotoUrls(array_column($status ? $status['lines'] : array_merge([], ...array_values($menu)), 'menu_item_id'));
+        $state = match (true) {
+            ! $target || ! $qr->enabled() => 'unavailable',
+            (bool) $mine => 'status',
+            $target['kind'] === 'room' && ! $stayId => 'verify',
+            default => 'menu',
+        };
+
+        return BookingPage::render('order', [
+            'state' => $state,
+            'paused' => (bool) $target,
+            'qrKey' => $key,
             'token' => $token,
-            'mine' => $mine,
-            'type' => $type,
+            'target' => $target ? ['label' => $target['label'], 'kind' => $target['kind'], 'outlet_name' => $target['outlet']['name']] : null,
+            'hours' => $target ? BookingSite::hours($target['outlet']) : '',
             'open' => $target ? QrGuestService::outletOpen($target['outlet']) : false,
-            'scRate' => $qr->serviceChargeApplies($type) ? app(ServiceChargeRules::class)->rate() : 0.0,
-            'recent' => $recent,
+            'type' => $type,
+            'scPercent' => $scRate > 0 ? rtrim(rtrim(number_format($scRate * 100, 2), '0'), '.') : null,
+            'scRate' => $scRate,
             'steps' => $type === 'Room service' ? ['Received', 'Preparing', 'On the way', 'Delivered'] : ['Received', 'Preparing', 'Ready', 'Served'],
-            'status' => $status,
-            'menu' => $menu,
-            'photos' => QrGuestService::menuPhotoUrls(array_column($status ? $status['lines'] : array_merge([], ...array_values($menu)), 'menu_item_id')),
+            'mine' => $mine ? ['ref_no' => $mine['ref_no'], 'status' => $mine['status'], 'sent_text' => date('g:i A', (int) strtotime($mine['created_at'])), 'reject_reason' => $mine['reject_reason']] : null,
+            'status' => $status ? [
+                'step' => $status['step'], 'label' => $status['label'],
+                'lines' => array_map(static fn (array $l): array => [
+                    'qty' => (int) $l['qty'], 'name' => $l['name'], 'notes' => $l['notes'], 'void' => ($l['kitchen_status'] ?? '') === 'Void',
+                    'total_text' => Format::money((float) $l['qty'] * (float) $l['unit_price']), 'photo' => $photos[$l['menu_item_id'] ?? ''] ?? null,
+                ], $status['lines']),
+            ] : null,
+            'recent' => array_map(static function (array $r) use ($qr): array {
+                $s = $qr->guestStatus($r);
+
+                return ['ref_no' => $r['ref_no'], 'tone' => $s['tone'], 'label' => strtok($s['label'], '·'), 'token' => $r['guest_token']];
+            }, $recent),
+            'menu' => array_map(static fn (array $items): array => ['category' => $items[0]['category'], 'items' => array_map(static fn (array $i): array => [
+                'id' => $i['menu_item_id'], 'name' => $i['name'], 'description' => $i['description'], 'price' => (float) $i['price'],
+                'price_text' => Format::money($i['price']), 'photo' => $photos[$i['menu_item_id']] ?? null,
+            ], $items)], array_values($menu)),
+            'maxQty' => QrGuestService::MAX_QTY,
         ]);
     }
 }
