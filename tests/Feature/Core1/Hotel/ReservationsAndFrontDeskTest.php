@@ -358,3 +358,42 @@ it('runs check-in, idempotent night audit, manager-approved discount, and check-
     expect(DB::table('hotel_hk_tasks')->where('room_id', 'room-101')->where('kind', 'Checkout clean')->count())->toBe(1);
     expect(DB::table('hotel_hk_tasks')->where('room_id', 'room-101')->count())->toBe(2);
 });
+
+it('refunds an overpayment once, even when the refund is sent twice', function (): void {
+    core1StayTables();
+    $today = date('Y-m-d');
+    DB::table('users')->insert([
+        ['user_id' => 'clerk-1', 'username' => 'clerk', 'is_active' => 1, 'manager_pin_hash' => null],
+        ['user_id' => 'mgr-1', 'username' => 'manager', 'is_active' => 1, 'manager_pin_hash' => password_hash('246810', PASSWORD_DEFAULT)],
+    ]);
+    DB::table('roles')->insert(['role_id' => 'role-sup', 'name' => 'Supervisor']);
+    DB::table('permissions')->insert(['permission_id' => 'perm-sup', 'name' => 'frontdesk.supervise']);
+    DB::table('role_permissions')->insert(['role_id' => 'role-sup', 'permission_id' => 'perm-sup', 'scope' => 'all']);
+    DB::table('user_roles')->insert(['user_id' => 'mgr-1', 'role_id' => 'role-sup']);
+
+    $frontDesk = app(FrontDeskService::class);
+    $hotel = app(HotelOperations::class);
+    [$id] = app(ReservationService::class)->create([
+        'type_id' => 'type-deluxe',
+        'arrival' => $today,
+        'departure' => date('Y-m-d', strtotime('+1 day')),
+        'adults' => 2,
+        'children' => 0,
+        'first_name' => 'Dina',
+        'last_name' => 'Lopez',
+        'source' => 'Walk-in',
+    ], 'clerk-1', $today);
+    $frontDesk->checkIn($hotel->findReservation($id), 'room-101', ['id_type' => '', 'id_number' => '', 'nationality' => '', 'address' => ''], $today);
+
+    // The guest pays 1,000 more than the stay owes: the folio shows a credit of 1,000.
+    $res = $hotel->findReservation($id);
+    $frontDesk->payment($res, 1000.00, 'Cash', '', '1000');
+    $manager = ['username' => 'manager', 'pin' => '246810'];
+
+    // Both clicks carry the stay as the page loaded it; the second finds nothing left to refund.
+    expect($frontDesk->refundBalance($res, '1000', $manager, 'clerk-1'))->toBe(1000.0);
+    expect(fn () => $frontDesk->refundBalance($res, '1000', $manager, 'clerk-1'))
+        ->toThrow(RuleViolation::class, 'There is nothing to refund.');
+    expect(DB::table('hotel_folio_items')->where('reservation_id', $id)->where('kind', 'Refund')->count())->toBe(1);
+    expect(app(Folio::class)->balance($id))->toBe(0.0);
+});

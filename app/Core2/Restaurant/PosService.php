@@ -12,6 +12,7 @@ use App\Support\Format;
 use App\Support\ManagerOverride;
 use App\Support\Notifications\Notifier;
 use App\Support\Settings;
+use Illuminate\Support\Facades\DB as LaravelDB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Throwable;
@@ -163,20 +164,28 @@ final class PosService
         if ($reason === '') {
             throw new RuleViolation('Write why the dish is voided.');
         }
-        $line = Db::one(
-            'SELECT name, qty, unit_price, sent_at, kitchen_status FROM rest_order_lines WHERE line_id = ? AND order_id = ?',
-            [$lineId, $order['order_id']],
-        );
-        if (!$line || empty($line['sent_at']) || $line['kitchen_status'] === 'Void') {
-            throw new RuleViolation('Only a dish already sent to the kitchen can be voided.');
-        }
         $manager = $this->overrides->require('pos.supervise', (string) ($managerAuth['username'] ?? ''), (string) ($managerAuth['pin'] ?? ''));
-        Db::exec(
-            "UPDATE rest_order_lines SET kitchen_status = 'Void', void_reason = ?, void_requested_by = ?, void_approved_by = ?, void_requested_at = ?
-              WHERE line_id = ? AND order_id = ? AND kitchen_status <> 'Void'",
-            [$reason, $userId, $manager['user_id'], date('Y-m-d H:i:s'), $lineId, $order['order_id']],
-        );
-        $this->closer->recalculate((string) $order['order_id']);
+
+        // Lock the order and check the dish again inside the lock: a double click, or a void racing the bill being
+        // closed, finds the dish already voided or the order closed instead of voiding twice.
+        $line = Db::tx(function () use ($order, $lineId, $reason, $userId, $manager): array {
+            $this->lockOpen((string) $order['order_id']);
+            $line = Db::one(
+                'SELECT name, qty, unit_price, sent_at, kitchen_status FROM rest_order_lines WHERE line_id = ? AND order_id = ?',
+                [$lineId, $order['order_id']],
+            );
+            if (!$line || empty($line['sent_at']) || $line['kitchen_status'] === 'Void') {
+                throw new RuleViolation('Only a dish already sent to the kitchen can be voided.');
+            }
+            Db::exec(
+                "UPDATE rest_order_lines SET kitchen_status = 'Void', void_reason = ?, void_requested_by = ?, void_approved_by = ?, void_requested_at = ?
+                  WHERE line_id = ? AND order_id = ? AND kitchen_status <> 'Void'",
+                [$reason, $userId, $manager['user_id'], date('Y-m-d H:i:s'), $lineId, $order['order_id']],
+            );
+            $this->closer->recalculate((string) $order['order_id']);
+
+            return $line;
+        });
         $this->audit->log('core2.order.void_line', [
             'order_no' => $order['order_no'],
             'dish' => $line['name'],
@@ -193,10 +202,11 @@ final class PosService
     public function discount(array $order, string $kind, float $value, string $reason, string $userId, array $managerAuth): float
     {
         $reason = mb_substr(trim($reason), 0, 255);
+        if (Db::val('SELECT status FROM rest_orders WHERE order_id = ?', [$order['order_id']]) !== 'Open') {
+            throw new RuleViolation('This order is already closed.');
+        }
         $totals = $this->closer->recalculate((string) $order['order_id']);
-        $amount = $kind === 'percent'
-            ? JournalPoster::round($totals['subtotal'] * min(100, $value) / 100)
-            : JournalPoster::round($value);
+        $amount = $this->discountAmount($kind, $value, $totals['subtotal']);
 
         if ($reason === '' || $amount <= 0 || $amount > $totals['subtotal']) {
             throw new RuleViolation('Write the reason, and enter a positive discount within the bill.');
@@ -207,11 +217,26 @@ final class PosService
             ? $this->overrides->require('pos.supervise', (string) ($managerAuth['username'] ?? ''), (string) ($managerAuth['pin'] ?? ''))
             : null;
 
-        Db::exec(
-            'UPDATE rest_orders SET discount = ?, discount_reason = ?, discount_requested_by = ?, discount_approved_by = ?, discount_requested_at = ? WHERE order_id = ?',
-            [$amount, $reason, $userId, $manager['user_id'] ?? null, date('Y-m-d H:i:s'), $order['order_id']],
-        );
-        $this->closer->recalculate((string) $order['order_id']);
+        // Lock the order, check it is still open and work the discount out again from the bill as it is now, so a
+        // discount cannot land on a bill that was closed (or changed) while the manager typed the PIN.
+        [$amount, $totals] = Db::tx(function () use ($order, $kind, $value, $reason, $userId, $manager, $limitPercent): array {
+            $this->lockOpen((string) $order['order_id']);
+            $totals = $this->closer->recalculate((string) $order['order_id']);
+            $amount = $this->discountAmount($kind, $value, $totals['subtotal']);
+            if ($amount <= 0 || $amount > $totals['subtotal']) {
+                throw new RuleViolation('Write the reason, and enter a positive discount within the bill.');
+            }
+            if ($manager === null && $amount > $totals['subtotal'] * $limitPercent / 100) {
+                throw new RuleViolation('The bill changed. This discount now needs a manager PIN.');
+            }
+            Db::exec(
+                'UPDATE rest_orders SET discount = ?, discount_reason = ?, discount_requested_by = ?, discount_approved_by = ?, discount_requested_at = ? WHERE order_id = ?',
+                [$amount, $reason, $userId, $manager['user_id'] ?? null, date('Y-m-d H:i:s'), $order['order_id']],
+            );
+            $this->closer->recalculate((string) $order['order_id']);
+
+            return [$amount, $totals];
+        });
         $this->audit->log('core2.order.discount', [
             'order_no' => $order['order_no'],
             'amount' => $amount,
@@ -243,12 +268,20 @@ final class PosService
             throw new RuleViolation('Write why the order is voided.');
         }
         $manager = $this->overrides->require('pos.supervise', (string) ($managerAuth['username'] ?? ''), (string) ($managerAuth['pin'] ?? ''));
-        $now = date('Y-m-d H:i:s');
-        Db::exec(
-            "UPDATE rest_orders SET status = 'Void', void_reason = ?, void_requested_by = ?, void_approved_by = ?, void_requested_at = ?, closed_by = ?, closed_at = ? WHERE order_id = ?",
-            [$reason, $userId, $manager['user_id'], $now, $userId, $now, $order['order_id']],
-        );
-        Db::exec("UPDATE rest_order_lines SET kitchen_status = 'Void' WHERE order_id = ? AND kitchen_status <> 'Served'", [$order['order_id']]);
+
+        // Lock the order and check it is still open: a double click, or a void racing the bill being paid, stops here
+        // instead of voiding a paid bill or reporting the void twice.
+        $order = Db::tx(function () use ($order, $reason, $userId, $manager): array {
+            $now = date('Y-m-d H:i:s');
+            $locked = $this->lockOpen((string) $order['order_id']);
+            Db::exec(
+                "UPDATE rest_orders SET status = 'Void', void_reason = ?, void_requested_by = ?, void_approved_by = ?, void_requested_at = ?, closed_by = ?, closed_at = ? WHERE order_id = ?",
+                [$reason, $userId, $manager['user_id'], $now, $userId, $now, $order['order_id']],
+            );
+            Db::exec("UPDATE rest_order_lines SET kitchen_status = 'Void' WHERE order_id = ? AND kitchen_status <> 'Served'", [$order['order_id']]);
+
+            return array_merge($order, ['total' => $locked['total']]);
+        });
         $this->audit->log('core2.order.void', [
             'order_no' => $order['order_no'],
             'amount' => $order['total'],
@@ -257,6 +290,28 @@ final class PosService
         ]);
         $this->tellManagers($order, 'Voided order ' . $order['order_no'],
             $order['order_no'] . ' (' . Format::money((float) $order['total']) . ')', $reason, $userId, $manager, true);
+    }
+
+    private function discountAmount(string $kind, float $value, float $subtotal): float
+    {
+        return $kind === 'percent'
+            ? JournalPoster::round($subtotal * min(100, $value) / 100)
+            : JournalPoster::round($value);
+    }
+
+    /**
+     * Lock one order row inside Db::tx() and make sure it is still open (the same check SaleCloser::close makes).
+     *
+     * @return array<string, mixed>
+     */
+    private function lockOpen(string $orderId): array
+    {
+        $row = LaravelDB::table('rest_orders')->where('order_id', $orderId)->lockForUpdate()->first();
+        if ($row === null || $row->status !== 'Open') {
+            throw new RuleViolation('This order is already closed.');
+        }
+
+        return (array) $row;
     }
 
     /**

@@ -192,12 +192,18 @@ final class FrontDeskService
     public function moveToCityLedger(array $res, string $customerId, string $userId): array
     {
         $customer = Db::one('SELECT * FROM fin_customers WHERE customer_id = ? AND is_active = 1', [$customerId !== '' ? $customerId : (string) $res['customer_id']]);
-        $balance = $this->folio->balance((string) $res['reservation_id']);
-        if ($res['status'] !== 'Checked in' || !$customer || $balance <= 0) {
+        if (!$customer) {
             throw new RuleViolation('Choose the company or agency, and make sure there is a balance to move.');
         }
 
-        $invoiceNo = Db::tx(function () use ($res, $customer, $balance, $userId): string {
+        // Lock the stay and read its balance inside the lock, so a double click or a second desk cannot move the same
+        // balance twice (two invoices for one stay).
+        [$invoiceNo, $balance] = Db::tx(function () use ($res, $customer, $userId): array {
+            $now = $this->hotel->lockReservation((string) $res['reservation_id']);
+            $balance = $this->folio->balance((string) $res['reservation_id']);
+            if ($now['status'] !== 'Checked in' || $balance <= 0) {
+                throw new RuleViolation('Choose the company or agency, and make sure there is a balance to move.');
+            }
             $invoiceId = (string) Str::uuid();
             $invoiceNo = $this->budgets->nextNumber('SI');
             Db::exec(
@@ -219,7 +225,7 @@ final class FrontDeskService
                 'customer_name' => $customer['name'],
             ]);
 
-            return $invoiceNo;
+            return [$invoiceNo, $balance];
         });
 
         $this->audit->log('core1.folio.city_ledger', ['res_no' => $res['res_no'], 'invoice_no' => $invoiceNo, 'amount' => $balance]);
@@ -285,16 +291,27 @@ final class FrontDeskService
 
     public function refundBalance(array $res, string $cashAccount, array $managerAuth, string $userId): float
     {
-        $balance = $this->folio->balance((string) $res['reservation_id']);
-        if ($balance >= 0) {
+        if ($this->folio->balance((string) $res['reservation_id']) >= 0) {
             throw new RuleViolation('There is nothing to refund.');
         }
         $manager = $this->overrides->require('frontdesk.supervise', (string) ($managerAuth['username'] ?? ''), (string) ($managerAuth['pin'] ?? ''));
-        $this->folio->post($res, 'Refund', 'Refund of overpayment', -$balance, [
-            'cash_account' => $cashAccount !== '' ? $cashAccount : '1000',
-            'requested_by' => $userId,
-            'approved_by' => $manager['user_id'],
-        ]);
+
+        // Lock the stay, then read the balance again: a double click or a second desk waits here and finds nothing
+        // left to refund, instead of paying the overpayment out twice.
+        $balance = Db::tx(function () use ($res, $cashAccount, $userId, $manager): float {
+            $this->hotel->lockReservation((string) $res['reservation_id']);
+            $balance = $this->folio->balance((string) $res['reservation_id']);
+            if ($balance >= 0) {
+                throw new RuleViolation('There is nothing to refund.');
+            }
+            $this->folio->post($res, 'Refund', 'Refund of overpayment', -$balance, [
+                'cash_account' => $cashAccount !== '' ? $cashAccount : '1000',
+                'requested_by' => $userId,
+                'approved_by' => $manager['user_id'],
+            ]);
+
+            return $balance;
+        });
         $this->audit->log('core1.folio.refund', ['res_no' => $res['res_no'], 'amount' => -$balance, 'approved_by' => $manager['username']]);
 
         return -$balance;

@@ -328,3 +328,27 @@ it('accepts QR orders into POS and manages QR keys and kiosks', function (): voi
     $kioskName = $qr->saveKiosk('', true, 'Lobby Kiosk', 'out-1', true, 'srv-1');
     expect($kioskName)->toBe('Lobby Kiosk');
 });
+
+it('voids an order once and refuses a discount or dish void on an order that is already closed', function (): void {
+    core2PosKitchenQrSchema();
+    $pos = app(PosService::class);
+    $manager = ['username' => 'posmgr', 'pin' => '135790'];
+    [$orderId] = $pos->open('out-1', ['order_type' => 'Dine-in', 'table_id' => 'tbl-1', 'covers' => 2], ['user_id' => 'srv-1', 'employee_id' => 'emp-1']);
+    $order = $pos->order($orderId);
+    $pos->add($order, 'mnu-1', 2, '');
+    $pos->send($order);
+    $lineId = (string) DB::table('rest_order_lines')->where('order_id', $orderId)->value('line_id');
+
+    // Every call below carries the order as the page loaded it, before the void: like a double click or a second till.
+    $stale = $pos->order($orderId);
+    $pos->voidOrder($stale, 'Guest walked out', 'srv-1', $manager);
+    expect(DB::table('rest_orders')->where('order_id', $orderId)->value('status'))->toBe('Void');
+
+    expect(fn () => $pos->voidOrder($stale, 'Guest walked out', 'srv-1', $manager))
+        ->toThrow(RuleViolation::class, 'This order is already closed.');
+    expect(fn () => $pos->discount($stale, 'percent', 20, 'VIP', 'srv-1', $manager))
+        ->toThrow(RuleViolation::class, 'This order is already closed.');
+    expect(fn () => $pos->voidLine($stale, $lineId, 'Wrong dish', 'srv-1', $manager))
+        ->toThrow(RuleViolation::class, 'This order is already closed.');
+    expect(DB::table('rest_orders')->where('order_id', $orderId)->value('discount'))->toEqual(0);
+});
