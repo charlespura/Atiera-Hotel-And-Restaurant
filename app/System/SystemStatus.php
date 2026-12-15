@@ -149,18 +149,19 @@ final class SystemStatus
         $missing = array_keys(array_filter(['MAIL_HOST' => config('mail.mailers.smtp.host'), 'MAIL_PORT' => config('mail.mailers.smtp.port'),
             'MAIL_USERNAME' => config('mail.mailers.smtp.username'), 'MAIL_PASSWORD' => config('mail.mailers.smtp.password')], static fn ($v): bool => trim((string) $v) === ''));
         $status = ['missing' => $missing, 'waiting' => 0, 'oldest_waiting' => null, 'sent' => 0, 'failed' => 0, 'last_attempt' => null, 'last_error' => null, 'error' => null];
+        $now = now()->getTimestamp(); // follows the test clock (travelTo) as well as the real one
         try {
             $queue = Db::one("SELECT COUNT(*) AS waiting, MIN(n.created_at) AS oldest FROM notifications n
                 WHERE n.is_enabled = 1 AND n.created_at >= ?
-                  AND NOT EXISTS (SELECT 1 FROM email_log el WHERE el.notification_id = n.notification_id AND el.status IN ('sent', 'pending'))", [date('Y-m-d H:i:s', time() - 86400)]);
+                  AND NOT EXISTS (SELECT 1 FROM email_log el WHERE el.notification_id = n.notification_id AND el.status IN ('sent', 'pending'))", [date('Y-m-d H:i:s', $now - 86400)]);
             $status['waiting'] = (int) ($queue['waiting'] ?? 0);
-            $status['oldest_waiting'] = empty($queue['oldest']) ? null : max(0, time() - (int) strtotime((string) $queue['oldest']));
-            $weekAgo = date('Y-m-d H:i:s', time() - 7 * 86400);
+            $status['oldest_waiting'] = empty($queue['oldest']) ? null : max(0, $now - (int) strtotime((string) $queue['oldest']));
+            $weekAgo = date('Y-m-d H:i:s', $now - 7 * 86400);
             $log = Db::one("SELECT SUM(CASE WHEN status = 'sent' AND created_at >= ? THEN 1 ELSE 0 END) AS sent,
                                    SUM(CASE WHEN status = 'failed' AND created_at >= ? THEN 1 ELSE 0 END) AS failed, MAX(created_at) AS last_at FROM email_log", [$weekAgo, $weekAgo]);
             $status['sent'] = (int) ($log['sent'] ?? 0);
             $status['failed'] = (int) ($log['failed'] ?? 0);
-            $status['last_attempt'] = empty($log['last_at']) ? null : max(0, time() - (int) strtotime((string) $log['last_at']));
+            $status['last_attempt'] = empty($log['last_at']) ? null : max(0, $now - (int) strtotime((string) $log['last_at']));
             if ($status['failed'] > 0) {
                 $status['last_error'] = Db::val("SELECT error_message FROM email_log WHERE status = 'failed' ORDER BY created_at DESC LIMIT 1") ?: null;
             }
