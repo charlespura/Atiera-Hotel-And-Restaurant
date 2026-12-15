@@ -1,60 +1,17 @@
 /* ATIERAbot panel (components/chatbot/chatbot-widget.tsx). Moved from the old Blade widget. */
-/* The page theme's tokens for this panel (legacy assets/css/theme.css), so it looks the same on every page. */
-.chat-toggle-container,
-#chatbotBox,
-#wakeWordIndicator {
-    --surface: #ffffff;
-    --surface-muted: #eef2f7;
-    --surface-hover: #e7edf6;
-    --text: #17243b;
-    --muted: #5c6c82;
-    --border: #dce3ed;
-    --accent: #244b85;
-    --primary: #2563eb;
-}
-.dark .chat-toggle-container,
-.dark #chatbotBox,
-.dark #wakeWordIndicator {
-    --surface: #151e2f;
-    --surface-muted: #1c283b;
-    --surface-hover: #26344b;
-    --text: #e6edf7;
-    --muted: #a6b4c8;
-    --border: #2a384d;
-    --accent: #94b9f4;
-}
-/* The round launcher follows the page theme: light = white with a soft ring, dark = the night-blue button. */
-.chatbot-launcher {
-    background: #ffffff;
-    border: 1px solid var(--border);
-    box-shadow: 0 6px 18px rgb(15 23 42 / 0.14);
-}
-.chatbot-launcher:hover {
-    background: var(--surface-hover);
-}
+/* Inherit the system palette from theme.css, including data-theme="dark". */
+.chatbot-launcher,
 .chatbot-launcher-gear {
-    background: #ffffff;
-    border: 1px solid var(--border);
+    background: var(--surface);
     color: var(--text);
+    border: 1px solid var(--border);
 }
+.chatbot-launcher {
+    box-shadow: var(--shadow-panel);
+}
+.chatbot-launcher:hover,
 .chatbot-launcher-gear:hover {
     background: var(--surface-hover);
-}
-.dark .chatbot-launcher {
-    background: #0e0918;
-    border-color: #2a2140;
-    box-shadow: 0 6px 18px rgb(0 0 0 / 0.45);
-}
-.dark .chatbot-launcher:hover {
-    background: #1a1230;
-}
-.dark .chatbot-launcher-gear {
-    background: #374151;
-    border-color: #4b5563;
-    color: #f9fafb;
-}
-.dark .chatbot-launcher-gear:hover {
-    background: #4b5563;
 }
 .chatbot-launcher:focus-visible,
 .chatbot-launcher-gear:focus-visible {
@@ -107,9 +64,9 @@
         max-height: calc(100dvh - 114px) !important;
         right: 24px;
         bottom: 90px;
-        border-radius: 16px !important;
+        border-radius: 12px !important;
         border: 1px solid #374151 !important;
-        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        box-shadow: 0 12px 40px rgb(20 39 68 / 0.16);
         transform: scale(0.95) translateY(10px);
     }
 
@@ -298,7 +255,7 @@ body.chat-open {
     border-bottom-left-radius: 0.4rem;
 }
 .chat-user {
-    background: #2563eb;
+    background: #244b85;
     align-self: flex-end;
     border-bottom-right-radius: 0.4rem;
 }
@@ -469,7 +426,7 @@ button:disabled {
     z-index: 10001;
     width: 248px;
 }
-.dark .wake-settings {
+[data-theme='dark'] .wake-settings {
     box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
 }
 .wake-settings-title {
@@ -726,7 +683,7 @@ button:disabled {
     min-height: 40px;
 }
 #chatbotBox .chatbot-action-controls .chatbot-action-confirm {
-    background: var(--primary, #2563eb);
+    background: #244b85;
     color: white;
 }
 #chatbotBox .chatbot-action-controls button:disabled {
@@ -905,3 +862,121 @@ button:disabled {
     background: var(--surface-muted);
     min-height: 32px;
 }
+
+/* Match the workspace's shared controls, focus rings and status callouts. */
+#chatbotBox {
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.5;
+}
+#chatbotBox [hidden] {
+    display: none !important;
+}
+#chatbotBox .chatbot-header {
+    background: var(--surface);
+    padding: 12px 16px;
+}
+#chatbotBox .chatbot-controls {
+    gap: 4px;
+}
+#chatbotBox .chatbot-tool {
+    min-width: 36px;
+    min-height: 36px;
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
+}
+#chatbotBox .chatbot-composer {
+    background: var(--surface);
+    padding: 12px;
+    gap: 8px;
+}
+#chatbotBox #userInput {
+    min-height: 44px;
+    border-radius: 8px;
+    font-size: 14px;
+    box-shadow: none;
+}
+#chatbotBox #userInput:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-color: var(--accent);
+}
+#chatbotBox :is(#voiceBtn, #sendBtn) {
+    min-height: 44px;
+    font-size: 13px;
+    border-radius: 8px;
+}
+#chatbotBox #voiceBtn {
+    flex-basis: 44px;
+    width: 44px;
+    height: 44px;
+}
+#chatbotBox #voiceBtn.voice-active {
+    background: var(--danger-bg) !important;
+    color: var(--danger-text) !important;
+    animation: none;
+}
+#chatbotBox :is(.chatbot-quick-actions, .chatbot-more-actions) {
+    padding: 10px 12px;
+    gap: 8px;
+}
+#chatbotBox .chatbot-privacy summary {
+    border-radius: 4px;
+    outline: none;
+}
+#chatbotBox .chatbot-privacy summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+#chatbotBox .chatbot-status {
+    padding: 8px 16px;
+    line-height: 1.5;
+}
+#chatbotBox .chatbot-notice {
+    margin: 0 12px 12px;
+    padding: 12px;
+    border: 1px solid var(--danger-border);
+    border-radius: 8px;
+    background: var(--danger-bg);
+    color: var(--danger-text);
+    max-height: 30dvh;
+    overflow-y: auto;
+    line-height: 1.5;
+}
+#chatbotBox .chatbot-notice[data-tone='busy'] {
+    border-color: var(--warning-border);
+    background: var(--warning-bg);
+    color: var(--warning-text);
+}
+#chatbotBox .chatbot-notice button {
+    margin-top: 10px;
+    margin-right: 6px;
+}
+#chatbotBox #commandList {
+    background: var(--surface);
+    color: var(--text);
+    border-color: var(--border);
+    box-shadow: var(--shadow-panel);
+}
+#chatbotBox #commandList li:hover {
+    background: var(--surface-hover);
+}
+#chatbotBox .chatbot-feedback button[aria-pressed='true'] {
+    background: var(--accent-soft) !important;
+    color: var(--accent) !important;
+    border-color: var(--accent) !important;
+}
+#chatbotBox button:disabled {
+    cursor: not-allowed;
+}
+@media (max-width: 767px) {
+    #chatbotBox #userInput {
+        font-size: 16px;
+    }
+}
+
+/* New answers ease in instead of popping up. */
+@keyframes chat-bot-arrive { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.chat-bot-arrive { animation: chat-bot-arrive 0.28s ease-out; }
+@media (prefers-reduced-motion: reduce) { .chat-bot-arrive { animation: none; } }

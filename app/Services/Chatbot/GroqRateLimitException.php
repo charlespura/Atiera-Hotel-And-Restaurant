@@ -10,14 +10,17 @@ final class GroqRateLimitException extends RuntimeException
 
     public string $limitSource;
 
-    public function __construct(int $retryAfter = 60, string $limitSource = 'provider')
+    public bool $retryable;
+
+    public function __construct(int $retryAfter = 60, string $limitSource = 'provider', bool $retryable = true)
     {
         $this->retryAfter = max(1, min(86400, $retryAfter));
         $this->limitSource = $limitSource;
+        $this->retryable = $retryable && $this->retryAfter <= 60;
         $messages = [
-            'queue' => 'AI is busy helping other employees. Retry after the countdown, or use the quick actions for live records.',
-            'budget' => 'The chatbot is temporarily at its local processing limit. Retry after the countdown, or use the quick actions for live records.',
-            'provider' => 'Groq is temporarily at its request or token limit. Try again after the countdown, or use My shift, My attendance, or Leave balance. An administrator can check the Groq account quota.',
+            'queue' => 'The assistant is busy helping other users. Retry after the countdown, or use direct system queries for live records.',
+            'budget' => 'The chatbot is temporarily at its local processing limit. Retry after the countdown, or use direct system queries for live records.',
+            'provider' => 'The AI service is temporarily at capacity. Retry after the countdown. You can still ask direct system questions or open your module page.',
         ];
         parent::__construct($messages[$limitSource] ?? $messages['provider'], 429);
     }

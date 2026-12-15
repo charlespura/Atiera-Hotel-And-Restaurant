@@ -1,3 +1,4 @@
+import { CircleHelp, Maximize2, Mic, Settings2, X } from 'lucide-react';
 import { memo, useEffect } from 'react';
 import mountChatbot, { type ChatbotConfig } from '@/lib/chatbot-controller';
 
@@ -10,10 +11,10 @@ export type ChatbotData = ChatbotConfig & {
 };
 
 const statusText = {
-    all: 'Ask about any module: hiring, training, attendance, payroll, facilities and more, across all departments.',
+    all: 'Ask about any module: hotel, restaurant, inventory, finance, fleet, admin and employee services.',
     department:
-        'Ask about your department or your own records in any module: attendance, leave, training, payslips, facilities and more.',
-    own: 'Ask about your shift, leave, payslips, training, benefits, facilities or any how-to.',
+        'Ask about your department or your own records in any module: hotel, restaurant, inventory, finance, admin and employee services, based on your permissions.',
+    own: 'Ask about your work, employee services or any system module your account can access.',
 } as const;
 
 /**
@@ -54,7 +55,7 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
                         title="Voice settings"
                         aria-label="Voice settings"
                     >
-                        ⚙️
+                        <Settings2 className="h-3 w-3" aria-hidden="true" />
                     </button>
                 </div>
 
@@ -110,12 +111,13 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
                     <div className="chatbot-controls flex gap-2">
                         <a
                             href={data.helpPath}
-                            className="chatbot-tool rounded-full p-2 transition-colors"
+                            className="chatbot-tool ui-icon-button"
                             title="Help"
+                            aria-label="Assistant help"
                             target="_blank"
                             rel="noopener noreferrer"
                         >
-                            <span className="text-sm">?</span>
+                            <CircleHelp aria-hidden="true" />
                         </a>
                         <button
                             id="zoomBtn"
@@ -124,15 +126,15 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
                             title="Expand assistant"
                             aria-controls="chatbotBox"
                             aria-pressed="false"
-                            className="chatbot-tool rounded-full p-2 transition-colors"
+                            className="chatbot-tool ui-icon-button"
                         >
-                            <span className="text-sm">⛶</span>
+                            <Maximize2 aria-hidden="true" />
                         </button>
                         <button
                             id="closeBtnMobile"
                             type="button"
                             aria-label="Close assistant"
-                            className="chatbot-tool mobile-close-btn rounded-full transition-colors"
+                            className="chatbot-tool ui-icon-button mobile-close-btn"
                         >
                             <svg
                                 xmlns="http://www.w3.org/2000/svg"
@@ -153,9 +155,9 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
                             id="closeBtn"
                             type="button"
                             aria-label="Close assistant"
-                            className="chatbot-tool desktop-close-btn rounded-full p-2 transition-colors"
+                            className="chatbot-tool ui-icon-button desktop-close-btn"
                         >
-                            <span className="text-sm">✖</span>
+                            <X aria-hidden="true" />
                         </button>
                     </div>
                 </div>
@@ -173,12 +175,12 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
                 <details className="chatbot-privacy px-4 py-2 text-xs">
                     <summary>AI assistant · how your data is used</summary>
                     <p>
-                        Answers come from live system records (HR1, HR2, HR3,
-                        HR4 and Administrative) and guides, limited to what your
-                        role can see. Some answers are written by an AI service
-                        (Groq), which receives your question and only the
-                        records needed to answer it, never passwords, salary,
-                        claim amounts or contact details.
+                        Answers come from live hotel, restaurant, inventory,
+                        finance, fleet, admin and employee records and guides,
+                        limited to what your role can see. Some answers are
+                        written by an AI service (Groq), which receives your
+                        question and only the records needed to answer it, never
+                        passwords, salary, claim amounts or contact details.
                     </p>
                     <p>
                         AI can make mistakes: check important answers on the
@@ -198,6 +200,7 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
                             <button
                                 key={shortcut.question}
                                 type="button"
+                                className="ui-action ui-button-secondary"
                                 data-chat-question={shortcut.question}
                             >
                                 {shortcut.label}
@@ -206,6 +209,7 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
                         <button
                             id="chatMoreBtn"
                             type="button"
+                            className="ui-action ui-button-secondary"
                             aria-controls="chatMoreQuestions"
                             aria-expanded="false"
                         >
@@ -222,6 +226,7 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
                             <button
                                 key={shortcut.question}
                                 type="button"
+                                className="ui-action ui-button-secondary"
                                 data-chat-question={shortcut.question}
                             >
                                 {shortcut.label}
@@ -242,8 +247,20 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
                 ></div>
                 <div id="chatNotice" className="chatbot-notice" hidden>
                     <div id="chatNoticeText" role="status"></div>
-                    <button id="chatRetryBtn" type="button">
+                    <button
+                        id="chatRetryBtn"
+                        type="button"
+                        className="ui-action ui-button-secondary"
+                    >
                         Retry question
+                    </button>
+                    <button
+                        id="chatCancelRetryBtn"
+                        type="button"
+                        className="ui-action ui-button-secondary"
+                        hidden
+                    >
+                        Cancel automatic retry
                     </button>
                 </div>
 
@@ -253,14 +270,16 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
                         type="text"
                         aria-label="Your question"
                         placeholder="Ask ATIERAbot…"
-                        className="flex-1 rounded-lg px-3 py-2 text-sm text-white"
+                        className="ui-input flex-1"
                     />
                     <button
                         id="voiceBtn"
-                        className="relative rounded-lg bg-green-600 px-3 py-2 text-white transition-colors hover:bg-green-700"
+                        type="button"
+                        aria-label="Speak your question"
+                        className="ui-icon-button relative"
                         title="Click to talk"
                     >
-                        🎤
+                        <Mic aria-hidden="true" />
                         <span
                             className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-green-400"
                             id="voiceActiveDot"
@@ -268,13 +287,14 @@ function ChatbotWidget({ data }: { data: ChatbotData }) {
                     </button>
                     <button
                         id="sendBtn"
-                        className="rounded-lg bg-blue-600 px-3 py-2 text-white"
+                        type="button"
+                        className="ui-button ui-button-primary"
                     >
                         Send
                     </button>
                     <ul
                         id="commandList"
-                        className="absolute bottom-full left-0 z-10 mb-1 hidden w-full overflow-hidden rounded-lg bg-gray-800 text-white"
+                        className="absolute bottom-full left-0 z-10 mb-1 hidden w-full overflow-hidden rounded-lg border"
                     ></ul>
                 </div>
             </div>

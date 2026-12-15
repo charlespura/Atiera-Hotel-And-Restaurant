@@ -90,7 +90,15 @@ final class ChatbotIntents
         }
         if (preg_match('/^(?:hi|hello|hey|good (?:morning|afternoon|evening))$/D', $text)) {
             return ['arguments' => [], 'language' => 'en', 'scope' => 'self', 'kind' => 'clarification',
-                'reply' => 'Hi! Ask me about your shift, attendance, leave, claims, or who is absent today.'];
+                'reply' => 'Hi! Ask me about hotel, restaurant, inventory, finance, fleet, administrative or employee services. I can check records your account can access.'];
+        }
+        if (preg_match('/^(?:paano(?: po)?(?: ako)? mag[\s\p{Pd}]*(?:file|request|apply|submit)(?: ng)? leave(?: request)?|how (?:do i|can i|to) (?:file|request|apply for|submit) (?:a |my )?leave(?: request)?)$/Du', $text)) {
+            return ['arguments' => ['page' => 'assign_leave'], 'language' => str_starts_with($text, 'paano') ? 'tl' : 'en',
+                'scope' => 'self', 'kind' => 'navigation', 'tool' => 'get_navigation_link', 'page' => 'assign_leave', 'guide' => 'leave_filing'];
+        }
+        $module = ChatbotModuleTopics::match($text, $today);
+        if ($module !== null) {
+            return $module;
         }
         $aliases = [
             'schedule ko ngayon' => 'my shift today', 'shift ko ngayon' => 'my shift today', 'may pasok ba ako ngayon' => 'my shift today',

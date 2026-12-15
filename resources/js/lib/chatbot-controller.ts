@@ -1,3 +1,4 @@
+import { ChatbotRetry } from './chatbot-retry';
 import { screenScope } from './screen-scope';
 /**
  * ATIERAbot's behaviour: chat history, the question box, autocomplete, voice and the "Hey Chatbot" wake word.
@@ -19,6 +20,12 @@ type ChatAnswer = {
     data_available?: boolean;
     limit_source?: string;
     retry_after?: number;
+    retryable?: boolean;
+    feedback?: {
+        available: boolean;
+        rating?: 'helpful' | 'incorrect' | null;
+        detail_submitted: boolean;
+    };
     links?: ChatLink[];
     sources?: ChatLink[];
     report?: ChatReport;
@@ -898,7 +905,22 @@ export default function mountChatbot(config: ChatbotConfig): () => void {
         retryTimer: null as number | null,
     };
 
+    const automaticRetry = new ChatbotRetry(
+        (callback, delay) => scope.later(callback, delay),
+        (timer) => scope.cancel(timer),
+    );
+    control<HTMLButtonElement>('chatCancelRetryBtn').addEventListener(
+        'click',
+        () => {
+            automaticRetry.cancel();
+            control('chatCancelRetryBtn').hidden = true;
+            control('chatNoticeText').textContent =
+                'Automatic retry cancelled. Your question is still available to retry.';
+        },
+    );
+
     function showLoadingIndicator() {
+        control('chatStatus').hidden = true;
         const loadingDiv = document.createElement('div');
         loadingDiv.id = 'loadingIndicator';
         loadingDiv.className = 'chat-bubble chat-bot loading-text';
@@ -912,6 +934,7 @@ export default function mountChatbot(config: ChatbotConfig): () => void {
         const loadingIndicator = document.getElementById('loadingIndicator');
         if (!loadingIndicator) return;
         loadingIndicator.remove();
+        control('chatStatus').hidden = !control('chatNotice').hidden;
     }
 
     function disableInputs(disabled = true) {
@@ -938,6 +961,8 @@ export default function mountChatbot(config: ChatbotConfig): () => void {
     }
 
     function clearChatNotice() {
+        automaticRetry.cancel();
+        control('chatCancelRetryBtn').hidden = true;
         if (chatRequestState.retryTimer !== null)
             scope.cancel(chatRequestState.retryTimer);
         chatRequestState.retryTimer = null;
@@ -970,6 +995,7 @@ export default function mountChatbot(config: ChatbotConfig): () => void {
         chatRequestState.retryAt =
             Date.now() +
             Math.min(86400, Math.max(0, Number(retryAfter) || 0)) * 1000;
+        control('chatNotice').dataset.tone = retryAfter > 0 ? 'busy' : 'error';
         control('chatNoticeText').textContent = message;
         control('chatNotice').hidden = false;
         updateChatRetry();
@@ -987,7 +1013,6 @@ export default function mountChatbot(config: ChatbotConfig): () => void {
                 ? indicator.querySelector('.loading-label')
                 : null;
         if (target) target.textContent = label;
-        control('chatStatus').textContent = label;
     }
 
     // Reads a streamed answer (progress lines, then one final line) or a plain JSON reply.
@@ -1058,10 +1083,9 @@ export default function mountChatbot(config: ChatbotConfig): () => void {
         ).trim();
         if (!msg) return;
         chatRequestState.sending = true;
+        if (!isRetry) automaticRetry.reset();
         clearChatNotice();
         disableInputs(true);
-        control('chatStatus').textContent =
-            'Checking current records or HR guidance…';
         if (!isRetry) {
             const userDiv = document.createElement('div');
             userDiv.className = 'chat-bubble chat-user';
@@ -1073,6 +1097,7 @@ export default function mountChatbot(config: ChatbotConfig): () => void {
 
         userInput.value = '';
         showLoadingIndicator();
+        const askedAt = Date.now();
         const abort = new AbortController();
         const timeout = scope.later(() => abort.abort(), 110000);
 
@@ -1105,31 +1130,49 @@ export default function mountChatbot(config: ChatbotConfig): () => void {
                         ? data.retry_after || Number(retryAfter) || 60
                         : 0,
                 );
-                const limitStatuses: Record<string, string> = {
-                    provider:
-                        'Groq is rate limiting AI responses. The quick actions above still read live system data.',
-                    budget: 'The chatbot is waiting for its local token budget. The quick actions above still read live system data.',
-                    queue: 'AI is busy. The quick actions above still read live system data.',
-                };
-                control('chatStatus').textContent =
-                    status === 429 &&
-                    data.limit_source &&
-                    limitStatuses[data.limit_source]
-                        ? limitStatuses[data.limit_source]
-                        : 'Question unsuccessful. Your question is available to retry.';
+                const wait = Number(data.retry_after || retryAfter || 0);
+                const scheduled = automaticRetry.schedule(
+                    status,
+                    wait,
+                    data.retryable === true,
+                    () => {
+                        if (
+                            !scope.signal.aborted &&
+                            chatRequestState.failedMessage === msg &&
+                            !chatRequestState.sending
+                        ) {
+                            void sendMessage(msg, true);
+                        }
+                    },
+                );
+                control('chatCancelRetryBtn').hidden = !scheduled;
+                if (scheduled) {
+                    control('chatNoticeText').textContent =
+                        `Sandali lang, busy ang assistant. Susubukan ulit nang isang beses pagkatapos ng ${wait} segundo. You can cancel or ask another question.`;
+                }
+                control('chatStatus').textContent = scheduled
+                    ? 'Waiting to retry your question once. Direct system queries remain available.'
+                    : status === 429
+                      ? 'AI capacity is temporarily unavailable. You can still use direct system queries and module pages.'
+                      : 'Question unsuccessful. Your question is available to retry.';
                 return;
             }
 
+            // A live-record answer is instant; a short "thinking" pause keeps the chat natural instead of popping up.
+            const pause = 900 - (Date.now() - askedAt);
+            if (data.provider === 'system' && pause > 0) {
+                await new Promise((resolve) => window.setTimeout(resolve, pause));
+            }
             removeLoadingIndicator();
 
             const botDiv = document.createElement('div');
-            botDiv.className = 'chat-bubble chat-bot';
+            botDiv.className = 'chat-bubble chat-bot chat-bot-arrive';
             renderChatAnswer(botDiv, data);
             chatContent.appendChild(botDiv);
             saveHistory('bot', chatHistoryPayload(data));
             control('chatStatus').textContent =
                 data.provider === 'system'
-                    ? 'Answered directly from the system · Asia/Manila'
+                    ? 'Checked against your live records · Asia/Manila'
                     : 'AI answer · Review the supporting records and sources.';
         } catch (err) {
             showChatFailure(
@@ -1409,7 +1452,7 @@ export default function mountChatbot(config: ChatbotConfig): () => void {
             note.textContent =
                 'Saved preview. Ask again to prepare a new change.';
             container.appendChild(note);
-        } else appendChatFeedback(container, data.response_id);
+        } else appendChatFeedback(container, data.response_id, data.feedback);
     }
 
     function appendChatReport(container: HTMLElement, report: ChatReport) {
@@ -1424,7 +1467,7 @@ export default function mountChatbot(config: ChatbotConfig): () => void {
             return;
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = 'chatbot-action-confirm';
+        button.className = 'chatbot-action-confirm ui-button ui-button-primary';
         button.textContent = 'Download CSV';
         button.addEventListener('click', () => {
             const url = URL.createObjectURL(
@@ -1457,11 +1500,13 @@ export default function mountChatbot(config: ChatbotConfig): () => void {
         row.className = 'chatbot-action-controls';
         const confirm = document.createElement('button');
         confirm.type = 'button';
-        confirm.className = 'chatbot-action-confirm';
+        confirm.className =
+            'chatbot-action-confirm ui-button ui-button-primary';
         confirm.textContent = 'Confirm change';
         const cancel = document.createElement('button');
         cancel.type = 'button';
         cancel.textContent = 'Cancel';
+        cancel.className = 'ui-button ui-button-secondary';
         const status = document.createElement('span');
         status.setAttribute('role', 'status');
         status.textContent =
@@ -1573,7 +1618,7 @@ export default function mountChatbot(config: ChatbotConfig): () => void {
             data.data_available === false
                 ? 'Data unavailable'
                 : data.provider === 'system'
-                  ? 'System data'
+                  ? 'Live records'
                   : 'AI answer';
         time.textContent = `${saved ? 'Saved answer · ' : ''}Checked at ${formatted} (Asia/Manila) · ${source}`;
         time.style.display = 'block';
@@ -1583,6 +1628,7 @@ export default function mountChatbot(config: ChatbotConfig): () => void {
     function appendChatFeedback(
         container: HTMLElement,
         responseId: string | undefined,
+        feedback?: ChatAnswer['feedback'],
     ) {
         if (
             typeof responseId !== 'string' ||
@@ -1593,7 +1639,11 @@ export default function mountChatbot(config: ChatbotConfig): () => void {
         row.className = 'chatbot-feedback';
         const status = document.createElement('span');
         status.setAttribute('role', 'status');
-        status.textContent = 'Was this helpful?';
+        status.textContent = feedback?.rating
+            ? `You marked this answer ${feedback.rating === 'helpful' ? 'Helpful' : 'Incorrect'}.`
+            : feedback?.available === false
+              ? 'Feedback is no longer available for this answer.'
+              : 'Was this helpful?';
         row.appendChild(status);
         const buttons: HTMLButtonElement[] = [];
         for (const [rating, label] of [
@@ -1603,7 +1653,13 @@ export default function mountChatbot(config: ChatbotConfig): () => void {
             const button = document.createElement('button');
             button.type = 'button';
             button.textContent = label;
-            button.setAttribute('aria-pressed', 'false');
+            button.className = 'ui-action ui-button-secondary';
+            button.disabled =
+                Boolean(feedback?.rating) || feedback?.available === false;
+            button.setAttribute(
+                'aria-pressed',
+                String(feedback?.rating === rating),
+            );
             button.addEventListener('click', async () => {
                 buttons.forEach((item) => {
                     item.disabled = true;
@@ -1658,6 +1714,12 @@ export default function mountChatbot(config: ChatbotConfig): () => void {
             row.appendChild(button);
         }
         container.appendChild(row);
+        if (
+            feedback?.rating === 'incorrect' &&
+            feedback.available &&
+            !feedback.detail_submitted
+        )
+            appendChatFeedbackDetail(container, responseId);
     }
 
     // After Incorrect: why it was wrong and, only if the box is ticked, share this one question and answer for review
@@ -1680,6 +1742,7 @@ export default function mountChatbot(config: ChatbotConfig): () => void {
         heading.textContent = 'What went wrong?';
         form.appendChild(heading);
         const reason = document.createElement('select');
+        reason.className = 'ui-input';
         reason.setAttribute('aria-label', 'What went wrong?');
         for (const [value, label] of [
             ['', 'Choose a reason…'],
@@ -1692,6 +1755,7 @@ export default function mountChatbot(config: ChatbotConfig): () => void {
         }
         form.appendChild(reason);
         const note = document.createElement('textarea');
+        note.className = 'ui-input';
         note.maxLength = 500;
         note.placeholder =
             'What should it have said? (optional, no passwords or ID numbers)';
@@ -1715,9 +1779,11 @@ export default function mountChatbot(config: ChatbotConfig): () => void {
         buttons.className = 'chatbot-feedback-buttons';
         const send = document.createElement('button');
         send.type = 'button';
+        send.className = 'ui-action ui-button-primary';
         send.textContent = 'Send';
         const skip = document.createElement('button');
         skip.type = 'button';
+        skip.className = 'ui-action ui-button-secondary';
         skip.textContent = 'Skip';
         const status = document.createElement('span');
         status.setAttribute('role', 'status');
@@ -1863,7 +1929,18 @@ export default function mountChatbot(config: ChatbotConfig): () => void {
                 if (msg.sender === 'user') div.textContent = msg.message;
                 else {
                     const saved = parseChatHistory(msg.message);
-                    if (saved) renderChatAnswer(div, saved, true);
+                    if (saved)
+                        renderChatAnswer(
+                            div,
+                            {
+                                ...saved,
+                                feedback: msg.feedback ?? {
+                                    available: false,
+                                    detail_submitted: false,
+                                },
+                            },
+                            true,
+                        );
                     else div.innerHTML = linkify(msg.message);
                 }
                 chatContent.appendChild(div);

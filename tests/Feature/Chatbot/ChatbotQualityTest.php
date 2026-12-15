@@ -85,12 +85,12 @@ final class ChatbotQualityTest extends TestCase
         mkdir($directory);
         try {
             $client = new GroqClient('offline-key', 'offline-model', static function ($payload): array {
-                $body = ['usage' => ['prompt_tokens' => 1000, 'completion_tokens' => 50], 'choices' => [['message' => ['role' => 'assistant', 'content' => 'Use the existing leave form.']]]];
+                $body = ['usage' => ['prompt_tokens' => 1000, 'completion_tokens' => 50], 'choices' => [['message' => ['role' => 'assistant', 'content' => 'Use the existing timesheet report.']]]];
 
                 return ['status' => 200, 'body' => json_encode($body)];
             }, 0, new ChatbotProviderBudget($directory, 'fixture'));
             $assistant = new ChatbotAssistant($client, new KnowledgeRetriever(resource_path('chatbot/knowledge')), $hrTools->definitions(), static fn () => [], '/AtieraHotelAndRestaurant');
-            $answer = $assistant->reply('How do I apply for leave?', [], ChatbotFixtures::identity(['role' => 'Admin']));
+            $answer = $assistant->reply('How do I review my timesheet?', [], ChatbotFixtures::identity(['role' => 'Admin']));
             $check($answer['provider'] === 'groq' && $client->metrics()['api_calls'] === 1, 'A normal question with real schemas must fit the configured budget.');
         } finally {
             foreach (glob($directory.'/*') as $file) {

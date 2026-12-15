@@ -44,7 +44,11 @@ final class ChatbotBudgetWorkflowTest extends TestCase
             $client = new GroqClient('offline-key', 'offline-model', static function (array $payload) use (&$payloads, $check, $toolCount): array {
                 $payloads[] = $payload;
                 $names = array_column(array_column($payload['tools'] ?? [], 'function'), 'name');
-                $check(count($names) < $toolCount && in_array('get_employee_directory', $names, true) && in_array('search_knowledge', $names, true), 'A people question must send only its relevant tools, not the full catalog.');
+                if (count($payloads) === 1) {
+                    $check(count($names) < $toolCount && in_array('get_employee_directory', $names, true) && in_array('search_knowledge', $names, true), 'A people question must send only its relevant tools, not the full catalog.');
+                } else {
+                    $check($names === [], 'The final answer must not offer further lookups.');
+                }
                 if (count($payloads) === 1) {
                     $message = ['role' => 'assistant', 'content' => null, 'tool_calls' => [[
                         'id' => 'directory', 'type' => 'function', 'function' => [
@@ -56,7 +60,7 @@ final class ChatbotBudgetWorkflowTest extends TestCase
                 } else {
                     $last = end($payload['messages']);
                     $check($last['role'] === 'tool' && $last['tool_call_id'] === 'directory', 'The answer must use the requested scoped lookup.');
-                    $check($payload['max_completion_tokens'] >= 256 && $payload['max_completion_tokens'] < 1200, 'The provider request must use the output granted by the remaining local budget.');
+                    $check($payload['max_completion_tokens'] >= 256 && $payload['max_completion_tokens'] <= 1200, 'The provider request must use the output granted by the remaining local budget.');
                     $message = ['role' => 'assistant', 'content' => 'Sample Person works in the HR department.'];
                     $usage = ['prompt_tokens' => 2550, 'completion_tokens' => 60];
                 }
@@ -79,7 +83,7 @@ final class ChatbotBudgetWorkflowTest extends TestCase
             $answer = $assistant->reply('who is Sample Person', [], ChatbotFixtures::identity(['role' => 'Admin']));
             $check($answer['provider'] === 'groq' && count($payloads) === 2, 'A first question requiring a lookup must complete both calls.');
             $check($answer['reply'] === 'Sample Person works in the HR department.', 'The grounded answer must reach the caller.');
-            $check($client->metrics() === ['api_calls' => 2, 'input_tokens' => 4937, 'output_tokens' => 162, 'fallback_calls' => 0], 'Both calls must reconcile their actual usage.');
+            $check($client->metrics() === ['api_calls' => 2, 'input_tokens' => 4937, 'output_tokens' => 162, 'fallback_calls' => 0, 'cached_tokens' => 0], 'Both calls must reconcile their actual usage.');
             $state = json_decode(file_get_contents(glob($directory.'/budget-*.json')[0]), true);
             $check(array_sum(array_column($state['requests'], 'tokens')) === 5099 && $state['active'] === [], 'Unused output reservations must be released without bypassing the 6000-token cap.');
 

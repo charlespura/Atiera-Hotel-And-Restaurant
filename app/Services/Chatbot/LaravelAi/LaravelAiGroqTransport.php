@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Chatbot\LaravelAi;
 
+use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Events\ResponseReceived;
 use Illuminate\Http\Client\RequestException;
@@ -50,12 +51,12 @@ final class LaravelAiGroqTransport
             maxTokens: (int) ($payload['max_completion_tokens'] ?? 1200),
             temperature: (float) ($payload['temperature'] ?? 0.2),
             toolChoice: $tools !== [] ? new ToolChoice((string) ($payload['tool_choice'] ?? 'auto')) : null,
-            providerOptions: $tools !== [] ? ['parallel_tool_calls' => false] : null,
+            providerOptions: $tools !== [] ? ['parallel_tool_calls' => (bool) ($payload['parallel_tool_calls'] ?? true)] : null,
         );
 
         try {
             $provider = $this->provider();
-            $step = $provider->textGateway()->generateTextStep(
+            $step = (new SingleAttemptGroqGateway(app(Dispatcher::class)))->generateTextStep(
                 $provider, (string) $payload['model'], $instructions, $messages, $tools, null, $options, 25, new StepContext,
             );
         } catch (Throwable $error) {
@@ -75,7 +76,7 @@ final class LaravelAiGroqTransport
             'status' => 200,
             'body' => json_encode([
                 'choices' => [['message' => $message]],
-                'usage' => ['prompt_tokens' => $step->usage->inputTokens, 'completion_tokens' => $step->usage->outputTokens],
+                'usage' => ['prompt_tokens' => $step->usage->inputTokens, 'completion_tokens' => $step->usage->outputTokens, 'prompt_tokens_details' => ['cached_tokens' => $step->usage->cacheReadInputTokens ?? 0]],
             ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
             'headers' => self::$headers,
         ];

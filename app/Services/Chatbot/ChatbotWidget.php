@@ -39,7 +39,7 @@ final class ChatbotWidget
             'csrfToken' => csrf_token(),
             'basePath' => '',
             'links' => (new ChatbotNavigation(''))->links($scope),
-            'shortcuts' => array_merge(ChatbotIntents::shortcuts($scope), ChatbotIntents::workflowShortcuts($scope, $access)),
+            'shortcuts' => array_merge(ChatbotModuleTopics::shortcuts($access), ChatbotIntents::shortcuts($scope), ChatbotIntents::workflowShortcuts($scope, $access)),
             'scope' => $scope,
             'roleLabel' => $access->label(DashboardController::displayRole($access->roles() ?: ['Employee'])),
             'helpPath' => '/shared/help',

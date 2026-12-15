@@ -4,6 +4,7 @@ namespace Tests\Feature\Chatbot;
 
 use App\Services\Chatbot\ChatbotAssistant;
 use App\Services\Chatbot\ChatbotClock;
+use App\Services\Chatbot\ChatbotIntents;
 use App\Services\Chatbot\ChatbotNavigation;
 use App\Services\Chatbot\ChatbotQuickReplies;
 use App\Services\Chatbot\GroqClient;
@@ -24,6 +25,39 @@ function quick_check(bool $condition, string $message): void
 /** Each check throws LogicException with its own message when it fails. */
 final class ChatbotQuickRepliesTest extends TestCase
 {
+    public function test_leave_filing_guide_uses_system_navigation_without_ai_or_writes(): void
+    {
+        $clock = new ChatbotClock(static fn () => new DateTimeImmutable('2026-12-15T10:00:00Z'));
+        $definitions = [['function' => ['name' => 'get_navigation_link']]];
+        $lookups = 0;
+        $assistant = new ChatbotAssistant(new GroqClient('offline-key', 'offline-model', function () {
+            $this->fail('Leave filing instructions must not call AI, even during cooldown.');
+        }, time() + 600), new KnowledgeRetriever(resource_path('chatbot/knowledge')), $definitions,
+            function ($tool, $arguments) use (&$lookups): array {
+                $lookups++;
+                $this->assertSame('get_navigation_link', $tool);
+                $this->assertSame(['page' => 'assign_leave'], $arguments);
+
+                return ['success' => true];
+            }, '/AtieraHotelAndRestaurant', $clock);
+        foreach (['paano mag file ng leave', 'paano mag-file ng leave?', 'paano mag request ng leave', 'Paano po ako mag-file ng leave?', 'How do I apply for leave?', 'How can I submit a leave request?'] as $question) {
+            foreach (['Employee', 'Admin'] as $role) {
+                $answer = $assistant->reply($question, [], ChatbotFixtures::identity(['role' => $role]));
+                $this->assertSame('system', $answer['provider']);
+                $this->assertStringContainsString('File leave', $answer['reply']);
+                $this->assertStringContainsString('Half day', $answer['reply']);
+                $this->assertSame('/AtieraHotelAndRestaurant/hr3/leave/assign-leave.php', $answer['links'][0]['url']);
+                $this->assertSame('2026-12-15T18:00:00+08:00', $answer['checked_at']);
+            }
+        }
+        $this->assertSame(12, $lookups);
+        $denied = $assistant->reply('paano mag file ng leave', [], ['role' => 'Employee', 'permissions' => []]);
+        $this->assertFalse($denied['data_available']);
+        $this->assertSame([], $denied['links']);
+        $this->assertSame(12, $lookups);
+        $this->assertNull(ChatbotIntents::match('paano mag file ng leave bukas', 'self', '2026-12-15'));
+    }
+
     public function test_chatbot_quick_replies_checks(): void
     {
         $names = ['get_schedules', 'get_attendance', 'get_leave_balances', 'get_user_statistics', 'get_navigation_link'];

@@ -32,7 +32,7 @@ final class ChatbotProviderBudget
     public static function configured(string $model): self
     {
         return new self(ChatbotStorage::path(), $model, [
-            'rpm' => ChatbotStorage::integer('GROQ_CHATBOT_RPM', 20, 1, 10000),
+            'rpm' => ChatbotStorage::integer('GROQ_CHATBOT_RPM', 10, 1, 10000),
             // Account/model allowances differ. Use provider feedback by default;
             // an explicit nonzero TPM remains a hard local spending ceiling.
             'tpm' => ChatbotStorage::integer('GROQ_CHATBOT_TPM', 0, 0, 10000000),

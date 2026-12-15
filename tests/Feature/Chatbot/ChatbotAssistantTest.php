@@ -113,7 +113,7 @@ final class ChatbotAssistantTest extends TestCase
             $calls = 0;
             $assistant = new ChatbotAssistant(new GroqClient('offline-key', 'offline-model', static function ($payload) use (&$calls): array {
                 $calls++;
-                if ($calls === 4) {
+                if ($calls === 2) {
                     check_chatbot(! isset($payload['tools']), 'The final allowed completion must stop additional lookups.');
 
                     return chatbot_response(['role' => 'assistant', 'content' => 'The requested lookup is complete.']);
@@ -124,7 +124,7 @@ final class ChatbotAssistantTest extends TestCase
                 ]]]);
             }), $knowledge, $definition, static fn () => ['success' => true]);
             $assistant->reply('attendance', [], ChatbotFixtures::identity(['role' => 'Employee']));
-            check_chatbot($calls === 4, 'Lookup iteration must be bounded.');
+            check_chatbot($calls === 2, 'Lookup iteration must be bounded.');
 
             // Reproduce the exact mixed question, incorrect clock, and invented link
             // from the reported answer. Neither can survive the response boundary.
@@ -132,7 +132,7 @@ final class ChatbotAssistantTest extends TestCase
             $report = '/AtieraHotelAndRestaurant/hr3/shift/no-shift.php?start_date=2026-11-08&end_date=2026-11-08';
             $round = 0;
             $assistant = new ChatbotAssistant(new GroqClient('offline-key', 'offline-model', static function ($payload) use (&$round): array {
-                check_chatbot(str_contains($payload['messages'][0]['content'], 'November 8, 2026, 11:52 AM (Asia/Manila)'), 'The model must receive the verified clock instant.');
+                check_chatbot(str_contains(implode(' ', array_column($payload['messages'], 'content')), 'November 8, 2026, 11:52 AM (Asia/Manila)'), 'The model must receive the verified clock instant.');
                 if (++$round === 1) {
                     check_chatbot(end($payload['messages'])['content'] === 'give me the employee no shift today', 'The clock request must be handled separately from the HR question.');
 

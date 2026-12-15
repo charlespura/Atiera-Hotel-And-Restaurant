@@ -74,7 +74,7 @@ final class ChatbotGroqClientTest extends TestCase
         });
         $result = $client->complete($messages, $tools);
         groq_check($result['tool_calls'] === [$toolCall] && $result['content'] === null, 'A valid tool call was not preserved.');
-        groq_check($captured['tools'] === $tools && $captured['tool_choice'] === 'auto' && $captured['parallel_tool_calls'] === false, 'Tool configuration changed.');
+        groq_check($captured['tools'] === $tools && $captured['tool_choice'] === 'auto' && $captured['parallel_tool_calls'] === true, 'Tool configuration changed.');
         $client->complete($messages, $tools, 'none');
         groq_check($captured['tool_choice'] === 'none', 'A final-answer tool choice was not respected.');
 
@@ -87,7 +87,7 @@ final class ChatbotGroqClientTest extends TestCase
 
         foreach ([401 => 503, 403 => 503, 429 => 429, 408 => 504, 504 => 504, 400 => 503, 404 => 503, 422 => 503, 302 => 502, 500 => 502, 0 => 502] as $status => $expected) {
             $failedClient = new GroqClient('offline-placeholder-key', 'offline-model', static fn () => ['status' => $status, 'body' => 'private-provider-detail']);
-            $action = $status === 401 || $status === 403 ? 'GROQ_API_CHATBOT' : ($status === 429 ? 'quota' : null);
+            $action = $status === 401 || $status === 403 ? 'GROQ_API_CHATBOT' : ($status === 429 ? 'capacity' : null);
             groq_expect_failure(static fn () => $failedClient->complete($messages), $expected, $action);
         }
         $failedClient = new GroqClient('offline-placeholder-key', 'offline-model', static fn () => ['status' => 0, 'body' => '', 'timeout' => true]);

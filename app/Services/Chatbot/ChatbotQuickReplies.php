@@ -9,6 +9,8 @@ final class ChatbotQuickReplies
 {
     private $execute;
 
+    public array $context = [];
+
     private array $allowed;
 
     private ChatbotNavigation $navigation;
@@ -23,9 +25,10 @@ final class ChatbotQuickReplies
         $this->access = $access;
     }
 
-    public function reply(string $question, string $scope, array $clock): ?array
+    public function reply(string $question, string $scope, array $clock, ?array $plan = null): ?array
     {
-        $plan = ChatbotIntents::match($question, $scope, $clock['date']);
+        $this->context = [];
+        $plan ??= ChatbotIntents::match($question, $scope, $clock['date']);
         if ($plan === null) {
             return null;
         }
@@ -35,6 +38,14 @@ final class ChatbotQuickReplies
         if ($plan['kind'] === 'order_status' && ! ($this->access?->has('pos.use') || $this->access?->has('pos.supervise'))) {
             return $this->response('You need Restaurant POS access to check an order’s payment status.', [], $clock, $plan, false);
         }
+        if (($plan['guide'] ?? '') === 'leave_filing' && $this->access?->usesRbac()
+            && ! $this->access->has('leave.request') && ! $this->access->has('leave.approve')) {
+            $reply = $plan['language'] === 'tl'
+                ? 'Walang leave filing access ang account mo. Makipag-ugnayan sa HR o sa inyong administrator para sa tamang access.'
+                : 'Your account does not have leave filing access. Contact HR or your administrator for the appropriate access.';
+
+            return $this->response($reply, [], $clock, $plan, false);
+        }
         if (! in_array($plan['tool'], $this->allowed, true)) {
             return null;
         }
@@ -42,6 +53,9 @@ final class ChatbotQuickReplies
             $result = ($this->execute)($plan['tool'], $plan['arguments']);
         } catch (Throwable $error) {
             $result = ['success' => false];
+        }
+        if (($result['success'] ?? false) === true) {
+            $this->context = ChatbotConversation::lookup($plan['tool'], $plan['arguments']);
         }
         $links = [];
         if ($plan['page'] !== '') {
@@ -52,6 +66,9 @@ final class ChatbotQuickReplies
         }
         if (is_string($result['report_url'] ?? null) && $this->navigation->allows($result['report_url'], $scope)) {
             $links = [['page' => $plan['page'], 'title' => 'Open filtered report', 'url' => $result['report_url']]];
+        }
+        if ($plan['kind'] === 'module') {
+            return $this->module($plan, $result, $clock);
         }
         if (in_array($plan['kind'], ['menu', 'headcount'], true)) {
             // No match or no access: let the AI route (which must use tools) take over.
@@ -65,6 +82,10 @@ final class ChatbotQuickReplies
             return $this->response($message, $links, $clock, $plan, false);
         }
         if ($plan['kind'] === 'navigation') {
+            if (($plan['guide'] ?? '') === 'leave_filing' && $links) {
+                return $this->response($this->leaveFilingGuide($plan['language']), $links, $clock, $plan);
+            }
+
             return $this->response($links ? 'Open '.$links[0]['title'].' using the link below.' : 'That system page is unavailable for your access.', $links, $clock, $plan);
         }
         if ($plan['kind'] === 'order_status') {
@@ -116,6 +137,82 @@ final class ChatbotQuickReplies
         $card = ChatbotAnswerCard::make($plan, $result);
 
         return $this->response(ChatbotAnswerCard::textReply($card), $links, $clock, $plan) + ['card' => $card];
+    }
+
+    /** Verified against leave-guide.md and the Leave page's File leave form. No personal facts or policy assumptions. */
+    private function leaveFilingGuide(string $language): string
+    {
+        if ($language === 'tl') {
+            return "Para mag-file ng leave:\n\n"
+                ."1. Buksan ang Request Leave / Assign Leave gamit ang link sa ibaba, at piliin ang File leave.\n"
+                ."2. Piliin ang Leave type at tingnan ang balance at mga detalye nito. Maaari mo ring itanong ang ‘leave balance ko’ para sa live balance.\n"
+                ."3. Ilagay ang From at To dates. Piliin ang Full day(s), o Half day: morning / afternoon kung naaangkop.\n"
+                ."4. Ilagay ang Reason. Mag-attach ng supporting document kung kailangan ayon sa leave type at tagubilin ng HR.\n"
+                ."5. I-review ang detalye at pindutin ang File leave. Sundin ang anumang validation message ng form.\n"
+                ."6. Tingnan ang status sa leave request list. Ang pag-submit ay hindi awtomatikong patunay na approved ang leave; ang saved request status ang sundin.\n\n"
+                .'Guide lang ito; walang leave request na na-file sa pagsagot na ito.';
+        }
+
+        return "To file leave:\n\n"
+            ."1. Open Request Leave / Assign Leave using the link below, then select File leave.\n"
+            ."2. Choose a Leave type and review its balance and details. You can also ask ‘My leave balance’ for your live balance.\n"
+            ."3. Enter the From and To dates. Choose Full day(s), or Half day: morning / afternoon when applicable.\n"
+            ."4. Enter a Reason. Attach supporting documents when required by the leave type and HR's instructions.\n"
+            ."5. Review the details and select File leave. Follow any validation messages on the form.\n"
+            ."6. Check the status in the leave request list. Submission alone does not confirm approval; rely on the saved request status.\n\n"
+            .'This is a guide; answering this question has not filed a leave request.';
+    }
+
+    private function module(array $plan, array $result, array $clock): array
+    {
+        if (($result['success'] ?? false) !== true || ! is_array($result['records'] ?? null) || ! isset($result['total'])) {
+            return $this->response('These records are unavailable or outside your account access. Open the relevant system page or try again later.', [], $clock, $plan, false);
+        }
+        $title = ucwords(str_replace('_', ' ', $plan['arguments']['dataset']));
+        $lines = [$title.': '.(int) $result['total'].' matching records.', 'Scope: '.($result['scope'] ?? 'your authorized records').'.'];
+        if (isset($result['date_range'])) {
+            $lines[] = 'Dates: '.$result['date_range']['start_date'].' to '.$result['date_range']['end_date'].' (Asia/Manila).';
+        }
+        foreach (array_slice($result['records'], 0, 5) as $record) {
+            $fields = [];
+            foreach ($record as $key => $value) {
+                if (is_scalar($value) && $value !== '' && $value !== null) {
+                    $display = in_array($key, ['occupied', 'is_available', 'vip', 'vat_registered'], true) ? ((bool) $value ? 'Yes' : 'No') : mb_substr((string) $value, 0, 180);
+                    $fields[] = ucfirst(str_replace('_', ' ', (string) $key)).': '.$display;
+                }
+                if (count($fields) >= 8) {
+                    break;
+                }
+            }
+            $lines[] = '• '.implode(' · ', $fields);
+        }
+        if (! empty($result['status_counts'])) {
+            $counts = [];
+            foreach ($result['status_counts'] as $status => $count) {
+                $counts[] = $status.': '.(int) $count;
+            }
+            $lines[] = 'Statuses: '.implode(', ', $counts).'.';
+        }
+        if (! empty($result['sums'])) {
+            foreach ($result['sums'] as $key => $amount) {
+                $lines[] = str_replace('_', ' ', $key).': '.number_format((float) $amount, 2).'.';
+            }
+        }
+        if ((int) $result['total'] > count($result['records'])) {
+            $lines[] = 'Showing '.min(5, count($result['records'])).' of '.(int) $result['total'].' matches. Open the system page for the full list.';
+        }
+        if (! empty($result['note'])) {
+            $lines[] = $result['note'];
+        }
+        $links = [];
+        if (! empty($result['related_page'])) {
+            $link = $this->navigation->resolve($result['related_page'], $this->access?->overall() ?? 'self');
+            if ($link['success']) {
+                $links[] = $link;
+            }
+        }
+
+        return $this->response(implode("\n", $lines), $links, $clock, $plan);
     }
 
     private function lookup(array $plan, array $result, array $links, array $clock): ?array

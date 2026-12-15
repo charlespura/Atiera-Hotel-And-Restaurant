@@ -112,7 +112,29 @@ final class ChatbotController
             return response()->json([]);
         }
 
-        return response()->json(Db::all('SELECT sender, message, created_at FROM chat_history WHERE employee_id = ? ORDER BY created_at ASC', [$identity['employee_id']]));
+        $rows = Db::all('SELECT sender, message, created_at FROM chat_history WHERE employee_id = ? ORDER BY created_at ASC', [$identity['employee_id']]);
+        foreach ($rows as &$row) {
+            if ($row['sender'] !== 'bot') {
+                continue;
+            }
+            $answer = json_decode($row['message'], true);
+            $responseId = is_array($answer) ? ($answer['response_id'] ?? '') : '';
+            if (! is_string($responseId) || ! preg_match('/^[a-f0-9]{32}$/D', $responseId)) {
+                continue;
+            }
+            // Derive feedback state from this user's session, never the saved client envelope.
+            $issued = $request->session()->get('chatbot_responses.'.$responseId);
+            $owned = is_array($issued) && ($issued['user_id'] ?? '') === (string) $identity['user_id']
+                && ($issued['employee_id'] ?? '') === (string) $identity['employee_id'];
+            $row['feedback'] = [
+                'available' => $owned && ($issued['expires'] ?? 0) >= time(),
+                'rating' => $owned ? ($issued['rating'] ?? null) : null,
+                'detail_submitted' => $owned && isset($issued['detail']),
+            ];
+        }
+        unset($row);
+
+        return response()->json($rows);
     }
 
     public function saveHistory(Request $request): JsonResponse
@@ -224,7 +246,7 @@ final class ChatbotController
                 $response['pending_action'] = ChatbotActionSession::issue($sessionData, $identity, $actions->pending());
                 $session->put('chatbot_actions', $sessionData['chatbot_actions']);
             }
-            $this->remember($request, $message, (string) $response['reply']);
+            $this->remember($request, $message, (string) $response['reply'], $assistant->conversationContext());
             $this->issue($request, $identity, $responseId, $message, $response);
             $telemetry->record(['event' => 'response', 'response_id' => $responseId, 'status' => 200, 'provider' => $response['provider'], 'intent' => $response['intent'] ?? 'ai',
                 'outcome' => ($response['data_available'] ?? true) ? 'answered' : 'unavailable', 'latency_ms' => (int) round((microtime(true) - $started) * 1000)] + $client->metrics());
@@ -236,7 +258,7 @@ final class ChatbotController
             $session->put('chatbot_groq_retry_at', time() + $error->retryAfter);
             $session->put('chatbot_groq_retry_source', $error->limitSource);
 
-            return [['success' => false, 'error' => $error->getMessage(), 'retry_after' => $error->retryAfter, 'limit_source' => $error->limitSource], 429, ['Retry-After' => (string) $error->retryAfter]];
+            return [['success' => false, 'error' => $error->getMessage(), 'retry_after' => $error->retryAfter, 'limit_source' => $error->limitSource, 'retryable' => $error->retryable], 429, ['Retry-After' => (string) $error->retryAfter]];
         } catch (Throwable $error) {
             $status = 503;
             $public = 'The chatbot service is temporarily unavailable. Please try again later.';
@@ -255,10 +277,10 @@ final class ChatbotController
     }
 
     /** The last five questions and answers, so follow-up questions have context. */
-    private function remember(Request $request, string $question, string $reply): void
+    private function remember(Request $request, string $question, string $reply, array $context = []): void
     {
         $history = (array) $request->session()->get('chatbot_turns', []);
-        $history[] = ['role' => 'user', 'content' => $question];
+        $history[] = ['role' => 'user', 'content' => $question, 'lookup_context' => $context];
         $history[] = ['role' => 'assistant', 'content' => $reply];
         $request->session()->put('chatbot_turns', array_slice($history, -10));
     }

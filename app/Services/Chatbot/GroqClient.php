@@ -29,7 +29,7 @@ final class GroqClient
     /** @var array<string, array> Prompt token samples per model. */
     private array $promptSamples = [];
 
-    private array $metrics = ['api_calls' => 0, 'input_tokens' => 0, 'output_tokens' => 0, 'fallback_calls' => 0];
+    private array $metrics = ['api_calls' => 0, 'input_tokens' => 0, 'output_tokens' => 0, 'fallback_calls' => 0, 'cached_tokens' => 0];
 
     private string $fallbackModel = '';
 
@@ -141,7 +141,7 @@ final class GroqClient
             if ($error->limitSource === 'provider') {
                 $this->fallbackRetryAt = time() + $error->retryAfter;
             }
-            throw $primaryWait > 0 && $primaryWait < $error->retryAfter ? new GroqRateLimitException($primaryWait) : $error;
+            throw $primaryWait > 0 && $primaryWait < $error->retryAfter ? ($primaryLimit ?? new GroqRateLimitException($primaryWait)) : $error;
         } catch (RuntimeException $error) {
             // A misconfigured or failing fallback must not hide the primary's retry countdown.
             throw $primaryLimit ?? $error;
@@ -164,7 +164,7 @@ final class GroqClient
             }
             $payload['tools'] = array_values($tools);
             $payload['tool_choice'] = $toolChoice;
-            $payload['parallel_tool_calls'] = false;
+            $payload['parallel_tool_calls'] = true;
         }
 
         $prompt = [
@@ -197,7 +197,10 @@ final class GroqClient
             if (is_int($usage['prompt_tokens'] ?? null) && is_int($usage['completion_tokens'] ?? null) && $usage['prompt_tokens'] >= 0 && $usage['completion_tokens'] >= 0) {
                 $this->metrics['input_tokens'] += $usage['prompt_tokens'];
                 $this->metrics['output_tokens'] += $usage['completion_tokens'];
-                $actual = $usage['prompt_tokens'] + $usage['completion_tokens'];
+                $cached = $usage['prompt_tokens_details']['cached_tokens'] ?? 0;
+                $cached = is_int($cached) ? max(0, min($usage['prompt_tokens'], $cached)) : 0;
+                $this->metrics['cached_tokens'] += $cached;
+                $actual = $usage['prompt_tokens'] - $cached + $usage['completion_tokens'];
                 if (($response['status'] ?? 0) === 200) {
                     $this->promptSamples[$model] = $prompt + ['tokens' => $usage['prompt_tokens']];
                 }
@@ -237,7 +240,8 @@ final class GroqClient
                 $this->retryAt = time() + max(1, min(86400, $seconds));
                 $this->retrySource = 'provider';
             }
-            throw new GroqRateLimitException($seconds);
+            $dailyLimit = preg_match('/requests per day|tokens per day|\bRPD\b|\bTPD\b|daily (?:request|token|limit|quota)/i', (string) $body) === 1;
+            throw new GroqRateLimitException($seconds, 'provider', ! $dailyLimit);
         }
         if ($status === 408 || $status === 504) {
             throw new RuntimeException('The AI service took too long to respond. Please try again.', 504);

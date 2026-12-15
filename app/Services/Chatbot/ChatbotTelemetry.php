@@ -30,7 +30,7 @@ final class ChatbotTelemetry
             if (is_string($event['response_id'] ?? null) && preg_match('/^[a-f0-9]{32}$/D', $event['response_id'])) {
                 $safe['response_id'] = $event['response_id'];
             }
-            foreach (['status', 'latency_ms', 'api_calls', 'input_tokens', 'output_tokens', 'fallback_calls'] as $name) {
+            foreach (['status', 'latency_ms', 'api_calls', 'input_tokens', 'output_tokens', 'fallback_calls', 'cached_tokens'] as $name) {
                 if (is_int($event[$name] ?? null)) {
                     $safe[$name] = max(0, $event[$name]);
                 }
@@ -65,9 +65,10 @@ final class ChatbotTelemetry
     public function report(int $days = 7): array
     {
         $since = (new DateTimeImmutable('today', new DateTimeZone('Asia/Manila')))->modify('-'.(max(1, min(30, $days)) - 1).' days')->format('Y-m-d');
-        $counts = ['answers' => 0, 'failures' => 0, 'data_unavailable' => 0, 'limit_errors' => 0, 'direct_answers' => 0, 'api_calls' => 0, 'input_tokens' => 0, 'output_tokens' => 0, 'helpful' => 0, 'incorrect' => 0, 'shared_for_review' => 0, 'fallback_answers' => 0];
+        $counts = ['answers' => 0, 'failures' => 0, 'data_unavailable' => 0, 'limit_errors' => 0, 'direct_answers' => 0, 'api_calls' => 0, 'input_tokens' => 0, 'output_tokens' => 0, 'helpful' => 0, 'incorrect' => 0, 'shared_for_review' => 0, 'fallback_answers' => 0, 'cached_tokens' => 0];
         $latencies = [];
         $reasons = [];
+        $limits = [];
         foreach (glob($this->directory.'/events-????-??-??.jsonl') ?: [] as $file) {
             if (is_link($file) || substr(basename($file), 7, 10) < $since) {
                 continue;
@@ -114,11 +115,15 @@ final class ChatbotTelemetry
                     }
                     if (($row['status'] ?? 0) === 429) {
                         $counts['limit_errors']++;
+                        $source = $row['limit_source'] ?? 'unknown';
+                        if (is_string($source) && preg_match('/^[a-z_]{1,32}$/D', $source)) {
+                            $limits[$source] = ($limits[$source] ?? 0) + 1;
+                        }
                     }
                     if (($row['outcome'] ?? '') === 'unavailable') {
                         $counts['data_unavailable']++;
                     }
-                    foreach (['api_calls', 'input_tokens', 'output_tokens'] as $key) {
+                    foreach (['api_calls', 'input_tokens', 'output_tokens', 'cached_tokens'] as $key) {
                         $counts[$key] += (int) ($row[$key] ?? 0);
                     }
                     $latencies[] = (int) ($row['latency_ms'] ?? 0);
@@ -131,6 +136,6 @@ final class ChatbotTelemetry
         $percentile = static fn (float $p): ?int => $latencies ? $latencies[max(0, (int) ceil(count($latencies) * $p) - 1)] : null;
         ksort($reasons);
 
-        return ['since' => $since] + $counts + ['incorrect_reasons' => $reasons, 'latency_p50_ms' => $percentile(.5), 'latency_p95_ms' => $percentile(.95)];
+        return ['since' => $since] + $counts + ['limit_sources' => $limits, 'incorrect_reasons' => $reasons, 'latency_p50_ms' => $percentile(.5), 'latency_p95_ms' => $percentile(.95)];
     }
 }

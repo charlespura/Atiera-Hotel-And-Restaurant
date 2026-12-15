@@ -101,7 +101,7 @@ final class ChatbotLaravelAiTransportTest extends TestCase
         $this->assertSame(['x-ratelimit-remaining-tokens' => '7000'], $out['headers']);
         $body = json_decode($out['body'], true);
         $this->assertSame('Nobody is absent.', $body['choices'][0]['message']['content']);
-        $this->assertSame(['prompt_tokens' => 120, 'completion_tokens' => 7], $body['usage']);
+        $this->assertSame(['prompt_tokens' => 120, 'completion_tokens' => 7, 'prompt_tokens_details' => ['cached_tokens' => 0]], $body['usage']);
     }
 
     public function test_tool_calls_come_back_in_openai_shape(): void

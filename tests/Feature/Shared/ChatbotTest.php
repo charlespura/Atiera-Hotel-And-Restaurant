@@ -5,6 +5,7 @@ namespace Tests\Feature\Shared;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Tests\Feature\Hr4\Hr4Schema;
 use Tests\TestCase;
@@ -83,6 +84,25 @@ final class ChatbotTest extends TestCase
         $this->assertCount(2, session('chatbot_turns'));
     }
 
+    public function test_saved_answers_restore_feedback_state_and_disable_expired_feedback(): void
+    {
+        $answer = $this->ask('what time is it')->assertOk()->json();
+        $id = $answer['response_id'];
+        $this->post('/save-chat-history.php', ['sender' => 'bot', 'message' => json_encode([
+            'hr3_chat' => 2, 'reply' => $answer['reply'], 'response_id' => $id,
+            'feedback' => ['rating' => 'incorrect'], // Stored client state is not authoritative.
+        ])])->assertJson(['success' => true]);
+        $this->getJson('/get-chat-history.php')->assertJsonPath('0.feedback.rating', null)
+            ->assertJsonPath('0.feedback.available', true);
+        $this->post('/api/chatbot.php', ['action' => 'feedback', 'response_id' => $id, 'rating' => 'helpful'])->assertOk();
+        $this->getJson('/get-chat-history.php')->assertJsonPath('0.feedback.rating', 'helpful')
+            ->assertJsonPath('0.feedback.detail_submitted', false);
+        $this->post('/api/chatbot.php', ['action' => 'feedback', 'response_id' => $id, 'rating' => 'incorrect'])->assertStatus(409);
+        session()->forget('chatbot_responses');
+        $this->getJson('/get-chat-history.php')->assertJsonPath('0.feedback.available', false)
+            ->assertJsonPath('0.feedback.rating', null);
+    }
+
     public function test_messages_are_checked_and_limited(): void
     {
         $this->ask('')->assertStatus(422);
@@ -98,6 +118,16 @@ final class ChatbotTest extends TestCase
         config(['services.groq.key' => '']);
         session()->forget('chatbot_requests');
         $this->ask('hello')->assertStatus(503);
+    }
+
+    public function test_daily_quota_disables_automatic_retry_but_direct_answers_still_work(): void
+    {
+        config(['services.groq.fallback_model' => 'none']);
+        Http::fake(['api.groq.com/*' => Http::response(['error' => ['message' => 'requests per day (RPD) exceeded']], 429, ['retry-after' => '10'])]);
+        $this->ask('Translate good morning to Tagalog')->assertStatus(429)
+            ->assertJson(['retryable' => false, 'retry_after' => 10, 'limit_source' => 'provider']);
+        $this->ask('What time is it?')->assertOk()->assertJson(['provider' => 'system']);
+        Http::assertSentCount(1);
     }
 
     public function test_chat_history_and_old_addresses(): void
