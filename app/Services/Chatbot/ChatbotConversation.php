@@ -5,6 +5,10 @@ namespace App\Services\Chatbot;
 /** Small server-held conversation hints. They never grant access or replace live lookups. */
 final class ChatbotConversation
 {
+    /**
+     * @param  array<int, array<string, mixed>>  $history
+     * @return array<string, mixed>
+     */
     public static function summary(array $history): array
     {
         foreach (array_reverse($history) as $turn) {
@@ -16,6 +20,7 @@ final class ChatbotConversation
         return [];
     }
 
+    /** @param  array<int, array<string, mixed>>  $history */
     public static function routingQuestion(string $question, array $history): string
     {
         if (! preg_match('/^(?:and\b|what about\b|how about\b|paano\b|sa\b|bukas\b|kahapon\b|tomorrow\b|yesterday\b|that\b|those\b|it\b|yes\b|sige\b|deluxe\b)/iu', trim($question))) {
@@ -30,6 +35,10 @@ final class ChatbotConversation
         return $question;
     }
 
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @return array{tool: string, filters: array<string, mixed>}
+     */
     public static function lookup(string $tool, array $arguments): array
     {
         // Only bounded filters, never rows, totals, permissions, identity or executable action tokens.

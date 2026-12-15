@@ -30,6 +30,7 @@ final class ChatbotModuleTopics
         'banquets' => 'banquets', 'trips' => 'trips', 'vehicles' => 'vehicles', 'fuel_logs' => 'fuel logs',
     ];
 
+    /** @return list<array{label: string, question: string}> */
     public static function shortcuts(ChatbotAccess $access): array
     {
         $choices = [
@@ -57,6 +58,10 @@ final class ChatbotModuleTopics
         return $shortcuts;
     }
 
+    /**
+     * @param  array<int, array<string, mixed>>  $history
+     * @return array<string, mixed>|null
+     */
     public static function followup(string $question, array $history, string $today): ?array
     {
         $text = mb_strtolower(trim($question));
@@ -80,6 +85,7 @@ final class ChatbotModuleTopics
         return ['kind' => 'module', 'tool' => 'get_module_records', 'page' => '', 'arguments' => $filters, 'language' => 'en', 'scope' => 'self'];
     }
 
+    /** @return array<string, mixed>|null */
     public static function match(string $text, string $today): ?array
     {
         if (preg_match('/^(?:show |list |pakita |ilang |ilan )?(?:low stock|low stocks|stocks below reorder level)$/Du', $text)) {
@@ -135,6 +141,10 @@ final class ChatbotModuleTopics
         return $parsed && $parsed->format('Y-m-d') === $value ? $value : null;
     }
 
+    /**
+     * @param  list<array<string, mixed>>  $definitions
+     * @return list<array<string, mixed>>
+     */
     public static function narrowDefinitions(array $definitions, string $question): array
     {
         foreach ($definitions as &$definition) {

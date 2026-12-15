@@ -9,6 +9,7 @@ final class ChatbotQuickReplies
 {
     private $execute;
 
+    /** @var array<string, mixed> */
     public array $context = [];
 
     private array $allowed;
@@ -25,6 +26,11 @@ final class ChatbotQuickReplies
         $this->access = $access;
     }
 
+    /**
+     * @param  array<string, mixed>  $clock
+     * @param  array<string, mixed>|null  $plan
+     * @return array<string, mixed>|null
+     */
     public function reply(string $question, string $scope, array $clock, ?array $plan = null): ?array
     {
         $this->context = [];
@@ -166,6 +172,12 @@ final class ChatbotQuickReplies
             .'This is a guide; answering this question has not filed a leave request.';
     }
 
+    /**
+     * @param  array<string, mixed>  $plan
+     * @param  array<string, mixed>  $result
+     * @param  array<string, mixed>  $clock
+     * @return array<string, mixed>
+     */
     private function module(array $plan, array $result, array $clock): array
     {
         if (($result['success'] ?? false) !== true || ! is_array($result['records'] ?? null) || ! isset($result['total'])) {
@@ -179,7 +191,7 @@ final class ChatbotQuickReplies
         foreach (array_slice($result['records'], 0, 5) as $record) {
             $fields = [];
             foreach ($record as $key => $value) {
-                if (is_scalar($value) && $value !== '' && $value !== null) {
+                if (is_scalar($value) && $value !== '') {
                     $display = in_array($key, ['occupied', 'is_available', 'vip', 'vat_registered'], true) ? ((bool) $value ? 'Yes' : 'No') : mb_substr((string) $value, 0, 180);
                     $fields[] = ucfirst(str_replace('_', ' ', (string) $key)).': '.$display;
                 }

@@ -26,8 +26,10 @@ final class ChatbotAssistant
     /** @var callable|null Receives short, user-facing progress text while an AI answer is prepared. */
     private $progress = null;
 
+    /** @var array<string, mixed> */
     private array $conversationContext = [];
 
+    /** @return array<string, mixed> */
     public function conversationContext(): array
     {
         return $this->conversationContext;
@@ -222,7 +224,7 @@ final class ChatbotAssistant
                 $forceTool = false;
             }
             if (! $calls) {
-                if ($forceTool && $callCount === 0) {
+                if ($forceTool) {
                     return ['reply' => 'Please specify the system record, date or filter you want to check. I could not verify a live result for this question.',
                         'sources' => [], 'links' => [], 'provider' => 'system', 'intent' => 'clarification', 'data_available' => false, 'checked_at' => $current['datetime']];
                 }

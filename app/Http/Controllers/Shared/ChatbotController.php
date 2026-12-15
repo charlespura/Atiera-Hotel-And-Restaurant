@@ -276,7 +276,11 @@ final class ChatbotController
         }
     }
 
-    /** The last five questions and answers, so follow-up questions have context. */
+    /**
+     * The last five questions and answers, so follow-up questions have context.
+     *
+     * @param  array<string, mixed>  $context
+     */
     private function remember(Request $request, string $question, string $reply, array $context = []): void
     {
         $history = (array) $request->session()->get('chatbot_turns', []);
