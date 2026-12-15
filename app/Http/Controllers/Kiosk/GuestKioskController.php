@@ -7,11 +7,13 @@ use App\Core1\Booking\GuestKiosk;
 use App\Core2\Restaurant\QrGuestService;
 use App\Exceptions\RuleViolation;
 use App\Hr4\Payroll\ServiceChargeRules;
+use App\Http\Controllers\Booking\BookingPage;
 use App\Services\Chatbot\ChatbotProviderBudget;
 use App\Services\Chatbot\GroqClient;
 use App\Services\Chatbot\GroqRateLimitException;
 use App\Services\Kiosk\KioskAssistant;
 use App\Support\Db;
+use App\Support\Format;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -34,16 +36,25 @@ final class GuestKioskController
     }
 
     /** GET /kiosk/status.php?o=<guest_token>: a kiosk food order on the guest's own phone. */
-    public function status(Request $request, QrGuestService $qr): Response
+    public function status(Request $request, QrGuestService $qr): \Symfony\Component\HttpFoundation\Response
     {
         $token = QrGuestService::cleanKey($request->input('o'));
         $order = $token !== '' ? Db::one('SELECT q.*, o.name AS outlet FROM rest_qr_orders q JOIN rest_outlets o ON o.outlet_id = q.outlet_id
                                            WHERE q.guest_token = ? AND q.kiosk_id IS NOT NULL', [$token]) : null;
         $status = $order ? $qr->guestStatus($order) : null;
 
-        return response()->view('kiosk.status', [
-            'order' => $order,
-            'status' => $status,
+        return BookingPage::render('kiosk-status', [
+            'order' => $order ? [
+                'order_type' => $order['order_type'], 'outlet' => $order['outlet'], 'ref_no' => $order['ref_no'], 'guest_name' => $order['guest_name'],
+                'sent_text' => date('g:i A', (int) strtotime($order['created_at'])), 'reject_reason' => $order['reject_reason'],
+            ] : null,
+            'status' => $status ? [
+                'step' => $status['step'], 'label' => $status['label'],
+                'lines' => array_map(static fn (array $l): array => [
+                    'qty' => (int) $l['qty'], 'name' => $l['name'], 'notes' => $l['notes'], 'void' => ($l['kitchen_status'] ?? '') === 'Void',
+                    'total_text' => Format::money((float) $l['qty'] * (float) $l['unit_price']),
+                ], $status['lines']),
+            ] : null,
             'steps' => ['Received', 'Preparing', 'Ready', $order && $order['order_type'] === 'Take-out' ? 'Picked up' : 'Served'],
         ]);
     }

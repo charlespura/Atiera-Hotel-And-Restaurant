@@ -9,9 +9,12 @@ use Tests\TestCase;
 
 final class BookingPagesTest extends TestCase
 {
+    use ReadsGuestPages;
+
     protected function setUp(): void
     {
         parent::setUp();
+        $this->withoutVite();
         $this->withoutMiddleware(PreventRequestForgery::class);
         BookingSchema::base();
         DB::table('hotel_guests')->insert(['guest_id' => 'g1', 'first_name' => 'Lia', 'last_name' => 'Tan']);
@@ -28,18 +31,21 @@ final class BookingPagesTest extends TestCase
     {
         $url = '/booking/feedback.php';
         $token = str_repeat('a', 32);
-        $this->get($url.'?t='.$token)->assertOk()->assertSee('How was your stay, Lia?')->assertSee('Deluxe · Dec 1, 2026 to Dec 3, 2026 · RES-2026-0001')
-            ->assertSee('site.css', false)->assertSee('Lost something? Tell us');
-        $this->get($url.'?t='.str_repeat('b', 32))->assertSee('This link is not valid.');
+        $stay = $this->props($this->get($url.'?t='.$token)->assertOk())['stay'];
+        $this->assertSame(['Lia', 'Deluxe', 'Dec 1, 2026', 'Dec 3, 2026', 'RES-2026-0001', false],
+            [$stay['first_name'], $stay['type_name'], $stay['arrival_text'], $stay['departure_text'], $stay['res_no'], $stay['answered']]);
+        $this->assertNull($this->props($this->get($url.'?t='.str_repeat('b', 32)))['stay']);
 
         $this->post($url, ['t' => $token, 'rating' => 9])->assertRedirect($url.'?t='.$token);
-        $this->get($url.'?t='.$token)->assertSee('Please choose a rating from 1 to 5 stars.');
+        $this->assertSame(['Please choose a rating from 1 to 5 stars.'], $this->flashes($this->get($url.'?t='.$token)));
         $this->post($url, ['t' => $token, 'rating' => 2, 'comments' => 'Noisy room']);
         $this->assertDatabaseHas('hotel_feedback', ['reservation_id' => 'r1', 'guest_id' => 'g1', 'rating' => 2, 'comments' => 'Noisy room', 'source' => 'Guest']);
-        $this->get($url.'?t='.$token)->assertSee('Thank you for your feedback.')->assertSee('Thank you, Lia');
+        $page = $this->get($url.'?t='.$token);
+        $this->assertSame(['Thank you for your feedback.'], $this->flashes($page));
+        $this->assertTrue($this->props($page)['stay']['answered']);
         $this->post($url, ['t' => $token, 'rating' => 5]);
         $this->assertSame(1, DB::table('hotel_feedback')->count());
-        $this->get($url.'?t='.$token)->assertSee('This feedback link was already used or has expired.');
+        $this->assertSame(['This feedback link was already used or has expired.'], $this->flashes($this->get($url.'?t='.$token)));
     }
 
     public function test_only_registered_site_photos_are_served(): void

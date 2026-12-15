@@ -1,0 +1,100 @@
+:root {
+    --bg: #f4f6fa;
+    --card: #fff;
+    --text: #17243b;
+    --muted: #5c6c82;
+    --border: #dce3ed;
+    --accent: #244b85;
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #0c1220;
+        --card: #151e2f;
+        --text: #e6edf7;
+        --muted: #a6b4c8;
+        --border: #2a384d;
+        --accent: #94b9f4;
+    }
+}
+* {
+    box-sizing: border-box;
+}
+body.verify-page {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font:
+        15px/1.5 system-ui,
+        -apple-system,
+        'Segoe UI',
+        Roboto,
+        sans-serif;
+}
+main.verify {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 32px 16px;
+}
+main.verify .brand {
+    text-align: center;
+    margin-bottom: 16px;
+}
+main.verify .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+}
+main.verify h1 {
+    font-size: 20px;
+    margin: 0 0 6px;
+}
+main.verify .muted {
+    color: var(--muted);
+    margin-top: 0;
+}
+main.verify label {
+    display: grid;
+    gap: 6px;
+    font-weight: 600;
+    margin: 16px 0 12px;
+}
+main.verify input {
+    font: inherit;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--text);
+}
+main.verify button {
+    font: inherit;
+    font-weight: 600;
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 8px;
+    background: #244b85;
+    color: #fff;
+    cursor: pointer;
+}
+main.verify .alert {
+    margin-top: 16px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid;
+}
+main.verify .ok {
+    background: #eaf7ef;
+    color: #20653d;
+    border-color: #b7e3c6;
+}
+main.verify .warn {
+    background: #fff5dc;
+    color: #805b10;
+    border-color: #f0dca6;
+}
+main.verify .bad {
+    background: #fdecec;
+    color: #9b1c1c;
+    border-color: #f3bcbc;
+}

@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Booking\BookingPage;
 use App\Support\Db;
 use App\Support\Navigation\Shell;
-use Illuminate\Contracts\View\View;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -22,7 +23,7 @@ final class SiteController
      * Public check of a document issued through Self-Service (COE or payslip copy): a bank or employer enters the code
      * printed on it. Only what the document already shows is confirmed. 20 checks per session and 60 per address in 10 minutes.
      */
-    public function verify(Request $request): View
+    public function verify(Request $request): \Symfony\Component\HttpFoundation\Response
     {
         $code = strtoupper((string) preg_replace('/[^A-Fa-f0-9]/', '', is_string($c = $request->query('code')) ? $c : ''));
         $result = null;
@@ -42,8 +43,13 @@ final class SiteController
             }
         }
 
-        return view('verify-document', ['code' => $code, 'limited' => $limited, 'result' => $result,
-            'types' => ['COE' => 'Certificate of Employment', 'PayslipCopy' => 'Payslip copy']]);
+        $types = ['COE' => 'Certificate of Employment', 'PayslipCopy' => 'Payslip copy'];
+
+        return BookingPage::render('verify-document', ['code' => $code, 'limited' => $limited, 'result' => $result && $result['status'] === 'Ready' ? [
+            'type' => $types[$result['doc_type']], 'period_name' => $result['period_name'],
+            'name' => $result['first_name'].' '.$result['last_name'],
+            'issued_text' => CarbonImmutable::parse($result['processed_at'])->format('F j, Y'),
+        ] : null], withSite: false);
     }
 
     /** Saved app-shell.php?page=… addresses: the page itself when it is a safe local path, else the dashboard. */

@@ -8,6 +8,8 @@ use Tests\TestCase;
 
 final class GuestKioskTest extends TestCase
 {
+    use ReadsGuestPages;
+
     private string $api = '/kiosk/api.php';
 
     private string $key;
@@ -15,6 +17,7 @@ final class GuestKioskTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->withoutVite();
         BookingSchema::base();
         BookingSchema::qr();
         BookingSchema::accounts();
@@ -72,9 +75,10 @@ final class GuestKioskTest extends TestCase
         $this->assertDatabaseHas('rest_qr_order_lines', ['qr_order_id' => $row['qr_order_id'], 'menu_item_id' => 'm1', 'qty' => 2, 'notes' => 'Less salt']);
         $this->assertStringEndsWith('/kiosk/status.php?o='.$row['guest_token'], $order['status_url']);
 
-        $this->get('/kiosk/status.php?o='.$row['guest_token'])->assertOk()->assertSee('Received · please pay at the counter')->assertSee($row['ref_no'])
-            ->assertSee('<meta http-equiv="refresh" content="20">', false);
-        $this->get('/kiosk/status.php?o='.str_repeat('e', 32))->assertSee('Order not found');
+        $page = $this->props($this->get('/kiosk/status.php?o='.$row['guest_token'])->assertOk());
+        $this->assertSame('Received · please pay at the counter', $page['status']['label']);
+        $this->assertSame($row['ref_no'], $page['order']['ref_no']);
+        $this->assertNull($this->props($this->get('/kiosk/status.php?o='.str_repeat('e', 32)))['order']);
         $this->send($token, ['action' => 'order', 'name' => 'Ana'])->assertStatus(422)->assertJsonPath('error', 'Choose at least one dish.');
     }
 
