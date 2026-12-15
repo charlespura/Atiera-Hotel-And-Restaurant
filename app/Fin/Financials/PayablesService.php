@@ -306,6 +306,10 @@ final class PayablesService
         }
         Db::exec("UPDATE fin_vouchers SET status = 'Rejected', note = ? WHERE voucher_id = ?", [$note, $voucher['voucher_id']]);
         $this->audit->log('fin.voucher.reject', ['voucher_no' => $voucher['voucher_no'], 'note' => $note]);
+        // The person who prepared it can fix and send it again.
+        if (! empty($voucher['prepared_by'])) {
+            $this->notifier->user('employee', (string) $voucher['prepared_by'], $voucher['department_id'] ?? null, 'fin_vouchers', $voucher['voucher_id'], 'Payment voucher rejected', $voucher['voucher_no'] . ' to ' . $voucher['payee_name'] . ' was rejected: ' . $note);
+        }
     }
 
     /** Sends a rejected supplier voucher for approval again, prepared by $userId. */

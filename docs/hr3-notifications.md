@@ -143,7 +143,21 @@ There is one Discord job. The server's cron runs it every minute with `php artis
 
 The job's web address, `shared/settings/process-discord-notifications-cron.php`, works only for a signed-in HR administrator (`user.manage`), like "Send now" for email. Before, anyone who opened it ran the job and saw which notification went to which employee ID. The old name, `shared/settings/cron_send_discord_notifications.php`, runs the same job with the same check. Its own copy had an empty send function and never delivered a message.
 
-The email job (`php artisan notifications:email`) also looks back one day only, so turning email back on after a pause does not send week-old notifications.
+## Email
+
+Every notification with alerts on is emailed right away. When `Notifier` saves it, it writes a "Queued for sending" row to `email_log` and queues `SendNotificationEmail` once the action's database transaction commits. The queue worker (`php artisan queue:work`) sends it within seconds:
+
+- **Who:** the person the notification is for. `Notifier::permission()` already picked them by permission and scope (RBAC), so an approver hears about requests in their department and HR with `all` scope hears about every department.
+- **Which address:** their employee personal email, else their account email. Nobody else's.
+- **Their choice:** Email off in Notification Preferences (for everything or for that department) means bell only; the log row says why.
+- **One design:** `App\Mail\NotificationMail` with `resources/views/mail/notification.blade.php` and a plain-text part. Work waiting for the person has the subject "Action needed: …". The button opens the notification's open address, which marks it read and lands the person on the page their role may open.
+- **Sending limits:** 20 emails a minute in all and 5 a minute to one person (`NOTIFICATION_EMAIL_PER_MINUTE`, `NOTIFICATION_EMAIL_PER_RECIPIENT_PER_MINUTE`; 0 turns a limit off). Over a limit the email waits and goes out a minute later. Gmail accounts can send about 500 a day.
+- **Retries:** a failed send is tried again after 30 seconds, 2 minutes and 10 minutes. After that, or when no worker runs, the every-minute job sends it.
+- **Rosters:** schedule notices wait 5 minutes, so a manager's quick edits become one email with the final schedule.
+
+The every-minute job (`php artisan notifications:email`, and "Send now" on Email settings) is the backup. It skips emails still waiting in the queue until they are 15 minutes old and never emails anyone twice. It also looks back one day only, so turning email back on after a pause does not send week-old notifications.
+
+With `QUEUE_CONNECTION=sync` (Docker's default) there is no worker: the email is sent inside the request, and a mail error is only logged.
 
 ## Preferences
 

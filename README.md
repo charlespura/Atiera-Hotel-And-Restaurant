@@ -55,6 +55,15 @@ Laravel checks every minute and starts only the jobs that are due. With Docker, 
 
 For a quick local test, `php artisan schedule:work` runs the scheduler in an open terminal until you close it. Settings → System status shows each job's last run, and "Not run yet" or "Late" means the scheduler is not running. See [docs/backups.md](docs/backups.md) for the backup key and restore test.
 
+## Notification emails
+
+Notification emails go out within seconds through Laravel's queue. Set the mail settings in .env (`MAIL_MAILER=smtp`, host, user, password, `MAIL_FROM_ADDRESS`), check them with `php artisan mail:test you@example.com`, and set `APP_URL` to the address people open the app at, because the email's button uses it. Then:
+
+1. Import [database/migrations/20270109_queue_jobs.sql](database/migrations/20270109_queue_jobs.sql) and set `QUEUE_CONNECTION=database` in .env.
+2. Keep a worker running: `php artisan queue:work`. Locally (XAMPP), leave it open in a terminal next to the app. On a server, run the same command under Supervisor or systemd so it restarts by itself, and run `php artisan queue:restart` after each deploy.
+
+The scheduler's every-minute `notifications:email` job stays as the backup for anything the worker missed. See [docs/hr3-notifications.md](docs/hr3-notifications.md#email) for who gets what and the sending limits.
+
 ## Database upgrades
 
 Docker applies every SQL migration in filename order when it initializes an empty MariaDB volume. For an existing database, use the SQL files in database/migrations and keep the imported migrations as recorded.

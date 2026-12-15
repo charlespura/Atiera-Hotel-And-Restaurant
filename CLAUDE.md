@@ -79,7 +79,8 @@ Key conventions:
   department files or entries in `resources/data/legacy-addresses.php`, answered by `LegacyAddressController`.
   Keep them working.
 - **Shared services**: audit trail (`App\Support\Audit\AuditTrail`), notifications (`App\Support\Notifications\Notifier`,
-  with links and icons in `App\Shared\Notifications\NotificationRoutes`), approvals inbox (`App\Shared\Approvals`),
+  with links and icons in `App\Shared\Notifications\NotificationRoutes`; each one with alerts on is also queued as an
+  email, `App\Shared\Notifications\SendNotificationEmail`, sent by `php artisan queue:work`), approvals inbox (`App\Shared\Approvals`),
   uploads and private files (`App\Support\Files\UploadStore`, `App\Support\PrivateFile`, stored under
   `storage/private/hr`), and password-protected Excel/PDF exports (`App\Support\Exports`).
 - **Schema changes**: `database/schema/atiera_db.sql` is the base snapshot. The dated `.sql` files in

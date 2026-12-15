@@ -54,6 +54,9 @@ final class EmailSettingsController
         }
         $r = $email->process(100);
         $summary = sprintf('Checked %d notification%s: %d email%s sent, %d failed.', $r['processed'], $r['processed'] === 1 ? '' : 's', $r['sent'], $r['sent'] === 1 ? '' : 's', $r['failed']);
+        if ($r['held'] > 0) {
+            $summary .= sprintf(' %d held by the sending limit for the next minute.', $r['held']);
+        }
         $problem = $r['failed'] || $r['errors'];
 
         return redirect(self::BASE)->with($problem ? 'warning' : 'success', $summary.($problem ? ' Open the email logs for the error messages.' : ''));

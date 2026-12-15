@@ -7,14 +7,17 @@ use App\Models\User;
 use App\Support\Access;
 use App\Support\Db;
 use App\Support\Me;
+use App\Support\Notifications\Notifier;
 use Illuminate\Support\Facades\DB as LaravelDB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /** HR1 interview scorecards and the scoped schedule. */
 final class InterviewService
 {
     public const RECOMMENDATIONS = ['Hire', 'Hold', 'Reject'];
 
-    public function __construct(private Access $access)
+    public function __construct(private Access $access, private Notifier $notifier)
     {
     }
 
@@ -103,7 +106,7 @@ final class InterviewService
             throw new RuleViolation('Give a score from 1 to 5 and a recommendation.');
         }
 
-        LaravelDB::transaction(function () use ($employeeId, $interviewId, $score, $recommendation, $comments): void {
+        $done = LaravelDB::transaction(function () use ($employeeId, $interviewId, $score, $recommendation, $comments): bool {
             Db::exec(
                 'UPDATE interview_panel SET score = ?, recommendation = ?, comments = ?, submitted_at = CURRENT_TIMESTAMP
                   WHERE interview_id = ? AND employee_id = ?',
@@ -116,8 +119,58 @@ final class InterviewService
             if ($pending === 0) {
                 Db::exec("UPDATE interviews SET status = 'Done' WHERE interview_id = ? AND status = 'Scheduled'", [$interviewId]);
             }
+
+            return $pending === 0;
         });
+        if ($done) {
+            try {
+                $this->notifyScoresIn($interviewId);
+            } catch (Throwable $exception) {
+                Log::warning('HR1 interview score notice failed.', ['exception' => $exception, 'interview_id' => $interviewId]);
+            }
+        }
 
         return 'Scorecard submitted.';
+    }
+
+    /**
+     * Once the whole panel has scored, the recruiters of that department and whoever scheduled the interview
+     * get the average and the recommendations, so the application can move on.
+     */
+    private function notifyScoresIn(string $interviewId): void
+    {
+        $interview = Db::one(
+            "SELECT i.interview_id, i.round, i.created_by, CONCAT(ap.first_name, ' ', ap.last_name) AS applicant, jp.title, jr.department_id
+               FROM interviews i
+               JOIN applications a ON a.application_id = i.application_id
+               JOIN applicants ap ON ap.applicant_id = a.applicant_id
+               JOIN job_postings jp ON jp.posting_id = a.posting_id
+               LEFT JOIN job_requisitions jr ON jr.requisition_id = jp.requisition_id
+              WHERE i.interview_id = ?",
+            [$interviewId],
+        );
+        if (!$interview) {
+            return;
+        }
+        $scores = Db::all('SELECT score, recommendation FROM interview_panel WHERE interview_id = ?', [$interviewId]);
+        $average = $scores === [] ? 0.0 : array_sum(array_map(static fn (array $row): float => (float) $row['score'], $scores)) / count($scores);
+        $votes = [];
+        foreach (self::RECOMMENDATIONS as $choice) {
+            $count = count(array_filter($scores, static fn (array $row): bool => $row['recommendation'] === $choice));
+            if ($count > 0) {
+                $votes[] = $choice . ' ' . $count;
+            }
+        }
+        $department = $interview['department_id'] !== null ? (string) $interview['department_id'] : null;
+        $title = 'Interview scores are in: ' . $interview['applicant'];
+        $message = $interview['applicant'] . ' (' . $interview['title'] . ', ' . strtolower((string) $interview['round']) . ' interview): average '
+            . number_format($average, 1) . ' of 5, ' . implode(', ', $votes) . '. Move the application to its next stage.';
+        $this->notifier->permission('recruitment.application.move', $department, 'interviews', $interviewId, $title, $message);
+        $scheduler = (string) ($interview['created_by'] ?? '');
+        if ($scheduler !== '' && $scheduler !== (string) auth()->id()
+            && !LaravelDB::table('notifications')->where('source_table', 'interviews')->where('source_id', $interviewId)
+                ->where('recipient_id', $scheduler)->where('title', $title)->exists()) {
+            $this->notifier->user('employee', $scheduler, $department, 'interviews', $interviewId, $title, $message, true, true);
+        }
     }
 }

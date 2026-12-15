@@ -89,6 +89,16 @@ final class OvertimeRequestService
         if ($updated === 0) {
             throw new RuleViolation('Only your own pending requests can be cancelled.');
         }
+        $request = (array) DB::table('overtime_requests as o')->join('employees as e', 'e.employee_id', '=', 'o.employee_id')
+            ->where('o.request_id', $requestId)->first(['o.work_date', 'e.department_id', 'e.first_name', 'e.last_name']);
+        $this->notifier->cancelled(
+            'overtime.approve',
+            (string) $request['department_id'],
+            'overtime_requests',
+            $requestId,
+            'Overtime request cancelled',
+            trim($request['first_name'].' '.$request['last_name']).' cancelled their overtime request for '.CarbonImmutable::parse((string) $request['work_date'])->format('M j, Y').'.',
+        );
 
         return 'Overtime request cancelled.';
     }

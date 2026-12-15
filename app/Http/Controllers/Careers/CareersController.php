@@ -460,6 +460,8 @@ final class CareersController extends Controller
             $number = in_array($type, ['SSS', 'PhilHealth', 'PagIBIG', 'TIN'], true) ? $crypto->encrypt(preg_replace('/[^0-9A-Za-z-]/', '', (string) $request->input('id_number')) ?: null) : null;
             DB::table('applicant_documents')->where('document_id', $doc->document_id)->update(['file_path' => $path, 'id_number' => $number, 'status' => 'Submitted', 'remarks' => null, 'updated_at' => now()]);
             $files->delete($doc->file_path);
+            $notifier->permission('onboarding.document.verify', (string) $row->department_id, 'applicant_documents', (string) $doc->document_id,
+                'Applicant document to review', $app->first_name.' '.$app->last_name.' uploaded their '.self::DOCS[$type].' for '.$row->title.'.');
 
             return redirect($back.'#requirements')->with('success', self::DOCS[$type].' uploaded. The recruiter will review it.');
         }

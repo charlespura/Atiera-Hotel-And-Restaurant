@@ -56,6 +56,8 @@ final class SalaryAdjustmentsTest extends TestCase
         $this->assertDatabaseHas('employee_job_history', ['employee_id' => 'e1', 'change_type' => 'Salary', 'from_salary' => 15000, 'to_salary' => 21000, 'to_position_id' => 'p1', 'remarks' => 'Merit', 'changed_by' => 'approver']);
         $this->assertDatabaseHas('compensation_adjustments', ['adjustment_id' => $id, 'status' => 'Approved', 'approved_by' => 'approver']);
         $this->assertDatabaseHas('user_audit_logs', ['action' => 'hr4.compensation.approve']);
+        $this->assertDatabaseHas('notifications', ['recipient_id' => 'both', 'source_table' => 'compensation_adjustments', 'title' => 'Salary adjustment approved',
+            'message' => "Ella Cruz: \u{20B1}15,000.00 → \u{20B1}21,000.00 was approved."]);
         $this->post($this->base, ['action' => 'reject', 'adjustment_id' => $id])->assertSessionHas('warning', 'This adjustment is no longer pending.');
         $this->get($this->base.'.php')->assertStatus(308)->assertRedirect($this->base);
     }

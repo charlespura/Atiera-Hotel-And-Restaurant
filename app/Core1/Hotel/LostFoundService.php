@@ -470,7 +470,7 @@ final class LostFoundService
         });
 
         $this->audit->log('lostfound.inquiry', [], ['description' => "Lost item inquiry $ref ($source): $description"]);
-        if ($source === 'Guest website') {
+        if ($source !== 'Hotel record') {
             $this->notifier->permission('lostfound.manage', null, 'lost_inquiries', $id, 'Guest lost an item: '.$ref, $name.': '.mb_substr($description, 0, 160));
         }
         if ($email !== '') {
@@ -532,6 +532,8 @@ final class LostFoundService
             Db::exec("UPDATE lost_inquiries SET status = 'Matched', item_id = ? WHERE inquiry_id = ?", [$item['item_id'], $inquiry['inquiry_id']]);
             $this->event((string) $item['item_id'], 'Matched', 'Owner: '.$inquiry['guest_name'].' ('.$inquiry['ref_no'].').', (string) $me['user_id']);
         });
+        $this->tellInquirer($inquiry, 'Lost item claim matched: '.$inquiry['ref_no'],
+            $inquiry['guest_name']."'s report ".$inquiry['ref_no'].' was matched to found item '.$item['tag_no'].' ('.$item['category'].'). The guest gets a claim code to pick it up.');
 
         if (! empty($inquiry['email'])) {
             $this->mailGuest((string) $inquiry['email'], 'We found your item ('.$inquiry['ref_no'].')', [
@@ -557,6 +559,11 @@ final class LostFoundService
             Db::exec("UPDATE lost_items SET status = 'In storage', inquiry_id = NULL, claim_code_hash = NULL WHERE item_id = ?", [$item['item_id']]);
             $this->event((string) $item['item_id'], 'Unmatched', mb_substr(trim($reason), 0, 400), (string) $me['user_id']);
         });
+        $inquiry = $this->findInquiry((string) $item['inquiry_id']);
+        if ($inquiry) {
+            $this->tellInquirer($inquiry, 'Lost item claim not matched: '.$inquiry['ref_no'],
+                'Found item '.$item['tag_no'].' is not '.$inquiry['guest_name']."'s after all. Reason: ".mb_substr(trim($reason), 0, 200).' The report is open again.');
+        }
     }
 
     public function resendCode(?array $item, array $me): ?string
@@ -588,6 +595,8 @@ final class LostFoundService
             [mb_substr(trim($note), 0, 255) ?: null, date('Y-m-d H:i:s'), $inquiry['inquiry_id']],
         );
         $this->audit->log('lostfound.inquiry.close', [], ['description' => 'Lost item inquiry '.$inquiry['ref_no'].' closed: not found.']);
+        $this->tellInquirer($inquiry, 'Lost item claim closed: '.$inquiry['ref_no'],
+            $inquiry['guest_name']."'s report ".$inquiry['ref_no'].' was closed: the item was not found.'.(trim($note) !== '' ? ' Note: '.mb_substr(trim($note), 0, 200) : ''));
         if (! empty($inquiry['email'])) {
             $this->mailGuest((string) $inquiry['email'], 'About your lost item ('.$inquiry['ref_no'].')', [
                 'Hi '.$inquiry['guest_name'].', we are sorry: we could not find "'.$inquiry['description'].'" among the items found at ATIERA.',
@@ -670,6 +679,37 @@ final class LostFoundService
     public function expired(): array
     {
         return Db::all("SELECT item_id, tag_no, category, description FROM lost_items WHERE status = 'In storage' AND hold_until < ? ORDER BY hold_until", [date('Y-m-d')]);
+    }
+
+    /**
+     * Items whose hold ends within $days (for the daily job): the Lost & Found team hears once per item, so they can
+     * still reach the owner before it goes for disposal.
+     */
+    public function warnExpiring(int $days = 3): int
+    {
+        $rows = Db::all(
+            "SELECT item_id, tag_no, category, description, hold_until FROM lost_items WHERE status = 'In storage' AND hold_until >= ? AND hold_until <= ? ORDER BY hold_until",
+            [date('Y-m-d'), date('Y-m-d', strtotime('+'.max(0, $days).' days'))],
+        );
+        $warned = 0;
+        foreach ($rows as $row) {
+            $title = 'Hold ends soon: '.$row['tag_no'];
+            if (Db::val('SELECT 1 FROM notifications WHERE source_table = ? AND source_id = ? AND title = ? LIMIT 1', ['lost_items', $row['item_id'], $title])) {
+                continue;
+            }
+            $this->notifier->permission(
+                'lostfound.manage',
+                null,
+                'lost_items',
+                (string) $row['item_id'],
+                $title,
+                $row['category'].': '.mb_substr((string) $row['description'], 0, 120).'. It is kept until '.Format::date((string) $row['hold_until']).', then it goes for disposal unless its owner claims it.',
+                ['action' => false],
+            );
+            $warned++;
+        }
+
+        return $warned;
     }
 
     public function proposeDisposal(?array $item, ?array $me, string $reason): void
@@ -757,6 +797,15 @@ final class LostFoundService
         $reporter = $item['finder_user_id'] ?: $item['reported_by'];
         if ($reporter && $reporter !== $me['user_id']) {
             $this->notifier->user('employee', (string) $reporter, null, 'lost_items', (string) $item['item_id'], $title, $message, true, false);
+        }
+    }
+
+    /** The staff member who logged a lost-item report hears what became of it (not when they did it themselves). */
+    private function tellInquirer(array $inquiry, string $title, string $message): void
+    {
+        $creator = (string) ($inquiry['created_by'] ?? '');
+        if ($creator !== '' && $creator !== (string) (auth()->id() ?? '')) {
+            $this->notifier->user('employee', $creator, null, 'lost_inquiries', (string) $inquiry['inquiry_id'], $title, $message);
         }
     }
 

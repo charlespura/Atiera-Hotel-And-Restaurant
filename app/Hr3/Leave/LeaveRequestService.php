@@ -8,6 +8,7 @@ use App\Support\Audit\AuditTrail;
 use App\Support\Files\UploadStore;
 use App\Support\Notifications\Notifier;
 use App\Support\Settings;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -22,12 +23,14 @@ final class LeaveRequestService
 
     public function find(int $id): ?array
     {
-        return DB::table('leave_requests as lr')->join('leave_types as lt', 'lt.leave_type_id', '=', 'lr.leave_type_id')
+        $row = DB::table('leave_requests as lr')->join('leave_types as lt', 'lt.leave_type_id', '=', 'lr.leave_type_id')
             ->join('employees as e', 'e.employee_id', '=', 'lr.employee_id')->leftJoin('departments as d', 'd.department_id', '=', 'e.department_id')
             ->leftJoin('employees as a', 'a.employee_id', '=', 'lr.approved_by')->leftJoin('employees as c', 'c.employee_id', '=', 'lr.cancelled_by')
             ->where('lr.leave_request_id', $id)->select('lr.*', 'lt.leave_name', 'lt.balance_rule', 'e.department_id', 'e.user_id',
                 DB::raw("CONCAT(e.first_name, ' ', e.last_name) AS employee_name"), 'd.name as department_name',
-                DB::raw("CONCAT(a.first_name, ' ', a.last_name) AS approver_name"), DB::raw("CONCAT(c.first_name, ' ', c.last_name) AS canceller_name"))->first()?->toArray();
+                DB::raw("CONCAT(a.first_name, ' ', a.last_name) AS approver_name"), DB::raw("CONCAT(c.first_name, ' ', c.last_name) AS canceller_name"))->first();
+
+        return $row ? (array) $row : null;
     }
 
     public function visible(array $leave, string $employeeId, Access $access, $user): bool
@@ -59,6 +62,59 @@ final class LeaveRequestService
         return DB::table('employee_leave_balance as b')->join('leave_types as lt', 'lt.leave_type_id', '=', 'b.leave_type_id')
             ->where('b.employee_id', $employeeId)->where('b.year', $year)->orderBy('lt.leave_name')
             ->select('b.*', 'lt.leave_name')->get()->map(fn ($row) => (array) $row)->all();
+    }
+
+    /**
+     * Every leave type this person may file, with what is left of each: yearly types show total, used, pending and remaining
+     * days; "each time" types show their cap; per-event types show how many uses are left. A type that cannot be filed
+     * now stays in the list with `available` false and a `note` that says why.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function typeOptions(string $employeeId, int $year): array
+    {
+        $gender = (string) DB::table('employees')->where('employee_id', $employeeId)->value('gender');
+        $balances = DB::table('employee_leave_balance')->where('employee_id', $employeeId)->where('year', $year)->get()->keyBy('leave_type_id');
+        $pending = DB::table('leave_requests')->where('employee_id', $employeeId)->where('status', 'Pending')->where('balance_year', $year)
+            ->selectRaw('leave_type_id, SUM(total_days) as days')->groupBy('leave_type_id')->pluck('days', 'leave_type_id');
+        $events = DB::table('leave_requests')->where('employee_id', $employeeId)->where('status', 'Approved')
+            ->selectRaw('leave_type_id, COUNT(*) as n')->groupBy('leave_type_id')->pluck('n', 'leave_type_id');
+        $options = [];
+        foreach (DB::table('leave_types')->orderBy('leave_name')->get() as $type) {
+            if ($type->gender !== 'Both' && strcasecmp((string) $type->gender, $gender) !== 0) {
+                continue;
+            }
+            $id = (int) $type->leave_type_id;
+            $row = ['leave_type_id' => $id, 'leave_name' => $type->leave_name, 'gender' => $type->gender, 'balance_rule' => $type->balance_rule,
+                'total' => null, 'used' => null, 'pending' => null, 'remaining' => null, 'max_days' => $type->max_days_per_year !== null ? (float) $type->max_days_per_year : null,
+                'max_events' => $type->max_events !== null ? (int) $type->max_events : null, 'used_events' => null, 'available' => true, 'note' => null];
+            if ($type->balance_rule === 'yearly') {
+                $balance = $balances->get($id);
+                if (! $balance) {
+                    $row['available'] = false;
+                    $row['note'] = "No $year balance yet. HR gives it in Leave Balance.";
+                } else {
+                    $held = (float) ($pending[$id] ?? 0);
+                    $row['total'] = (float) $balance->total_days;
+                    $row['used'] = (float) $balance->used_days;
+                    $row['pending'] = $held;
+                    $row['remaining'] = max(0, $row['total'] - $row['used'] - $held);
+                    if ($row['remaining'] <= 0) {
+                        $row['available'] = false;
+                        $row['note'] = $held > 0 ? 'No days left (some are held by pending requests).' : 'No days left this year.';
+                    }
+                }
+            } elseif ($type->balance_rule === 'per_event' && $row['max_events'] !== null) {
+                $row['used_events'] = (int) ($events[$id] ?? 0);
+                if ($row['used_events'] >= $row['max_events']) {
+                    $row['available'] = false;
+                    $row['note'] = "Already used {$row['used_events']} of {$row['max_events']} times.";
+                }
+            }
+            $options[] = $row;
+        }
+
+        return $options;
     }
 
     public function summary($user, Access $access, string $employeeId): array
@@ -95,7 +151,7 @@ final class LeaveRequestService
                 'counted_dates' => json_encode($check['dates']), 'status' => $status,
                 'reason' => trim((string) ($input['reason'] ?? '')), 'attachment' => $attachment,
                 'filed_by' => $actorUserId, 'approved_by' => $approveNow ? ($actorEmployeeId ?: null) : null,
-                'approved_date' => $approveNow ? $now : null, 'created_at' => $now, 'updated_at' => $now,
+                'approved_date' => $approveNow ? $now : null, 'created_at' => $now,
             ]);
             if ($approveNow && $type->balance_rule === 'yearly') {
                 $balance = DB::table('employee_leave_balance')->where('employee_id', $employee->employee_id)->where('leave_type_id', $type->leave_type_id)->where('year', $check['year'])->lockForUpdate()->first();
@@ -143,7 +199,7 @@ final class LeaveRequestService
                 }
             }
             $note = trim($note);
-            DB::table('leave_requests')->where('leave_request_id', $id)->update(['status' => $approve ? 'Approved' : 'Rejected', 'approved_by' => $approve ? ($actorEmployeeId ?: null) : null, 'approved_date' => now(), 'review_note' => mb_substr($note ?: ($approve ? '' : 'Not approved'), 0, 500), 'updated_at' => now()]);
+            DB::table('leave_requests')->where('leave_request_id', $id)->update(['status' => $approve ? 'Approved' : 'Rejected', 'approved_by' => $approve ? ($actorEmployeeId ?: null) : null, 'approved_date' => now(), 'review_note' => mb_substr($note ?: ($approve ? '' : 'Not approved'), 0, 500)]);
             $this->audit->log($approve ? 'leave.request.approve' : 'leave.request.reject', ['leave_request_id' => $id]);
         });
         $leave = $this->find($id);
@@ -157,7 +213,7 @@ final class LeaveRequestService
 
     public function cancel(int $id, string $reason, string $employeeId, $user, Access $access): void
     {
-        DB::transaction(function () use ($id, $reason, $employeeId, $user, $access) {
+        $leave = DB::transaction(function () use ($id, $reason, $employeeId, $user, $access): array {
             DB::table('leave_requests')->where('leave_request_id', $id)->lockForUpdate()->first();
             $leave = $this->find($id);
             if (! $leave || ! $this->visible($leave, $employeeId, $access, $user) || ! in_array($leave['status'], ['Pending', 'Approved'], true)) {
@@ -181,12 +237,43 @@ final class LeaveRequestService
                     DB::table('employee_leave_balance')->where('employee_id', $leave['employee_id'])->where('leave_type_id', $leave['leave_type_id'])->where('year', $leave['balance_year'])->decrement('used_days', $leave['total_days']);
                 }
             }
-            DB::table('leave_requests')->where('leave_request_id', $id)->update(['status' => 'Cancelled', 'cancelled_by' => $employeeId ?: null, 'cancelled_at' => now(), 'cancel_reason' => mb_substr(trim($reason) ?: ($mine ? 'Cancelled by employee' : 'Cancelled by approver'), 0, 500), 'updated_at' => now()]);
+            DB::table('leave_requests')->where('leave_request_id', $id)->update(['status' => 'Cancelled', 'cancelled_by' => $employeeId ?: null, 'cancelled_at' => now(), 'cancel_reason' => mb_substr(trim($reason) ?: ($mine ? 'Cancelled by employee' : 'Cancelled by approver'), 0, 500)]);
             $this->audit->log('leave.request.cancel', ['leave_request_id' => $id]);
+
+            return $leave + ['mine' => $mine];
         });
         if ($leave['status'] === 'Approved') {
             $this->removeLeaveTimesheets($id);
         }
+        if ($leave['mine']) {
+            $this->notifyCancelled($id, $leave);
+        }
+    }
+
+    /**
+     * The employee cancelled their own leave: tell the people who were asked to approve it,
+     * and the approver too when it was already approved.
+     *
+     * @param  array<string, mixed>  $leave
+     */
+    private function notifyCancelled(int $id, array $leave): void
+    {
+        $name = trim((string) ($leave['employee_name'] ?? ''));
+        $approver = $leave['status'] === 'Approved' && $leave['approved_by']
+            ? DB::table('employees')->where('employee_id', $leave['approved_by'])->value('user_id')
+            : null;
+        $start = CarbonImmutable::parse((string) $leave['start_date']);
+        $end = CarbonImmutable::parse((string) $leave['end_date']);
+        $dates = $start->equalTo($end) ? $start->format('M j, Y') : $start->format('M j').' to '.$end->format('M j, Y');
+        $this->notifier->cancelled(
+            'leave.approve',
+            (string) $leave['department_id'],
+            'leave_requests',
+            (string) $id,
+            'Leave request cancelled',
+            ($name !== '' ? $name : 'An employee').' cancelled their '.($leave['status'] === 'Approved' ? 'approved ' : '').'leave request ('.$leave['leave_name'].', '.$dates.').',
+            $approver !== null ? (string) $approver : null,
+        );
     }
 
     public function attachmentPath(array $leave, UploadStore $uploads): string

@@ -1142,6 +1142,11 @@ final class MigratedWorkflowsTest extends TestCase
             'interview_id' => $interview, 'score' => 4, 'recommendation' => 'Hire', 'comments' => 'Good attitude',
         ])->assertSessionHas('success');
         $this->assertDatabaseHas('interviews', ['interview_id' => $interview, 'status' => 'Done']);
+        $this->assertDatabaseHas('notifications', [
+            'recipient_id' => $recruiter->user_id, 'source_table' => 'interviews', 'source_id' => $interview,
+            'title' => 'Interview scores are in: Parity Applicant',
+            'message' => 'Parity Applicant ('.$marker.', initial interview): average 4.0 of 5, Hire 1. Move the application to its next stage.',
+        ]);
         $this->actingAs($recruiter)->post($actions, $base + [
             'action' => 'create_offer', 'position_id' => 'pos-steward', 'contract_type_id' => $contract,
             'salary_amount' => 16000, 'start_date' => now()->addDays(14)->toDateString(),

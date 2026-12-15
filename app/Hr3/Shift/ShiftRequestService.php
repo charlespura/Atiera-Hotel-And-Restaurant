@@ -490,13 +490,25 @@ final class ShiftRequestService
                 return ['ok' => false, 'message' => 'This request was changed by someone else.'];
             }
 
-            return ['ok' => true, 'message' => 'Request cancelled.'];
+            return ['ok' => true, 'message' => 'Request cancelled.', 'request' => $own ? $request : null];
         });
         if ($result['ok']) {
             $this->audit->log('shift.request.cancel', ['request_id' => $requestId], ['description' => 'Cancelled shift request '.$requestId]);
+            if ($result['request'] !== null) {
+                $request = $result['request'];
+                $name = (string) $request['employee_name'];
+                $this->notifier->cancelled(
+                    'schedule.manage',
+                    (string) $request['department_id'],
+                    'employee_shift_requests',
+                    $requestId,
+                    'Shift request cancelled',
+                    $name.' cancelled their request for '.$this->requestText($request).'.',
+                );
+            }
         }
 
-        return $result;
+        return ['ok' => $result['ok'], 'message' => $result['message']];
     }
 
     /**

@@ -304,6 +304,48 @@ final class RequestsTest extends TestCase
                 ->where('queue.0.request_id', 'ob-in-scope'));
     }
 
+    public function test_cancelling_a_pending_request_tells_the_approvers_who_were_asked(): void
+    {
+        Schema::create('notifications', function (Blueprint $table): void {
+            $table->increments('notification_id');
+            $table->string('recipient_role');
+            $table->string('recipient_id');
+            $table->string('department_id')->nullable();
+            $table->string('source_table');
+            $table->string('source_id');
+            $table->string('title');
+            $table->text('message');
+            $table->boolean('is_enabled')->default(true);
+            $table->boolean('needs_action')->default(false);
+            $table->boolean('is_read')->default(false);
+        });
+        DB::table('permissions')->insert(['permission_id' => 'overtime-approve', 'name' => 'overtime.approve']);
+        DB::table('role_permissions')->insert(['role_id' => 'manager', 'permission_id' => 'overtime-approve', 'scope' => 'department']);
+        $date = now()->addDay()->toDateString();
+        $common = ['employee_id' => 'emp-1', 'work_date' => $date, 'start_at' => $date.' 18:00:00', 'end_at' => $date.' 20:00:00', 'hours' => 2, 'requested_by' => 'user-1', 'status' => 'Pending'];
+        DB::table('overtime_requests')->insert(['request_id' => 'ot-1', 'reason' => 'Inventory', ...$common]);
+        DB::table('overtime_requests')->insert(['request_id' => 'ot-2', 'reason' => 'Never sent for review', ...$common, 'work_date' => now()->addDays(2)->toDateString()]);
+        DB::table('ob_requests')->insert(['request_id' => 'ob-1', 'destination' => 'Supplier', 'purpose' => 'Pick up', ...$common]);
+        foreach ([['overtime_requests', 'ot-1'], ['ob_requests', 'ob-1']] as [$source, $id]) {
+            DB::table('notifications')->insert(['recipient_role' => 'employee', 'recipient_id' => 'user-2', 'department_id' => 'dept-1',
+                'source_table' => $source, 'source_id' => $id, 'title' => 'Review', 'message' => 'Review it', 'needs_action' => true]);
+        }
+
+        $this->actingAs(User::findOrFail('user-1'));
+        $this->post(self::OVERTIME, ['action' => 'cancel', 'request_id' => 'ot-1'])->assertSessionHas('success', 'Overtime request cancelled.');
+        $this->post(self::OVERTIME, ['action' => 'cancel', 'request_id' => 'ot-2'])->assertSessionHas('success', 'Overtime request cancelled.');
+        $this->post(self::OFFICIAL_BUSINESS, ['action' => 'cancel', 'request_id' => 'ob-1'])->assertSessionHas('success', 'Official business request cancelled.');
+
+        $nice = now()->addDay()->format('M j, Y');
+        $this->assertDatabaseHas('notifications', ['recipient_id' => 'user-2', 'source_table' => 'overtime_requests', 'source_id' => 'ot-1',
+            'title' => 'Overtime request cancelled', 'message' => "Test emp-1 cancelled their overtime request for $nice.", 'needs_action' => 0]);
+        $this->assertDatabaseHas('notifications', ['recipient_id' => 'user-2', 'source_table' => 'ob_requests', 'source_id' => 'ob-1',
+            'title' => 'Official business cancelled', 'message' => "Test emp-1 cancelled their official business request for $nice."]);
+        // nobody was asked to review ot-2, and the employee who cancelled is never told
+        $this->assertDatabaseMissing('notifications', ['source_id' => 'ot-2']);
+        $this->assertDatabaseMissing('notifications', ['recipient_id' => 'user-1']);
+    }
+
     public function test_legacy_pages_redirect_to_the_laravel_pages(): void
     {
         $this->actingAs(User::findOrFail('user-1'))

@@ -221,7 +221,8 @@ final class QrGuestService
         });
         $order = Db::one('SELECT * FROM rest_qr_orders WHERE qr_order_id = ?', [$id]);
         $this->notifier->permission('pos.use', null, 'rest_qr_orders', $id, 'New QR order · '.$target['label'],
-            $order['ref_no'].' · '.$target['outlet']['name'].' · '.count($lines).' dish(es) · '.Format::money($totals['total']).'. Accept it in Restaurant → QR orders.');
+            $order['ref_no'].' · '.$target['outlet']['name'].' · '.count($lines).' dish(es) · '.Format::money($totals['total']).'. Accept it in Restaurant → QR orders.',
+            ['alerts' => false]); // every order: bell only, never emailed
         $this->audit->log('core2.qr_order.place', ['ref_no' => $order['ref_no'], 'where' => $target['label'], 'subtotal' => $totals['subtotal']]);
 
         return $order;

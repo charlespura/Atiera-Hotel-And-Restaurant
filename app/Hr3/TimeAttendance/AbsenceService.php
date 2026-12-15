@@ -7,6 +7,7 @@ use App\Hr3\Leave\LeaveRequestService;
 use App\Models\User;
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
+use App\Support\Notifications\Notifier;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -37,6 +38,7 @@ final class AbsenceService
         private AuditTrail $audit,
         private LeaveRequestService $leaves,
         private Settings $settings,
+        private Notifier $notifier,
     ) {}
 
     /** @param array<string, string> $filters
@@ -464,6 +466,12 @@ final class AbsenceService
             'description' => ucfirst($decision).' absence on '.$absence->absence_date,
             'target_user_id' => $absence->user_id,
         ]);
+        if ($absence->user_id) {
+            $day = CarbonImmutable::parse((string) $absence->absence_date)->format('M j, Y');
+            $this->notifier->user('employee', (string) $absence->user_id, $absence->department_id, 'attendance_exceptions', $absenceId,
+                $decision === 'excused' ? 'Absence excused' : 'Absence marked unexcused',
+                $decision === 'excused' ? "HR excused your absence on $day. Nothing is deducted." : "HR marked your absence on $day unexcused. It is deducted in the next payroll.");
+        }
 
         return $message;
     }

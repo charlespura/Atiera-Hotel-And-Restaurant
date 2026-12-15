@@ -7,8 +7,16 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 type Leave = { leave_request_id: number; employee_id: string; employee_name: string; department_name: string | null; leave_name: string; start_date: string; end_date: string; total_days: number; days_text: string; half_day: string | null; status: string; reason: string | null; attachment: string | null; review_note: string | null; cancel_reason: string | null; approver_name: string | null; created_at: string; approved_date: string | null; cancelled_at: string | null; canceller_name: string | null };
-type Props = { view: Leave | null; mine: boolean; canDecide: boolean; canCancel: boolean; isApprover: boolean; canRequest: boolean; tab: string; tabs: Record<string, string>; requests: Leave[]; stats: Record<string, number>; toApprove: number; showForm: boolean; types: { leave_type_id: number; leave_name: string; gender: string; balance_rule: string }[]; employees: { employee_id: string; first_name: string; last_name: string }[]; balances: { leave_name: string; total_days: number; used_days: number }[]; selectedEmployee: string };
+type Props = { view: Leave | null; mine: boolean; canDecide: boolean; canCancel: boolean; isApprover: boolean; canRequest: boolean; tab: string; tabs: Record<string, string>; requests: Leave[]; stats: Record<string, number>; toApprove: number; showForm: boolean; types: LeaveTypeOption[]; employees: { employee_id: string; first_name: string; last_name: string }[]; balances: { leave_name: string; total_days: number; used_days: number }[]; selectedEmployee: string };
+type LeaveTypeOption = { leave_type_id: number; leave_name: string; gender: string; balance_rule: string; total: number | null; used: number | null; pending: number | null; remaining: number | null; max_days: number | null; max_events: number | null; used_events: number | null; available: boolean; note: string | null };
 const base = '/hr3/leave/assign-leave';
+const days = (n: number) => `${Number(n.toFixed(2))} day${Number(n.toFixed(2)) === 1 ? '' : 's'}`;
+const optionLabel = (t: LeaveTypeOption) => {
+    const gender = t.gender !== 'Both' ? ` (${t.gender.toLowerCase()})` : '';
+    if (t.balance_rule === 'yearly' && t.total !== null) return `${t.leave_name}${gender} — ${days(t.remaining ?? 0)} left of ${t.total}`;
+    if (t.balance_rule === 'per_event' && t.max_events !== null) return `${t.leave_name}${gender} — ${Math.max(0, t.max_events - (t.used_events ?? 0))} of ${t.max_events} use(s) left`;
+    return `${t.leave_name}${gender}${t.available ? '' : ' — not available'}`;
+};
 const input = 'w-full rounded-md border bg-background px-3 py-2 text-sm';
 const label = 'grid gap-1 text-sm font-medium';
 
@@ -41,15 +49,32 @@ function InlineDecision({ row, tab }: { row: Leave; tab: string }) {
 
 function FileForm(props: Props) {
     const form = useForm<{ action: string; employee_id: string; leave_type_id: string; start_date: string; end_date: string; half_day: string; reason: string; attachment: File | null }>({ action: 'file', employee_id: props.selectedEmployee, leave_type_id: '', start_date: '', end_date: '', half_day: '', reason: '', attachment: null });
+    const chosen = props.types.find(t => String(t.leave_type_id) === form.data.leave_type_id) ?? null;
     return <Card><CardHeader><CardTitle>File leave</CardTitle></CardHeader><CardContent><form className="space-y-3" onSubmit={e => { e.preventDefault(); form.post(base, { forceFormData: true }); }}>
-        {props.isApprover && <label className={label}>Employee<select required className={input} value={form.data.employee_id} onChange={e => form.setData('employee_id', e.target.value)}><option value="">Choose employee</option>{props.employees.map(emp => <option key={emp.employee_id} value={emp.employee_id}>{emp.first_name} {emp.last_name}</option>)}</select></label>}
-        <label className={label}>Leave type<select required className={input} value={form.data.leave_type_id} onChange={e => form.setData('leave_type_id', e.target.value)}><option value="">Select type</option>{props.types.map(type => <option key={type.leave_type_id} value={type.leave_type_id}>{type.leave_name}{type.gender !== 'Both' ? ` (${type.gender.toLowerCase()})` : ''}</option>)}</select></label>
+        {props.isApprover && <label className={label}>Employee<select required className={input} value={form.data.employee_id} onChange={e => { form.setData(d => ({ ...d, employee_id: e.target.value, leave_type_id: '' })); router.get(base, { new: 1, employee: e.target.value }, { preserveState: true, preserveScroll: true, replace: true, only: ['types', 'balances', 'selectedEmployee'] }); }}><option value="">Choose employee</option>{props.employees.map(emp => <option key={emp.employee_id} value={emp.employee_id}>{emp.first_name} {emp.last_name}</option>)}</select></label>}
+        <label className={label}>Leave type<select required className={input} value={form.data.leave_type_id} onChange={e => form.setData('leave_type_id', e.target.value)}><option value="">Select type</option>{props.types.map(type => <option key={type.leave_type_id} value={type.leave_type_id} disabled={!type.available}>{optionLabel(type)}</option>)}</select></label>
+        <BalanceCard type={chosen} types={props.types} year={new Date().getFullYear()}/>
         <div className="grid grid-cols-2 gap-2"><label className={label}>From<input required type="date" className={input} value={form.data.start_date} onChange={e => form.setData('start_date', e.target.value)}/></label><label className={label}>To<input required type="date" className={input} value={form.data.end_date} onChange={e => form.setData('end_date', e.target.value)}/></label></div>
         <label className={label}>Duration<select className={input} value={form.data.half_day} onChange={e => form.setData('half_day', e.target.value)}><option value="">Full day(s)</option><option value="AM">Half day: morning</option><option value="PM">Half day: afternoon</option></select></label>
         <label className={label}>Reason<textarea className={input} rows={2} maxLength={1000} value={form.data.reason} onChange={e => form.setData('reason', e.target.value)}/></label>
         <label className={label}>Attachment (PDF, JPG or PNG up to 5 MB)<input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e => form.setData('attachment', e.target.files?.[0] ?? null)}/></label>
         {Object.values(form.errors).map((error, i) => <p key={i} role="alert" className="text-sm text-destructive">{error}</p>)}<div className="flex gap-3"><Button disabled={form.processing || props.types.length === 0}>File leave</Button><Link className="self-center text-sm underline" href={base}>Close</Link></div>
     </form></CardContent></Card>;
+}
+
+function BalanceCard({ type, types, year }: { type: LeaveTypeOption | null; types: LeaveTypeOption[]; year: number }) {
+    if (!type) {
+        const yearly = types.filter(t => t.balance_rule === 'yearly' && t.total !== null);
+        return yearly.length ? <div className="rounded-md border bg-muted/40 p-3 text-sm" aria-live="polite"><p className="mb-1 font-medium">Your {year} leave balance</p>{yearly.map(t => <p key={t.leave_type_id} className="flex justify-between"><span>{t.leave_name}</span><span>{days(t.remaining ?? 0)} left</span></p>)}<p className="mt-1 text-xs text-muted-foreground">Pick a leave type to see its details.</p></div> : null;
+    }
+    const tone = !type.available ? 'border-destructive/50 bg-destructive/10' : type.remaining !== null && type.total ? (type.remaining / type.total <= 0.25 ? 'border-amber-500/50 bg-amber-500/10' : 'bg-muted/40') : 'bg-muted/40';
+    return <div className={`rounded-md border p-3 text-sm ${tone}`} aria-live="polite">
+        <p className="mb-1 font-medium">{type.leave_name} — {year}</p>
+        {type.balance_rule === 'yearly' && type.total !== null && <><div className="grid grid-cols-4 gap-2 text-center"><span><b className="block text-lg">{type.total}</b>Total</span><span><b className="block text-lg">{type.used}</b>Used</span><span><b className="block text-lg">{type.pending}</b>Pending</span><span><b className="block text-lg">{type.remaining}</b>Left</span></div><p className="mt-2 text-xs text-muted-foreground">Pending requests are held against your balance until they are decided.</p></>}
+        {type.balance_rule === 'per_event' && <p>{type.max_events !== null ? `Used ${type.used_events ?? 0} of ${type.max_events} time(s).` : 'No yearly balance; it is approved per event.'}{type.max_days !== null && type.max_days > 0 ? ` Up to ${type.max_days} day(s) each time.` : ''}</p>}
+        {type.balance_rule !== 'yearly' && type.balance_rule !== 'per_event' && <p>No yearly balance for this type.{type.max_days !== null && type.max_days > 0 ? ` Up to ${type.max_days} day(s) each time.` : ''}</p>}
+        {type.note && <p role="alert" className="mt-1 text-destructive">{type.note}</p>}
+    </div>;
 }
 
 LeaveRequests.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

@@ -3,6 +3,7 @@
 namespace App\Hr3\Shift;
 
 use App\Models\User;
+use App\Shared\Notifications\EmailDelivery;
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
@@ -1132,7 +1133,9 @@ final class RosterService
                 ->where('n.source_id', $sourceId)
                 ->where('n.is_read', 0)
                 ->where('n.created_at', '>=', now()->subMinutes(30))
-                ->whereNotExists(fn ($query) => $query->selectRaw('1')->from('email_log as el')->whereColumn('el.notification_id', 'n.notification_id'))
+                // Still waiting in the email queue counts as not emailed: the queued email sends the merged message.
+                ->whereNotExists(fn ($query) => $query->selectRaw('1')->from('email_log as el')->whereColumn('el.notification_id', 'n.notification_id')
+                    ->where(fn ($sent) => $sent->where('el.status', '<>', 'pending')->orWhereNull('el.error_message')->orWhere('el.error_message', '<>', EmailDelivery::QUEUED)))
                 ->whereNotExists(fn ($query) => $query->selectRaw('1')->from('discord_notification_log as dl')->whereColumn('dl.notification_id', 'n.notification_id'))
                 ->orderByDesc('n.notification_id')
                 ->first();

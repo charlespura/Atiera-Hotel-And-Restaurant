@@ -233,7 +233,13 @@ final class NotificationRoutes
             && (string) ($notification['recipient_id'] ?? '') === (string) $user->user_id
             && empty($notification['needs_action']);
         $source = strtolower((string) ($notification['source_table'] ?? ''));
-        foreach (self::targets($source, $own) as $path) {
+        $targets = self::targets($source, $own);
+        // A manager-approved void or discount opens the POS sales tab, which lists the day's manager actions.
+        $posAction = $source === 'rest_orders' && preg_match('/^(Voided |Discount approved )/', (string) ($notification['title'] ?? '')) === 1;
+        if ($posAction) {
+            $targets = ['/core2/restaurant/pos.php'];
+        }
+        foreach ($targets as $path) {
             if ($this->pages->allowed($user, $path)) {
                 // Onboarding and competency notifications about one employee open that employee's page.
                 $sourceId = (string) ($notification['source_id'] ?? '');
@@ -250,7 +256,7 @@ final class NotificationRoutes
                     $path .= ($source === 'lost_items' ? '?item=' : '?inquiry=').rawurlencode($sourceId);
                 }
 
-                return $path;
+                return $posAction ? $path.'?tab=sales' : $path;
             }
         }
 

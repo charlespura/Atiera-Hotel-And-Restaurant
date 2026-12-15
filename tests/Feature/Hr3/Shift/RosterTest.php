@@ -237,6 +237,8 @@ final class RosterTest extends TestCase
         Schema::create('email_log', function (Blueprint $table) {
             $table->increments('email_id');
             $table->integer('notification_id');
+            $table->string('status')->nullable();
+            $table->text('error_message')->nullable();
         });
         Schema::create('discord_notification_log', function (Blueprint $table) {
             $table->increments('log_id');
