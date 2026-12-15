@@ -8,6 +8,7 @@ use App\Core2\Restaurant\QrGuestService;
 use App\Exceptions\RuleViolation;
 use App\Hr4\Payroll\ServiceChargeRules;
 use App\Http\Controllers\Booking\BookingPage;
+use App\Http\Controllers\StandalonePage;
 use App\Services\Chatbot\ChatbotProviderBudget;
 use App\Services\Chatbot\GroqClient;
 use App\Services\Chatbot\GroqRateLimitException;
@@ -17,7 +18,6 @@ use App\Support\Format;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Throwable;
@@ -29,10 +29,15 @@ use Throwable;
  */
 final class GuestKioskController
 {
-    /** GET /kiosk/: the full-screen page; assets/js/kiosk.js draws it from api.php. */
-    public function page(): Response
+    /** GET /kiosk/: the full-screen page; the React kiosk reads api.php. */
+    public function page(): \Symfony\Component\HttpFoundation\Response
     {
-        return response()->view('kiosk.index')->header('X-Frame-Options', 'DENY')->header('Referrer-Policy', 'no-referrer');
+        $response = StandalonePage::render('kiosk/guest', 'standalone.kiosk', [
+            'api' => url('/kiosk/api.php'), 'logo' => asset('picture/logo2.png'), 'brand' => BookingSite::asset('picture/logo.png'),
+        ]);
+        $response->headers->add(['X-Frame-Options' => 'DENY', 'Referrer-Policy' => 'no-referrer']);
+
+        return $response;
     }
 
     /** GET /kiosk/status.php?o=<guest_token>: a kiosk food order on the guest's own phone. */

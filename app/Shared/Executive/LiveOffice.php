@@ -17,7 +17,7 @@ use Throwable;
  */
 final class LiveOffice
 {
-    /** Zones on the floor: key => [label, short tag, shirt color]. The layout itself is in public/assets/js/live-office.js. */
+    /** Zones on the floor: key => [label, short tag, shirt color]. The layout itself is in resources/js/lib/live-office.js. */
     public const ZONES = [
         'core1' => ['CORE1 · Hotel', 'CORE1', '#2f7dd1'],
         'core2' => ['CORE2 · Restaurant', 'CORE2', '#d9572b'],

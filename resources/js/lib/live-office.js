@@ -1,3 +1,4 @@
+import { screenScope } from './screen-scope';
 /**
  * Live Office: a 3D floor of the whole hotel and restaurant (/shared/executive/live-office.php).
  *
@@ -22,14 +23,17 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 
-const root = document.getElementById('lo-root');
-const CONFIG = JSON.parse(document.getElementById('lo-config').textContent);
+export function mountOffice(CONFIG) {
+ const scope = screenScope();
+ const root = document.getElementById('lo-root');
+ let frameId;
+ const daylight = new MutationObserver(applyDaylight);
 const ZONES = CONFIG.zones; // key => [label, tag, color]
 const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pickOne = (list) => list[Math.floor(Math.random() * list.length)];
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const sleep = (ms) => new Promise((resolve) => scope.later(resolve, ms));
 const shuffle = (list) => list.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((p) => p[1]);
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /** Short room names for the zoomed-out floor and the activity rows; the full name shows when zoomed in. */
@@ -66,7 +70,7 @@ const ENTRANCE = { x: -25, z: 26.5 };
 const SPOTS = { exit: [{ x: -25, z: 27.5, face: 0 }], kiosk: [{ x: -2, z: 0.6, face: Math.PI }], cooler: [{ x: 3.4, z: -2.8, face: Math.PI / 2 }] };
 const zoneSpots = {}; // zone => { name: [{x, z, face}] }
 const homes = {}; // zone => [{x, z, face, seat}]
-const STREET_Z = 25.5;
+
 
 const scene = new THREE.Scene();
 const matCache = new Map();
@@ -248,7 +252,7 @@ function wallBoard(zone, x, z, name, color) {
 
 function buildOffice(zone, room, count) {
   const [x0, z0, x1, z1] = room.r;
-  const width = x1 - x0, depth = z1 - z0;
+  const width = x1 - x0;
   const isAdm = zone === 'adm';
   // Manager desk at the back, then rows of staff desks
   desk(zone, x0 + width / 2, z0 + 1.9, true);
@@ -323,7 +327,7 @@ function buildGm(room, count) {
   addSpot('gm', 'desk', cx - 1.9, z0 + 3.4, Math.PI / 2);
 }
 
-function buildCore1(room, count) {
+function buildCore1(room, _count) {
   const [x0, z0, x1, z1] = room.r;
   // Front desk counter facing the entrance
   const cx = -25, cz = 13;
@@ -356,7 +360,7 @@ function buildCore1(room, count) {
   addSpot('core1', 'desk', cx, cz - 0.9, 0);
 }
 
-function buildCore2(room, count) {
+function buildCore2(room, _count) {
   const [x0, z0, x1, z1] = room.r;
   // Kitchen on the north side behind a pass counter
   const kz = z0 + 4.4;
@@ -411,7 +415,7 @@ function buildCore2(room, count) {
 }
 
 function buildLog1(room, count) {
-  const [x0, z0, x1, z1] = room.r;
+  const [x0, z0, , z1] = room.r;
   for (let i = 0; i < 4; i++) {
     const x = x0 + 2 + i * 2.6;
     solid(0.9, 2.2, 6.5, PALETTE.shelf, x, 1.1, z0 + 7.2, { pad: 0.15 });
@@ -942,7 +946,7 @@ function makeNpc(name, color, role = 'Guest') {
 async function npcLeave(npc) {
   npc.job = { priority: 3, label: 'leave' };
   npc.say(null);
-  if (npc.visible) try { await npc.walkTo({ x: ENTRANCE.x + rand(-1, 1), z: 27.8 }); } catch (e) { /* cancelled */ }
+  if (npc.visible) try { await npc.walkTo({ x: ENTRANCE.x + rand(-1, 1), z: 27.8 }); } catch { /* cancelled */ }
   npc.hide();
   const i = pickables.indexOf(npc.parts.hit);
   if (i >= 0) pickables.splice(i, 1);
@@ -1024,7 +1028,7 @@ async function gmWalkAround(gm) {
       staff.heading = Math.atan2(gm.pos.x - staff.pos.x, gm.pos.z - staff.pos.z);
       await gm.act('talk', 2.5, pickOne(['Kumusta ang team?', 'Good job today!', 'Any issues?', 'Keep it up!']), 'fun');
       gm.say(null);
-      if (!staff.job) { staff.say(pickOne(['Okay po, sir!', 'All good po!', 'Thank you po!']), 'fun'); setTimeout(() => { if (!staff.job) staff.say(null); }, 2200); }
+      if (!staff.job) { staff.say(pickOne(['Okay po, sir!', 'All good po!', 'Thank you po!']), 'fun'); scope.later(() => { if (!staff.job) staff.say(null); }, 2200); }
       await sleep(400);
       guard('walkaround', gm);
     }
@@ -1106,7 +1110,7 @@ const WORKFLOWS = {
       }).then((ok) => ok && sleep(rand(6000, 12000) / speed));
     } finally {
       table.busy = false;
-      guests.forEach((g) => { g.seated = false; npcLeave(g); });
+      guests.forEach((g) => { g.seated = false; void npcLeave(g); });
     }
     return true;
   },
@@ -1123,7 +1127,7 @@ const WORKFLOWS = {
       client.say(null);
       await coord.act('type', 3, 'Booking the function room');
       await coord.act('talk', 2, 'Confirmed! Deposit at Finance');
-    }).finally(() => { client.seated = false; npcLeave(client); });
+    }).finally(() => { client.seated = false; void npcLeave(client); });
   }),
 
   recruitment: () => inMeetingRoom(async () => {
@@ -1143,7 +1147,7 @@ const WORKFLOWS = {
       await applicant.act('talk', 2.5, 'I have 2 years in hotels');
       applicant.say(null);
       await recruiter.act('type', 2, 'Interview score saved ✔');
-    }).finally(() => { applicant.seated = false; npcLeave(applicant); });
+    }).finally(() => { applicant.seated = false; void npcLeave(applicant); });
   }),
 
   training: () => inMeetingRoom(async () => {
@@ -1295,7 +1299,7 @@ const WORKFLOWS = {
         gm.say(null);
         await visitor.act('talk', 2.5, 'Partnership proposal po');
       }
-    }).finally(() => { visitor.seated = false; npcLeave(visitor); });
+    }).finally(() => { visitor.seated = false; void npcLeave(visitor); });
   },
 
   async records() {
@@ -1336,7 +1340,7 @@ const WORKFLOWS = {
     });
   },
 };
-function npcLeaveSilently(npc) { if (people.has(npc.id)) npcLeave(npc); }
+function npcLeaveSilently(npc) { if (people.has(npc.id)) void npcLeave(npc); }
 
 async function driveCar(car) {
   const g = car.group;
@@ -1366,14 +1370,14 @@ async function driveCar(car) {
 let demoOn = CONFIG.demo !== false;
 let demoTimer = null;
 function demoLoop() {
-  clearTimeout(demoTimer);
+  scope.cancel(demoTimer);
   if (!demoOn || storyRunning) return; // a story pauses the sample scenes
   const busy = [...people.values()].filter((p) => p.job && p.job.priority === D).length;
   if (busy < Math.max(6, people.size * 0.25)) {
     const names = shuffle(Object.keys(WORKFLOWS));
-    (async () => { for (const n of names.slice(0, 3)) { if (!demoOn || await WORKFLOWS[n]() !== false) break; } })();
+    void (async () => { for (const n of names.slice(0, 3)) { if (!demoOn || await WORKFLOWS[n]() !== false) break; } })();
   }
-  demoTimer = setTimeout(demoLoop, rand(2200, 4500) / speed);
+  demoTimer = scope.later(demoLoop, rand(2200, 4500) / speed);
 }
 
 /* =====================================================================
@@ -1386,7 +1390,7 @@ const S = PRIORITY.story;
 let storyRunning = null; // { id, token }
 let storyToken = 0;
 const storyPick = (zone, roleRe) => pick(zone, roleRe, S);
-const storyAnyStaff = (exceptZones = []) => shuffle([...people.values()].filter((p) => !p.npc && !exceptZones.includes(p.zone) && available(p, S)))[0] || null;
+
 class StoryStopped extends Error {}
 
 /**
@@ -1478,7 +1482,7 @@ const STORIES = [
           clerk2.setItem(null);
           await guest.act('cheer', 1.2, 'Salamat! Babalik ako 🙏', 'fun');
           guest.say(null);
-          npcLeave(guest);
+          void npcLeave(guest);
         });
         const audit = storyPick('core1', /front|night|audit|supervisor|manager|clerk|agent/i);
         const fin = storyPick('fin', /accountant|financial|finance|analyst/i);
@@ -1594,7 +1598,7 @@ const STORIES = [
           await goTo(applicant, SPOTS.kiosk[0]);
           await applicant.act('scan', 2, 'Clock in ✔ face match');
           applicant.say(null);
-          npcLeave(applicant);
+          void npcLeave(applicant);
         });
         const hr4 = storyPick('hr4', /payroll|specialist|manager|assistant/i);
         const fin = storyPick('fin', /accountant|financial|finance|analyst/i);
@@ -1650,7 +1654,7 @@ function stopStory() {
   if (!storyRunning) return;
   storyRunning = null;
   storyToken++;
-  for (const p of [...people.values()]) if (p.job && p.job.label === 'story') p.interrupt();
+  for (const p of people.values()) if (p.job && p.job.label === 'story') p.interrupt();
   captionEl.hidden = true;
   following = null;
   storyButton.setAttribute('aria-pressed', 'false');
@@ -1663,9 +1667,9 @@ async function playStory(story) {
   selectPerson(null);
   storyRunning = { id: story.id, token: ++storyToken };
   storyButton.setAttribute('aria-pressed', 'true');
-  clearTimeout(demoTimer);
+  scope.cancel(demoTimer);
   // Free the cast from sample scenes so the story can start right away.
-  for (const p of [...people.values()]) if (!p.npc && p.job && p.job.priority === D) p.interrupt();
+  for (const p of people.values()) if (!p.npc && p.job && p.job.priority === D) p.interrupt();
   const token = storyToken;
   try {
     await story.play(story);
@@ -1696,18 +1700,18 @@ for (const story of STORIES) {
   item.addEventListener('click', () => playStory(story));
   storyMenu.append(item);
 }
-storyButton.addEventListener('click', () => {
+scope.listen(storyButton, 'click', () => {
   if (storyRunning) { stopStory(); showWholeFloor(); return; }
   const open = storyMenu.hidden;
   storyMenu.hidden = !open;
   storyButton.setAttribute('aria-expanded', String(open));
   if (open) storyMenu.querySelector('button').focus();
 });
-captionEl.querySelector('[data-cap-stop]').addEventListener('click', () => { stopStory(); showWholeFloor(); });
-document.addEventListener('click', (e) => {
+scope.listen(captionEl.querySelector('[data-cap-stop]'), 'click', () => { stopStory(); showWholeFloor(); });
+scope.listen(document, 'click', (e) => {
   if (!storyMenu.hidden && !e.target.closest('[data-lo-story-wrap]')) { storyMenu.hidden = true; storyButton.setAttribute('aria-expanded', 'false'); }
 });
-document.addEventListener('keydown', (e) => {
+scope.listen(document, 'keydown', (e) => {
   if (e.key === 'Escape' && !storyMenu.hidden) { storyMenu.hidden = true; storyButton.setAttribute('aria-expanded', 'false'); storyButton.focus(); }
 });
 
@@ -1774,7 +1778,7 @@ async function liveLoop() {
   if (liveRunning) return;
   liveRunning = true;
   while (liveQueue.length) {
-    playLive(liveQueue.shift());
+    void playLive(liveQueue.shift());
     await sleep(700);
   }
   liveRunning = false;
@@ -1824,7 +1828,7 @@ function visitSpot(zone, person) {
 function startViewing(p) {
   const view = p.viewing;
   if (!view || !p.visible || p.away || !available(p, PRIORITY.view)) return;
-  run([p], PRIORITY.view, 'view-' + (++viewRuns), async () => {
+  void run([p], PRIORITY.view, 'view-' + (++viewRuns), async () => {
     const spot = p.viewSpot = visitSpot(view.zone, p);
     try {
       p.activity = view.text;
@@ -1872,26 +1876,28 @@ function applyViewing(map) {
 let pollTimer = null;
 let sessionEnded = false;
 async function poll() {
-  clearTimeout(pollTimer);
+  scope.cancel(pollTimer);
   if (sessionEnded) return;
   try {
     const data = await fetchFeed('?cursor=' + encodeURIComponent(cursor));
+    if(scope.signal.aborted)return;
     cursor = data.cursor;
     if (Array.isArray(data.events) && data.events.length) {
       liveQueue.push(...data.events);
-      liveLoop();
+      void liveLoop();
     }
     if (data.status) applyStatus(data.status);
     if (data.viewing) applyViewing(data.viewing);
     setConnection(true);
   } catch (error) {
+    if(scope.signal.aborted)return;
     if (error.session) return endSession();
     setConnection(false);
   }
-  pollTimer = setTimeout(poll, document.hidden ? 15000 : 3000);
+  pollTimer = scope.later(poll, document.hidden ? 15000 : 3000);
 }
 async function fetchFeed(query) {
-  const response = await fetch(CONFIG.feed + query, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+  const response = await fetch(CONFIG.feed + query, { signal: scope.signal, credentials: 'same-origin', headers: { Accept: 'application/json' } });
   const type = response.headers.get('Content-Type') || '';
   if (response.redirected || !/json/.test(type) || response.status === 401 || response.status === 403) {
     const error = new Error('session'); error.session = true; throw error;
@@ -1904,7 +1910,7 @@ function endSession() {
   sessionEnded = true;
   demoOn = false;
   stopStory();
-  clearTimeout(demoTimer);
+  scope.cancel(demoTimer);
   root.querySelector('[data-lo-session]').hidden = false;
 }
 
@@ -1938,7 +1944,7 @@ function settle(p) {
 }
 function leaveFloor(p) {
   if (!p.visible || (p.job && p.job.priority >= PRIORITY.exit)) return;
-  run([p], PRIORITY.exit, 'exit', async () => {
+  void run([p], PRIORITY.exit, 'exit', async () => {
     p.activity = 'Left the floor';
     await p.walkTo({ x: ENTRANCE.x + rand(-1, 1), z: 27.6 });
     p.hide();
@@ -1950,7 +1956,7 @@ function refreshPresence() {
     const want = shouldBePresent(p);
     if (want && !p.visible) {
       p.show({ x: ENTRANCE.x + rand(-1.5, 1.5), z: 27.4 });
-      run([p], PRIORITY.idle, 'arrive', () => p.goHome());
+      void run([p], PRIORITY.idle, 'arrive', () => p.goHome());
     } else if (!want && p.visible) {
       leaveFloor(p);
     }
@@ -2082,12 +2088,12 @@ function resize() {
   root.classList.toggle('is-compact', w < 620);
   if (atWhole && !flight) showWholeFloor(false);
 }
-new ResizeObserver(resize).observe(stage);
+const observer=new ResizeObserver(resize); observer.observe(stage);
 
 /* Hint and camera state: any drag or zoom by the user leaves the whole-floor view */
 const hint = root.querySelector('[data-lo-hint]');
 if (window.matchMedia('(pointer: coarse)').matches) hint.textContent = 'Drag to rotate · Pinch to zoom';
-setTimeout(() => { hint.hidden = true; }, 15000);
+scope.later(() => { hint.hidden = true; }, 15000);
 controls.addEventListener('start', () => { atWhole = false; flight = null; hint.hidden = true; });
 
 /* Picking */
@@ -2095,8 +2101,8 @@ const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 let selected = null;
 let downAt = null;
-labels.domElement.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
-labels.domElement.addEventListener('pointerup', (e) => {
+scope.listen(labels.domElement, 'pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
+scope.listen(labels.domElement, 'pointerup', (e) => {
   if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
   if (e.target.closest && e.target.closest('.lo-sign')) return; // a room sign handles its own click
   const rect = renderer.domElement.getBoundingClientRect();
@@ -2105,7 +2111,7 @@ labels.domElement.addEventListener('pointerup', (e) => {
   const hit = raycaster.intersectObjects(pickables.filter((m) => m.parent && m.parent.parent), false)[0];
   selectPerson(hit ? hit.object.userData.person : null);
 });
-labels.domElement.addEventListener('pointermove', (e) => {
+scope.listen(labels.domElement, 'pointermove', (e) => {
   const rect = renderer.domElement.getBoundingClientRect();
   pointer.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
   raycaster.setFromCamera(pointer, camera);
@@ -2145,13 +2151,13 @@ function renderCard() {
   card.querySelector('[data-card-count]').textContent = p.npc ? '—' : String((CONFIG_COUNTS[p.id] || 0) + p.liveCount);
   card.querySelector('[data-card-follow]').textContent = following === p ? 'Stop following' : 'Follow';
 }
-card.querySelector('[data-card-close]').addEventListener('click', () => selectPerson(null));
-card.querySelector('[data-card-follow]').addEventListener('click', () => {
+scope.listen(card.querySelector('[data-card-close]'), 'click', () => selectPerson(null));
+scope.listen(card.querySelector('[data-card-follow]'), 'click', () => {
   following = following === selected ? null : selected;
   if (following) { flyTo(following.pos, 14); setActiveZone(null); }
   renderCard();
 });
-document.addEventListener('keydown', (e) => {
+scope.listen(document, 'keydown', (e) => {
   if (e.key === 'Escape' && selected && !e.defaultPrevented) selectPerson(null);
 });
 
@@ -2188,7 +2194,7 @@ function log(kind, person, text, zone, at) {
   if (person && kind === 'demo') person.activity = text;
   updateList();
 }
-function announce(text) { liveRegion.textContent = ''; setTimeout(() => { liveRegion.textContent = text; }, 50); }
+function announce(text) { liveRegion.textContent = ''; scope.later(() => { liveRegion.textContent = text; }, 50); }
 /** Filter counts and the empty state. */
 function updateList() {
   const live = list.querySelectorAll('li[data-kind="live"]').length;
@@ -2242,31 +2248,31 @@ function setDemo(on) {
   demoButton.setAttribute('aria-checked', String(on));
   if (!on) {
     // Stop every sample scene, send sample guests home and clear the DEMO lines from the list.
-    for (const p of [...people.values()]) {
+    for (const p of people.values()) {
       if (p.npc) npcLeaveSilently(p);
       else if (p.job && p.job.priority === D) p.interrupt();
     }
     list.querySelectorAll('li[data-kind="demo"]').forEach((li) => li.remove());
   }
   updateList();
-  try { localStorage.setItem('lo-demo', on ? '1' : '0'); } catch (e) { /* private mode */ }
+  try { localStorage.setItem('lo-demo', on ? '1' : '0'); } catch { /* private mode */ }
   refreshPresence();
   demoLoop();
 }
-demoButton.addEventListener('click', () => setDemo(!demoOn));
+scope.listen(demoButton, 'click', () => setDemo(!demoOn));
 let speed = 1;
 const speedButtons = root.querySelectorAll('[data-lo-speed]');
 speedButtons.forEach((button) => button.addEventListener('click', () => {
   speed = Number(button.dataset.loSpeed) || 1;
   speedButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
 }));
-root.querySelector('[data-lo-reset]').addEventListener('click', () => showWholeFloor());
+scope.listen(root.querySelector('[data-lo-reset]'), 'click', () => showWholeFloor());
 const fullButton = root.querySelector('[data-lo-full]');
 if (!root.requestFullscreen) fullButton.hidden = true; // e.g. iPhone Safari
-fullButton.addEventListener('click', () => {
-  if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen();
+scope.listen(fullButton, 'click', () => {
+  if (document.fullscreenElement) void document.exitFullscreen(); else void root.requestFullscreen();
 });
-document.addEventListener('fullscreenchange', () => {
+scope.listen(document, 'fullscreenchange', () => {
   const on = document.fullscreenElement === root;
   fullButton.setAttribute('aria-pressed', String(on));
   fullButton.title = on ? 'Exit full screen' : 'Full screen';
@@ -2379,7 +2385,7 @@ function frame() {
   controls.update();
   for (const p of people.values()) {
     p.update(dt, now);
-    if (!p.job && !p.npc && p.visible) idleTick(p);
+    if (!p.job && !p.npc && p.visible) void idleTick(p);
   }
   const zoomed = camera.position.distanceTo(controls.target) < 40;
   if (zoomed !== lastZoomed) {
@@ -2391,21 +2397,22 @@ function frame() {
   labels.render(scene, camera);
   if (selected && Math.floor(now / 500) !== Math.floor((now - dt * 1000) / 500)) renderCard();
   if (Math.floor(now / 1000) !== Math.floor((now - dt * 1000) / 1000)) updateCounts(); // people walk in and out
-  requestAnimationFrame(frame);
+  frameId = requestAnimationFrame(frame);
 }
 
 async function start() {
   try {
-    try { const saved = localStorage.getItem('lo-demo'); if (saved !== null) demoOn = saved === '1'; } catch (e) { /* private mode */ }
+    try { const saved = localStorage.getItem('lo-demo'); if (saved !== null) demoOn = saved === '1'; } catch { /* private mode */ }
     const data = await fetchFeed('');
+    if(scope.signal.aborted)return;
     cursor = data.cursor;
     CONFIG_COUNTS = data.counts || {};
     build(data.staff || []);
     resize();
     showWholeFloor(false);
     applyDaylight();
-    setInterval(applyDaylight, 60000);
-    new MutationObserver(applyDaylight).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    scope.repeat(applyDaylight, 60000);
+    daylight.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     placeEveryone();
     (data.recent || []).forEach((event) => {
       const person = event.employee ? people.get(event.employee) : null;
@@ -2417,8 +2424,9 @@ async function start() {
     setConnection(true);
     started = true;
     frame();
-    pollTimer = setTimeout(poll, 3000);
+    pollTimer = scope.later(poll, 3000);
   } catch (error) {
+    if(scope.signal.aborted)return;
     if (error.session) return endSession();
     console.error(error);
     showLoadingError('The Live Office could not start: ' + error.message);
@@ -2433,5 +2441,27 @@ function showLoadingError(text) {
 if (!window.WebGLRenderingContext) {
   showLoadingError('This browser cannot show 3D graphics (WebGL is off). The activity list still works on the GM dashboard.');
 } else {
-  start();
+  void start();
+}
+
+return () => {
+    scope.dispose();
+    cancelAnimationFrame(frameId);
+    observer.disconnect();
+    daylight.disconnect();
+    controls.dispose();
+    scene.traverse(object=>{
+        object.geometry?.dispose();
+        const materials=Array.isArray(object.material)?object.material:[object.material];
+        for (const material of materials) {
+            material?.map?.dispose();
+            material?.dispose();
+        }
+    });
+    renderer.dispose();
+    renderer.domElement.remove();
+    labels.domElement.remove();
+    storyMenu.replaceChildren();
+    zoneBar.querySelectorAll('button').forEach(button=>button.remove());
+};
 }

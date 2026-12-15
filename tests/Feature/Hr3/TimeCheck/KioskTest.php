@@ -138,10 +138,11 @@ final class KioskTest extends TestCase
 
     public function test_the_page_keeps_its_address_and_needs_no_sign_in(): void
     {
-        $this->get($this->base.'/clockin-python.php')->assertOk()
-            ->assertSee('Time Clock · ATIERA', false)->assertSee('fk-camera', false)
-            ->assertSee("endpoint: 'verify-python.php'", false)->assertSee('name="csrf-token"', false)
-            ->assertSee('@media (max-width: 960px)', false);
+        $this->withoutVite();
+        $page = $this->get($this->base.'/clockin-python.php')->assertOk()->assertSee('name="csrf-token"', false)->viewData('page');
+        $this->assertSame('hr3/time-check/clockin-python', $page['component']);
+        $this->assertArrayHasKey('model', $page['props']['vision']);
+        $this->assertArrayHasKey('bundle', $page['props']['vision']);
         $this->getJson($this->base.'/verify-python.php')->assertStatus(405)->assertHeader('Allow', 'POST')->assertExactJson(['ok' => false, 'message' => 'Use POST.']);
         $this->getJson($this->base.'/geo-location.php')->assertStatus(400)->assertExactJson(['error' => 'Missing coordinates']);
     }

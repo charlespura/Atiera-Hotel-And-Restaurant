@@ -49,8 +49,9 @@ final class GuestKioskTest extends TestCase
 
     public function test_the_page_keeps_its_address_and_a_bad_key_is_refused(): void
     {
-        $this->get('/kiosk/')->assertOk()->assertSee('ATIÉRA · Self-service', false)->assertSee('/kiosk/api.php"', false)
-            ->assertHeader('X-Frame-Options', 'DENY');
+        $page = $this->get('/kiosk/')->assertOk()->assertHeader('X-Frame-Options', 'DENY')->viewData('page');
+        $this->assertSame('kiosk/guest', $page['component']);
+        $this->assertSame(url('/kiosk/api.php'), $page['props']['api']);
         $this->withHeaders(['X-Kiosk-Key' => str_repeat('d', 32)])->getJson($this->api.'?action=state')->assertForbidden()->assertJsonPath('code', 'kiosk');
         [, $state] = $this->state();
         $this->assertSame(['Lobby kiosk', true, true], [$state['kiosk']['name'], $state['kiosk']['takes_food'], $state['kiosk']['takes_rooms']]);

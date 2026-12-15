@@ -1,3 +1,4 @@
+import { screenScope } from './screen-scope';
 /*
  * Face Recognition kiosk: public/hr3/time-check/clockin-python.php (the main clock-in / clock-out page).
  *
@@ -13,10 +14,9 @@
  *  - the answer is shown on a card over the camera without reloading, then the page is ready for the next person.
  * Keys: Enter clocks in/out (or closes the result card), Escape closes the card. Add ?debug=1 for the eye numbers.
  */
-(function () {
-    'use strict';
-
-    var cfg = window.FACE_PY || {};
+export function mountClock(cfg, onDenied) {
+    const scope = screenScope();
+    let lock;
     var KEEP_MS = 12000;      // a step done longer ago than this has to be done again
     var CLOSED_RISE = 0.25;   // eyes closed: the blink score rose this much above the person's open-eye score
     var CLOSED_MIN = 0.45;    // and is at least this (0 = wide open, 1 = shut)
@@ -71,15 +71,15 @@
         $('clock').textContent = pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
         $('date').textContent = days[now.getDay()] + ', ' + months[now.getMonth()] + ' ' + now.getDate() + ', ' + now.getFullYear();
     }
-    setInterval(updateClock, 1000);
+    scope.repeat(updateClock, 1000);
     updateClock();
 
     // ---------------------------------------------------------------- voice (same voices as clockin.php)
     function speak(message) {
         if (!message || !window.speechSynthesis) return;
-        var text = String(message).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{23F3}]/gu, '').trim();
+        var text = String(message).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]|\u{FE0F}|\u{23F3}/gu, '').trim();
         window.speechSynthesis.cancel();
-        setTimeout(function () {
+        scope.later(function () {
             var utterance = new SpeechSynthesisUtterance(text);
             utterance.lang = 'en-US';
             utterance.rate = 0.9;
@@ -154,12 +154,12 @@
         bar.style.animation = 'none';
         void bar.offsetWidth; // restart the countdown bar
         bar.style.animation = 'fk-countdown ' + ms + 'ms linear forwards';
-        clearTimeout(resultTimer);
-        resultTimer = setTimeout(hideResult, ms);
+        scope.cancel(resultTimer);
+        resultTimer = scope.later(hideResult, ms);
     }
 
     function hideResult() {
-        clearTimeout(resultTimer);
+        scope.cancel(resultTimer);
         if (result.hidden) return;
         result.hidden = true;
         busy = false;
@@ -167,14 +167,14 @@
         snap.classList.remove('is-busy');
         refreshButton();
     }
-    result.addEventListener('click', hideResult);
+    scope.listen(result, 'click', hideResult);
 
     // ---------------------------------------------------------------- Python service status
     var statusTimer = null;
 
     function checkService() {
-        clearTimeout(statusTimer);
-        return fetch(cfg.endpoint + '?action=status', {
+        scope.cancel(statusTimer);
+        return fetch(cfg.endpoint + '?action=status', { signal:scope.signal,
             method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json' }
         }).then(function (res) { return res.json(); }).then(function (data) {
             service = data.service || 'off';
@@ -190,13 +190,13 @@
                 facesReady = false;
                 setChip('Face recognition off', 'off');
                 setBanner('⚠️ Face recognition is turned off. Ask HR to enter your attendance.' + admin, 'off');
-                statusTimer = setTimeout(checkService, 15000);
+                statusTimer = scope.later(checkService, 15000);
             } else if (service === 'off') {
                 facesReady = false;
                 setChip('Face recognition starting…', 'wait');
                 setBanner('⏳ Face recognition is starting or not responding. Try again in a minute, '
                     + 'or ask HR to enter your attendance.' + admin, 'off');
-                statusTimer = setTimeout(checkService, 8000);
+                statusTimer = scope.later(checkService, 8000);
             } else {
                 var faces = data.faces || {};
                 facesReady = faces.enrolled > 0;
@@ -205,15 +205,15 @@
                 if (faces.running || faces.pending > 0) {
                     setChip('Preparing staff faces…', 'wait');
                     setBanner('⏳ Reading staff reference photos (' + faces.pending + ' left)… ' + problems, 'wait');
-                    statusTimer = setTimeout(checkService, 3000);
+                    statusTimer = scope.later(checkService, 3000);
                 } else if (!facesReady) {
                     setChip('No staff faces', 'off');
                     setBanner('⚠️ No staff faces are ready. Add reference photos in User Management. ' + problems, 'off');
-                    statusTimer = setTimeout(checkService, 15000);
+                    statusTimer = scope.later(checkService, 15000);
                 } else {
                     setChip('Ready · ' + faces.enrolled + ' staff', 'ok');
                     setBanner(problems, 'wait');
-                    statusTimer = setTimeout(checkService, 60000); // keeps new or changed photos in step
+                    statusTimer = scope.later(checkService, 60000); // keeps new or changed photos in step
                 }
             }
             refreshButton();
@@ -222,21 +222,16 @@
             facesReady = false;
             setChip('Server not reachable', 'off');
             setBanner('⚠️ Cannot reach the server.', 'off');
-            statusTimer = setTimeout(checkService, 8000);
+            statusTimer = scope.later(checkService, 8000);
             refreshButton();
         });
     }
 
     // ---------------------------------------------------------------- location (same check as clockin.php)
     function denyAccess(reason) {
-        var message = 'Access denied. You are not in the office.';
-        document.body.innerHTML = '<main class="fk-denied"><div class="fk-denied-card">'
-            + '<div class="fk-result-icon" aria-hidden="true">!</div>'
-            + '<h1>You are not at the office</h1>'
-            + '<p>' + escapeHtml(reason || 'Clocking in works only inside the allowed office area. Move closer, turn on location, and try again.') + '</p>'
-            + '<button type="button" class="fk-action" onclick="location.reload()">Try again</button>'
-            + '</div></main>';
-        speak(message);
+        if (scope.signal.aborted) return;
+        onDenied(reason || 'Clocking in works only inside the allowed office area. Move closer, turn on location, and try again.');
+        speak('Access denied. Location check required.');
     }
 
     function requestLocation() {
@@ -245,20 +240,20 @@
             return;
         }
         navigator.geolocation.getCurrentPosition(function (position) {
+            if(scope.signal.aborted)return;
             var form = new FormData();
             form.append('lat', position.coords.latitude);
             form.append('lng', position.coords.longitude);
             form.append('accuracy', position.coords.accuracy); // the server refuses a position that could be anywhere
             fetchWeather(position.coords.latitude, position.coords.longitude);
-            fetch(cfg.geo, { method: 'POST', body: form, credentials: 'same-origin' }).then(function (res) {
+            fetch(cfg.geo, { signal:scope.signal, method: 'POST', body: form, credentials: 'same-origin' }).then(function (res) {
                 if (!res.ok) {
                     return res.json().catch(function () { return {}; }).then(function (data) { denyAccess(data.message); });
                 }
-                checkService(); // now allowed to keep the staff faces in step
+                void checkService(); // now allowed to keep the staff faces in step
             }).catch(function () { console.warn('Location check completed'); });
         }, function () {
-            alert('Location permission required to clock in.');
-            location.reload();
+            denyAccess('Location permission is required to clock in. Allow access in your browser and try again.');
         }, { enableHighAccuracy: true, timeout: 10000 });
     }
 
@@ -275,7 +270,7 @@
     function fetchWeather(lat, lng) {
         var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + encodeURIComponent(lat) + '&longitude=' + encodeURIComponent(lng)
             + '&current=temperature_2m,weather_code,wind_speed_10m&timezone=auto';
-        fetch(url).then(function (res) { return res.json(); }).then(function (data) {
+        fetch(url,{signal:scope.signal}).then(function (res) { return res.json(); }).then(function (data) {
             if (!data || !data.current) throw new Error('No weather data');
             $('weatherTemp').textContent = Math.round(data.current.temperature_2m) + '°C';
             $('weatherDesc').textContent = (WEATHER[data.current.weather_code] || 'Weather unavailable')
@@ -417,7 +412,7 @@
 
     function tick() {
         if (busy || !landmarker || video.readyState < 2 || !video.videoWidth) {
-            setTimeout(tick, 150);
+            scope.later(tick, 150);
             return;
         }
         var width = WORK_WIDTH;
@@ -453,11 +448,11 @@
         } catch (error) {
             console.warn('Face check failed', error);
         }
-        setTimeout(tick, 15);
+        scope.later(tick, 15);
     }
 
     // ---------------------------------------------------------------- clock in / out
-    snap.addEventListener('click', function () {
+    scope.listen(snap, 'click', function () {
         if (!ready() || busy) return;
         busy = true;
         snap.disabled = true;
@@ -467,7 +462,7 @@
         setStatus('Checking your face…', 'wait');
         var frames = { main: live.main.frame, blink: live.blink.frame, move: live.move.frame };
 
-        fetch(cfg.endpoint + '?action=verify', {
+        void fetch(cfg.endpoint + '?action=verify', { signal:scope.signal,
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -476,7 +471,7 @@
             return res.json().catch(function () {
                 return { ok: false, type: 'error', message: 'Unexpected answer from the server (HTTP ' + res.status + ').' };
             }).then(function (data) {
-                if (res.status === 503) { service = 'off'; checkService(); }
+                if (res.status === 503) { service = 'off'; void checkService(); }
                 if (res.status === 403 && data.code === 'location') requestLocation();
                 return data;
             });
@@ -490,7 +485,7 @@
         });
     });
 
-    document.addEventListener('keydown', function (event) {
+    scope.listen(document, 'keydown', function (event) {
         if (event.key === 'Escape') { hideResult(); return; }
         var target = event.target;
         if (event.key !== 'Enter' || (target && target.closest && target.closest('a, input, textarea, [data-theme-toggle], #fullscreenBtn'))) return;
@@ -500,15 +495,15 @@
 
     // ---------------------------------------------------------------- kiosk helpers
     $('fullscreenBtn').addEventListener('click', function () {
-        if (document.fullscreenElement) document.exitFullscreen();
+        if (document.fullscreenElement) void document.exitFullscreen();
         else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
     });
 
     // Keeps the screen from going to sleep while the page is open (where the browser supports it).
     function keepAwake() {
-        if (navigator.wakeLock && document.visibilityState === 'visible') navigator.wakeLock.request('screen').catch(function () {});
+        if (navigator.wakeLock && document.visibilityState === 'visible') navigator.wakeLock.request('screen').then(handle=>{if(scope.signal.aborted)void handle.release();else lock=handle}).catch(function () {});
     }
-    document.addEventListener('visibilitychange', keepAwake);
+    scope.listen(document, 'visibilitychange', keepAwake);
 
     // ---------------------------------------------------------------- start
     function startCamera() {
@@ -516,10 +511,10 @@
             return Promise.reject(new Error('no camera API'));
         }
         return navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' } })
-            .then(function (stream) { video.srcObject = stream; });
+            .then(function (stream) { if(scope.signal.aborted){stream.getTracks().forEach(track=>track.stop());return;} video.srcObject = stream; });
     }
 
-    video.addEventListener('playing', function () {
+    scope.listen(video, 'playing', function () {
         if (landmarker) placeholder.hidden = true;
         else placeholderText.textContent = 'Loading face model…';
     });
@@ -542,7 +537,7 @@
             placeholderText.textContent = '📷 Camera not available. Allow camera access for this site, then reload the page.';
             setStatus('Camera not available', 'bad');
         });
-        var slow = setTimeout(function () {
+        var slow = scope.later(function () {
             if (!landmarker) {
                 var text = cfg.local ? 'Loading face model…'
                     : 'Loading face model from the internet (the first time can take a few minutes on a slow connection)…';
@@ -550,19 +545,19 @@
                 setStatus(text, 'wait');
             }
         }, 6000);
-        import(cfg.bundle).then(function (module) {
+        import(/* @vite-ignore */ cfg.bundle).then(function (module) {
             vision = module;
             return vision.FilesetResolver.forVisionTasks(cfg.wasm);
         }).then(function (files) {
             // The graphics chip is fastest; some computers cannot use it from the browser, so fall back to the CPU.
             return createLandmarker(files, 'GPU').catch(function () { return createLandmarker(files, 'CPU'); });
         }).then(function (created) {
-            clearTimeout(slow);
-            landmarker = created;
+            scope.cancel(slow);
+            if(scope.signal.aborted){created.close();return;} landmarker = created;
             if (video.readyState >= 2) placeholder.hidden = true;
             setStatus('Step in front of the camera', 'wait');
         }).catch(function (error) {
-            clearTimeout(slow);
+            scope.cancel(slow);
             console.error(error);
             placeholder.classList.add('is-error');
             placeholderText.textContent = 'The face model could not load. Check the internet connection, or ask an administrator to turn on face recognition once (Settings → System Health) so this computer keeps its own copy.';
@@ -571,10 +566,18 @@
     }
 
     refreshSteps();
-    checkService();
+    void checkService();
     requestLocation();
     // The server accepts a location for 15 minutes; a kiosk that stays open checks again every 10.
-    setInterval(requestLocation, 10 * 60 * 1000);
+    scope.repeat(requestLocation, 10 * 60 * 1000);
     keepAwake();
     init();
-})();
+
+    return ()=>{
+        scope.dispose();
+        video.srcObject?.getTracks().forEach(track=>track.stop());
+        video.srcObject=null;
+        landmarker?.close();
+        lock?.release();
+    };
+}

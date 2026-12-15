@@ -116,8 +116,10 @@ final class LiveOfficeTest extends TestCase
             ->assertJsonPath('cursor', '2026-12-12 09:45:00|a3')->assertJsonCount(1, 'events')->assertJsonPath('events.0.handoff', 'hr3')->assertJsonPath('status.e-ana', 'in');
 
         // Opening the Live Office page itself notes it (executive pages keep the person at their desk).
-        $this->get('/shared/executive/live-office')->assertOk()->assertSee('id="lo-root"', false)->assertSee('/shared/executive/live-office/feed', false)
-            ->assertSee('/assets/js/live-office.js', false);
+        $this->withoutVite();
+        $page = $this->get('/shared/executive/live-office')->assertOk()->viewData('page');
+        $this->assertSame('shared/executive/live-office', $page['component']);
+        $this->assertSame('/shared/executive/live-office/feed', $page['props']['config']['feed']);
         $this->assertDatabaseHas('user_presence', ['user_id' => 'u-gm', 'page' => 'shared/executive/live-office.php', 'module' => 'executive']);
         $this->getJson('/shared/executive/live-office/feed');
         $this->assertDatabaseHas('user_presence', ['user_id' => 'u-gm', 'page' => 'shared/executive/live-office.php']);
