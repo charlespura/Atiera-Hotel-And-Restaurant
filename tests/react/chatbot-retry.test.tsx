@@ -5,7 +5,7 @@ function setup() {
     vi.useFakeTimers();
     const retry = vi.fn();
     const policy = new ChatbotRetry(
-        (callback, delay) => Number(setTimeout(callback, delay)),
+        (callback, delay) => Number(setTimeout(() => callback(), delay)),
         (timer) => clearTimeout(timer),
     );
     return { retry, policy };
