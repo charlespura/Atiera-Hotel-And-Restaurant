@@ -36,10 +36,11 @@ final class LostFoundExpireCommand extends TrackedCommand
                 $this->say("  skipped: {$error->getMessage()}"); // changed while the job ran
             }
         }
-        $this->say(($dryRun ? 'Dry run: ' : '')."$proposed unclaimed item(s) proposed for disposal.");
         if (! $dryRun) {
             $warned = $this->lostFound->warnExpiring();
             $this->say("$warned item(s) whose hold ends within 3 days: the Lost & Found team was told.");
         }
+        // Last line: the summary that System health shows for this job.
+        $this->say(($dryRun ? 'Dry run: ' : '')."$proposed unclaimed item(s) proposed for disposal.");
     }
 }
