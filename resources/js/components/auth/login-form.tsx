@@ -1,3 +1,5 @@
+import type { Support } from '@/components/auth/sign-in-help';
+import type { Demo } from '@/components/auth/system-demo';
 import { useEffect, useState } from 'react';
 import {
     passkeysSupported,
@@ -18,6 +20,9 @@ export type LoginProps = {
     codeSecondsLeft: number;
     totpSeconds: number;
     deviceDays: number;
+    support: Support;
+    issues: Record<string, string>;
+    demos: Demo[];
 };
 export default function LoginForm({
     csrf,

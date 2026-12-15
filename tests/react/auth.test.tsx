@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import LoginForm, { type LoginProps } from '@/components/auth/login-form';
 import Verification from '@/components/auth/verification';
 import NewPassword from '@/components/auth/new-password';
+import SignInHelp from '@/components/auth/sign-in-help';
 
 const props: LoginProps = {
     csrf: 'test-token',
@@ -16,6 +17,9 @@ const props: LoginProps = {
     codeSecondsLeft: 100,
     totpSeconds: 10,
     deviceDays: 30,
+    support: { email: null, phone: '', hours: '' },
+    issues: { password: 'I cannot sign in with my password' },
+    demos: [],
 };
 
 describe('Authentication forms', () => {
@@ -64,5 +68,17 @@ describe('Authentication forms', () => {
         const setup = renderToStaticMarkup(<NewPassword csrf="test" />);
         expect(setup).not.toContain('oobCode');
         expect(setup).toContain('name="confirm_password"');
+    });
+    it('shows the sign-in help request form with the IT issue list', () => {
+        const html = renderToStaticMarkup(
+            <SignInHelp
+                csrf="test"
+                support={props.support}
+                issues={props.issues}
+            />,
+        );
+        expect(html).toContain('action="/sign-in-help"');
+        expect(html).toContain('I cannot sign in with my password');
+        expect(html).toContain('name="website"');
     });
 });

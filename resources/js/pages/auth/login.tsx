@@ -1,15 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import AuthLayout from '@/layouts/auth-layout';
 import LoginForm, { type LoginProps } from '@/components/auth/login-form';
 import Verification from '@/components/auth/verification';
+import AccessibilityMenu from '@/components/auth/accessibility-menu';
+import CookieNotice from '@/components/auth/cookie-notice';
+import SignInHelp from '@/components/auth/sign-in-help';
+import SystemDemo from '@/components/auth/system-demo';
 import Approval, { type ApprovalKind } from '@/components/auth/approval';
 
 export default function Login(props: LoginProps) {
     const [kind, setKind] = useState<ApprovalKind | null>(null);
-    const toolbar = useRef<HTMLDivElement>(null);
     useEffect(() => {
-        const widget = document.getElementById('a11yWidget');
-        if (widget && toolbar.current) toolbar.current.append(widget);
         try {
             localStorage.removeItem('chatHistory');
         } catch {
@@ -20,12 +21,7 @@ export default function Login(props: LoginProps) {
                 'dialog[open], #cookieModal:not(.hidden), .auth-page .modal.active',
             );
             document.body.classList.toggle('auth-modal-open', open);
-            if (open) {
-                widget?.classList.remove('is-open');
-                document
-                    .getElementById('a11yToggle')
-                    ?.setAttribute('aria-expanded', 'false');
-            }
+            if (open) window.dispatchEvent(new Event('auth:modal-open'));
         };
         const observer = new MutationObserver(sync);
         document.querySelectorAll('dialog,#cookieModal').forEach((el) =>
@@ -38,7 +34,6 @@ export default function Login(props: LoginProps) {
         return () => {
             observer.disconnect();
             document.body.classList.remove('auth-modal-open');
-            if (widget) document.body.append(widget);
         };
     }, [kind]);
     return (
@@ -147,7 +142,7 @@ export default function Login(props: LoginProps) {
                                 </span>
                                 <span data-theme-label>Dark mode</span>
                             </button>
-                            <div ref={toolbar} />
+                            <AccessibilityMenu />
                         </div>
                     </div>
                     <div className="auth-card-wrap">
@@ -184,6 +179,13 @@ export default function Login(props: LoginProps) {
                 </main>
             </div>
             {props.loginStep && <Verification {...props} />}
+            <CookieNotice />
+            <SystemDemo demos={props.demos} />
+            <SignInHelp
+                csrf={props.csrf}
+                support={props.support}
+                issues={props.issues}
+            />
             {kind && (
                 <Approval
                     kind={kind}

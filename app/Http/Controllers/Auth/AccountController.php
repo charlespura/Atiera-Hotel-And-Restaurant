@@ -254,11 +254,11 @@ final class AccountController
 
     public function terms(): Response
     {
-        return response()->view('auth.terms');
+        return AuthPage::render('terms');
     }
 
     public function privacy(): Response
     {
-        return response()->view('auth.privacy-policy');
+        return AuthPage::render('privacy-policy');
     }
 }
