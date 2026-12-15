@@ -192,12 +192,12 @@ final class UploadStore
         if (! preg_match('~^[a-z]+/\d{4}/[a-f0-9]{32}\.(pdf|docx?|jpe?g|png)$~', $relative)) {
             abort(404, 'File not found.');
         }
-        $path = $this->privatePath($relative);
-        if (! is_file($path)) {
+        $disk = Storage::disk('private_files');
+        if (! $disk->exists($relative)) {
             abort(404, 'File not found.');
         }
 
-        return $path;
+        return $disk->path($relative);
     }
 
     private function privatePath(string $relative): string
