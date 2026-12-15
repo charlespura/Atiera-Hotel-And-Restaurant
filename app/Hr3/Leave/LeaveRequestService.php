@@ -8,6 +8,7 @@ use App\Support\Audit\AuditTrail;
 use App\Support\Files\UploadStore;
 use App\Support\Notifications\Notifier;
 use App\Support\Settings;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -212,7 +213,7 @@ final class LeaveRequestService
 
     public function cancel(int $id, string $reason, string $employeeId, $user, Access $access): void
     {
-        $wasApproved = DB::transaction(function () use ($id, $reason, $employeeId, $user, $access): bool {
+        $leave = DB::transaction(function () use ($id, $reason, $employeeId, $user, $access): array {
             DB::table('leave_requests')->where('leave_request_id', $id)->lockForUpdate()->first();
             $leave = $this->find($id);
             if (! $leave || ! $this->visible($leave, $employeeId, $access, $user) || ! in_array($leave['status'], ['Pending', 'Approved'], true)) {
@@ -239,11 +240,40 @@ final class LeaveRequestService
             DB::table('leave_requests')->where('leave_request_id', $id)->update(['status' => 'Cancelled', 'cancelled_by' => $employeeId ?: null, 'cancelled_at' => now(), 'cancel_reason' => mb_substr(trim($reason) ?: ($mine ? 'Cancelled by employee' : 'Cancelled by approver'), 0, 500)]);
             $this->audit->log('leave.request.cancel', ['leave_request_id' => $id]);
 
-            return $leave['status'] === 'Approved';
+            return $leave + ['mine' => $mine];
         });
-        if ($wasApproved) {
+        if ($leave['status'] === 'Approved') {
             $this->removeLeaveTimesheets($id);
         }
+        if ($leave['mine']) {
+            $this->notifyCancelled($id, $leave);
+        }
+    }
+
+    /**
+     * The employee cancelled their own leave: tell the people who were asked to approve it,
+     * and the approver too when it was already approved.
+     *
+     * @param  array<string, mixed>  $leave
+     */
+    private function notifyCancelled(int $id, array $leave): void
+    {
+        $name = trim((string) ($leave['employee_name'] ?? ''));
+        $approver = $leave['status'] === 'Approved' && $leave['approved_by']
+            ? DB::table('employees')->where('employee_id', $leave['approved_by'])->value('user_id')
+            : null;
+        $start = CarbonImmutable::parse((string) $leave['start_date']);
+        $end = CarbonImmutable::parse((string) $leave['end_date']);
+        $dates = $start->equalTo($end) ? $start->format('M j, Y') : $start->format('M j').' to '.$end->format('M j, Y');
+        $this->notifier->cancelled(
+            'leave.approve',
+            (string) $leave['department_id'],
+            'leave_requests',
+            (string) $id,
+            'Leave request cancelled',
+            ($name !== '' ? $name : 'An employee').' cancelled their '.($leave['status'] === 'Approved' ? 'approved ' : '').'leave request ('.$leave['leave_name'].', '.$dates.').',
+            $approver !== null ? (string) $approver : null,
+        );
     }
 
     public function attachmentPath(array $leave, UploadStore $uploads): string

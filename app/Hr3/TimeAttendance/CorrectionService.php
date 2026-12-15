@@ -340,6 +340,17 @@ final class CorrectionService
                 DB::table('attendance_exceptions')->where('exception_id', $correction->exception_id)->where('status', 'Explained')->update(['status' => 'Open']);
             }
         });
+        $person = DB::table('employees')->where('employee_id', $correction->employee_id)->first(['first_name', 'last_name', 'department_id']);
+        if ($person) {
+            $this->notifier->cancelled(
+                'attendance.correction.approve',
+                (string) $person->department_id,
+                'attendance_corrections',
+                $id,
+                'Attendance correction cancelled',
+                trim($person->first_name.' '.$person->last_name).' cancelled their attendance correction for '.CarbonImmutable::parse((string) $correction->work_date)->format('M j, Y').'.',
+            );
+        }
 
         return 'Correction cancelled.';
     }

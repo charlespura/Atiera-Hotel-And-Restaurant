@@ -321,6 +321,26 @@ final class ClaimsFilingTest extends TestCase
         $this->assertDatabaseHas('claims', ['claim_id' => $id, 'status' => 'Cancelled']);
     }
 
+    public function test_cancelling_a_submitted_claim_tells_the_department_approver(): void
+    {
+        $owner = $this->user('own');
+        $this->user('department');
+        $this->actingAs($owner)->unlock();
+        $id = $this->draft();
+        $this->post($this->base, ['action' => 'add_expense', 'claim_id' => $id, 'expense_type_id' => 'expense', 'expense_date' => date('Y-m-d'), 'amount' => 100]);
+        $this->post($this->base, ['action' => 'submit', 'claim_id' => $id])->assertSessionHas('success');
+        $this->assertDatabaseHas('notifications', ['recipient_id' => 'department', 'source_id' => $id, 'needs_action' => 1]);
+
+        $this->post($this->base, ['action' => 'cancel', 'claim_id' => $id, 'note' => 'Booked by mistake'])->assertSessionHas('success', 'Claim cancelled.');
+
+        $cancelled = DB::table('notifications')->where('recipient_id', 'department')->where('title', 'Claim cancelled')->first();
+        $this->assertNotNull($cancelled);
+        $this->assertStringContainsString('cancelled their claim', $cancelled->message);
+        $this->assertStringContainsString('Reason: Booked by mistake.', $cancelled->message);
+        $this->assertSame(0, (int) $cancelled->needs_action);
+        $this->assertDatabaseMissing('notifications', ['recipient_id' => 'own', 'title' => 'Claim cancelled']);
+    }
+
     public function test_a_new_claim_reference_skips_one_already_taken(): void
     {
         DB::table('claims')->insert(['claim_id' => 'taken', 'employee_id' => 'e1', 'reference_id' => 'CL20261213101500123']);

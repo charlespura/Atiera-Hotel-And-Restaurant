@@ -3,6 +3,7 @@
 namespace Tests\Feature\Shared\Notifications;
 
 use App\Mail\NotificationMail;
+use App\Models\User;
 use App\Shared\Notifications\EmailDelivery;
 use App\Shared\Notifications\NotificationEmailLimiter;
 use App\Shared\Notifications\SendNotificationEmail;
@@ -219,5 +220,29 @@ final class RealtimeEmailTest extends TestCase
         $this->assertSame('Action needed: Claim to review', NotificationMail::subjectFor(['title' => 'Claim to review', 'needs_action' => 1,
             'message' => 'Ana Cruz filed a claim for ₱1,200.00. It has two receipts. Review it on the Claims page.']));
         $this->assertSame('Open in Atiera', (new NotificationMail([], ['source_table' => 'fleet_trips']))->details()['label']);
+    }
+
+    public function test_a_cancelled_request_tells_the_people_asked_to_approve_it_and_its_approver(): void
+    {
+        Mail::fake();
+        $this->actingAs(User::findOrFail('u-ana'));
+        $notifier = app(Notifier::class);
+        DB::table('notifications')->insert(['recipient_role' => 'employee', 'recipient_id' => 'u-boss', 'source_table' => 'leave_requests', 'source_id' => '8', 'title' => 'Leave request needs review', 'message' => 'x', 'needs_action' => 1]);
+
+        $this->assertSame(2, $notifier->cancelled('leave.approve', 'd1', 'leave_requests', '8', 'Leave request cancelled', 'Ana Cruz cancelled their leave request.'));
+        $told = DB::table('notifications')->where('title', 'Leave request cancelled')->orderBy('recipient_id')->get();
+        $this->assertSame(['u-boss', 'u-hr'], $told->pluck('recipient_id')->all(), 'department and company-wide approvers, not another department or Ana');
+        $this->assertSame([0, 0], $told->pluck('needs_action')->map(fn ($v) => (int) $v)->all());
+        Mail::assertSent(NotificationMail::class, fn (NotificationMail $mail) => $mail->hasTo('bea@home.test') && $mail->hasSubject('Leave request cancelled'));
+
+        // never sent for review: only the person who approved it hears, once
+        $this->assertSame(1, $notifier->cancelled('leave.approve', 'd1', 'leave_requests', '9', 'Leave request cancelled', 'Ana Cruz cancelled their approved leave request.', 'u-boss'));
+        $this->assertSame(1, DB::table('notifications')->where('source_id', '9')->count());
+        $this->assertSame('u-boss', DB::table('notifications')->where('source_id', '9')->value('recipient_id'));
+
+        // the approver who also holds the permission is told once, and the person cancelling never is
+        DB::table('notifications')->insert(['recipient_role' => 'employee', 'recipient_id' => 'u-boss', 'source_table' => 'leave_requests', 'source_id' => '10', 'title' => 'Review', 'message' => 'x', 'needs_action' => 1]);
+        $this->assertSame(2, $notifier->cancelled('leave.approve', 'd1', 'leave_requests', '10', 'Leave request cancelled', 'x', 'u-boss'));
+        $this->assertSame(0, $notifier->cancelled('leave.approve', 'd1', 'leave_requests', '11', 'Leave request cancelled', 'x', 'u-ana'));
     }
 }

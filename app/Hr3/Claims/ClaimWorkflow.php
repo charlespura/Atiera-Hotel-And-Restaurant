@@ -329,6 +329,8 @@ final class ClaimWorkflow
         );
         if (!$this->hr3c_is_owner($claim)) {
             $this->notifyDecided($claimId);
+        } elseif ($claim['status'] === 'Submitted') {
+            $this->notifyCancelled($claimId, $reason);
         }
         $this->record('claims.claim.cancel', ['description' => 'Cancelled claim ' . $claim['reference_id'], 'details' => ['claim_id' => $claimId, 'reason' => $reason], 'before' => ['status' => $claim['status']]]);
         return ['ok' => true, 'message' => 'Claim cancelled.'];
@@ -437,6 +439,24 @@ final class ClaimWorkflow
             $id,
             'Claim from '.$claim['employee_name'],
             $claim['employee_name'].' submitted '.$this->claimText($claim).'.'.$this->note('Purpose', $claim['remarks'])
+        );
+    }
+
+    /** The employee withdrew a submitted claim: tell the people who were asked to approve it. */
+    private function notifyCancelled(string $id, string $reason): void
+    {
+        $claim = $this->hr3c_claim($id);
+        if (!$claim) {
+            return;
+        }
+        $claim = array_merge($claim, (array) (new ClaimService())->find($id));
+        app(Notifier::class)->cancelled(
+            'claims.approve',
+            $claim['department_id'],
+            'claims',
+            $id,
+            'Claim cancelled',
+            $claim['employee_name'].' cancelled their '.$this->claimText($claim).'.'.$this->note('Reason', $reason)
         );
     }
 
