@@ -11,10 +11,13 @@ final class ChatbotAnswerCard
     public static function make(array $plan, array $result): array
     {
         $kind = $plan['kind'];
-        $titles = ['schedule' => 'Your shifts', 'attendance' => 'Attendance', 'balance' => 'Your leave balances', 'leave' => 'Your leave requests', 'claims' => 'Your claims', 'timesheets' => 'Your timesheets', 'no_shifts' => 'Employees without shifts'];
+        $titles = ['schedule' => 'Your shifts', 'attendance' => 'Attendance', 'balance' => 'Your leave balances', 'leave' => 'Your leave requests', 'claims' => 'Your claims', 'timesheets' => 'Your timesheets', 'no_shifts' => 'Employees without shifts', 'absent' => 'Scheduled, no clock-in yet'];
         $title = $titles[$kind] ?? 'HR records';
         if ($kind === 'attendance' && $plan['scope'] === 'self') {
             $title = 'Your attendance';
+        }
+        if (! empty($plan['named'])) {
+            $title = ['balance' => 'Leave balances', 'attendance' => 'Attendance'][$kind] ?? $title;
         }
         if (($plan['language'] ?? 'en') === 'tl') {
             $title = ['schedule' => 'Mga shift mo', 'attendance' => 'Attendance mo', 'balance' => 'Natitirang leave mo', 'leave' => 'Mga leave request mo', 'claims' => 'Mga claim mo', 'timesheets' => 'Mga timesheet mo'][$kind] ?? $title;
@@ -40,6 +43,8 @@ final class ChatbotAnswerCard
                 $fields = ['Shift' => $record['shift_name'] ?? $record['shift_code'] ?? 'No assigned shift', 'Time' => self::time($record['start_time'] ?? null).' – '.self::time($record['end_time'] ?? null), 'Status' => $record['status'] ?? 'Unavailable'];
             } elseif ($kind === 'attendance') {
                 $fields = ['In' => self::timestamp($record['clock_in'] ?? null), 'Out' => self::timestamp($record['clock_out'] ?? null), 'Hours' => $record['hours_worked'] ?? 'Not recorded'];
+            } elseif ($kind === 'absent') {
+                $fields = ['Shift' => $record['shift_code'] ?? 'Shift', 'Time' => self::time($record['start_time'] ?? null).' – '.self::time($record['end_time'] ?? null), 'Status' => $record['review_status'] ?? 'Review required'];
             } elseif ($kind === 'balance') {
                 $fields = ['Leave' => $record['leave_name'] ?? 'Leave', 'Balance' => ($record['remaining_days'] ?? 'Unavailable').' days remaining (used '.($record['used_days'] ?? 'Unavailable').' of '.($record['total_days'] ?? 'Unavailable').').'];
             } elseif ($kind === 'leave') {
@@ -57,6 +62,9 @@ final class ChatbotAnswerCard
         }
         if ($total > count($records)) {
             $card['note'] = 'Showing '.count($records).' of '.$total.' records. Open the system page for more.';
+        }
+        if ($kind === 'absent') {
+            $card['note'] = trim($card['note'].' Review candidates only: scheduled workdays without a clock-in, excluding approved leave. Today is still pending.');
         }
         if ($kind === 'claims') {
             $card['note'] .= ($card['note'] === '' ? '' : ' ').'Open Claims and complete its normal verification to view amounts.';

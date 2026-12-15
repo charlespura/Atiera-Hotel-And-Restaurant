@@ -93,6 +93,20 @@ final class GroqClient
      */
     public function complete(array $messages, array $tools = [], string $toolChoice = 'auto'): array
     {
+        try {
+            return $this->completeOnce($messages, $tools, $toolChoice);
+        } catch (RuntimeException $error) {
+            // Groq sometimes rejects an otherwise valid request (for example a malformed tool call); a second try usually works.
+            if ($error->getCode() !== 503 || ! str_contains($error->getMessage(), 'could not process')) {
+                throw $error;
+            }
+
+            return $this->completeOnce($messages, $tools, $toolChoice);
+        }
+    }
+
+    private function completeOnce(array $messages, array $tools, string $toolChoice): array
+    {
         if ($messages === []) {
             throw new RuntimeException('A chatbot message is required.', 400);
         }
@@ -229,7 +243,7 @@ final class GroqClient
             throw new RuntimeException('The AI service took too long to respond. Please try again.', 504);
         }
         if ($status === 400 || $status === 404 || $status === 422) {
-            throw new RuntimeException('Groq could not accept the chatbot request. Ask an administrator to check the configured model and integration.', 503);
+            throw new RuntimeException('The AI could not process that question. Please rephrase it, or use the quick buttons.', 503);
         }
         if ($status < 200 || $status >= 300) {
             throw new RuntimeException('The AI service is temporarily unavailable. Please try again shortly.', 502);
