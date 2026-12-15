@@ -82,7 +82,7 @@ final class SeparationRequestsTest extends TestCase
         $this->post($this->base, ['action' => 'approve', 'id' => 'missing'])->assertRedirect($this->base)->assertSessionHas('danger', 'Separation not found.');
         $this->post($this->base, ['action' => 'reject', 'id' => $id])->assertSessionHas('info', 'Separation rejected.');
         $this->assertSame('Rejected', DB::table('separations')->where('separation_id', $id)->value('status'));
-        $this->assertDatabaseMissing('notifications', ['recipient_id' => 'u-ana'], 'a separation HR recorded is not announced to the employee');
+        $this->assertDatabaseMissing('notifications', ['recipient_id' => 'u-ana']); // a separation HR recorded is not announced to the employee
     }
 
     public function test_an_employee_hears_when_their_own_resignation_is_rejected(): void
