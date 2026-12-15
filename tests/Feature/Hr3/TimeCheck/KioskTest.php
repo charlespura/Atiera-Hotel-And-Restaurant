@@ -87,12 +87,6 @@ final class KioskTest extends TestCase
             $table->decimal('clock_out_match', 5, 2)->nullable();
             $table->decimal('hours_worked', 8, 2)->nullable();
         });
-        Schema::create('rate_limits', function (Blueprint $table) {
-            $table->id();
-            $table->string('bucket');
-            $table->string('ip_address');
-            $table->timestamp('hit_at')->useCurrent();
-        });
         Schema::create('user_audit_logs', function (Blueprint $table) {
             $table->string('audit_id')->primary();
             $table->string('actor_user_id')->nullable();

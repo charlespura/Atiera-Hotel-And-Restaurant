@@ -16,12 +16,6 @@ final class BookingSchema
                 $table->string($column)->nullable();
             });
         }
-        Schema::create('rate_limits', function (Blueprint $table) {
-            $table->id();
-            $table->string('bucket');
-            $table->string('ip_address');
-            $table->timestamp('hit_at')->useCurrent();
-        });
         Schema::create('users', function (Blueprint $table) {
             $table->string('user_id')->primary();
             $table->string('username');

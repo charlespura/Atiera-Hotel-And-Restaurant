@@ -2,15 +2,16 @@
 
 namespace App\Support;
 
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Throwable;
 
 /**
- * app_rate_limited() (legacy app/System/rate-limit.php): attempt limits per IP address kept in the rate_limits table,
- * so a script that drops its cookie (a new session every time) is still counted. Many people can share one address
- * (hotel Wi-Fi, a kiosk), so callers give a higher number here than their per-session limit. A missing table or a
- * database error lets the request through and is logged: a broken counter must not lock everyone out.
+ * app_rate_limited() (legacy app/System/rate-limit.php): attempt limits per IP address, counted with Laravel's
+ * RateLimiter in the cache, so a script that drops its cookie (a new session every time) is still counted. Many people
+ * can share one address (hotel Wi-Fi, a kiosk), so callers give a higher number here than their per-session limit.
+ * The window starts at the first attempt. A broken cache lets the request through and is logged: a broken counter must
+ * not lock everyone out. The old rate_limits table is no longer used.
  */
 final class RateLimit
 {
@@ -19,17 +20,12 @@ final class RateLimit
     {
         $bucket = substr($bucket, 0, 64);
         $ip = substr($ip !== '' ? $ip : 'unknown', 0, 45);
-        $seconds = max(1, $seconds);
+        $key = 'rate-limit:'.$bucket.'|'.$ip;
         try {
-            $count = (int) DB::table('rate_limits')->where('bucket', $bucket)->where('ip_address', $ip)
-                ->where('hit_at', '>', now()->subSeconds($seconds))->count();
-            if ($count >= $max) {
+            if (RateLimiter::tooManyAttempts($key, $max)) {
                 return true;
             }
-            DB::table('rate_limits')->insert(['bucket' => $bucket, 'ip_address' => $ip]);
-            if (random_int(1, 200) === 1) {
-                DB::table('rate_limits')->where('hit_at', '<', now()->subDay())->delete();
-            }
+            RateLimiter::hit($key, max(1, $seconds));
         } catch (Throwable $error) {
             Log::error('Rate limit check failed ('.$bucket.'): '.$error->getMessage());
         }
