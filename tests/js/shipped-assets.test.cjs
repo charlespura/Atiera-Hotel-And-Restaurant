@@ -10,27 +10,18 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const files = (dir, pattern) => fs.readdirSync(path.join(root, dir), { recursive: true })
     .map(String).filter(file => pattern.test(file)).map(file => path.join(dir, file));
 
-test('jQuery and DataTables come from the shared vendored copies, never a CDN tag in a page', () => {
-    for (const file of ['public/assets/vendor/jquery/jquery-3.7.1.min.js', 'public/assets/vendor/datatables/js/dataTables-2.3.8.min.js',
-        'public/assets/vendor/datatables/css/dataTables-2.3.8.min.css', 'public/assets/js/datatables.js']) {
-        assert.ok(fs.statSync(path.join(root, file)).size > 0, file);
+test('the legacy jQuery and DataTables scripts are gone; the React tables only use the DataTables stylesheet', () => {
+    for (const file of ['public/assets/vendor/jquery', 'public/assets/vendor/datatables/js', 'public/assets/js/datatables.js', 'public/assets/js/page-runtime.js']) {
+        assert.ok(!fs.existsSync(path.join(root, file)), `${file} was removed`);
     }
+    assert.ok(fs.statSync(path.join(root, 'public/assets/vendor/datatables/css/dataTables-2.3.8.min.css')).size > 0);
     const offenders = [...files('resources/views', /\.php$/), ...files('resources/js', /\.(tsx?|jsx?)$/)]
         .filter(file => /code\.jquery\.com\/jquery|cdn\.datatables\.net/.test(read(file)));
-    assert.deepEqual(offenders, [], 'a second jQuery would replace the shared one and drop the DataTables plugin');
-});
-
-test('the DataTables setup script keeps the rules that protect forms, grids and page-owned tables', () => {
-    const script = read('public/assets/js/datatables.js');
-    assert.match(script, /data-no-datatable/);
-    assert.match(script, /destroy: true/, "a page's own init replaces the automatic one");
-    assert.match(script, /order: \[\]/, "the server's order is kept until a column is clicked");
-    assert.match(script, /closest\('form'\)/, 'tables inside one big form stay plain');
-    assert.match(script, /hr:page-dispose/, 'tables are released when the page is left');
+    assert.deepEqual(offenders, [], 'no page loads jQuery or DataTables from a CDN');
 });
 
 test('the guest website loads nothing from other sites and ships its own fonts and photos', () => {
-    const sources = [...files('resources/views/booking', /\.php$/), 'public/assets/css/site.css', 'public/assets/js/site.js'].map(read).join('\n');
+    const sources = [...files('resources/js/pages/booking', /\.tsx$/), ...files('resources/js/components/booking', /\.tsx$/), 'resources/js/layouts/guest-layout.tsx', 'resources/views/booking/root.blade.php', 'public/assets/css/site.css'].map(read).join('\n');
     assert.doesNotMatch(sources, /fonts\.googleapis|fonts\.gstatic|unsplash\.com|cdn\./, 'no third-party requests when a guest opens the page');
     for (const font of ['fraunces.woff2', 'fraunces-italic.woff2', 'manrope.woff2']) {
         assert.ok(fs.existsSync(path.join(root, 'public/assets/site/fonts', font)), `${font} is self-hosted`);
@@ -44,13 +35,15 @@ test('the guest website loads nothing from other sites and ships its own fonts a
 });
 
 test('the guest kiosk never inserts AI text as HTML', () => {
-    const js = read('public/assets/js/kiosk.js');
-    assert.doesNotMatch(js, /json\.reply\s*\+|innerHTML\s*=\s*json/);
-    assert.match(js, /esc\(m\.text\)/, 'chat bubbles are escaped');
+    assert.ok(!fs.existsSync(path.join(root, 'public/assets/js/kiosk.js')), 'the old kiosk script is gone');
+    for (const file of [...files('resources/js/components/kiosk', /\.tsx?$/), 'resources/js/pages/kiosk/guest.tsx']) {
+        assert.doesNotMatch(read(file), /dangerouslySetInnerHTML|innerHTML/, `${file} renders text, not HTML`);
+    }
+    assert.match(read('resources/js/components/kiosk/assistant.tsx'), /\{m\.text\}/, 'chat bubbles are React text');
 });
 
 test('the live office floor waits 12 seconds and keeps viewing out of the activity list', () => {
-    const js = read('public/assets/js/live-office.js');
+    const js = read('resources/js/lib/live-office.js');
     assert.match(js, /const VIEW_SETTLE = 12;/);
     assert.match(js, /const PRIORITY = \{ idle: 0, demo: 1, view: 1\.2, exit: 1\.5, live: 2 \};/);
     assert.match(js, /if \(v && v\.age < VIEW_SETTLE\) continue;/, 'a quick click-through moves nobody');
