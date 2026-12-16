@@ -17,6 +17,12 @@ use Illuminate\Support\Str;
 
 function careersPortalTables(): void
 {
+    Schema::create('erp_sequences', function (Blueprint $t): void {
+        $t->string('prefix', 8);
+        $t->smallInteger('year');
+        $t->integer('last_no')->default(0);
+        $t->primary(['prefix', 'year']);
+    });
     Schema::create('departments', function (Blueprint $t): void {
         $t->string('department_id')->primary();
         $t->string('name');
@@ -531,6 +537,37 @@ it('allocates application references in the legacy yearly sequence and skips occ
     $second = careersPortalPosting();
     $this->post('/careers/apply', ['posting_id' => $second, 'quick' => '1'])->assertSessionHas('success');
     $this->assertDatabaseHas('applications', ['posting_id' => $second, 'reference_no' => $prefix.'00003']);
+});
+
+it('takes application references from the shared counter so a removed number is never handed out again', function (): void {
+    [$id, $token] = careersPortalApplicant();
+    careersPortalSavedResume($id);
+    $prefix = 'APP-'.now()->format('Y').'-';
+    $first = careersPortalPosting();
+    $this->withUnencryptedCookie('ATIERA_CAREERS', $token)->post('/careers/apply', ['posting_id' => $first, 'quick' => '1'])->assertSessionHas('success');
+    $this->assertDatabaseHas('applications', ['posting_id' => $first, 'reference_no' => $prefix.'00001']);
+    $this->assertDatabaseHas('erp_sequences', ['prefix' => 'APP', 'year' => (int) now()->format('Y'), 'last_no' => 1]);
+
+    // Counting rows would hand out 00001 again here.
+    DB::table('application_stage_history')->delete();
+    DB::table('applications')->delete();
+    $second = careersPortalPosting();
+    $this->post('/careers/apply', ['posting_id' => $second, 'quick' => '1'])->assertSessionHas('success');
+    $this->assertDatabaseHas('applications', ['posting_id' => $second, 'reference_no' => $prefix.'00002']);
+});
+
+it('starts the counter after the highest application reference already in use', function (): void {
+    careersPortalPosting('Published', 'older-job');
+    careersPortalApplicant(true, 'older-applicant');
+    $prefix = 'APP-'.now()->format('Y').'-';
+    DB::table('applications')->insert(['application_id' => 'older-app', 'reference_no' => $prefix.'00041', 'posting_id' => 'older-job', 'applicant_id' => 'older-applicant',
+        'stage' => 'New', 'created_at' => now(), 'updated_at' => now()]);
+    [$id, $token] = careersPortalApplicant();
+    careersPortalSavedResume($id);
+    $posting = careersPortalPosting();
+
+    $this->withUnencryptedCookie('ATIERA_CAREERS', $token)->post('/careers/apply', ['posting_id' => $posting, 'quick' => '1'])
+        ->assertSessionHas('success', 'Application sent. Your reference number is '.$prefix.'00042.');
 });
 
 it('remembers a fresh upload in a separate profile copy and preserves the submitted file after profile removal', function (): void {

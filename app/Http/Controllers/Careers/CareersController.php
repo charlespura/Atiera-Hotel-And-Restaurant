@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Applicant;
 use App\Hr1\Recruitment\Careers\ApplicantFiles;
 use App\Hr1\Recruitment\Careers\ApplicantSessionService;
+use App\Hr1\Recruitment\Careers\ApplicationNumbers;
 use App\Hr1\Recruitment\Careers\CareersCatalogService;
 use App\Support\FieldCrypto;
 use App\Support\Notifications\Notifier;
@@ -199,7 +200,7 @@ final class CareersController extends Controller
         return back()->with('danger', 'That account action is not available.');
     }
 
-    public function apply(Request $request, CareersCatalogService $catalog, ApplicantFiles $files, Notifier $notifier): Response|RedirectResponse
+    public function apply(Request $request, CareersCatalogService $catalog, ApplicantFiles $files, ApplicationNumbers $numbers, Notifier $notifier): Response|RedirectResponse
     {
         $postingId = (string) ($request->query('posting') ?? $request->query('id') ?? $request->input('posting_id') ?? $request->input('posting') ?? '');
         $posting = collect($catalog->openPostings())->firstWhere('posting_id', $postingId);
@@ -298,16 +299,11 @@ final class CareersController extends Controller
         $applicationId = (string) Str::uuid();
         $reference = null;
         try {
-            DB::transaction(function () use ($app, $postingId, $applicationId, &$reference, $request, $resume, $cover, $coverText, $answers, $flags, $quick): void {
+            DB::transaction(function () use ($app, $postingId, $applicationId, &$reference, $numbers, $request, $resume, $cover, $coverText, $answers, $flags, $quick): void {
                 if (DB::table('applications')->where('posting_id', $postingId)->where('applicant_id', $app->applicant_id)->lockForUpdate()->exists()) {
                     throw new \DomainException('You already applied for this job.');
                 }
-                $year = now()->format('Y');
-                $number = DB::table('applications')->where('reference_no', 'like', 'APP-'.$year.'-%')->count();
-                do {
-                    $number++;
-                    $reference = sprintf('APP-%s-%05d', $year, $number);
-                } while (DB::table('applications')->where('reference_no', $reference)->exists());
+                $reference = $numbers->next();
                 if (! $quick) {
                     DB::table('applicants')->where('applicant_id', $app->applicant_id)->update([
                         'dob' => $request->input('dob') ?: null, 'gender' => in_array($request->input('gender'), ['Male', 'Female', 'Prefer not to say'], true) ? $request->input('gender') : null,
