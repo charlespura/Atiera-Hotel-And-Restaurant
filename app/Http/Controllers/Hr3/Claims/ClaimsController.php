@@ -6,7 +6,7 @@ use App\Hr3\Claims\ClaimService;
 use App\Hr3\Claims\ClaimWorkflow;
 use App\Hr3\Claims\ClaimsLock;
 use App\Support\Access;
-use App\Support\Db;
+use App\Support\Lookups;
 use App\Support\Settings;
 use App\Support\Audit\AuditTrail;
 use App\Support\Files\UploadStore;
@@ -73,7 +73,7 @@ final class ClaimsController
             'events' => !$claim ? $data->activeEvents() : [], 'currencies' => !$claim ? $data->activeCurrencies() : [],
             'expenseTypes' => $claim ? $data->activeExpenseTypes() : [], 'filingDays' => $days,
             'today' => date('Y-m-d'), 'earliestExpenseDate' => date('Y-m-d', strtotime('-'.$days.' days')),
-            'people' => !$claim && $canManage ? Db::all("SELECT employee_id, CONCAT(first_name, ' ', last_name) AS name FROM employees WHERE status IN (1, 2) ORDER BY first_name, last_name") : [],
+            'people' => !$claim && $canManage ? Lookups::employeeNames() : [],
             'selfEmployeeId' => $employeeId,
         ];
         return Inertia::render('hr3/claims/claims', $lock->mask($props, $request));
@@ -111,7 +111,7 @@ final class ClaimsController
 
     public function attachment(Request $request, string $id, ClaimWorkflow $workflow, UploadStore $uploads)
     {
-        $file = Db::one('SELECT * FROM claim_attachments WHERE attachment_id = ?', [$id]);
+        $file = $workflow->attachment($id);
         $claim = $file ? $workflow->hr3c_claim($file['claim_id']) : null;
         abort_unless($claim && $workflow->hr3c_can_view($claim) && app(ClaimsLock::class)->open($request), 404);
         $stored = (string) $file['file_path'];

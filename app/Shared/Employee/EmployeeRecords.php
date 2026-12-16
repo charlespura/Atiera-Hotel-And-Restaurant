@@ -29,4 +29,10 @@ final class EmployeeRecords
             Db::all("SELECT p.position_id, p.department_id, CONCAT(p.title, COALESCE(CONCAT(' · ', d.name), '')) AS label
                        FROM positions p LEFT JOIN departments d ON d.department_id = p.department_id ORDER BY p.title"));
     }
+
+    /** @return array<string, mixed>|null an employee document with the employee's department, for the access check */
+    public static function document(string $docId): ?array
+    {
+        return Db::one('SELECT d.*, e.department_id FROM employee_documents d JOIN employees e ON e.employee_id = d.employee_id WHERE d.doc_id = ?', [$docId]);
+    }
 }

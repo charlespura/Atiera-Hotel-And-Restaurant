@@ -60,6 +60,24 @@ final class Lookups
         return Db::all('SELECT item_id, name, unit FROM inventory_items WHERE is_active = 1 ORDER BY name');
     }
 
+    /** @return array<int, array<string, mixed>> every position with its department */
+    public static function positions(): array
+    {
+        return Db::all('SELECT position_id, title, department_id FROM positions ORDER BY title');
+    }
+
+    /** @return array<int, array<string, mixed>> active contract types */
+    public static function contractTypes(): array
+    {
+        return Db::all("SELECT contract_type_id, name FROM contract_types WHERE is_active = 1 AND name <> '' ORDER BY name");
+    }
+
+    /** @return array<int, array<string, mixed>> active and on-leave employees, id and full name, by first name */
+    public static function employeeNames(): array
+    {
+        return Db::all("SELECT employee_id, CONCAT(first_name, ' ', last_name) AS name FROM employees WHERE status IN (1, 2) ORDER BY first_name, last_name");
+    }
+
     /** hr_department_options() */
     public static function departments(): array
     {

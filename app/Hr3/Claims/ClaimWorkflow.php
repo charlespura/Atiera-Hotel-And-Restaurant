@@ -489,4 +489,10 @@ final class ClaimWorkflow
             );
         }
     }
+
+    /** @return array<string, mixed>|null */
+    public function attachment(string $attachmentId): ?array
+    {
+        return Db::one('SELECT * FROM claim_attachments WHERE attachment_id = ?', [$attachmentId]);
+    }
 }

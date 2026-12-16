@@ -139,4 +139,20 @@ final class CalendarService
 
         return implode("\r\n", $lines)."\r\n";
     }
+
+    /** @return array<string, mixed>|null the active employee a calendar feed link belongs to */
+    public function feedOwner(string $token): ?array
+    {
+        return Db::one(
+            'SELECT f.employee_id FROM calendar_feed_tokens f JOIN employees e ON e.employee_id = f.employee_id
+              WHERE f.token = ? AND e.status IN (1, 2)',
+            [$token],
+        );
+    }
+
+    /** @return array<string, mixed>|null the employee and department whose schedule is downloaded */
+    public function employee(string $employeeId): ?array
+    {
+        return Db::one('SELECT employee_id, department_id FROM employees WHERE employee_id = ?', [$employeeId]);
+    }
 }

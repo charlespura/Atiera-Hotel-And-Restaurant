@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Hr2\Competency;
 
 use App\Exceptions\RuleViolation;
 use App\Hr2\Competency\LibraryService;
-use App\Support\Db;
 use App\Support\Lookups;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -24,7 +23,7 @@ final class LibraryController
             'competencies' => $library->all(), 'editing' => $editing,
             'canManage' => Gate::allows('competency.manage'),
             'categories' => Lookups::types('competency_category', $editing['category'] ?? null),
-            'positions' => Db::all('SELECT position_id, title FROM positions ORDER BY title'),
+            'positions' => Lookups::positions(),
             'position' => $position, 'required' => $position !== '' ? $library->requirements($position) : [],
             'levels' => LibraryService::LEVELS,
         ]);

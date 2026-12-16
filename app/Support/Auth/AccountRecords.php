@@ -189,4 +189,10 @@ final class AccountRecords
         Db::exec('UPDATE users SET manager_pin_hash = ?, manager_pin_locked_until = NULL WHERE user_id = ?', [$pinHash, $userId]);
         Db::exec('DELETE FROM manager_pin_attempts WHERE manager_user_id = ?', [$userId]);
     }
+
+    /** Remembers whether the person keeps the app in full screen. */
+    public function setFullscreen(string $userId, bool $on): void
+    {
+        Db::exec('UPDATE users SET fullscreen_mode = ? WHERE user_id = ?', [$on ? 1 : 0, $userId]);
+    }
 }

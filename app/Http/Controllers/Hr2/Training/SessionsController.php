@@ -6,7 +6,7 @@ use App\Exceptions\RuleViolation;
 use App\Exceptions\StepUpRequired;
 use App\Hr2\Training\SessionService;
 use App\Support\Access;
-use App\Support\Db;
+use App\Support\Lookups;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -85,19 +85,19 @@ final class SessionsController
         $participants = $session ? $training->participants($session['session_id']) : [];
         $conflicts = $session ? SessionService::shiftConflicts($session, array_column($participants, 'employee_id')) : [];
         $bill = $session && (float) ($session['estimated_cost'] ?? 0) > 0
-            ? Db::one("SELECT bill_no, gross_amount, status FROM fin_bills WHERE training_session_id = ? AND status <> 'Void' LIMIT 1", [$session['session_id']])
+            ? $training->bill((string) $session['session_id'])
             : null;
         $reservation = $session && $session['facility_reservation_id']
-            ? Db::one('SELECT r.status, f.name FROM facility_reservations r JOIN facilities f ON f.facility_id = r.facility_id WHERE r.reservation_id = ?', [$session['facility_reservation_id']])
+            ? $training->facilityReservation((string) $session['facility_reservation_id'])
             : null;
 
         return Inertia::render('hr2/training/sessions', [
             'canManage' => $canManage, 'canMark' => $canMark, 'canOverrideBudget' => Gate::allows('budget.override'),
             'me' => $me, 'session' => $session, 'sessions' => $session ? [] : $training->all(),
             'participants' => $participants, 'conflicts' => $conflicts, 'bill' => $bill, 'reservation' => $reservation,
-            'employees' => $canManage ? Db::all("SELECT employee_id, CONCAT(first_name, ' ', last_name) AS name, department_id FROM employees WHERE status IN (1, 2) ORDER BY first_name, last_name") : [],
-            'facilities' => $canManage ? Db::all("SELECT facility_id, name, capacity FROM facilities WHERE type IN ('Room', 'Hall') AND is_active = 1 ORDER BY name") : [],
-            'departments' => $canManage ? Db::all('SELECT department_id, name FROM departments ORDER BY name') : [],
+            'employees' => $canManage ? $training->activeEmployees() : [],
+            'facilities' => $canManage ? $training->trainingRooms() : [],
+            'departments' => $canManage ? Lookups::departments() : [],
         ]);
     }
 }

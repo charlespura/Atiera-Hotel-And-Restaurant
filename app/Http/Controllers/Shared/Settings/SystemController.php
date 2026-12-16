@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Shared\Settings;
 use App\Hr3\TimeCheck\FaceService;
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
-use App\Support\Db;
 use App\Support\StepUp;
 use App\System\Backup\Backup;
 use App\System\CronJobs;
@@ -64,7 +63,7 @@ final class SystemController
         $limit = $this->bytes((string) ini_get('memory_limit'));
         $memPercent = $limit > 0 ? round(memory_get_usage(true) / $limit * 100, 2) : 0;
         try {
-            Db::val('SELECT 1');
+            $this->status->pingDatabase();
             $database = ['ok' => true, 'text' => 'Connection Successful (main DB)'];
         } catch (Throwable $error) {
             $database = ['ok' => false, 'text' => 'Connection Failed (main DB): '.$error->getMessage()];

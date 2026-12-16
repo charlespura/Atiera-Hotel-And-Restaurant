@@ -235,4 +235,28 @@ final class SessionService
 
         return $conflicts;
     }
+
+    /** @return array<string, mixed>|null the supplier bill raised for a session's cost, unless void */
+    public function bill(string $sessionId): ?array
+    {
+        return Db::one("SELECT bill_no, gross_amount, status FROM fin_bills WHERE training_session_id = ? AND status <> 'Void' LIMIT 1", [$sessionId]);
+    }
+
+    /** @return array<string, mixed>|null the room or hall booked for a session */
+    public function facilityReservation(string $reservationId): ?array
+    {
+        return Db::one('SELECT r.status, f.name FROM facility_reservations r JOIN facilities f ON f.facility_id = r.facility_id WHERE r.reservation_id = ?', [$reservationId]);
+    }
+
+    /** @return array<int, array<string, mixed>> active and on-leave employees with their department */
+    public function activeEmployees(): array
+    {
+        return Db::all("SELECT employee_id, CONCAT(first_name, ' ', last_name) AS name, department_id FROM employees WHERE status IN (1, 2) ORDER BY first_name, last_name");
+    }
+
+    /** @return array<int, array<string, mixed>> active rooms and halls a session can use */
+    public function trainingRooms(): array
+    {
+        return Db::all("SELECT facility_id, name, capacity FROM facilities WHERE type IN ('Room', 'Hall') AND is_active = 1 ORDER BY name");
+    }
 }

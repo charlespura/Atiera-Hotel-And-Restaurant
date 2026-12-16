@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Hr1\Applicants;
 
 use App\Hr1\Recruitment\ApplicationService;
+use App\Shared\Employee\EmployeeRecords;
 use App\Support\Access;
-use App\Support\Db;
 use App\Support\PrivateFile;
 use App\Support\Target;
 use Illuminate\Http\RedirectResponse;
@@ -43,14 +43,14 @@ final class FileController
 
         if (($id = $this->text($request, 'document')) !== '') {
             abort_unless($access->can($user, 'onboarding.document.verify'), 403);
-            $doc = Db::one('SELECT d.*, a.reference_no FROM applicant_documents d JOIN applications a ON a.application_id = d.application_id WHERE d.document_id = ?', [$id]);
+            $doc = $applications->document($id);
             abort_unless($doc && $doc['file_path'], 404, 'Not found.');
 
             return PrivateFile::send((string) $doc['file_path'], $doc['doc_type'].'-'.$doc['reference_no']);
         }
 
         if (($id = $this->text($request, 'employee_doc')) !== '') {
-            $doc = Db::one('SELECT d.*, e.department_id FROM employee_documents d JOIN employees e ON e.employee_id = d.employee_id WHERE d.doc_id = ?', [$id]);
+            $doc = EmployeeRecords::document($id);
             abort_unless($doc && str_starts_with((string) $doc['file_reference'], 'private:'), 404, 'Not found.');
             abort_unless($access->can($user, 'employee.sensitive.view', Target::of($doc)), 403);
 

@@ -10,6 +10,7 @@ use App\Services\Chatbot\ChatbotIdentity;
 use App\Services\Chatbot\ChatbotProviderBudget;
 use App\Services\Chatbot\ChatbotTelemetry;
 use App\Services\Chatbot\ChatbotWidget;
+use App\Services\Chatbot\ChatHistory;
 use App\Services\Chatbot\DbHrActionStore;
 use App\Services\Chatbot\GroqClient;
 use App\Services\Chatbot\GroqRateLimitException;
@@ -17,7 +18,6 @@ use App\Services\Chatbot\HrActionTools;
 use App\Services\Chatbot\HrDataTools;
 use App\Services\Chatbot\KnowledgeRetriever;
 use App\Shared\Settings\ChatbotReviewService;
-use App\Support\Db;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
@@ -105,14 +105,14 @@ final class ChatbotController
         return $this->json(['success' => false, 'error' => 'This API was retired with the mobile app. Use the ATIERA web app.'], 410);
     }
 
-    public function history(Request $request): JsonResponse
+    public function history(Request $request, ChatHistory $chats): JsonResponse
     {
         $identity = ChatbotIdentity::for($request->user());
         if (! $identity) {
             return response()->json([]);
         }
 
-        $rows = Db::all('SELECT sender, message, created_at FROM chat_history WHERE employee_id = ? ORDER BY created_at ASC', [$identity['employee_id']]);
+        $rows = $chats->forEmployee((string) $identity['employee_id']);
         foreach ($rows as &$row) {
             if ($row['sender'] !== 'bot') {
                 continue;
@@ -137,7 +137,7 @@ final class ChatbotController
         return response()->json($rows);
     }
 
-    public function saveHistory(Request $request): JsonResponse
+    public function saveHistory(Request $request, ChatHistory $chats): JsonResponse
     {
         $identity = ChatbotIdentity::for($request->user());
         if (! $identity) {
@@ -152,7 +152,7 @@ final class ChatbotController
         if (! in_array($sender, ['user', 'bot'], true) || ! is_string($message) || strlen($message) > 20000) {
             return response()->json(['success' => false, 'error' => 'Invalid data']);
         }
-        Db::exec('INSERT INTO chat_history (employee_id, sender, message, date_used) VALUES (?, ?, ?, ?)', [$identity['employee_id'], $sender, $message, now()->toDateString()]);
+        $chats->add((string) $identity['employee_id'], $sender, $message);
 
         return response()->json(['success' => true]);
     }

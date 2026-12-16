@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Hr2\Learning;
 
 use App\Exceptions\RuleViolation;
 use App\Hr2\Learning\CourseService;
-use App\Support\Db;
+use App\Support\Lookups;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,7 +24,7 @@ final class CoursesController
         return Inertia::render('hr2/learning/courses', [
             'courses' => $courses->catalog((string) ($me['employee_id'] ?? ''), $canManage),
             'canManage' => $canManage, 'canEnroll' => Gate::allows('learning.course.enroll'), 'editing' => $editing,
-            'departments' => Db::all('SELECT department_id, name FROM departments ORDER BY name'),
+            'departments' => Lookups::departments(),
         ]);
     }
 

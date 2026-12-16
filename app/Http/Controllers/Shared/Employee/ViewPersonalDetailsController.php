@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Shared\Employee;
 
 use App\Shared\Employee\EmployeeService;
 use App\Support\Access;
-use App\Support\Db;
+use App\Support\Lookups;
 use App\Support\Target;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -56,8 +56,8 @@ final class ViewPersonalDetailsController
             'employee' => $sensitive ? $employee : array_diff_key($employee, ['salary_amount' => 1, 'salary_currency' => 1]),
             'canEdit' => $canEdit,
             'showSalary' => $sensitive,
-            'departments' => Db::all('SELECT department_id, name FROM departments ORDER BY name'),
-            'positions' => Db::all('SELECT position_id, title, department_id FROM positions ORDER BY title'),
+            'departments' => Lookups::departments(),
+            'positions' => Lookups::positions(),
             'contracts' => $staff->contractTypesFor($employee['contract_type_id'] ?? null),
             'statuses' => $staff->statuses(),
         ]);

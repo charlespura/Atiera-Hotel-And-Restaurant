@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Hr3\Shift;
 use App\Hr3\Shift\CalendarService;
 use App\Models\User;
 use App\Support\Access;
-use App\Support\Db;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -20,11 +19,7 @@ final class CalendarController
         abort_unless(is_string($token) && preg_match('/^[a-f0-9]{48}$/D', $token) === 1, 404);
         abort_unless(Schema::hasTable('calendar_feed_tokens'), 404);
 
-        $employee = Db::one(
-            'SELECT f.employee_id FROM calendar_feed_tokens f JOIN employees e ON e.employee_id = f.employee_id
-              WHERE f.token = ? AND e.status IN (1, 2)',
-            [$token],
-        );
+        $employee = $calendar->feedOwner($token);
         if (! $employee) {
             return response("This calendar link is not valid. Open My schedule in ATIERA for the current link.\n", 404)
                 ->header('Content-Type', 'text/plain; charset=utf-8')
@@ -60,7 +55,7 @@ final class CalendarController
             $employeeId = (string) ($accessData['employee_id'] ?? '');
         }
         $owner = $employeeId !== ''
-            ? Db::one('SELECT employee_id, department_id FROM employees WHERE employee_id = ?', [$employeeId])
+            ? $calendar->employee($employeeId)
             : null;
         abort_unless(
             $owner && (

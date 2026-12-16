@@ -433,4 +433,10 @@ final class ApplicationService
             );
         }
     }
+
+    /** @return array<string, mixed>|null an applicant's onboarding document with the application's reference */
+    public function document(string $documentId): ?array
+    {
+        return Db::one('SELECT d.*, a.reference_no FROM applicant_documents d JOIN applications a ON a.application_id = d.application_id WHERE d.document_id = ?', [$documentId]);
+    }
 }

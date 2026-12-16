@@ -154,4 +154,33 @@ final class EmployeeService
 
         return ['Employee updated successfully!', 'success'];
     }
+
+    /**
+     * @param  list<string>  $employeeIds
+     * @return array<int, array<string, mixed>> id, code and full name of each
+     */
+    public function namesOf(array $employeeIds): array
+    {
+        if (! $employeeIds) {
+            return [];
+        }
+        $marks = implode(',', array_fill(0, count($employeeIds), '?'));
+
+        return Db::all("SELECT employee_id, employee_code, CONCAT(first_name, ' ', last_name) AS name FROM employees WHERE employee_id IN ($marks)", $employeeIds);
+    }
+
+    /**
+     * Deletes the employees. A linked record (attendance, payroll, an account) makes the database refuse.
+     *
+     * @param  list<string>  $employeeIds
+     */
+    public function deleteMany(array $employeeIds): int
+    {
+        if (! $employeeIds) {
+            return 0;
+        }
+        $marks = implode(',', array_fill(0, count($employeeIds), '?'));
+
+        return Db::exec("DELETE FROM employees WHERE employee_id IN ($marks)", $employeeIds);
+    }
 }

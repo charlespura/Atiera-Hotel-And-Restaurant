@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Booking\BookingPage;
-use App\Support\Db;
+use App\Hr2\Ess\DocumentRequestService;
 use App\Support\Navigation\Shell;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -23,7 +23,7 @@ final class SiteController
      * Public check of a document issued through Self-Service (COE or payslip copy): a bank or employer enters the code
      * printed on it. Only what the document already shows is confirmed. 20 checks per session and 60 per address in 10 minutes.
      */
-    public function verify(Request $request): \Symfony\Component\HttpFoundation\Response
+    public function verify(Request $request, DocumentRequestService $documents): \Symfony\Component\HttpFoundation\Response
     {
         $code = strtoupper((string) preg_replace('/[^A-Fa-f0-9]/', '', is_string($c = $request->query('code')) ? $c : ''));
         $result = null;
@@ -37,9 +37,7 @@ final class SiteController
             $limited = count($hits) > 20 || RateLimiter::tooManyAttempts($key, 60);
             RateLimiter::hit($key, 600);
             if (! $limited && strlen($code) === 10) {
-                $result = Db::one("SELECT r.doc_type, r.processed_at, r.status, e.first_name, e.last_name, pp.name AS period_name
-                    FROM document_requests r JOIN employees e ON e.employee_id = r.employee_id LEFT JOIN payroll_periods pp ON pp.period_id = r.period_id
-                    WHERE r.verification_code = ? AND r.doc_type IN ('COE', 'PayslipCopy')", [$code]);
+                $result = $documents->verification($code);
             }
         }
 

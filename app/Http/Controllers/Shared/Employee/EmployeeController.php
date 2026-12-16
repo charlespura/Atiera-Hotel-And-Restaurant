@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Shared\Employee;
 use App\Shared\Employee\EmployeeService;
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
-use App\Support\Db;
+use App\Support\Lookups;
 use App\Support\Me;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
@@ -42,8 +42,8 @@ final class EmployeeController
         return Inertia::render('shared/employee/employee', [
             'employees' => $staff->search($scope, $departmentId, $query('search_name'), $query('department_id'), $query('position_id')),
             'filters' => ['search_name' => $query('search_name'), 'department_id' => $query('department_id'), 'position_id' => $query('position_id')],
-            'departments' => Db::all('SELECT department_id, name FROM departments ORDER BY name'),
-            'positions' => Db::all('SELECT position_id, title, department_id FROM positions ORDER BY title'),
+            'departments' => Lookups::departments(),
+            'positions' => Lookups::positions(),
             'scope' => $scope,
             'canDelete' => $access->scope($user, 'employee.edit') === 'all',
             'legacyMessage' => $legacyMessage,
@@ -51,7 +51,7 @@ final class EmployeeController
     }
 
     /** POST delete: one id or a comma-separated list (company-wide employee.edit). */
-    public function delete(Request $request, Access $access, AuditTrail $audit): RedirectResponse
+    public function delete(Request $request, Access $access, AuditTrail $audit, EmployeeService $staff): RedirectResponse
     {
         if ($access->scope($request->user(), 'employee.edit') !== 'all') {
             return redirect(self::BASE)->with('danger', 'You do not have permission to delete employees');
@@ -64,11 +64,10 @@ final class EmployeeController
         if (! $ids) {
             return redirect(self::BASE)->with('danger', 'No employees selected for deletion');
         }
-        $marks = implode(',', array_fill(0, count($ids), '?'));
         // Audit trail: keep the names, because the rows are about to be removed.
-        $deleted = Db::all("SELECT employee_id, employee_code, CONCAT(first_name, ' ', last_name) AS name FROM employees WHERE employee_id IN ($marks)", $ids);
+        $deleted = $staff->namesOf($ids);
         try {
-            $count = Db::exec("DELETE FROM employees WHERE employee_id IN ($marks)", $ids);
+            $count = $staff->deleteMany($ids);
         } catch (QueryException $error) {
             Log::error('Deleting employees failed: '.$error->getMessage());
 

@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Shared;
 
 use App\Shared\Navigation\ClockInfo;
 use App\Shared\Navigation\SearchIndex;
-use App\Support\Db;
+use App\Support\Auth\AccountRecords;
 use App\Support\Exports\ProtectedExport;
 use App\Support\Me;
 use Illuminate\Http\JsonResponse;
@@ -28,11 +28,11 @@ final class HeaderController
         return response()->json($clock->for((string) $request->user()->user_id, Me::of($request->user())['employee_id'] ?? null), 200, ['Cache-Control' => 'no-store']);
     }
 
-    public function fullscreen(Request $request): JsonResponse
+    public function fullscreen(Request $request, AccountRecords $accounts): JsonResponse
     {
         $on = (int) $request->input('fullscreen') === 1 ? 1 : 0;
         try {
-            Db::exec('UPDATE users SET fullscreen_mode = ? WHERE user_id = ?', [$on, (string) $request->user()->user_id]);
+            $accounts->setFullscreen((string) $request->user()->user_id, $on === 1);
 
             return response()->json(['success' => true, 'fullscreen' => $on]);
         } catch (Throwable) {

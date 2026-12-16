@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Adm\Administrative;
 use App\Adm\Administrative\RecordService;
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
-use App\Support\Db;
+use App\Support\Lookups;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,7 +54,7 @@ final class RecordsController
             'categories' => $categories,
             'uploadCategories' => $canManage && !$view ? $this->records->categories() : [],
             'accessLevels' => RecordService::ACCESS,
-            'departments' => $canManage && !$view ? Db::all('SELECT department_id AS id, name FROM departments ORDER BY name') : [],
+            'departments' => $canManage && !$view ? array_map(static fn (array $d): array => ['id' => $d['department_id'], 'name' => $d['name']], Lookups::departments()) : [],
             'status' => $status,
             'states' => $states,
             'category' => $category,

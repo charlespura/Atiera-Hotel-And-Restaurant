@@ -122,4 +122,24 @@ final class AssessmentService
             $params
         );
     }
+
+    /** @return array<string, mixed>|null the employee being assessed, with department and position names */
+    public function employee(string $employeeId): ?array
+    {
+        return Db::one("SELECT e.employee_id, e.user_id, e.position_id, e.department_id,
+            CONCAT(e.first_name, ' ', e.last_name) AS full_name, d.name AS department_name, p.title AS position_title
+            FROM employees e LEFT JOIN departments d ON d.department_id = e.department_id
+            LEFT JOIN positions p ON p.position_id = e.position_id WHERE e.employee_id = ?", [$employeeId]);
+    }
+
+    /**
+     * @param  array<int, mixed>  $params
+     * @return array<int, array<string, mixed>> active employees on alias e that the assessor can rate
+     */
+    public function employees(string $where, array $params): array
+    {
+        return Db::all("SELECT e.employee_id, CONCAT(e.first_name, ' ', e.last_name) AS full_name,
+            d.name AS department_name FROM employees e LEFT JOIN departments d ON d.department_id = e.department_id
+            WHERE $where AND e.status IN (1, 2) ORDER BY e.first_name, e.last_name", $params);
+    }
 }

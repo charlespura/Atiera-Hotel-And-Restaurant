@@ -6,7 +6,7 @@ use App\Shared\Employee\EmployeeService;
 use App\Shared\Employee\NewEmployeeService;
 use App\Shared\User\UserAccounts;
 use App\Support\Access;
-use App\Support\Db;
+use App\Support\Lookups;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -45,9 +45,9 @@ final class AddemployeeController
         }
 
         return Inertia::render('shared/employee/addemployee', [
-            'departments' => Db::all('SELECT department_id, name FROM departments ORDER BY name'),
-            'positions' => Db::all('SELECT position_id, title, department_id FROM positions ORDER BY title'),
-            'contracts' => Db::all("SELECT contract_type_id, name FROM contract_types WHERE is_active = 1 AND name <> '' ORDER BY name"),
+            'departments' => Lookups::departments(),
+            'positions' => Lookups::positions(),
+            'contracts' => Lookups::contractTypes(),
             'statuses' => $staff->statuses(),
             'canCreateAccount' => $accounts->creatorScope($user) !== null,
             'formErrors' => (array) $request->session()->get('formErrors', []),

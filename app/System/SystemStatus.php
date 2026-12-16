@@ -238,4 +238,10 @@ final class SystemStatus
 
         return 'Just now';
     }
+
+    /** Runs a trivial query; throws when the main database cannot be reached. */
+    public function pingDatabase(): void
+    {
+        Db::val('SELECT 1');
+    }
 }

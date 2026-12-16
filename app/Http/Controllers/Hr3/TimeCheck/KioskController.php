@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Hr3\TimeCheck;
 use App\Hr3\TimeCheck\FaceAttendance;
 use App\Hr3\TimeCheck\FaceService;
 use App\Hr3\TimeCheck\KioskGuard;
+use App\Hr3\TimeCheck\KioskQueries;
 use App\Http\Controllers\StandalonePage;
 use App\Support\Audit\AuditTrail;
-use App\Support\Db;
 use App\Support\RateLimit;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -22,6 +22,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class KioskController
 {
+    public function __construct(private KioskQueries $queries) {}
+
     private const MAX_BODY = 4000000;        // three camera frames are about 0.3 MB
 
     private const ATTEMPTS_PER_MINUTE = 10;  // per browser session: stops someone trying photo after photo
@@ -62,7 +64,7 @@ final class KioskController
         $session->put('geo_tries', $tries);
 
         $accuracy = is_numeric($request->input('accuracy')) ? (float) $request->input('accuracy') : null;
-        $offices = Db::all('SELECT id, latitude, longitude, allowed_radius FROM office_locations');
+        $offices = $this->queries->offices();
         if (! $offices) {
             return response()->json(['error' => 'No office locations configured'], 500);
         }
@@ -241,7 +243,7 @@ final class KioskController
         foreach ((array) ($faces['problems'] ?? []) as $problem) {
             $id = (string) ($problem['user_id'] ?? '');
             if ($id !== '' && ! isset($names[$id])) {
-                $names[$id] = (string) (Db::val('SELECT username FROM users WHERE user_id = ? LIMIT 1', [$id]) ?? $id);
+                $names[$id] = $this->queries->username($id) ?? $id;
             }
         }
 
@@ -251,8 +253,7 @@ final class KioskController
     /** @return array{user_id: string, employee_id: string, username: string, name: string}|null the matched account and the name to greet */
     private function person(string $userId): ?array
     {
-        $row = Db::one('SELECT u.user_id, u.username, e.employee_id, e.first_name, e.last_name, e.preferred_name
-                          FROM users u LEFT JOIN employees e ON e.user_id = u.user_id WHERE u.user_id = ? LIMIT 1', [$userId]);
+        $row = $this->queries->person($userId);
         if (! $row) {
             return null;
         }

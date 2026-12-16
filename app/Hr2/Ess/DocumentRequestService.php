@@ -152,4 +152,12 @@ final class DocumentRequestService
 
         return $request['doc_type'] === 'PayslipCopy' ? $this->payslip($request) : null;
     }
+
+    /** @return array<string, mixed>|null a certificate of employment or payslip copy by its printed verification code */
+    public function verification(string $code): ?array
+    {
+        return Db::one("SELECT r.doc_type, r.processed_at, r.status, e.first_name, e.last_name, pp.name AS period_name
+            FROM document_requests r JOIN employees e ON e.employee_id = r.employee_id LEFT JOIN payroll_periods pp ON pp.period_id = r.period_id
+            WHERE r.verification_code = ? AND r.doc_type IN ('COE', 'PayslipCopy')", [$code]);
+    }
 }
