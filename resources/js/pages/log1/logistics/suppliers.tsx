@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
-import { DataTable, Details, Field, FlashMessage, Page, Panel, Pills, Select, Stat, Stats, StatusBadge, linkClass, query } from '@/components/erp';
+import { DataTable, Details, Field, FlashMessage, FormErrors, Page, Panel, Pills, Select, Stat, Stats, StatusBadge, linkClass, query } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
@@ -158,6 +158,7 @@ function SupplierForm({ supplier, categories, ewt, canManageTypes }: { supplier:
     }
 
     return <form onSubmit={submit} className="space-y-3">
+        <FormErrors errors={form.errors} />
         <Field label="Name"><Input required maxLength={160} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} /></Field>
         <Field label={<>Category{canManageTypes && <> · <a className={linkClass} href="/shared/settings/configurable-types?group=supplier_category">Manage types</a></>}</>}>
             <Select options={categories} value={form.data.category} onChange={(e) => form.setData('category', e.target.value)} />
@@ -189,6 +190,7 @@ function ReviewForm({ view, statuses }: { view: Supplier; statuses: string[] }) 
     }
 
     return <form onSubmit={submit} className="space-y-3">
+        <FormErrors errors={form.errors} />
         <Field label="Status"><Select options={statuses} value={form.data.status} onChange={(e) => form.setData('status', e.target.value)} /></Field>
         <Field label="Note">
             <textarea className="hr-input min-h-20 w-full" rows={3} maxLength={500} placeholder="Documents checked (BIR 2303, business permit), or why blacklisted"

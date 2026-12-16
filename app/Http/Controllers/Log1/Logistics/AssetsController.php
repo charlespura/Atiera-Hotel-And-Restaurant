@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Log1\Logistics;
 
 use App\Hr3\Staffing\Availability;
+use App\Http\Requests\Log1\Logistics\AssetRequest;
 use App\Log1\Logistics\AssetService;
 use App\Log1\Logistics\LogisticsQueries;
 use App\Log1\Logistics\StockLedger;
@@ -182,31 +183,31 @@ final class AssetsController
         ];
     }
 
-    public function save(Request $request): RedirectResponse
+    public function save(AssetRequest $request): RedirectResponse
     {
         $in = [];
         foreach (AssetService::FIELDS as $field) {
-            $in[$field] = (string) $request->input($field, '');
+            $in[$field] = (string) $request->validated($field, '');
         }
         $in['purchase_date'] = self::date($in['purchase_date']);
         $in['next_maintenance'] = self::date($in['next_maintenance']);
-        $id = $this->assets->save(trim((string) $request->input('asset_id')), $in);
+        $id = $this->assets->save(trim((string) $request->validated('asset_id')), $in);
 
         return to_route('log1.logistics.assets.index', ['tab' => 'register', 'id' => $id])->with('success', 'Asset saved.');
     }
 
-    public function issue(Request $request, string $asset): RedirectResponse
+    public function issue(AssetRequest $request, string $asset): RedirectResponse
     {
         $row = $this->assets->active($asset);
-        $name = $this->assets->issue($row, (string) $request->input('employee_id'), trim((string) $request->input('note')), Me::of($request->user()));
+        $name = $this->assets->issue($row, (string) $request->validated('employee_id'), trim((string) $request->validated('note')), Me::of($request->user()));
 
         return to_route('log1.logistics.assets.index', ['tab' => 'register', 'id' => $asset])->with('success', $row['asset_tag'] . ' issued to ' . $name . '.');
     }
 
-    public function takeBack(Request $request, string $asset): RedirectResponse
+    public function takeBack(AssetRequest $request, string $asset): RedirectResponse
     {
         $row = $this->assets->active($asset);
-        $condition = $this->assets->takeBack($row, (string) $request->input('return_condition'), trim((string) $request->input('note')), Me::of($request->user()));
+        $condition = $this->assets->takeBack($row, (string) $request->validated('return_condition'), trim((string) $request->validated('note')), Me::of($request->user()));
         $back = to_route('log1.logistics.assets.index', ['tab' => 'register', 'id' => $asset]);
 
         return $condition === 'Lost'
@@ -214,40 +215,40 @@ final class AssetsController
             : $back->with('success', $row['asset_tag'] . ' returned by ' . $row['holder'] . '.');
     }
 
-    public function report(Request $request): RedirectResponse
+    public function report(AssetRequest $request): RedirectResponse
     {
         $user = $request->user();
-        [$id, $no] = $this->assets->createWorkOrder((string) $request->input('asset_id'), trim((string) $request->input('issue')), trim((string) $request->input('location')),
-            (string) $request->input('type'), (string) $request->input('priority'), Gate::allows('maintenance.manage'), $this->access->for($user)['department_id'] ?? null, Me::of($user));
+        [$id, $no] = $this->assets->createWorkOrder((string) $request->validated('asset_id'), trim((string) $request->validated('issue')), trim((string) $request->validated('location')),
+            (string) $request->validated('type'), (string) $request->validated('priority'), Gate::allows('maintenance.manage'), $this->access->for($user)['department_id'] ?? null, Me::of($user));
 
         return to_route('log1.logistics.assets.index', ['tab' => 'maintenance', 'id' => $id])->with('success', "$no sent to maintenance.");
     }
 
-    public function assign(Request $request, string $workOrder): RedirectResponse
+    public function assign(AssetRequest $request, string $workOrder): RedirectResponse
     {
         $wo = $this->assets->openWorkOrder($workOrder);
-        $warning = $this->assets->assign($wo, (string) $request->input('assigned_to'), (string) $request->input('priority'));
+        $warning = $this->assets->assign($wo, (string) $request->validated('assigned_to'), (string) $request->validated('priority'));
         $back = to_route('log1.logistics.assets.index', ['tab' => 'maintenance', 'id' => $workOrder])->with('success', $wo['wo_no'] . ' is in progress.');
 
         return $warning ? $back->with('warning', $warning) : $back;
     }
 
-    public function parts(Request $request, string $workOrder): RedirectResponse
+    public function parts(AssetRequest $request, string $workOrder): RedirectResponse
     {
         $wo = $this->assets->openWorkOrder($workOrder);
-        $qty = is_numeric($request->input('qty')) ? (float) $request->input('qty') : 0.0;
-        [$item, $value] = $this->assets->useParts($wo, (string) $request->input('item_id'), (string) $request->input('storeroom_id'), $qty,
+        $qty = is_numeric($request->validated('qty')) ? (float) $request->validated('qty') : 0.0;
+        [$item, $value] = $this->assets->useParts($wo, (string) $request->validated('item_id'), (string) $request->validated('storeroom_id'), $qty,
             $this->access->for($request->user())['department_id'] ?? null);
 
         return to_route('log1.logistics.assets.index', ['tab' => 'maintenance', 'id' => $workOrder])
             ->with('success', StockLedger::quantity($qty) . ' ' . $item['unit'] . ' of ' . $item['name'] . ' used (' . Format::money($value) . ', charged to repairs).');
     }
 
-    public function close(Request $request, string $workOrder): RedirectResponse
+    public function close(AssetRequest $request, string $workOrder): RedirectResponse
     {
         $wo = $this->assets->openWorkOrder($workOrder);
-        $done = $request->input('decision') === 'done';
-        $this->assets->close($wo, $done, trim((string) $request->input('resolution')));
+        $done = $request->validated('decision') === 'done';
+        $this->assets->close($wo, $done, trim((string) $request->validated('resolution')));
 
         return to_route('log1.logistics.assets.index', ['tab' => 'maintenance', 'id' => $workOrder])->with('success', $wo['wo_no'] . ($done ? ' completed.' : ' cancelled.'));
     }

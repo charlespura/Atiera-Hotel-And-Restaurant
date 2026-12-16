@@ -305,6 +305,15 @@ export function FlashMessage() {
     return <div role={tone === 'danger' ? 'alert' : 'status'} className={`hr-alert hr-alert-${tone}`}>{text}</div>;
 }
 
+/** A form's field errors from the server, for forms that do not show them beside each input. */
+export function FormErrors({ errors }: { errors: Partial<Record<string, string>> }) {
+    const messages = Object.values(errors).filter((message): message is string => Boolean(message));
+    if (messages.length === 0) {
+        return null;
+    }
+    return <div role="alert" className="hr-alert hr-alert-danger">{messages.join(' ')}</div>;
+}
+
 export function Notice({ tone = 'warning', children }: { tone?: 'warning' | 'info' | 'danger' | 'success'; children: ReactNode }) {
     return <div className={`hr-alert hr-alert-${tone}`}>{children}</div>;
 }

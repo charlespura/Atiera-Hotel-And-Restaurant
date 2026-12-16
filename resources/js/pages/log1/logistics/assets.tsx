@@ -1,7 +1,7 @@
 import { EmployeePicker } from '@/components/erp/employee-picker';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
-import { DataTable, Details, Field, FlashMessage, Page, Panel, Select, StatusBadge, linkClass, query, selectClass } from '@/components/erp';
+import { DataTable, Details, Field, FlashMessage, FormErrors, Page, Panel, Select, StatusBadge, linkClass, query, selectClass } from '@/components/erp';
 import type { Option } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -158,6 +158,7 @@ function AssetList({ data, canManage }: { data: RegisterData; canManage: boolean
 function AssignForm({ order, technicians, priorities }: { order: WorkOrderView; technicians: TechOption[]; priorities: string[] }) {
     const form = useForm({ assigned_to: order.assigned_to ?? '', priority: order.priority });
     return <form onSubmit={(e) => { e.preventDefault(); form.post(base + '/work-orders/' + order.wo_id + '/assign', { preserveScroll: true }); }} className="grid gap-2 rounded-lg border p-3">
+        <FormErrors errors={form.errors} />
         <strong className="text-sm">Assign</strong>
         <Field label="Technician (HR3 shift and leave checked)">
             <select className={selectClass} value={form.data.assigned_to} onChange={(e) => form.setData('assigned_to', e.target.value)}>
@@ -174,6 +175,7 @@ function PartsForm({ order, items, storerooms }: { order: WorkOrderView; items: 
     const first = storerooms[0];
     const form = useForm({ item_id: '', storeroom_id: first ? (typeof first === 'string' ? first : first.value) : '', qty: '' });
     return <form onSubmit={(e) => { e.preventDefault(); form.post(base + '/work-orders/' + order.wo_id + '/parts', { preserveScroll: true, onSuccess: () => form.reset('item_id', 'qty') }); }} className="grid gap-2 rounded-lg border p-3">
+        <FormErrors errors={form.errors} />
         <strong className="text-sm">Use parts from stock</strong>
         <Field label="Part"><Select required blank="Select item…" options={items} value={form.data.item_id} onChange={(e) => form.setData('item_id', e.target.value)} /></Field>
         <Field label="Storeroom"><Select options={storerooms} value={form.data.storeroom_id} onChange={(e) => form.setData('storeroom_id', e.target.value)} /></Field>
@@ -186,6 +188,7 @@ function CloseForm({ order }: { order: WorkOrderView }) {
     const form = useForm({ resolution: '', decision: 'done' });
     const url = base + '/work-orders/' + order.wo_id + '/close';
     return <form onSubmit={(e) => { e.preventDefault(); form.transform((d) => ({ ...d, decision: 'done' })); form.post(url, { preserveScroll: true }); }} className="grid gap-2 rounded-lg border p-3">
+        <FormErrors errors={form.errors} />
         <strong className="text-sm">Finish</strong>
         <Field label="What was done / why cancelled"><textarea required className={control} rows={3} maxLength={500} value={form.data.resolution} onChange={(e) => form.setData('resolution', e.target.value)} /></Field>
         <div className="flex flex-wrap gap-2">
@@ -276,6 +279,7 @@ function AssetForm({ editing, statuses }: { editing: Editing; statuses: string[]
     });
     const set = (key: keyof typeof form.data) => (e: { target: { value: string } }) => form.setData(key, e.target.value);
     return <form onSubmit={(e) => { e.preventDefault(); form.post(base, { preserveScroll: true }); }} className="space-y-3">
+        <FormErrors errors={form.errors} />
         <Field label="Name"><Input required maxLength={160} value={form.data.name} onChange={set('name')} placeholder="For example: Split-type aircon 1.5 HP" /></Field>
         <div className="grid grid-cols-2 gap-3">
             <Field label={<>Category{editing.canManageTypes && <> · <a className={linkClass} href="/shared/settings/configurable-types?group=asset_category">Manage types</a></>}</>}>
@@ -316,6 +320,7 @@ function IssueForm({ asset, employees }: { asset: Asset; employees: Option[] }) 
         form.post(base + '/' + asset.asset_id + (asset.employee_id ? '/return' : '/issue'), { preserveScroll: true, onSuccess: () => form.reset() });
     };
     return <form onSubmit={submit} className="space-y-3">
+        <FormErrors errors={form.errors} />
         {asset.employee_id ? <>
             <p className="text-sm text-muted-foreground">Issued to {asset.holder}.</p>
             <Field label="Condition when returned"><Select options={['Good', 'Fair', 'Poor', 'Lost']} value={form.data.return_condition} onChange={(e) => form.setData('return_condition', e.target.value)} /></Field>
@@ -333,6 +338,7 @@ function IssueForm({ asset, employees }: { asset: Asset; employees: Option[] }) 
 function ReportForm({ assetPick, priorities }: { assetPick: Option[]; priorities: string[] }) {
     const form = useForm({ asset_id: '', location: '', issue: '', priority: 'Medium', type: 'Repair' });
     return <form onSubmit={(e) => { e.preventDefault(); form.post(base + '/work-orders', { preserveScroll: true }); }} className="space-y-3">
+        <FormErrors errors={form.errors} />
         <Field label="Asset (if known)"><Select blank="No specific asset" options={assetPick} value={form.data.asset_id} onChange={(e) => form.setData('asset_id', e.target.value)} /></Field>
         <Field label="Location"><Input maxLength={128} value={form.data.location} onChange={(e) => form.setData('location', e.target.value)} placeholder="Room 305 bathroom, kitchen hood…" /></Field>
         <Field label="What is wrong?"><textarea required className={control} rows={3} maxLength={500} value={form.data.issue} onChange={(e) => form.setData('issue', e.target.value)} /></Field>

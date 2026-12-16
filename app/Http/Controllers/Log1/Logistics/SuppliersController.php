@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Log1\Logistics;
 
+use App\Http\Requests\Log1\Logistics\SupplierRequest;
 use App\Log1\Logistics\SupplierService;
 use App\Support\Access;
 use App\Support\Lookups;
@@ -66,18 +67,18 @@ final class SuppliersController
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(SupplierRequest $request): RedirectResponse
     {
-        [$id, $isNew] = $this->suppliers->save(trim((string) $request->input('supplier_id')), $request->only(SupplierService::FIELDS), $request->user()->user_id);
+        [$id, $isNew] = $this->suppliers->save(trim((string) $request->validated('supplier_id')), array_intersect_key($request->validated(), array_flip(SupplierService::FIELDS)), $request->user()->user_id);
 
         return to_route('log1.logistics.suppliers.index', ['id' => $id])
             ->with('success', $isNew ? 'Supplier added. Accredit it before sending purchase orders.' : 'Supplier saved.');
     }
 
-    public function review(Request $request, string $supplier): RedirectResponse
+    public function review(SupplierRequest $request, string $supplier): RedirectResponse
     {
-        $status = (string) $request->input('status');
-        [$name, $open] = $this->suppliers->review($supplier, $status, trim((string) $request->input('status_note')), $request->user()->user_id);
+        $status = (string) $request->validated('status');
+        [$name, $open] = $this->suppliers->review($supplier, $status, trim((string) $request->validated('status_note')), $request->user()->user_id);
         $redirect = to_route('log1.logistics.suppliers.index', ['id' => $supplier])->with('success', $name . ' is now ' . strtolower($status) . '.');
         if ($open && $status !== 'Accredited') {
             $redirect->with('warning', "$open open purchase order(s) with this supplier are not affected. Cancel them in Purchase orders if needed.");

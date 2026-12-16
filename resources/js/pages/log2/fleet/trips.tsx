@@ -1,6 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
-import { DataTable, Details, Field, FlashMessage, Page, Panel, Select, StatusBadge, linkClass, selectClass } from '@/components/erp';
+import { DataTable, Details, Field, FlashMessage, FormErrors, Page, Panel, Select, StatusBadge, linkClass, selectClass } from '@/components/erp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
@@ -84,6 +84,7 @@ function Assign({ view, detail }: { view: View; detail: Detail }) {
 
     return <Panel title="Approve and assign">
         <form onSubmit={(e) => { e.preventDefault(); send('approve'); }} className="space-y-3">
+            <FormErrors errors={form.errors} />
             <Field label="Vehicle"><Select blank="Select vehicle…" options={detail.vehicles} value={form.data.vehicle_id} onChange={(e) => form.setData('vehicle_id', e.target.value)} /></Field>
             <Field label="Driver (HR3 shift and leave checked)">
                 <select className={selectClass} value={form.data.driver_id} onChange={(e) => form.setData('driver_id', e.target.value)}>
@@ -104,6 +105,7 @@ function Start({ view, detail }: { view: View; detail: Detail }) {
     const form = useForm({ odometer_start: String(detail.odometer) });
     return <Panel title="Start the trip">
         <form onSubmit={(e) => { e.preventDefault(); form.post(base + '/' + view.trip_id + '/start', { preserveScroll: true }); }} className="space-y-3">
+            <FormErrors errors={form.errors} />
             <Field label="Odometer now (km)"><Input type="number" min="0" value={form.data.odometer_start} onChange={(e) => form.setData('odometer_start', e.target.value)} /></Field>
             <Button disabled={form.processing}>Start</Button>
         </form>
@@ -117,6 +119,7 @@ function Finish({ view, detail }: { view: View; detail: Detail }) {
     });
     return <Panel title="Finish the trip">
         <form onSubmit={(e) => { e.preventDefault(); form.post(base + '/' + view.trip_id + '/finish', { preserveScroll: true }); }} className="space-y-3">
+            <FormErrors errors={form.errors} />
             <Field label="Odometer at the end (km)"><Input type="number" required min={Number(view.odometer_start ?? 0)} value={form.data.odometer_end} onChange={(e) => form.setData('odometer_end', e.target.value)} /></Field>
             <h3 className="font-semibold">Fuel bought on this trip (optional)</h3>
             <div className="grid grid-cols-2 gap-3">
@@ -136,6 +139,7 @@ function Finish({ view, detail }: { view: View; detail: Detail }) {
 function Cancel({ view }: { view: View }) {
     const form = useForm({ note: '' });
     return <form onSubmit={(e) => { e.preventDefault(); form.post(base + '/' + view.trip_id + '/cancel', { preserveScroll: true }); }} className="flex gap-2">
+        <FormErrors errors={form.errors} />
         <Input maxLength={255} placeholder="Reason" aria-label="Reason" value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} />
         <Button variant="destructive" disabled={form.processing}>Cancel trip</Button>
     </form>;
@@ -209,6 +213,7 @@ function RequestTrip({ form: options }: { form: RequestForm }) {
 
     return <Panel title="Request a vehicle" actions={<Link className={linkClass + ' text-sm'} href={base}>Close</Link>}>
         <form onSubmit={submit} className="space-y-3">
+            <FormErrors errors={form.errors} />
             <div className="grid grid-cols-2 gap-3">
                 <Field label={<>Type{options.canManageTypes && <> · <a className={linkClass} href="/shared/settings/configurable-types?group=fleet_trip_type">Manage types</a></>}</>}>
                     <Select options={options.types} value={form.data.trip_type} onChange={set('trip_type')} />

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Log2\Fleet;
 
 use App\Hr3\Staffing\Availability;
+use App\Http\Requests\Log2\Fleet\TripRequest;
 use App\Log2\Fleet\FleetQueries;
 use App\Log2\Fleet\FuelService;
 use App\Log2\Fleet\TripService;
@@ -120,16 +121,17 @@ final class TripsController
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(TripRequest $request): RedirectResponse
     {
         Gate::authorize('trip.request');
         $user = $request->user();
-        $in = $request->only(['trip_type', 'purpose', 'reservation_id', 'po_id', 'depart_date', 'depart_time', 'return_date', 'return_time', 'pickup', 'destination', 'passengers']);
-        $charge = $request->input('charge_amount');
+        $in = array_intersect_key($request->validated(), array_flip(['trip_type', 'purpose', 'reservation_id', 'po_id', 'depart_date', 'depart_time', 'return_date', 'return_time', 'pickup', 'destination', 'passengers']));
+        $charge = $request->validated('charge_amount');
         try {
-            [$id, $no] = $this->trips->request(Me::of($user), $this->access->departmentFor($user, 'trip.request', $request->input('department_id')), $in, is_numeric($charge) ? (float) $charge : null);
+            [$id, $no] = $this->trips->request(Me::of($user), $this->access->departmentFor($user, 'trip.request', $request->validated('department_id')), $in, is_numeric($charge) ? (float) $charge : null);
         } catch (\App\Exceptions\RuleViolation $error) {
-            $back = ['new' => 1] + ((string) $request->input('reservation_id') !== '' ? ['reservation' => $request->input('reservation_id')] : []);
+            $reservationId = (string) $request->validated('reservation_id');
+            $back = ['new' => 1] + ($reservationId !== '' ? ['reservation' => $reservationId] : []);
 
             return to_route('log2.trips.index', $back)->withInput()->with('danger', $error->getMessage());
         }
@@ -137,60 +139,60 @@ final class TripsController
         return to_route('log2.trips.index', ['id' => $id])->with('success', "$no sent to the dispatcher.");
     }
 
-    public function approve(Request $request, string $trip): RedirectResponse
+    public function approve(TripRequest $request, string $trip): RedirectResponse
     {
         Gate::authorize('trip.dispatch');
         $row = $this->trip($trip);
         $redirect = to_route('log2.trips.index', ['id' => $row['trip_id']]);
-        foreach ($this->trips->approve($row, (string) $request->input('vehicle_id'), (string) $request->input('driver_id'), trim((string) $request->input('note')), $request->user()->user_id) as [$type, $message]) {
+        foreach ($this->trips->approve($row, (string) $request->validated('vehicle_id'), (string) $request->validated('driver_id'), trim((string) $request->validated('note')), $request->user()->user_id) as [$type, $message]) {
             $redirect->with($type, $message);
         }
 
         return $redirect;
     }
 
-    public function reject(Request $request, string $trip): RedirectResponse
+    public function reject(TripRequest $request, string $trip): RedirectResponse
     {
         Gate::authorize('trip.dispatch');
         $row = $this->trip($trip);
-        $this->trips->reject($row, trim((string) $request->input('note')), $request->user()->user_id);
+        $this->trips->reject($row, trim((string) $request->validated('note')), $request->user()->user_id);
 
         return to_route('log2.trips.index', ['id' => $row['trip_id']])->with('info', $row['trip_no'] . ' rejected.');
     }
 
-    public function start(Request $request, string $trip): RedirectResponse
+    public function start(TripRequest $request, string $trip): RedirectResponse
     {
         $row = $this->trip($trip);
         $this->driverOrDispatcher($request, $row, 'Only the assigned driver or the dispatcher can start this trip.');
-        $odometer = $request->input('odometer_start');
+        $odometer = $request->validated('odometer_start');
         $this->trips->start($row, is_string($odometer) || is_int($odometer) ? trim((string) $odometer) : null);
 
         return to_route('log2.trips.index', ['id' => $row['trip_id']])->with('success', $row['trip_no'] . ' started. Drive safely.');
     }
 
-    public function finish(Request $request, string $trip): RedirectResponse
+    public function finish(TripRequest $request, string $trip): RedirectResponse
     {
         $row = $this->trip($trip);
         $this->driverOrDispatcher($request, $row, 'Only the assigned driver or the dispatcher can finish this trip.');
         $number = static fn ($value): float => is_numeric($value) ? (float) $value : 0.0;
-        $message = $this->trips->finish($row, (int) $request->input('odometer_end'), [
-            'liters' => $number($request->input('liters')),
-            'amount' => $number($request->input('fuel_amount')),
-            'station' => trim((string) $request->input('station')),
-            'receipt_no' => trim((string) $request->input('receipt_no')),
-            'paid_from' => (string) $request->input('paid_from'),
+        $message = $this->trips->finish($row, (int) $request->validated('odometer_end'), [
+            'liters' => $number($request->validated('liters')),
+            'amount' => $number($request->validated('fuel_amount')),
+            'station' => trim((string) $request->validated('station')),
+            'receipt_no' => trim((string) $request->validated('receipt_no')),
+            'paid_from' => (string) $request->validated('paid_from'),
         ], $request->user()->user_id);
 
         return to_route('log2.trips.index', ['id' => $row['trip_id']])->with('success', $message);
     }
 
-    public function cancel(Request $request, string $trip): RedirectResponse
+    public function cancel(TripRequest $request, string $trip): RedirectResponse
     {
         $row = $this->trip($trip);
         if ($row['employee_id'] !== Me::of($request->user())['employee_id'] && !Gate::allows('trip.dispatch')) {
             abort(403);
         }
-        $this->trips->cancel($row, trim((string) $request->input('note')));
+        $this->trips->cancel($row, trim((string) $request->validated('note')));
 
         return to_route('log2.trips.index', ['id' => $row['trip_id']])->with('info', $row['trip_no'] . ' cancelled.');
     }
