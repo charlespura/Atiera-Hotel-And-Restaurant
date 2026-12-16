@@ -71,7 +71,7 @@ final class PeriodsTest extends TestCase
         $this->post($this->base, ['action' => 'create', 'run_type' => '13th Month', 'year' => (string) $year, 'pay_date' => "$year-12-15"])
             ->assertSessionHas('danger', "There is already a 13th-month run for $year.");
         $this->post($this->base, ['action' => 'create', 'run_type' => '13th Month', 'year' => '1999', 'pay_date' => '1999-12-15'])
-            ->assertSessionHas('danger', 'Choose the year of the 13th-month pay.');
+            ->assertSessionHasErrors('year');
     }
 
     public function test_compute_builds_payslips_from_hr3_and_flags_people_without_records(): void

@@ -340,7 +340,7 @@ final class MigratedWorkflowsTest extends TestCase
         $reversal = DB::table('fin_journal')->where('source', 'Reversal')->where('source_id', $entry->entry_id)->sole();
         $this->assertSame('Reversal of '.$entry->entry_no.': Wrong month', $reversal->description);
         $this->assertEquals(1200.50, DB::table('fin_journal_lines')->where('entry_id', $reversal->entry_id)->where('account_code', '1010')->value('debit'));
-        $this->post($base.'/'.$entry->entry_id.'/reverse')->assertSessionHas('danger', 'This entry was already reversed.');
+        $this->post($base.'/'.$entry->entry_id.'/reverse', ['reason' => 'Again'])->assertSessionHas('danger', 'This entry was already reversed.');
 
         $this->post($base.'/accounts', ['account_code' => '1010', 'name' => 'Cash in bank', 'type' => 'Asset', 'is_cash' => '1', 'is_active' => '0'])
             ->assertSessionHas('danger', 'The system posts to 1010 automatically, so it cannot be deactivated. You can rename it.');
@@ -386,7 +386,7 @@ final class MigratedWorkflowsTest extends TestCase
 
         $this->actingAs(User::findOrFail('user-finance'))->withSession(['step_up_until' => time() + 300]);
         $this->post($base.'/vouchers/'.$voucher->voucher_id.'/release', ['method' => 'Check', 'reference_no' => '', 'cash_account' => '1010'])
-            ->assertSessionHas('danger', 'Enter the check number or bank transfer reference.');
+            ->assertSessionHasErrors('reference_no');
         $this->post($base.'/vouchers/'.$voucher->voucher_id.'/release', ['method' => 'Check', 'reference_no' => 'CHK-9', 'cash_account' => '1010'])
             ->assertSessionHas('success', $voucher->voucher_no.' released: ₱11,000.00 to CoolTech Aircon Services.');
         $this->assertSame('Paid', DB::table('fin_bills')->where('bill_id', $row->bill_id)->value('status'));
@@ -413,7 +413,7 @@ final class MigratedWorkflowsTest extends TestCase
         $this->actingAs(User::findOrFail('user-employee'))->get($base)->assertForbidden();
         $this->actingAs(User::findOrFail('user-accountant'));
         $this->post($base.'/customers', $customer)->assertSessionHasErrors('email');
-        $this->post($base.'/customers', array_replace($customer, ['name' => 'Acme Corporation', 'email' => '']))->assertSessionHas('danger', 'A customer with that name already exists.');
+        $this->post($base.'/customers', array_replace($customer, ['name' => 'Acme Corporation', 'email' => '']))->assertSessionHasErrors(['name' => 'A customer with that name already exists.']);
         $this->post($base.'/customers', array_replace($customer, ['email' => 'ana@lagoon.test']))->assertSessionHas('success', 'Customer saved.');
         $saved = DB::table('fin_customers')->where('name', 'Test Lagoon Events')->sole();
         $this->assertSame(['123-456-789-000', 1000.0, 15], [$saved->tin, (float) $saved->credit_limit, (int) $saved->terms_days]);
@@ -436,8 +436,8 @@ final class MigratedWorkflowsTest extends TestCase
         $this->assertSame([['1110', 1120.0, 0.0], ['2200', 0.0, 120.0], ['4000', 0.0, 1000.0]], $lines);
 
         $pay = ['invoice_id' => $row->invoice_id, 'customer_id' => $saved->customer_id, 'amount' => '500', 'method' => 'Bank transfer', 'received_date' => $date, 'reference_no' => '', 'deposit_account' => '1010', 'notes' => ''];
-        $this->post($base.'/collections', $pay)->assertSessionHas('danger', 'Enter the check, transfer or card reference number.');
-        $this->post($base.'/collections', array_replace($pay, ['amount' => '2000', 'reference_no' => 'BT-1']))->assertSessionHas('danger', 'The amount is more than the invoice balance of ₱1,120.00.');
+        $this->post($base.'/collections', $pay)->assertSessionHasErrors('reference_no');
+        $this->post($base.'/collections', array_replace($pay, ['amount' => '2000', 'reference_no' => 'BT-1']))->assertSessionHasErrors(['amount' => 'The amount is more than the invoice balance of ₱1,120.00.']);
         $this->post($base.'/collections', array_replace($pay, ['reference_no' => 'BT-1']))
             ->assertSessionHas('success', fn (string $m) => str_ends_with($m, ': ₱500.00 from Test Lagoon Events.'));
         $paid = DB::table('fin_invoices')->where('invoice_id', $row->invoice_id)->first();
@@ -557,7 +557,7 @@ final class MigratedWorkflowsTest extends TestCase
 
         $this->actingAs(User::findOrFail('user-inventory'));
         $line = DB::table('stock_request_lines')->where('request_id', $req->request_id)->value('line_id');
-        $this->post($base.'/requests/'.$req->request_id.'/issue', ['issue' => [$line => '6']])->assertSessionHas('danger', 'Jasmine rice: only 5 kg still requested.');
+        $this->post($base.'/requests/'.$req->request_id.'/issue', ['issue' => [$line => '6']])->assertSessionHasErrors(['issue.'.$line => 'Jasmine rice: only 5 kg still requested.']);
         $this->post($base.'/requests/'.$req->request_id.'/issue', ['issue' => [$line => '3']])
             ->assertSessionHas('success', $req->request_no.' issued (₱156.00 charged to Kitchen).');
         $this->assertSame('Partially issued', DB::table('stock_requests')->where('request_id', $req->request_id)->value('status'));
@@ -566,12 +566,12 @@ final class MigratedWorkflowsTest extends TestCase
         $lines = DB::table('fin_journal_lines')->where('entry_id', $entry->entry_id)->orderBy('account_code')->get()->map(fn ($l) => [$l->account_code, $l->department_id, (float) $l->debit, (float) $l->credit])->all();
         $this->assertSame([['1200', null, 0.0, 156.0], ['5000', 'dept-kitchen', 156.0, 0.0]], $lines);
 
-        $this->post($base.'/requests/'.$req->request_id.'/reject', ['note' => ''])->assertSessionHas('danger', 'Write why the request is rejected.');
+        $this->post($base.'/requests/'.$req->request_id.'/reject', ['note' => ''])->assertSessionHasErrors('note');
         $this->post($base.'/requests/'.$req->request_id.'/reject', ['note' => 'Out of season'])->assertSessionHas('info', $req->request_no.' rejected.');
         $this->post($base.'/requests/'.$req->request_id.'/issue', ['issue' => [$line => '1']])->assertSessionHas('danger', 'This request is closed.');
 
         $this->post($base.'/items', ['item_id' => '', 'name' => 'Jasmine rice', 'sku' => '', 'category' => 'Food', 'unit' => 'kg', 'reorder_level' => '1', 'is_active' => '1'])
-            ->assertSessionHas('danger', 'An item with that name already exists.');
+            ->assertSessionHasErrors(['name' => 'An item with that name already exists.']);
         $this->post($base.'/items', ['item_id' => '', 'name' => 'Test basil', 'sku' => '', 'category' => 'Nonsense', 'unit' => '', 'reorder_level' => '2.5', 'is_active' => '1'])
             ->assertSessionHas('success', 'Item saved.');
         $basil = DB::table('inventory_items')->where('name', 'Test basil')->sole();
@@ -579,7 +579,7 @@ final class MigratedWorkflowsTest extends TestCase
         $this->assertStringStartsWith('ITM-', $basil->sku);
 
         $this->post($base.'/adjust', ['kind' => 'count', 'item_id' => 'item-rice', 'storeroom_id' => $kitchen, 'counted' => (string) ($start - 10), 'reason' => ''])
-            ->assertSessionHas('danger', 'Write the reason (for example: month-end count, spoiled, opening balance).');
+            ->assertSessionHasErrors('reason');
         $this->post($base.'/adjust', ['kind' => 'count', 'item_id' => 'item-rice', 'storeroom_id' => $kitchen, 'counted' => (string) ($start - 10), 'reason' => 'Month-end count'])
             ->assertSessionHas('success', 'Removed 7 kg (₱364.00).');
         $this->assertEqualsWithDelta($start - 10, $onHand(), 0.0001);
@@ -589,7 +589,7 @@ final class MigratedWorkflowsTest extends TestCase
             ->assertSessionHas('success', 'Opening stock of 4 pc added (₱100.00).');
         $this->assertDatabaseHas('fin_journal', ['source' => 'Opening stock', 'description' => 'Opening stock: Test basil']);
         $this->post($base.'/adjust', ['kind' => 'transfer', 'item_id' => $basil->item_id, 'storeroom_id' => $kitchen, 'to_storeroom_id' => $kitchen, 'qty' => '1', 'reason' => 'Move'])
-            ->assertSessionHas('danger', 'Choose a different storeroom to move to, and the quantity.');
+            ->assertSessionHasErrors('to_storeroom_id');
 
         foreach (['stock', 'requests', 'items', 'adjust', 'movements'] as $tab) {
             $this->get($base.'?tab='.$tab)->assertInertia(fn (AssertableInertia $page) => $page->component('log1/logistics/inventory')->where('tab', $tab));
@@ -610,7 +610,7 @@ final class MigratedWorkflowsTest extends TestCase
 
         $this->actingAs(User::findOrFail('user-procurement'));
         $this->get($base.'?pr=pr-3')->assertInertia(fn (AssertableInertia $page) => $page->component('log1/logistics/orders')->where('prView.needed', 1)->has('prView.quotes', 1));
-        $this->post($base.'/requests/pr-3/quotes', ['supplier_id' => 'sup-produce', 'amount' => '0'])->assertSessionHas('danger', 'Choose the supplier and enter the quoted total (before VAT).');
+        $this->post($base.'/requests/pr-3/quotes', ['supplier_id' => 'sup-produce', 'amount' => '0'])->assertSessionHasErrors('amount');
         $this->post($base.'/requests/pr-3/quotes', ['supplier_id' => 'sup-produce', 'amount' => '12000', 'delivery_days' => '2', 'notes' => ''])
             ->assertSessionHas('success', 'Quotation from Fresh Harvest Produce saved.');
         $order = ['supplier_id' => 'sup-produce', 'notes' => '', 'expected_date' => date('Y-m-d', strtotime('+7 days')),
@@ -629,7 +629,7 @@ final class MigratedWorkflowsTest extends TestCase
         $this->post($base.'/'.$po->po_id.'/review', ['decision' => 'approve'])->assertForbidden();
 
         $this->actingAs(User::findOrFail('user-finmanager'));
-        $this->post($base.'/'.$po->po_id.'/review', ['decision' => 'reject', 'note' => ''])->assertSessionHas('danger', 'Write why the PO is rejected.');
+        $this->post($base.'/'.$po->po_id.'/review', ['decision' => 'reject', 'note' => ''])->assertSessionHasErrors('note');
         $this->post($base.'/'.$po->po_id.'/review', ['decision' => 'approve', 'note' => ''])->assertSessionHas('success', $po->po_no.' approved and issued.');
         $this->assertSame('Issued', DB::table('purchase_orders')->where('po_id', $po->po_id)->value('status'));
 
