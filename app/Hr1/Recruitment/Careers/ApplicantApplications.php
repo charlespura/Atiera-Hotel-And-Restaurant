@@ -50,7 +50,7 @@ final class ApplicantApplications
         return $reference;
     }
 
-    /** @return list<array<string, mixed>> */
+    /** @return array<int, array<string, mixed>> */
     public function listFor(string $applicantId): array
     {
         return DB::table('applications as a')->join('job_postings as jp', 'jp.posting_id', '=', 'a.posting_id')
@@ -59,7 +59,7 @@ final class ApplicantApplications
             ->orderByDesc('a.created_at')->get()->map(static fn ($r): array => (array) $r)->values()->all();
     }
 
-    /** @return array{history: list<array<string, mixed>>, interviews: list<array<string, mixed>>, offer: array<string, mixed>|null, documents: list<array<string, mixed>>} */
+    /** @return array{history: array<int, array<string, mixed>>, interviews: array<int, array<string, mixed>>, offer: array<string, mixed>|null, documents: array<int, array<string, mixed>>} */
     public function detail(string $applicationId, FieldCrypto $crypto): array
     {
         $offer = DB::table('job_offers as o')->leftJoin('positions as p', 'p.position_id', '=', 'o.position_id')
