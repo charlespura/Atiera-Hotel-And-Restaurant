@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Core1\Hotel;
 
+use App\Core1\Hotel\HotelQueries;
 use App\Core1\Hotel\HousekeepingService;
 use App\Exceptions\RuleViolation;
 use App\Support\Access;
-use App\Support\Db;
 use App\Support\Format;
 use App\Support\Lookups;
 use App\Support\Me;
@@ -18,7 +18,7 @@ use Inertia\Response;
 /** CORE1 Housekeeping: cleaning tasks, room inspection, room status, and maintenance reporting. */
 final class HousekeepingController
 {
-    public function __construct(private HousekeepingService $housekeeping)
+    public function __construct(private HousekeepingService $housekeeping, private HotelQueries $hotelQueries)
     {
     }
 
@@ -49,14 +49,7 @@ final class HousekeepingController
 
         $data = match ($tab) {
             'rooms' => [
-                'rooms' => Db::all(
-                    "SELECT rm.*, t.code,
-                            (SELECT 1 FROM hotel_reservations r WHERE r.room_id = rm.room_id AND r.status = 'Checked in' LIMIT 1) AS occupied
-                       FROM hotel_rooms rm
-                       JOIN hotel_room_types t ON t.type_id = rm.type_id
-                      WHERE rm.is_active = 1
-                      ORDER BY rm.floor, rm.room_no",
-                ),
+                'rooms' => $this->hotelQueries->housekeepingRooms(),
             ],
             'plan' => [
                 'rooms' => $this->housekeeping->rooms(),

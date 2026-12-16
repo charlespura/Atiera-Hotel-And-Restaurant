@@ -6,8 +6,8 @@ use App\Core1\Hotel\Folio;
 use App\Core1\Hotel\FrontDeskService;
 use App\Core1\Hotel\GuestService;
 use App\Core1\Hotel\HotelOperations;
+use App\Core1\Hotel\HotelQueries;
 use App\Exceptions\RuleViolation;
-use App\Support\Db;
 use App\Support\Format;
 use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
@@ -21,6 +21,7 @@ final class FrontdeskController
     public function __construct(
         private FrontDeskService $frontDesk,
         private HotelOperations $hotel,
+        private HotelQueries $hotelQueries,
         private Folio $folio,
         private GuestService $guests,
         private Settings $settings,
@@ -71,40 +72,11 @@ final class FrontdeskController
                 $data = ['day' => $day, 'byClerk' => array_values($byClerk), 'actions' => $actions];
             } elseif ($tab === 'audit') {
                 $data = [
-                    'inhouse' => Db::all(
-                        "SELECT r.*, rm.room_no,
-                                (SELECT COUNT(*) FROM hotel_folio_items f WHERE f.reservation_id = r.reservation_id AND f.source = 'Room night' AND f.source_id = CURDATE()) AS charged
-                           FROM hotel_reservations r
-                           LEFT JOIN hotel_rooms rm ON rm.room_id = r.room_id
-                          WHERE r.status = 'Checked in'
-                          ORDER BY rm.room_no",
-                    ),
-                    'noShows' => Db::all(
-                        "SELECT r.reservation_id, r.res_no, CONCAT(g.first_name, ' ', g.last_name) AS guest_name, r.arrival
-                           FROM hotel_reservations r
-                           JOIN hotel_guests g ON g.guest_id = r.guest_id
-                          WHERE r.status = 'Confirmed' AND r.arrival < CURDATE()
-                          ORDER BY r.arrival",
-                    ),
+                    'inhouse' => $this->hotelQueries->auditInHouse(),
+                    'noShows' => $this->hotelQueries->noShows(),
                 ];
             } else {
-                $where = match ($tab) {
-                    'inhouse' => "r.status = 'Checked in'",
-                    'departures' => "r.status = 'Checked in' AND r.departure <= CURDATE()",
-                    default => "r.status = 'Confirmed' AND r.arrival <= CURDATE()",
-                };
-                $data = [
-                    'reservations' => Db::all(
-                        "SELECT r.*, CONCAT(g.first_name, ' ', g.last_name) AS guest_name, g.vip, t.code, rm.room_no, rm.housekeeping_status,
-                                (SELECT COALESCE(SUM(amount), 0) FROM hotel_folio_items f WHERE f.reservation_id = r.reservation_id) AS balance
-                           FROM hotel_reservations r
-                           JOIN hotel_guests g ON g.guest_id = r.guest_id
-                           JOIN hotel_room_types t ON t.type_id = r.type_id
-                           LEFT JOIN hotel_rooms rm ON rm.room_id = r.room_id
-                          WHERE $where
-                          ORDER BY rm.room_no, r.arrival",
-                    ),
-                ];
+                $data = ['reservations' => $this->hotelQueries->frontDeskList($tab)];
             }
         }
 
@@ -268,11 +240,7 @@ final class FrontdeskController
         if (!$res) {
             return null;
         }
-        $rooms = Db::all(
-            "SELECT room_id, room_no, housekeeping_status FROM hotel_rooms
-              WHERE type_id = ? AND is_active = 1 AND housekeeping_status IN ('Clean', 'Inspected') ORDER BY room_no",
-            [$res['type_id']],
-        );
+        $rooms = $this->hotelQueries->cleanRoomsOfType((string) $res['type_id']);
         $cleanRooms = array_values(array_filter(
             $rooms,
             fn (array $room): bool => $this->hotel->roomFree(
@@ -280,20 +248,12 @@ final class FrontdeskController
                 $today,
                 (string) $res['departure'],
                 (string) $res['reservation_id'],
-            ) && !Db::val("SELECT 1 FROM hotel_reservations WHERE room_id = ? AND status = 'Checked in'", [$room['room_id']]),
+            ) && !$this->hotelQueries->roomOccupied((string) $room['room_id']),
         ));
 
         return [
             'reservation' => $res,
-            'items' => Db::all(
-                'SELECT f.*, ru.username AS requester_name, au.username AS approver_name
-                   FROM hotel_folio_items f
-                   LEFT JOIN users ru ON ru.user_id = f.requested_by
-                   LEFT JOIN users au ON au.user_id = f.approved_by
-                  WHERE f.reservation_id = ?
-                  ORDER BY f.posted_date, f.created_at',
-                [$res['reservation_id']],
-            ),
+            'items' => $this->hotelQueries->folioItemsWithNames((string) $res['reservation_id']),
             'balance' => $this->folio->balance((string) $res['reservation_id']),
             'cleanRooms' => $cleanRooms,
             'customers' => $this->guests->customers(),

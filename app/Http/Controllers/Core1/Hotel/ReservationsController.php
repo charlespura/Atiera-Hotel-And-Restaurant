@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Core1\Hotel;
 use App\Core1\Hotel\Folio;
 use App\Core1\Hotel\GuestService;
 use App\Core1\Hotel\HotelOperations;
+use App\Core1\Hotel\HotelQueries;
 use App\Core1\Hotel\ReservationService;
 use App\Exceptions\RuleViolation;
-use App\Support\Db;
 use App\Support\Format;
 use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
@@ -22,6 +22,7 @@ final class ReservationsController
     public function __construct(
         private ReservationService $reservations,
         private HotelOperations $hotel,
+        private HotelQueries $hotelQueries,
         private Folio $folio,
         private GuestService $guests,
         private Settings $settings,
@@ -238,11 +239,7 @@ final class ReservationsController
         if (!$res) {
             return null;
         }
-        $rooms = Db::all(
-            "SELECT room_id, room_no, housekeeping_status FROM hotel_rooms
-              WHERE type_id = ? AND is_active = 1 AND housekeeping_status <> 'Out of order' ORDER BY room_no",
-            [$res['type_id']],
-        );
+        $rooms = $this->hotelQueries->usableRoomsOfType((string) $res['type_id']);
         $freeRooms = array_values(array_filter(
             $rooms,
             fn (array $room): bool => $this->hotel->roomFree(
@@ -261,15 +258,9 @@ final class ReservationsController
             'availableCount' => $res['status'] === 'Request'
                 ? $this->hotel->available((string) $res['type_id'], (string) $res['arrival'], (string) $res['departure'])
                 : null,
-            'items' => Db::all(
-                'SELECT * FROM hotel_folio_items WHERE reservation_id = ? ORDER BY posted_date, created_at',
-                [$res['reservation_id']],
-            ),
+            'items' => $this->hotelQueries->folioItems((string) $res['reservation_id']),
             'freeRooms' => $freeRooms,
-            'trips' => Db::all(
-                'SELECT trip_no, depart_at, status FROM fleet_trips WHERE reservation_id = ? ORDER BY depart_at',
-                [$res['reservation_id']],
-            ),
+            'trips' => $this->hotelQueries->trips((string) $res['reservation_id']),
             'payMethods' => HotelOperations::PAY_METHODS,
             'cashAccounts' => $this->hotel->cashAccounts(),
             'canOpenFrontdesk' => Gate::allows('frontdesk.manage'),

@@ -36,6 +36,30 @@ final class Lookups
         return $value === null ? null : (string) $value;
     }
 
+    /** @return array<int, array<string, mixed>> active restaurant outlets, id and name */
+    public static function outlets(): array
+    {
+        return Db::all('SELECT outlet_id, name FROM rest_outlets WHERE is_active = 1 ORDER BY name');
+    }
+
+    /** @return array<int, array<string, mixed>> active hotel rooms, id and number, by floor */
+    public static function rooms(): array
+    {
+        return Db::all('SELECT room_id, room_no FROM hotel_rooms WHERE is_active = 1 ORDER BY floor, room_no');
+    }
+
+    /** @return array<int, array<string, mixed>> active storerooms, id and name */
+    public static function storerooms(): array
+    {
+        return Db::all('SELECT storeroom_id, name FROM inventory_storerooms WHERE is_active = 1 ORDER BY name');
+    }
+
+    /** @return array<int, array<string, mixed>> active stock items, id, name and unit */
+    public static function stockItems(): array
+    {
+        return Db::all('SELECT item_id, name, unit FROM inventory_items WHERE is_active = 1 ORDER BY name');
+    }
+
     /** hr_department_options() */
     public static function departments(): array
     {

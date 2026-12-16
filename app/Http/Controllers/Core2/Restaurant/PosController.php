@@ -3,10 +3,11 @@
 namespace App\Http\Controllers\Core2\Restaurant;
 
 use App\Core1\Hotel\HotelOperations;
+use App\Core1\Hotel\HotelQueries;
 use App\Core2\Restaurant\MenuService;
 use App\Core2\Restaurant\PosService;
+use App\Core2\Restaurant\RestaurantQueries;
 use App\Exceptions\RuleViolation;
-use App\Support\Db;
 use App\Support\Format;
 use App\Support\Me;
 use App\Support\Settings;
@@ -23,6 +24,8 @@ final class PosController
         private PosService $pos,
         private MenuService $menuService,
         private HotelOperations $hotel,
+        private HotelQueries $hotelQueries,
+        private RestaurantQueries $restaurant,
         private Settings $settings,
     ) {
     }
@@ -62,14 +65,7 @@ final class PosController
                 'menu' => $menu,
                 'photos' => $photos,
                 'cashAccounts' => $this->hotel->cashAccounts(),
-                'inhouseGuests' => Db::all(
-                    "SELECT r.reservation_id, rm.room_no, CONCAT(g.first_name, ' ', g.last_name) AS guest_name
-                       FROM hotel_reservations r
-                       JOIN hotel_guests g ON g.guest_id = r.guest_id
-                       LEFT JOIN hotel_rooms rm ON rm.room_id = r.room_id
-                      WHERE r.status = 'Checked in'
-                      ORDER BY rm.room_no",
-                ),
+                'inhouseGuests' => $this->hotelQueries->inHouseGuests(),
                 'discountLimitPercent' => (float) $this->settings->get('pos_discount_manager_percent', 10),
             ];
         } elseif ($tab === 'sales' && $canSupervise) {
@@ -79,27 +75,14 @@ final class PosController
             }
             $data = [
                 'day' => $day,
-                'sales' => Db::all(
-                    "SELECT order_id, order_no, order_type, guest_name, total, payment_method, status, closed_at
-                       FROM rest_orders
-                      WHERE outlet_id = ? AND status IN ('Paid', 'Charged to room') AND DATE(closed_at) = ?
-                      ORDER BY closed_at DESC",
-                    [$outletId, $day],
-                ),
+                'sales' => $this->restaurant->daySales($outletId, $day),
                 'actions' => $this->pos->managerActionReport($day),
             ];
         } else {
             $data = [
-                'tables' => $outletId !== '' ? Db::all('SELECT * FROM rest_tables WHERE outlet_id = ? AND is_active = 1 ORDER BY name', [$outletId]) : [],
+                'tables' => $outletId !== '' ? $this->restaurant->tables($outletId) : [],
                 'openOrders' => $outletId !== '' ? $this->pos->openOrders($outletId) : [],
-                'inhouseGuests' => Db::all(
-                    "SELECT r.reservation_id, rm.room_no, CONCAT(g.first_name, ' ', g.last_name) AS guest_name
-                       FROM hotel_reservations r
-                       JOIN hotel_guests g ON g.guest_id = r.guest_id
-                       LEFT JOIN hotel_rooms rm ON rm.room_id = r.room_id
-                      WHERE r.status = 'Checked in'
-                      ORDER BY rm.room_no",
-                ),
+                'inhouseGuests' => $this->hotelQueries->inHouseGuests(),
             ];
         }
 

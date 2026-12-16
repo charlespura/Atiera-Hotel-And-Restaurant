@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Core2\Restaurant;
 
 use App\Core2\Restaurant\KitchenService;
 use App\Core2\Restaurant\MenuService;
-use App\Support\Db;
+use App\Support\Lookups;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -44,7 +44,7 @@ final class KitchenController
 
         return Inertia::render('core2/restaurant/kitchen', [
             'outletId' => $outletId,
-            'outlets' => Db::all('SELECT outlet_id, name FROM rest_outlets WHERE is_active = 1 ORDER BY name'),
+            'outlets' => Lookups::outlets(),
             'tickets' => array_values($tickets),
             'photos' => $photos,
         ]);

@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Core2\Restaurant;
 
 use App\Core1\Hotel\RoomTypePhotos;
 use App\Core2\Restaurant\MenuService;
+use App\Core2\Restaurant\RestaurantQueries;
 use App\Support\Access;
-use App\Support\Db;
 use App\Support\Lookups;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,6 +17,7 @@ final class MenuController
 {
     public function __construct(
         private MenuService $menu,
+        private RestaurantQueries $restaurant,
         private RoomTypePhotos $photos,
     ) {
     }
@@ -36,13 +37,7 @@ final class MenuController
         $tab = isset($tabs[$requested]) ? $requested : 'menu';
 
         if ($tab === 'outlets') {
-            $outlets = Db::all(
-                'SELECT o.*, s.name AS storeroom_name, d.name AS department_name
-                   FROM rest_outlets o
-                   LEFT JOIN inventory_storerooms s ON s.storeroom_id = o.storeroom_id
-                   LEFT JOIN departments d ON d.department_id = o.department_id
-                  ORDER BY o.name',
-            );
+            $outlets = $this->restaurant->outletsWithNames();
             $editingOutletId = $request->string('outlet')->toString();
             $data = [
                 'outlets' => $outlets,
@@ -51,7 +46,7 @@ final class MenuController
                 'editingOutlet' => $editingOutletId === 'new'
                     ? []
                     : collect($outlets)->firstWhere('outlet_id', $editingOutletId),
-                'storerooms' => Db::all('SELECT storeroom_id, name FROM inventory_storerooms WHERE is_active = 1 ORDER BY name'),
+                'storerooms' => Lookups::storerooms(),
                 'departments' => Lookups::departments(),
             ];
         } else {
@@ -72,7 +67,7 @@ final class MenuController
                     : [],
                 'categories' => Lookups::types('restaurant_category', $editing['category'] ?? null),
                 'canManageCategories' => $access->scope($request->user(), 'menu.manage') === 'all',
-                'stockItems' => Db::all('SELECT item_id, name, unit FROM inventory_items WHERE is_active = 1 ORDER BY name'),
+                'stockItems' => Lookups::stockItems(),
                 'photoLimit' => RoomTypePhotos::LIMIT,
             ];
         }

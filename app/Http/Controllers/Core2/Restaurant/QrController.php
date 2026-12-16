@@ -3,7 +3,8 @@
 namespace App\Http\Controllers\Core2\Restaurant;
 
 use App\Core2\Restaurant\QrService;
-use App\Support\Db;
+use App\Core2\Restaurant\RestaurantQueries;
+use App\Support\Lookups;
 use App\Support\Me;
 use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
@@ -17,6 +18,7 @@ final class QrController
 {
     public function __construct(
         private QrService $qr,
+        private RestaurantQueries $restaurant,
         private Settings $settings,
     ) {
     }
@@ -49,21 +51,19 @@ final class QrController
         $data = [];
         if ($tab === 'codes' && $canCodes) {
             $this->qr->fillMissingKeys();
-            $outlets = Db::all('SELECT outlet_id, name FROM rest_outlets WHERE is_active = 1 ORDER BY name');
+            $outlets = Lookups::outlets();
             $outletId = $request->string('outlet')->toString() ?: (string) ($outlets[0]['outlet_id'] ?? '');
             $data = [
                 'outlets' => $outlets,
                 'outletId' => $outletId,
                 'qrEnabled' => (string) $this->settings->get('qr_ordering_enabled', '1') === '1',
-                'tables' => $outletId !== '' ? Db::all('SELECT table_id, name, seats, qr_key FROM rest_tables WHERE outlet_id = ? AND is_active = 1 ORDER BY name', [$outletId]) : [],
-                'rooms' => Db::all('SELECT room_id, room_no, floor, qr_key FROM hotel_rooms WHERE is_active = 1 ORDER BY floor, room_no'),
+                'tables' => $outletId !== '' ? $this->restaurant->tableCodes($outletId) : [],
+                'rooms' => $this->restaurant->roomCodes(),
             ];
         } elseif ($tab === 'kiosks' && $canCodes) {
             $data = [
-                'kiosks' => Db::all(
-                    'SELECT k.*, o.name AS outlet_name FROM guest_kiosks k LEFT JOIN rest_outlets o ON o.outlet_id = k.outlet_id ORDER BY k.name',
-                ),
-                'outlets' => Db::all('SELECT outlet_id, name FROM rest_outlets WHERE is_active = 1 ORDER BY name'),
+                'kiosks' => $this->restaurant->kiosks(),
+                'outlets' => Lookups::outlets(),
                 'kioskEnabled' => (string) $this->settings->get('kiosk_enabled', '1') === '1',
                 'kioskAiEnabled' => (string) $this->settings->get('kiosk_ai_enabled', '1') === '1',
             ];

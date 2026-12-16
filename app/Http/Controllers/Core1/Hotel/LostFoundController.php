@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Core1\Hotel;
 
 use App\Core1\Hotel\LostFoundService;
-use App\Support\Db;
 use App\Support\Lookups;
 use App\Support\Me;
 use App\Support\Settings;
@@ -115,8 +114,8 @@ final class LostFoundController
             $data = [
                 'categories' => Lookups::types('lost_item_category'),
                 'areas' => LostFoundService::AREAS,
-                'rooms' => Db::all('SELECT room_id, room_no FROM hotel_rooms WHERE is_active = 1 ORDER BY floor, room_no'),
-                'outlets' => Db::all('SELECT outlet_id, name FROM rest_outlets WHERE is_active = 1 ORDER BY name'),
+                'rooms' => Lookups::rooms(),
+                'outlets' => Lookups::outlets(),
                 'employees' => $canManage ? Lookups::employees() : [],
                 'defaultArea' => $request->filled('room_id') ? 'Room' : ($request->string('area')->toString() ?: 'Room'),
                 'defaultRoomId' => $request->string('room_id')->toString(),

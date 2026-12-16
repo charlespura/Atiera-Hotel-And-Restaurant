@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Core1\Hotel;
 
 use App\Core1\Hotel\RoomService;
 use App\Core1\Hotel\RoomTypePhotos;
-use App\Support\Db;
+use App\Support\Lookups;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -149,7 +149,7 @@ final class RoomsController
             'editingType' => collect($types)->firstWhere('type_id', $type),
             'editingRoom' => collect($rooms)->firstWhere('room_id', $room),
             'createRoom' => $room === 'new',
-            'departments' => Db::all('SELECT department_id, name FROM departments ORDER BY name'),
+            'departments' => Lookups::departments(),
             'revenueDepartment' => $this->rooms->revenueDepartment(),
         ];
     }

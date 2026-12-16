@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Kiosk;
 use App\Core1\Booking\BookingSite;
 use App\Core1\Booking\GuestKiosk;
 use App\Core2\Restaurant\QrGuestService;
+use App\Core2\Restaurant\RestaurantQueries;
 use App\Exceptions\RuleViolation;
 use App\Hr4\Payroll\ServiceChargeRules;
 use App\Http\Controllers\Booking\BookingPage;
@@ -13,7 +14,6 @@ use App\Services\Chatbot\ChatbotProviderBudget;
 use App\Services\Chatbot\GroqClient;
 use App\Services\Chatbot\GroqRateLimitException;
 use App\Services\Kiosk\KioskAssistant;
-use App\Support\Db;
 use App\Support\Format;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -41,11 +41,10 @@ final class GuestKioskController
     }
 
     /** GET /kiosk/status.php?o=<guest_token>: a kiosk food order on the guest's own phone. */
-    public function status(Request $request, QrGuestService $qr): \Symfony\Component\HttpFoundation\Response
+    public function status(Request $request, QrGuestService $qr, RestaurantQueries $restaurant): \Symfony\Component\HttpFoundation\Response
     {
         $token = QrGuestService::cleanKey($request->input('o'));
-        $order = $token !== '' ? Db::one('SELECT q.*, o.name AS outlet FROM rest_qr_orders q JOIN rest_outlets o ON o.outlet_id = q.outlet_id
-                                           WHERE q.guest_token = ? AND q.kiosk_id IS NOT NULL', [$token]) : null;
+        $order = $token !== '' ? $restaurant->kioskOrder($token) : null;
         $status = $order ? $qr->guestStatus($order) : null;
 
         return BookingPage::render('kiosk-status', [
