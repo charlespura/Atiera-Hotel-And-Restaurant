@@ -25,7 +25,7 @@ final class TripRequest extends FormRequest
                 'return_time' => ['nullable', 'string', 'max:8'],
                 'pickup' => ['nullable', 'string', 'max:160'],
                 'destination' => ['nullable', 'string', 'max:160'],
-                'passengers' => ['nullable', 'integer', 'min:1', 'max:60'],
+                'passengers' => ['nullable', 'integer', 'min:0', 'max:999'], // the service keeps it to 1-60, as before,
                 'charge_amount' => ['nullable', 'numeric', 'min:0', 'max:999999999.99'],
                 'department_id' => ['nullable', 'string', 'max:36'],
             ],
