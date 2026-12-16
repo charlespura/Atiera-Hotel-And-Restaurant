@@ -172,11 +172,11 @@ final class RequestsController extends Controller
 
     public function override(Request $request, string $pr): RedirectResponse
     {
-        $request->validate(['note' => ['required', 'string', 'max:500']]);
+        $note = (string) $request->validate(['note' => ['required', 'string', 'max:500']])['note'];
         $row = $this->findVisible($request, $pr);
         Gate::authorize('budget.check', [Target::of($row)]);
         Gate::authorize('budget.override', [Target::of($row)]);
-        $this->requests->budgetApprove($row, (int) date('Y'), true, (string) $request->input('note', ''), Me::of($request->user()), $request->user());
+        $this->requests->budgetApprove($row, (int) date('Y'), true, $note, Me::of($request->user()), $request->user());
 
         return to_route('log1.logistics.requests.show', ['pr' => $pr])->with('success', $row['pr_no'] . ' approved over budget. The reason is saved in the audit trail.');
     }

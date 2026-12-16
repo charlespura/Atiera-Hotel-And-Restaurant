@@ -181,8 +181,9 @@ final class InventoryController
         $user = $request->user();
         $departmentId = $this->access->departmentFor($user, 'inventory.request', (string) $request->validated('department_id'));
         $ticket = null;
-        if ($request->filled('helpdesk_ticket_id')) {
-            $ticket = $this->ticketFor($request, (string) $request->validated('helpdesk_ticket_id'));
+        $ticketId = (string) $request->validated('helpdesk_ticket_id');
+        if ($ticketId !== '') {
+            $ticket = $this->ticketFor($request, $ticketId);
             if ($departmentId !== $ticket['department_id']) {
                 return back()->withErrors(['department_id' => 'Choose the ticket department for this stock request.']);
             }
