@@ -460,3 +460,43 @@ it('records a deposit, charge, discount, or payment once when the same form is s
     $frontDesk->payment($res, 50.00, 'Cash', '', '1000');
     expect($lines('Payment'))->toBe(3);
 });
+
+it('moves a stay balance to the city ledger once, even when sent twice, with balanced journal entries', function (): void {
+    core1StayTables();
+    $today = date('Y-m-d');
+    DB::table('fin_customers')->insert(['customer_id' => 'cust-1', 'name' => 'Acme Travel', 'terms_days' => 15, 'is_active' => 1]);
+    $frontDesk = app(FrontDeskService::class);
+    $hotel = app(HotelOperations::class);
+    [$id] = app(ReservationService::class)->create([
+        'type_id' => 'type-deluxe',
+        'arrival' => $today,
+        'departure' => date('Y-m-d', strtotime('+1 day')),
+        'adults' => 2,
+        'children' => 0,
+        'first_name' => 'Fe',
+        'last_name' => 'Ramos',
+        'source' => 'Corporate',
+    ], 'user-1', $today);
+    $frontDesk->checkIn($hotel->findReservation($id), 'room-101', ['id_type' => '', 'id_number' => '', 'nationality' => '', 'address' => ''], $today);
+    $frontDesk->nightAudit($today, $today);
+    $res = $hotel->findReservation($id);
+
+    [$moved, , $invoiceNo] = $frontDesk->moveToCityLedger($res, 'cust-1', 'user-1');
+    expect($moved)->toBe(3360.0);
+    expect(fn () => $frontDesk->moveToCityLedger($res, 'cust-1', 'user-1'))->toThrow(RuleViolation::class, 'balance to move');
+
+    $invoice = DB::table('fin_invoices')->where('source_id', $id)->get();
+    expect($invoice)->toHaveCount(1);
+    expect($invoice[0]->invoice_no)->toBe($invoiceNo);
+    expect((float) $invoice[0]->total)->toBe(3360.0);
+    expect($invoice[0]->due_date)->toBe(date('Y-m-d', strtotime('+15 days')));
+    expect(app(Folio::class)->balance($id))->toBe(0.0);
+
+    // Every journal entry the stay made is balanced, and the city ledger receivable (1110) holds the moved amount.
+    $sums = DB::table('fin_journal_lines')->selectRaw('entry_id, SUM(debit) d, SUM(credit) c')->groupBy('entry_id')->get();
+    foreach ($sums as $sum) {
+        expect(round((float) $sum->d, 2))->toBe(round((float) $sum->c, 2));
+    }
+    $receivable = DB::table('fin_journal_lines')->where('account_code', '1110')->selectRaw('SUM(debit) - SUM(credit) AS bal')->value('bal');
+    expect((float) $receivable)->toBe(3360.0);
+});

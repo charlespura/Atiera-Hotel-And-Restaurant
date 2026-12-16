@@ -7,6 +7,7 @@ use App\Support\Audit\AuditTrail;
 use App\Support\Db;
 use App\Support\Format;
 use App\Support\Lookups;
+use Illuminate\Support\Facades\DB as LaravelDB;
 use Illuminate\Support\Str;
 
 /**
@@ -196,6 +197,17 @@ final class ReceivablesService
         }
         $id = (string) Str::uuid();
         $no = Db::tx(function () use ($id, $customer, $invoice, $amount, $date, $method, $deposit, $in, $me): string {
+            if ($invoice) {
+                // Read the invoice again under a lock: two clicks (or two cashiers) carry the invoice as the page loaded it,
+                // so without this both receipts pass the balance check above and the invoice is paid twice.
+                $now = (array) LaravelDB::table('fin_invoices')->where('invoice_id', $invoice['invoice_id'])->lockForUpdate()->first();
+                $open = JournalPoster::round((float) ($now['total'] ?? 0) - (float) ($now['paid_amount'] ?? 0));
+                if (!in_array($now['status'] ?? '', ['Unpaid', 'Partially paid'], true) || $amount > $open + 0.004) {
+                    throw new RuleViolation($open > 0
+                        ? 'The amount is more than the invoice balance of ' . Format::money($open) . '.'
+                        : 'This invoice is already paid.');
+                }
+            }
             $no = $this->budgets->nextNumber('OR');
             Db::exec(
                 'INSERT INTO fin_collections (collection_id, receipt_no, customer_id, invoice_id, received_date, amount, method, reference_no, deposit_account, notes, received_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -212,7 +224,12 @@ final class ReceivablesService
                 $me['user_id'],
             );
             if ($invoice) {
-                Db::exec("UPDATE fin_invoices SET paid_amount = paid_amount + ?, status = IF(paid_amount + 0.004 >= total, 'Paid', 'Partially paid') WHERE invoice_id = ?", [$amount, $invoice['invoice_id']]);
+                // Status first, from the amount paid before this receipt: MariaDB reads paid_amount after it is changed on the
+                // left of a SET and SQLite before, so this order gives the same answer on both.
+                Db::exec(
+                    "UPDATE fin_invoices SET status = CASE WHEN paid_amount + ? + 0.004 >= total THEN 'Paid' ELSE 'Partially paid' END, paid_amount = paid_amount + ? WHERE invoice_id = ?",
+                    [$amount, $amount, $invoice['invoice_id']],
+                );
             }
 
             return $no;
