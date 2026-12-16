@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
+import { newFormKey } from '@/lib/form-key';
 import { formText } from '@/lib/form-post';
 
 type Money = string | number;
@@ -161,6 +162,7 @@ function ReservationDetail({ view }: { view: DetailView }) {
         method: 'Bank transfer',
         reference: '',
         cash_account: '1010',
+        form_key: newFormKey(),
     });
     const modifyForm = useForm({
         arrival: res.arrival,
@@ -376,7 +378,9 @@ function ReservationDetail({ view }: { view: DetailView }) {
                                 className="space-y-3"
                                 onSubmit={(e: FormEvent) => {
                                     e.preventDefault();
-                                    depositForm.post(`${base}/${res.reservation_id}/deposit`);
+                                    depositForm.post(`${base}/${res.reservation_id}/deposit`, {
+                                        onSuccess: () => depositForm.setData('form_key', newFormKey()),
+                                    });
                                 }}
                             >
                                 <h3 className="font-semibold">Deposit</h3>

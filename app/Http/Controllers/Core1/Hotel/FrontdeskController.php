@@ -156,6 +156,7 @@ final class FrontdeskController
             'description' => ['required', 'string', 'max:200'],
             'manager_username' => ['nullable', 'string', 'max:80'],
             'manager_pin' => ['nullable', 'string', 'max:6'],
+            'form_key' => ['nullable', 'uuid'],
         ]);
         $isDiscount = (bool) ($input['discount'] ?? false);
         $amount = $this->frontDesk->postCharge(
@@ -166,6 +167,7 @@ final class FrontdeskController
             (string) ($input['kind'] ?? 'Other'),
             ['username' => $input['manager_username'] ?? '', 'pin' => $input['manager_pin'] ?? ''],
             (string) $request->user()->user_id,
+            isset($input['form_key']) ? (string) $input['form_key'] : null,
         );
 
         return redirect()->route('core1.frontdesk.index', ['id' => $res['reservation_id']])
@@ -180,6 +182,7 @@ final class FrontdeskController
             'method' => ['nullable', 'string', 'max:30'],
             'reference' => ['nullable', 'string', 'max:64'],
             'cash_account' => ['nullable', 'string', 'max:16'],
+            'form_key' => ['nullable', 'uuid'],
         ]);
         $amount = $this->frontDesk->payment(
             $res,
@@ -187,6 +190,7 @@ final class FrontdeskController
             (string) ($input['method'] ?? 'Cash'),
             (string) ($input['reference'] ?? ''),
             (string) ($input['cash_account'] ?? '1000'),
+            isset($input['form_key']) ? (string) $input['form_key'] : null,
         );
 
         return redirect()->route('core1.frontdesk.index', ['id' => $res['reservation_id']])

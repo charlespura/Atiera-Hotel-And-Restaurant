@@ -129,11 +129,15 @@ final class FrontDeskService
         string $kind,
         array $managerAuth,
         string $userId,
+        ?string $formKey = null,
     ): float {
         if ($res['status'] !== 'Checked in') {
             throw new RuleViolation('Charges are posted while the guest is in house.');
         }
         $amount = JournalPoster::round($amount);
+        if ($this->folio->hasFormKey((string) $res['reservation_id'], $formKey)) {
+            return $amount; // the same form sent twice: already posted, so record nothing more
+        }
         $description = mb_substr(trim($description), 0, 200);
         if ($amount <= 0 || $description === '') {
             throw new RuleViolation('Enter the amount (VAT included) and a description.');
@@ -154,7 +158,7 @@ final class FrontDeskService
             $this->folio->post($res, 'Discount', 'Discount: ' . $description, -$amount, [
                 'requested_by' => $userId,
                 'approved_by' => $manager['user_id'] ?? null,
-            ]);
+            ] + Folio::formKey($formKey));
             $this->audit->log('core1.folio.discount', [
                 'res_no' => $res['res_no'],
                 'amount' => $amount,
@@ -163,15 +167,18 @@ final class FrontDeskService
             ]);
         } else {
             $kind = in_array($kind, HotelOperations::CHARGE_KINDS, true) ? $kind : 'Other';
-            $this->folio->post($res, $kind, $description, $amount);
+            $this->folio->post($res, $kind, $description, $amount, Folio::formKey($formKey));
         }
 
         return $amount;
     }
 
-    public function payment(array $res, float $amount, string $method, string $reference, string $cashAccount): float
+    public function payment(array $res, float $amount, string $method, string $reference, string $cashAccount, ?string $formKey = null): float
     {
         $amount = JournalPoster::round($amount);
+        if ($this->folio->hasFormKey((string) $res['reservation_id'], $formKey)) {
+            return $amount;
+        }
         $method = in_array($method, HotelOperations::PAY_METHODS, true) ? $method : 'Cash';
         if (!in_array($res['status'], ['Checked in', 'Checked out'], true) || $amount <= 0) {
             throw new RuleViolation('Enter the amount received.');
@@ -183,7 +190,7 @@ final class FrontDeskService
             'method' => $method,
             'reference' => $reference,
             'cash_account' => $cashAccount !== '' ? $cashAccount : ($method === 'Cash' ? '1000' : '1010'),
-        ]);
+        ] + Folio::formKey($formKey));
 
         return $amount;
     }

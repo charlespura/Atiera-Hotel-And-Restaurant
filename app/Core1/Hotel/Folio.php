@@ -39,6 +39,27 @@ final class Folio
     }
 
     /**
+     * Folio options for a line typed in by staff (payment, deposit, charge, discount). The form sends a one-time key,
+     * stored as the line's source id, so the same form sent twice (a double click, a resent request) is recorded once.
+     * With no key, post() falls back to a fresh id, as before.
+     *
+     * @return array<string, string>
+     */
+    public static function formKey(?string $key): array
+    {
+        return $key !== null && $key !== '' ? ['source' => 'manual', 'source_id' => $key] : [];
+    }
+
+    /** True when a line from this form key is already on the folio (the form was sent twice). */
+    public function hasFormKey(string $reservationId, ?string $key): bool
+    {
+        return $key !== null && $key !== '' && (bool) Db::val(
+            "SELECT 1 FROM hotel_folio_items WHERE reservation_id = ? AND source = 'manual' AND source_id = ?",
+            [$reservationId, $key],
+        );
+    }
+
+    /**
      * Add one folio line and its journal entry. Charges are positive and payments negative.
      *
      * @param array<string, mixed> $reservation

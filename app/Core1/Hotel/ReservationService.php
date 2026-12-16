@@ -214,9 +214,12 @@ final class ReservationService
         return [$quote['nights'], $rate, $unassigned];
     }
 
-    public function deposit(array $res, float $amount, string $method, string $reference, string $cashAccount): float
+    public function deposit(array $res, float $amount, string $method, string $reference, string $cashAccount, ?string $formKey = null): float
     {
         $amount = JournalPoster::round($amount);
+        if ($this->folio->hasFormKey((string) $res['reservation_id'], $formKey)) {
+            return $amount;
+        }
         $method = in_array($method, HotelOperations::PAY_METHODS, true) ? $method : 'Cash';
         if ($res['status'] !== 'Confirmed' || $amount <= 0) {
             throw new RuleViolation('Deposits are taken on confirmed reservations before check-in. After check-in, record payments at the front desk.');
@@ -228,7 +231,7 @@ final class ReservationService
             'method' => $method,
             'reference' => $reference,
             'cash_account' => $cashAccount ?: '1010',
-        ]);
+        ] + Folio::formKey($formKey));
         $this->audit->log('core1.reservation.deposit', ['res_no' => $res['res_no'], 'amount' => $amount]);
 
         return $amount;

@@ -397,3 +397,66 @@ it('refunds an overpayment once, even when the refund is sent twice', function (
     expect(DB::table('hotel_folio_items')->where('reservation_id', $id)->where('kind', 'Refund')->count())->toBe(1);
     expect(app(Folio::class)->balance($id))->toBe(0.0);
 });
+
+it('records a deposit, charge, discount, or payment once when the same form is sent twice', function (): void {
+    core1StayTables();
+    $today = date('Y-m-d');
+    $reservations = app(ReservationService::class);
+    $frontDesk = app(FrontDeskService::class);
+    $hotel = app(HotelOperations::class);
+    $folio = app(Folio::class);
+
+    [$id] = $reservations->create([
+        'type_id' => 'type-deluxe',
+        'arrival' => date('Y-m-d', strtotime('+1 day')),
+        'departure' => date('Y-m-d', strtotime('+3 days')),
+        'adults' => 2,
+        'children' => 0,
+        'first_name' => 'Ella',
+        'last_name' => 'Garcia',
+        'source' => 'Phone',
+    ], 'user-1', $today);
+    $res = $hotel->findReservation($id);
+    $lines = fn (string $kind): int => DB::table('hotel_folio_items')->where('reservation_id', $id)->where('kind', $kind)->count();
+    $entries = fn (): int => DB::table('fin_journal')->count();
+
+    // Deposit: a double click sends the same key twice, and only one deposit and one journal entry are kept.
+    $key = '11111111-1111-4111-8111-111111111111';
+    $before = $entries();
+    $reservations->deposit($res, 1000.00, 'Bank transfer', 'BPI-1', '1010', $key);
+    $reservations->deposit($res, 1000.00, 'Bank transfer', 'BPI-1', '1010', $key);
+    expect($lines('Deposit'))->toBe(1);
+    expect($entries())->toBe($before + 1);
+    expect($reservations->deposits($id))->toBe(1000.0);
+
+    // A new key is a new deposit.
+    $reservations->deposit($res, 500.00, 'Bank transfer', 'BPI-2', '1010', '22222222-2222-4222-8222-222222222222');
+    expect($lines('Deposit'))->toBe(2);
+
+    // Front desk: check in, then a charge, a discount, and a payment, each sent twice.
+    DB::table('hotel_reservations')->where('reservation_id', $id)->update(['arrival' => $today]);
+    $frontDesk->checkIn($hotel->findReservation($id), 'room-101', ['id_type' => '', 'id_number' => '', 'nationality' => '', 'address' => ''], $today);
+    $res = $hotel->findReservation($id);
+    $balanceBefore = $folio->balance($id);
+
+    $chargeKey = '33333333-3333-4333-8333-333333333333';
+    $frontDesk->postCharge($res, false, 2500.00, 'Minibar', 'Other', [], 'user-1', $chargeKey);
+    $frontDesk->postCharge($res, false, 2500.00, 'Minibar', 'Other', [], 'user-1', $chargeKey);
+    expect($folio->balance($id))->toBe($balanceBefore + 2500.0);
+
+    $discountKey = '44444444-4444-4444-8444-444444444444';
+    $frontDesk->postCharge($res, true, 10.00, 'Late breakfast', 'Other', [], 'user-1', $discountKey);
+    $frontDesk->postCharge($res, true, 10.00, 'Late breakfast', 'Other', [], 'user-1', $discountKey);
+    expect($lines('Discount'))->toBe(1);
+
+    $payKey = '55555555-5555-4555-8555-555555555555';
+    $frontDesk->payment($res, 200.00, 'Cash', '', '1000', $payKey);
+    $frontDesk->payment($res, 200.00, 'Cash', '', '1000', $payKey);
+    expect($lines('Payment'))->toBe(1);
+    expect($folio->balance($id))->toBe($balanceBefore + 2500.0 - 10.0 - 200.0);
+
+    // Without a key (an older page or another caller), each call is still its own line.
+    $frontDesk->payment($res, 50.00, 'Cash', '', '1000');
+    $frontDesk->payment($res, 50.00, 'Cash', '', '1000');
+    expect($lines('Payment'))->toBe(3);
+});

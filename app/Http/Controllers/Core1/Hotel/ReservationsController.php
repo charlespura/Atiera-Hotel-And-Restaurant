@@ -180,6 +180,7 @@ final class ReservationsController
             'method' => ['nullable', 'string', 'max:30'],
             'reference' => ['nullable', 'string', 'max:64'],
             'cash_account' => ['nullable', 'string', 'max:16'],
+            'form_key' => ['nullable', 'uuid'],
         ]);
         $amount = $this->reservations->deposit(
             $res,
@@ -187,6 +188,7 @@ final class ReservationsController
             (string) ($input['method'] ?? 'Cash'),
             (string) ($input['reference'] ?? ''),
             (string) ($input['cash_account'] ?? '1010'),
+            isset($input['form_key']) ? (string) $input['form_key'] : null,
         );
 
         return redirect()->route('core1.reservations.index', ['id' => $res['reservation_id']])

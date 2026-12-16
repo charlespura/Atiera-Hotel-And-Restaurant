@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
+import { newFormKey } from '@/lib/form-key';
 
 type Money = string | number;
 type Flag = boolean | number;
@@ -141,13 +142,17 @@ function FrontdeskDetail({ view }: { view: DetailView }) {
         description: '',
         manager_username: '',
         manager_pin: '',
+        form_key: newFormKey(),
     });
+    // A new key after each success, so the next charge or payment is a new folio line (a resent form is not).
+    const renewChargeKey = () => chargeForm.setData('form_key', newFormKey());
 
     const paymentForm = useForm({
         amount: view.balance > 0 ? view.balance.toFixed(2) : '',
         method: 'Card',
         reference: '',
         cash_account: '1000',
+        form_key: newFormKey(),
     });
 
     const cityLedgerForm = useForm({
@@ -172,7 +177,7 @@ function FrontdeskDetail({ view }: { view: DetailView }) {
             return;
         }
         chargeForm.transform((data) => ({ ...data, discount: true, manager_username: '', manager_pin: '' }));
-        chargeForm.post(`${base}/${res.reservation_id}/charge`);
+        chargeForm.post(`${base}/${res.reservation_id}/charge`, { onSuccess: renewChargeKey });
     };
 
     const confirmOverride = (e: FormEvent) => {
@@ -185,7 +190,10 @@ function FrontdeskDetail({ view }: { view: DetailView }) {
                 manager_pin: managerPin,
             }));
             chargeForm.post(`${base}/${res.reservation_id}/charge`, {
-                onSuccess: () => setOverrideTarget(null),
+                onSuccess: () => {
+                    setOverrideTarget(null);
+                    renewChargeKey();
+                },
             });
         } else if (overrideTarget === 'refund') {
             refundForm.transform((data) => ({
@@ -366,7 +374,7 @@ function FrontdeskDetail({ view }: { view: DetailView }) {
                                         disabled={chargeForm.processing}
                                         onClick={() => {
                                             chargeForm.transform((data) => ({ ...data, discount: false, manager_username: '', manager_pin: '' }));
-                                            chargeForm.post(`${base}/${res.reservation_id}/charge`);
+                                            chargeForm.post(`${base}/${res.reservation_id}/charge`, { onSuccess: renewChargeKey });
                                         }}
                                     >
                                         Post charge
@@ -389,7 +397,9 @@ function FrontdeskDetail({ view }: { view: DetailView }) {
                                     className="space-y-3"
                                     onSubmit={(e: FormEvent) => {
                                         e.preventDefault();
-                                        paymentForm.post(`${base}/${res.reservation_id}/payment`);
+                                        paymentForm.post(`${base}/${res.reservation_id}/payment`, {
+                                            onSuccess: () => paymentForm.setData('form_key', newFormKey()),
+                                        });
                                     }}
                                 >
                                     <h3 className="font-semibold">Payment</h3>
