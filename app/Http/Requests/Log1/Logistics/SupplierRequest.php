@@ -25,7 +25,7 @@ final class SupplierRequest extends FormRequest
                 'address' => ['nullable', 'string', 'max:255'],
                 'vat_registered' => ['nullable', 'in:0,1'],
                 'ewt_rate' => ['nullable', 'numeric', 'min:0', 'max:1'],
-                'payment_terms_days' => ['nullable', 'integer', 'min:0', 'max:3650'], // the service keeps it to 0-180 days, as before,
+                'payment_terms_days' => ['nullable', 'integer', 'min:0', 'max:3650'], // the service keeps it to 0-180 days, as before
             ],
             'review' => [
                 'status' => ['nullable', 'string', 'max:32'],
