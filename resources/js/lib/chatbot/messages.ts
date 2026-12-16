@@ -208,7 +208,9 @@ export function createMessages(ctx: ChatbotContext) {
             // A live-record answer is instant; a short "thinking" pause keeps the chat natural instead of popping up.
             const pause = 900 - (Date.now() - askedAt);
             if (data.provider === 'system' && pause > 0) {
-                await new Promise((resolve) => window.setTimeout(resolve, pause));
+                await new Promise((resolve) =>
+                    window.setTimeout(resolve, pause),
+                );
             }
             removeLoadingIndicator();
 
