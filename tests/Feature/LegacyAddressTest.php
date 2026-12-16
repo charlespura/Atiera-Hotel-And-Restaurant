@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use Illuminate\Http\Request;
+use App\Shared\Navigation\PageAccess;
 use Tests\TestCase;
 
 final class LegacyAddressTest extends TestCase
@@ -19,16 +19,10 @@ final class LegacyAddressTest extends TestCase
 
     public function test_every_old_address_points_to_a_laravel_route(): void
     {
-        $routes = app('router')->getRoutes();
-        // Sign-in steps and old legacy-only helpers move in Phase 8/9.
-        $pending = '~^(shared/user/|include/(mark|export-table|search-index|update-fullscreen)|shared/employee/delete-employee|save-chat-history)~';
+        // A page, a file, a feed or a form endpoint (a 308 keeps the POST).
+        $pages = app(PageAccess::class);
         foreach (require resource_path('data/legacy-addresses.php') as $from => $to) {
-            $path = explode('?', $to)[0];
-            if (preg_match($pending, $path)) {
-                continue;
-            }
-            $routes->match(Request::create('/'.$path));
-            $this->addToAssertionCount(1);
+            $this->assertTrue($pages->exists('/'.$to), "The old address $from goes to $to, which the app does not answer");
         }
     }
 }

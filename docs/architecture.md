@@ -35,10 +35,16 @@ holds a permission; services check the scope on every read and write, so a hidde
 `App\Shared\Navigation\PageAccess` decides which pages a person may open from a link (notifications, search, the
 chatbot).
 
+Every staff page is one row in `resources/data/pages.php`: its heading, the module whose tabs it shows, and who may
+open it (`any` permissions, a scope `rule`, or `signed-in`). `App\Support\Navigation\PageList` reads it for `Shell`
+and `PageAccess`. `tests/Feature/Shared/Navigation/PageListTest.php` checks that every staff route is listed, that
+the list and the route ask for the same permissions, and that the sidebar, module tabs, search and chatbot catalog
+only link to listed pages.
+
 ## Data
 
-Services use `App\Support\Db` (`all`, `one`, `val`, `exec`, `tx`) for plain SQL on Laravel's connection, so the queries
-are the ones the old services ran. New schema changes go into `database/migrations/` as Laravel migrations; the
+Services and query classes use `App\Support\Db` (`all`, `one`, `val`, `exec`, `tx`) for plain SQL on Laravel's connection, so the queries
+are the ones the old services ran. Controllers do not touch `Db` (`tests/Feature/ArchitectureTest.php`). New schema changes go into `database/migrations/` as Laravel migrations; the
 dated `.sql` files there are the history every install already has, and `database/schema/` is the starting
 snapshot. Sensitive HR fields are encrypted with `HR_DATA_KEY` (`App\Support\FieldCrypto`).
 

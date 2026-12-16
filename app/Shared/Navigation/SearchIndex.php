@@ -421,7 +421,7 @@ final class SearchIndex
                 4 => 'migration',
                 5 => 'email delivery',
             ],
-            'url' => '/shared/settings/module-name.php',
+            'url' => '/shared/settings/system-status',
         ],
         44 => [
             'title' => 'Approve a sign-in',

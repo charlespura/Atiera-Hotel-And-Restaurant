@@ -79,6 +79,10 @@ Key conventions:
   Routes check that the person holds a permission. Services check the scope again on every read and write, so
   hiding a button is never the only guard. Never check by role name; check permissions only.
   `App\Shared\Navigation\PageAccess` decides which pages a link may open (notifications, search, chatbot).
+- **Page list**: every staff page is one row in `resources/data/pages.php` (heading, module tabs, who may open it).
+  `Shell` and `PageAccess` read it. A new page goes there once; `PageListTest` fails if a staff route, a sidebar
+  link, a module tab, a search entry or a chatbot page is missing from it. Controllers never use `App\Support\Db`
+  (`ArchitectureTest`); queries live in the department's services and query classes.
 - **Old addresses**: old `.php` URLs (in QR codes, notifications, bookmarks) still redirect. They are routes in the
   department files or entries in `resources/data/legacy-addresses.php`, answered by `LegacyAddressController`.
   Keep them working.
