@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Log2\Fleet;
 
+use App\Log2\Fleet\FleetQueries;
 use App\Log2\Fleet\VehicleService;
 use App\Support\Access;
-use App\Support\Db;
 use App\Support\Lookups;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
@@ -16,7 +16,7 @@ final class VehiclesController
 {
     private const TABS = ['vehicles' => 'Vehicles', 'drivers' => 'Drivers'];
 
-    public function __construct(private VehicleService $vehicles)
+    public function __construct(private VehicleService $vehicles, private FleetQueries $queries)
     {
     }
 
@@ -35,11 +35,11 @@ final class VehiclesController
         $view = $tab === 'vehicles' && $id !== '' && $id !== 'new' ? $this->vehicles->find($id) : null;
         $detail = null;
         if ($view) {
-            $fuel = Db::one('SELECT COALESCE(SUM(liters), 0) liters, COALESCE(SUM(amount), 0) amount FROM fleet_fuel_logs WHERE vehicle_id = ? AND fuel_date >= ?', [$view['vehicle_id'], date('Y-m-d', strtotime('-30 days'))]);
+            $fuel = $this->queries->fuelSince((string) $view['vehicle_id'], now()->subDays(30)->toDateString());
             $detail = [
-                'fuelLiters' => (float) $fuel['liters'],
-                'fuelAmount' => (float) $fuel['amount'],
-                'orders' => Db::all('SELECT wo_id, wo_no, issue, status, parts_cost, created_at FROM maintenance_orders WHERE vehicle_id = ? ORDER BY created_at DESC LIMIT 20', [$view['vehicle_id']]),
+                'fuelLiters' => $fuel['liters'],
+                'fuelAmount' => $fuel['amount'],
+                'orders' => $this->queries->vehicleWorkOrders((string) $view['vehicle_id']),
             ];
         }
 
@@ -50,23 +50,14 @@ final class VehiclesController
             'expiring' => $this->vehicles->expiring(30),
             'view' => $view,
             'detail' => $detail,
-            'vehicles' => $tab === 'vehicles' && !$view ? Db::all(
-                "SELECT v.*, (SELECT COUNT(*) FROM fleet_trips t WHERE t.vehicle_id = v.vehicle_id AND t.status IN ('Approved', 'Dispatched') AND t.depart_at >= ?) AS upcoming
-                   FROM fleet_vehicles v ORDER BY CASE WHEN v.status = 'Out of service' THEN 1 ELSE 0 END, v.plate_no",
-                [date('Y-m-d')],
-            ) : [],
-            'drivers' => $tab === 'drivers' ? Db::all(
-                "SELECT d.*, CONCAT(e.first_name, ' ', e.last_name) AS name,
-                        (SELECT COUNT(*) FROM fleet_trips t WHERE t.driver_id = d.employee_id AND t.status = 'Completed') AS trips,
-                        (SELECT COALESCE(SUM(t.odometer_end - t.odometer_start), 0) FROM fleet_trips t WHERE t.driver_id = d.employee_id AND t.status = 'Completed') AS km
-                   FROM fleet_drivers d JOIN employees e ON e.employee_id = d.employee_id ORDER BY d.is_active DESC, name",
-            ) : [],
+            'vehicles' => $tab === 'vehicles' && !$view ? $this->queries->vehicles(date('Y-m-d')) : [],
+            'drivers' => $tab === 'drivers' ? $this->queries->drivers() : [],
             'vehicleTypes' => Lookups::types('vehicle_type', $view['type'] ?? null),
             'fuelTypes' => Lookups::types('vehicle_fuel', $view['fuel_type'] ?? null),
             'canManageTypes' => $access->scope($request->user(), 'vehicle.manage') === 'all',
             'departments' => Lookups::departments(),
             'assets' => array_map(static fn (array $row): array => ['value' => $row['asset_id'], 'label' => $row['asset_tag'] . ' · ' . $row['name']],
-                Db::all("SELECT asset_id, asset_tag, name FROM assets WHERE category = 'Vehicle' AND status <> 'Disposed' ORDER BY asset_tag")),
+                $this->queries->vehicleAssets()),
             'employees' => $tab === 'drivers' ? Lookups::employees() : [],
         ]);
     }

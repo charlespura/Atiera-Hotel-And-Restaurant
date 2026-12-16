@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Log2\Fleet;
 
 use App\Hr3\Staffing\Availability;
+use App\Log2\Fleet\FleetQueries;
 use App\Log2\Fleet\FuelService;
 use App\Log2\Fleet\TripService;
 use App\Support\Access;
-use App\Support\Db;
 use App\Support\Lookups;
 use App\Support\Me;
 use App\Support\Target;
@@ -18,7 +18,7 @@ use Inertia\Response;
 
 final class TripsController
 {
-    public function __construct(private TripService $trips, private Access $access)
+    public function __construct(private TripService $trips, private Access $access, private FleetQueries $queries)
     {
     }
 
@@ -53,19 +53,19 @@ final class TripsController
             $drivers = [];
             if ($view['status'] === 'Requested' && $canDispatch) {
                 $people = [];
-                foreach (Db::all("SELECT d.employee_id, CONCAT(e.first_name, ' ', e.last_name) AS name, d.license_expiry FROM fleet_drivers d JOIN employees e ON e.employee_id = d.employee_id WHERE d.is_active = 1 AND e.status IN (1, 2) ORDER BY name") as $row) {
+                foreach ($this->queries->activeDrivers() as $row) {
                     $people[$row['employee_id']] = $row['name'] . ($row['license_expiry'] < date('Y-m-d') ? ' (license expired)' : '');
                 }
                 $drivers = array_map(static fn (array $row): array => ['value' => $row['id'], 'label' => $row['label'], 'disabled' => $row['disabled']],
                     $availability->options($people, $view['depart_at'], $view['return_at']));
             }
             $detail = [
-                'fuel' => Db::all('SELECT fuel_id, fuel_date, liters, amount, station FROM fleet_fuel_logs WHERE trip_id = ?', [$view['trip_id']]),
+                'fuel' => $this->queries->tripFuel((string) $view['trip_id']),
                 'canAssign' => $view['status'] === 'Requested' && $canDispatch,
                 'canStart' => $view['status'] === 'Approved' && ($driving || $canDispatch),
                 'canFinish' => $view['status'] === 'Dispatched' && ($driving || $canDispatch),
                 'canCancel' => in_array($view['status'], ['Requested', 'Approved'], true) && ($view['employee_id'] === $me['employee_id'] || $canDispatch),
-                'odometer' => $view['vehicle_id'] ? (int) Db::val('SELECT odometer FROM fleet_vehicles WHERE vehicle_id = ?', [$view['vehicle_id']]) : 0,
+                'odometer' => $view['vehicle_id'] ? $this->queries->odometer((string) $view['vehicle_id']) : 0,
                 'vehicles' => $view['status'] === 'Requested' && $canDispatch ? $fuel->vehicleOptions() : [],
                 'drivers' => $drivers,
                 'cashAccounts' => $view['status'] === 'Dispatched' ? $fuel->cashAccounts() : [],
@@ -75,7 +75,7 @@ final class TripsController
         $form = null;
         if ($showForm) {
             $types = Lookups::types('fleet_trip_type');
-            $standard = (string) (Db::val('SELECT name FROM hr_configurable_types WHERE group_key = ? AND behavior_key = ? AND is_active = 1 ORDER BY sort_order, name LIMIT 1', ['fleet_trip_type', 'standard']) ?: '');
+            $standard = $this->queries->standardTripType();
             $form = [
                 'types' => $types,
                 'defaultType' => $prefill ? (Lookups::typeSystemName('fleet_trip_type', 'guest_transfer') ?: 'Guest transfer') : $standard,
@@ -84,7 +84,7 @@ final class TripsController
                 'departments' => Lookups::departments(),
                 'myDepartment' => $me['department_id'],
                 'purchaseOrders' => array_map(static fn (array $row): array => ['value' => $row['po_id'], 'label' => $row['po_no'] . ' · ' . $row['name']],
-                    Db::all("SELECT po.po_id, po.po_no, s.name FROM purchase_orders po JOIN suppliers s ON s.supplier_id = po.supplier_id WHERE po.status IN ('Issued', 'Partially received') ORDER BY po.po_no")),
+                    $this->queries->openPurchaseOrders()),
                 'transferFee' => $this->trips->transferFee(),
                 'reservation' => $prefill ? [
                     'reservation_id' => $prefill['reservation_id'],
@@ -106,13 +106,7 @@ final class TripsController
                 'all' => ['1 = 1', []],
                 default => $this->access->scopeWhere($user, 'trip.request', 't'),
             };
-            $list = Db::all(
-                "SELECT t.trip_id, t.trip_no, t.trip_type, t.purpose, t.pickup, t.destination, t.depart_at, t.return_at, t.status,
-                        v.plate_no, CONCAT(d.first_name, ' ', d.last_name) AS driver_name, CONCAT(r.first_name, ' ', r.last_name) AS requester
-                   FROM fleet_trips t LEFT JOIN fleet_vehicles v ON v.vehicle_id = t.vehicle_id LEFT JOIN employees d ON d.employee_id = t.driver_id LEFT JOIN employees r ON r.employee_id = t.employee_id
-                  WHERE $where ORDER BY " . (in_array($tab, ['queue', 'board', 'driver'], true) ? 't.depart_at' : 't.created_at DESC'),
-                $params,
-            );
+            $list = $this->queries->trips($where, $params, in_array($tab, ['queue', 'board', 'driver'], true));
         }
 
         return Inertia::render('log2/fleet/trips', [
@@ -221,11 +215,11 @@ final class TripsController
         $count = static fn (string $label, int $n): string => $n > 0 ? "$label ($n)" : $label;
         $tabs = [];
         if ($canDispatch) {
-            $tabs['queue'] = $count('To approve', (int) Db::val("SELECT COUNT(*) FROM fleet_trips WHERE status = 'Requested'"));
-            $tabs['board'] = $count('Dispatch board', (int) Db::val("SELECT COUNT(*) FROM fleet_trips WHERE status IN ('Approved', 'Dispatched')"));
+            $tabs['queue'] = $count('To approve', $this->queries->tripsToApprove());
+            $tabs['board'] = $count('Dispatch board', $this->queries->tripsOnBoard());
         }
         if (Gate::allows('trip.drive')) {
-            $tabs['driver'] = $count('My driving', (int) Db::val("SELECT COUNT(*) FROM fleet_trips WHERE driver_id = ? AND status IN ('Approved', 'Dispatched')", [$me['employee_id'] ?? '']));
+            $tabs['driver'] = $count('My driving', $this->queries->tripsForDriver((string) ($me['employee_id'] ?? '')));
         }
         if (Gate::allows('trip.request')) {
             $tabs['mine'] = $this->access->scope($request->user(), 'trip.request') === 'own' ? 'My requests' : 'Requests';

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Log2\Fleet;
 
 use App\Log2\Fleet\FuelService;
-use App\Support\Db;
+use App\Support\Lookups;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -48,7 +48,7 @@ final class CostsController
             'logs' => $tab === 'fuel' ? $this->fuel->log($from, $to) : [],
             'vehicles' => $tab === 'fuel' ? $this->fuel->vehicleOptions() : [],
             'cashAccounts' => $tab === 'fuel' ? $this->fuel->cashAccounts() : [],
-            'departments' => $tab === 'fuel' ? Db::all('SELECT department_id, name FROM departments ORDER BY name') : [],
+            'departments' => $tab === 'fuel' ? Lookups::departments() : [],
         ]);
     }
 

@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Log1\Logistics;
 
 use App\Hr3\Staffing\Availability;
 use App\Log1\Logistics\AssetService;
+use App\Log1\Logistics\LogisticsQueries;
 use App\Log1\Logistics\StockLedger;
 use App\Support\Access;
-use App\Support\Db;
 use App\Support\Format;
 use App\Support\Lookups;
 use App\Support\Me;
@@ -27,7 +27,7 @@ use Inertia\Response;
  */
 final class AssetsController
 {
-    public function __construct(private AssetService $assets, private Access $access)
+    public function __construct(private AssetService $assets, private Access $access, private LogisticsQueries $queries)
     {
     }
 
@@ -93,7 +93,7 @@ final class AssetsController
                 'canManageTypes' => $this->access->scope($user, 'asset.manage') === 'all',
                 'departments' => array_map(static fn (array $d): array => ['value' => $d['department_id'], 'label' => $d['name']], Lookups::departments()),
                 'suppliers' => array_map(static fn (array $s): array => ['value' => $s['supplier_id'], 'label' => $s['name'] . ' · ' . $s['category']],
-                    Db::all("SELECT supplier_id, name, category FROM suppliers WHERE status <> 'Blacklisted' ORDER BY name")),
+                    $this->queries->suppliers()),
             ],
             'employees' => $asIssue && empty($data['view']['asset']['employee_id']) ? Lookups::employees() : [],
             'assetPick' => !$asIssue && $editing === null && $canReport ? $this->assets->pickList() : [],
@@ -118,9 +118,8 @@ final class AssetsController
             return ['view' => [
                 'asset' => $view,
                 'bookValue' => $view['useful_life_months'] && $ageMonths !== null ? max(0, (float) $view['cost'] * (1 - $ageMonths / (int) $view['useful_life_months'])) : null,
-                'history' => Db::all("SELECT h.assignment_id, h.issued_at, h.returned_at, h.return_condition, CONCAT(e.first_name, ' ', e.last_name) AS name
-                                        FROM asset_assignments h JOIN employees e ON e.employee_id = h.employee_id WHERE h.asset_id = ? ORDER BY h.issued_at DESC", [$view['asset_id']]),
-                'orders' => Db::all('SELECT wo_id, wo_no, type, issue, status, parts_cost, created_at FROM maintenance_orders WHERE asset_id = ? ORDER BY created_at DESC LIMIT 20', [$view['asset_id']]),
+                'history' => $this->queries->assetHistory((string) $view['asset_id']),
+                'orders' => $this->queries->assetWorkOrders((string) $view['asset_id']),
             ]];
         }
         [$where, $params] = $canManage ? ['1 = 1', []] : $this->access->scopeWhere($request->user(), 'asset.view', 'a');
@@ -134,9 +133,7 @@ final class AssetsController
             'view' => null,
             'q' => $q,
             'today' => date('Y-m-d'),
-            'assets' => Db::all("SELECT a.asset_id, a.asset_tag, a.name, a.category, a.location, a.status, a.next_maintenance, d.name AS department_name, CONCAT(e.first_name, ' ', e.last_name) AS holder
-                                   FROM assets a LEFT JOIN departments d ON d.department_id = a.department_id LEFT JOIN employees e ON e.employee_id = a.employee_id
-                                  WHERE $where ORDER BY a.status = 'Disposed', a.asset_tag", $params),
+            'assets' => $this->queries->assets($where, $params),
         ];
     }
 
@@ -153,31 +150,27 @@ final class AssetsController
             $open = $canMaintain && in_array($view['status'], ['Open', 'In progress'], true);
             $technicians = [];
             if ($open) {
-                $people = array_column(Db::all("SELECT employee_id, CONCAT(first_name, ' ', last_name) AS name FROM employees WHERE status IN (1, 2) ORDER BY name"), 'name', 'employee_id');
+                $people = $this->queries->employeeNames();
                 $technicians = array_map(static fn (array $row): array => ['value' => $row['id'], 'label' => $row['label'], 'disabled' => $row['disabled']],
                     $availability->options($people, date('Y-m-d H:i:s'), date('Y-m-d H:i:s', strtotime('+4 hours')), $view['assigned_to']));
             }
 
             return ['view' => [
                 'order' => $view,
-                'parts' => Db::all("SELECT m.movement_id, m.qty, m.total_cost, i.name, i.unit FROM stock_movements m JOIN inventory_items i ON i.item_id = m.item_id
-                                     WHERE m.ref_type = 'maintenance_orders' AND m.ref_id = ? ORDER BY m.created_at", [$view['wo_id']]),
+                'parts' => $this->queries->partsUsed((string) $view['wo_id']),
                 'canWork' => $open,
                 'technicians' => $technicians,
                 'items' => $open ? array_map(static fn (array $i): array => ['value' => $i['item_id'], 'label' => $i['name'] . ' (' . $i['unit'] . ') · ' . $i['sku']],
-                    Db::all('SELECT item_id, sku, name, unit FROM inventory_items WHERE is_active = 1 ORDER BY name')) : [],
+                    $this->queries->stockItemOptions()) : [],
                 'storerooms' => $open ? array_map(static fn (array $r): array => ['value' => $r['storeroom_id'], 'label' => $r['name']],
-                    Db::all('SELECT storeroom_id, name FROM storerooms WHERE is_active = 1 ORDER BY name')) : [],
+                    $this->queries->storerooms()) : [],
             ]];
         }
         [$where, $params] = $canMaintain ? ['1 = 1', []] : $this->access->scopeWhere($user, 'maintenance.request', 'w');
 
         return [
             'view' => null,
-            'orders' => Db::all("SELECT w.wo_id, w.wo_no, w.type, w.location, w.issue, w.status, w.priority, w.created_at, a.asset_tag, a.name AS asset_name,
-                                        CONCAT(t.first_name, ' ', t.last_name) AS technician
-                                   FROM maintenance_orders w LEFT JOIN assets a ON a.asset_id = w.asset_id LEFT JOIN employees t ON t.employee_id = w.assigned_to
-                                  WHERE $where ORDER BY FIELD(w.status, 'Open', 'In progress') DESC, FIELD(w.priority, 'Urgent', 'High', 'Medium', 'Low'), w.created_at DESC", $params),
+            'orders' => $this->queries->workOrders($where, $params),
         ];
     }
 
@@ -185,10 +178,7 @@ final class AssetsController
     {
         return [
             'today' => date('Y-m-d'),
-            'due' => Db::all("SELECT a.asset_id, a.asset_tag, a.name, a.location, a.next_maintenance, d.name AS department_name,
-                                     (SELECT COUNT(*) FROM maintenance_orders w WHERE w.asset_id = a.asset_id AND w.type = 'Preventive' AND w.status IN ('Open', 'In progress')) AS open_pm
-                                FROM assets a LEFT JOIN departments d ON d.department_id = a.department_id
-                               WHERE a.status <> 'Disposed' AND a.next_maintenance IS NOT NULL AND a.next_maintenance <= DATE_ADD(CURDATE(), INTERVAL 7 DAY) ORDER BY a.next_maintenance"),
+            'due' => $this->queries->assetsDueSoon(),
         ];
     }
 

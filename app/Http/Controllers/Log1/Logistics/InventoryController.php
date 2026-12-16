@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Log1\Logistics;
 
 use App\Log1\Logistics\InventoryService;
+use App\Log1\Logistics\LogisticsQueries;
 use App\Log1\Logistics\StockLedger;
 use App\Shared\Helpdesk\TicketAccess;
 use App\Support\Access;
-use App\Support\Db;
 use App\Support\Format;
 use App\Support\Lookups;
 use App\Support\Me;
@@ -26,7 +26,7 @@ final class InventoryController
 {
     private const PER_PAGE = 50;
 
-    public function __construct(private InventoryService $inventory, private Access $access, private TicketAccess $tickets)
+    public function __construct(private InventoryService $inventory, private Access $access, private TicketAccess $tickets, private LogisticsQueries $queries)
     {
     }
 
@@ -75,7 +75,7 @@ final class InventoryController
             'categories' => InventoryService::CATEGORIES,
             'storerooms' => array_map(static fn (array $r): array => ['value' => $r['storeroom_id'], 'label' => $r['name']], $this->inventory->storerooms()),
             'items' => array_map(static fn (array $i): array => ['value' => $i['item_id'], 'label' => $i['name'] . ' (' . $i['unit'] . ') · ' . $i['sku']],
-                Db::all('SELECT item_id, sku, name, unit FROM inventory_items WHERE is_active = 1 ORDER BY name')),
+                $this->queries->stockItemOptions()),
             'data' => $data,
         ]);
     }
@@ -86,7 +86,7 @@ final class InventoryController
         $q = mb_substr(trim($request->string('q')->toString()), 0, 80);
         $low = $request->string('low')->toString() === '1';
         $stock = [];
-        foreach (Db::all('SELECT item_id, storeroom_id, qty FROM inventory_stock') as $s) {
+        foreach ($this->queries->stockLevels() as $s) {
             $stock[$s['item_id']][$s['storeroom_id']] = (float) $s['qty'];
         }
         $where = ['i.is_active = 1'];
@@ -100,7 +100,7 @@ final class InventoryController
             array_push($params, "%$q%", "%$q%");
         }
         $rows = [];
-        foreach (Db::all('SELECT * FROM inventory_items i WHERE ' . implode(' AND ', $where) . ' ORDER BY i.category, i.name', $params) as $item) {
+        foreach ($this->queries->items(implode(' AND ', $where), $params) as $item) {
             $total = array_sum($stock[$item['item_id']] ?? []);
             $isLow = (float) $item['reorder_level'] > 0 && $total <= (float) $item['reorder_level'];
             if ($low && !$isLow) {
@@ -128,11 +128,10 @@ final class InventoryController
         [$where, $params] = $canManage ? ['1 = 1', []] : $this->access->scopeWhere($user, 'inventory.request', 'r');
         $detail = null;
         if ($view) {
-            $related = $view['helpdesk_ticket_id'] ? Db::one('SELECT ticket_id, department_id, requester_user_id, assigned_employee_id FROM helpdesk_tickets WHERE ticket_id = ?', [$view['helpdesk_ticket_id']]) : null;
+            $related = $view['helpdesk_ticket_id'] ? $this->queries->helpdeskTicket((string) $view['helpdesk_ticket_id']) : null;
             $detail = [
                 'request' => $view,
-                'lines' => Db::all('SELECT l.line_id, l.qty_requested, l.qty_issued, i.name, i.unit, COALESCE(st.qty, 0) AS on_hand FROM stock_request_lines l JOIN inventory_items i ON i.item_id = l.item_id
-                                     LEFT JOIN inventory_stock st ON st.item_id = l.item_id AND st.storeroom_id = ? WHERE l.request_id = ?', [$view['storeroom_id'], $view['request_id']]),
+                'lines' => $this->queries->stockRequestLines((string) $view['storeroom_id'], (string) $view['request_id']),
                 'ticketVisible' => $related !== null && ($related['requester_user_id'] === $user->user_id || $this->tickets->canHandle($user, $related)),
             ];
         }
@@ -140,10 +139,7 @@ final class InventoryController
 
         return [
             'view' => $detail,
-            'requests' => Db::all("SELECT r.request_id, r.request_no, r.created_at, r.purpose, r.status, d.name AS department_name, s.name AS storeroom, CONCAT(e.first_name, ' ', e.last_name) AS requester
-                                     FROM stock_requests r JOIN storerooms s ON s.storeroom_id = r.storeroom_id LEFT JOIN departments d ON d.department_id = r.department_id
-                                     LEFT JOIN employees e ON e.employee_id = r.employee_id WHERE $where
-                                    ORDER BY FIELD(r.status, 'Pending', 'Partially issued') DESC, r.created_at DESC", $params),
+            'requests' => $this->queries->stockRequests($where, $params),
             'ticket' => $ticket ? ['ticket_id' => $ticket['ticket_id'], 'ticket_no' => $ticket['ticket_no'], 'title' => $ticket['title'], 'department_id' => $ticket['department_id']] : null,
             'pickDepartment' => $canRequest && $this->access->scope($user, 'inventory.request') === 'all',
             'myDepartmentId' => $me['department_id'] ?? null,
@@ -157,17 +153,15 @@ final class InventoryController
 
         return [
             'rows' => array_map(static fn (array $i): array => $i + ['accounts' => StockLedger::accounts($i['category'])],
-                Db::all('SELECT * FROM inventory_items ORDER BY is_active DESC, category, name')),
-            'editing' => $edit === '' ? null : ($edit === 'new' ? [] : Db::one('SELECT * FROM inventory_items WHERE item_id = ?', [$edit])),
+                $this->queries->allItems()),
+            'editing' => $edit === '' ? null : ($edit === 'new' ? [] : $this->queries->item($edit)),
         ];
     }
 
     private function movements(Request $request): array
     {
         $item = $request->string('item')->toString();
-        $where = $item !== '' ? 'WHERE m.item_id = ?' : '';
-        $params = $item !== '' ? [$item] : [];
-        $total = (int) Db::val("SELECT COUNT(*) FROM stock_movements m $where", $params);
+        $total = $this->queries->movementCount($item);
         $pages = max(1, (int) ceil($total / self::PER_PAGE));
         $page = min($pages, max(1, $request->integer('page', 1)));
 
@@ -176,10 +170,7 @@ final class InventoryController
             'page' => $page,
             'pages' => $pages,
             'total' => $total,
-            'rows' => Db::all("SELECT m.movement_id, m.created_at, m.type, m.qty, m.total_cost, m.ref_no, m.note, i.name, i.unit, s.name AS storeroom, d.name AS department_name, u.username
-                                 FROM stock_movements m JOIN inventory_items i ON i.item_id = m.item_id JOIN storerooms s ON s.storeroom_id = m.storeroom_id
-                                 LEFT JOIN departments d ON d.department_id = m.department_id LEFT JOIN users u ON u.user_id = m.created_by
-                                 $where ORDER BY m.created_at DESC LIMIT " . self::PER_PAGE . ' OFFSET ' . (($page - 1) * self::PER_PAGE), $params),
+            'rows' => $this->queries->movements($item, self::PER_PAGE, ($page - 1) * self::PER_PAGE),
         ];
     }
 

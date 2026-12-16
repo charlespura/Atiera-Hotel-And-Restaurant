@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Log1\Logistics;
 
+use App\Log1\Logistics\LogisticsQueries;
 use App\Log1\Logistics\OrderService;
 use App\Support\Access;
-use App\Support\Db;
 use App\Support\Format;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
@@ -22,7 +22,7 @@ use Inertia\Response;
  */
 final class OrdersController
 {
-    public function __construct(private OrderService $orders, private Access $access)
+    public function __construct(private OrderService $orders, private Access $access, private LogisticsQueries $queries)
     {
     }
 
@@ -66,10 +66,7 @@ final class OrdersController
             $detail = [
                 'po' => $view,
                 'lines' => $this->orders->lines($view['po_id']),
-                'receipts' => Db::all('SELECT rr.rr_id, rr.rr_no, rr.received_date, rr.delivery_receipt_no, rr.quality_rating, rr.on_time, rr.total_value, rr.bill_id, s.name AS storeroom, u.username,
-                                              b.bill_no, b.supplier_invoice_no, b.status AS bill_status
-                                         FROM receiving_reports rr JOIN storerooms s ON s.storeroom_id = rr.storeroom_id LEFT JOIN users u ON u.user_id = rr.received_by
-                                         LEFT JOIN fin_bills b ON b.bill_id = rr.bill_id WHERE rr.po_id = ? ORDER BY rr.created_at', [$view['po_id']]),
+                'receipts' => $this->queries->receipts((string) $view['po_id']),
                 'highlight' => $fromRr ? $request->string('rr')->toString() : null,
                 'canApprove' => $view['status'] === 'Pending approval' && Gate::allows('purchase.po.approve') && $view['created_by'] !== $me['user_id'],
                 'canReceive' => in_array($view['status'], ['Issued', 'Partially received'], true) && Gate::allows('inventory.manage'),
@@ -82,10 +79,10 @@ final class OrdersController
             $prDetail = [
                 'pr' => $prView,
                 'quotes' => $this->orders->quotes($prView['pr_id']),
-                'lines' => Db::all('SELECT line_id, description, unit, qty, est_unit_cost FROM purchase_request_lines WHERE pr_id = ? ORDER BY line_id', [$prView['pr_id']]),
+                'lines' => $this->queries->purchaseRequestLines((string) $prView['pr_id']),
                 'needed' => (float) $prView['estimated_total'] >= $quotesFrom ? 3 : 1,
                 'suppliers' => array_map(static fn (array $s): array => ['value' => $s['supplier_id'], 'label' => $s['name'] . ' · ' . $s['category']],
-                    Db::all("SELECT supplier_id, name, category FROM suppliers WHERE status <> 'Blacklisted' ORDER BY name")),
+                    $this->queries->suppliers()),
             ];
         }
 
@@ -100,7 +97,7 @@ final class OrdersController
             'orders' => $view || $prView || $tab === 'ready' ? [] : $this->orders->list($tab, $department),
             'ready' => !$prView && $tab === 'ready' ? $this->orders->ready() : [],
             'storerooms' => array_map(static fn (array $r): array => ['value' => $r['storeroom_id'], 'label' => $r['name']],
-                Db::all('SELECT storeroom_id, name FROM storerooms WHERE is_active = 1 ORDER BY name')),
+                $this->queries->storerooms()),
         ]);
     }
 
