@@ -20,6 +20,14 @@ final class LedgerRequest extends FormRequest
         return $ability === null || ($this->user()?->can($ability) ?? false);
     }
 
+    protected function prepareForValidation(): void
+    {
+        // People type account codes as 59-99 or 5 999; the chart keeps digits only, as before.
+        if ($this->route()?->getActionMethod() === 'saveAccount' && is_string($this->input('account_code'))) {
+            $this->merge(['account_code' => (string) preg_replace('/\D/', '', $this->input('account_code'))]);
+        }
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {

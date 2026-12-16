@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Log1\Logistics;
 
-use App\Log1\Logistics\InventoryService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -34,7 +33,7 @@ final class InventoryRequest extends FormRequest
                 'item_id' => ['nullable', 'string', 'max:36'],
                 'name' => ['required', 'string', 'max:160'],
                 'sku' => ['nullable', 'string', 'max:32'],
-                'category' => ['nullable', Rule::in(InventoryService::CATEGORIES)],
+                'category' => ['nullable', 'string', 'max:64'], // an unknown category is saved as Other, as before
                 'unit' => ['nullable', 'string', 'max:16'],
                 'reorder_level' => ['nullable', 'numeric', 'min:0', 'max:999999999.999'],
                 'is_active' => ['nullable', 'boolean'],
