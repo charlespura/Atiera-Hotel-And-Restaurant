@@ -5,16 +5,16 @@ namespace App\Http\Controllers\Careers;
 use App\Http\Controllers\Controller;
 use App\Models\Applicant;
 use App\Hr1\Recruitment\Careers\ApplicantAccountService;
+use App\Hr1\Recruitment\Careers\ApplicantApplications;
 use App\Hr1\Recruitment\Careers\ApplicantFiles;
+use App\Hr1\Recruitment\Careers\ApplicantProfileService;
 use App\Hr1\Recruitment\Careers\ApplicantSessionService;
-use App\Hr1\Recruitment\Careers\ApplicationNumbers;
 use App\Hr1\Recruitment\Careers\CareersCatalogService;
 use App\Support\FieldCrypto;
 use App\Support\Notifications\Notifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -33,7 +33,11 @@ final class CareersController extends Controller
         'Medical' => 'Medical certificate', 'Photo' => '2x2 ID photo',
     ];
 
-    public function __construct(private ApplicantAccountService $accounts) {}
+    public function __construct(
+        private ApplicantAccountService $accounts,
+        private ApplicantApplications $applications,
+        private ApplicantProfileService $profiles,
+    ) {}
 
     public function index(Request $request, CareersCatalogService $catalog): Response
     {
@@ -64,7 +68,7 @@ final class CareersController extends Controller
             ? strcmp($a['closes_at'] ?? '9999-12-31', $b['closes_at'] ?? '9999-12-31')
             : strcmp((string) $b['opens_at'], (string) $a['opens_at']));
         $app = auth('applicant')->user();
-        $applied = $app ? DB::table('applications')->where('applicant_id', $app->applicant_id)->pluck('posting_id')->all() : [];
+        $applied = $app ? $this->applications->appliedPostingIds((string) $app->applicant_id) : [];
         $quickApplyIds = [];
         if ($app && $app->resume_path) {
             $saved = $catalog->savedAnswers($app->toArray());
@@ -196,7 +200,7 @@ final class CareersController extends Controller
         return back()->with('danger', 'That account action is not available.');
     }
 
-    public function apply(Request $request, CareersCatalogService $catalog, ApplicantFiles $files, ApplicationNumbers $numbers, Notifier $notifier): Response|RedirectResponse
+    public function apply(Request $request, CareersCatalogService $catalog, ApplicantFiles $files, Notifier $notifier): Response|RedirectResponse
     {
         $postingId = (string) ($request->query('posting') ?? $request->query('id') ?? $request->input('posting_id') ?? $request->input('posting') ?? '');
         $posting = collect($catalog->openPostings())->firstWhere('posting_id', $postingId);
@@ -210,7 +214,7 @@ final class CareersController extends Controller
         if (! $app->email_verified_at) {
             return redirect('/careers/account?action=verify-pending');
         }
-        if (DB::table('applications')->where('posting_id', $postingId)->where('applicant_id', $app->applicant_id)->exists()) {
+        if ($this->applications->hasApplied($postingId, (string) $app->applicant_id)) {
             return redirect('/careers/my-applications')->with('info', 'You already applied for this job.');
         }
         $questions = $catalog->questions($posting);
@@ -293,25 +297,15 @@ final class CareersController extends Controller
             }throw $e;
         }
         $applicationId = (string) Str::uuid();
-        $reference = null;
+        $details = $quick ? null : [
+            'dob' => $request->input('dob') ?: null, 'gender' => in_array($request->input('gender'), ['Male', 'Female', 'Prefer not to say'], true) ? $request->input('gender') : null,
+            'address' => mb_substr(trim((string) $request->input('address', '')), 0, 500) ?: null,
+            'phone' => mb_substr(trim((string) $request->input('phone', '')), 0, 32) ?: $app->phone];
         try {
-            DB::transaction(function () use ($app, $postingId, $applicationId, &$reference, $numbers, $request, $resume, $cover, $coverText, $answers, $flags, $quick): void {
-                if (DB::table('applications')->where('posting_id', $postingId)->where('applicant_id', $app->applicant_id)->lockForUpdate()->exists()) {
-                    throw new \DomainException('You already applied for this job.');
-                }
-                $reference = $numbers->next();
-                if (! $quick) {
-                    DB::table('applicants')->where('applicant_id', $app->applicant_id)->update([
-                        'dob' => $request->input('dob') ?: null, 'gender' => in_array($request->input('gender'), ['Male', 'Female', 'Prefer not to say'], true) ? $request->input('gender') : null,
-                        'address' => mb_substr(trim((string) $request->input('address', '')), 0, 500) ?: null,
-                        'phone' => mb_substr(trim((string) $request->input('phone', '')), 0, 32) ?: $app->phone]);
-                }
-                DB::table('applications')->insert(['application_id' => $applicationId, 'reference_no' => $reference, 'posting_id' => $postingId, 'applicant_id' => $app->applicant_id,
-                    'resume_path' => $resume, 'cover_letter' => $coverText ?: null, 'cover_letter_path' => $cover, 'answers' => json_encode(['answers' => $answers, 'knockout_flags' => $flags], JSON_UNESCAPED_UNICODE),
-                    'stage' => 'New', 'created_at' => now(), 'updated_at' => now()]);
-                DB::table('application_stage_history')->insert(['id' => (string) Str::uuid(), 'application_id' => $applicationId, 'from_stage' => null, 'to_stage' => 'New',
-                    'note' => ($flags ? 'Knock-out answer on: '.implode('; ', $flags) : 'Applied online').($quick ? ' (Quick apply)' : ''), 'changed_by' => null, 'changed_at' => now()]);
-            });
+            $reference = $this->applications->submit($applicationId, $postingId, (string) $app->applicant_id, [
+                'resume_path' => $resume, 'cover_letter' => $coverText ?: null, 'cover_letter_path' => $cover,
+                'answers' => json_encode(['answers' => $answers, 'knockout_flags' => $flags], JSON_UNESCAPED_UNICODE),
+            ], ($flags ? 'Knock-out answer on: '.implode('; ', $flags) : 'Applied online').($quick ? ' (Quick apply)' : ''), $details);
         } catch (\Throwable $e) {
             foreach ($new as $path) {
                 $files->delete($path);
@@ -321,24 +315,19 @@ final class CareersController extends Controller
         }
         if ($remember) {
             try {
-                $saved = $catalog->mergeAnswers($app->toArray(), $answers);
-                DB::table('applicants')->where('applicant_id', $app->applicant_id)->update(['saved_answers' => json_encode($saved, JSON_UNESCAPED_UNICODE)]);
+                $this->profiles->saveAnswers((string) $app->applicant_id, $catalog->mergeAnswers($app->toArray(), $answers), keepEmpty: true);
                 foreach (['resume' => $uploadedResume, 'cover_letter' => $uploadedCover] as $column => $upload) {
                     if ($upload === null) {
                         continue;
                     }
                     [$path, $name] = $upload;
                     $copy = $files->copy($path, 'applicantprofile');
-                    $old = DB::table('applicants')->where('applicant_id', $app->applicant_id)->value($column.'_path');
-                    $v = [$column.'_path' => $copy, $column.'_name' => $name];
-                    if ($column === 'resume') {
-                        $v['resume_updated_at'] = now();
-                    }
-                    DB::table('applicants')->where('applicant_id', $app->applicant_id)->update($v);
-                    $files->delete(is_string($old) ? $old : null);
+                    $old = $this->profiles->filePath((string) $app->applicant_id, $column);
+                    $this->profiles->setFile((string) $app->applicant_id, $column, $copy, $name);
+                    $files->delete($old);
                 }
                 if ($coverText !== '') {
-                    DB::table('applicants')->where('applicant_id', $app->applicant_id)->update(['cover_letter_text' => $coverText]);
+                    $this->profiles->saveCoverText((string) $app->applicant_id, $coverText);
                 }
             } catch (\Throwable $e) {
                 Log::warning('Careers profile could not be refreshed after application submission.', ['exception' => $e]);
@@ -356,10 +345,7 @@ final class CareersController extends Controller
         if (! $app || ! $app->email_verified_at) {
             return redirect('/careers/account?action=verify-pending');
         }
-        $rows = DB::table('applications as a')->join('job_postings as jp', 'jp.posting_id', '=', 'a.posting_id')
-            ->join('job_requisitions as jr', 'jr.requisition_id', '=', 'jp.requisition_id')->leftJoin('departments as d', 'd.department_id', '=', 'jr.department_id')
-            ->where('a.applicant_id', $app->applicant_id)->select(['a.application_id', 'a.reference_no', 'a.stage', 'a.created_at', 'jp.title', 'jr.department_id', 'd.name as department_name'])
-            ->orderByDesc('a.created_at')->get()->map(static fn ($r): array => (array) $r)->all();
+        $rows = $this->applications->listFor((string) $app->applicant_id);
         $id = (string) $request->query('id', '');
         $selected = null;
         foreach ($rows as $row) {
@@ -372,19 +358,7 @@ final class CareersController extends Controller
             $selected = $rows[0];
         }$detail = null;
         if ($selected) {
-            $id = $selected['application_id'];
-            $offer = DB::table('job_offers as o')->leftJoin('positions as p', 'p.position_id', '=', 'o.position_id')
-                ->leftJoin('contract_types as c', 'c.contract_type_id', '=', 'o.contract_type_id')->where('o.application_id', $id)
-                ->whereIn('o.status', ['Sent', 'Accepted', 'Declined', 'Expired'])->orderByDesc('o.created_at')->select(['o.*', 'p.title as position_title', 'c.name as contract_name'])->first();
-            $docs = DB::table('applicant_documents')->where('application_id', $id)->get()->map(function ($r) use ($crypto): array {
-                $d = (array) $r;
-                $d['id_number'] = $crypto->decrypt($d['id_number'] ?? null);
-
-                return $d;
-            })->all();
-            $detail = ['history' => DB::table('application_stage_history')->where('application_id', $id)->orderBy('changed_at')->get()->map(static fn ($r): array => (array) $r)->all(),
-                'interviews' => DB::table('interviews')->where('application_id', $id)->where('status', '<>', 'Cancelled')->orderBy('scheduled_at')->get()->map(static fn ($r): array => (array) $r)->all(),
-                'offer' => $offer ? (array) $offer : null, 'documents' => $docs];
+            $detail = $this->applications->detail((string) $selected['application_id'], $crypto);
         }
 
         return Inertia::render('careers/my-applications', ['applications' => $rows, 'selected' => $selected, 'detail' => $detail,
@@ -395,9 +369,7 @@ final class CareersController extends Controller
     {
         $app = auth('applicant')->user();
         $id = (string) $request->input('application_id', '');
-        $row = DB::table('applications as a')->join('job_postings as jp', 'jp.posting_id', '=', 'a.posting_id')
-            ->join('job_requisitions as jr', 'jr.requisition_id', '=', 'jp.requisition_id')->where('a.application_id', $id)->where('a.applicant_id', $app->applicant_id)
-            ->select(['a.*', 'jp.title', 'jr.department_id'])->first();
+        $row = $this->applications->findOwned($id, (string) $app->applicant_id);
         if (! $row) {
             return redirect('/careers/my-applications')->with('danger', 'Application not found.');
         }
@@ -405,37 +377,22 @@ final class CareersController extends Controller
         $action = (string) $request->input('action', '');
         $closed = in_array($row->stage, ['Hired', 'Rejected', 'Withdrawn'], true);
         if ($action === 'withdraw' && ! $closed) {
-            DB::transaction(function () use ($row, $id): void {
-                DB::table('applications')->where('application_id', $id)->update(['stage' => 'Withdrawn', 'updated_at' => now()]);
-                $this->history($id, (string) $row->stage, 'Withdrawn', 'Withdrawn by applicant');
-                DB::table('job_offers')->where('application_id', $id)->whereIn('status', ['Pending Approval', 'Approved', 'Sent'])->update(['status' => 'Withdrawn']);
-            });
+            $this->applications->withdraw($id, (string) $row->stage);
 
             return redirect($back)->with('info', 'Your application was withdrawn.');
         }
         if (in_array($action, ['accept_offer', 'decline_offer'], true)) {
-            $offer = DB::table('job_offers')->where('application_id', $id)->whereIn('status', ['Sent', 'Accepted', 'Declined', 'Expired'])->orderByDesc('created_at')->first();
+            $offer = $this->applications->latestOffer($id);
             if (! $offer || $offer->status !== 'Sent' || $closed) {
                 return redirect($back)->with('warning', 'There is no offer waiting for your answer.');
             }
             if ($offer->expires_at < now()->toDateString()) {
-                DB::table('job_offers')->where('offer_id', $offer->offer_id)->update(['status' => 'Expired']);
+                $this->applications->expireOffer((string) $offer->offer_id);
 
                 return redirect($back)->with('warning', 'This offer has expired. Please contact the recruiter.');
             }
             $accept = $action === 'accept_offer';
-            DB::transaction(function () use ($offer, $id, $accept): void {
-                DB::table('job_offers')->where('offer_id', $offer->offer_id)->update(['status' => $accept ? 'Accepted' : 'Declined', 'responded_at' => now()]);
-                if ($accept) {
-                    foreach (array_keys(self::DOCS) as $type) {
-                        DB::table('applicant_documents')->insertOrIgnore(['document_id' => (string) Str::uuid(), 'application_id' => $id, 'doc_type' => $type, 'status' => 'Pending']);
-                    }
-                    $this->history($id, 'Offer', 'Offer', 'Offer accepted by applicant');
-                } else {
-                    DB::table('applications')->where('application_id', $id)->update(['stage' => 'Withdrawn', 'updated_at' => now()]);
-                    $this->history($id, 'Offer', 'Withdrawn', 'Offer declined by applicant');
-                }
-            });
+            $this->applications->respondToOffer((string) $offer->offer_id, $id, $accept, array_keys(self::DOCS));
             $notifier->permission('recruitment.hire', (string) $row->department_id, 'job_offers', (string) $offer->offer_id, $accept ? 'Offer accepted' : 'Offer declined',
                 $app->first_name.' '.$app->last_name.($accept ? ' accepted' : ' declined').' the offer for '.$row->title.'.');
 
@@ -443,14 +400,14 @@ final class CareersController extends Controller
         }
         if ($action === 'upload_doc') {
             $type = (string) $request->input('doc_type', '');
-            $doc = DB::table('applicant_documents')->where('application_id', $id)->where('doc_type', $type)->first();
+            $doc = $this->applications->requirement($id, $type);
             if (! $doc || in_array($doc->status, ['Verified', 'Waived'], true) || $closed || ! isset(self::DOCS[$type])) {
                 return redirect($back)->with('warning', 'This requirement cannot be changed.');
             }
             $request->validate(['file' => ['required', 'file', 'max:5120', 'mimes:pdf,jpg,jpeg,png'], 'id_number' => ['nullable', 'string', 'max:64']]);
             $path = $files->storeRequirement($request->file('file'));
             $number = in_array($type, ['SSS', 'PhilHealth', 'PagIBIG', 'TIN'], true) ? $crypto->encrypt(preg_replace('/[^0-9A-Za-z-]/', '', (string) $request->input('id_number')) ?: null) : null;
-            DB::table('applicant_documents')->where('document_id', $doc->document_id)->update(['file_path' => $path, 'id_number' => $number, 'status' => 'Submitted', 'remarks' => null, 'updated_at' => now()]);
+            $this->applications->submitRequirement((string) $doc->document_id, $path, $number);
             $files->delete($doc->file_path);
             $notifier->permission('onboarding.document.verify', (string) $row->department_id, 'applicant_documents', (string) $doc->document_id,
                 'Applicant document to review', $app->first_name.' '.$app->last_name.' uploaded their '.self::DOCS[$type].' for '.$row->title.'.');
@@ -474,7 +431,7 @@ final class CareersController extends Controller
         if ($action === 'details') {
             $d = $request->validate(['phone' => ['nullable', 'string', 'max:32'], 'dob' => ['nullable', 'date', 'before_or_equal:today'],
                 'gender' => ['nullable', 'in:Male,Female,Prefer not to say'], 'address' => ['nullable', 'string', 'max:500']]);
-            DB::table('applicants')->where('applicant_id', $app->applicant_id)->update(['phone' => trim((string) ($d['phone'] ?? '')) ?: null, 'dob' => $d['dob'] ?? null,
+            $this->profiles->saveDetails((string) $app->applicant_id, ['phone' => trim((string) ($d['phone'] ?? '')) ?: null, 'dob' => $d['dob'] ?? null,
                 'gender' => $d['gender'] ?? null, 'address' => trim((string) ($d['address'] ?? '')) ?: null]);
 
             return back()->with('success', 'Your details were saved.');
@@ -485,11 +442,7 @@ final class CareersController extends Controller
             $column = $action === 'resume_upload' ? 'resume' : 'cover_letter';
             $old = (string) ($app->{$column.'_path'} ?? '');
             $path = $files->store($request->file('file'), 'applicantprofile');
-            $values = [$column.'_path' => $path, $column.'_name' => $files->displayName($request->file('file'))];
-            if ($column === 'resume') {
-                $values['resume_updated_at'] = now();
-            }
-            DB::table('applicants')->where('applicant_id', $app->applicant_id)->update($values);
+            $this->profiles->setFile((string) $app->applicant_id, $column, $path, $files->displayName($request->file('file')));
             $files->delete($old);
 
             return back()->with('success', $column === 'resume' ? 'Resume saved. Quick apply will send this file.' : 'Cover letter file saved.');
@@ -497,17 +450,13 @@ final class CareersController extends Controller
         if (in_array($action, ['resume_remove', 'cover_remove'], true)) {
             $column = $action === 'resume_remove' ? 'resume' : 'cover_letter';
             $old = (string) ($app->{$column.'_path'} ?? '');
-            $values = [$column.'_path' => null, $column.'_name' => null];
-            if ($column === 'resume') {
-                $values['resume_updated_at'] = null;
-            }
-            DB::table('applicants')->where('applicant_id', $app->applicant_id)->update($values);
+            $this->profiles->setFile((string) $app->applicant_id, $column, null, null);
             $files->delete($old);
 
             return back()->with('info', 'File removed from your profile. Applications you already sent keep their own copy.');
         }
         if ($action === 'cover_text') {
-            DB::table('applicants')->where('applicant_id', $app->applicant_id)->update(['cover_letter_text' => mb_substr(trim((string) $request->input('cover_letter', '')), 0, 5000) ?: null]);
+            $this->profiles->saveCoverText((string) $app->applicant_id, mb_substr(trim((string) $request->input('cover_letter', '')), 0, 5000) ?: null);
 
             return back()->with('success', 'Cover letter saved.');
         }
@@ -524,7 +473,7 @@ final class CareersController extends Controller
                     $saved[$q] = $a;
                 }
             }
-            DB::table('applicants')->where('applicant_id', $app->applicant_id)->update(['saved_answers' => $saved ? json_encode($saved, JSON_UNESCAPED_UNICODE) : null]);
+            $this->profiles->saveAnswers((string) $app->applicant_id, $saved);
 
             return back()->with('success', 'Saved answers updated.');
         }
@@ -543,15 +492,14 @@ final class CareersController extends Controller
             $path = $app?->{$column.'_path'};
             $name = $app?->{$column.'_name'} ?: ($saved === 'resume' ? 'Resume' : 'Cover letter');
         } elseif ($request->query('application')) {
-            $application = DB::table('applications')->where('application_id', (string) $request->query('application'))->where('applicant_id', $app?->applicant_id)->first();
+            $application = $this->applications->ownedApplication((string) $request->query('application'), $app?->applicant_id);
             if (! $application) {
                 abort(404);
             }$which = $request->query('file') === 'cover' ? 'cover_letter' : 'resume';
             $path = $application->{$which.'_path'};
             $name = $which === 'resume' ? 'Resume' : 'Cover letter';
         } elseif ($request->query('document')) {
-            $doc = DB::table('applicant_documents as d')->join('applications as a', 'a.application_id', '=', 'd.application_id')
-                ->where('d.document_id', (string) $request->query('document'))->where('a.applicant_id', $app?->applicant_id)->first();
+            $doc = $this->applications->ownedRequirement((string) $request->query('document'), $app?->applicant_id);
             if (! $doc) {
                 abort(404);
             }$path = $doc->file_path;
@@ -565,12 +513,6 @@ final class CareersController extends Controller
 
         return response()->file($files->resolve($path), ['Content-Type' => $this->mimeFor($path), 'X-Content-Type-Options' => 'nosniff',
             'Content-Disposition' => 'inline; filename="'.str_replace('"', '', basename((string) $name)).'.'.pathinfo($path, PATHINFO_EXTENSION).'"', 'Cache-Control' => 'private, no-store']);
-    }
-
-    private function history(string $appId, ?string $from, string $to, string $note): void
-    {
-        DB::table('application_stage_history')->insert(['id' => (string) Str::uuid(), 'application_id' => $appId, 'from_stage' => $from, 'to_stage' => $to,
-            'note' => $note, 'changed_by' => null, 'changed_at' => now()]);
     }
 
     private function publicApplicant(?Applicant $app): ?array

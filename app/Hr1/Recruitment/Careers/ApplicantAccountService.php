@@ -14,12 +14,12 @@ final class ApplicantAccountService
         return DB::table('applicants')->where('email', $email)->exists();
     }
 
-    /** @param array{first_name: string, middle_name?: ?string, last_name: string, phone?: ?string, password: string} $data */
+    /** @param array<string, mixed> $data the checked sign-up form */
     public function register(string $email, array $data): string
     {
         $id = (string) Str::uuid();
-        DB::table('applicants')->insert(['applicant_id' => $id, 'email' => $email, 'password_hash' => Hash::make($data['password']),
-            'first_name' => trim($data['first_name']), 'middle_name' => trim((string) ($data['middle_name'] ?? '')) ?: null, 'last_name' => trim($data['last_name']),
+        DB::table('applicants')->insert(['applicant_id' => $id, 'email' => $email, 'password_hash' => Hash::make((string) $data['password']),
+            'first_name' => trim((string) $data['first_name']), 'middle_name' => trim((string) ($data['middle_name'] ?? '')) ?: null, 'last_name' => trim((string) $data['last_name']),
             'phone' => trim((string) ($data['phone'] ?? '')) ?: null, 'consent_accepted_at' => now(), 'created_at' => now()]);
 
         return $id;
