@@ -7,7 +7,6 @@ use App\Core2\Restaurant\QrGuestService;
 use App\Exceptions\RuleViolation;
 use App\Hr4\Payroll\ServiceChargeRules;
 use App\Support\Audit\AuditTrail;
-use App\Support\Db;
 use App\Support\Format;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -75,7 +74,7 @@ final class OrderController
                 } elseif ($action === 'cancel') {
                     $token = QrGuestService::cleanKey($request->input('o'));
                     $back['o'] = $token;
-                    if (! Db::exec("UPDATE rest_qr_orders SET status = 'Cancelled', handled_at = ? WHERE guest_token = ? AND status = 'Pending'", [now(), $token])) {
+                    if (! $qr->cancelPending($token)) {
                         throw new RuleViolation('The restaurant already took this order. Please ask our staff to change it.');
                     }
                     $audit->log('core2.qr_order.cancel', ['token_tail' => substr($token, -6)]);
@@ -90,14 +89,14 @@ final class OrderController
 
         $token = QrGuestService::cleanKey($request->query('o'));
         $mine = $target && $token !== ''
-            ? Db::one('SELECT * FROM rest_qr_orders WHERE guest_token = ? AND (table_id = ? OR room_id = ?)', [$token, $target['table_id'] ?? '', $target['room_id'] ?? ''])
+            ? $qr->guestOrder($token, $target)
             : null;
         $type = $target && $target['kind'] === 'room' ? 'Room service' : 'Dine-in';
         $recent = [];
         if ($target) {
             $tokens = array_values(array_filter((array) $session->get('qr_mine.'.$key, []), static fn ($t) => QrGuestService::cleanKey($t) !== ''));
             if ($tokens) {
-                $recent = Db::all('SELECT * FROM rest_qr_orders WHERE guest_token IN ('.implode(', ', array_fill(0, count($tokens), '?')).') ORDER BY created_at DESC', $tokens);
+                $recent = $qr->guestOrders($tokens);
             }
         }
         $status = $mine ? $qr->guestStatus($mine) : null;

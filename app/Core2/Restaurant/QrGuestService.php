@@ -234,6 +234,34 @@ final class QrGuestService
         return Db::all('SELECT * FROM rest_qr_order_lines WHERE qr_order_id = ? ORDER BY name', [$qrOrderId]);
     }
 
+    /** Cancels a guest's order while the restaurant has not taken it. Returns false once it was taken. */
+    public function cancelPending(string $guestToken): bool
+    {
+        return Db::exec("UPDATE rest_qr_orders SET status = 'Cancelled', handled_at = ? WHERE guest_token = ? AND status = 'Pending'", [now(), $guestToken]) > 0;
+    }
+
+    /**
+     * @param  array<string, mixed>  $target
+     * @return array<string, mixed>|null the order with this guest token, placed from this table or room
+     */
+    public function guestOrder(string $guestToken, array $target): ?array
+    {
+        return Db::one('SELECT * FROM rest_qr_orders WHERE guest_token = ? AND (table_id = ? OR room_id = ?)', [$guestToken, $target['table_id'] ?? '', $target['room_id'] ?? '']);
+    }
+
+    /**
+     * @param  list<string>  $guestTokens
+     * @return array<int, array<string, mixed>> newest first
+     */
+    public function guestOrders(array $guestTokens): array
+    {
+        if (! $guestTokens) {
+            return [];
+        }
+
+        return Db::all('SELECT * FROM rest_qr_orders WHERE guest_token IN ('.implode(', ', array_fill(0, count($guestTokens), '?')).') ORDER BY created_at DESC', $guestTokens);
+    }
+
     /**
      * qr_guest_status(): step 0 Received, 1 Preparing, 2 Ready / On the way, 3 Served / Delivered, -1 not going ahead.
      *

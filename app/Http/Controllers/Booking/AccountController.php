@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Booking;
 
 use App\Core1\Booking\BookingSite;
-use App\Support\Db;
+use App\Core1\Booking\GuestAccounts;
 use App\Support\Format;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
@@ -21,6 +21,8 @@ final class AccountController
 
     private const TITLES = ['dashboard' => 'My bookings', 'register' => 'Create an account', 'verify-pending' => 'Verify your email', 'verify' => 'Verify your email',
         'verify-invalid' => 'Verification link expired', 'forgot' => 'Reset password', 'reset' => 'Choose a new password', 'reset-invalid' => 'Reset link expired', 'login' => 'Sign in'];
+
+    public function __construct(private GuestAccounts $accounts) {}
 
     public function __invoke(Request $request, BookingSite $site): Response|RedirectResponse
     {
@@ -47,20 +49,18 @@ final class AccountController
         $view = 'login';
         $verifyToken = '';
         $resetToken = '';
-        $tokenValid = static fn (string $column, string $token) => $token !== ''
-            && (bool) Db::val("SELECT 1 FROM booking_customers WHERE {$column}_token_hash = ? AND {$column}_expires_at > ?", [hash('sha256', $token), $now]);
         if ($customer) {
             $view = 'dashboard';
         } elseif ($action === 'verify-pending') {
             $view = 'verify-pending';
         } elseif ($action === 'verify') {
             $verifyToken = (string) $request->query('token', '');
-            $view = $tokenValid('verify', $verifyToken) ? 'verify' : 'verify-invalid';
+            $view = $this->accounts->tokenIsValid('verify', $verifyToken, $now) ? 'verify' : 'verify-invalid';
         } elseif ($action === 'forgot') {
             $view = 'forgot';
         } elseif ($action === 'reset') {
             $resetToken = (string) $request->query('token', '');
-            $view = $tokenValid('reset', $resetToken) ? 'reset' : 'reset-invalid';
+            $view = $this->accounts->tokenIsValid('reset', $resetToken, $now) ? 'reset' : 'reset-invalid';
         } elseif ($request->query('tab') === 'register') {
             $view = 'register';
         }
@@ -137,7 +137,7 @@ final class AccountController
         if (! $request->filled('consent')) {
             $errors[] = 'Please agree to how ATIERA uses your account and booking details.';
         }
-        if (! $errors && Db::val('SELECT 1 FROM booking_customers WHERE email = ?', [$email])) {
+        if (! $errors && $this->accounts->emailTaken($email)) {
             $errors[] = 'An account may already use that email. Sign in or reset its password.';
         }
         if ($errors) {
@@ -149,8 +149,7 @@ final class AccountController
         }
         $id = (string) Str::uuid();
         try {
-            Db::exec('INSERT INTO booking_customers (customer_id, email, password_hash, first_name, last_name, phone, consent_accepted_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-                [$id, $email, password_hash($password, PASSWORD_DEFAULT), $first, $last, $phone, $now]);
+            $this->accounts->create($id, $email, password_hash($password, PASSWORD_DEFAULT), $first, $last, $phone, $now);
         } catch (QueryException $error) {
             if (($error->errorInfo[0] ?? '') !== '23000') {
                 throw $error;
@@ -172,14 +171,14 @@ final class AccountController
 
             return redirect(self::BASE);
         }
-        $account = Db::one('SELECT * FROM booking_customers WHERE email = ?', [mb_strtolower(trim($in('email')))]);
+        $account = $this->accounts->byEmail(mb_strtolower(trim($in('email'))));
         if (! $account || ! password_verify($in('password'), (string) $account['password_hash'])) {
             $site->flash('danger', 'Email or password is incorrect.');
 
             return redirect(self::BASE);
         }
         if (empty($account['email_verified_at'])) {
-            $site->sendVerification($account);
+            $site->sendVerification(['customer_id' => (string) $account['customer_id'], 'email' => (string) $account['email'], 'first_name' => (string) $account['first_name']]);
             $site->flash('warning', 'Confirm your email address before opening your booking dashboard. We sent a new verification link.');
 
             return redirect(self::BASE.'?action=verify-pending');
@@ -201,9 +200,8 @@ final class AccountController
     private function verify(BookingSite $site, callable $in, string $now): RedirectResponse
     {
         $hash = hash('sha256', $in('token'));
-        $account = Db::one('SELECT customer_id FROM booking_customers WHERE verify_token_hash = ? AND verify_expires_at > ?', [$hash, $now]);
-        if (! $account || Db::exec('UPDATE booking_customers SET email_verified_at = ?, verify_token_hash = NULL, verify_expires_at = NULL
-                                     WHERE customer_id = ? AND verify_token_hash = ? AND verify_expires_at > ?', [$now, $account['customer_id'], $hash, $now]) !== 1) {
+        $account = $this->accounts->byVerifyHash($hash, $now);
+        if (! $account || ! $this->accounts->markVerified((string) $account['customer_id'], $hash, $now)) {
             $site->flash('danger', 'This verification link is invalid or expired. Sign in to request another one.');
 
             return redirect(self::BASE);
@@ -222,13 +220,12 @@ final class AccountController
             return redirect(self::BASE.'?action=forgot');
         }
         $email = mb_strtolower(trim($in('email')));
-        $account = filter_var($email, FILTER_VALIDATE_EMAIL) ? Db::one('SELECT * FROM booking_customers WHERE email = ?', [$email]) : null;
+        $account = filter_var($email, FILTER_VALIDATE_EMAIL) ? $this->accounts->byEmail($email) : null;
         // Unverified accounts get a reset link too: whoever set their password may not own the email, so the owner
         // chooses a new one here.
         if ($account) {
             $token = bin2hex(random_bytes(32));
-            Db::exec('UPDATE booking_customers SET reset_token_hash = ?, reset_expires_at = ? WHERE customer_id = ?',
-                [hash('sha256', $token), now()->addHour()->format('Y-m-d H:i:s'), $account['customer_id']]);
+            $this->accounts->startReset((string) $account['customer_id'], hash('sha256', $token), now()->addHour()->format('Y-m-d H:i:s'));
             $site->sendLink($email, 'Reset your ATIERA guest account password', 'Use this link within one hour to choose a new password. If you did not ask for this, ignore this email.',
                 'Reset password', url('/booking/account.php?action=reset&token='.$token));
         }
@@ -241,7 +238,7 @@ final class AccountController
     {
         $token = $in('token');
         $hash = hash('sha256', $token);
-        $account = Db::one('SELECT customer_id FROM booking_customers WHERE reset_token_hash = ? AND reset_expires_at > ?', [$hash, $now]);
+        $account = $this->accounts->byResetHash($hash, $now);
         $password = $in('password');
         if (! $account) {
             $site->flash('danger', 'This reset link is invalid or expired. Request a new one.');
@@ -254,10 +251,7 @@ final class AccountController
             return redirect(self::BASE.'?action=reset&token='.rawurlencode($token));
         }
         // The emailed link proves the guest owns the address, so it also verifies an unverified account.
-        if (Db::exec('UPDATE booking_customers SET password_hash = ?, reset_token_hash = NULL, reset_expires_at = NULL,
-                             email_verified_at = COALESCE(email_verified_at, ?), verify_token_hash = NULL, verify_expires_at = NULL
-                       WHERE customer_id = ? AND reset_token_hash = ? AND reset_expires_at > ?',
-            [password_hash($password, PASSWORD_DEFAULT), $now, $account['customer_id'], $hash, $now]) !== 1) {
+        if (! $this->accounts->finishReset((string) $account['customer_id'], $hash, password_hash($password, PASSWORD_DEFAULT), $now)) {
             $site->flash('danger', 'This reset link is invalid or expired. Request a new one.');
 
             return redirect(self::BASE.'?action=forgot');
@@ -272,14 +266,11 @@ final class AccountController
     private function bookings(string $email): array
     {
         $rows = [];
-        foreach (Db::all('SELECT r.res_no AS ref, r.status, r.arrival, r.departure, r.stay_total, r.created_at, t.name AS place
-                            FROM hotel_reservations r JOIN hotel_guests g ON g.guest_id = r.guest_id
-                            JOIN hotel_room_types t ON t.type_id = r.type_id WHERE g.email = ?', [$email]) as $row) {
+        foreach ($this->accounts->roomRequests($email) as $row) {
             $rows[] = $row + ['kind' => 'Room', 'when' => $row['arrival'], 'sort_time' => strtotime((string) $row['arrival']),
                 'end_time' => strtotime((string) $row['departure'])]; // a stay in progress still counts as upcoming
         }
-        foreach (Db::all('SELECT b.booking_no AS ref, b.status, b.reserved_at, b.party_size, b.review_note, b.created_at, o.name AS place
-                            FROM rest_table_bookings b JOIN rest_outlets o ON o.outlet_id = b.outlet_id WHERE b.email = ?', [$email]) as $row) {
+        foreach ($this->accounts->tableRequests($email) as $row) {
             $time = strtotime((string) $row['reserved_at']);
             $rows[] = $row + ['kind' => 'Table', 'when' => $row['reserved_at'], 'sort_time' => $time, 'end_time' => $time];
         }

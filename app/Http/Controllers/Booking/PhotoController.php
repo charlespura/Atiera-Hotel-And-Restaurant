@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Booking;
 
-use App\Support\Db;
+use App\Core1\Booking\BookingQueries;
 use App\Support\PrivateFile;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -13,10 +13,10 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class PhotoController
 {
-    public function __invoke(): BinaryFileResponse|Response
+    public function __invoke(BookingQueries $queries): BinaryFileResponse|Response
     {
         $file = is_string($value = request()->query('f')) ? $value : '';
-        if (! preg_match('~^site/\d{4}/[a-f0-9]{32}\.jpg$~', $file) || ! Db::val('SELECT 1 FROM site_photos WHERE file = ? LIMIT 1', [$file])) {
+        if (! preg_match('~^site/\d{4}/[a-f0-9]{32}\.jpg$~', $file) || ! $queries->isSitePhoto($file)) {
             return response('Photo not found.', 404);
         }
         $path = PrivateFile::path($file);

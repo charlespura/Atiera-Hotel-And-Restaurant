@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers\Booking;
 
+use App\Core1\Booking\BookingQueries;
 use App\Core1\Booking\BookingSite;
 use App\Core1\Booking\GuestRoomRequest;
 use App\Core1\Hotel\HotelOperations;
 use App\Core2\Restaurant\QrGuestService;
 use App\Exceptions\RuleViolation;
 use App\Fin\Financials\BudgetGuard;
-use App\Support\Db;
 use App\Support\Format;
 use App\Support\Notifications\Notifier;
 use DateTimeImmutable;
@@ -26,6 +26,8 @@ use Symfony\Component\HttpFoundation\Response;
 final class HomeController
 {
     private const BASE = '/booking/index.php';
+
+    public function __construct(private BookingQueries $queries) {}
 
     public function __invoke(Request $request, BookingSite $site, HotelOperations $hotel, BudgetGuard $numbers, Notifier $notifier, GuestRoomRequest $roomRequests): Response|RedirectResponse
     {
@@ -61,10 +63,8 @@ final class HomeController
                 $ref = strtoupper($in('res_no'));
                 $email = mb_strtolower($in('email'));
                 $found = str_starts_with($ref, 'TBL-')
-                    ? Db::one("SELECT b.booking_no AS ref, 'table' AS kind, b.status, b.reserved_at, b.party_size, b.review_note, o.name AS outlet_name
-                                 FROM rest_table_bookings b JOIN rest_outlets o ON o.outlet_id = b.outlet_id WHERE b.booking_no = ? AND b.email = ?", [$ref, $email])
-                    : Db::one("SELECT r.res_no AS ref, 'room' AS kind, r.status, r.arrival, r.departure, r.stay_total, t.name AS type_name FROM hotel_reservations r
-                                 JOIN hotel_guests g ON g.guest_id = r.guest_id JOIN hotel_room_types t ON t.type_id = r.type_id WHERE r.res_no = ? AND g.email = ?", [$ref, $email]);
+                    ? $this->queries->tableBookingByRef($ref, $email)
+                    : $this->queries->roomRequestByRef($ref, $email);
                 $session->put('booking_lookup', $found ?: false);
 
                 return redirect($self(['status' => 1]));
@@ -76,7 +76,7 @@ final class HomeController
         $searched = $request->query('arrival', '') !== '' || $request->query('departure', '') !== '';
         $validDates = $arrival >= $today && $departure > $arrival && $hotel->nights($arrival, $departure) <= 30;
         $rooms = [];
-        foreach (Db::all('SELECT * FROM hotel_room_types WHERE is_active = 1 ORDER BY sort_order, base_rate') as $type) {
+        foreach ($this->queries->activeRoomTypes() as $type) {
             $room = $type + ['photos' => BookingSite::roomPhotos($type), 'state' => 'browse', 'free' => null, 'quote' => null];
             if ($searched && $validDates) {
                 $room['free'] = $hotel->available((string) $type['type_id'], $arrival, $departure);
@@ -181,11 +181,9 @@ final class HomeController
             ], $outlets),
             'bookable' => array_map(static fn (array $o): array => ['outlet_id' => $o['outlet_id'], 'name' => $o['name'], 'slots' => BookingSite::tableSlots($o)], $bookable),
             'menu' => array_map(static fn (array $m): array => ['name' => $m['name'], 'category' => $m['category'], 'price_text' => $peso($m['price'])],
-                Db::all("SELECT m.name, m.category, m.price FROM rest_menu_items m
-                          LEFT JOIN hr_configurable_types ct ON ct.group_key = 'restaurant_category' AND ct.name = m.category
-                         WHERE m.is_available = 1 ORDER BY COALESCE(ct.sort_order, 9999), m.category, m.name LIMIT 8")),
+                $this->queries->featuredMenu()),
             'halls' => array_map(static fn (array $h): array => ['name' => $h['name'], 'capacity' => $h['capacity'] ? (int) $h['capacity'] : null],
-                Db::all("SELECT name, capacity FROM facilities WHERE type = 'Hall' AND is_active = 1 ORDER BY capacity DESC")),
+                $this->queries->halls()),
             'tableForm' => (array) $session->pull('table_form', []),
             'mobileHint' => BookingSite::MOBILE_HINT,
         ]);
@@ -194,7 +192,7 @@ final class HomeController
     private function requestRoom(Request $request, BookingSite $site, HotelOperations $hotel, GuestRoomRequest $roomRequests, callable $in, callable $self,
         ?array $customer, string $arrival, string $departure, int $guests, string $today): RedirectResponse
     {
-        $type = Db::one('SELECT * FROM hotel_room_types WHERE type_id = ? AND is_active = 1', [$in('type_id')]);
+        $type = $this->queries->activeRoomType($in('type_id'));
         $first = mb_substr(trim($customer['first_name'] ?? $in('first_name')), 0, 80);
         $last = mb_substr(trim($customer['last_name'] ?? $in('last_name')), 0, 80);
         // A signed-in guest's verified address owns the booking, even if the browser edits the form.
@@ -243,7 +241,7 @@ final class HomeController
     private function requestTable(Request $request, BookingSite $site, BudgetGuard $numbers, Notifier $notifier, callable $in, callable $date, callable $self,
         ?array $customer, array $info): RedirectResponse
     {
-        $outlet = Db::one('SELECT * FROM rest_outlets WHERE outlet_id = ? AND is_active = 1 AND show_online = 1 AND takes_bookings = 1', [$in('outlet_id')]);
+        $outlet = $this->queries->bookableOutlet($in('outlet_id'));
         $day = $date($in('table_date'));
         $time = $in('table_time');
         $party = (int) $in('party_size');
@@ -285,8 +283,7 @@ final class HomeController
         }
         $id = (string) Str::uuid();
         $no = $numbers->nextNumber('TBL');
-        Db::exec("INSERT INTO rest_table_bookings (booking_id, booking_no, outlet_id, guest_name, phone, email, party_size, reserved_at, status, source, notes)
-                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Requested', 'Online', ?)", [$id, $no, $outlet['outlet_id'], $name, $phone, $email, $party, $at, $notes !== '' ? $notes : null]);
+        $this->queries->saveTableRequest($id, $no, (string) $outlet['outlet_id'], $name, $phone, $email, $party, $at, $notes !== '' ? $notes : null);
         $notifier->permission('table.manage', null, 'rest_table_bookings', $id, 'Online table request '.$no,
             "$name, $party guest(s), ".date('D M j, g:i A', strtotime($at)).' at '.$outlet['name'].'.');
         if (! app()->environment('local')) {
