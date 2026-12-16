@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Careers;
 
 use App\Http\Controllers\Controller;
 use App\Models\Applicant;
+use App\Hr1\Recruitment\Careers\ApplicantAccountService;
 use App\Hr1\Recruitment\Careers\ApplicantFiles;
 use App\Hr1\Recruitment\Careers\ApplicantSessionService;
 use App\Hr1\Recruitment\Careers\ApplicationNumbers;
@@ -31,6 +32,8 @@ final class CareersController extends Controller
         'TIN' => 'TIN (BIR Form 1902 or ID)', 'BirthCertificate' => 'PSA birth certificate',
         'Medical' => 'Medical certificate', 'Photo' => '2x2 ID photo',
     ];
+
+    public function __construct(private ApplicantAccountService $accounts) {}
 
     public function index(Request $request, CareersCatalogService $catalog): Response
     {
@@ -97,12 +100,11 @@ final class CareersController extends Controller
             return response()->json(['signedIn' => auth('applicant')->check()], 200, ['Cache-Control' => 'no-store']);
         }
         if ($action === 'verify') {
-            $row = DB::table('applicants')->where('verify_token_hash', hash('sha256', (string) $request->query('token', '')))->where('verify_expires_at', '>', now())->first();
-            if (! $row) {
+            $applicantId = $this->accounts->verifyEmail((string) $request->query('token', ''));
+            if ($applicantId === null) {
                 return redirect('/careers/account')->with('danger', 'This verification link is invalid or expired. Sign in to get a new one.');
             }
-            DB::table('applicants')->where('applicant_id', $row->applicant_id)->update(['email_verified_at' => now(), 'verify_token_hash' => null, 'verify_expires_at' => null]);
-            $sessions->start($request, Applicant::query()->findOrFail($row->applicant_id));
+            $sessions->start($request, Applicant::query()->findOrFail($applicantId));
 
             return redirect('/careers')->with('success', 'Email verified. You can now apply for jobs.');
         }
@@ -111,7 +113,7 @@ final class CareersController extends Controller
             return redirect($this->safeNext((string) $request->query('next', '/careers')));
         }
         $token = (string) $request->query('token', '');
-        $valid = $action === 'reset' && $token !== '' && DB::table('applicants')->where('reset_token_hash', hash('sha256', $token))->where('reset_expires_at', '>', now())->exists();
+        $valid = $action === 'reset' && $this->accounts->resetTokenValid($token);
 
         return Inertia::render('careers/account', ['action' => $action, 'tab' => $request->query('tab') === 'register' ? 'register' : 'login',
             'next' => $this->safeNext((string) $request->query('next', '/careers')), 'resetToken' => $valid ? $token : null,
@@ -129,14 +131,10 @@ final class CareersController extends Controller
                 'last_name' => ['required', 'string', 'max:64'], 'email' => ['required', 'email', 'max:254'], 'phone' => ['nullable', 'string', 'max:32'],
                 'password' => ['required', 'string', 'min:8', 'same:password_confirm'], 'password_confirm' => ['required', 'string'], 'consent' => ['accepted']]);
             $email = mb_strtolower(trim($d['email']));
-            if (DB::table('applicants')->where('email', $email)->exists()) {
+            if ($this->accounts->emailTaken($email)) {
                 return back()->withInput($request->except(['password', 'password_confirm']))->with('danger', 'An account with this email already exists. Sign in instead.');
             }
-            $id = (string) Str::uuid();
-            DB::table('applicants')->insert(['applicant_id' => $id, 'email' => $email, 'password_hash' => Hash::make($d['password']),
-                'first_name' => trim($d['first_name']), 'middle_name' => trim((string) ($d['middle_name'] ?? '')) ?: null, 'last_name' => trim($d['last_name']),
-                'phone' => trim((string) ($d['phone'] ?? '')) ?: null, 'consent_accepted_at' => now(), 'created_at' => now()]);
-            $app = Applicant::query()->findOrFail($id);
+            $app = Applicant::query()->findOrFail($this->accounts->register($email, $d));
             $this->sendVerification($app);
             $sessions->start($request, $app);
 
@@ -169,8 +167,7 @@ final class CareersController extends Controller
             $request->validate(['email' => ['required', 'email', 'max:254']]);
             $app = Applicant::query()->where('email', mb_strtolower(trim((string) $request->input('email'))))->first();
             if ($app) {
-                $token = bin2hex(random_bytes(32));
-                DB::table('applicants')->where('applicant_id', $app->applicant_id)->update(['reset_token_hash' => hash('sha256', $token), 'reset_expires_at' => now()->addHour()]);
+                $token = $this->accounts->issueResetToken((string) $app->applicant_id);
                 $url = url('/careers/account?action=reset&token='.$token);
                 $this->sendApplicantMail($app->email, 'Reset your ATIERA Careers password', '<p>Hi '.e($app->first_name).', use this link within one hour.</p><p><a href="'.e($url).'">Choose a new password</a></p>', $url);
             }
@@ -179,12 +176,11 @@ final class CareersController extends Controller
         }
         if ($action === 'reset') {
             $d = $request->validate(['token' => ['required', 'string', 'size:64'], 'password' => ['required', 'string', 'min:8', 'same:password_confirm'], 'password_confirm' => ['required', 'string']]);
-            $row = DB::table('applicants')->where('reset_token_hash', hash('sha256', $d['token']))->where('reset_expires_at', '>', now())->first();
-            if (! $row) {
+            $applicantId = $this->accounts->resetPassword($d['token'], $d['password']);
+            if ($applicantId === null) {
                 return redirect('/careers/account?action=forgot')->with('danger', 'This reset link is invalid or expired. Ask for a new one.');
             }
-            DB::table('applicants')->where('applicant_id', $row->applicant_id)->update(['password_hash' => Hash::make($d['password']), 'reset_token_hash' => null, 'reset_expires_at' => null, 'email_verified_at' => $row->email_verified_at ?: now()]);
-            $sessions->start($request, Applicant::query()->findOrFail($row->applicant_id));
+            $sessions->start($request, Applicant::query()->findOrFail($applicantId));
 
             return redirect('/careers/my-applications')->with('success', 'Your password was changed and you are signed in.');
         }
@@ -608,9 +604,7 @@ final class CareersController extends Controller
 
     private function sendVerification(Applicant $app): void
     {
-        $token = bin2hex(random_bytes(32));
-        DB::table('applicants')->where('applicant_id', $app->applicant_id)->update([
-            'verify_token_hash' => hash('sha256', $token), 'verify_expires_at' => now()->addDay()]);
+        $token = $this->accounts->issueVerificationToken((string) $app->applicant_id);
         $url = url('/careers/account?action=verify&token='.$token);
         $this->sendApplicantMail($app->email, 'Verify your ATIERA Careers account', '<p>Hi '.e($app->first_name).', open the link below to verify your email.</p><p><a href="'.e($url).'">Verify my email</a></p><p>The link expires in 24 hours.</p>', $url);
     }
