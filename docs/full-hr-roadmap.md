@@ -554,7 +554,7 @@ if ($leave['employee_id'] === $_SESSION['employee_id']) {
 4. Convert the HR3 **write, approve and export** endpoints first. These are listed in B02 of the [archived improvement guide](archive/improvement-guide.md).
 5. Replace [shared/user/role-type.php](../public/shared/user/role-type.php) with `public/shared/rbac/`: assign several roles per user, view the matrix, and let Super Admin edit permissions.
 6. Show sidebar links only when `hr_can()` passes.
-7. Make the chatbot tools ([HrDataTools.php](../app/Services/Chatbot/HrDataTools.php), [HrWorkflowTools.php](../app/Services/Chatbot/HrWorkflowTools.php)) read `hr_scope()`, so chat and pages follow the same rules.
+7. Make the chatbot tools ([HrDataTools.php](../app/Shared/Chatbot/HrDataTools.php), [HrWorkflowTools.php](../app/Shared/Chatbot/HrWorkflowTools.php)) read `hr_scope()`, so chat and pages follow the same rules.
 
 ---
 

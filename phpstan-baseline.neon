@@ -6013,7 +6013,7 @@ parameters:
 			path: app/Http/Controllers/Careers/CareersController.php
 
 		-
-			message: '#^Parameter \#2 \$applicant of method App\\Services\\Careers\\ApplicantSessionService\:\:start\(\) expects App\\Models\\Applicant, App\\Models\\Applicant\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Applicant\> given\.$#'
+			message: '#^Parameter \#2 \$applicant of method App\\Hr1\\Recruitment\\Careers\\ApplicantSessionService\:\:start\(\) expects App\\Models\\Applicant, App\\Models\\Applicant\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Applicant\> given\.$#'
 			identifier: argument.type
 			count: 2
 			path: app/Http/Controllers/Careers/CareersController.php
@@ -7993,7 +7993,7 @@ parameters:
 			path: app/Http/Controllers/Shared/ChatbotController.php
 
 		-
-			message: '#^Parameter \#1 \$user of static method App\\Services\\Chatbot\\ChatbotIdentity\:\:for\(\) expects App\\Models\\User, App\\Models\\Applicant\|App\\Models\\User\|null given\.$#'
+			message: '#^Parameter \#1 \$user of static method App\\Shared\\Chatbot\\ChatbotIdentity\:\:for\(\) expects App\\Models\\User, App\\Models\\Applicant\|App\\Models\\User\|null given\.$#'
 			identifier: argument.type
 			count: 3
 			path: app/Http/Controllers/Shared/ChatbotController.php
@@ -8761,7 +8761,7 @@ parameters:
 			path: app/Http/Middleware/HandleInertiaRequests.php
 
 		-
-			message: '#^Parameter \#1 \$user of class App\\Support\\Navigation\\Shell constructor expects App\\Models\\User, App\\Models\\Applicant\|App\\Models\\User given\.$#'
+			message: '#^Parameter \#1 \$user of class App\\Shared\\Navigation\\Shell constructor expects App\\Models\\User, App\\Models\\Applicant\|App\\Models\\User given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Middleware/HandleInertiaRequests.php
@@ -9601,1528 +9601,1528 @@ parameters:
 			path: app/Models/User.php
 
 		-
-			message: '#^Method App\\Services\\Careers\\CareersCatalogService\:\:companyFacts\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Hr1\\Recruitment\\Careers\\CareersCatalogService\:\:companyFacts\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Careers/CareersCatalogService.php
+			path: app/Hr1/Recruitment/Careers/CareersCatalogService.php
 
 		-
-			message: '#^Method App\\Services\\Careers\\CareersCatalogService\:\:mergeAnswers\(\) has parameter \$existing with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Hr1\\Recruitment\\Careers\\CareersCatalogService\:\:mergeAnswers\(\) has parameter \$existing with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Careers/CareersCatalogService.php
+			path: app/Hr1/Recruitment/Careers/CareersCatalogService.php
 
 		-
-			message: '#^Method App\\Services\\Careers\\CareersCatalogService\:\:mergeAnswers\(\) has parameter \$new with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Hr1\\Recruitment\\Careers\\CareersCatalogService\:\:mergeAnswers\(\) has parameter \$new with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Careers/CareersCatalogService.php
+			path: app/Hr1/Recruitment/Careers/CareersCatalogService.php
 
 		-
-			message: '#^Method App\\Services\\Careers\\CareersCatalogService\:\:mergeAnswers\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Hr1\\Recruitment\\Careers\\CareersCatalogService\:\:mergeAnswers\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Careers/CareersCatalogService.php
+			path: app/Hr1/Recruitment/Careers/CareersCatalogService.php
 
 		-
-			message: '#^Method App\\Services\\Careers\\CareersCatalogService\:\:openPostings\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Hr1\\Recruitment\\Careers\\CareersCatalogService\:\:openPostings\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Careers/CareersCatalogService.php
+			path: app/Hr1/Recruitment/Careers/CareersCatalogService.php
 
 		-
-			message: '#^Method App\\Services\\Careers\\CareersCatalogService\:\:questions\(\) has parameter \$posting with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Hr1\\Recruitment\\Careers\\CareersCatalogService\:\:questions\(\) has parameter \$posting with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Careers/CareersCatalogService.php
+			path: app/Hr1/Recruitment/Careers/CareersCatalogService.php
 
 		-
-			message: '#^Method App\\Services\\Careers\\CareersCatalogService\:\:savedAnswers\(\) has parameter \$applicant with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Hr1\\Recruitment\\Careers\\CareersCatalogService\:\:savedAnswers\(\) has parameter \$applicant with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Careers/CareersCatalogService.php
+			path: app/Hr1/Recruitment/Careers/CareersCatalogService.php
 
 		-
-			message: '#^Method App\\Services\\Careers\\CareersCatalogService\:\:savedAnswers\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Hr1\\Recruitment\\Careers\\CareersCatalogService\:\:savedAnswers\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Careers/CareersCatalogService.php
+			path: app/Hr1/Recruitment/Careers/CareersCatalogService.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotAccess\:\:__construct\(\) has parameter \$permissions with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotAccess\:\:__construct\(\) has parameter \$permissions with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotAccess.php
+			path: app/Shared/Chatbot/ChatbotAccess.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotAccess\:\:__construct\(\) has parameter \$roles with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotAccess\:\:__construct\(\) has parameter \$roles with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotAccess.php
+			path: app/Shared/Chatbot/ChatbotAccess.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotAccess\:\:fromIdentity\(\) has parameter \$identity with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotAccess\:\:fromIdentity\(\) has parameter \$identity with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotAccess.php
+			path: app/Shared/Chatbot/ChatbotAccess.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotAccess\:\:fromSession\(\) has parameter \$session with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotAccess\:\:fromSession\(\) has parameter \$session with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotAccess.php
+			path: app/Shared/Chatbot/ChatbotAccess.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotAccess\:\:roles\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotAccess\:\:roles\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotAccess.php
+			path: app/Shared/Chatbot/ChatbotAccess.php
 
 		-
 			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(string\)\: bool\)\|null, ''strlen'' given\.$#'
 			identifier: argument.type
 			count: 1
-			path: app/Services/Chatbot/ChatbotAccess.php
+			path: app/Shared/Chatbot/ChatbotAccess.php
 
 		-
-			message: '#^Property App\\Services\\Chatbot\\ChatbotAccess\:\:\$permissions type has no value type specified in iterable type array\.$#'
+			message: '#^Property App\\Shared\\Chatbot\\ChatbotAccess\:\:\$permissions type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotAccess.php
+			path: app/Shared/Chatbot/ChatbotAccess.php
 
 		-
-			message: '#^Property App\\Services\\Chatbot\\ChatbotAccess\:\:\$roles type has no value type specified in iterable type array\.$#'
+			message: '#^Property App\\Shared\\Chatbot\\ChatbotAccess\:\:\$roles type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotAccess.php
+			path: app/Shared/Chatbot/ChatbotAccess.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotActionSession\:\:issue\(\) has parameter \$identity with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotActionSession\:\:issue\(\) has parameter \$identity with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotActionSession.php
+			path: app/Shared/Chatbot/ChatbotActionSession.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotActionSession\:\:issue\(\) has parameter \$proposal with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotActionSession\:\:issue\(\) has parameter \$proposal with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotActionSession.php
+			path: app/Shared/Chatbot/ChatbotActionSession.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotActionSession\:\:issue\(\) has parameter \$session with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotActionSession\:\:issue\(\) has parameter \$session with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotActionSession.php
+			path: app/Shared/Chatbot/ChatbotActionSession.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotActionSession\:\:issue\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotActionSession\:\:issue\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotActionSession.php
+			path: app/Shared/Chatbot/ChatbotActionSession.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotActionSession\:\:proposal\(\) has parameter \$identity with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotActionSession\:\:proposal\(\) has parameter \$identity with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotActionSession.php
+			path: app/Shared/Chatbot/ChatbotActionSession.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotActionSession\:\:proposal\(\) has parameter \$session with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotActionSession\:\:proposal\(\) has parameter \$session with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotActionSession.php
+			path: app/Shared/Chatbot/ChatbotActionSession.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotActionSession\:\:proposal\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotActionSession\:\:proposal\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotActionSession.php
+			path: app/Shared/Chatbot/ChatbotActionSession.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotAnswerCard\:\:make\(\) has parameter \$plan with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotAnswerCard\:\:make\(\) has parameter \$plan with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotAnswerCard.php
+			path: app/Shared/Chatbot/ChatbotAnswerCard.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotAnswerCard\:\:make\(\) has parameter \$result with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotAnswerCard\:\:make\(\) has parameter \$result with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotAnswerCard.php
+			path: app/Shared/Chatbot/ChatbotAnswerCard.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotAnswerCard\:\:make\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotAnswerCard\:\:make\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotAnswerCard.php
+			path: app/Shared/Chatbot/ChatbotAnswerCard.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotAnswerCard\:\:text\(\) has parameter \$value with no type specified\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotAnswerCard\:\:text\(\) has parameter \$value with no type specified\.$#'
 			identifier: missingType.parameter
 			count: 1
-			path: app/Services/Chatbot/ChatbotAnswerCard.php
+			path: app/Shared/Chatbot/ChatbotAnswerCard.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotAnswerCard\:\:textReply\(\) has parameter \$card with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotAnswerCard\:\:textReply\(\) has parameter \$card with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotAnswerCard.php
+			path: app/Shared/Chatbot/ChatbotAnswerCard.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotAnswerCard\:\:time\(\) has parameter \$value with no type specified\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotAnswerCard\:\:time\(\) has parameter \$value with no type specified\.$#'
 			identifier: missingType.parameter
 			count: 1
-			path: app/Services/Chatbot/ChatbotAnswerCard.php
+			path: app/Shared/Chatbot/ChatbotAnswerCard.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotAnswerCard\:\:timestamp\(\) has parameter \$value with no type specified\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotAnswerCard\:\:timestamp\(\) has parameter \$value with no type specified\.$#'
 			identifier: missingType.parameter
 			count: 1
-			path: app/Services/Chatbot/ChatbotAnswerCard.php
+			path: app/Shared/Chatbot/ChatbotAnswerCard.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotAssistant\:\:__construct\(\) has parameter \$definitions with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotAssistant\:\:__construct\(\) has parameter \$definitions with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotAssistant.php
+			path: app/Shared/Chatbot/ChatbotAssistant.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotAssistant\:\:reply\(\) has parameter \$history with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotAssistant\:\:reply\(\) has parameter \$history with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotAssistant.php
+			path: app/Shared/Chatbot/ChatbotAssistant.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotAssistant\:\:reply\(\) has parameter \$identity with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotAssistant\:\:reply\(\) has parameter \$identity with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotAssistant.php
+			path: app/Shared/Chatbot/ChatbotAssistant.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotAssistant\:\:reply\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotAssistant\:\:reply\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotAssistant.php
+			path: app/Shared/Chatbot/ChatbotAssistant.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotAssistant\:\:retrieve\(\) has parameter \$sources with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotAssistant\:\:retrieve\(\) has parameter \$sources with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotAssistant.php
+			path: app/Shared/Chatbot/ChatbotAssistant.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotAssistant\:\:retrieve\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotAssistant\:\:retrieve\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotAssistant.php
+			path: app/Shared/Chatbot/ChatbotAssistant.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotAssistant\:\:selectTools\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotAssistant\:\:selectTools\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotAssistant.php
+			path: app/Shared/Chatbot/ChatbotAssistant.php
 
 		-
 			message: '#^Offset ''guide'' on array\{approved\: '''', guide\: '''', sample\: ''Sample policy, not…'', draft\: ''Draft, not yet HR…'', reference\: ''Legal reference…''\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
-			path: app/Services/Chatbot/ChatbotAssistant.php
+			path: app/Shared/Chatbot/ChatbotAssistant.php
 
 		-
 			message: '#^Offset ''status'' on array\{id\: string, title\: string, content\: string, source\: string\} on left side of \?\? does not exist\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
-			path: app/Services/Chatbot/ChatbotAssistant.php
+			path: app/Shared/Chatbot/ChatbotAssistant.php
 
 		-
-			message: '#^Property App\\Services\\Chatbot\\ChatbotAssistant\:\:\$definitions type has no value type specified in iterable type array\.$#'
+			message: '#^Property App\\Shared\\Chatbot\\ChatbotAssistant\:\:\$definitions type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotAssistant.php
+			path: app/Shared/Chatbot/ChatbotAssistant.php
 
 		-
-			message: '#^Property App\\Services\\Chatbot\\ChatbotAssistant\:\:\$executeTool has no type specified\.$#'
+			message: '#^Property App\\Shared\\Chatbot\\ChatbotAssistant\:\:\$executeTool has no type specified\.$#'
 			identifier: missingType.property
 			count: 1
-			path: app/Services/Chatbot/ChatbotAssistant.php
+			path: app/Shared/Chatbot/ChatbotAssistant.php
 
 		-
 			message: '#^Strict comparison using \!\=\= between '''' and '''' will always evaluate to false\.$#'
 			identifier: notIdentical.alwaysFalse
 			count: 2
-			path: app/Services/Chatbot/ChatbotAssistant.php
+			path: app/Shared/Chatbot/ChatbotAssistant.php
 
 		-
 			message: '#^Instanceof between DateTimeInterface and DateTimeInterface will always evaluate to true\.$#'
 			identifier: instanceof.alwaysTrue
 			count: 1
-			path: app/Services/Chatbot/ChatbotClock.php
+			path: app/Shared/Chatbot/ChatbotClock.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotClock\:\:context\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotClock\:\:context\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotClock.php
+			path: app/Shared/Chatbot/ChatbotClock.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotEvaluation\:\:dataset\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotEvaluation\:\:dataset\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotEvaluation.php
+			path: app/Shared/Chatbot/ChatbotEvaluation.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotEvaluation\:\:definitions\(\) has parameter \$identity with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotEvaluation\:\:definitions\(\) has parameter \$identity with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotEvaluation.php
+			path: app/Shared/Chatbot/ChatbotEvaluation.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotEvaluation\:\:definitions\(\) should return array\{string, list\<array\>\} but returns array\{string, array\}\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotEvaluation\:\:definitions\(\) should return array\{string, list\<array\>\} but returns array\{string, array\}\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Services/Chatbot/ChatbotEvaluation.php
+			path: app/Shared/Chatbot/ChatbotEvaluation.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotEvaluation\:\:markdown\(\) has parameter \$rows with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotEvaluation\:\:markdown\(\) has parameter \$rows with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotEvaluation.php
+			path: app/Shared/Chatbot/ChatbotEvaluation.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotEvaluation\:\:markdown\(\) has parameter \$summary with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotEvaluation\:\:markdown\(\) has parameter \$summary with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotEvaluation.php
+			path: app/Shared/Chatbot/ChatbotEvaluation.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotEvaluation\:\:score\(\) has parameter \$case with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotEvaluation\:\:score\(\) has parameter \$case with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotEvaluation.php
+			path: app/Shared/Chatbot/ChatbotEvaluation.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotEvaluation\:\:score\(\) has parameter \$outcome with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotEvaluation\:\:score\(\) has parameter \$outcome with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotEvaluation.php
+			path: app/Shared/Chatbot/ChatbotEvaluation.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotEvaluation\:\:selfTest\(\) has parameter \$dataset with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotEvaluation\:\:selfTest\(\) has parameter \$dataset with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotEvaluation.php
+			path: app/Shared/Chatbot/ChatbotEvaluation.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotEvaluation\:\:summary\(\) has parameter \$rows with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotEvaluation\:\:summary\(\) has parameter \$rows with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotEvaluation.php
+			path: app/Shared/Chatbot/ChatbotEvaluation.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotEvaluation\:\:summary\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotEvaluation\:\:summary\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotEvaluation.php
+			path: app/Shared/Chatbot/ChatbotEvaluation.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotEvaluation\:\:toolResult\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotEvaluation\:\:toolResult\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotEvaluation.php
+			path: app/Shared/Chatbot/ChatbotEvaluation.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotEvaluation\:\:toolResult\(\) has parameter \$case with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotEvaluation\:\:toolResult\(\) has parameter \$case with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotEvaluation.php
+			path: app/Shared/Chatbot/ChatbotEvaluation.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotEvaluation\:\:toolResult\(\) has parameter \$dataset with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotEvaluation\:\:toolResult\(\) has parameter \$dataset with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotEvaluation.php
+			path: app/Shared/Chatbot/ChatbotEvaluation.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotEvaluation\:\:toolResult\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotEvaluation\:\:toolResult\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotEvaluation.php
+			path: app/Shared/Chatbot/ChatbotEvaluation.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotEvaluation\:\:validate\(\) has parameter \$dataset with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotEvaluation\:\:validate\(\) has parameter \$dataset with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotEvaluation.php
+			path: app/Shared/Chatbot/ChatbotEvaluation.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrActionStore@anonymous/app/Services/Chatbot/ChatbotEvaluation\.php\:77\:\:read\(\) has parameter \$parameters with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrActionStore@anonymous/app/Shared/Chatbot/ChatbotEvaluation\.php\:77\:\:read\(\) has parameter \$parameters with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotEvaluation.php
+			path: app/Shared/Chatbot/ChatbotEvaluation.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrActionStore@anonymous/app/Services/Chatbot/ChatbotEvaluation\.php\:77\:\:read\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrActionStore@anonymous/app/Shared/Chatbot/ChatbotEvaluation\.php\:77\:\:read\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotEvaluation.php
+			path: app/Shared/Chatbot/ChatbotEvaluation.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrActionStore@anonymous/app/Services/Chatbot/ChatbotEvaluation\.php\:77\:\:transaction\(\) has no return type specified\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrActionStore@anonymous/app/Shared/Chatbot/ChatbotEvaluation\.php\:77\:\:transaction\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
-			path: app/Services/Chatbot/ChatbotEvaluation.php
+			path: app/Shared/Chatbot/ChatbotEvaluation.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrActionStore@anonymous/app/Services/Chatbot/ChatbotEvaluation\.php\:77\:\:write\(\) has parameter \$parameters with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrActionStore@anonymous/app/Shared/Chatbot/ChatbotEvaluation\.php\:77\:\:write\(\) has parameter \$parameters with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotEvaluation.php
+			path: app/Shared/Chatbot/ChatbotEvaluation.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotHr3\:\:attendanceCheck\(\) has parameter \$schedule with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotHr3\:\:attendanceCheck\(\) has parameter \$schedule with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotHr3.php
+			path: app/Shared/Chatbot/ChatbotHr3.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotHr3\:\:audit\(\) has parameter \$options with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotHr3\:\:audit\(\) has parameter \$options with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotHr3.php
+			path: app/Shared/Chatbot/ChatbotHr3.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotHr3\:\:correctionDecide\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotHr3\:\:correctionDecide\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotHr3.php
+			path: app/Shared/Chatbot/ChatbotHr3.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotHr3\:\:daysLeft\(\) has parameter \$leave with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotHr3\:\:daysLeft\(\) has parameter \$leave with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotHr3.php
+			path: app/Shared/Chatbot/ChatbotHr3.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotHr3\:\:employee\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotHr3\:\:employee\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotHr3.php
+			path: app/Shared/Chatbot/ChatbotHr3.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotHr3\:\:leave\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotHr3\:\:leave\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotHr3.php
+			path: app/Shared/Chatbot/ChatbotHr3.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotHr3\:\:leaveText\(\) has parameter \$leave with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotHr3\:\:leaveText\(\) has parameter \$leave with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotHr3.php
+			path: app/Shared/Chatbot/ChatbotHr3.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotHr3\:\:notifyApprovers\(\) has parameter \$options with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotHr3\:\:notifyApprovers\(\) has parameter \$options with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotHr3.php
+			path: app/Shared/Chatbot/ChatbotHr3.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotHr3\:\:sendLeaveDecided\(\) has parameter \$leave with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotHr3\:\:sendLeaveDecided\(\) has parameter \$leave with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotHr3.php
+			path: app/Shared/Chatbot/ChatbotHr3.php
 
 		-
 			message: '#^Parameter \#2 \$baseTimestamp of function strtotime expects int\|null, int\|false given\.$#'
 			identifier: argument.type
 			count: 1
-			path: app/Services/Chatbot/ChatbotHr3.php
+			path: app/Shared/Chatbot/ChatbotHr3.php
 
 		-
 			message: '#^Parameter \#2 \$timestamp of function date expects int\|null, int\|false given\.$#'
 			identifier: argument.type
 			count: 12
-			path: app/Services/Chatbot/ChatbotHr3.php
+			path: app/Shared/Chatbot/ChatbotHr3.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotIdentity\:\:for\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotIdentity\:\:for\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotIdentity.php
+			path: app/Shared/Chatbot/ChatbotIdentity.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotIntents\:\:match\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotIntents\:\:match\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotIntents.php
+			path: app/Shared/Chatbot/ChatbotIntents.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotIntents\:\:named\(\) has parameter \$plan with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotIntents\:\:named\(\) has parameter \$plan with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotIntents.php
+			path: app/Shared/Chatbot/ChatbotIntents.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotIntents\:\:named\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotIntents\:\:named\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotIntents.php
+			path: app/Shared/Chatbot/ChatbotIntents.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotIntents\:\:shortcuts\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotIntents\:\:shortcuts\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotIntents.php
+			path: app/Shared/Chatbot/ChatbotIntents.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotIntents\:\:workflowShortcuts\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotIntents\:\:workflowShortcuts\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotIntents.php
+			path: app/Shared/Chatbot/ChatbotIntents.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotNavigation\:\:resolve\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotNavigation\:\:resolve\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotNavigation.php
+			path: app/Shared/Chatbot/ChatbotNavigation.php
 
 		-
 			message: '#^Offset ''end_date'' might not exist on non\-empty\-array\{start_date\?\: non\-falsy\-string, end_date\?\: non\-falsy\-string\}\.$#'
 			identifier: offsetAccess.notFound
 			count: 1
-			path: app/Services/Chatbot/ChatbotNavigation.php
+			path: app/Shared/Chatbot/ChatbotNavigation.php
 
 		-
 			message: '#^Offset ''start_date'' might not exist on non\-empty\-array\{start_date\?\: non\-falsy\-string, end_date\?\: non\-falsy\-string\}\.$#'
 			identifier: offsetAccess.notFound
 			count: 1
-			path: app/Services/Chatbot/ChatbotNavigation.php
+			path: app/Shared/Chatbot/ChatbotNavigation.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotProviderBudget\:\:__construct\(\) has parameter \$limits with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotProviderBudget\:\:__construct\(\) has parameter \$limits with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotProviderBudget.php
+			path: app/Shared/Chatbot/ChatbotProviderBudget.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotProviderBudget\:\:acquireCompletion\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotProviderBudget\:\:acquireCompletion\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotProviderBudget.php
+			path: app/Shared/Chatbot/ChatbotProviderBudget.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotProviderBudget\:\:duration\(\) has parameter \$value with no type specified\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotProviderBudget\:\:duration\(\) has parameter \$value with no type specified\.$#'
 			identifier: missingType.parameter
 			count: 1
-			path: app/Services/Chatbot/ChatbotProviderBudget.php
+			path: app/Shared/Chatbot/ChatbotProviderBudget.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotProviderBudget\:\:mutate\(\) has no return type specified\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotProviderBudget\:\:mutate\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
-			path: app/Services/Chatbot/ChatbotProviderBudget.php
+			path: app/Shared/Chatbot/ChatbotProviderBudget.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotProviderBudget\:\:prune\(\) has parameter \$state with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotProviderBudget\:\:prune\(\) has parameter \$state with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotProviderBudget.php
+			path: app/Shared/Chatbot/ChatbotProviderBudget.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotProviderBudget\:\:release\(\) has parameter \$response with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotProviderBudget\:\:release\(\) has parameter \$response with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotProviderBudget.php
+			path: app/Shared/Chatbot/ChatbotProviderBudget.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotProviderBudget\:\:reserve\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotProviderBudget\:\:reserve\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotProviderBudget.php
+			path: app/Shared/Chatbot/ChatbotProviderBudget.php
 
 		-
-			message: '#^Property App\\Services\\Chatbot\\ChatbotProviderBudget\:\:\$limits type has no value type specified in iterable type array\.$#'
+			message: '#^Property App\\Shared\\Chatbot\\ChatbotProviderBudget\:\:\$limits type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotProviderBudget.php
+			path: app/Shared/Chatbot/ChatbotProviderBudget.php
 
 		-
-			message: '#^Property App\\Services\\Chatbot\\ChatbotProviderBudget\:\:\$now has no type specified\.$#'
+			message: '#^Property App\\Shared\\Chatbot\\ChatbotProviderBudget\:\:\$now has no type specified\.$#'
 			identifier: missingType.property
 			count: 1
-			path: app/Services/Chatbot/ChatbotProviderBudget.php
+			path: app/Shared/Chatbot/ChatbotProviderBudget.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotQuickReplies\:\:__construct\(\) has parameter \$definitions with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotQuickReplies\:\:__construct\(\) has parameter \$definitions with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotQuickReplies.php
+			path: app/Shared/Chatbot/ChatbotQuickReplies.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotQuickReplies\:\:lookup\(\) has parameter \$clock with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotQuickReplies\:\:lookup\(\) has parameter \$clock with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotQuickReplies.php
+			path: app/Shared/Chatbot/ChatbotQuickReplies.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotQuickReplies\:\:lookup\(\) has parameter \$links with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotQuickReplies\:\:lookup\(\) has parameter \$links with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotQuickReplies.php
+			path: app/Shared/Chatbot/ChatbotQuickReplies.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotQuickReplies\:\:lookup\(\) has parameter \$plan with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotQuickReplies\:\:lookup\(\) has parameter \$plan with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotQuickReplies.php
+			path: app/Shared/Chatbot/ChatbotQuickReplies.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotQuickReplies\:\:lookup\(\) has parameter \$result with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotQuickReplies\:\:lookup\(\) has parameter \$result with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotQuickReplies.php
+			path: app/Shared/Chatbot/ChatbotQuickReplies.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotQuickReplies\:\:lookup\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotQuickReplies\:\:lookup\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotQuickReplies.php
+			path: app/Shared/Chatbot/ChatbotQuickReplies.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotQuickReplies\:\:noRecords\(\) has parameter \$clock with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotQuickReplies\:\:noRecords\(\) has parameter \$clock with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotQuickReplies.php
+			path: app/Shared/Chatbot/ChatbotQuickReplies.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotQuickReplies\:\:noRecords\(\) has parameter \$links with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotQuickReplies\:\:noRecords\(\) has parameter \$links with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotQuickReplies.php
+			path: app/Shared/Chatbot/ChatbotQuickReplies.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotQuickReplies\:\:noRecords\(\) has parameter \$plan with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotQuickReplies\:\:noRecords\(\) has parameter \$plan with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotQuickReplies.php
+			path: app/Shared/Chatbot/ChatbotQuickReplies.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotQuickReplies\:\:noRecords\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotQuickReplies\:\:noRecords\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotQuickReplies.php
+			path: app/Shared/Chatbot/ChatbotQuickReplies.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotQuickReplies\:\:reply\(\) has parameter \$clock with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotQuickReplies\:\:reply\(\) has parameter \$clock with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotQuickReplies.php
+			path: app/Shared/Chatbot/ChatbotQuickReplies.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotQuickReplies\:\:reply\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotQuickReplies\:\:reply\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotQuickReplies.php
+			path: app/Shared/Chatbot/ChatbotQuickReplies.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotQuickReplies\:\:response\(\) has parameter \$clock with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotQuickReplies\:\:response\(\) has parameter \$clock with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotQuickReplies.php
+			path: app/Shared/Chatbot/ChatbotQuickReplies.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotQuickReplies\:\:response\(\) has parameter \$links with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotQuickReplies\:\:response\(\) has parameter \$links with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotQuickReplies.php
+			path: app/Shared/Chatbot/ChatbotQuickReplies.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotQuickReplies\:\:response\(\) has parameter \$plan with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotQuickReplies\:\:response\(\) has parameter \$plan with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotQuickReplies.php
+			path: app/Shared/Chatbot/ChatbotQuickReplies.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotQuickReplies\:\:response\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotQuickReplies\:\:response\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotQuickReplies.php
+			path: app/Shared/Chatbot/ChatbotQuickReplies.php
 
 		-
-			message: '#^Property App\\Services\\Chatbot\\ChatbotQuickReplies\:\:\$allowed type has no value type specified in iterable type array\.$#'
+			message: '#^Property App\\Shared\\Chatbot\\ChatbotQuickReplies\:\:\$allowed type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotQuickReplies.php
+			path: app/Shared/Chatbot/ChatbotQuickReplies.php
 
 		-
-			message: '#^Property App\\Services\\Chatbot\\ChatbotQuickReplies\:\:\$execute has no type specified\.$#'
+			message: '#^Property App\\Shared\\Chatbot\\ChatbotQuickReplies\:\:\$execute has no type specified\.$#'
 			identifier: missingType.property
 			count: 1
-			path: app/Services/Chatbot/ChatbotQuickReplies.php
+			path: app/Shared/Chatbot/ChatbotQuickReplies.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotReplyGuard\:\:filter\(\) has parameter \$clock with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotReplyGuard\:\:filter\(\) has parameter \$clock with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotReplyGuard.php
+			path: app/Shared/Chatbot/ChatbotReplyGuard.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotReplyGuard\:\:filter\(\) has parameter \$links with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotReplyGuard\:\:filter\(\) has parameter \$links with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotReplyGuard.php
+			path: app/Shared/Chatbot/ChatbotReplyGuard.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotReplyGuard\:\:filter\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotReplyGuard\:\:filter\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotReplyGuard.php
+			path: app/Shared/Chatbot/ChatbotReplyGuard.php
 
 		-
 			message: '#^Cannot access offset ''size'' on array\{0\: int, 1\: int, 2\: int, 3\: int, 4\: int, 5\: int, 6\: int, 7\: int, \.\.\.\}\|false\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
-			path: app/Services/Chatbot/ChatbotTelemetry.php
+			path: app/Shared/Chatbot/ChatbotTelemetry.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotTelemetry\:\:record\(\) has parameter \$event with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotTelemetry\:\:record\(\) has parameter \$event with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotTelemetry.php
+			path: app/Shared/Chatbot/ChatbotTelemetry.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotTelemetry\:\:report\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotTelemetry\:\:report\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotTelemetry.php
+			path: app/Shared/Chatbot/ChatbotTelemetry.php
 
 		-
 			message: '#^Parameter \#1 \$stream of function fclose expects resource, resource\|false given\.$#'
 			identifier: argument.type
 			count: 1
-			path: app/Services/Chatbot/ChatbotTelemetry.php
+			path: app/Shared/Chatbot/ChatbotTelemetry.php
 
 		-
 			message: '#^Parameter \#1 \$stream of function fgets expects resource, resource\|false given\.$#'
 			identifier: argument.type
 			count: 1
-			path: app/Services/Chatbot/ChatbotTelemetry.php
+			path: app/Shared/Chatbot/ChatbotTelemetry.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotWidget\:\:build\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotWidget\:\:build\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotWidget.php
+			path: app/Shared/Chatbot/ChatbotWidget.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\ChatbotWidget\:\:data\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\ChatbotWidget\:\:data\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/ChatbotWidget.php
+			path: app/Shared/Chatbot/ChatbotWidget.php
 
 		-
-			message: '#^Parameter \#1 \$user of static method App\\Services\\Chatbot\\ChatbotIdentity\:\:for\(\) expects App\\Models\\User, App\\Models\\Applicant\|App\\Models\\User given\.$#'
+			message: '#^Parameter \#1 \$user of static method App\\Shared\\Chatbot\\ChatbotIdentity\:\:for\(\) expects App\\Models\\User, App\\Models\\Applicant\|App\\Models\\User given\.$#'
 			identifier: argument.type
 			count: 1
-			path: app/Services/Chatbot/ChatbotWidget.php
+			path: app/Shared/Chatbot/ChatbotWidget.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\DbHrActionStore\:\:read\(\) has parameter \$parameters with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\DbHrActionStore\:\:read\(\) has parameter \$parameters with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/DbHrActionStore.php
+			path: app/Shared/Chatbot/DbHrActionStore.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\DbHrActionStore\:\:read\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\DbHrActionStore\:\:read\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/DbHrActionStore.php
+			path: app/Shared/Chatbot/DbHrActionStore.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\DbHrActionStore\:\:transaction\(\) has no return type specified\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\DbHrActionStore\:\:transaction\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
-			path: app/Services/Chatbot/DbHrActionStore.php
+			path: app/Shared/Chatbot/DbHrActionStore.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\DbHrActionStore\:\:write\(\) has parameter \$parameters with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\DbHrActionStore\:\:write\(\) has parameter \$parameters with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/DbHrActionStore.php
+			path: app/Shared/Chatbot/DbHrActionStore.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\GroqClient\:\:complete\(\) has parameter \$messages with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\GroqClient\:\:complete\(\) has parameter \$messages with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/GroqClient.php
+			path: app/Shared/Chatbot/GroqClient.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\GroqClient\:\:complete\(\) has parameter \$tools with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\GroqClient\:\:complete\(\) has parameter \$tools with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/GroqClient.php
+			path: app/Shared/Chatbot/GroqClient.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\GroqClient\:\:complete\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\GroqClient\:\:complete\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/GroqClient.php
+			path: app/Shared/Chatbot/GroqClient.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\GroqClient\:\:completeOnce\(\) has parameter \$messages with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\GroqClient\:\:completeOnce\(\) has parameter \$messages with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/GroqClient.php
+			path: app/Shared/Chatbot/GroqClient.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\GroqClient\:\:completeOnce\(\) has parameter \$tools with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\GroqClient\:\:completeOnce\(\) has parameter \$tools with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/GroqClient.php
+			path: app/Shared/Chatbot/GroqClient.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\GroqClient\:\:completeOnce\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\GroqClient\:\:completeOnce\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/GroqClient.php
+			path: app/Shared/Chatbot/GroqClient.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\GroqClient\:\:completeWith\(\) has parameter \$messages with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\GroqClient\:\:completeWith\(\) has parameter \$messages with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/GroqClient.php
+			path: app/Shared/Chatbot/GroqClient.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\GroqClient\:\:completeWith\(\) has parameter \$tools with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\GroqClient\:\:completeWith\(\) has parameter \$tools with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/GroqClient.php
+			path: app/Shared/Chatbot/GroqClient.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\GroqClient\:\:completeWith\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\GroqClient\:\:completeWith\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/GroqClient.php
+			path: app/Shared/Chatbot/GroqClient.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\GroqClient\:\:metrics\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\GroqClient\:\:metrics\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/GroqClient.php
+			path: app/Shared/Chatbot/GroqClient.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\GroqClient\:\:primaryCooldown\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\GroqClient\:\:primaryCooldown\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/GroqClient.php
+			path: app/Shared/Chatbot/GroqClient.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\GroqClient\:\:request\(\) has parameter \$payload with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\GroqClient\:\:request\(\) has parameter \$payload with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/GroqClient.php
+			path: app/Shared/Chatbot/GroqClient.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\GroqClient\:\:request\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\GroqClient\:\:request\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/GroqClient.php
+			path: app/Shared/Chatbot/GroqClient.php
 
 		-
-			message: '#^Property App\\Services\\Chatbot\\GroqClient\:\:\$metrics type has no value type specified in iterable type array\.$#'
+			message: '#^Property App\\Shared\\Chatbot\\GroqClient\:\:\$metrics type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/GroqClient.php
+			path: app/Shared/Chatbot/GroqClient.php
 
 		-
-			message: '#^Property App\\Services\\Chatbot\\GroqClient\:\:\$promptSamples type has no value type specified in iterable type array\.$#'
+			message: '#^Property App\\Shared\\Chatbot\\GroqClient\:\:\$promptSamples type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/GroqClient.php
+			path: app/Shared/Chatbot/GroqClient.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrActionStore\:\:read\(\) has parameter \$parameters with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrActionStore\:\:read\(\) has parameter \$parameters with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrActionStore.php
+			path: app/Shared/Chatbot/HrActionStore.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrActionStore\:\:read\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrActionStore\:\:read\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrActionStore.php
+			path: app/Shared/Chatbot/HrActionStore.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrActionStore\:\:transaction\(\) has no return type specified\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrActionStore\:\:transaction\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
-			path: app/Services/Chatbot/HrActionStore.php
+			path: app/Shared/Chatbot/HrActionStore.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrActionStore\:\:write\(\) has parameter \$parameters with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrActionStore\:\:write\(\) has parameter \$parameters with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrActionStore.php
+			path: app/Shared/Chatbot/HrActionStore.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrActionTools\:\:__construct\(\) has parameter \$identity with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrActionTools\:\:__construct\(\) has parameter \$identity with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrActionTools.php
+			path: app/Shared/Chatbot/HrActionTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrActionTools\:\:build\(\) has parameter \$a with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrActionTools\:\:build\(\) has parameter \$a with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrActionTools.php
+			path: app/Shared/Chatbot/HrActionTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrActionTools\:\:build\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrActionTools\:\:build\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrActionTools.php
+			path: app/Shared/Chatbot/HrActionTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrActionTools\:\:confirm\(\) has parameter \$proposal with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrActionTools\:\:confirm\(\) has parameter \$proposal with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrActionTools.php
+			path: app/Shared/Chatbot/HrActionTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrActionTools\:\:confirm\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrActionTools\:\:confirm\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrActionTools.php
+			path: app/Shared/Chatbot/HrActionTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrActionTools\:\:date\(\) has parameter \$value with no type specified\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrActionTools\:\:date\(\) has parameter \$value with no type specified\.$#'
 			identifier: missingType.parameter
 			count: 1
-			path: app/Services/Chatbot/HrActionTools.php
+			path: app/Shared/Chatbot/HrActionTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrActionTools\:\:definitions\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrActionTools\:\:definitions\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrActionTools.php
+			path: app/Shared/Chatbot/HrActionTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrActionTools\:\:employee\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrActionTools\:\:employee\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrActionTools.php
+			path: app/Shared/Chatbot/HrActionTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrActionTools\:\:employee\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrActionTools\:\:employee\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrActionTools.php
+			path: app/Shared/Chatbot/HrActionTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrActionTools\:\:execute\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrActionTools\:\:execute\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrActionTools.php
+			path: app/Shared/Chatbot/HrActionTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrActionTools\:\:execute\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrActionTools\:\:execute\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrActionTools.php
+			path: app/Shared/Chatbot/HrActionTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrActionTools\:\:overlaps\(\) has parameter \$other with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrActionTools\:\:overlaps\(\) has parameter \$other with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrActionTools.php
+			path: app/Shared/Chatbot/HrActionTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrActionTools\:\:overlaps\(\) has parameter \$shift with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrActionTools\:\:overlaps\(\) has parameter \$shift with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrActionTools.php
+			path: app/Shared/Chatbot/HrActionTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrActionTools\:\:pending\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrActionTools\:\:pending\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrActionTools.php
+			path: app/Shared/Chatbot/HrActionTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrActionTools\:\:text\(\) has parameter \$input with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrActionTools\:\:text\(\) has parameter \$input with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrActionTools.php
+			path: app/Shared/Chatbot/HrActionTools.php
 
 		-
-			message: '#^Property App\\Services\\Chatbot\\HrActionTools\:\:\$identity type has no value type specified in iterable type array\.$#'
+			message: '#^Property App\\Shared\\Chatbot\\HrActionTools\:\:\$identity type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrActionTools.php
+			path: app/Shared/Chatbot/HrActionTools.php
 
 		-
-			message: '#^Property App\\Services\\Chatbot\\HrActionTools\:\:\$pending type has no value type specified in iterable type array\.$#'
+			message: '#^Property App\\Shared\\Chatbot\\HrActionTools\:\:\$pending type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrActionTools.php
+			path: app/Shared/Chatbot/HrActionTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:__construct\(\) has parameter \$identity with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:__construct\(\) has parameter \$identity with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:access\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:access\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:access\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:access\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:date\(\) has parameter \$value with no type specified\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:date\(\) has parameter \$value with no type specified\.$#'
 			identifier: missingType.parameter
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:dateRange\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:dateRange\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:dateRange\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:dateRange\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:definitions\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:definitions\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:directory\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:directory\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:directory\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:directory\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:directoryGroups\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:directoryGroups\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:directoryGroups\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:directoryGroups\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:execute\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:execute\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:execute\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:execute\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:holidays\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:holidays\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:holidays\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:holidays\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:listing\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:listing\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:listing\(\) has parameter \$conditions with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:listing\(\) has parameter \$conditions with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:listing\(\) has parameter \$params with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:listing\(\) has parameter \$params with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:listing\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:listing\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:loginActivity\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:loginActivity\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:loginActivity\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:loginActivity\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:navigation\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:navigation\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:navigation\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:navigation\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:profile\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:profile\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:records\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:records\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:records\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:records\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:rows\(\) has parameter \$params with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:rows\(\) has parameter \$params with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:rows\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:rows\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:userStatistics\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:userStatistics\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:userStatistics\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:userStatistics\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:validateArguments\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:validateArguments\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:withoutShifts\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:withoutShifts\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrDataTools\:\:withoutShifts\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrDataTools\:\:withoutShifts\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Property App\\Services\\Chatbot\\HrDataTools\:\:\$access in isset\(\) is not nullable nor uninitialized\.$#'
+			message: '#^Property App\\Shared\\Chatbot\\HrDataTools\:\:\$access in isset\(\) is not nullable nor uninitialized\.$#'
 			identifier: isset.initializedProperty
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Property App\\Services\\Chatbot\\HrDataTools\:\:\$identity type has no value type specified in iterable type array\.$#'
+			message: '#^Property App\\Shared\\Chatbot\\HrDataTools\:\:\$identity type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrDataTools.php
+			path: app/Shared/Chatbot/HrDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrModuleDataTools\:\:__construct\(\) has parameter \$identity with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrModuleDataTools\:\:__construct\(\) has parameter \$identity with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrModuleDataTools.php
+			path: app/Shared/Chatbot/HrModuleDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrModuleDataTools\:\:available\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrModuleDataTools\:\:available\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrModuleDataTools.php
+			path: app/Shared/Chatbot/HrModuleDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrModuleDataTools\:\:definition\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrModuleDataTools\:\:definition\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrModuleDataTools.php
+			path: app/Shared/Chatbot/HrModuleDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrModuleDataTools\:\:execute\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrModuleDataTools\:\:execute\(\) has parameter \$arguments with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrModuleDataTools.php
+			path: app/Shared/Chatbot/HrModuleDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrModuleDataTools\:\:execute\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrModuleDataTools\:\:execute\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrModuleDataTools.php
+			path: app/Shared/Chatbot/HrModuleDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrModuleDataTools\:\:rows\(\) has parameter \$params with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrModuleDataTools\:\:rows\(\) has parameter \$params with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrModuleDataTools.php
+			path: app/Shared/Chatbot/HrModuleDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrModuleDataTools\:\:rows\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrModuleDataTools\:\:rows\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrModuleDataTools.php
+			path: app/Shared/Chatbot/HrModuleDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrModuleDataTools\:\:spec\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrModuleDataTools\:\:spec\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrModuleDataTools.php
+			path: app/Shared/Chatbot/HrModuleDataTools.php
 
 		-
-			message: '#^Property App\\Services\\Chatbot\\HrModuleDataTools\:\:\$conn is never read, only written\.$#'
+			message: '#^Property App\\Shared\\Chatbot\\HrModuleDataTools\:\:\$conn is never read, only written\.$#'
 			identifier: property.onlyWritten
 			count: 1
-			path: app/Services/Chatbot/HrModuleDataTools.php
+			path: app/Shared/Chatbot/HrModuleDataTools.php
 
 		-
-			message: '#^Property App\\Services\\Chatbot\\HrModuleDataTools\:\:\$identity type has no value type specified in iterable type array\.$#'
+			message: '#^Property App\\Shared\\Chatbot\\HrModuleDataTools\:\:\$identity type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrModuleDataTools.php
+			path: app/Shared/Chatbot/HrModuleDataTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrWorkflowTools\:\:__construct\(\) has parameter \$identity with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrWorkflowTools\:\:__construct\(\) has parameter \$identity with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrWorkflowTools.php
+			path: app/Shared/Chatbot/HrWorkflowTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrWorkflowTools\:\:apply\(\) has parameter \$d with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrWorkflowTools\:\:apply\(\) has parameter \$d with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrWorkflowTools.php
+			path: app/Shared/Chatbot/HrWorkflowTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrWorkflowTools\:\:attendance\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrWorkflowTools\:\:attendance\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrWorkflowTools.php
+			path: app/Shared/Chatbot/HrWorkflowTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrWorkflowTools\:\:build\(\) has parameter \$a with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrWorkflowTools\:\:build\(\) has parameter \$a with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrWorkflowTools.php
+			path: app/Shared/Chatbot/HrWorkflowTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrWorkflowTools\:\:build\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrWorkflowTools\:\:build\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrWorkflowTools.php
+			path: app/Shared/Chatbot/HrWorkflowTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrWorkflowTools\:\:date\(\) has parameter \$value with no type specified\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrWorkflowTools\:\:date\(\) has parameter \$value with no type specified\.$#'
 			identifier: missingType.parameter
 			count: 1
-			path: app/Services/Chatbot/HrWorkflowTools.php
+			path: app/Shared/Chatbot/HrWorkflowTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrWorkflowTools\:\:definitions\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrWorkflowTools\:\:definitions\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrWorkflowTools.php
+			path: app/Shared/Chatbot/HrWorkflowTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrWorkflowTools\:\:employee\(\) has parameter \$a with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrWorkflowTools\:\:employee\(\) has parameter \$a with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrWorkflowTools.php
+			path: app/Shared/Chatbot/HrWorkflowTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrWorkflowTools\:\:employee\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrWorkflowTools\:\:employee\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrWorkflowTools.php
+			path: app/Shared/Chatbot/HrWorkflowTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrWorkflowTools\:\:range\(\) has parameter \$a with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrWorkflowTools\:\:range\(\) has parameter \$a with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrWorkflowTools.php
+			path: app/Shared/Chatbot/HrWorkflowTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrWorkflowTools\:\:range\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrWorkflowTools\:\:range\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrWorkflowTools.php
+			path: app/Shared/Chatbot/HrWorkflowTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrWorkflowTools\:\:read\(\) has parameter \$a with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrWorkflowTools\:\:read\(\) has parameter \$a with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrWorkflowTools.php
+			path: app/Shared/Chatbot/HrWorkflowTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrWorkflowTools\:\:read\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrWorkflowTools\:\:read\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrWorkflowTools.php
+			path: app/Shared/Chatbot/HrWorkflowTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrWorkflowTools\:\:report\(\) has parameter \$a with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrWorkflowTools\:\:report\(\) has parameter \$a with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrWorkflowTools.php
+			path: app/Shared/Chatbot/HrWorkflowTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrWorkflowTools\:\:report\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrWorkflowTools\:\:report\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrWorkflowTools.php
+			path: app/Shared/Chatbot/HrWorkflowTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrWorkflowTools\:\:scope\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrWorkflowTools\:\:scope\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrWorkflowTools.php
+			path: app/Shared/Chatbot/HrWorkflowTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrWorkflowTools\:\:target\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrWorkflowTools\:\:target\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrWorkflowTools.php
+			path: app/Shared/Chatbot/HrWorkflowTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrWorkflowTools\:\:text\(\) has parameter \$a with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrWorkflowTools\:\:text\(\) has parameter \$a with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrWorkflowTools.php
+			path: app/Shared/Chatbot/HrWorkflowTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrWorkflowTools\:\:timestamp\(\) has parameter \$value with no type specified\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrWorkflowTools\:\:timestamp\(\) has parameter \$value with no type specified\.$#'
 			identifier: missingType.parameter
 			count: 1
-			path: app/Services/Chatbot/HrWorkflowTools.php
+			path: app/Shared/Chatbot/HrWorkflowTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\HrWorkflowTools\:\:workflow\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\HrWorkflowTools\:\:workflow\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrWorkflowTools.php
+			path: app/Shared/Chatbot/HrWorkflowTools.php
 
 		-
 			message: '#^Parameter \#1 \$stream of function fclose expects resource, resource\|false given\.$#'
 			identifier: argument.type
 			count: 1
-			path: app/Services/Chatbot/HrWorkflowTools.php
+			path: app/Shared/Chatbot/HrWorkflowTools.php
 
 		-
 			message: '#^Parameter \#1 \$stream of function fputcsv expects resource, resource\|false given\.$#'
 			identifier: argument.type
 			count: 2
-			path: app/Services/Chatbot/HrWorkflowTools.php
+			path: app/Shared/Chatbot/HrWorkflowTools.php
 
 		-
 			message: '#^Parameter \#1 \$stream of function rewind expects resource, resource\|false given\.$#'
 			identifier: argument.type
 			count: 1
-			path: app/Services/Chatbot/HrWorkflowTools.php
+			path: app/Shared/Chatbot/HrWorkflowTools.php
 
 		-
 			message: '#^Parameter \#1 \$stream of function stream_get_contents expects resource, resource\|false given\.$#'
 			identifier: argument.type
 			count: 1
-			path: app/Services/Chatbot/HrWorkflowTools.php
+			path: app/Shared/Chatbot/HrWorkflowTools.php
 
 		-
-			message: '#^Property App\\Services\\Chatbot\\HrWorkflowTools\:\:\$identity type has no value type specified in iterable type array\.$#'
+			message: '#^Property App\\Shared\\Chatbot\\HrWorkflowTools\:\:\$identity type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/HrWorkflowTools.php
+			path: app/Shared/Chatbot/HrWorkflowTools.php
 
 		-
 			message: '#^Variable \$in on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.variable
 			count: 1
-			path: app/Services/Chatbot/HrWorkflowTools.php
+			path: app/Shared/Chatbot/HrWorkflowTools.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\KnowledgeRetriever\:\:loadChunks\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\KnowledgeRetriever\:\:loadChunks\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/KnowledgeRetriever.php
+			path: app/Shared/Chatbot/KnowledgeRetriever.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\KnowledgeRetriever\:\:search\(\) should return array\<int, array\{id\: string, title\: string, content\: string, source\: string\}\> but returns list\<array\>\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\KnowledgeRetriever\:\:search\(\) should return array\<int, array\{id\: string, title\: string, content\: string, source\: string\}\> but returns list\<array\>\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Services/Chatbot/KnowledgeRetriever.php
+			path: app/Shared/Chatbot/KnowledgeRetriever.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\KnowledgeRetriever\:\:splitDocument\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\KnowledgeRetriever\:\:splitDocument\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/KnowledgeRetriever.php
+			path: app/Shared/Chatbot/KnowledgeRetriever.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\KnowledgeRetriever\:\:tokenize\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\KnowledgeRetriever\:\:tokenize\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/KnowledgeRetriever.php
+			path: app/Shared/Chatbot/KnowledgeRetriever.php
 
 		-
-			message: '#^Property App\\Services\\Chatbot\\KnowledgeRetriever\:\:\$chunks type has no value type specified in iterable type array\.$#'
+			message: '#^Property App\\Shared\\Chatbot\\KnowledgeRetriever\:\:\$chunks type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/KnowledgeRetriever.php
+			path: app/Shared/Chatbot/KnowledgeRetriever.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\LaravelAi\\ChatbotTool\:\:fromDefinitions\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\LaravelAi\\ChatbotTool\:\:fromDefinitions\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/LaravelAi/ChatbotTool.php
+			path: app/Shared/Chatbot/LaravelAi/ChatbotTool.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\LaravelAi\\LaravelAiGroqTransport\:\:__invoke\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\LaravelAi\\LaravelAiGroqTransport\:\:__invoke\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/LaravelAi/LaravelAiGroqTransport.php
+			path: app/Shared/Chatbot/LaravelAi/LaravelAiGroqTransport.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\LaravelAi\\LaravelAiGroqTransport\:\:failure\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\LaravelAi\\LaravelAiGroqTransport\:\:failure\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/LaravelAi/LaravelAiGroqTransport.php
+			path: app/Shared/Chatbot/LaravelAi/LaravelAiGroqTransport.php
 
 		-
-			message: '#^Method App\\Services\\Chatbot\\LaravelAi\\LaravelAiGroqTransport\:\:messages\(\) has parameter \$messages with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Chatbot\\LaravelAi\\LaravelAiGroqTransport\:\:messages\(\) has parameter \$messages with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/LaravelAi/LaravelAiGroqTransport.php
+			path: app/Shared/Chatbot/LaravelAi/LaravelAiGroqTransport.php
 
 		-
-			message: '#^Property App\\Services\\Chatbot\\LaravelAi\\LaravelAiGroqTransport\:\:\$headers type has no value type specified in iterable type array\.$#'
+			message: '#^Property App\\Shared\\Chatbot\\LaravelAi\\LaravelAiGroqTransport\:\:\$headers type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Chatbot/LaravelAi/LaravelAiGroqTransport.php
+			path: app/Shared/Chatbot/LaravelAi/LaravelAiGroqTransport.php
 
 		-
-			message: '#^Method App\\Services\\Kiosk\\KioskAssistant\:\:__construct\(\) has parameter \$kiosk with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Core1\\Kiosk\\KioskAssistant\:\:__construct\(\) has parameter \$kiosk with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Kiosk/KioskAssistant.php
+			path: app/Core1/Kiosk/KioskAssistant.php
 
 		-
-			message: '#^Method App\\Services\\Kiosk\\KioskAssistant\:\:__construct\(\) has parameter \$menu with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Core1\\Kiosk\\KioskAssistant\:\:__construct\(\) has parameter \$menu with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Kiosk/KioskAssistant.php
+			path: app/Core1/Kiosk/KioskAssistant.php
 
 		-
-			message: '#^Method App\\Services\\Kiosk\\KioskAssistant\:\:answer\(\) has parameter \$history with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Core1\\Kiosk\\KioskAssistant\:\:answer\(\) has parameter \$history with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Kiosk/KioskAssistant.php
+			path: app/Core1/Kiosk/KioskAssistant.php
 
 		-
-			message: '#^Method App\\Services\\Kiosk\\KioskAssistant\:\:answer\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Core1\\Kiosk\\KioskAssistant\:\:answer\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Kiosk/KioskAssistant.php
+			path: app/Core1/Kiosk/KioskAssistant.php
 
 		-
-			message: '#^Method App\\Services\\Kiosk\\KioskAssistant\:\:cartSummary\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Core1\\Kiosk\\KioskAssistant\:\:cartSummary\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Kiosk/KioskAssistant.php
+			path: app/Core1/Kiosk/KioskAssistant.php
 
 		-
-			message: '#^Method App\\Services\\Kiosk\\KioskAssistant\:\:run\(\) has parameter \$args with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Core1\\Kiosk\\KioskAssistant\:\:run\(\) has parameter \$args with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Kiosk/KioskAssistant.php
+			path: app/Core1/Kiosk/KioskAssistant.php
 
 		-
-			message: '#^Method App\\Services\\Kiosk\\KioskAssistant\:\:run\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Core1\\Kiosk\\KioskAssistant\:\:run\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Kiosk/KioskAssistant.php
+			path: app/Core1/Kiosk/KioskAssistant.php
 
 		-
-			message: '#^Method App\\Services\\Kiosk\\KioskAssistant\:\:tools\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Core1\\Kiosk\\KioskAssistant\:\:tools\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Kiosk/KioskAssistant.php
+			path: app/Core1/Kiosk/KioskAssistant.php
 
 		-
-			message: '#^Property App\\Services\\Kiosk\\KioskAssistant\:\:\$byCode type has no value type specified in iterable type array\.$#'
+			message: '#^Property App\\Core1\\Kiosk\\KioskAssistant\:\:\$byCode type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Kiosk/KioskAssistant.php
+			path: app/Core1/Kiosk/KioskAssistant.php
 
 		-
-			message: '#^Property App\\Services\\Kiosk\\KioskAssistant\:\:\$events type has no value type specified in iterable type array\.$#'
+			message: '#^Property App\\Core1\\Kiosk\\KioskAssistant\:\:\$events type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Kiosk/KioskAssistant.php
+			path: app/Core1/Kiosk/KioskAssistant.php
 
 		-
-			message: '#^Property App\\Services\\Kiosk\\KioskAssistant\:\:\$kiosk type has no value type specified in iterable type array\.$#'
+			message: '#^Property App\\Core1\\Kiosk\\KioskAssistant\:\:\$kiosk type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Kiosk/KioskAssistant.php
+			path: app/Core1/Kiosk/KioskAssistant.php
 
 		-
-			message: '#^Property App\\Services\\Kiosk\\KioskAssistant\:\:\$menu type has no value type specified in iterable type array\.$#'
+			message: '#^Property App\\Core1\\Kiosk\\KioskAssistant\:\:\$menu type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Services/Kiosk/KioskAssistant.php
+			path: app/Core1/Kiosk/KioskAssistant.php
 
 		-
 			message: '#^Method App\\Shared\\Announcements\\AnnouncementService\:\:acknowledgments\(\) has parameter \$a with no value type specified in iterable type array\.$#'
@@ -12676,37 +12676,37 @@ parameters:
 			message: '#^Cannot cast array\<mixed\>\|string to string\.$#'
 			identifier: cast.string
 			count: 1
-			path: app/Support/Navigation/ModuleTabs.php
+			path: app/Shared/Navigation/ModuleTabs.php
 
 		-
-			message: '#^Method App\\Support\\Navigation\\ModuleTabs\:\:label\(\) has parameter \$tab with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Navigation\\ModuleTabs\:\:label\(\) has parameter \$tab with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Support/Navigation/ModuleTabs.php
+			path: app/Shared/Navigation/ModuleTabs.php
 
 		-
-			message: '#^Method App\\Support\\Navigation\\ModuleTabs\:\:visible\(\) has parameter \$tab with no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Navigation\\ModuleTabs\:\:visible\(\) has parameter \$tab with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Support/Navigation/ModuleTabs.php
+			path: app/Shared/Navigation/ModuleTabs.php
 
 		-
 			message: '#^Argument of an invalid type Illuminate\\Routing\\RouteCollectionInterface supplied for foreach, only iterables are supported\.$#'
 			identifier: foreach.nonIterable
 			count: 1
-			path: app/Support/Navigation/NavAccess.php
+			path: app/Shared/Navigation/NavAccess.php
 
 		-
-			message: '#^Method App\\Support\\Navigation\\Shell\:\:account\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Navigation\\Shell\:\:account\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Support/Navigation/Shell.php
+			path: app/Shared/Navigation/Shell.php
 
 		-
-			message: '#^Method App\\Support\\Navigation\\Shell\:\:sections\(\) return type has no value type specified in iterable type array\.$#'
+			message: '#^Method App\\Shared\\Navigation\\Shell\:\:sections\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
-			path: app/Support/Navigation/Shell.php
+			path: app/Shared/Navigation/Shell.php
 
 		-
 			message: '#^Method App\\Support\\Target\:\:of\(\) has parameter \$row with no value type specified in iterable type array\.$#'

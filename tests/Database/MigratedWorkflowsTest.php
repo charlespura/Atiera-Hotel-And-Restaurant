@@ -320,7 +320,7 @@ final class MigratedWorkflowsTest extends TestCase
         $this->actingAs(User::findOrFail('user-employee'))->get($base)->assertForbidden();
         $this->actingAs(User::findOrFail('user-accountant'));
         $this->post($base, ['entry_date' => date('Y-m-d'), 'description' => 'Test accrual', 'lines' => [$lines[0]]])
-            ->assertSessionHas('danger', 'A journal entry needs at least two lines.');
+            ->assertSessionHasErrors('lines');
         $this->post($base, ['entry_date' => date('Y-m-d'), 'description' => 'Test accrual', 'lines' => [$lines[0], array_replace($lines[1], ['credit' => '1000'])]])
             ->assertSessionHas('danger', fn (string $m) => str_starts_with($m, 'The journal entry does not balance'));
         $this->post($base, ['entry_date' => date('Y-m-d'), 'description' => 'Test accrual', 'lines' => $lines])
@@ -368,7 +368,7 @@ final class MigratedWorkflowsTest extends TestCase
         $this->actingAs(User::findOrFail('user-employee'))->get($base)->assertForbidden();
         $this->actingAs(User::findOrFail('user-accountant'));
         $this->post($base.'/bills/direct', array_replace($bill, ['description' => '']))
-            ->assertSessionHas('danger', 'Fill in the supplier, department, expense account, invoice number, date, amount and description.');
+            ->assertSessionHasErrors('description');
         $this->post($base.'/bills/direct', $bill)->assertSessionHas('success', fn (string $m) => str_ends_with($m, ' recorded. The payment voucher waits for the Finance Manager.'));
         $this->post($base.'/bills/direct', $bill)->assertSessionHas('danger', 'Invoice TEST-INV-77 from CoolTech Aircon Services is already recorded.');
 
@@ -412,7 +412,7 @@ final class MigratedWorkflowsTest extends TestCase
         $this->get($base.'.php?tab=customers')->assertStatus(308)->assertRedirect($base.'?tab=customers');
         $this->actingAs(User::findOrFail('user-employee'))->get($base)->assertForbidden();
         $this->actingAs(User::findOrFail('user-accountant'));
-        $this->post($base.'/customers', $customer)->assertSessionHas('danger', 'Enter a valid email address.');
+        $this->post($base.'/customers', $customer)->assertSessionHasErrors('email');
         $this->post($base.'/customers', array_replace($customer, ['name' => 'Acme Corporation', 'email' => '']))->assertSessionHas('danger', 'A customer with that name already exists.');
         $this->post($base.'/customers', array_replace($customer, ['email' => 'ana@lagoon.test']))->assertSessionHas('success', 'Customer saved.');
         $saved = DB::table('fin_customers')->where('name', 'Test Lagoon Events')->sole();
@@ -546,7 +546,7 @@ final class MigratedWorkflowsTest extends TestCase
         $this->get($base.'.php?tab=items')->assertStatus(308)->assertRedirect($base.'?tab=items');
         $this->actingAs(User::findOrFail('user-manager'));
         $this->post($base.'/requests', ['storeroom_id' => $kitchen, 'purpose' => '', 'lines' => [['item_id' => 'item-rice', 'qty' => '5']]])
-            ->assertSessionHas('danger', 'Choose the storeroom and write what the items are for.');
+            ->assertSessionHasErrors('purpose');
         $this->post($base.'/requests', ['storeroom_id' => $kitchen, 'purpose' => 'Staff meals', 'lines' => [['item_id' => 'item-rice', 'qty' => '3'], ['item_id' => 'item-rice', 'qty' => '2'], ['item_id' => '', 'qty' => '']]])
             ->assertSessionHas('success', fn (string $m) => str_ends_with($m, ' sent to the storeroom.'));
         $req = DB::table('stock_requests')->where('purpose', 'Staff meals')->sole();

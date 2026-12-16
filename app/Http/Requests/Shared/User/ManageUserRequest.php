@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Shared\User;
 
+use App\Models\User;
 use App\Shared\User\ProfileService;
 use App\Support\Access;
 use Illuminate\Foundation\Http\FormRequest;
@@ -11,9 +12,12 @@ final class ManageUserRequest extends FormRequest
 {
     public function authorize(Access $access): bool
     {
-        return $access->scope($this->user(), 'user.manage') === 'all';
+        $user = $this->user();
+
+        return $user instanceof User && $access->scope($user, 'user.manage') === 'all';
     }
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         return [

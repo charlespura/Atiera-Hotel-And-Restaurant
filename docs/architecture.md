@@ -36,7 +36,7 @@ holds a permission; services check the scope on every read and write, so a hidde
 chatbot).
 
 Every staff page is one row in `resources/data/pages.php`: its heading, the module whose tabs it shows, and who may
-open it (`any` permissions, a scope `rule`, or `signed-in`). `App\Support\Navigation\PageList` reads it for `Shell`
+open it (`any` permissions, a scope `rule`, or `signed-in`). `App\Shared\Navigation\PageList` reads it for `Shell`
 and `PageAccess`. `tests/Feature/Shared/Navigation/PageListTest.php` checks that every staff route is listed, that
 the list and the route ask for the same permissions, and that the sidebar, module tabs, search and chatbot catalog
 only link to listed pages.
@@ -58,7 +58,7 @@ snapshot. Sensitive HR fields are encrypted with `HR_DATA_KEY` (`App\Support\Fie
 | Uploads and private files | `App\Support\Files\UploadStore`, `App\Support\PrivateFile` (files under `storage/private/hr`) |
 | Exports | `App\Support\Exports` (password-protected Excel and PDF, [report-exports.md](report-exports.md)) |
 | Sign-in | Fortify, passkeys, QR and quick-code sign-in, step-up ([login-security.md](login-security.md)) |
-| Chatbot | `App\Services\Chatbot` ([chatbot.md](chatbot.md)) |
+| Chatbot | `App\Shared\Chatbot` ([chatbot.md](chatbot.md)) |
 
 ## Scheduled jobs and commands
 

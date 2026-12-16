@@ -29,6 +29,18 @@ final class Hr3ClaimsFilingTest extends TestCase
         $this->withoutVite();
     }
 
+    private function withoutFieldErrors(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+        if (array_key_exists('ok', $value)) {
+            unset($value['errors']);
+        }
+
+        return array_map(fn (mixed $item): mixed => $this->withoutFieldErrors($item), $value);
+    }
+
     private function legacy(string $script, array $env = [], array $args = []): mixed
     {
         $mysql = config('database.connections.mysql');
@@ -84,7 +96,8 @@ final class Hr3ClaimsFilingTest extends TestCase
             $this->actingAs(User::findOrFail($people[$key]['user_id']));
         };
         $scenario = require $fixture;
-        $this->assertEquals($expected, $scenario(app(ClaimWorkflow::class), app(ExpenseTypeService::class), $actor, $people, $name));
+        // Laravel's results also carry field errors for the form; legacy had only ok and message.
+        $this->assertEquals($expected, $this->withoutFieldErrors($scenario(app(ClaimWorkflow::class), app(ExpenseTypeService::class), $actor, $people, $name)));
         $claimId = DB::table('claim_expenses as x')->join('claim_expense_types as t', 't.expense_type_id', '=', 'x.expense_type_id')->where('t.expense_name', $name)->value('x.claim_id');
         app(HrVoucherSync::class)->sync();
         $voucher = (array) DB::table('fin_vouchers')->where('source_type', 'claims')->where('source_id', $claimId)->sole();

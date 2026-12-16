@@ -103,7 +103,7 @@ import {
     type LucideIcon,
 } from 'lucide-react';
 
-/** The lucide icons named by main's module tabs (app/Support/Navigation/ModuleTabs.php). */
+/** The lucide icons named by main's module tabs (app/Shared/Navigation/ModuleTabs.php). */
 const ICONS: Record<string, LucideIcon> = {
     activity: Activity,
     archive: Archive,

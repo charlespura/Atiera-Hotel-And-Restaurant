@@ -23,6 +23,7 @@ final class RbacRequest extends FormRequest
         return $ability === null || ($this->user()?->can($ability) ?? false);
     }
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         if (! $this->isMethod('post')) {

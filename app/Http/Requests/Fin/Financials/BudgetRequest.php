@@ -11,6 +11,7 @@ final class BudgetRequest extends FormRequest
         return $this->user()?->can('budget.manage') ?? false;
     }
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         return match ($this->route()?->getActionMethod()) {

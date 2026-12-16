@@ -58,7 +58,7 @@ final class PeriodsTest extends TestCase
         $this->post($this->base, ['action' => 'create', 'start_date' => '2026-11-10', 'end_date' => '2026-11-25', 'pay_date' => '2026-11-30'])
             ->assertRedirect($this->base)->assertSessionHas('danger', 'This period overlaps an existing payroll period.');
         $this->post($this->base, ['action' => 'create', 'start_date' => '2026-02-30', 'end_date' => '2026-03-15', 'pay_date' => '2026-03-20'])
-            ->assertSessionHas('danger', 'Enter a valid start, end and pay date.');
+            ->assertSessionHasErrors('start_date');
         $response = $this->post($this->base, ['action' => 'create', 'start_date' => '2026-11-16', 'end_date' => '2026-11-30', 'pay_date' => '2026-12-05']);
         $id = DB::table('payroll_periods')->where('start_date', '2026-11-16')->value('period_id');
         $response->assertRedirect($this->base.'?id='.$id)->assertSessionHas('success', 'Payroll period created. Compute it when HR3 timesheets are approved.');

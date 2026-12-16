@@ -1,6 +1,6 @@
 import { usePage } from '@inertiajs/react';
 
-/** The `shell` prop (app/Support/Navigation/Shell.php): main's sidebar, heading and module tabs. */
+/** The `shell` prop (app/Shared/Navigation/Shell.php): main's sidebar, heading and module tabs. */
 export type ShellLink = {
     label: string;
     short: string;

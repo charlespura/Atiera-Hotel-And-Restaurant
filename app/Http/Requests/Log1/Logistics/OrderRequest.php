@@ -7,6 +7,7 @@ use Illuminate\Validation\Rule;
 
 final class OrderRequest extends FormRequest
 {
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         return match ($this->route()?->getActionMethod()) {

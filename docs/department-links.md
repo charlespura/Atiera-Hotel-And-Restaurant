@@ -56,7 +56,7 @@ flowchart LR
 | CORE1, CORE2, LOG2 → FIN | Every charge, payment, sale, deposit and fuel purchase posts its journal entry; city-ledger and banquet invoices are collected in Receivables. | `fin_post()` |
 | LOG1 → HR4 | Clearance is refused while an asset or uniform is still issued to the employee. | [hr4/separation/requests.php](../public/hr4/separation/requests.php) |
 | ADM ↔ LOG1 | Contracts and permits can be linked to suppliers; logistics documents can be filed in Records. | [adm/administrative/legal.php](../public/adm/administrative/legal.php) |
-| **All → ATIERAbot** | The chatbot reads live records from every department within the user's permissions (section 6). | [app/Services/Chatbot/HrModuleDataTools.php](../app/Services/Chatbot/HrModuleDataTools.php) |
+| **All → ATIERAbot** | The chatbot reads live records from every department within the user's permissions (section 6). | [app/Shared/Chatbot/HrModuleDataTools.php](../app/Shared/Chatbot/HrModuleDataTools.php) |
 
 ## 3. HR3 availability: who can be given work
 

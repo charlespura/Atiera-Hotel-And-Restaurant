@@ -6,6 +6,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 final class LoanRequest extends FormRequest
 {
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         if (! $this->isMethod('post')) {

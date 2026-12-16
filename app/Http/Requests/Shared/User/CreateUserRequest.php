@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Shared\User;
 
+use App\Models\User;
 use App\Shared\User\UserAccounts;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -9,9 +10,12 @@ final class CreateUserRequest extends FormRequest
 {
     public function authorize(UserAccounts $accounts): bool
     {
-        return $accounts->creatorScope($this->user()) !== null;
+        $user = $this->user();
+
+        return $user instanceof User && $accounts->creatorScope($user) !== null;
     }
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         return [

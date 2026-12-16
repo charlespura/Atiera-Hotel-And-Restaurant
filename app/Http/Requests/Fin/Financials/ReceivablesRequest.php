@@ -8,6 +8,7 @@ use Illuminate\Validation\Rule;
 
 final class ReceivablesRequest extends FormRequest
 {
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         return match ($this->route()?->getActionMethod()) {

@@ -7,6 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 final class ClaimFilingRequest extends FormRequest
 {
+    /** @return array<string, mixed> */
     public function rules(ClaimsLock $lock): array
     {
         if (! $this->isMethod('post') || $this->boolean('reset')) {

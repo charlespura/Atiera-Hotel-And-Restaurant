@@ -20,6 +20,7 @@ final class LedgerRequest extends FormRequest
         return $ability === null || ($this->user()?->can($ability) ?? false);
     }
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         return match ($this->route()?->getActionMethod()) {
