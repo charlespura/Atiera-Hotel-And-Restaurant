@@ -6,9 +6,9 @@ namespace App\Http\Controllers\Auth;
 
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
+use App\Support\Auth\AccountRecords;
 use App\Support\Auth\LoginSecurity;
 use App\Support\Auth\Passkeys;
-use App\Support\Db;
 use App\Support\StepUp;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,14 +25,14 @@ use Throwable;
  */
 final class SecurityController
 {
-    public function __construct(private LoginSecurity $auth, private AuditTrail $audit) {}
+    public function __construct(private LoginSecurity $auth, private AuditTrail $audit, private AccountRecords $records) {}
 
     public function index(Request $request): Response
     {
         $me = (string) $request->user()->user_id;
         $ready = $this->auth->ready();
         $permissions = app(Access::class)->for($request->user())['permissions'];
-        $user = Db::one('SELECT username, email, two_factor_enabled, two_factor_secret, manager_pin_hash IS NOT NULL AS has_pin FROM users WHERE user_id = ?', [$me]) ?? [];
+        $user = $this->records->securitySettings($me) ?? [];
         $isDemo = LoginSecurity::isDemoAccount((string) ($user['username'] ?? ''));
         $secret = ! empty($user['two_factor_secret']) ? $this->auth->secretRead((string) $user['two_factor_secret']) : '';
         $on = ! empty($user['two_factor_enabled']);
@@ -50,7 +50,7 @@ final class SecurityController
                 'settingUp' => $settingUp,
                 'secret' => $settingUp ? $secret : null,
                 'otpauth' => $settingUp ? 'otpauth://totp/'.rawurlencode('ATIERA:'.($user['email'] ?: $user['username'])).'?secret='.$secret.'&issuer=ATIERA&digits=6&period=30' : null,
-                'recoveryLeft' => $on ? (int) Db::val('SELECT COUNT(*) FROM user_recovery_codes WHERE user_id = ? AND used = 0', [$me]) : 0,
+                'recoveryLeft' => $on ? $this->records->recoveryCodesLeft($me) : 0,
                 'newCodes' => $request->session()->pull('security_recovery_codes'),
             ],
             'passkeys' => $ready ? Passkeys::list($me) : [],
@@ -60,7 +60,7 @@ final class SecurityController
                 'last_used_at' => $d['last_used_at'], 'trusted_until' => $d['trusted_until'], 'remembered' => (bool) $d['remembered'],
                 'current' => $currentDevice !== null && $currentDevice['device_id'] === $d['device_id']], $this->auth->trustedDevices($me)) : [],
             'recent' => array_map(fn ($l) => ['user_agent' => $this->auth->deviceLabel((string) $l['user_agent'])] + $l,
-                Db::all('SELECT login_time, ip_address, user_agent, login_status FROM user_logins WHERE user_id = ? ORDER BY login_time DESC LIMIT 10', [$me])),
+                $this->records->recentSignIns($me)),
             'managerPin' => isset($permissions['pos.supervise']) || isset($permissions['frontdesk.supervise']) ? ['set' => (bool) ($user['has_pin'] ?? false)] : null,
         ]);
     }
@@ -77,7 +77,7 @@ final class SecurityController
         if (isset($stepUp[$action]) && ! StepUp::fresh($request)) {
             return StepUp::redirect($stepUp[$action], '/shared/user/security');
         }
-        $user = Db::one('SELECT username, two_factor_enabled, two_factor_secret FROM users WHERE user_id = ?', [$me]);
+        $user = $this->records->twoFactorState($me);
         $codeOk = fn (): bool => $this->auth->checkSecondFactor($me, (string) preg_replace('/\D/', '', (string) $request->input('code', '')), (string) $request->input('recovery_code', '')) !== null;
         try {
             switch ($action) {
@@ -86,13 +86,13 @@ final class SecurityController
                         return back()->with('info', 'Demo accounts are shared by everyone who tries the system, so two-factor authentication stays off for them.');
                     }
                     if (! $user['two_factor_enabled']) {
-                        Db::exec('UPDATE users SET two_factor_secret = ?, two_factor_enabled = 0, two_factor_last_step = NULL WHERE user_id = ?', [$this->auth->secretStore(LoginSecurity::newSecret()), $me]);
+                        $this->records->storePendingSecret($me, $this->auth->secretStore(LoginSecurity::newSecret()));
                     }
 
                     return back();
                 case '2fa_cancel':
                     if (! $user['two_factor_enabled']) {
-                        Db::exec('UPDATE users SET two_factor_secret = NULL WHERE user_id = ?', [$me]);
+                        $this->records->dropPendingSecret($me);
                     }
 
                     return back();
@@ -101,7 +101,7 @@ final class SecurityController
                     if ($step === null) {
                         return back()->with('danger', 'That code did not match. Make sure you scanned the code on this page and use the newest 6 digits.');
                     }
-                    Db::exec('UPDATE users SET two_factor_enabled = 1, two_factor_last_step = ? WHERE user_id = ?', [$step, $me]);
+                    $this->records->turnOnTwoFactor($me, $step);
                     $request->session()->put('security_recovery_codes', $this->auth->newRecoveryCodes($me));
                     $request->session()->forget('must_setup_2fa');
                     $this->audit->log('auth.2fa.enabled', [], ['module' => 'auth', 'target_user_id' => $me, 'description' => 'Turned on two-factor authentication']);
@@ -123,8 +123,7 @@ final class SecurityController
                     if (! $user['two_factor_enabled'] || ! $codeOk()) {
                         return back()->with('danger', 'Enter a current code from your authenticator app (or a recovery code) to turn 2FA off.');
                     }
-                    Db::exec('UPDATE users SET two_factor_enabled = 0, two_factor_secret = NULL, two_factor_last_step = NULL WHERE user_id = ?', [$me]);
-                    Db::exec('DELETE FROM user_recovery_codes WHERE user_id = ?', [$me]);
+                    $this->records->turnOffTwoFactor($me);
                     $this->audit->log('auth.2fa.disabled', [], ['module' => 'auth', 'target_user_id' => $me, 'description' => 'Turned off two-factor authentication']);
                     $this->auth->notify($me, '2fa-off-'.bin2hex(random_bytes(4)), 'Two-factor authentication was turned off',
                         'Your account no longer asks for an authenticator code. If you did not do this, change your password and turn it back on.');
@@ -132,15 +131,15 @@ final class SecurityController
                     return back()->with('success', 'Two-factor authentication is off.');
                 case 'passkey_rename':
                     $name = mb_substr(trim((string) preg_replace('/\s+/', ' ', (string) $request->input('name', ''))), 0, 80);
-                    if ($name !== '' && Db::exec('UPDATE user_passkeys SET name = ? WHERE passkey_id = ? AND user_id = ?', [$name, (string) $request->input('passkey_id'), $me])) {
+                    if ($name !== '' && $this->records->renamePasskey($me, (string) $request->input('passkey_id'), $name)) {
                         return back()->with('success', 'Passkey renamed.');
                     }
 
                     return back();
                 case 'passkey_delete':
                     $id = (string) $request->input('passkey_id');
-                    $passkey = Db::one('SELECT name FROM user_passkeys WHERE passkey_id = ? AND user_id = ?', [$id, $me]);
-                    if ($passkey && Db::exec('DELETE FROM user_passkeys WHERE passkey_id = ? AND user_id = ?', [$id, $me])) {
+                    $passkey = $this->records->passkey($me, $id);
+                    if ($passkey && $this->records->deletePasskey($me, $id)) {
                         $this->audit->log('auth.passkey.removed', [], ['module' => 'auth', 'target_user_id' => $me, 'description' => 'Removed the passkey "'.$passkey['name'].'"']);
 
                         return back()->with('success', 'Passkey "'.$passkey['name'].'" removed. Also remove it from that device\'s password manager.');
@@ -149,7 +148,7 @@ final class SecurityController
                     return back();
                 case 'session_end':
                     $hash = (string) $request->input('session');
-                    if ($hash !== $this->auth->sessionHash() && Db::exec("UPDATE user_sessions SET ended_at = NOW(), end_reason = 'signed_out_remotely' WHERE session_hash = ? AND user_id = ? AND ended_at IS NULL", [$hash, $me])) {
+                    if ($hash !== $this->auth->sessionHash() && $this->records->endOtherSession($me, $hash)) {
                         $this->audit->log('auth.session.ended', [], ['module' => 'auth', 'target_user_id' => $me, 'description' => 'Signed out another session']);
 
                         return back()->with('success', 'That session is signed out. It goes back to the sign-in page on its next click.');
@@ -163,7 +162,7 @@ final class SecurityController
                     return back()->with('success', $count ? "Signed out $count other session".($count === 1 ? '' : 's').'.' : 'There were no other sessions.');
                 case 'device_remove':
                     $id = (string) $request->input('device');
-                    $device = Db::one('SELECT label FROM user_devices WHERE device_id = ? AND user_id = ?', [$id, $me]);
+                    $device = $this->records->device($me, $id);
                     if ($device && $this->auth->removeDevice($me, $id)) {
                         $this->audit->log('auth.device.removed', [], ['module' => 'auth', 'target_user_id' => $me, 'description' => 'Removed trusted browser: '.$device['label']]);
 
@@ -202,8 +201,7 @@ final class SecurityController
         if (count(array_unique($digits)) <= 2 || (count($steps) === 1 && in_array(reset($steps), [1, -1], true))) {
             throw new RuntimeException('That PIN is too easy to guess. Avoid repeated digits and runs like 123456.');
         }
-        Db::exec('UPDATE users SET manager_pin_hash = ?, manager_pin_locked_until = NULL WHERE user_id = ?', [password_hash($pin, PASSWORD_DEFAULT), $userId]);
-        Db::exec('DELETE FROM manager_pin_attempts WHERE manager_user_id = ?', [$userId]);
+        $this->records->setManagerPin($userId, password_hash($pin, PASSWORD_DEFAULT));
         $this->audit->log('security.manager_pin.changed', [], ['description' => 'Set or changed a manager override PIN']);
     }
 }

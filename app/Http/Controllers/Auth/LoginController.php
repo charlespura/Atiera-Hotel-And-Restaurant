@@ -8,7 +8,7 @@ use App\Http\Controllers\Shared\HelpController;
 use App\Shared\Helpdesk\SignInHelpService;
 use App\Support\Auth\AuthMail;
 use App\Support\Auth\LoginSecurity;
-use App\Support\Db;
+use App\Support\Auth\SignInRecords;
 use App\Support\Navigation\Shell;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,7 +38,7 @@ final class LoginController
 
     private bool $showCaptcha = false;
 
-    public function __construct(private LoginSecurity $auth) {}
+    public function __construct(private LoginSecurity $auth, private SignInRecords $records) {}
 
     public function show(Request $request): Response|RedirectResponse
     {
@@ -50,7 +50,7 @@ final class LoginController
             if ($this->auth->ready() && $this->auth->cookie(LoginSecurity::REMEMBER_COOKIE) !== null) {
                 $device = $this->auth->rememberedUser();
                 if ($device) {
-                    $account = Db::one('SELECT is_active, is_verified FROM users WHERE user_id = ?', [$device['user_id']]);
+                    $account = $this->records->accountState((string) $device['user_id']);
                     if ($account && $account['is_active'] && ($account['is_verified'] || LoginSecurity::local())) {
                         return redirect($this->auth->completeLogin((string) $device['user_id'], 'remember me'), 303);
                     }
@@ -141,16 +141,16 @@ final class LoginController
                     : ($lock === 'ip' ? 'Too many failed sign-ins from this network. Try again in '.LoginSecurity::minutes(LoginSecurity::IP_MINUTES * 60).'.'
                     : 'Invalid username or password.');
                 if ($userId) {
-                    Db::exec("INSERT INTO user_logins (user_id, login_time, ip_address, user_agent, login_status) VALUES (?, NOW(), ?, ?, 'FAILED')", [$userId, $ip, $auth->userAgent()]);
-                    Db::exec('UPDATE users SET failed_login_attempts = failed_login_attempts + 1, last_failed_login = NOW() WHERE user_id = ?', [$userId]);
+                    $this->records->logAttempt((string) $userId, $ip, $auth->userAgent(), 'FAILED');
+                    $this->records->countFailedPassword((string) $userId);
                 }
             } elseif (! $user['is_active']) {
                 $this->errors[] = 'This account is turned off. Please contact HR.';
             } elseif (! $user['is_verified'] && ! $local) {
                 $token = bin2hex(random_bytes(32));
-                Db::exec('UPDATE users SET verification_token = ?, verification_expires = NOW() + INTERVAL 24 HOUR WHERE user_id = ?', [hash('sha256', $token), $userId]);
+                $this->records->startEmailVerification((string) $userId, hash('sha256', $token));
                 AuthMail::verifyEmail((string) $user['email'], (string) $user['username'], rtrim((string) config('app.url'), '/').'/shared/user/verify-email.php?token='.urlencode($token));
-                Db::exec("INSERT INTO user_logins (user_id, login_time, ip_address, user_agent, login_status) VALUES (?, NOW(), ?, ?, 'NOT_VERIFIED')", [$userId, $ip, $auth->userAgent()]);
+                $this->records->logAttempt((string) $userId, $ip, $auth->userAgent(), 'NOT_VERIFIED');
                 $this->errors[] = 'Your email is not verified yet. We sent a new verification link to your email.';
             } elseif ($auth->oneTimePasswordExpired((string) $userId)) {
                 $this->errors[] = 'Your one-time password has expired. Ask HR for a new one.';
@@ -160,7 +160,7 @@ final class LoginController
                 $this->errors[] = 'Please agree to the Privacy Policy and Terms & Conditions to continue.';
             } else {
                 $auth->recordAttempt($userId, $posted, 'SUCCESS');
-                Db::exec('UPDATE users SET failed_login_attempts = 0, last_failed_login = NULL WHERE user_id = ?', [$userId]);
+                $this->records->clearFailedPasswords((string) $userId);
 
                 return $this->afterPassword($user, $request->has('remember'), $request->has('terms'));
             }
@@ -287,7 +287,7 @@ final class LoginController
         $seconds = 0;
         try {
             if ($step === 'email') {
-                $seconds = (int) Db::val('SELECT GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), login_verification_expires_at)) AS s FROM users WHERE user_id = ?', [$pending['user_id']]);
+                $seconds = $this->records->secondsLeftOnLoginCode((string) $pending['user_id']);
             }
             if (! LoginSecurity::local() && ! $this->showCaptcha && $this->auth->ready()) {
                 $this->showCaptcha = $this->auth->captchaNeeded();

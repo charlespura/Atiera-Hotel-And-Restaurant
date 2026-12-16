@@ -6,9 +6,9 @@ namespace App\Http\Controllers\Auth;
 
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
+use App\Support\Auth\AccountRecords;
 use App\Support\Auth\AuthMail;
 use App\Support\Auth\LoginSecurity;
-use App\Support\Db;
 use App\Support\RateLimit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -24,7 +24,7 @@ use Throwable;
  */
 final class AccountController
 {
-    public function __construct(private LoginSecurity $auth, private AuditTrail $audit) {}
+    public function __construct(private LoginSecurity $auth, private AuditTrail $audit, private AccountRecords $records) {}
 
     /**
      * Sign out. Ends this session in the session list, stops "Remember me" on this browser (an idle timeout, a POST
@@ -44,13 +44,13 @@ final class AccountController
         if ($userId !== '') {
             $this->audit->log('auth.logout', [], ['module' => 'auth', 'description' => 'Signed out'.($timedOut ? ' (no activity for the session timeout)' : ''), 'target_user_id' => $userId]);
             try {
-                Db::exec('DELETE FROM user_presence WHERE user_id = ?', [$userId]); // the Live Office stops showing their page
+                $this->records->clearPresence($userId); // the Live Office stops showing their page
             } catch (Throwable) {
             }
         }
         try {
             if ($userId !== '') {
-                Db::exec("UPDATE user_logins SET logout_time = NOW() WHERE user_id = ? AND login_status = 'SUCCESS' AND logout_time IS NULL ORDER BY login_time DESC LIMIT 1", [$userId]);
+                $this->records->recordSignOut($userId);
             }
             if ($this->auth->ready()) {
                 $this->auth->endSession($this->auth->sessionHash(), $timedOut ? 'timeout' : 'signed_out');
@@ -102,11 +102,10 @@ final class AccountController
             } elseif (strlen($new) < 8) {
                 $message = '❌ Password must be at least 8 characters.';
             } elseif ($email = $this->resetEmail($token)) {
-                Db::exec('UPDATE users SET password_hash = ?, verification_token = NULL, verification_expires = NULL WHERE email = ?', [password_hash($new, PASSWORD_BCRYPT), $email]);
-                $userId = Db::val('SELECT user_id FROM users WHERE email = ?', [$email]);
+                $userId = $this->records->resetPasswordByEmail($email, password_hash($new, PASSWORD_BCRYPT));
                 if ($userId !== null) {
-                    $this->auth->afterPasswordChange((string) $userId, false);
-                    Db::exec('UPDATE users SET failed_login_attempts = 0 WHERE user_id = ?', [(string) $userId]);
+                    $this->auth->afterPasswordChange($userId, false);
+                    $this->records->clearFailedAttempts($userId);
                 }
                 session()->forget(['reset_token', 'reset_email']);
                 [$message, $type, $showReset, $showRequest] = ['✅ Password updated successfully! You can now log in.', 'success', false, false];
@@ -130,13 +129,12 @@ final class AccountController
             } elseif (RateLimit::hit('staff_forgot', 10, 3600, (string) $request->ip()) || RateLimit::hit('staff_forgot_email', 3, 3600, 'email:'.substr(hash('sha256', mb_strtolower($email)), 0, 32))) {
                 $message = '❌ Too many reset requests. Please try again in an hour.';
             } else {
-                $user = Db::one('SELECT user_id, username FROM users WHERE email = ? AND is_active = 1', [$email]);
+                $user = $this->records->activeByEmail($email);
                 $ok = true;
                 if ($user) {
                     // Same answer whether or not the email has an account, so this form cannot find staff emails.
                     $token = bin2hex(random_bytes(32));
-                    Db::exec('UPDATE users SET verification_token = NULL, verification_expires = NULL WHERE email = ?', [$email]);
-                    Db::exec('UPDATE users SET verification_token = ?, verification_expires = ? WHERE email = ?', [hash('sha256', $token), date('Y-m-d H:i:s', time() + 3600), $email]);
+                    $this->records->startPasswordReset($email, hash('sha256', $token), date('Y-m-d H:i:s', time() + 3600));
                     $ok = AuthMail::passwordReset($email, (string) $user['username'], rtrim((string) config('app.url'), '/').'/shared/user/forgot-password.php?token='.$token);
                 }
                 [$message, $type, $showRequest] = $ok ? ['✅ If that email has an account, we sent a reset link. Check your email.', 'success', false] : ['❌ Failed to send email.', 'error', true];
@@ -150,14 +148,14 @@ final class AccountController
     private function resetEmail(string $token): ?string
     {
         $hash = hash('sha256', $token);
-        $user = Db::one('SELECT email, verification_expires FROM users WHERE verification_token = ?', [$hash]);
+        $user = $this->records->byResetToken($hash);
         if (! $user) {
             return null;
         }
         if (strtotime((string) $user['verification_expires']) > time()) {
             return (string) $user['email'];
         }
-        Db::exec('UPDATE users SET verification_token = NULL, verification_expires = NULL WHERE verification_token = ?', [$hash]);
+        $this->records->clearResetToken($hash);
 
         return null;
     }
@@ -166,7 +164,7 @@ final class AccountController
     public function reset(Request $request): Response
     {
         $token = (string) $request->query('token', '');
-        $row = $token !== '' ? Db::one('SELECT r.user_id, r.expires_at, u.username, u.is_active FROM password_resets r JOIN users u ON u.user_id = r.user_id WHERE r.token = ?', [hash('sha256', $token)]) : null;
+        $row = $token !== '' ? $this->records->setPasswordLink(hash('sha256', $token)) : null;
         $valid = $row && strtotime((string) $row['expires_at']) >= time() && (int) $row['is_active'];
         $message = '';
         $done = false;
@@ -180,11 +178,10 @@ final class AccountController
             } elseif (strlen($new) < 8) {
                 $message = 'Password must be at least 8 characters long.';
             } else {
-                Db::exec('UPDATE users SET password_hash = ? WHERE user_id = ?', [password_hash($new, PASSWORD_BCRYPT), $row['user_id']]);
                 // The link was emailed, so the address is proven; a one-time password from HR is replaced too.
-                Db::exec('UPDATE users SET is_verified = 1, must_change_password = 0, temp_password_expires = NULL WHERE user_id = ?', [$row['user_id']]);
+                $this->records->setPasswordFromLink((string) $row['user_id'], password_hash($new, PASSWORD_BCRYPT));
                 $this->auth->afterPasswordChange((string) $row['user_id'], false);
-                Db::exec('DELETE FROM password_resets WHERE token = ?', [hash('sha256', $token)]);
+                $this->records->deleteSetPasswordLink(hash('sha256', $token));
                 [$message, $done] = ['Your password has been saved. You can now sign in.', true];
             }
         }
@@ -202,9 +199,7 @@ final class AccountController
         if ($token === '') {
             $message = '❌ No verification token provided.';
         } else {
-            $user = Db::one('SELECT user_id FROM users WHERE verification_token = ? AND verification_expires > NOW() AND is_verified = 0', [hash('sha256', $token)]);
-            if ($user) {
-                Db::exec('UPDATE users SET is_verified = 1, verification_token = NULL, verification_expires = NULL WHERE user_id = ?', [$user['user_id']]);
+            if ($this->records->verifyEmail(hash('sha256', $token))) {
                 $message = '✅ Your email has been successfully verified! You can now log in to your account.';
             } else {
                 $message = '❌ Invalid or expired verification link. Please request a new verification email.';
@@ -224,16 +219,16 @@ final class AccountController
         $key = (string) $request->input('key', '');
         $alert = null;
         if (preg_match('/^[a-f0-9]{32}$/', $alertId) && preg_match('/^[a-f0-9]{64}$/', $key) && $this->auth->ready()) {
-            $alert = Db::one('SELECT a.*, a.expires_at > NOW() AS fresh, DATE_FORMAT(a.created_at, "%b %e, %Y %l:%i %p") AS when_text FROM login_alerts a WHERE a.alert_id = ?', [$alertId]);
+            $alert = $this->records->loginAlert($alertId);
             if ($alert && ! hash_equals((string) $alert['token_hash'], hash('sha256', $key))) {
                 $alert = null;
             }
         }
         $state = ! $alert ? 'invalid' : ($alert['used_at'] !== null ? 'used' : (! $alert['fresh'] ? 'expired' : 'ask'));
-        if ($state === 'ask' && $request->isMethod('post') && Db::exec('UPDATE login_alerts SET used_at = NOW() WHERE alert_id = ? AND used_at IS NULL', [$alertId]) === 1) {
+        if ($state === 'ask' && $request->isMethod('post') && $this->records->useLoginAlert($alertId)) {
             $userId = (string) $alert['user_id'];
             $ended = $this->auth->endSessions($userId, 'not_me');
-            Db::exec('UPDATE user_devices SET revoked_at = NOW(), remember_hash = NULL, remember_prev_hash = NULL, remember_until = NULL WHERE user_id = ? AND revoked_at IS NULL', [$userId]);
+            $this->records->revokeAllDevices($userId);
             $this->audit->log('auth.not_me', [], ['module' => 'auth', 'status' => 'failed', 'target_user_id' => $userId,
                 'description' => '"This wasn\'t me" for the sign-in on '.$alert['label'].' (IP '.$alert['ip_address'].'): '.$ended.' session(s) signed out and all trusted browsers removed',
                 'actor' => ['user_id' => $userId, 'type' => 'user', 'name' => 'Account owner (email link)', 'role' => null]]);

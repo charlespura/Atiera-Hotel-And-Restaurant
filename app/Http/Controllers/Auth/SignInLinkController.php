@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Auth;
 use App\Support\Audit\AuditTrail;
 use App\Support\Auth\LoginSecurity;
 use App\Support\Auth\Passkeys;
-use App\Support\Db;
+use App\Support\Auth\SignInRecords;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,7 +36,7 @@ final class SignInLinkController
         'qr' => ['qr_login_tokens', 'login_token', 'QR code'],
     ];
 
-    public function __construct(private LoginSecurity $auth, private AuditTrail $audit) {}
+    public function __construct(private LoginSecurity $auth, private AuditTrail $audit, private SignInRecords $records) {}
 
     private static function fail(string $message, int $status = 400): JsonResponse
     {
@@ -72,7 +72,7 @@ final class SignInLinkController
 
             return self::fail('This passkey could not be verified. Please try again or use your password.', 401);
         }
-        $account = Db::one('SELECT is_active, is_verified FROM users WHERE user_id = ?', [$userId]);
+        $account = $this->records->accountState($userId);
         if (! $account || ! $account['is_active']) {
             return self::fail('This account is turned off. Please contact HR.', 403);
         }
@@ -93,7 +93,7 @@ final class SignInLinkController
         }
         $action = (string) $request->input('action', '');
         if ($action === 'options') {
-            $user = Db::one('SELECT user_id, username, password_hash FROM users WHERE user_id = ?', [$userId]);
+            $user = $this->records->passwordOf($userId);
             if ($seconds = $this->auth->accountLocked($userId, '')) {
                 return self::fail('Too many wrong passwords. Try again in '.LoginSecurity::minutes($seconds).'.', 429);
             }
@@ -137,17 +137,16 @@ final class SignInLinkController
             if ($seconds = $this->auth->ipLocked($ip)) {
                 return response()->json(['success' => false, 'message' => 'Too many failed sign-ins from this network. Try again in '.LoginSecurity::minutes($seconds).'.']);
             }
-            if ((int) Db::val("SELECT COUNT(*) AS n FROM $table WHERE requester_ip = ? AND expires_at > NOW() AND consumed_at IS NULL", [$ip]) >= 5) {
+            if ($this->records->openRequestsFrom($table, $ip) >= 5) {
                 return response()->json(['success' => false, 'message' => $kind === 'qr' ? 'Too many open QR codes from this network. Wait two minutes and try again.'
                     : 'Too many open codes from this network. Wait two minutes and try again.']);
             }
             // Expired ones go; approved ones stay until their browser has used them.
-            Db::exec("DELETE FROM $table WHERE expires_at < NOW() - INTERVAL 10 MINUTE");
+            $this->records->removeExpired($table);
             $id = bin2hex(random_bytes(16));
             if ($kind === 'qr') {
                 $secret = bin2hex(random_bytes(16));
-                Db::exec('INSERT INTO qr_login_tokens (id, qr_token_hash, login_token, user_id, used, expires_at, created_at, requester_ip, requester_user_agent)
-                          VALUES (?, ?, ?, NULL, 0, NOW() + INTERVAL 120 SECOND, NOW(), ?, ?)', [$id, hash('sha256', $secret), bin2hex(random_bytes(32)), $ip, $this->auth->userAgent()]);
+                $this->records->createQrRequest($id, hash('sha256', $secret), bin2hex(random_bytes(32)), $ip, $this->auth->userAgent());
 
                 return response()->json(['success' => true, 'id' => $id, 'expires_at' => date('c', time() + 120), 'payload' => 'HR3QRLOGIN:'.$secret]);
             }
@@ -156,8 +155,7 @@ final class SignInLinkController
             for ($i = 0; $i < 6; $i++) {
                 $code .= $characters[random_int(0, strlen($characters) - 1)];
             }
-            Db::exec('INSERT INTO quick_login_codes (id, user_id, code_hash, expires_at, created_at, used, quick_login_token, requester_ip, requester_user_agent)
-                      VALUES (?, NULL, ?, NOW() + INTERVAL 120 SECOND, NOW(), 0, ?, ?, ?)', [$id, hash('sha256', $code), bin2hex(random_bytes(32)), $ip, $this->auth->userAgent()]);
+            $this->records->createQuickCode($id, hash('sha256', $code), bin2hex(random_bytes(32)), $ip, $this->auth->userAgent());
 
             return response()->json(['success' => true, 'code' => $code, 'id' => $id, 'expires_at' => date('c', time() + 120)]);
         } catch (Throwable $error) {
@@ -175,8 +173,7 @@ final class SignInLinkController
         if (! preg_match('/^[a-f0-9]{32}$/', $id)) {
             return response()->json(['success' => false, 'message' => $kind === 'qr' ? 'Missing id' : 'Missing code ID']);
         }
-        $row = Db::one("SELECT user_id, used, denied_at, consumed_at, $tokenColumn AS token, expires_at > NOW() AS fresh,
-                               approved_at > NOW() - INTERVAL 60 SECOND AS recently_approved FROM $table WHERE id = ? LIMIT 1", [$id]);
+        $row = $this->records->request($table, $tokenColumn, $id);
         $expired = $kind === 'qr' ? ['success' => true, 'approved' => false, 'expired' => true] : ['success' => false, 'approved' => false, 'expired' => true, 'message' => 'Code expired'];
         $body = match (true) {
             ! $row || $row['consumed_at'] !== null => $expired,
@@ -194,14 +191,12 @@ final class SignInLinkController
     {
         [$table, $tokenColumn, $label] = self::KINDS[$kind];
         $token = (string) $request->query('token', '');
-        $used = preg_match('/^[a-f0-9]{32,64}$/', $token) === 1 && Db::exec("UPDATE $table SET consumed_at = NOW()
-              WHERE $tokenColumn = ? AND used = 1 AND user_id IS NOT NULL AND consumed_at IS NULL AND denied_at IS NULL
-                AND (expires_at > NOW() OR approved_at > NOW() - INTERVAL 60 SECOND)", [$token]) === 1;
+        $used = preg_match('/^[a-f0-9]{32,64}$/', $token) === 1 && $this->records->consume($table, $tokenColumn, $token);
         if (! $used) {
             return redirect('/index.php?link=expired', 303);
         }
         try {
-            return redirect($this->auth->completeLogin((string) Db::val("SELECT user_id FROM $table WHERE $tokenColumn = ?", [$token]), $label), 303);
+            return redirect($this->auth->completeLogin($this->records->approvedUser($table, $tokenColumn, $token), $label), 303);
         } catch (Throwable $error) {
             Log::warning($label.' failed: '.$error->getMessage());
 
@@ -217,9 +212,7 @@ final class SignInLinkController
         $pending = null;
         if ($review) {
             $table = self::KINDS[$review['type']][0];
-            $row = Db::one("SELECT requester_ip, requester_user_agent, TIMESTAMPDIFF(SECOND, created_at, NOW()) AS age,
-                                   GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), expires_at)) AS left_seconds
-                              FROM $table WHERE id = ? AND used = 0 AND denied_at IS NULL AND expires_at > NOW()", [$review['id']]);
+            $row = $this->records->pendingRequest($table, (string) $review['id']);
             if ($row) {
                 $pending = ['type' => $review['type'], 'browser' => $this->auth->deviceLabel((string) $row['requester_user_agent']), 'ip' => $row['requester_ip'] ?: 'Unknown',
                     'sameNetwork' => $row['requester_ip'] === $this->auth->ip(), 'age' => (int) $row['age'],
@@ -247,12 +240,12 @@ final class SignInLinkController
                 }
                 if ($action === 'lookup_code') {
                     $code = strtoupper((string) preg_replace('/[^A-Za-z0-9]/', '', (string) $request->input('code', '')));
-                    $id = strlen($code) === 6 ? Db::val('SELECT id FROM quick_login_codes WHERE code_hash = ? AND used = 0 AND denied_at IS NULL AND consumed_at IS NULL AND expires_at > NOW() LIMIT 1', [hash('sha256', $code)]) : null;
+                    $id = strlen($code) === 6 ? $this->records->openQuickCodeId(hash('sha256', $code)) : null;
                     $miss = 'That code is wrong or expired. Codes work for 2 minutes: ask for a new one on the other screen.';
                 } else {
                     $payload = trim((string) $request->input('payload', ''));
                     $token = str_starts_with($payload, 'HR3QRLOGIN:') ? substr($payload, 11) : '';
-                    $id = preg_match('/^[a-f0-9]{32}$/', $token) ? Db::val('SELECT id FROM qr_login_tokens WHERE qr_token_hash = ? AND used = 0 AND denied_at IS NULL AND consumed_at IS NULL AND expires_at > NOW() LIMIT 1', [hash('sha256', $token)]) : null;
+                    $id = preg_match('/^[a-f0-9]{32}$/', $token) ? $this->records->openQrRequestId(hash('sha256', $token)) : null;
                     $miss = 'That QR code is not an ATIERA sign-in code, or it expired. Make a new one on the other screen.';
                 }
                 if ($id === null) {
@@ -272,8 +265,8 @@ final class SignInLinkController
                 }
                 $table = self::KINDS[$review['type']][0];
                 $changed = $action === 'approve'
-                    ? Db::exec("UPDATE $table SET used = 1, user_id = ?, approved_at = NOW() WHERE id = ? AND used = 0 AND denied_at IS NULL AND consumed_at IS NULL AND expires_at > NOW()", [$me, $review['id']])
-                    : Db::exec("UPDATE $table SET denied_at = NOW() WHERE id = ? AND used = 0 AND denied_at IS NULL", [$review['id']]);
+                    ? $this->records->approve($table, (string) $review['id'], (string) $me)
+                    : $this->records->deny($table, (string) $review['id']);
                 if (! $changed) {
                     return back()->with('warning', 'That request expired or was already answered.');
                 }
