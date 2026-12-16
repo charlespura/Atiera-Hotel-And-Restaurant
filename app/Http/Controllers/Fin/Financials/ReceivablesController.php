@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Fin\Financials;
 
+use App\Http\Requests\Fin\Financials\ReceivablesRequest;
 use App\Fin\Financials\ReceivablesQueries;
 use App\Fin\Financials\ReceivablesService;
 use App\Support\Access;
@@ -87,22 +88,22 @@ final class ReceivablesController
         ]);
     }
 
-    public function saveCustomer(Request $request): RedirectResponse
+    public function saveCustomer(ReceivablesRequest $request): RedirectResponse
     {
-        $id = $this->receivables->saveCustomer(trim((string) $request->input('customer_id')), $request->only(ReceivablesService::CUSTOMER_FIELDS));
+        $id = $this->receivables->saveCustomer(trim((string) $request->validated('customer_id')), $request->safe()->only(ReceivablesService::CUSTOMER_FIELDS));
 
         return to_route('fin.receivables.index', ['tab' => 'customers', 'customer' => $id])->with('success', 'Customer saved.');
     }
 
-    public function storeInvoice(Request $request): RedirectResponse
+    public function storeInvoice(ReceivablesRequest $request): RedirectResponse
     {
         [$id, $no, $total, $due, $customer] = $this->receivables->createInvoice(
-            trim((string) $request->input('customer_id')),
-            $this->date($request->input('invoice_date')),
-            $this->date($request->input('due_date')),
-            trim((string) $request->input('description')),
-            array_values(array_filter((array) $request->input('lines', []), 'is_array')),
-            (string) $request->input('vat') !== '0',
+            trim((string) $request->validated('customer_id')),
+            $this->date($request->validated('invoice_date')),
+            $this->date($request->validated('due_date')),
+            trim((string) $request->validated('description')),
+            array_values(array_filter((array) $request->validated('lines', []), 'is_array')),
+            (string) $request->validated('vat') !== '0',
             Me::of($request->user()),
         );
         $redirect = to_route('fin.receivables.index', ['id' => $id])->with('success', "$no recorded: " . Format::money($total) . ' due ' . Format::date($due) . '.');
@@ -113,20 +114,20 @@ final class ReceivablesController
         return $redirect;
     }
 
-    public function voidInvoice(Request $request, string $invoice): RedirectResponse
+    public function voidInvoice(ReceivablesRequest $request, string $invoice): RedirectResponse
     {
         $row = $this->receivables->invoice($invoice);
-        $this->receivables->voidInvoice($row, trim((string) $request->input('reason')));
+        $this->receivables->voidInvoice($row, trim((string) $request->validated('reason')));
 
         return to_route('fin.receivables.index', ['id' => $invoice])->with('info', $row['invoice_no'] . ' voided and reversed in the ledger.');
     }
 
-    public function collect(Request $request): RedirectResponse
+    public function collect(ReceivablesRequest $request): RedirectResponse
     {
-        $invoiceId = trim((string) $request->input('invoice_id'));
+        $invoiceId = trim((string) $request->validated('invoice_id'));
         $invoice = $invoiceId !== '' ? $this->receivables->invoice($invoiceId) : null;
-        $in = $request->only(['customer_id', 'amount', 'method', 'deposit_account', 'reference_no', 'notes']);
-        $in['received_date'] = $this->date($request->input('received_date'));
+        $in = $request->safe()->only(['customer_id', 'amount', 'method', 'deposit_account', 'reference_no', 'notes']);
+        $in['received_date'] = $this->date($request->validated('received_date'));
         [$no, $amount, $customer] = $this->receivables->collect($invoice, $in, Me::of($request->user()));
 
         return to_route('fin.receivables.index', $invoice ? ['id' => $invoice['invoice_id']] : ['tab' => 'collections'])

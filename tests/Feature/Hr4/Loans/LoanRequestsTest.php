@@ -100,7 +100,7 @@ final class LoanRequestsTest extends TestCase
     {
         $this->actingAs(Hr4Schema::user('pay', ['loan.manage' => 'all']));
         $this->post($this->base, ['action' => 'stop', 'loan_id' => 'l1', 'note' => 'x'])->assertSessionHas('warning', 'Only an active loan can be stopped.');
-        $this->post($this->base, ['action' => 'stop', 'loan_id' => 'l2', 'note' => ''])->assertSessionHas('danger', 'Say why deductions stop (for example: paid in full at the cashier).');
+        $this->post($this->base, ['action' => 'stop', 'loan_id' => 'l2', 'note' => ''])->assertSessionHasErrors('note');
         $this->post($this->base, ['action' => 'stop', 'loan_id' => 'l2', 'note' => 'Paid at the cashier'])->assertSessionHas('info', 'Deductions for LN-2 stopped. Recompute any open payroll that already took an installment.');
         $this->assertDatabaseHas('employee_loans', ['loan_id' => 'l2', 'status' => 'Stopped', 'review_note' => 'Paid at the cashier']);
         $this->assertDatabaseHas('notifications', ['recipient_id' => 'ben', 'title' => 'Loan deductions stopped', 'message' => 'LN-2: Paid at the cashier']);
@@ -110,12 +110,11 @@ final class LoanRequestsTest extends TestCase
         foreach ([
             [['employee_id' => 'missing'], 'Choose an employee.'],
             [['loan_type' => 'Cash advance'], 'Choose an active government loan type.'],
-            [['monthly_amortization' => '0'], 'Enter the monthly amortization and the months still to pay (1 to 60) from the agency billing.'],
-            [['months' => '61'], 'Enter the monthly amortization and the months still to pay (1 to 60) from the agency billing.'],
-            [['reference_no' => ''], 'Enter the agency loan number so the remittance report can list it.'],
-            [['start_date' => '2026-02-30'], 'Choose the date of the first payroll that deducts it.'],
         ] as [$fields, $message]) {
             $add($fields)->assertSessionHas('danger', $message);
+        }
+        foreach (['monthly_amortization' => '0', 'months' => '61', 'reference_no' => '', 'start_date' => '2026-02-30'] as $field => $value) {
+            $add([$field => $value])->assertSessionHasErrors($field);
         }
         $year = date('Y');
         $add([])->assertSessionHas('success', 'SSS salary loan SSS-77 added for Ben Reyes: ₱500.25 per payroll.');

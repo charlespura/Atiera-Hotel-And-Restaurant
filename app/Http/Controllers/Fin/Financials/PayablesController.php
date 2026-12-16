@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Fin\Financials;
 
+use App\Http\Requests\Fin\Financials\PayablesRequest;
 use App\Fin\Financials\HrVoucherSync;
 use App\Fin\Financials\LedgerService;
 use App\Fin\Financials\PayablesQueries;
@@ -109,30 +110,30 @@ final class PayablesController
         ]);
     }
 
-    public function billPurchaseOrder(Request $request): RedirectResponse
+    public function billPurchaseOrder(PayablesRequest $request): RedirectResponse
     {
         Gate::authorize('payables.manage');
-        [$no, $poNo] = $this->payables->billPurchaseOrder((string) $request->input('po_id'), trim((string) $request->input('supplier_invoice_no')), $this->date($request->input('invoice_date')),
-            (string) $request->input('net_amount'), $this->payables->amountSetting('invoice_tolerance', 1.0), Me::of($request->user()));
+        [$no, $poNo] = $this->payables->billPurchaseOrder((string) $request->validated('po_id'), trim((string) $request->validated('supplier_invoice_no')), $this->date($request->validated('invoice_date')),
+            (string) $request->validated('net_amount'), $this->payables->amountSetting('invoice_tolerance', 1.0), Me::of($request->user()));
 
         return to_route('fin.payables.index', ['tab' => 'bills'])->with('success', "$no recorded and matched to " . $poNo . '. The payment voucher waits for the Finance Manager.');
     }
 
-    public function billDirect(Request $request): RedirectResponse
+    public function billDirect(PayablesRequest $request): RedirectResponse
     {
         Gate::authorize('payables.manage');
-        $in = $request->only(['supplier_id', 'department_id', 'account_code', 'supplier_invoice_no', 'net_amount', 'description', 'training_session_id', 'override_reason', 'vat']);
-        $in['invoice_date'] = $this->date($request->input('invoice_date')) ?? '';
+        $in = $request->safe()->only(['supplier_id', 'department_id', 'account_code', 'supplier_invoice_no', 'net_amount', 'description', 'training_session_id', 'override_reason', 'vat']);
+        $in['invoice_date'] = $this->date($request->validated('invoice_date')) ?? '';
         $no = $this->payables->billDirect($in, Gate::allows('budget.override'), Me::of($request->user()));
 
         return to_route('fin.payables.index', ['tab' => 'bills'])->with('success', "$no recorded. The payment voucher waits for the Finance Manager.");
     }
 
-    public function voidBill(Request $request, string $bill): RedirectResponse
+    public function voidBill(PayablesRequest $request, string $bill): RedirectResponse
     {
         Gate::authorize('payables.manage');
         $row = $this->payables->bill($bill);
-        $this->payables->voidBill($row, trim((string) $request->input('reason')));
+        $this->payables->voidBill($row, trim((string) $request->validated('reason')));
 
         return to_route('fin.payables.index', ['tab' => 'bills', 'id' => $bill])
             ->with('info', $row['bill_no'] . ' voided and reversed. Deliveries on its PO are waiting for an invoice again.');
@@ -151,31 +152,31 @@ final class PayablesController
         });
     }
 
-    public function reject(Request $request, string $voucher): RedirectResponse
+    public function reject(PayablesRequest $request, string $voucher): RedirectResponse
     {
         Gate::authorize('disbursement.approve');
         $v = $this->payables->voucher($voucher);
-        $this->payables->reject($v, trim((string) $request->input('note')));
+        $this->payables->reject($v, trim((string) $request->validated('note')));
 
         return to_route('fin.payables.index', ['voucher' => $v['voucher_id']])->with('info', $v['voucher_no']
             . ($v['source_type'] === 'fin_bills' ? ' rejected. The bill stays open until it is corrected or voided.' : ' rejected: it will not be paid through FIN.'));
     }
 
-    public function resubmit(Request $request, string $voucher): RedirectResponse
+    public function resubmit(PayablesRequest $request, string $voucher): RedirectResponse
     {
         Gate::authorize('payables.manage');
         $v = $this->payables->voucher($voucher);
-        $this->payables->resubmit($v, trim((string) $request->input('note')), $request->user()->user_id);
+        $this->payables->resubmit($v, trim((string) $request->validated('note')), $request->user()->user_id);
 
         return to_route('fin.payables.index', ['voucher' => $v['voucher_id']])->with('success', $v['voucher_no'] . ' sent for approval again.');
     }
 
-    public function release(Request $request, string $voucher): RedirectResponse
+    public function release(PayablesRequest $request, string $voucher): RedirectResponse
     {
         Gate::authorize('disbursement.release');
         $user = $request->user();
         $v = $this->payables->voucher($voucher);
-        $this->payables->release($v, (string) $request->input('method'), trim((string) $request->input('reference_no')), (string) $request->input('cash_account'), $user->user_id, $user->displayName());
+        $this->payables->release($v, (string) $request->validated('method'), trim((string) $request->validated('reference_no')), (string) $request->validated('cash_account'), $user->user_id, $user->displayName());
 
         return to_route('fin.payables.index', ['voucher' => $v['voucher_id']])->with('success', $v['voucher_no'] . ' released: ' . Format::money($v['net_amount']) . ' to ' . $v['payee_name'] . '.'
             . ($v['source_type'] === 'payroll_periods' ? ' Employees can now see their payslips.' : ''));

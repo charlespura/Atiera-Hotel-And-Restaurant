@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Careers;
 
 use App\Http\Controllers\Controller;
 use App\Models\Applicant;
-use App\Services\Careers\ApplicantFiles;
-use App\Services\Careers\ApplicantSessionService;
-use App\Services\Careers\CareersCatalogService;
+use App\Hr1\Recruitment\Careers\ApplicantFiles;
+use App\Hr1\Recruitment\Careers\ApplicantSessionService;
+use App\Hr1\Recruitment\Careers\CareersCatalogService;
 use App\Support\FieldCrypto;
 use App\Support\Notifications\Notifier;
 use Illuminate\Http\JsonResponse;

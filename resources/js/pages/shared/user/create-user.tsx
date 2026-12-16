@@ -1,3 +1,4 @@
+import InputError from '@/components/input-error';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, usePage } from "@inertiajs/react";
 import { useMemo, useState } from "react";
@@ -409,6 +410,7 @@ function Single({ props }: { props: Props }) {
                             </p>
                         )}
                     </div>
+                    <InputError message={form.errors.employee_id} />
                 </Step>
                 <Step
                     n={2}
@@ -451,6 +453,7 @@ function Single({ props }: { props: Props }) {
                             ))}
                         </div>
                     )}
+                    <InputError message={form.errors.role_ids} />
                 </Step>
                 <Step
                     n={3}
@@ -470,6 +473,7 @@ function Single({ props }: { props: Props }) {
                                     form.setData("username", e.target.value)
                                 }
                             />
+                            <InputError message={form.errors.username} />
                         </label>
                         <label className="space-y-1 text-sm">
                             <span className="font-medium">Email</span>
@@ -483,6 +487,7 @@ function Single({ props }: { props: Props }) {
                                     form.setData("email", e.target.value)
                                 }
                             />
+                            <InputError message={form.errors.email} />
                         </label>
                     </div>
                     <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -735,6 +740,7 @@ function Bulk({ props }: { props: Props }) {
                             </tbody>
                         </table>
                     </div>
+                    <InputError message={form.errors.employee_ids} />
                 </Step>
                 <Step
                     n={2}
@@ -751,6 +757,7 @@ function Bulk({ props }: { props: Props }) {
                             />
                         ))}
                     </div>
+                    <InputError message={form.errors.role_ids} />
                 </Step>
             </div>
             <aside className="space-y-3 rounded-xl border bg-card p-4 lg:sticky lg:top-4">

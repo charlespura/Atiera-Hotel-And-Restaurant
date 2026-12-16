@@ -26,16 +26,14 @@ export function ClaimsVerifyCard() {
                         value={form.data.user_password}
                         onChange={(event) => form.setData('user_password', event.target.value)}
                     />
+                    {form.errors.user_password && (
+                        <p role="alert" className="text-sm text-destructive">{form.errors.user_password}</p>
+                    )}
                 </label>
                 <button type="submit" className="ui-button ui-button-primary" disabled={form.processing}>
                     Verify
                 </button>
             </form>
-            {Object.entries(form.errors).map(([key, error]) => (
-                <p key={key} role="alert" className="mt-2 text-sm text-[var(--danger-text)]">
-                    {error}
-                </p>
-            ))}
             <a className="hr-link mt-3 inline-block text-sm" href="/shared/user/forgot-password.php" data-reload="">
                 Forgot your password?
             </a>

@@ -1,9 +1,9 @@
 <?php
 
-use App\Services\Chatbot\ChatbotClock;
-use App\Services\Chatbot\ChatbotIntents;
-use App\Services\Chatbot\ChatbotNavigation;
-use App\Services\Chatbot\ChatbotQuickReplies;
+use App\Shared\Chatbot\ChatbotClock;
+use App\Shared\Chatbot\ChatbotIntents;
+use App\Shared\Chatbot\ChatbotNavigation;
+use App\Shared\Chatbot\ChatbotQuickReplies;
 
 it('answers "who is absent" locally, even after a greeting and a clock request', function () {
     $question = (new ChatbotClock)->removeRequest('hi date today and who is absent');

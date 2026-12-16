@@ -13,7 +13,7 @@ use RuntimeException;
  */
 final class Hr3Files
 {
-    public const PATTERN = '~^(leave|claims|attendance)/\d{4}/[a-f0-9]{32}\.(pdf|jpe?g|png|docx?)$|^faces/[a-f0-9]{32}\.(jpe?g|png|webp)$~';
+    public const PATTERN = '~\A(?:(?:leave|claims|attendance)/\d{4}/[a-f0-9]{32}\.(?:pdf|jpe?g|png|docx?)|claims/\d{4}/[a-f0-9]{32}\.bin|faces/[a-f0-9]{32}\.(?:jpe?g|png|webp))\z~';
 
     /** @return array<string, list<string>> hr3_legacy_dirs(): the old public upload folders, now under public/ */
     public static function legacyDirs(): array
@@ -22,7 +22,7 @@ final class Hr3Files
 
         return [
             'leave' => [$p.'/uploads/leave_attachments'],
-            'claims' => [$p.'/hr3/claims/uploads'],
+            'claims' => [$p.'/hr3/claims/uploads', $p.'/claims/uploads', PrivateFile::path('legacy-claims')],
             'attendance' => [$p.'/hr3/time-check/AtieraHr3/uploads/attenance/clock_in', $p.'/hr3/time-check/AtieraHr3/uploads/attenance/clock_out',
                 $p.'/uploads/attenance/clock_in', $p.'/uploads/attenance/clock_out', $p.'/uploads/attendance/clock_in', $p.'/uploads/attendance/clock_out',
                 $p.'/hr3/time-check/uploads/attendance/clock_in', $p.'/hr3/time-check/uploads/attendance/clock_out'],
@@ -53,16 +53,33 @@ final class Hr3Files
             return is_file($file) ? $file : null;
         }
         $name = basename(str_replace('\\', '/', $stored));
-        if ($name === '' || $name === '.' || $name === '..' || ! preg_match('/^[A-Za-z0-9._ -]+$/', $name)) {
+        $pattern = $kind === 'claims' ? '/^[\pL\pM\pN._ ()-]+$/u' : '/^[A-Za-z0-9._ -]+$/';
+        if ($name === '' || $name === '.' || $name === '..' || ! preg_match($pattern, $name)) {
             return null;
         }
         foreach (self::legacyDirs()[$kind] ?? [] as $dir) {
-            if (is_file($dir.'/'.$name)) {
-                return $dir.'/'.$name;
+            $path = $dir.'/'.$name;
+            if ($kind === 'claims') {
+                $resolved = realpath($path);
+                if ($resolved === false || ! self::matchesClaimPath($path, $resolved) || is_link($path)) {
+                    continue;
+                }
+                $path = str_replace('\\', '/', $resolved);
+            }
+            if (is_file($path)) {
+                return $path;
             }
         }
 
         return null;
+    }
+
+    public static function matchesClaimPath(string $path, string $resolved): bool
+    {
+        $path = str_replace('\\', '/', $path);
+        $resolved = str_replace('\\', '/', $resolved);
+
+        return DIRECTORY_SEPARATOR === '\\' ? strcasecmp($path, $resolved) === 0 : $path === $resolved;
     }
 
     /** hr3_store_photo(): a clock-in or clock-out camera photo (JPEG bytes), re-encoded and stored privately. */

@@ -68,11 +68,12 @@ final class MyLoansTest extends TestCase
             [['loan_type' => 'Cash advance', 'amount' => '499.99', 'installments' => '1'], 'The smallest amount is ₱500.00.'],
             [['loan_type' => 'Cash advance', 'amount' => '30000.01', 'installments' => '1'], 'You can borrow up to ₱30,000.00 (1.5 month(s) of salary).'],
             [['loan_type' => 'Cash advance', 'amount' => '1000', 'installments' => '7'], 'Choose between 1 and 6 payrolls to pay it back.'],
-            [['loan_type' => 'Cash advance', 'amount' => 'abc', 'installments' => '1'], 'The smallest amount is ₱500.00.'],
-            [['loan_type' => 'Cash advance', 'amount' => '1000', 'installments' => '1', 'reason' => ''], 'Tell HR briefly what the money is for.'],
         ] as [$fields, $message]) {
             $this->post($this->base, $fields + ['action' => 'request', 'reason' => 'x'])->assertSessionHas('danger', $message);
         }
+        $form = ['action' => 'request', 'loan_type' => 'Cash advance', 'amount' => '1000', 'installments' => '1', 'reason' => 'x'];
+        $this->post($this->base, ['amount' => 'abc'] + $form)->assertSessionHasErrors('amount');
+        $this->post($this->base, ['reason' => ''] + $form)->assertSessionHasErrors('reason');
         $this->assertDatabaseCount('employee_loans', 1);
     }
 

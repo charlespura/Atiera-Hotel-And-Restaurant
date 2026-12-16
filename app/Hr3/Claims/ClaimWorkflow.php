@@ -95,25 +95,25 @@ final class ClaimWorkflow
         $errors = [];
         $days = (int) app(Settings::class)->get('claim_filing_days', 60);
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || strtotime($date) === false) {
-            $errors[] = 'Enter the date of the expense.';
+            $errors['expense_date'] = 'Enter the date of the expense.';
         } elseif ($date > date('Y-m-d')) {
-            $errors[] = 'An expense cannot be in the future.';
+            $errors['expense_date'] = 'An expense cannot be in the future.';
         } elseif ($date < date('Y-m-d', strtotime("-$days days"))) {
-            $errors[] = "Expenses older than $days days cannot be claimed.";
+            $errors['expense_date'] = "Expenses older than $days days cannot be claimed.";
         }
         if ($amount <= 0) {
-            $errors[] = 'The amount must be more than zero.';
+            $errors['amount'] = 'The amount must be more than zero.';
         }
         $type = $typeId ? Db::one('SELECT expense_name, is_active, max_amount FROM claim_expense_types WHERE expense_type_id = ?', [$typeId]) : null;
         if (!$type || !(int) $type['is_active']) {
-            $errors[] = 'Choose an active expense type.';
+            $errors['expense_type_id'] = 'Choose an active expense type.';
         } elseif ($type['max_amount'] !== null && $amount > (float) $type['max_amount']) {
-            $errors[] = $type['expense_name'] . ' is up to ' . $this->money($type['max_amount']) . ' per expense.';
+            $errors['amount'] = $type['expense_name'] . ' is up to ' . $this->money($type['max_amount']) . ' per expense.';
         }
         if (!$errors && Db::val("SELECT 1 FROM claim_expenses x JOIN claims c ON c.claim_id = x.claim_id
                              WHERE c.employee_id = ? AND c.status NOT IN ('Rejected', 'Cancelled') AND x.expense_type_id = ? AND x.expense_date = ?
                                AND x.amount = ? AND x.expense_id <> ? LIMIT 1", [$claim['employee_id'], $typeId, $date, $amount, $ignoreExpenseId ?? ''])) {
-            $errors[] = 'The same expense (type, date and amount) is already in another claim.';
+            $errors['amount'] = 'The same expense (type, date and amount) is already in another claim.';
         }
         return $errors;
     }
@@ -127,7 +127,7 @@ final class ClaimWorkflow
         }
         $errors = $this->hr3c_expense_errors($claim, $typeId, $date, $amount);
         if ($errors) {
-            return ['ok' => false, 'message' => implode(' ', $errors)];
+            return ['ok' => false, 'message' => implode(' ', $errors), 'errors' => $errors];
         }
         Db::exec(
             'INSERT INTO claim_expenses (expense_id, claim_id, expense_type_id, expense_date, note, amount) VALUES (?, ?, ?, ?, ?, ?)',
@@ -148,8 +148,8 @@ final class ClaimWorkflow
             $mime = $file->getMimeType();
             $name = mb_substr(preg_replace('/[^\pL\pN ._()-]/u', '_', basename($file->getClientOriginalName())), 0, 200);
             $stored = app(UploadStore::class)->store($file, 'claims', ['pdf', 'jpg', 'jpeg', 'png']);
-        } catch (\Throwable $error) {
-            return ['ok' => false, 'message' => $error->getMessage()];
+        } catch (\App\Exceptions\RuleViolation $error) {
+            return ['ok' => false, 'message' => $error->getMessage(), 'errors' => ['file' => $error->getMessage()]];
         }
         Db::exec(
             'INSERT INTO claim_attachments (attachment_id, claim_id, file_name, file_type, file_size, description, file_path, date_added, added_by) VALUES (UUID(), ?, ?, ?, ?, ?, ?, NOW(), ?)',

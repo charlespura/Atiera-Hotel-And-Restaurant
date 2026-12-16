@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Services\Chatbot\ChatbotTelemetry;
+use App\Shared\Chatbot\ChatbotTelemetry;
 use Illuminate\Console\Command;
 
 /** ATIERAbot quality report (legacy tools/chatbot-quality-report.php): the live answer telemetry of the last 1 to 30 days, as JSON. */

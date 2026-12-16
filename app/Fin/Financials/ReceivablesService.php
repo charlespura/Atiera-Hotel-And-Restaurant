@@ -60,10 +60,10 @@ final class ReceivablesService
             throw new RuleViolation('Enter the customer name.');
         }
         if (!Lookups::typeIsActive('customer_type', $customerType) && (!$oldCustomer || $customerType !== $oldCustomer['type'])) {
-            throw new RuleViolation('Choose an active customer type.');
+            throw new RuleViolation('Choose an active customer type.', field: 'type');
         }
         if (Db::val('SELECT 1 FROM fin_customers WHERE name = ? AND customer_id <> ?', [$name, $id])) {
-            throw new RuleViolation('A customer with that name already exists.');
+            throw new RuleViolation('A customer with that name already exists.', field: 'name');
         }
         if ($in['email'] !== '' && !filter_var($in['email'], FILTER_VALIDATE_EMAIL)) {
             throw new RuleViolation('Enter a valid email address.');
@@ -111,7 +111,7 @@ final class ReceivablesService
             $lines[] = [mb_substr($row['description'], 0, 255), $row['account'], $row['department_id'] ?: null, JournalPoster::round($amount)];
         }
         if (!$lines) {
-            throw new RuleViolation('Add at least one line.');
+            throw new RuleViolation('Add at least one line.', field: 'lines');
         }
         $net = JournalPoster::round(array_sum(array_column($lines, 3)));
         $vat = $this->payables->vat($net, $withVat);
@@ -187,10 +187,10 @@ final class ReceivablesService
             throw new RuleViolation('The date received cannot be in the future.');
         }
         if (!VoucherRelease::isCashAccount($deposit)) {
-            throw new RuleViolation('Choose the cash or bank account the money went into.');
+            throw new RuleViolation('Choose the cash or bank account the money went into.', field: 'deposit_account');
         }
         if ($invoice && (!in_array($invoice['status'], ['Unpaid', 'Partially paid'], true) || $amount > JournalPoster::round($invoice['total'] - $invoice['paid_amount']) + 0.004)) {
-            throw new RuleViolation('The amount is more than the invoice balance of ' . Format::money($invoice['total'] - $invoice['paid_amount']) . '.');
+            throw new RuleViolation('The amount is more than the invoice balance of ' . Format::money($invoice['total'] - $invoice['paid_amount']) . '.', field: 'amount');
         }
         if ($method !== 'Cash' && $in['reference_no'] === '') {
             throw new RuleViolation('Enter the check, transfer or card reference number.');

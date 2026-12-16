@@ -69,7 +69,7 @@ test('diagnostics and applicant deletes remove the file from the private_files d
     $resume = $store->store(uploadStorePng('photo.png'), 'applicantprofile', ['png']);
 
     app(App\Hr4\Diagnostics\Diagnostics::class)->forget($diagnostics);
-    app(App\Services\Careers\ApplicantFiles::class)->delete($resume);
+    app(App\Hr1\Recruitment\Careers\ApplicantFiles::class)->delete($resume);
     app(App\Hr4\Diagnostics\Diagnostics::class)->forget($diagnostics); // already gone: no error
 
     $disk->assertMissing($diagnostics);

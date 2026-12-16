@@ -1,3 +1,4 @@
+import InputError from '@/components/input-error';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { DataTable, Details, Field, FlashMessage, Page, Panel, Select, StatusBadge, linkClass, query, RowAction } from '@/components/erp';
@@ -59,10 +60,10 @@ function QuoteForm({ prId, suppliers }: { prId: string; suppliers: Option[] }) {
     }
 
     return <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
-        <div className="w-64"><Select required aria-label="Supplier" blank="Select supplier…" options={suppliers} value={form.data.supplier_id} onChange={(e) => form.setData('supplier_id', e.target.value)} /></div>
-        <Input className="w-40" type="number" min="0.01" step="0.01" required placeholder="Total before VAT" aria-label="Quoted total" value={form.data.amount} onChange={(e) => form.setData('amount', e.target.value)} />
-        <Input className="w-32" type="number" min="0" placeholder="Delivery days" aria-label="Delivery days" value={form.data.delivery_days} onChange={(e) => form.setData('delivery_days', e.target.value)} />
-        <Input className="w-56" maxLength={255} placeholder="Notes (validity, terms)" aria-label="Notes" value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} />
+        <div className="w-64"><Select required aria-label="Supplier" blank="Select supplier…" options={suppliers} value={form.data.supplier_id} onChange={(e) => form.setData('supplier_id', e.target.value)} /><InputError message={form.errors.supplier_id} /></div>
+        <div><Input className="w-40" type="number" min="0.01" step="0.01" required placeholder="Total before VAT" aria-label="Quoted total" value={form.data.amount} onChange={(e) => form.setData('amount', e.target.value)} /><InputError message={form.errors.amount} /></div>
+        <div><Input className="w-32" type="number" min="0" placeholder="Delivery days" aria-label="Delivery days" value={form.data.delivery_days} onChange={(e) => form.setData('delivery_days', e.target.value)} /><InputError message={form.errors.delivery_days} /></div>
+        <div><Input className="w-56" maxLength={255} placeholder="Notes (validity, terms)" aria-label="Notes" value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} /><InputError message={form.errors.notes} /></div>
         <Button variant="secondary" disabled={form.processing}>Add quotation</Button>
     </form>;
 }
@@ -82,13 +83,13 @@ function CreateOrderForm({ prView, today, poLimit }: { prView: PrView; today: st
     }
 
     return <form onSubmit={submit} className="space-y-3">
-        <Field label="Supplier (accredited)"><Select required options={accredited.map((q) => ({ value: q.supplier_id, label: q.supplier + ' · ' + money(q.amount) }))} value={form.data.supplier_id} onChange={(e) => form.setData('supplier_id', e.target.value)} /></Field>
+        <Field label="Supplier (accredited)" error={form.errors.supplier_id}><Select required options={accredited.map((q) => ({ value: q.supplier_id, label: q.supplier + ' · ' + money(q.amount) }))} value={form.data.supplier_id} onChange={(e) => form.setData('supplier_id', e.target.value)} /></Field>
         {prView.lines.map((l) => <div key={l.line_id} className="grid grid-cols-2 gap-3">
-            <Field label={l.description + ' (' + l.unit + ')'}><Input type="number" min="0" step="0.001" aria-label="Quantity" value={form.data.qty[l.line_id]} onChange={(e) => form.setData('qty', { ...form.data.qty, [l.line_id]: e.target.value })} /></Field>
-            <Field label="Unit price"><Input type="number" min="0" step="0.01" required value={form.data.price[l.line_id]} onChange={(e) => form.setData('price', { ...form.data.price, [l.line_id]: e.target.value })} /></Field>
+            <Field label={l.description + ' (' + l.unit + ')'} error={form.errors[`qty.${l.line_id}`]}><Input type="number" min="0" step="0.001" aria-label="Quantity" value={form.data.qty[l.line_id]} onChange={(e) => form.setData('qty', { ...form.data.qty, [l.line_id]: e.target.value })} /></Field>
+            <Field label="Unit price" error={form.errors[`price.${l.line_id}`]}><Input type="number" min="0" step="0.01" required value={form.data.price[l.line_id]} onChange={(e) => form.setData('price', { ...form.data.price, [l.line_id]: e.target.value })} /></Field>
         </div>)}
-        <Field label="Expected delivery"><Input type="date" min={today} value={form.data.expected_date} onChange={(e) => form.setData('expected_date', e.target.value)} /></Field>
-        <Field label="Notes / reason for the supplier chosen">
+        <Field label="Expected delivery" error={form.errors.expected_date}><Input type="date" min={today} value={form.data.expected_date} onChange={(e) => form.setData('expected_date', e.target.value)} /></Field>
+        <Field label="Notes / reason for the supplier chosen" error={form.errors.notes}>
             <textarea className="hr-input min-h-16 w-full" rows={2} maxLength={500} placeholder="Needed when it is not the lowest quotation" value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} />
         </Field>
         <p className="text-sm text-muted-foreground">Prices are before VAT. POs of {money(poLimit)} or more wait for the Finance Manager.</p>
@@ -133,7 +134,7 @@ function ReviewForm({ po }: { po: PoView['po'] }) {
     };
 
     return <div className="space-y-3">
-        <Field label="Note (needed to reject)"><Input maxLength={500} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} /></Field>
+        <Field label="Note (needed to reject)" error={form.errors.note}><Input maxLength={500} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} /></Field>
         <div className="flex gap-2">
             <Button disabled={form.processing} onClick={() => send('approve')}>Approve</Button>
             <Button variant="secondary" disabled={form.processing} onClick={() => send('reject')}>Reject</Button>
@@ -157,20 +158,20 @@ function ReceiveForm({ view, storerooms, today }: { view: PoView; storerooms: Op
     }
 
     return <form onSubmit={submit} className="space-y-3">
-        <Field label="Storeroom"><Select required options={storerooms} value={form.data.storeroom_id} onChange={(e) => form.setData('storeroom_id', e.target.value)} /></Field>
+        <Field label="Storeroom" error={form.errors.storeroom_id}><Select required options={storerooms} value={form.data.storeroom_id} onChange={(e) => form.setData('storeroom_id', e.target.value)} /></Field>
         {open.map((l) => {
             const left = Number(l.qty) - Number(l.qty_received);
-            return <Field key={l.line_id} label={l.description + ' · ' + qty(left) + ' ' + l.unit + ' left'}>
+            return <Field key={l.line_id} label={l.description + ' · ' + qty(left) + ' ' + l.unit + ' left'} error={form.errors[`receive.${l.line_id}`]}>
                 <Input type="number" min="0" max={left} step="0.001" value={form.data.receive[l.line_id]} onChange={(e) => form.setData('receive', { ...form.data.receive, [l.line_id]: e.target.value })} />
             </Field>;
         })}
         <div className="grid grid-cols-2 gap-3">
-            <Field label="Date received"><Input type="date" max={today} value={form.data.received_date} onChange={(e) => form.setData('received_date', e.target.value)} /></Field>
-            <Field label="Delivery receipt no."><Input maxLength={64} value={form.data.delivery_receipt_no} onChange={(e) => form.setData('delivery_receipt_no', e.target.value)} /></Field>
+            <Field label="Date received" error={form.errors.received_date}><Input type="date" max={today} value={form.data.received_date} onChange={(e) => form.setData('received_date', e.target.value)} /></Field>
+            <Field label="Delivery receipt no." error={form.errors.delivery_receipt_no}><Input maxLength={64} value={form.data.delivery_receipt_no} onChange={(e) => form.setData('delivery_receipt_no', e.target.value)} /></Field>
         </div>
-        <Field label="Quality"><Select options={[{ value: '5', label: '5 · Excellent' }, { value: '4', label: '4 · Good' }, { value: '3', label: '3 · Acceptable' }, { value: '2', label: '2 · Poor' }, { value: '1', label: '1 · Rejected items' }]}
+        <Field label="Quality" error={form.errors.quality_rating}><Select options={[{ value: '5', label: '5 · Excellent' }, { value: '4', label: '4 · Good' }, { value: '3', label: '3 · Acceptable' }, { value: '2', label: '2 · Poor' }, { value: '1', label: '1 · Rejected items' }]}
             value={form.data.quality_rating} onChange={(e) => form.setData('quality_rating', e.target.value)} /></Field>
-        <Field label="Notes"><Input maxLength={255} placeholder="Damaged boxes, short delivery…" value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} /></Field>
+        <Field label="Notes" error={form.errors.notes}><Input maxLength={255} placeholder="Damaged boxes, short delivery…" value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} /></Field>
         <Button disabled={form.processing}>Save receiving report</Button>
     </form>;
 }
@@ -185,7 +186,7 @@ function CancelForm({ po }: { po: PoView['po'] }) {
     }
 
     return <form onSubmit={submit} className="space-y-3">
-        <Field label="Cancel reason"><Input maxLength={500} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} /></Field>
+        <Field label="Cancel reason" error={form.errors.note}><Input maxLength={500} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} /></Field>
         <Button variant="destructive" disabled={form.processing}>Cancel PO</Button>
     </form>;
 }

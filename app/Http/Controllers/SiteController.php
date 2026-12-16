@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Booking\BookingPage;
 use App\Hr2\Ess\DocumentRequestService;
-use App\Support\Navigation\Shell;
+use App\Shared\Navigation\Shell;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

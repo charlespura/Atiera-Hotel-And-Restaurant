@@ -19,15 +19,22 @@ final class PrivateFile
 
     public static function send(string $relative, string $downloadName): BinaryFileResponse
     {
-        abort_unless((bool) preg_match('~^[a-z]+/\d{4}/[a-f0-9]{32}\.(pdf|docx?|jpe?g|png)$~', $relative), 404, 'File not found.');
+        abort_unless((bool) preg_match('~\A(?:[a-z]+/\d{4}/[a-f0-9]{32}\.(?:pdf|docx?|jpe?g|png)|claims/\d{4}/[a-f0-9]{32}\.bin)\z~', $relative), 404, 'File not found.');
         $path = self::path($relative);
         abort_unless(is_file($path), 404, 'File not found.');
         $extension = pathinfo($relative, PATHINFO_EXTENSION);
         $safeName = preg_replace('/[^A-Za-z0-9._-]/', '_', $downloadName).'.'.$extension;
         $headers = ['X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store'];
 
-        return in_array($extension, ['pdf', 'jpg', 'jpeg', 'png'], true)
-            ? response()->file($path, $headers + ['Content-Disposition' => 'inline; filename="'.$safeName.'"'])
-            : response()->download($path, $safeName, $headers);
+        $inlineType = match ($extension) {
+            'pdf' => 'application/pdf',
+            'jpg', 'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            default => null,
+        };
+
+        return $inlineType !== null
+            ? response()->file($path, $headers + ['Content-Type' => $inlineType, 'Content-Disposition' => 'inline; filename="'.$safeName.'"'])
+            : response()->download($path, $safeName, $extension === 'bin' ? $headers + ['Content-Type' => 'application/octet-stream'] : $headers);
     }
 }

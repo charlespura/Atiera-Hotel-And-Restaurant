@@ -67,7 +67,7 @@ function RequestForm({
     }
     return (
         <form onSubmit={submit} className="space-y-4">
-            <Field label="Type">
+            <Field label="Type" error={form.errors.loan_type}>
                 <Select
                     required
                     options={types}
@@ -75,7 +75,7 @@ function RequestForm({
                     onChange={(e) => form.setData('loan_type', e.target.value)}
                 />
             </Field>
-            <Field label="Amount">
+            <Field label="Amount" error={form.errors.amount}>
                 <Input
                     type="number"
                     required
@@ -86,7 +86,7 @@ function RequestForm({
                     onChange={(e) => form.setData('amount', e.target.value)}
                 />
             </Field>
-            <Field label="Pay back over (payrolls)">
+            <Field label="Pay back over (payrolls)" error={form.errors.installments}>
                 <Input
                     type="number"
                     required
@@ -106,7 +106,7 @@ function RequestForm({
                     ? `About ${money(Math.ceil((amount * 100) / count) / 100)} per payroll.`
                     : ''}
             </p>
-            <Field label="What is it for?">
+            <Field label="What is it for?" error={form.errors.reason}>
                 <textarea
                     className="hr-input min-h-16 bg-transparent font-normal"
                     rows={2}

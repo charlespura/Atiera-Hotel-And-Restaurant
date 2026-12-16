@@ -3,13 +3,13 @@
 namespace Tests\Database;
 
 use App\Models\User;
-use App\Services\Chatbot\ChatbotAccess;
-use App\Services\Chatbot\ChatbotIdentity;
-use App\Services\Chatbot\ChatbotIntents;
-use App\Services\Chatbot\ChatbotNavigation;
-use App\Services\Chatbot\DbHrActionStore;
-use App\Services\Chatbot\HrActionTools;
-use App\Services\Chatbot\HrDataTools;
+use App\Shared\Chatbot\ChatbotAccess;
+use App\Shared\Chatbot\ChatbotIdentity;
+use App\Shared\Chatbot\ChatbotIntents;
+use App\Shared\Chatbot\ChatbotNavigation;
+use App\Shared\Chatbot\DbHrActionStore;
+use App\Shared\Chatbot\HrActionTools;
+use App\Shared\Chatbot\HrDataTools;
 use App\Support\Db;
 use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;

@@ -4,7 +4,6 @@ namespace App\Shared\Navigation;
 
 use App\Models\User;
 use App\Support\Access;
-use App\Support\Navigation\Shell;
 
 /**
  * The header search (legacy public/include/search.php and search-index.php): a fixed list of pages, never a folder scan.

@@ -1,4 +1,4 @@
-// Ported from legacy/tests/unit: several PHP processes share one AI budget file (App\Services\Chatbot\ChatbotProviderBudget).
+// Ported from legacy/tests/unit: several PHP processes share one AI budget file (App\Shared\Chatbot\ChatbotProviderBudget).
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');

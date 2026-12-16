@@ -6,7 +6,7 @@ use App\Http\Controllers\Shared\HeaderController;
 use App\Shared\Notifications\NotificationFeed;
 use App\Support\Access;
 use App\Support\Exports\ProtectedExport;
-use App\Support\Navigation\Shell;
+use App\Shared\Navigation\Shell;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

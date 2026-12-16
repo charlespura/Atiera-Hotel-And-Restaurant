@@ -71,7 +71,7 @@ final class InventoryService
             $lines[$itemId] = ($lines[$itemId] ?? 0) + $qty;
         }
         if (!$lines) {
-            throw new RuleViolation('Add at least one item and quantity.');
+            throw new RuleViolation('Add at least one item and quantity.', field: 'lines');
         }
         $id = (string) Str::uuid();
         $no = Db::tx(function () use ($id, $departmentId, $me, $storeroom, $purpose, $lines, $ticket): string {
@@ -148,18 +148,18 @@ final class InventoryService
                 $qty = PayablesService::number(is_scalar($quantities[$line['line_id']] ?? null) ? trim((string) $quantities[$line['line_id']]) : '');
                 $left = (float) $line['qty_requested'] - (float) $line['qty_issued'];
                 if ($qty > $left + 0.0005) {
-                    throw new RuleViolation($line['name'] . ': only ' . StockLedger::quantity($left) . ' ' . $line['unit'] . ' still requested.');
+                    throw new RuleViolation($line['name'] . ': only ' . StockLedger::quantity($left) . ' ' . $line['unit'] . ' still requested.', field: 'issue.'.$line['line_id']);
                 }
                 if ($qty <= 0) {
                     continue;
                 }
                 $value = $this->stock->move($line['item_id'], $req['storeroom_id'], -$qty, null,
-                    ['type' => 'Issue', 'ref_type' => 'stock_requests', 'ref_id' => $req['request_id'], 'ref_no' => $req['request_no'], 'department_id' => $req['department_id'], 'note' => $req['purpose']]);
+                    ['type' => 'Issue', 'ref_type' => 'stock_requests', 'ref_id' => $req['request_id'], 'ref_no' => $req['request_no'], 'department_id' => $req['department_id'], 'note' => $req['purpose']], quantityField: 'issue.'.$line['line_id']);
                 Db::exec('UPDATE stock_request_lines SET qty_issued = qty_issued + ? WHERE line_id = ?', [$qty, $line['line_id']]);
                 $values[] = [$line['category'], $value];
             }
             if (!$values) {
-                throw new RuleViolation('Enter a quantity to issue for at least one item.');
+                throw new RuleViolation('Enter a quantity to issue for at least one item.', field: 'issue');
             }
             $this->stock->postIssue('Stock issue', $batch, $req['department_id'], $req['request_no'] . ' issued to ' . $req['department_name'], $values);
             $open = (int) Db::val('SELECT COUNT(*) FROM stock_request_lines WHERE request_id = ? AND qty_issued + 0.0005 < qty_requested', [$req['request_id']]);
@@ -185,10 +185,10 @@ final class InventoryService
             throw new RuleViolation('Enter the item name.');
         }
         if (Db::val('SELECT 1 FROM inventory_items WHERE name = ? AND item_id <> ?', [$name, $id])) {
-            throw new RuleViolation('An item with that name already exists.');
+            throw new RuleViolation('An item with that name already exists.', field: 'name');
         }
         if ($sku !== '' && Db::val('SELECT 1 FROM inventory_items WHERE sku = ? AND item_id <> ?', [$sku, $id])) {
-            throw new RuleViolation('That SKU is already used.');
+            throw new RuleViolation('That SKU is already used.', field: 'sku');
         }
         $values = [$name, in_array($category, self::CATEGORIES, true) ? $category : 'Other', mb_substr($unit, 0, 16) ?: 'pc',
             max(0, $reorderLevel), $isActive === '0' ? 0 : 1];
@@ -243,7 +243,7 @@ final class InventoryService
                 if (!$to || $to['storeroom_id'] === $room['storeroom_id'] || $qty <= 0) {
                     throw new RuleViolation('Choose a different storeroom to move to, and the quantity.');
                 }
-                $this->stock->move($item['item_id'], $room['storeroom_id'], -$qty, null, ['type' => 'Transfer', 'note' => 'To ' . $to['name'] . ': ' . $reason]);
+                $this->stock->move($item['item_id'], $room['storeroom_id'], -$qty, null, ['type' => 'Transfer', 'note' => 'To ' . $to['name'] . ': ' . $reason], quantityField: 'qty');
                 $this->stock->move($item['item_id'], $to['storeroom_id'], $qty, (float) $item['avg_cost'], ['type' => 'Transfer', 'note' => 'From ' . $room['name'] . ': ' . $reason]);
 
                 return StockLedger::quantity($qty) . ' ' . $item['unit'] . ' moved to ' . $to['name'] . '.';
@@ -253,7 +253,7 @@ final class InventoryService
             if (abs($diff) < 0.0005) {
                 return $kind === 'count' ? 'The count matches the system. Nothing to change.' : throw new RuleViolation('Enter the quantity to write off.');
             }
-            $value = $this->stock->move($item['item_id'], $room['storeroom_id'], $diff, $diff > 0 ? (float) $item['avg_cost'] : null, $ref);
+            $value = $this->stock->move($item['item_id'], $room['storeroom_id'], $diff, $diff > 0 ? (float) $item['avg_cost'] : null, $ref, quantityField: $kind === 'count' ? 'counted' : 'qty');
             $lines = $diff > 0
                 ? [JournalPoster::debit($inventoryAccount, $value), JournalPoster::credit('5910', $value, $room['department_id'], $reason)]
                 : [JournalPoster::debit('5910', $value, $room['department_id'], $reason), JournalPoster::credit($inventoryAccount, $value)];

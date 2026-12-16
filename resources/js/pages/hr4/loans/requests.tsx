@@ -172,7 +172,7 @@ function GovernmentForm({
     }
     return (
         <form onSubmit={submit} className="space-y-4">
-            <Field label="Loan type">
+            <Field label="Loan type" error={form.errors.loan_type}>
                 <Select
                     required
                     options={types}
@@ -180,10 +180,10 @@ function GovernmentForm({
                     onChange={(e) => form.setData('loan_type', e.target.value)}
                 />
             </Field>
-            <Field label="Employee">
+            <Field label="Employee" error={form.errors.employee_id}>
                 <EmployeePicker required options={employees} value={form.data.employee_id} onChange={(id) => form.setData('employee_id', id)} />
             </Field>
-            <Field label="Loan number">
+            <Field label="Loan number" error={form.errors.reference_no}>
                 <Input
                     required
                     maxLength={40}
@@ -194,7 +194,7 @@ function GovernmentForm({
                     }
                 />
             </Field>
-            <Field label="Monthly amortization">
+            <Field label="Monthly amortization" error={form.errors.monthly_amortization}>
                 <Input
                     type="number"
                     required
@@ -206,7 +206,7 @@ function GovernmentForm({
                     }
                 />
             </Field>
-            <Field label="Months still to pay">
+            <Field label="Months still to pay" error={form.errors.months}>
                 <Input
                     type="number"
                     required
@@ -216,7 +216,7 @@ function GovernmentForm({
                     onChange={(e) => form.setData('months', e.target.value)}
                 />
             </Field>
-            <Field label="First payroll ending on or after">
+            <Field label="First payroll ending on or after" error={form.errors.start_date}>
                 <Input
                     type="date"
                     required

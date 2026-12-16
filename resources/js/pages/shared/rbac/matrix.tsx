@@ -1,3 +1,4 @@
+import InputError from '@/components/input-error';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, router, useForm } from "@inertiajs/react";
 import { Fragment } from "react";
@@ -57,6 +58,7 @@ function EditRole({
     return (
         <form onSubmit={submit}>
             <Panel title={`Permissions of ${roleName}`} actions={save}>
+                <InputError message={form.errors.role_id ?? form.errors.scope} />
                 <div className="ui-table-scroll overflow-x-auto">
                     <table className="ui-table w-full text-sm">
                         <thead>
@@ -117,6 +119,7 @@ function EditRole({
                                                 }
                                             />
                                         )}
+                                        <InputError message={form.errors[`scope.${p.permission_id}`]} />
                                     </td>
                                 </tr>
                             ))}

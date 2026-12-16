@@ -45,6 +45,8 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontFlash(['user_password', 'money_password']);
+
         // A signed-out click inside the React app opens the Blade sign-in page as a full page, not in Inertia's box.
         // (Authenticate runs before HandleInertiaRequests, so that middleware never sees this redirect.)
         $exceptions->render(function (AuthenticationException $exception, Request $request) {
@@ -52,6 +54,14 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         $exceptions->render(function (RuleViolation $exception, Request $request) {
+            if ($exception->field !== null) {
+                $errors = [$exception->field => $exception->getMessage()];
+
+                return $request->expectsJson()
+                    ? response()->json(['success' => false, 'message' => $exception->getMessage(), 'errors' => [$exception->field => [$exception->getMessage()]]], 422)
+                    : back()->withErrors($errors);
+            }
+
             return $request->expectsJson()
                 ? response()->json(['success' => false, 'message' => $exception->getMessage()], 422)
                 : back()->with('danger', $exception->getMessage());

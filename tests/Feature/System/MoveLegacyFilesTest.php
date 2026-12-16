@@ -35,7 +35,10 @@ final class MoveLegacyFilesTest extends TestCase
         mkdir($this->base.'/assets-new');
         file_put_contents($this->base.'/assets-new/app.css', 'css');
         symlink($this->base.'/assets-new', $this->base.'/legacy/public/assets');
-        config(['atiera.data_root' => $this->base.'/data']);
+        config([
+            'atiera.data_root' => $this->base.'/data',
+            'filesystems.disks.private_files.root' => $this->base.'/data/private/hr',
+        ]);
         $this->app->usePublicPath($this->base.'/public');
     }
 
@@ -67,10 +70,11 @@ final class MoveLegacyFilesTest extends TestCase
         $this->assertSame('backup', file_get_contents($this->base.'/data/backups/atiera_db-2026-12-01.sql.gz.enc'));
         $this->assertSame('leave', file_get_contents($this->base.'/data/private/hr/leave/2026/'.str_repeat('a', 32).'.pdf'));
         $this->assertSame('{}', file_get_contents($this->base.'/data/logs/cron_status.json'));
-        $this->assertSame('receipt', file_get_contents($this->base.'/public/hr3/claims/uploads/receipt 1.jpg'));
+        $this->assertSame('receipt', file_get_contents($this->base.'/data/private/hr/legacy-claims/receipt 1.jpg'));
         $this->assertSame('old', file_get_contents($this->base.'/public/uploads/leave_attachments/old.pdf'));
         $this->assertFileDoesNotExist($this->base.'/legacy/storage/backups/atiera_db-2026-12-01.sql.gz.enc');
         $this->assertFileDoesNotExist($this->base.'/legacy/public/hr3/claims/uploads/receipt 1.jpg');
+        $this->assertFileDoesNotExist($this->base.'/public/hr3/claims/uploads/receipt 1.jpg');
 
         // Not moved: placeholders, pages, files behind a symlink, and a file whose target exists.
         $this->assertFileExists($this->base.'/legacy/storage/.gitignore');

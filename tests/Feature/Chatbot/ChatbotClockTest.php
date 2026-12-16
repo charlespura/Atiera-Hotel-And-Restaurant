@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Chatbot;
 
-use App\Services\Chatbot\ChatbotClock;
+use App\Shared\Chatbot\ChatbotClock;
 use DateTime;
 use DateTimeImmutable;
 use LogicException;

@@ -4,7 +4,7 @@ namespace App\Providers;
 
 use App\Hr4\Diagnostics\Diagnostics;
 use App\Models\User;
-use App\Services\Careers\ApplicantSessionService;
+use App\Hr1\Recruitment\Careers\ApplicantSessionService;
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
 use App\Support\Notifications\Notifier;

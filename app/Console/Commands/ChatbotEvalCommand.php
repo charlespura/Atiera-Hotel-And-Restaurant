@@ -2,12 +2,12 @@
 
 namespace App\Console\Commands;
 
-use App\Services\Chatbot\ChatbotAssistant;
-use App\Services\Chatbot\ChatbotEvaluation;
-use App\Services\Chatbot\ChatbotProviderBudget;
-use App\Services\Chatbot\GroqClient;
-use App\Services\Chatbot\GroqRateLimitException;
-use App\Services\Chatbot\KnowledgeRetriever;
+use App\Shared\Chatbot\ChatbotAssistant;
+use App\Shared\Chatbot\ChatbotEvaluation;
+use App\Shared\Chatbot\ChatbotProviderBudget;
+use App\Shared\Chatbot\GroqClient;
+use App\Shared\Chatbot\GroqRateLimitException;
+use App\Shared\Chatbot\KnowledgeRetriever;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use Throwable;

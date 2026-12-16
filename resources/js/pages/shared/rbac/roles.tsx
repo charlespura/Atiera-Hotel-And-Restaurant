@@ -181,7 +181,7 @@ export default function Roles({ roles, canManage }: Props) {
                     {canManage && (
                         <Panel title="New role">
                             <form onSubmit={create} className="space-y-3">
-                                <Field label="Name">
+                                <Field label="Name" error={form.errors.name}>
                                     <Input
                                         required
                                         maxLength={64}
@@ -192,7 +192,7 @@ export default function Roles({ roles, canManage }: Props) {
                                         }
                                     />
                                 </Field>
-                                <Field label="Description">
+                                <Field label="Description" error={form.errors.description}>
                                     <Input
                                         maxLength={255}
                                         value={form.data.description}

@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Chatbot;
 
-use App\Services\Chatbot\KnowledgeRetriever;
+use App\Shared\Chatbot\KnowledgeRetriever;
 use FilesystemIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;

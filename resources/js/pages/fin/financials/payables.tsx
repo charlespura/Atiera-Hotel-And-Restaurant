@@ -1,3 +1,4 @@
+import InputError from '@/components/input-error';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { DataTable, Details, Field, FlashMessage, Page, Panel, Select, StatusBadge, linkClass, query } from '@/components/erp';
@@ -98,9 +99,9 @@ function ReleaseForm({ voucher, cashAccounts, methods }: { voucher: Voucher } & 
             form.post(base + '/vouchers/' + voucher.voucher_id + '/release', { preserveScroll: true });
         }
     }}>
-        <div className="w-36"><Select aria-label="Payment method" options={methods} value={form.data.method} onChange={(e) => form.setData('method', e.target.value)} /></div>
-        <div className="w-48"><Select aria-label="Paid from" options={cashAccounts.map((a) => ({ value: a.account_code, label: a.account_code + ' · ' + a.name }))} value={form.data.cash_account} onChange={(e) => form.setData('cash_account', e.target.value)} /></div>
-        <Input className="w-40" maxLength={64} placeholder="Check / transfer ref." aria-label="Reference" value={form.data.reference_no} onChange={(e) => form.setData('reference_no', e.target.value)} />
+        <div className="w-36"><Select aria-label="Payment method" options={methods} value={form.data.method} onChange={(e) => form.setData('method', e.target.value)} /><InputError message={form.errors.method} /></div>
+        <div className="w-48"><Select aria-label="Paid from" options={cashAccounts.map((a) => ({ value: a.account_code, label: a.account_code + ' · ' + a.name }))} value={form.data.cash_account} onChange={(e) => form.setData('cash_account', e.target.value)} /><InputError message={form.errors.cash_account} /></div>
+        <div><Input className="w-40" maxLength={64} placeholder="Check / transfer ref." aria-label="Reference" value={form.data.reference_no} onChange={(e) => form.setData('reference_no', e.target.value)} /><InputError message={form.errors.reference_no} /></div>
         <Button size="sm" disabled={form.processing || !!voucher.blocked} title={voucher.blocked ?? undefined}>Release</Button>
         {voucher.blocked && <small className="text-muted-foreground">{voucher.blocked}</small>}
     </form>;
@@ -111,7 +112,7 @@ function Decide({ voucher }: { voucher: Voucher }) {
     const send = (action: 'approve' | 'reject') => form.post(base + '/vouchers/' + voucher.voucher_id + '/' + action, { preserveScroll: true });
     return <Panel title={voucher.status === 'Pending 2nd approval' ? 'Give second approval' : 'Approve payment'}>
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); send('approve'); }}>
-            <Field label="Note (needed to reject)"><Input maxLength={500} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} /></Field>
+            <Field label="Note (needed to reject)" error={form.errors.note}><Input maxLength={500} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} /></Field>
             <div className="flex gap-2"><Button disabled={form.processing}>Approve</Button><Button type="button" variant="secondary" disabled={form.processing} onClick={() => send('reject')}>Reject</Button></div>
         </form>
     </Panel>;
@@ -121,7 +122,7 @@ function Resubmit({ voucher }: { voucher: Voucher }) {
     const form = useForm({ note: '' });
     return <Panel title="Send again">
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); form.post(base + '/vouchers/' + voucher.voucher_id + '/resubmit', { preserveScroll: true }); }}>
-            <Field label="What was corrected"><Input maxLength={500} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} /></Field>
+            <Field label="What was corrected" error={form.errors.note}><Input maxLength={500} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} /></Field>
             <Button disabled={form.processing}>Send for approval</Button>
         </form>
     </Panel>;
@@ -230,10 +231,10 @@ function PoBillForm({ data, today }: { data: BillsData; today: string }) {
         </Field>
         {pick && <p className="text-sm text-muted-foreground">Received and not yet invoiced: <strong>{money(pick.value)}</strong> before VAT{pick.vat !== null ? ' (+ ' + money(pick.vat) + ' VAT)' : ''}. The invoice must match within {money(data.tolerance)}.</p>}
         <div className="grid grid-cols-2 gap-3">
-            <Field label="Supplier invoice no."><Input required maxLength={64} value={form.data.supplier_invoice_no} onChange={(e) => form.setData('supplier_invoice_no', e.target.value)} /></Field>
-            <Field label="Invoice date"><Input type="date" required max={today} value={form.data.invoice_date} onChange={(e) => form.setData('invoice_date', e.target.value)} /></Field>
+            <Field label="Supplier invoice no." error={form.errors.supplier_invoice_no}><Input required maxLength={64} value={form.data.supplier_invoice_no} onChange={(e) => form.setData('supplier_invoice_no', e.target.value)} /></Field>
+            <Field label="Invoice date" error={form.errors.invoice_date}><Input type="date" required max={today} value={form.data.invoice_date} onChange={(e) => form.setData('invoice_date', e.target.value)} /></Field>
         </div>
-        <Field label="Amount before VAT"><Input type="number" min="0.01" step="0.01" required value={form.data.net_amount} onChange={(e) => form.setData('net_amount', e.target.value)} /></Field>
+        <Field label="Amount before VAT" error={form.errors.net_amount}><Input type="number" min="0.01" step="0.01" required value={form.data.net_amount} onChange={(e) => form.setData('net_amount', e.target.value)} /></Field>
         <Button disabled={form.processing}>Match and record</Button>
     </form>;
 }
@@ -245,18 +246,18 @@ function DirectBillForm({ data, today }: { data: BillsData; today: string }) {
     });
     const set = (key: keyof typeof form.data) => (e: { target: { value: string } }) => form.setData(key, e.target.value);
     return <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); form.post(base + '/bills/direct', { preserveScroll: true, preserveState: true }); }}>
-        <Field label="Supplier"><Select required blank="Select supplier…" options={data.suppliers} value={form.data.supplier_id} onChange={set('supplier_id')} /></Field>
-        <Field label="Department charged"><Select required blank="Select department…" options={data.departments.map((d) => ({ value: d.department_id, label: d.name }))} value={form.data.department_id} onChange={set('department_id')} /></Field>
-        <Field label="Expense account"><Select required options={data.accounts} value={form.data.account_code} onChange={set('account_code')} /></Field>
-        <Field label="Description"><Input required maxLength={255} placeholder="For example: November electricity" value={form.data.description} onChange={set('description')} /></Field>
-        <Field label="For an HR2 training session (trainer's bill)"><Select blank="Not a training bill" options={data.trainingSessions} value={form.data.training_session_id} onChange={set('training_session_id')} /></Field>
+        <Field label="Supplier" error={form.errors.supplier_id}><Select required blank="Select supplier…" options={data.suppliers} value={form.data.supplier_id} onChange={set('supplier_id')} /></Field>
+        <Field label="Department charged" error={form.errors.department_id}><Select required blank="Select department…" options={data.departments.map((d) => ({ value: d.department_id, label: d.name }))} value={form.data.department_id} onChange={set('department_id')} /></Field>
+        <Field label="Expense account" error={form.errors.account_code}><Select required options={data.accounts} value={form.data.account_code} onChange={set('account_code')} /></Field>
+        <Field label="Description" error={form.errors.description}><Input required maxLength={255} placeholder="For example: November electricity" value={form.data.description} onChange={set('description')} /></Field>
+        <Field label="For an HR2 training session (trainer's bill)" error={form.errors.training_session_id}><Select blank="Not a training bill" options={data.trainingSessions} value={form.data.training_session_id} onChange={set('training_session_id')} /></Field>
         <div className="grid grid-cols-2 gap-3">
-            <Field label="Invoice no."><Input required maxLength={64} value={form.data.supplier_invoice_no} onChange={set('supplier_invoice_no')} /></Field>
-            <Field label="Invoice date"><Input type="date" required max={today} value={form.data.invoice_date} onChange={set('invoice_date')} /></Field>
-            <Field label="Amount before VAT"><Input type="number" min="0.01" step="0.01" required value={form.data.net_amount} onChange={set('net_amount')} /></Field>
-            <Field label="VAT"><Select options={[{ value: '1', label: 'Add 12% if VAT-registered' }, { value: '0', label: 'No VAT' }]} value={form.data.vat} onChange={set('vat')} /></Field>
+            <Field label="Invoice no." error={form.errors.supplier_invoice_no}><Input required maxLength={64} value={form.data.supplier_invoice_no} onChange={set('supplier_invoice_no')} /></Field>
+            <Field label="Invoice date" error={form.errors.invoice_date}><Input type="date" required max={today} value={form.data.invoice_date} onChange={set('invoice_date')} /></Field>
+            <Field label="Amount before VAT" error={form.errors.net_amount}><Input type="number" min="0.01" step="0.01" required value={form.data.net_amount} onChange={set('net_amount')} /></Field>
+            <Field label="VAT" error={form.errors.vat}><Select options={[{ value: '1', label: 'Add 12% if VAT-registered' }, { value: '0', label: 'No VAT' }]} value={form.data.vat} onChange={set('vat')} /></Field>
         </div>
-        {data.canOverride && <Field label="Reason if over budget (Finance Manager)"><Input maxLength={500} value={form.data.override_reason} onChange={set('override_reason')} /></Field>}
+        {data.canOverride && <Field label="Reason if over budget (Finance Manager)" error={form.errors.override_reason}><Input maxLength={500} value={form.data.override_reason} onChange={set('override_reason')} /></Field>}
         <p className="text-sm text-muted-foreground">Checked against the department's budget for that account. Withholding tax follows the supplier's EWT rate.</p>
         <Button disabled={form.processing}>Record bill</Button>
     </form>;

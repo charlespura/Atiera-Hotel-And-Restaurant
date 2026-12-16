@@ -46,7 +46,7 @@ use App\Http\Controllers\LegacyAddressController;
 use App\Http\Middleware\ClaimsSummarySession;
 use App\Hr3\TimeCheck\Hr3Files;
 use App\Support\Access;
-use App\Support\Navigation\Shell;
+use App\Shared\Navigation\Shell;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;

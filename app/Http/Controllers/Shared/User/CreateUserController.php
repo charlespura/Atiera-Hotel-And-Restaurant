@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Shared\User;
 
+use App\Http\Requests\Shared\User\CreateUserRequest;
 use App\Exceptions\RuleViolation;
 use App\Shared\User\AccountCreationService;
 use App\Shared\User\UserAccounts;
@@ -56,34 +57,32 @@ final class CreateUserController
         ]);
     }
 
-    public function store(Request $request, UserAccounts $accounts, AccountCreationService $creation): RedirectResponse
+    public function store(CreateUserRequest $request, UserAccounts $accounts, AccountCreationService $creation): RedirectResponse
     {
         $creator = $request->user();
-        abort_if($accounts->creatorScope($creator) === null, 403, 'You do not have permission to create accounts.');
-        $bulk = $request->input('action') === 'bulk';
+        $data = $request->validated();
+        $bulk = ($data['action'] ?? null) === 'bulk';
         $back = self::BASE.($bulk ? '?mode=bulk' : '');
         if (! StepUp::fresh($request)) {
             return StepUp::redirect(self::PURPOSE, $back);
         }
-        $ids = static fn (mixed $list): array => array_values(array_unique(array_filter(array_map(
-            static fn (mixed $v): string => is_scalar($v) ? (string) $v : '', is_array($list) ? $list : []
-        ), static fn (string $v): bool => $v !== '')));
-        $method = $request->input('method') === 'otp' ? 'otp' : 'invite';
+        $roles = array_values(array_unique($data['role_ids']));
+        $method = $data['method'] ?? 'invite';
         try {
             if ($bulk) {
-                [$results, $failures] = $creation->createMany($creator, $ids($request->input('employee_ids')), $ids($request->input('role_ids')), $method);
+                [$results, $failures] = $creation->createMany($creator, array_values(array_unique($data['employee_ids'])), $roles, $method);
             } else {
                 $results = [$accounts->createAccount($creator, [
-                    'employee_id' => is_string($v = $request->input('employee_id')) ? $v : '',
-                    'username' => is_string($v = $request->input('username')) ? $v : '',
-                    'email' => is_string($v = $request->input('email')) ? $v : '',
-                    'role_ids' => $ids($request->input('role_ids')),
+                    'employee_id' => $data['employee_id'],
+                    'username' => $data['username'],
+                    'email' => $data['email'] ?? '',
+                    'role_ids' => $roles,
                     'method' => $method,
                 ])];
                 $failures = [];
             }
         } catch (RuleViolation $error) {
-            return redirect($back)->withErrors(['form' => $error->getMessage()])->withInput();
+            return redirect($back)->withErrors([($error->field ?? 'form') => $error->getMessage()])->withInput();
         }
         if (! $results && ! $failures) {
             return redirect($back);

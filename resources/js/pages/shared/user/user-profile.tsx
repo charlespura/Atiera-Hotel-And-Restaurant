@@ -146,7 +146,7 @@ function EditDialog({
                 )}
                 <form className="space-y-3" onSubmit={submit}>
                     <div className="grid gap-3 sm:grid-cols-2">
-                        <Field label="First name">
+                        <Field label="First name" error={form.errors.first_name}>
                             <Input
                                 maxLength={100}
                                 value={form.data.first_name}
@@ -155,7 +155,7 @@ function EditDialog({
                                 }
                             />
                         </Field>
-                        <Field label="Last name">
+                        <Field label="Last name" error={form.errors.last_name}>
                             <Input
                                 maxLength={100}
                                 value={form.data.last_name}
@@ -165,7 +165,7 @@ function EditDialog({
                             />
                         </Field>
                     </div>
-                    <Field label="Clock-in face photo (JPG, PNG or WebP, up to 5 MB; replaces the current one)">
+                    <Field label="Clock-in face photo (JPG, PNG or WebP, up to 5 MB; replaces the current one)" error={form.errors.reference_image}>
                         <Input
                             type="file"
                             accept="image/jpeg,image/png,image/webp"
@@ -177,7 +177,7 @@ function EditDialog({
                             }
                         />
                     </Field>
-                    <Field label="Phone (also updates the employee record)">
+                    <Field label="Phone (also updates the employee record)" error={form.errors.phone}>
                         <Input
                             type="tel"
                             inputMode="numeric"
@@ -190,7 +190,7 @@ function EditDialog({
                             }
                         />
                     </Field>
-                    <Field label="Address">
+                    <Field label="Address" error={form.errors.address}>
                         <textarea
                             className="hr-input min-h-16 w-full"
                             maxLength={500}
@@ -201,7 +201,7 @@ function EditDialog({
                         />
                     </Field>
                     <div className="grid gap-3 sm:grid-cols-2">
-                        <Field label="Timezone">
+                        <Field label="Timezone" error={form.errors.timezone}>
                             <Select
                                 options={props.timezones.map((zone) => ({
                                     value: zone,
@@ -213,7 +213,7 @@ function EditDialog({
                                 }
                             />
                         </Field>
-                        <Field label="Language">
+                        <Field label="Language" error={form.errors.locale}>
                             <Select
                                 options={Object.entries(locales).map(
                                     ([value, label]) => ({ value, label }),

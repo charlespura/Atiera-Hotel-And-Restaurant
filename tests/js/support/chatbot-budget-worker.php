@@ -2,8 +2,8 @@
 
 // One PHP worker for chatbot-budget-concurrency.test.cjs: takes a slot of the shared AI budget, says "acquired",
 // waits for a line on stdin, then releases it. Prints "limited:<source>" when the queue is full.
-use App\Services\Chatbot\ChatbotProviderBudget;
-use App\Services\Chatbot\GroqRateLimitException;
+use App\Shared\Chatbot\ChatbotProviderBudget;
+use App\Shared\Chatbot\GroqRateLimitException;
 
 if (PHP_SAPI !== 'cli') {
     exit(1);

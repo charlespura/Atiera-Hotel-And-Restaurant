@@ -473,7 +473,7 @@ function NewPeriod({ suggested }: Pick<Props, 'suggested'>) {
     }
     return (
         <form onSubmit={submit} className="space-y-3">
-            <Field label="Name (optional)">
+            <Field label="Name (optional)" error={form.errors.name}>
                 <Input
                     name="name"
                     maxLength={64}
@@ -483,7 +483,7 @@ function NewPeriod({ suggested }: Pick<Props, 'suggested'>) {
                 />
             </Field>
             <div className="grid grid-cols-2 gap-3">
-                <Field label="Start">
+                <Field label="Start" error={form.errors.start_date}>
                     <Input
                         type="date"
                         name="start_date"
@@ -494,7 +494,7 @@ function NewPeriod({ suggested }: Pick<Props, 'suggested'>) {
                         }
                     />
                 </Field>
-                <Field label="End">
+                <Field label="End" error={form.errors.end_date}>
                     <Input
                         type="date"
                         name="end_date"
@@ -506,7 +506,7 @@ function NewPeriod({ suggested }: Pick<Props, 'suggested'>) {
                     />
                 </Field>
             </div>
-            <Field label="Pay date">
+            <Field label="Pay date" error={form.errors.pay_date}>
                 <Input
                     type="date"
                     name="pay_date"
@@ -540,7 +540,7 @@ function NewThirteenth({
         <form onSubmit={submit} className="space-y-3">
             <h3 className="text-sm font-semibold">13th-month pay</h3>
             <div className="grid grid-cols-2 gap-3">
-                <Field label="Year">
+                <Field label="Year" error={form.errors.year}>
                     <select
                         className={selectClass}
                         name="year"
@@ -554,7 +554,7 @@ function NewThirteenth({
                         ))}
                     </select>
                 </Field>
-                <Field label="Pay date">
+                <Field label="Pay date" error={form.errors.pay_date}>
                     <Input
                         type="date"
                         name="pay_date"

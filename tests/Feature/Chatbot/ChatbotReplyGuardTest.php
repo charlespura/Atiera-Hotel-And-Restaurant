@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Chatbot;
 
-use App\Services\Chatbot\ChatbotClock;
-use App\Services\Chatbot\ChatbotNavigation;
-use App\Services\Chatbot\ChatbotReplyGuard;
+use App\Shared\Chatbot\ChatbotClock;
+use App\Shared\Chatbot\ChatbotNavigation;
+use App\Shared\Chatbot\ChatbotReplyGuard;
 use DateTimeImmutable;
 use LogicException;
 use Tests\TestCase;

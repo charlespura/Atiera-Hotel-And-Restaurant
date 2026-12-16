@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\System;
 
-use App\Services\Chatbot\ChatbotEvaluation;
-use App\Services\Chatbot\ChatbotTelemetry;
+use App\Shared\Chatbot\ChatbotEvaluation;
+use App\Shared\Chatbot\ChatbotTelemetry;
 use App\Support\FieldCrypto;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -238,5 +238,37 @@ final class ToolCommandsTest extends TestCase
         $this->assertFileExists($this->base.'/public/uploads/leave_attachments/stray.pdf');
         $this->assertSame('uploads/reference_image/face.gif', DB::table('users')->value('reference_image'));
         $this->assertSame('uploads/leave_attachments/gone.pdf', DB::table('leave_requests')->where('leave_request_id', 'l2')->value('attachment'));
+    }
+
+    public function test_claims_only_moves_shared_receipts_and_archives_unreferenced_files(): void
+    {
+        $this->app->usePublicPath($this->base.'/public');
+        config(['filesystems.disks.private_files.root' => $this->base.'/private']);
+        $public = $this->base.'/public/hr3/claims/uploads';
+        File::ensureDirectoryExists($public);
+        file_put_contents($public.'/receipt.pdf', '%PDF-1.4 receipt');
+        file_put_contents($public.'/orphan.pdf', '%PDF-1.4 orphan');
+        Schema::create('claim_attachments', function (Blueprint $table) {
+            $table->string('attachment_id')->primary();
+            $table->string('file_path')->nullable();
+        });
+        DB::table('claim_attachments')->insert([
+            ['attachment_id' => 'one', 'file_path' => 'claims/uploads/receipt.pdf'],
+            ['attachment_id' => 'two', 'file_path' => 'hr3/claims/uploads/receipt.pdf'],
+        ]);
+
+        $this->artisan('hr3:private-files', ['--claims-only' => true])->assertSuccessful();
+        $this->assertFileExists($public.'/receipt.pdf');
+        $this->assertFileExists($public.'/orphan.pdf');
+
+        $this->artisan('hr3:private-files', ['--claims-only' => true, '--apply' => true])->assertSuccessful();
+        foreach (DB::table('claim_attachments')->pluck('file_path') as $stored) {
+            $this->assertMatchesRegularExpression('~^private:claims/\d{4}/[a-f0-9]{32}\.pdf$~', $stored);
+            $this->assertSame('%PDF-1.4 receipt', file_get_contents($this->base.'/private/'.substr($stored, 8)));
+        }
+        $this->assertSame('%PDF-1.4 orphan', file_get_contents($this->base.'/private/archived-claims/'.hash('sha256', '%PDF-1.4 orphan')));
+        $this->assertFileDoesNotExist($public.'/receipt.pdf');
+        $this->assertFileDoesNotExist($public.'/orphan.pdf');
+        $this->artisan('hr3:private-files', ['--claims-only' => true, '--apply' => true])->assertSuccessful();
     }
 }

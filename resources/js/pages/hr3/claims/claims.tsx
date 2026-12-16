@@ -181,9 +181,12 @@ function Form({
                             }
                         />
                     )}
+                    {form.errors[field.name] && (
+                        <p role="alert" className="text-sm text-destructive">{form.errors[field.name]}</p>
+                    )}
                 </label>
             ))}
-            {Object.entries(form.errors).map(([key, error]) => (
+            {Object.entries(form.errors).filter(([key]) => !fields.some((field) => field.name === key)).map(([key, error]) => (
                 <p key={key} role="alert" className="text-sm text-destructive">
                     {error}
                 </p>

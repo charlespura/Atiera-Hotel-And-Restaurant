@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Log1\Logistics;
 
+use App\Http\Requests\Log1\Logistics\OrderRequest;
 use App\Log1\Logistics\LogisticsQueries;
 use App\Log1\Logistics\OrderService;
 use App\Support\Access;
@@ -101,11 +102,10 @@ final class OrdersController
         ]);
     }
 
-    public function saveQuote(Request $request, string $pr): RedirectResponse
+    public function saveQuote(OrderRequest $request, string $pr): RedirectResponse
     {
-        $request = $this->trimmed($request);
         $row = $this->orders->approvedRequest($pr);
-        $supplier = $this->orders->saveQuote($row, $request->input('supplier_id'), $request->input('amount'), $request->input('delivery_days'), $request->input('notes'), $request->user()->user_id);
+        $supplier = $this->orders->saveQuote($row, (string) $request->validated('supplier_id'), (string) $request->validated('amount'), (string) $request->validated('delivery_days'), (string) $request->validated('notes'), $request->user()->user_id);
 
         return to_route('log1.logistics.orders.index', ['pr' => $pr])->with('success', 'Quotation from ' . $supplier . ' saved.');
     }
@@ -117,39 +117,39 @@ final class OrdersController
         return to_route('log1.logistics.orders.index', ['pr' => $pr])->with('info', 'Quotation removed.');
     }
 
-    public function store(Request $request, string $pr): RedirectResponse
+    public function store(OrderRequest $request, string $pr): RedirectResponse
     {
         $row = $this->orders->approvedRequest($pr);
-        [$poId, $poNo, $status, $net, $supplier] = $this->orders->createOrder($row, (string) $request->input('supplier_id'), trim((string) $request->input('notes')),
-            $this->date($request->input('expected_date')), $request->input('price'), $request->input('qty'), Me::of($request->user()));
+        [$poId, $poNo, $status, $net, $supplier] = $this->orders->createOrder($row, (string) $request->validated('supplier_id'), trim((string) $request->validated('notes')),
+            $request->validated('expected_date'), $request->validated('price'), $request->validated('qty'), Me::of($request->user()));
 
         return to_route('log1.logistics.orders.index', ['id' => $poId])->with('success', $status === 'Pending approval'
             ? "$poNo created. It is " . Format::money($net) . ' before VAT, so the Finance Manager approves it before it is sent.'
             : "$poNo issued to " . $supplier . '. Send it to the supplier.');
     }
 
-    public function review(Request $request, string $po): RedirectResponse
+    public function review(OrderRequest $request, string $po): RedirectResponse
     {
         $row = $this->order($request, $po);
-        $approve = $request->input('decision') === 'approve';
-        $this->orders->review($row, $approve, mb_substr(trim((string) $request->input('note')), 0, 500), Me::of($request->user()));
+        $approve = $request->validated('decision') === 'approve';
+        $this->orders->review($row, $approve, mb_substr(trim((string) $request->validated('note')), 0, 500), Me::of($request->user()));
 
         return to_route('log1.logistics.orders.index', ['id' => $po])->with('success', $row['po_no'] . ($approve ? ' approved and issued.' : ' rejected. The PR is back in Ready to order.'));
     }
 
-    public function cancel(Request $request, string $po): RedirectResponse
+    public function cancel(OrderRequest $request, string $po): RedirectResponse
     {
         $row = $this->order($request, $po);
-        $this->orders->cancel($row, mb_substr(trim((string) $request->input('note')), 0, 500));
+        $this->orders->cancel($row, mb_substr(trim((string) $request->validated('note')), 0, 500));
 
         return to_route('log1.logistics.orders.index', ['id' => $po])->with('info', $row['po_no'] . ' cancelled. Its purchase request is back in Ready to order.');
     }
 
-    public function receive(Request $request, string $po): RedirectResponse
+    public function receive(OrderRequest $request, string $po): RedirectResponse
     {
         $row = $this->order($request, $po);
-        [$rrNo, $assetLines] = $this->orders->receive($row, (string) $request->input('storeroom_id'), $this->date($request->input('received_date')), $request->input('receive'),
-            trim((string) $request->input('delivery_receipt_no')), (string) $request->input('quality_rating', '5'), trim((string) $request->input('notes')), Me::of($request->user()));
+        [$rrNo, $assetLines] = $this->orders->receive($row, (string) $request->validated('storeroom_id'), $request->validated('received_date'), $request->validated('receive'),
+            trim((string) $request->validated('delivery_receipt_no')), (string) $request->validated('quality_rating', '5'), trim((string) $request->validated('notes')), Me::of($request->user()));
         $redirect = to_route('log1.logistics.orders.index', ['id' => $po])->with('success', "$rrNo saved. Stock is updated and Finance was told to record the supplier's invoice.");
         if ($assetLines) {
             $redirect->with('info', 'This delivery has equipment. Register it in LOG1 → Assets (Register asset) so it can be tracked and maintained.');
@@ -174,22 +174,5 @@ final class OrdersController
         abort_if($row === null, 404, 'Purchase order not found.');
 
         return $row;
-    }
-
-    private function trimmed(Request $request): Request
-    {
-        foreach (['supplier_id', 'amount', 'delivery_days', 'notes'] as $key) {
-            $request->merge([$key => trim((string) $request->input($key))]);
-        }
-
-        return $request;
-    }
-
-    private function date(mixed $value): ?string
-    {
-        $value = (string) $value;
-        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-
-        return $date && $date->format('Y-m-d') === $value ? $value : null;
     }
 }

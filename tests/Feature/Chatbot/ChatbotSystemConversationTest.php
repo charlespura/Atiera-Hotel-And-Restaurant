@@ -2,17 +2,17 @@
 
 namespace Tests\Feature\Chatbot;
 
-use App\Services\Chatbot\ChatbotAccess;
-use App\Services\Chatbot\ChatbotAssistant;
-use App\Services\Chatbot\ChatbotClock;
-use App\Services\Chatbot\ChatbotConversation;
-use App\Services\Chatbot\ChatbotModuleTopics;
-use App\Services\Chatbot\ChatbotNavigation;
-use App\Services\Chatbot\ChatbotQuickReplies;
-use App\Services\Chatbot\GroqClient;
-use App\Services\Chatbot\GroqRateLimitException;
-use App\Services\Chatbot\HrModuleDataTools;
-use App\Services\Chatbot\KnowledgeRetriever;
+use App\Shared\Chatbot\ChatbotAccess;
+use App\Shared\Chatbot\ChatbotAssistant;
+use App\Shared\Chatbot\ChatbotClock;
+use App\Shared\Chatbot\ChatbotConversation;
+use App\Shared\Chatbot\ChatbotModuleTopics;
+use App\Shared\Chatbot\ChatbotNavigation;
+use App\Shared\Chatbot\ChatbotQuickReplies;
+use App\Shared\Chatbot\GroqClient;
+use App\Shared\Chatbot\GroqRateLimitException;
+use App\Shared\Chatbot\HrModuleDataTools;
+use App\Shared\Chatbot\KnowledgeRetriever;
 use DateTimeImmutable;
 use Tests\TestCase;
 

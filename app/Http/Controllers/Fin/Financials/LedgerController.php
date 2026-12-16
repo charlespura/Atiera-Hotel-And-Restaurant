@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Fin\Financials;
 
+use App\Http\Requests\Fin\Financials\LedgerRequest;
 use App\Fin\Financials\LedgerQueries;
 use App\Fin\Financials\LedgerService;
 use App\Support\Lookups;
@@ -88,11 +89,11 @@ final class LedgerController
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(LedgerRequest $request): RedirectResponse
     {
         Gate::authorize('ledger.post');
-        $rows = array_values(array_filter((array) $request->input('lines', []), 'is_array'));
-        $id = $this->ledger->draft($this->date((string) $request->input('entry_date')), trim((string) $request->input('description')), $rows, Me::of($request->user()));
+        $rows = array_values(array_filter((array) $request->validated('lines', []), 'is_array'));
+        $id = $this->ledger->draft($this->date((string) $request->validated('entry_date')), trim((string) $request->validated('description')), $rows, Me::of($request->user()));
 
         return to_route('fin.ledger.index', ['id' => $id])->with('success', 'Journal entry saved as Draft. Another person with posting rights must post it.');
     }
@@ -114,18 +115,18 @@ final class LedgerController
         return to_route('fin.ledger.index', ['tab' => 'journal'])->with('info', 'Draft deleted.');
     }
 
-    public function reverse(Request $request, string $entry): RedirectResponse
+    public function reverse(LedgerRequest $request, string $entry): RedirectResponse
     {
         Gate::authorize('ledger.approve');
-        $reversal = $this->ledger->reverse($this->ledger->find($entry), trim((string) $request->input('reason')));
+        $reversal = $this->ledger->reverse($this->ledger->find($entry), trim((string) $request->validated('reason')));
 
         return to_route('fin.ledger.index', ['id' => $reversal])->with('success', 'Reversing entry posted.');
     }
 
-    public function saveAccount(Request $request): RedirectResponse
+    public function saveAccount(LedgerRequest $request): RedirectResponse
     {
         Gate::authorize('ledger.approve');
-        $code = $this->ledger->saveAccount($request->only(['account_code', 'name', 'type', 'is_cash', 'is_active', 'description']));
+        $code = $this->ledger->saveAccount($request->safe()->only(['account_code', 'name', 'type', 'is_cash', 'is_active', 'description']));
 
         return to_route('fin.ledger.index', ['tab' => 'accounts'])->with('success', "Account $code saved.");
     }

@@ -3,12 +3,12 @@
 namespace Tests\Database;
 
 use App\Http\Controllers\LegacyAddressController;
-use App\Services\Chatbot\ChatbotAccess;
-use App\Services\Chatbot\ChatbotClock;
-use App\Services\Chatbot\ChatbotNavigation;
-use App\Services\Chatbot\ChatbotQuickReplies;
-use App\Services\Chatbot\HrDataTools;
-use App\Services\Chatbot\HrModuleDataTools;
+use App\Shared\Chatbot\ChatbotAccess;
+use App\Shared\Chatbot\ChatbotClock;
+use App\Shared\Chatbot\ChatbotNavigation;
+use App\Shared\Chatbot\ChatbotQuickReplies;
+use App\Shared\Chatbot\HrDataTools;
+use App\Shared\Chatbot\HrModuleDataTools;
 use App\Support\Db;
 use DateTimeImmutable;
 use DateTimeZone;

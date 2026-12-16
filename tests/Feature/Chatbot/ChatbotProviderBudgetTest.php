@@ -2,10 +2,10 @@
 
 namespace Tests\Feature\Chatbot;
 
-use App\Services\Chatbot\ChatbotProviderBudget;
-use App\Services\Chatbot\ChatbotTelemetry;
-use App\Services\Chatbot\GroqClient;
-use App\Services\Chatbot\GroqRateLimitException;
+use App\Shared\Chatbot\ChatbotProviderBudget;
+use App\Shared\Chatbot\ChatbotTelemetry;
+use App\Shared\Chatbot\GroqClient;
+use App\Shared\Chatbot\GroqRateLimitException;
 use InvalidArgumentException;
 use LogicException;
 use RuntimeException;

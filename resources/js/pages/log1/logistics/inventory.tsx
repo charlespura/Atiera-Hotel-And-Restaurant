@@ -1,3 +1,4 @@
+import InputError from '@/components/input-error';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { DataTable, Field, FlashMessage, Notice, Page, Panel, Select, StatusBadge, linkClass, query, RowActionLink, FormModal } from '@/components/erp';
@@ -89,15 +90,17 @@ function IssueForm({ view }: { view: RequestView }) {
             {
                 label: 'Issue now', cell: (l) => {
                     const left = Number(l.qty_requested) - Number(l.qty_issued);
-                    return open && left > 0.0005 ? <Input className="w-28" type="number" min="0" step="0.001" max={left} aria-label="Quantity to issue"
-                        value={form.data.issue[l.line_id] ?? ''} onChange={(e) => form.setData('issue', { ...form.data.issue, [l.line_id]: e.target.value })} /> : null;
+                    return open && left > 0.0005 ? <div><Input className="w-28" type="number" min="0" step="0.001" max={left} aria-label="Quantity to issue"
+                        value={form.data.issue[l.line_id] ?? ''} onChange={(e) => form.setData('issue', { ...form.data.issue, [l.line_id]: e.target.value })} /><InputError message={form.errors[`issue.${l.line_id}`]} /></div> : null;
                 },
             },
         ]} />
         {open && <div className="flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.close} onChange={(e) => form.setData('close', e.target.checked)} /> Close the request after this issue (the rest is not available)</label>
+            <InputError message={form.errors.issue} />
             <Button disabled={form.processing} onClick={() => form.post(base + '/requests/' + req.request_id + '/issue', { preserveScroll: true })}>Issue items</Button>
             <Input className="w-64" maxLength={500} placeholder="Reason (to reject)" aria-label="Reject reason" value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} />
+            <InputError message={form.errors.note} />
             <Button variant="secondary" disabled={form.processing} onClick={() => form.post(base + '/requests/' + req.request_id + '/reject', { preserveScroll: true })}>Reject</Button>
         </div>}
     </div>;
@@ -139,14 +142,15 @@ function RequestForm({ data, storerooms, items }: { data: RequestsData; storeroo
 
     return <form onSubmit={submit} className="space-y-3">
         {t && <Notice tone="info">Stock request from {t.ticket_no}.</Notice>}
-        {data.pickDepartment && <Field label="For department"><Select required blank="Select department…" options={data.departments} value={form.data.department_id} onChange={(e) => form.setData('department_id', e.target.value)} /></Field>}
-        <Field label="From storeroom"><Select required options={storerooms} value={form.data.storeroom_id} onChange={(e) => form.setData('storeroom_id', e.target.value)} /></Field>
-        <Field label="Purpose"><Input required maxLength={255} placeholder="For example: Room amenities for floor 3" value={form.data.purpose} onChange={(e) => form.setData('purpose', e.target.value)} /></Field>
+        {data.pickDepartment && <Field label="For department" error={form.errors.department_id}><Select required blank="Select department…" options={data.departments} value={form.data.department_id} onChange={(e) => form.setData('department_id', e.target.value)} /></Field>}
+        <Field label="From storeroom" error={form.errors.storeroom_id}><Select required options={storerooms} value={form.data.storeroom_id} onChange={(e) => form.setData('storeroom_id', e.target.value)} /></Field>
+        <Field label="Purpose" error={form.errors.purpose}><Input required maxLength={255} placeholder="For example: Room amenities for floor 3" value={form.data.purpose} onChange={(e) => form.setData('purpose', e.target.value)} /></Field>
         {form.data.lines.map((line, i) => <div key={i} className="grid grid-cols-[1fr_110px] gap-2">
-            <Field label={'Item ' + (i + 1)}><Select blank="—" options={items} value={line.item_id} onChange={(e) => setLine(i, 'item_id', e.target.value)} /></Field>
-            <Field label="Qty"><Input type="number" min="0" step="0.001" value={line.qty} onChange={(e) => setLine(i, 'qty', e.target.value)} /></Field>
+            <Field label={'Item ' + (i + 1)} error={form.errors[`lines.${i}.item_id`]}><Select blank="—" options={items} value={line.item_id} onChange={(e) => setLine(i, 'item_id', e.target.value)} /></Field>
+            <Field label="Qty" error={form.errors[`lines.${i}.qty`]}><Input type="number" min="0" step="0.001" value={line.qty} onChange={(e) => setLine(i, 'qty', e.target.value)} /></Field>
         </div>)}
         <p className="text-sm text-muted-foreground">Issued items are charged to your department's budget accounts in FIN.</p>
+        <InputError message={form.errors.lines} />
         <Button disabled={form.processing}>Send request</Button>
     </form>;
 }
@@ -184,14 +188,14 @@ function ItemForm({ item, categories }: { item: Item | null; categories: string[
     }
 
     return <form onSubmit={submit} className="space-y-3">
-        <Field label="Name"><Input required maxLength={160} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} /></Field>
-        <Field label="SKU (blank: automatic)"><Input maxLength={32} value={form.data.sku} onChange={(e) => form.setData('sku', e.target.value)} /></Field>
-        <Field label="Category"><Select options={categories} value={form.data.category} onChange={(e) => form.setData('category', e.target.value)} /></Field>
+        <Field label="Name" error={form.errors.name}><Input required maxLength={160} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} /></Field>
+        <Field label="SKU (blank: automatic)" error={form.errors.sku}><Input maxLength={32} value={form.data.sku} onChange={(e) => form.setData('sku', e.target.value)} /></Field>
+        <Field label="Category" error={form.errors.category}><Select options={categories} value={form.data.category} onChange={(e) => form.setData('category', e.target.value)} /></Field>
         <div className="grid grid-cols-2 gap-3">
-            <Field label="Unit"><Input maxLength={16} placeholder="kg, pc, box, L" value={form.data.unit} onChange={(e) => form.setData('unit', e.target.value)} /></Field>
-            <Field label="Reorder at"><Input type="number" min="0" step="0.001" value={form.data.reorder_level} onChange={(e) => form.setData('reorder_level', e.target.value)} /></Field>
+            <Field label="Unit" error={form.errors.unit}><Input maxLength={16} placeholder="kg, pc, box, L" value={form.data.unit} onChange={(e) => form.setData('unit', e.target.value)} /></Field>
+            <Field label="Reorder at" error={form.errors.reorder_level}><Input type="number" min="0" step="0.001" value={form.data.reorder_level} onChange={(e) => form.setData('reorder_level', e.target.value)} /></Field>
         </div>
-        <Field label="Status"><Select options={[{ value: '1', label: 'Active' }, { value: '0', label: 'Inactive (cannot be requested)' }]} value={form.data.is_active} onChange={(e) => form.setData('is_active', e.target.value)} /></Field>
+        <Field label="Status" error={form.errors.is_active}><Select options={[{ value: '1', label: 'Active' }, { value: '0', label: 'Inactive (cannot be requested)' }]} value={form.data.is_active} onChange={(e) => form.setData('is_active', e.target.value)} /></Field>
         <div className="flex items-center gap-3">
             <Button disabled={form.processing}>Save item</Button>
             {item && <Link className={linkClass} href={base + '?tab=items'}>Cancel</Link>}
@@ -237,14 +241,14 @@ function AdjustForm({ kind, title, help, storerooms, items }: { kind: string; ti
     return <form onSubmit={submit} className="grid gap-2 rounded-md border p-3">
         <strong>{title}</strong>
         <small className="text-muted-foreground">{help}</small>
-        <Field label="Item"><Select required blank="Select item…" options={items} value={form.data.item_id} onChange={(e) => form.setData('item_id', e.target.value)} /></Field>
-        <Field label={kind === 'transfer' ? 'From storeroom' : 'Storeroom'}><Select required options={storerooms} value={form.data.storeroom_id} onChange={(e) => form.setData('storeroom_id', e.target.value)} /></Field>
-        {kind === 'transfer' && <Field label="To storeroom"><Select required options={storerooms} value={form.data.to_storeroom_id} onChange={(e) => form.setData('to_storeroom_id', e.target.value)} /></Field>}
+        <Field label="Item" error={form.errors.item_id}><Select required blank="Select item…" options={items} value={form.data.item_id} onChange={(e) => form.setData('item_id', e.target.value)} /></Field>
+        <Field error={form.errors.storeroom_id} label={kind === 'transfer' ? 'From storeroom' : 'Storeroom'}><Select required options={storerooms} value={form.data.storeroom_id} onChange={(e) => form.setData('storeroom_id', e.target.value)} /></Field>
+        {kind === 'transfer' && <Field label="To storeroom" error={form.errors.to_storeroom_id}><Select required options={storerooms} value={form.data.to_storeroom_id} onChange={(e) => form.setData('to_storeroom_id', e.target.value)} /></Field>}
         {kind === 'count'
-            ? <Field label="Counted quantity"><Input type="number" min="0" step="0.001" required value={form.data.counted} onChange={(e) => form.setData('counted', e.target.value)} /></Field>
-            : <Field label="Quantity"><Input type="number" min="0.001" step="0.001" required value={form.data.qty} onChange={(e) => form.setData('qty', e.target.value)} /></Field>}
-        {kind === 'opening' && <Field label="Unit cost"><Input type="number" min="0.01" step="0.01" required value={form.data.unit_cost} onChange={(e) => form.setData('unit_cost', e.target.value)} /></Field>}
-        <Field label="Reason"><Input required maxLength={255} value={form.data.reason} onChange={(e) => form.setData('reason', e.target.value)} /></Field>
+            ? <Field label="Counted quantity" error={form.errors.counted}><Input type="number" min="0" step="0.001" required value={form.data.counted} onChange={(e) => form.setData('counted', e.target.value)} /></Field>
+            : <Field label="Quantity" error={form.errors.qty}><Input type="number" min="0.001" step="0.001" required value={form.data.qty} onChange={(e) => form.setData('qty', e.target.value)} /></Field>}
+        {kind === 'opening' && <Field label="Unit cost" error={form.errors.unit_cost}><Input type="number" min="0.01" step="0.01" required value={form.data.unit_cost} onChange={(e) => form.setData('unit_cost', e.target.value)} /></Field>}
+        <Field label="Reason" error={form.errors.reason}><Input required maxLength={255} value={form.data.reason} onChange={(e) => form.setData('reason', e.target.value)} /></Field>
         <Button variant="secondary" disabled={form.processing}>Save</Button>
     </form>;
 }

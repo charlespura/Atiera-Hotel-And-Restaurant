@@ -9,7 +9,7 @@ use App\Shared\Helpdesk\SignInHelpService;
 use App\Support\Auth\AuthMail;
 use App\Support\Auth\LoginSecurity;
 use App\Support\Auth\SignInRecords;
-use App\Support\Navigation\Shell;
+use App\Shared\Navigation\Shell;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;

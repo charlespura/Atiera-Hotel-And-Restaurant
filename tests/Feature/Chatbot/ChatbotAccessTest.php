@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Chatbot;
 
-use App\Services\Chatbot\ChatbotAccess;
-use App\Services\Chatbot\ChatbotIntents;
+use App\Shared\Chatbot\ChatbotAccess;
+use App\Shared\Chatbot\ChatbotIntents;
 use LogicException;
 use Tests\TestCase;
 

@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\Chatbot;
 
-use App\Services\Chatbot\ChatbotActionSession;
-use App\Services\Chatbot\ChatbotAssistant;
-use App\Services\Chatbot\GroqClient;
-use App\Services\Chatbot\HrActionStore;
-use App\Services\Chatbot\HrActionTools;
-use App\Services\Chatbot\KnowledgeRetriever;
+use App\Shared\Chatbot\ChatbotActionSession;
+use App\Shared\Chatbot\ChatbotAssistant;
+use App\Shared\Chatbot\GroqClient;
+use App\Shared\Chatbot\HrActionStore;
+use App\Shared\Chatbot\HrActionTools;
+use App\Shared\Chatbot\KnowledgeRetriever;
 use InvalidArgumentException;
 use LogicException;
 use Tests\TestCase;

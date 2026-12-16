@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\PrivateFile;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use SplFileInfo;
@@ -11,7 +12,7 @@ use SplFileInfo;
  *   legacy/storage/**              → the data folder (config atiera.data_root, storage/ by default):
  *                                    backups, private files, reports, chatbot data, the scheduled jobs' logs
  *   legacy/public/**\/uploads/**   → public/ at the same path (old receipts, leave attachments, clock-in photos;
- *                                    Hr3Files finds them there by name, and public/.htaccess keeps them private)
+ *                                    Hr3Files finds them there by name; claims go to private staging instead)
  *
  * Without --apply it only lists what it would move. Each file is copied, checked (size and SHA-256) and then removed
  * from legacy/. A file whose target already exists is left where it is and reported, never overwritten.
@@ -39,7 +40,10 @@ final class MoveLegacyFilesCommand extends Command
 
         $moves = [
             ...$this->plan($legacy.'/storage', rtrim((string) config('atiera.data_root'), '/\\'), static fn (): bool => true),
-            ...$this->plan($legacy.'/public', public_path(), static fn (string $relative): bool => (bool) preg_match('~(^|/)uploads/~', $relative)),
+            ...$this->plan($legacy.'/public', public_path(), static fn (string $relative): bool => (bool) preg_match('~(^|/)uploads/~', $relative)
+                && ! preg_match('~^(?:hr3/)?claims/uploads/~i', $relative)),
+            ...$this->plan($legacy.'/public/hr3/claims/uploads', PrivateFile::path('legacy-claims'), static fn (): bool => true),
+            ...$this->plan($legacy.'/public/claims/uploads', PrivateFile::path('legacy-claims'), static fn (): bool => true),
         ];
         if ($moves === []) {
             $this->info('Nothing to move: legacy/ has no backups, private files or uploads.');

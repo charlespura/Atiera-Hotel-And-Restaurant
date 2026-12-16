@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Shared\Rbac;
 
+use App\Http\Requests\Shared\Rbac\RbacRequest;
 use App\Exceptions\RuleViolation;
 use App\Shared\Rbac\RbacService;
 use App\Support\Access;
@@ -33,12 +34,12 @@ final class RbacController
         return redirect('/shared/rbac/roles', 308);
     }
 
-    public function roles(Request $request): Response|RedirectResponse
+    public function roles(RbacRequest $request): Response|RedirectResponse
     {
         $canManage = $this->access->can($request->user(), 'rbac.manage');
         if ($request->isMethod('post')) {
             abort_unless($canManage, 403);
-            $text = static fn (string $key): string => is_string($v = $request->input($key)) ? trim($v) : '';
+            $text = static fn (string $key): string => is_string($v = $request->validated($key)) ? trim($v) : '';
             $action = $text('action');
             $back = redirect('/shared/rbac/roles');
             if (in_array($action, ['create', 'delete'], true) && ! StepUp::fresh($request)) {
@@ -80,12 +81,12 @@ final class RbacController
         ]);
     }
 
-    public function matrix(Request $request): Response|RedirectResponse
+    public function matrix(RbacRequest $request): Response|RedirectResponse
     {
         $canManage = $this->access->can($request->user(), 'rbac.manage');
         if ($request->isMethod('post')) {
             abort_unless($canManage, 403);
-            $roleId = is_string($r = $request->input('role_id')) ? $r : '';
+            $roleId = is_string($r = $request->validated('role_id')) ? $r : '';
             $back = redirect('/shared/rbac/matrix?role='.rawurlencode($roleId));
             if (! StepUp::fresh($request)) {
                 return StepUp::redirect('change role permissions', '/shared/rbac/matrix?role='.rawurlencode($roleId));
@@ -95,7 +96,7 @@ final class RbacController
             } catch (RuleViolation $error) {
                 return $back->with('danger', $error->getMessage());
             }
-            $changes = $this->rbac->savePermissions($role, is_array($s = $request->input('scope')) ? $s : []);
+            $changes = $this->rbac->savePermissions($role, $request->validated('scope', []));
 
             return $back->with('success', "Saved $changes change(s) for {$role['name']}. They apply on the users' next click.");
         }
@@ -111,7 +112,7 @@ final class RbacController
         ]);
     }
 
-    public function assignments(Request $request): Response|RedirectResponse
+    public function assignments(RbacRequest $request): Response|RedirectResponse
     {
         $user = $request->user();
         $canManage = $this->access->can($user, 'rbac.manage');
@@ -120,14 +121,14 @@ final class RbacController
         $self = '/shared/rbac/assignments'.(($qs = http_build_query(array_filter(['q' => $search, 'role' => $roleFilter]))) ? '?'.$qs : '');
 
         if ($request->isMethod('post')) {
-            $action = is_string($a = $request->input('action')) ? $a : '';
+            $action = is_string($a = $request->validated('action')) ? $a : '';
             if (! StepUp::fresh($request)) {
                 return StepUp::redirect($action === 'add' ? 'add this role' : 'remove this role', $self);
             }
             try {
                 [$roleName, $username] = $this->rbac->assign(
-                    is_string($u = $request->input('user_id')) ? $u : '',
-                    is_string($r = $request->input('role_id')) ? $r : '',
+                    is_string($u = $request->validated('user_id')) ? $u : '',
+                    is_string($r = $request->validated('role_id')) ? $r : '',
                     $action,
                     (string) $user->user_id,
                     $canManage,

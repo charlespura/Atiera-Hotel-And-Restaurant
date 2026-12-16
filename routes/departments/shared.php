@@ -40,7 +40,7 @@ use App\Http\Controllers\Shared\User\ProfileController;
 use App\Http\Controllers\Shared\User\SettingController;
 use App\Http\Controllers\Shared\User\UserLogController;
 use App\Http\Controllers\Shared\User\UserProfileController;
-use App\Support\Navigation\Shell;
+use App\Shared\Navigation\Shell;
 use Illuminate\Support\Facades\Route;
 
 // Shared pages (employee, RBAC, approvals, announcements, helpdesk, executive, settings, user). Each page keeps its

@@ -1,3 +1,4 @@
+import InputError from '@/components/input-error';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import { DataTable, Field, FlashMessage, Page, Panel, Select, StatusBadge, linkClass, query, RowActionLink, FormModal, RowAction } from '@/components/erp';
@@ -89,6 +90,7 @@ function EntryView({ view, today }: { view: View; today: string }) {
                 {view.canDelete && <RowAction kind="delete" label="Delete draft" onClick={() => confirm('Delete this draft?') && act('delete')} />}
                 {view.canReverse && <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (confirm('Post a reversing entry?')) { reverse.post(base + '/' + entry.entry_id + '/reverse', { preserveScroll: true }); } }}>
                     <Input maxLength={200} placeholder="Why reverse it?" aria-label="Reason" value={reverse.data.reason} onChange={(e) => reverse.setData('reason', e.target.value)} />
+                    <InputError message={reverse.errors.reason} />
                     <Button variant="secondary" disabled={reverse.processing}>Reverse</Button>
                 </form>}
             </div>
@@ -109,19 +111,19 @@ function NewEntryForm({ data, today }: { data: NewEntry; today: string }) {
     return <Panel title="Financials">
         <form onSubmit={(e) => { e.preventDefault(); form.post(base, { preserveScroll: true, preserveState: true }); }} className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-[180px_1fr]">
-                <Field label="Date"><Input type="date" required value={form.data.entry_date} onChange={(e) => form.setData('entry_date', e.target.value)} /></Field>
-                <Field label="Description"><Input required maxLength={255} placeholder="For example: Accrue December electricity" value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} /></Field>
+                <Field label="Date" error={form.errors.entry_date}><Input type="date" required value={form.data.entry_date} onChange={(e) => form.setData('entry_date', e.target.value)} /></Field>
+                <Field label="Description" error={form.errors.description}><Input required maxLength={255} placeholder="For example: Accrue December electricity" value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} /></Field>
             </div>
             <div className="ui-table-scroll overflow-x-auto rounded-lg border">
                 <table className="ui-table w-full text-left text-sm [&_td]:p-2 [&_th]:px-2 [&_th]:py-2">
                     <thead className="border-b bg-muted/40"><tr><th>Account</th><th>Department</th><th>Debit</th><th>Credit</th><th>Memo</th></tr></thead>
                     <tbody>
                         {form.data.lines.map((line, i) => <tr key={i} className="border-b last:border-0">
-                            <td><Select aria-label={'Account, line ' + (i + 1)} blank="—" options={data.accounts} value={line.account} onChange={(e) => setLine(i, 'account', e.target.value)} /></td>
-                            <td><Select aria-label={'Department, line ' + (i + 1)} blank="Select department…" options={departments} value={line.department_id} onChange={(e) => setLine(i, 'department_id', e.target.value)} /></td>
-                            <td><Input className="w-32" aria-label={'Debit, line ' + (i + 1)} type="number" min="0" step="0.01" value={line.debit} onChange={(e) => setLine(i, 'debit', e.target.value)} /></td>
-                            <td><Input className="w-32" aria-label={'Credit, line ' + (i + 1)} type="number" min="0" step="0.01" value={line.credit} onChange={(e) => setLine(i, 'credit', e.target.value)} /></td>
-                            <td><Input aria-label={'Memo, line ' + (i + 1)} maxLength={255} value={line.memo} onChange={(e) => setLine(i, 'memo', e.target.value)} /></td>
+                            <td><Select aria-label={'Account, line ' + (i + 1)} blank="—" options={data.accounts} value={line.account} onChange={(e) => setLine(i, 'account', e.target.value)} /><InputError message={form.errors[`lines.${i}.account`]} /></td>
+                            <td><Select aria-label={'Department, line ' + (i + 1)} blank="Select department…" options={departments} value={line.department_id} onChange={(e) => setLine(i, 'department_id', e.target.value)} /><InputError message={form.errors[`lines.${i}.department_id`]} /></td>
+                            <td><Input className="w-32" aria-label={'Debit, line ' + (i + 1)} type="number" min="0" step="0.01" value={line.debit} onChange={(e) => setLine(i, 'debit', e.target.value)} /><InputError message={form.errors[`lines.${i}.debit`]} /></td>
+                            <td><Input className="w-32" aria-label={'Credit, line ' + (i + 1)} type="number" min="0" step="0.01" value={line.credit} onChange={(e) => setLine(i, 'credit', e.target.value)} /><InputError message={form.errors[`lines.${i}.credit`]} /></td>
+                            <td><Input aria-label={'Memo, line ' + (i + 1)} maxLength={255} value={line.memo} onChange={(e) => setLine(i, 'memo', e.target.value)} /><InputError message={form.errors[`lines.${i}.memo`]} /></td>
                         </tr>)}
                     </tbody>
                     <tfoot className="border-t"><tr><th colSpan={2}>Total</th><td className="tabular-nums">{money(debits)}</td><td className="tabular-nums">{money(credits)}</td><td /></tr></tfoot>
@@ -130,6 +132,7 @@ function NewEntryForm({ data, today }: { data: NewEntry; today: string }) {
             <div className="flex flex-wrap gap-2">
                 {form.data.lines.length < 20 && <Button type="button" variant="outline" onClick={() => form.setData('lines', [...form.data.lines, { ...blank }])}>Add a line</Button>}
             </div>
+            <InputError message={form.errors.lines} />
             <p className="text-sm text-muted-foreground">Debits must equal credits. The entry is saved as a Draft; another person with posting rights posts it.</p>
             <Button disabled={form.processing}>Save draft</Button>
         </form>
@@ -148,12 +151,12 @@ function AccountForm({ editing, types }: { editing: Partial<Account>; types: str
     });
     return <Panel title={existing ? 'Edit account: ' + editing.account_code + ' · ' + editing.name : 'Add account'} actions={<Link className={linkClass + ' text-sm'} href={base + '?tab=accounts'}>Close</Link>}>
         <form onSubmit={(e) => { e.preventDefault(); form.post(base + '/accounts', { preserveScroll: true }); }} className="space-y-3">
-            <Field label="Code"><Input required pattern="\d{4,10}" maxLength={10} readOnly={existing} value={form.data.account_code} onChange={(e) => form.setData('account_code', e.target.value)} /></Field>
-            <Field label="Name"><Input required maxLength={128} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} /></Field>
-            <Field label="Type"><Select options={types} value={form.data.type} onChange={(e) => form.setData('type', e.target.value)} /></Field>
-            <Field label="Cash or bank account?"><Select options={[{ value: '0', label: 'No' }, { value: '1', label: 'Yes (payments can be made from it)' }]} value={form.data.is_cash} onChange={(e) => form.setData('is_cash', e.target.value)} /></Field>
-            <Field label="Status"><Select options={[{ value: '1', label: 'Active' }, { value: '0', label: 'Inactive' }]} value={form.data.is_active} onChange={(e) => form.setData('is_active', e.target.value)} /></Field>
-            <Field label="Description"><Input maxLength={255} value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} /></Field>
+            <Field label="Code" error={form.errors.account_code}><Input required pattern="\d{4,10}" maxLength={10} readOnly={existing} value={form.data.account_code} onChange={(e) => form.setData('account_code', e.target.value)} /></Field>
+            <Field label="Name" error={form.errors.name}><Input required maxLength={128} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} /></Field>
+            <Field label="Type" error={form.errors.type}><Select options={types} value={form.data.type} onChange={(e) => form.setData('type', e.target.value)} /></Field>
+            <Field label="Cash or bank account?" error={form.errors.is_cash}><Select options={[{ value: '0', label: 'No' }, { value: '1', label: 'Yes (payments can be made from it)' }]} value={form.data.is_cash} onChange={(e) => form.setData('is_cash', e.target.value)} /></Field>
+            <Field label="Status" error={form.errors.is_active}><Select options={[{ value: '1', label: 'Active' }, { value: '0', label: 'Inactive' }]} value={form.data.is_active} onChange={(e) => form.setData('is_active', e.target.value)} /></Field>
+            <Field label="Description" error={form.errors.description}><Input maxLength={255} value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} /></Field>
             <Button disabled={form.processing}>Save account</Button>
         </form>
     </Panel>;

@@ -197,7 +197,7 @@ final class ClaimsFilingTest extends TestCase
         $id = $this->draft();
         $this->post($this->base, ['action' => 'add_expense', 'claim_id' => $id, 'expense_type_id' => 'expense', 'expense_date' => date('Y-m-d'), 'amount' => 123.45])->assertSessionHas('success');
         $this->get($this->base.'?claim_id='.$id)->assertInertia(fn (AssertableInertia $p) => $p->where('claim.total_amount', null)->where('expenses.0.amount', null));
-        $this->post($this->base, ['amounts' => 'reveal', 'money_password' => 'wrong'])->assertSessionHas('danger');
+        $this->post($this->base, ['amounts' => 'reveal', 'money_password' => 'wrong'])->assertSessionHasErrors('money_password');
         $this->post($this->base, ['amounts' => 'reveal', 'money_password' => 'test-password'])->assertSessionHas('success');
         $this->get($this->base.'?claim_id='.$id)->assertInertia(fn (AssertableInertia $p) => $p->where('claim.total_amount', 123.45));
         $this->post($this->base, ['amounts' => 'hide'])->assertSessionHas('info');
@@ -212,7 +212,7 @@ final class ClaimsFilingTest extends TestCase
             $this->post($this->base, ['verify_password' => '1', 'user_password' => 'wrong']);
         }
         $this->assertNotNull(DB::table('users')->where('user_id', 'own')->value('stepup_locked_until'));
-        $this->post($this->base, ['verify_password' => '1', 'user_password' => 'test-password'])->assertSessionHas('danger');
+        $this->post($this->base, ['verify_password' => '1', 'user_password' => 'test-password'])->assertSessionHasErrors('user_password');
         $this->assertDatabaseCount('security_stepup_attempts', 5);
     }
 
@@ -230,7 +230,7 @@ final class ClaimsFilingTest extends TestCase
         $this->post($this->base, ['action' => 'endorse', 'claim_id' => $id])->assertSessionHas('danger', 'You cannot decide your own claim.');
         $this->post($this->base, ['action' => 'add_expense', 'claim_id' => $id, 'expense_type_id' => 'expense', 'expense_date' => date('Y-m-d'), 'amount' => 90])->assertSessionHas('danger');
         $this->actingAs($manager)->post($this->base, ['action' => 'approve', 'claim_id' => $id])->assertSessionHas('danger', 'The department manager endorses it first.');
-        $this->post($this->base, ['action' => 'return', 'claim_id' => $id])->assertSessionHas('danger', 'Give the reason.');
+        $this->post($this->base, ['action' => 'return', 'claim_id' => $id])->assertSessionHasErrors('note');
         $this->post($this->base, ['action' => 'return', 'claim_id' => $id, 'note' => 'Add detail'])->assertSessionHas('success');
         $this->actingAs($owner)->post($this->base, ['action' => 'submit', 'claim_id' => $id]);
         $this->actingAs($manager)->post($this->base, ['action' => 'endorse', 'claim_id' => $id])->assertSessionHas('success');
@@ -253,12 +253,12 @@ final class ClaimsFilingTest extends TestCase
         $this->post($this->base, ['action' => 'cancel', 'claim_id' => $id, 'note' => 'No'])->assertSessionHas('danger');
         $this->actingAs($owner);
         foreach ([['amount' => 0], ['amount' => 1001], ['expense_date' => date('Y-m-d', strtotime('+1 day'))], ['expense_date' => date('Y-m-d', strtotime('-61 days'))], ['expense_type_id' => 'missing']] as $bad) {
-            $this->post($this->base, array_merge(['action' => 'add_expense', 'claim_id' => $id, 'expense_type_id' => 'expense', 'expense_date' => date('Y-m-d'), 'amount' => 20], $bad))->assertSessionHas('danger');
+            $this->post($this->base, array_merge(['action' => 'add_expense', 'claim_id' => $id, 'expense_type_id' => 'expense', 'expense_date' => date('Y-m-d'), 'amount' => 20], $bad))->assertSessionHasErrors(array_keys($bad));
         }
         DB::table('claim_expense_types')->where('expense_type_id', 'expense')->update(['receipt_required' => 1]);
         $line = ['action' => 'add_expense', 'claim_id' => $id, 'expense_type_id' => 'expense', 'expense_date' => date('Y-m-d'), 'amount' => 20];
         $this->post($this->base, $line)->assertSessionHas('success');
-        $this->post($this->base, $line)->assertSessionHas('danger');
+        $this->post($this->base, $line)->assertSessionHasErrors('amount');
         $this->post($this->base, ['action' => 'submit', 'claim_id' => $id])->assertSessionHas('danger', 'Attach the receipt(s) before submitting.');
         $this->post($this->base, ['action' => 'create', 'employee_id' => 'employee-department'])->assertSessionHas('danger', 'You can create claims only for yourself.');
     }
@@ -316,7 +316,7 @@ final class ClaimsFilingTest extends TestCase
         $this->actingAs($owner);
         $this->withSession(['claims.created_claim_id' => null]);
         $id = $this->draft();
-        $this->post($this->base, ['action' => 'cancel', 'claim_id' => $id, 'note' => ''])->assertSessionHas('danger', 'Give the reason for cancelling.');
+        $this->post($this->base, ['action' => 'cancel', 'claim_id' => $id, 'note' => ''])->assertSessionHasErrors('note');
         $this->post($this->base, ['action' => 'cancel', 'claim_id' => $id, 'note' => 'No longer needed'])->assertSessionHas('success', 'Claim cancelled.');
         $this->assertDatabaseHas('claims', ['claim_id' => $id, 'status' => 'Cancelled']);
     }

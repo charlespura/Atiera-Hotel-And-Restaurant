@@ -1,5 +1,6 @@
+import InputError from '@/components/input-error';
 import { PageTitle } from '@/components/shell/page-title';
-import { Head, router } from "@inertiajs/react";
+import { Head, router, useForm } from "@inertiajs/react";
 import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
@@ -45,17 +46,13 @@ function AddRole({
     choices: Props["roles"];
     url: string;
 }) {
-    const [roleId, setRoleId] = useState("");
+    const form = useForm({ action: "add", user_id: user.user_id, role_id: "" });
     return (
         <form
             className="flex gap-2"
             onSubmit={(e) => {
                 e.preventDefault();
-                router.post(
-                    url,
-                    { action: "add", user_id: user.user_id, role_id: roleId },
-                    { preserveScroll: true },
-                );
+                form.post(url, { preserveScroll: true });
             }}
         >
             <Select
@@ -66,10 +63,11 @@ function AddRole({
                     value: r.role_id,
                     label: r.name,
                 }))}
-                value={roleId}
-                onChange={(e) => setRoleId(e.target.value)}
+                value={form.data.role_id}
+                onChange={(e) => form.setData("role_id", e.target.value)}
             />
-            <Button size="sm" variant="outline">
+            <InputError message={form.errors.role_id ?? form.errors.user_id} />
+            <Button size="sm" variant="outline" disabled={form.processing}>
                 Add
             </Button>
         </form>

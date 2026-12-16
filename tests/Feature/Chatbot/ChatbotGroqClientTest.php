@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Chatbot;
 
-use App\Services\Chatbot\GroqClient;
-use App\Services\Chatbot\GroqRateLimitException;
+use App\Shared\Chatbot\GroqClient;
+use App\Shared\Chatbot\GroqRateLimitException;
 use LogicException;
 use RuntimeException;
 use Tests\TestCase;

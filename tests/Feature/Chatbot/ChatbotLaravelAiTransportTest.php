@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Chatbot;
 
-use App\Services\Chatbot\GroqClient;
-use App\Services\Chatbot\LaravelAi\LaravelAiGroqTransport;
+use App\Shared\Chatbot\GroqClient;
+use App\Shared\Chatbot\LaravelAi\LaravelAiGroqTransport;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;

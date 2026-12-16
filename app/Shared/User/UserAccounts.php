@@ -135,7 +135,7 @@ final class UserAccounts
         $employee = Db::one('SELECT e.*, d.code AS department_code FROM employees e LEFT JOIN departments d ON d.department_id = e.department_id WHERE e.employee_id = ?',
             [(string) ($input['employee_id'] ?? '')]);
         if (! $employee) {
-            throw new RuleViolation('Choose an employee from the list.');
+            throw new RuleViolation('Choose an employee from the list.', field: 'employee_id');
         }
         $name = trim($employee['first_name'].' '.$employee['last_name']);
         if (! empty($employee['user_id'])) {
@@ -149,27 +149,27 @@ final class UserAccounts
         }
         $username = strtolower(trim((string) ($input['username'] ?? '')));
         if (! preg_match('/^[a-z0-9][a-z0-9._-]{2,31}$/', $username)) {
-            throw new RuleViolation('Username: 3 to 32 letters, numbers, dots, dashes or underscores.');
+            throw new RuleViolation('Username: 3 to 32 letters, numbers, dots, dashes or underscores.', field: 'username');
         }
         if (Db::val('SELECT 1 FROM users WHERE username = ?', [$username])) {
-            throw new RuleViolation('The username '.$username.' is taken. Try '.$this->suggestUsername($employee['first_name'], $employee['last_name']).'.');
+            throw new RuleViolation('The username '.$username.' is taken. Try '.$this->suggestUsername($employee['first_name'], $employee['last_name']).'.', field: 'username');
         }
         $email = strtolower(trim((string) ($input['email'] ?? '')));
         if ($email !== '' && ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
             throw new RuleViolation('Enter a valid email address, or leave it empty to give a one-time password.');
         }
         if ($email !== '' && Db::val('SELECT 1 FROM users WHERE email = ?', [$email])) {
-            throw new RuleViolation('Another account already uses '.$email.'.');
+            throw new RuleViolation('Another account already uses '.$email.'.', field: 'email');
         }
         $method = ($input['method'] ?? 'invite') === 'otp' || $email === '' ? 'otp' : 'invite';
         $roles = $this->roles($creator);
         $roleIds = array_values(array_unique(array_filter(array_map('strval', (array) ($input['role_ids'] ?? [])))));
         if (! $roleIds) {
-            throw new RuleViolation('Choose at least one role.');
+            throw new RuleViolation('Choose at least one role.', field: 'role_ids');
         }
         foreach ($roleIds as $roleId) {
             if (! isset($roles[$roleId])) {
-                throw new RuleViolation('One of the roles no longer exists. Reload the page.');
+                throw new RuleViolation('One of the roles no longer exists. Reload the page.', field: 'role_ids');
             }
             if ($roles[$roleId]['blocked']) {
                 throw new RuleViolation($roles[$roleId]['name'].': '.$roles[$roleId]['blocked']);

@@ -107,7 +107,7 @@ final class UserAccountsTest extends TestCase
         $this->post($this->base, ['action' => 'delete', 'user_id' => 'u-boss'])->assertSessionHas('danger', 'Only a Super Admin can change an Admin or Super Admin account.');
         $this->post($this->base, ['action' => 'delete', 'user_id' => 'u-me'])->assertSessionHas('danger', 'You cannot delete your own account.');
         $this->post($this->base, ['action' => 'delete', 'user_id' => 'gone'])->assertSessionHas('danger', 'That account no longer exists.');
-        $this->post($this->base, ['action' => 'nope', 'user_id' => 'u-ana'])->assertSessionHas('danger', 'Unknown account action.');
+        $this->post($this->base, ['action' => 'nope', 'user_id' => 'u-ana'])->assertSessionHasErrors('action');
         $this->withSession(['step_up_until' => 0])->post($this->base, ['action' => 'disable', 'user_id' => 'u-ana'])->assertRedirectContains('/shared/user/step-up');
 
         $this->withSession(['step_up_until' => time() + 600]);
@@ -119,10 +119,10 @@ final class UserAccountsTest extends TestCase
         $this->post($this->base, ['action' => 'invite', 'user_id' => 'u-ana'])->assertSessionHas('success', 'A new invite was emailed to ana.');
         $this->assertDatabaseHas('user_audit_logs', ['action' => 'user.invite.sent', 'target_user_id' => 'u-ana']);
 
-        $this->post($this->base, ['action' => 'update', 'user_id' => 'u-ana', 'phone' => '123'])->assertSessionHasErrors(['edit' => 'Enter an 11-digit phone number, such as 09171234567.']);
-        $this->post($this->base, ['action' => 'update', 'user_id' => 'u-ana', 'timezone' => 'Mars/Base'])->assertSessionHasErrors(['edit' => 'Choose a timezone from the list.']);
+        $this->post($this->base, ['action' => 'update', 'user_id' => 'u-ana', 'phone' => '123'])->assertSessionHasErrors(['phone' => 'Enter an 11-digit phone number, such as 09171234567.']);
+        $this->post($this->base, ['action' => 'update', 'user_id' => 'u-ana', 'timezone' => 'Mars/Base'])->assertSessionHasErrors('timezone');
         $this->post($this->base, ['action' => 'update', 'user_id' => 'u-ana', 'reference_image' => UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')])
-            ->assertSessionHasErrors(['edit' => 'The photo must be a JPG, PNG or WebP image.']);
+            ->assertSessionHasErrors('reference_image');
         $this->post($this->base, ['action' => 'update', 'user_id' => 'u-ana', 'first_name' => 'Anna', 'last_name' => 'Cruz', 'phone' => '09171234567',
             'address' => 'Makati', 'timezone' => 'Asia/Manila', 'locale' => 'en', 'reference_image' => UploadedFile::fake()->image('face.jpg', 40, 40)])
             ->assertRedirect($this->base)->assertSessionHas('success', "Saved ana's details.");

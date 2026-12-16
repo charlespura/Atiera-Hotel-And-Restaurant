@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Services\Chatbot\ChatbotEvaluation;
+use App\Shared\Chatbot\ChatbotEvaluation;
 use App\Shared\Settings\ChatbotReviewService;
 use Illuminate\Console\Command;
 

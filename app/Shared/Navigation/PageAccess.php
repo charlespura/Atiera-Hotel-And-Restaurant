@@ -4,7 +4,6 @@ namespace App\Shared\Navigation;
 
 use App\Models\User;
 use App\Support\Access;
-use App\Support\Navigation\PageList;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;

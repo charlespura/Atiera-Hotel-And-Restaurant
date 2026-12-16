@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Shared\User;
 
 use App\Hr3\TimeCheck\Hr3Files;
 use App\Exceptions\RuleViolation;
+use App\Http\Requests\Shared\User\ManageUserRequest;
 use App\Shared\Navigation\PageAccess;
 use App\Shared\User\ProfileService;
 use App\Shared\User\UserAccounts;
@@ -12,7 +13,6 @@ use App\Support\Access;
 use App\Support\StepUp;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -87,15 +87,11 @@ final class UserProfileController
     }
 
     /** One account action: invite, otp, disable, enable, update or delete. */
-    public function act(Request $request, UserAccountService $service, UserAccounts $accounts, Access $access): RedirectResponse
+    public function act(ManageUserRequest $request, UserAccountService $service, UserAccounts $accounts): RedirectResponse
     {
         $me = $request->user();
-        abort_unless($access->scope($me, 'user.manage') === 'all', 403, 'You do not have permission to change user accounts.');
-        $action = is_string($a = $request->input('action')) ? $a : '';
-        $targetId = is_string($t = $request->input('user_id')) ? $t : '';
-        if (! in_array($action, ['invite', 'otp', 'disable', 'enable', 'update', 'delete'], true)) {
-            return redirect(self::BASE)->with('danger', 'Unknown account action.');
-        }
+        $action = $request->validated('action');
+        $targetId = $request->validated('user_id');
         $name = $service->username($targetId);
         if ($name === '') {
             return redirect(self::BASE)->with('danger', 'That account no longer exists.');
@@ -143,26 +139,15 @@ final class UserProfileController
         }
     }
 
-    private function update(Request $request, UserAccountService $service, string $targetId, string $name): RedirectResponse
+    private function update(ManageUserRequest $request, UserAccountService $service, string $targetId, string $name): RedirectResponse
     {
-        $text = static fn (string $key, int $max): ?string => is_string($v = $request->input($key)) && trim($v) !== '' ? mb_substr(trim($v), 0, $max) : null;
-        $fields = [
-            'first_name' => $text('first_name', 100), 'last_name' => $text('last_name', 100), 'phone' => $text('phone', 11),
-            'address' => $text('address', 500), 'timezone' => $text('timezone', 64), 'locale' => $text('locale', 10),
-        ];
-        $error = match (true) {
-            $fields['phone'] !== null && ! preg_match('/^\d{11}$/', $fields['phone']) => 'Enter an 11-digit phone number, such as 09171234567.',
-            $fields['timezone'] !== null && ! in_array($fields['timezone'], ProfileService::timezones(), true) => 'Choose a timezone from the list.',
-            default => null,
-        };
-        if ($error !== null) {
-            return back()->withErrors(['edit' => $error])->withInput();
-        }
-        $photo = $request->file('reference_image');
+        $keys = ['first_name', 'last_name', 'phone', 'address', 'timezone', 'locale'];
+        $fields = $request->safe()->only($keys) + array_fill_keys($keys, null);
+        $photo = $request->validated('reference_image');
         try {
-            $service->update($targetId, $fields, $photo instanceof UploadedFile ? $photo : null);
+            $service->update($targetId, $fields, $photo);
         } catch (RuleViolation $error) {
-            return back()->withErrors(['edit' => $error->getMessage()])->withInput();
+            return back()->withErrors([($photo ? 'reference_image' : 'edit') => $error->getMessage()])->withInput();
         }
 
         return redirect(self::BASE)->with('success', "Saved $name's details.");

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Hr4\Loans;
 
+use App\Http\Requests\Hr4\Loans\LoanRequest;
 use App\Exceptions\RuleViolation;
 use App\Hr4\Loans\LoanService;
 use App\Support\Access;
@@ -30,23 +31,16 @@ final class RequestsController
     }
 
     /** legacy hr_num(): a number, or 0 when the field is not numeric. */
-    private function num(Request $request, string $key): float
-    {
-        $value = trim((string) $request->input($key, ''));
-
-        return is_numeric($value) ? (float) $value : 0.0;
-    }
-
-    public function index(Request $request, LoanService $loans, Access $access): Response|RedirectResponse
+    public function index(LoanRequest $request, LoanService $loans, Access $access): Response|RedirectResponse
     {
         $user = $request->user();
         $me = Me::of($user);
         $governmentLoanTypes = array_column($loans->types('Government'), 'name');
 
         if ($request->isMethod('post')) {
-            $action = $request->string('action')->toString();
-            $loan = $loans->find($request->string('loan_id')->trim()->toString());
-            $note = mb_substr($request->string('note')->trim()->toString(), 0, 500);
+            $action = (string) $request->validated('action');
+            $loan = $loans->find((string) $request->validated('loan_id'));
+            $note = mb_substr((string) $request->validated('note'), 0, 500);
             $show = $request->query('show');
             $redirect = redirect(self::BASE.(is_string($show) && $show !== '' ? '?'.http_build_query(['show' => $show]) : ''));
             $target = fn (string $permission) => abort_unless($access->can($user, $permission, $loan), 403);
@@ -88,16 +82,14 @@ final class RequestsController
 
             if ($action === 'add_government') {
                 abort_unless($access->can($user, 'loan.manage'), 403);
-                $start = $request->string('start_date')->trim()->toString();
-                $date = \DateTime::createFromFormat('Y-m-d', $start);
                 try {
                     $redirect->with('success', $loans->addGovernment($user, [
-                        'employee_id' => $request->string('employee_id')->trim()->toString(),
-                        'loan_type' => $request->string('loan_type')->trim()->toString(),
-                        'monthly' => $this->num($request, 'monthly_amortization'),
-                        'months' => $this->num($request, 'months'),
-                        'start' => $date && $date->format('Y-m-d') === $start ? $start : null,
-                        'reference' => $request->string('reference_no')->trim()->toString(),
+                        'employee_id' => (string) $request->validated('employee_id'),
+                        'loan_type' => (string) $request->validated('loan_type'),
+                        'monthly' => (float) $request->validated('monthly_amortization'),
+                        'months' => (float) $request->validated('months'),
+                        'start' => $request->validated('start_date'),
+                        'reference' => (string) $request->validated('reference_no'),
                     ], $governmentLoanTypes, $me));
                 } catch (RuleViolation $exception) {
                     $redirect->with('danger', $exception->getMessage());

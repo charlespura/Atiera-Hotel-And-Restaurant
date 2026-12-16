@@ -93,8 +93,8 @@ final class CreateUserTest extends TestCase
         $this->withSession(['step_up_until' => 0])->post($this->base, $form)->assertRedirectContains('/shared/user/step-up');
         $this->withSession(['step_up_until' => time() + 600]);
         $this->post($this->base, ['role_ids' => ['r-adm']] + $form)->assertRedirect($this->base)->assertSessionHasErrors(['form' => 'Admin: Only a Super Admin can give this role.']);
-        $this->post($this->base, ['username' => 'L!'] + $form)->assertSessionHasErrors(['form' => 'Username: 3 to 32 letters, numbers, dots, dashes or underscores.']);
-        $this->post($this->base, ['role_ids' => []] + $form)->assertSessionHasErrors(['form' => 'Choose at least one role.']);
+        $this->post($this->base, ['username' => 'L!'] + $form)->assertSessionHasErrors('username');
+        $this->post($this->base, ['role_ids' => []] + $form)->assertSessionHasErrors('role_ids');
         $this->post($this->base, ['employee_id' => 'e3'] + $form)->assertSessionHasErrors(['form' => 'Old Hand is no longer employed.']);
 
         $this->post($this->base, $form)->assertRedirect($this->base)
@@ -114,9 +114,9 @@ final class CreateUserTest extends TestCase
         $this->actingAs(Hr4Schema::user('u-hr', ['user.manage' => 'all']));
         $this->withSession(['step_up_until' => time() + 600]);
         $this->post($this->base, ['action' => 'bulk', 'employee_ids' => [], 'role_ids' => ['r-emp']])
-            ->assertRedirect($this->base.'?mode=bulk')->assertSessionHasErrors(['form' => 'Tick at least one employee.']);
+            ->assertRedirect($this->base.'?mode=bulk')->assertSessionHasErrors('employee_ids');
         $this->post($this->base, ['action' => 'bulk', 'employee_ids' => array_map(fn ($i) => "x$i", range(1, 51)), 'role_ids' => ['r-emp']])
-            ->assertSessionHasErrors(['form' => 'Create at most 50 accounts at a time.']);
+            ->assertSessionHasErrors('employee_ids');
         $this->post($this->base, ['action' => 'bulk', 'employee_ids' => ['e1', 'e2', 'e3', 'gone'], 'role_ids' => ['r-emp'], 'method' => 'invite'])
             ->assertRedirect($this->base.'?mode=bulk')
             ->assertSessionHas('account_results.results.0.method', 'invite')

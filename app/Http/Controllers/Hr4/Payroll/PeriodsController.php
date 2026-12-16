@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\Hr4\Payroll;
 
+use App\Http\Requests\Hr4\Payroll\PayrollPeriodRequest;
 use App\Hr3\Timesheet\CutoffService;
 use App\Hr4\Payroll\PayrollPeriodService;
 use App\Hr4\Payroll\PayrollRules;
 use App\Support\Access;
 use App\Support\Format;
-use DateTimeImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -29,21 +29,21 @@ final class PeriodsController
         return redirect(self::BASE.($request->getQueryString() ? '?'.$request->getQueryString() : ''), 308);
     }
 
-    public function index(Request $request, PayrollPeriodService $payroll, CutoffService $cutoff, PayrollRules $rules, Access $access): Response|RedirectResponse
+    public function index(PayrollPeriodRequest $request, PayrollPeriodService $payroll, CutoffService $cutoff, PayrollRules $rules, Access $access): Response|RedirectResponse
     {
         $user = $request->user();
-        $id = $this->text($request, 'id');
+        $id = $request->isMethod('post') ? (string) $request->validated('id') : $this->text($request, 'id');
         $period = $id !== '' ? $payroll->find($id) : null;
         [$cutoffTone, $cutoffText, $cutoffClosed] = $this->cutoff($period, $cutoff);
 
         if ($request->isMethod('post')) {
-            $action = $this->text($request, 'action');
+            $action = $request->validated('action');
             abort_if(in_array($action, ['create', 'compute'], true) && ! $access->can($user, 'payroll.run'), 403);
             try {
                 if ($action === 'create') {
-                    $thirteenth = $this->text($request, 'run_type') === PayrollPeriodService::THIRTEENTH_MONTH;
-                    $year = (int) $this->text($request, 'year');
-                    $newId = $payroll->create($thirteenth, $year, $this->date($request, 'start_date'), $this->date($request, 'end_date'), $this->date($request, 'pay_date'), $this->text($request, 'name'));
+                    $thirteenth = $request->validated('run_type') === PayrollPeriodService::THIRTEENTH_MONTH;
+                    $year = (int) $request->validated('year');
+                    $newId = $payroll->create($thirteenth, $year, $request->validated('start_date'), $request->validated('end_date'), $request->validated('pay_date'), (string) $request->validated('name'));
 
                     return redirect(self::BASE.'?id='.rawurlencode($newId))->with('success', $thirteenth
                         ? "13th-month run for $year created. Compute it after the last regular payroll you want included is released."
@@ -137,15 +137,15 @@ final class PeriodsController
     }
 
     /** POST approve (route: payroll.approve + step-up "approve payroll"). */
-    public function approve(Request $request, PayrollPeriodService $payroll, CutoffService $cutoff): RedirectResponse
+    public function approve(PayrollPeriodRequest $request, PayrollPeriodService $payroll, CutoffService $cutoff): RedirectResponse
     {
-        $period = $payroll->find($this->text($request, 'id'));
+        $period = $payroll->find($request->validated('id'));
         try {
             if (! $period) {
                 throw new RuntimeException('Payroll period not found.');
             }
             [, $cutoffText, $cutoffClosed] = $this->cutoff($period, $cutoff);
-            $payroll->approve($period, (string) $request->user()->user_id, ! empty($request->input('confirm_unscheduled')), $cutoffClosed, $cutoffText);
+            $payroll->approve($period, (string) $request->user()->user_id, (bool) $request->validated('confirm_unscheduled'), $cutoffClosed, $cutoffText);
         } catch (RuntimeException $error) {
             return $this->back($period)->with('danger', $error->getMessage());
         }
@@ -154,9 +154,9 @@ final class PeriodsController
     }
 
     /** POST reopen (route: payroll.approve + step-up "send payroll back"). */
-    public function reopen(Request $request, PayrollPeriodService $payroll): RedirectResponse
+    public function reopen(PayrollPeriodRequest $request, PayrollPeriodService $payroll): RedirectResponse
     {
-        $period = $payroll->find($this->text($request, 'id'));
+        $period = $payroll->find($request->validated('id'));
         try {
             if (! $period) {
                 throw new RuntimeException('Payroll period not found.');
@@ -196,12 +196,4 @@ final class PeriodsController
         return is_string($value) ? trim($value) : '';
     }
 
-    /** hr_date_in(): a Y-m-d form value, or null when it is not a valid date. */
-    private function date(Request $request, string $key): ?string
-    {
-        $value = $this->text($request, $key);
-        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-
-        return $date && $date->format('Y-m-d') === $value ? $value : null;
-    }
 }

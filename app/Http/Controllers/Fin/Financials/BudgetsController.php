@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Fin\Financials;
 
+use App\Http\Requests\Fin\Financials\BudgetRequest;
 use App\Fin\Financials\BudgetService;
 use App\Support\Access;
 use App\Support\Format;
@@ -66,16 +67,11 @@ final class BudgetsController
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(BudgetRequest $request): RedirectResponse
     {
         Gate::authorize('budget.manage');
         $year = $this->year($request);
-        $data = $request->validate([
-            'department_id' => ['required', 'string', 'max:36'],
-            'account_code' => ['required', 'string', 'max:10'],
-            'amount' => ['required', 'numeric', 'min:0', 'max:999999999999.99'],
-            'notes' => ['nullable', 'string', 'max:255'],
-        ]);
+        $data = $request->validated();
         $account = $data['account_code'];
         $amount = $this->budgets->save($year, $data['department_id'], $account, (float) $data['amount'], $data['notes'] ?? null, $request->user()->user_id);
         $name = $this->budgets->accountName($account);
@@ -84,7 +80,7 @@ final class BudgetsController
             ->with('success', "Budget saved: $account $name " . Format::money($amount) . " for $year.");
     }
 
-    public function copy(Request $request): RedirectResponse
+    public function copy(BudgetRequest $request): RedirectResponse
     {
         Gate::authorize('budget.manage');
         $year = $this->year($request);

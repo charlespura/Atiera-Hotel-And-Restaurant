@@ -2,7 +2,7 @@
 
 use App\Exceptions\RuleViolation;
 use App\Http\Middleware\AuditRequest;
-use App\Services\Careers\ApplicantFiles;
+use App\Hr1\Recruitment\Careers\ApplicantFiles;
 use App\Support\FieldCrypto;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;

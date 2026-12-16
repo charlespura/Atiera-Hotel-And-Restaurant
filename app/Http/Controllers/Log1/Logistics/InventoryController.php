@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Log1\Logistics;
 
+use App\Http\Requests\Log1\Logistics\InventoryRequest;
 use App\Log1\Logistics\InventoryService;
 use App\Log1\Logistics\LogisticsQueries;
 use App\Log1\Logistics\StockLedger;
@@ -174,20 +175,20 @@ final class InventoryController
         ];
     }
 
-    public function request(Request $request): RedirectResponse
+    public function request(InventoryRequest $request): RedirectResponse
     {
         Gate::authorize('inventory.request');
         $user = $request->user();
-        $departmentId = $this->access->departmentFor($user, 'inventory.request', (string) $request->input('department_id'));
+        $departmentId = $this->access->departmentFor($user, 'inventory.request', (string) $request->validated('department_id'));
         $ticket = null;
         if ($request->filled('helpdesk_ticket_id')) {
-            $ticket = $this->ticketFor($request, (string) $request->input('helpdesk_ticket_id'));
+            $ticket = $this->ticketFor($request, (string) $request->validated('helpdesk_ticket_id'));
             if ($departmentId !== $ticket['department_id']) {
-                return back()->with('danger', 'Choose the ticket department for this stock request.');
+                return back()->withErrors(['department_id' => 'Choose the ticket department for this stock request.']);
             }
         }
-        [$id, $no] = $this->inventory->request($departmentId, (string) $request->input('storeroom_id'), trim((string) $request->input('purpose')),
-            array_values((array) $request->input('lines', [])), Me::of($user), $ticket);
+        [$id, $no] = $this->inventory->request($departmentId, (string) $request->validated('storeroom_id'), trim((string) $request->validated('purpose')),
+            array_values((array) $request->validated('lines', [])), Me::of($user), $ticket);
 
         return to_route('log1.logistics.inventory.index', ['tab' => 'requests', 'id' => $id])->with('success', "$no sent to the storeroom.");
     }
@@ -200,36 +201,36 @@ final class InventoryController
         return to_route('log1.logistics.inventory.index', ['tab' => 'requests', 'id' => $stockRequest])->with('info', $req['request_no'] . ' cancelled.');
     }
 
-    public function reject(Request $request, string $stockRequest): RedirectResponse
+    public function reject(InventoryRequest $request, string $stockRequest): RedirectResponse
     {
         $req = $this->inventory->open($stockRequest);
-        $this->inventory->reject($req, trim((string) $request->input('note')), Me::of($request->user()));
+        $this->inventory->reject($req, trim((string) $request->validated('note')), Me::of($request->user()));
 
         return to_route('log1.logistics.inventory.index', ['tab' => 'requests', 'id' => $stockRequest])->with('info', $req['request_no'] . ' rejected.');
     }
 
-    public function issue(Request $request, string $stockRequest): RedirectResponse
+    public function issue(InventoryRequest $request, string $stockRequest): RedirectResponse
     {
         $req = $this->inventory->open($stockRequest);
-        $issued = $this->inventory->issue($req, $request->input('issue'), $request->boolean('close'), Me::of($request->user()));
+        $issued = $this->inventory->issue($req, $request->validated('issue'), (bool) $request->validated('close'), Me::of($request->user()));
 
         return to_route('log1.logistics.inventory.index', ['tab' => 'requests', 'id' => $stockRequest])
             ->with('success', $req['request_no'] . ' issued (' . Format::money($issued) . ' charged to ' . $req['department_name'] . ').');
     }
 
-    public function saveItem(Request $request): RedirectResponse
+    public function saveItem(InventoryRequest $request): RedirectResponse
     {
-        $reorder = $request->input('reorder_level');
-        $this->inventory->saveItem(trim((string) $request->input('item_id')), trim((string) $request->input('name')), trim((string) $request->input('sku')),
-            (string) $request->input('category'), trim((string) $request->input('unit')), is_numeric($reorder) ? (float) $reorder : 0.0, (string) $request->input('is_active', '1'));
+        $reorder = $request->validated('reorder_level');
+        $this->inventory->saveItem(trim((string) $request->validated('item_id')), trim((string) $request->validated('name')), trim((string) $request->validated('sku')),
+            (string) $request->validated('category'), trim((string) $request->validated('unit')), is_numeric($reorder) ? (float) $reorder : 0.0, (string) $request->validated('is_active', '1'));
 
         return to_route('log1.logistics.inventory.index', ['tab' => 'items'])->with('success', 'Item saved.');
     }
 
-    public function adjust(Request $request): RedirectResponse
+    public function adjust(InventoryRequest $request): RedirectResponse
     {
-        $message = $this->inventory->adjust((string) $request->input('item_id'), (string) $request->input('storeroom_id'), (string) $request->input('kind'),
-            trim((string) $request->input('reason')), $request->only(['qty', 'unit_cost', 'to_storeroom_id', 'counted']), Me::of($request->user()));
+        $message = $this->inventory->adjust((string) $request->validated('item_id'), (string) $request->validated('storeroom_id'), (string) $request->validated('kind'),
+            trim((string) $request->validated('reason')), $request->safe()->only(['qty', 'unit_cost', 'to_storeroom_id', 'counted']), Me::of($request->user()));
 
         return to_route('log1.logistics.inventory.index', ['tab' => 'adjust'])->with('success', $message);
     }

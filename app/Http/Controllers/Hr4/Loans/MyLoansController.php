@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Hr4\Loans;
 
+use App\Http\Requests\Hr4\Loans\LoanRequest;
 use App\Exceptions\RuleViolation;
 use App\Hr4\Loans\LoanService;
 use App\Support\Lookups;
@@ -26,36 +27,29 @@ final class MyLoansController
     }
 
     /** legacy hr_num(): a number, or 0 when the field is not numeric. */
-    private function num(Request $request, string $key): float
-    {
-        $value = trim((string) $request->input($key, ''));
-
-        return is_numeric($value) ? (float) $value : 0.0;
-    }
-
-    public function index(Request $request, LoanService $loans): Response|RedirectResponse
+    public function index(LoanRequest $request, LoanService $loans): Response|RedirectResponse
     {
         $me = Me::of($request->user());
         $employee = Lookups::employee($me['employee_id']);
         if ($request->isMethod('post')) {
-            $action = $request->string('action')->toString();
+            $action = (string) $request->validated('action');
             $redirect = redirect(self::BASE);
             if ($action === 'request') {
                 try {
                     $redirect->with('success', $loans->request(
                         $employee,
                         $me,
-                        $request->string('loan_type')->trim()->toString(),
-                        round($this->num($request, 'amount'), 2),
-                        (int) $this->num($request, 'installments'),
-                        $request->string('reason')->trim()->toString(),
+                        (string) $request->validated('loan_type'),
+                        round((float) $request->validated('amount'), 2),
+                        (int) $request->validated('installments'),
+                        (string) $request->validated('reason'),
                     ));
                 } catch (RuleViolation $exception) {
                     $redirect->with('danger', $exception->getMessage());
                 }
             }
             if ($action === 'cancel') {
-                $updated = $loans->cancelOwn($request->string('loan_id')->trim()->toString(), (string) ($me['employee_id'] ?? ''));
+                $updated = $loans->cancelOwn((string) $request->validated('loan_id'), (string) ($me['employee_id'] ?? ''));
                 $redirect->with($updated ? 'info' : 'warning', $updated ? 'Request cancelled.' : 'Only your own pending requests can be cancelled.');
             }
 

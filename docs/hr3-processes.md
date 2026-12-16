@@ -19,6 +19,14 @@ Install: import `database/migrations/20261113_chatbot_workflows.sql` for onboard
 restart the Python face service, and run `php artisan hr3:attendance-exceptions` every night. Tests: `php artisan test tests/Feature/Hr3` and, on a disposable seeded database, the MariaDB suite
 (`tests/Database/Hr3*Test.php`).
 
+For a claim-only upgrade, run `php artisan hr3:private-files --claims-only` to preview
+the move, then repeat with `--apply`. Run the migration before enabling receipt
+downloads on the upgraded release. It verifies the private copy before updating
+each attachment row and removing the original. Unreferenced claim files are
+archived under `archived-claims/` on the private disk. Rows whose files are already
+missing are reported. Receipts open through the claims attachment route after
+the existing claim-scope and identity checks.
+
 ## The HR3 flow
 
 HR3 is one pipeline. Each step feeds the next, and it ends when HR hands clean, approved time to HR4 payroll:

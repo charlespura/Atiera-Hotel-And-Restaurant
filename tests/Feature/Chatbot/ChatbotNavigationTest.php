@@ -3,7 +3,7 @@
 namespace Tests\Feature\Chatbot;
 
 use App\Http\Controllers\LegacyAddressController;
-use App\Services\Chatbot\ChatbotNavigation;
+use App\Shared\Chatbot\ChatbotNavigation;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
 use LogicException;

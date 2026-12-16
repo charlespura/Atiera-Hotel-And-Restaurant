@@ -81,8 +81,8 @@ final class LedgerService
         }
         $number = static fn ($value): float => is_numeric($value) && (float) $value > 0 ? (float) $value : 0.0;
         $lines = [];
-        foreach (array_slice($rows, 0, 20) as $row) {
-            $row = array_map(static fn ($value): string => is_string($value) ? trim($value) : '', array_replace(['account' => '', 'department_id' => '', 'debit' => '', 'credit' => '', 'memo' => ''], (array) $row));
+        foreach (array_slice($rows, 0, 20) as $index => $row) {
+            $row = array_map(static fn ($value): string => is_scalar($value) ? trim((string) $value) : '', array_replace(['account' => '', 'department_id' => '', 'debit' => '', 'credit' => '', 'memo' => ''], (array) $row));
             if (implode('', $row) === '') {
                 continue;
             }
@@ -92,14 +92,14 @@ final class LedgerService
                 continue;
             }
             if ($row['account'] === '' || ($debit > 0) === ($credit > 0)) {
-                throw new RuleViolation('Each line needs an account and either a debit or a credit (not both).');
+                throw new RuleViolation('Each line needs an account and either a debit or a credit (not both).', field: 'lines.'.$index.'.debit');
             }
             $lines[] = $debit > 0
                 ? JournalPoster::debit($row['account'], $debit, $row['department_id'] ?: null, $row['memo'] ?: null)
                 : JournalPoster::credit($row['account'], $credit, $row['department_id'] ?: null, $row['memo'] ?: null);
         }
         if (count($lines) < 2) {
-            throw new RuleViolation('A journal entry needs at least two lines.');
+            throw new RuleViolation('A journal entry needs at least two lines.', field: 'lines');
         }
         $id = $this->journal->post('Manual', null, $date, $description, $lines, 'Draft', $me['user_id']);
         $this->audit->log('fin.journal.draft', ['entry_id' => $id, 'description' => $description]);

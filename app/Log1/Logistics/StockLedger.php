@@ -41,9 +41,9 @@ final class StockLedger
      *
      * @param array{type?: string, ref_type?: ?string, ref_id?: ?string, ref_no?: ?string, department_id?: ?string, note?: ?string} $reference
      */
-    public function move(string $itemId, string $storeroomId, float $quantity, ?float $unitCost, array $reference = []): float
+    public function move(string $itemId, string $storeroomId, float $quantity, ?float $unitCost, array $reference = [], ?string $quantityField = null): float
     {
-        return Db::tx(function () use ($itemId, $storeroomId, $quantity, $unitCost, $reference): float {
+        return Db::tx(function () use ($itemId, $storeroomId, $quantity, $unitCost, $reference, $quantityField): float {
             $itemRow = LaravelDB::table('inventory_items')->where('item_id', $itemId)->lockForUpdate()->first();
             if ($itemRow === null) {
                 throw new RuleViolation('Item not found.');
@@ -68,6 +68,7 @@ final class StockLedger
                     $roomName = Db::val('SELECT name FROM storerooms WHERE storeroom_id = ?', [$storeroomId]);
                     throw new RuleViolation(
                         $item['name'] . ': only ' . self::quantity($onHand) . ' ' . $item['unit'] . ' in ' . ($roomName ?: 'this storeroom') . '.',
+                        field: $quantityField,
                     );
                 }
                 $cost = (float) $item['avg_cost'];

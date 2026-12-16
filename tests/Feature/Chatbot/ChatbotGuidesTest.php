@@ -2,13 +2,13 @@
 
 namespace Tests\Feature\Chatbot;
 
-use App\Services\Chatbot\ChatbotAccess;
-use App\Services\Chatbot\ChatbotAssistant;
-use App\Services\Chatbot\ChatbotClock;
-use App\Services\Chatbot\ChatbotGuides;
-use App\Services\Chatbot\ChatbotNavigation;
-use App\Services\Chatbot\GroqClient;
-use App\Services\Chatbot\KnowledgeRetriever;
+use App\Shared\Chatbot\ChatbotAccess;
+use App\Shared\Chatbot\ChatbotAssistant;
+use App\Shared\Chatbot\ChatbotClock;
+use App\Shared\Chatbot\ChatbotGuides;
+use App\Shared\Chatbot\ChatbotNavigation;
+use App\Shared\Chatbot\GroqClient;
+use App\Shared\Chatbot\KnowledgeRetriever;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;

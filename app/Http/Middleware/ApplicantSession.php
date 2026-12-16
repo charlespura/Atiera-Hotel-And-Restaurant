@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Services\Careers\ApplicantSessionService;
+use App\Hr1\Recruitment\Careers\ApplicantSessionService;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
