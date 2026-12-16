@@ -94,4 +94,20 @@ final class HomePageTest extends TestCase
         $this->post($this->url, ['action' => 'request', 'website' => 'bot'] + $form);
         $this->assertSame(['Your request could not be sent.'], $this->flashes($this->get($this->url)));
     }
+
+    public function test_a_room_request_for_a_full_room_type_is_refused_and_saves_nothing(): void
+    {
+        $arrival = date('Y-m-d', strtotime('+10 days'));
+        $departure = date('Y-m-d', strtotime('+12 days'));
+        // The only suite is confirmed for those nights.
+        DB::table('hotel_reservations')->insert(['reservation_id' => 'held', 'res_no' => 'RES-X', 'guest_id' => 'g0', 'type_id' => 'ste', 'arrival' => $arrival,
+            'departure' => $departure, 'status' => 'Confirmed']);
+        $form = ['action' => 'request', 'type_id' => 'ste', 'arrival' => $arrival, 'departure' => $departure, 'guests' => 2,
+            'first_name' => 'Lia', 'last_name' => 'Tan', 'email' => 'lia@example.test', 'phone' => '09171234567', 'consent' => '1'];
+
+        $this->post($this->url, $form)->assertRedirect($this->url.'?'.http_build_query(['arrival' => $arrival, 'departure' => $departure, 'guests' => 2, 'type' => 'ste']));
+        $this->assertSame(['Sorry, Suite was just booked for those dates. Please choose another room.'], $this->flashes($this->get($this->url)));
+        $this->assertSame(1, DB::table('hotel_reservations')->count());
+        $this->assertSame(0, DB::table('hotel_guests')->count());
+    }
 }

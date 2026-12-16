@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Booking;
 
 use App\Core1\Booking\BookingSite;
+use App\Core1\Booking\GuestRoomRequest;
 use App\Core1\Hotel\HotelOperations;
 use App\Core2\Restaurant\QrGuestService;
+use App\Exceptions\RuleViolation;
 use App\Fin\Financials\BudgetGuard;
 use App\Support\Db;
 use App\Support\Format;
@@ -25,7 +27,7 @@ final class HomeController
 {
     private const BASE = '/booking/index.php';
 
-    public function __invoke(Request $request, BookingSite $site, HotelOperations $hotel, BudgetGuard $numbers, Notifier $notifier): Response|RedirectResponse
+    public function __invoke(Request $request, BookingSite $site, HotelOperations $hotel, BudgetGuard $numbers, Notifier $notifier, GuestRoomRequest $roomRequests): Response|RedirectResponse
     {
         $session = $request->session();
         $in = fn (string $key, string $default = ''): string => is_scalar($value = $request->input($key)) ? trim((string) $value) : $default;
@@ -45,7 +47,7 @@ final class HomeController
         if ($request->isMethod('post')) {
             $action = $in('action');
             if ($action === 'request') {
-                return $this->requestRoom($request, $site, $hotel, $numbers, $notifier, $in, $self, $customer, $arrival, $departure, $guests, $today);
+                return $this->requestRoom($request, $site, $hotel, $roomRequests, $in, $self, $customer, $arrival, $departure, $guests, $today);
             }
             if ($action === 'table') {
                 return $this->requestTable($request, $site, $numbers, $notifier, $in, $date, $self, $customer, $info);
@@ -189,7 +191,7 @@ final class HomeController
         ]);
     }
 
-    private function requestRoom(Request $request, BookingSite $site, HotelOperations $hotel, BudgetGuard $numbers, Notifier $notifier, callable $in, callable $self,
+    private function requestRoom(Request $request, BookingSite $site, HotelOperations $hotel, GuestRoomRequest $roomRequests, callable $in, callable $self,
         ?array $customer, string $arrival, string $departure, int $guests, string $today): RedirectResponse
     {
         $type = Db::one('SELECT * FROM hotel_room_types WHERE type_id = ? AND is_active = 1', [$in('type_id')]);
@@ -211,8 +213,6 @@ final class HomeController
             $error = 'Enter a mobile number such as 09171234567 or +639171234567. For a number abroad, start with + and the country code.';
         } elseif ($guests > (int) $type['max_guests']) {
             $error = $type['name'].' sleeps up to '.(int) $type['max_guests'].' guests.';
-        } elseif ($hotel->available((string) $type['type_id'], $arrival, $departure) < 1) {
-            $error = 'Sorry, '.$type['name'].' was just booked for those dates. Please choose another room.';
         } elseif (! $request->filled('consent')) {
             $error = 'Please agree to how we use your information.';
         }
@@ -221,26 +221,21 @@ final class HomeController
 
             return redirect($self(['arrival' => $arrival, 'departure' => $departure, 'guests' => $guests] + ($type ? ['type' => $type['type_id']] : [])));
         }
-        $quote = $hotel->quote((string) $type['type_id'], $arrival, $departure, $guests);
-        $id = (string) Str::uuid();
         $requests = mb_substr($in('special_requests'), 0, 500);
-        $no = Db::tx(function () use ($hotel, $numbers, $id, $first, $last, $email, $phone, $type, $arrival, $departure, $guests, $quote, $requests): string {
-            $guestId = $hotel->upsertGuest($first, $last, $email, $phone);
-            $no = $numbers->nextNumber('RES');
-            Db::exec("INSERT INTO hotel_reservations (reservation_id, res_no, guest_id, type_id, arrival, departure, adults, rate, stay_total, source, status, special_requests)
-                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Online', 'Request', ?)",
-                [$id, $no, $guestId, $type['type_id'], $arrival, $departure, $guests, $quote['rate'], $quote['total'], $requests !== '' ? $requests : null]);
+        try {
+            $saved = $roomRequests->submit($type, $first, $last, $email, $phone, $arrival, $departure, $guests, 'Online', '', $requests);
+        } catch (RuleViolation $e) {
+            $site->flash('danger', $e->getMessage());
 
-            return $no;
-        });
-        $notifier->permission('reservation.manage', null, 'hotel_reservations', $id, 'Online booking request '.$no,
-            "$first $last asks for ".$type['name'].' from '.Format::date($arrival, 'M j').' to '.Format::date($departure, 'M j').' ('.Format::money($quote['total']).').');
+            return redirect($self(['arrival' => $arrival, 'departure' => $departure, 'guests' => $guests, 'type' => $type['type_id']]));
+        }
+        $no = $saved['no'];
         if (! app()->environment('local')) {
             BookingSite::mail($email, "We received your booking request $no",
                 '<p>Dear '.e($first).',</p><p>Thank you. We received your request for a '.e($type['name']).' from '.Format::date($arrival).' to '.Format::date($departure)
-                .' ('.Format::money($quote['total']).', VAT included). Our front desk will confirm it and send the deposit details.</p><p>Reference: <strong>'.e($no).'</strong></p><p>ATIERA Hotel &amp; Restaurant</p>');
+                .' ('.Format::money($saved['total']).', VAT included). Our front desk will confirm it and send the deposit details.</p><p>Reference: <strong>'.e($no).'</strong></p><p>ATIERA Hotel &amp; Restaurant</p>');
         }
-        $request->session()->put('booking_done', ['no' => $no, 'room' => $type['name'], 'arrival' => $arrival, 'departure' => $departure, 'total' => $quote['total'], 'email' => $email]);
+        $request->session()->put('booking_done', ['no' => $no, 'room' => $type['name'], 'arrival' => $arrival, 'departure' => $departure, 'total' => $saved['total'], 'email' => $email]);
 
         return redirect($self(['done' => 1]));
     }

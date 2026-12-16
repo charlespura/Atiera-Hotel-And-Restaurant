@@ -40,6 +40,7 @@ final class GuestKiosk
         private BudgetGuard $numbers,
         private Notifier $notifier,
         private AuditTrail $audit,
+        private GuestRoomRequest $roomRequests,
     ) {}
 
     public function enabled(): bool
@@ -277,34 +278,20 @@ final class GuestKiosk
         if ($guests > (int) $type['max_guests']) {
             throw new RuleViolation($type['name'].' sleeps up to '.(int) $type['max_guests'].' guests.');
         }
-        if ($this->hotel->available((string) $type['type_id'], $arrival, $departure) < 1) {
-            throw new RuleViolation('Sorry, '.$type['name'].' was just booked for those dates. Please choose another room.');
-        }
-        $quote = $this->hotel->quote((string) $type['type_id'], $arrival, $departure, $guests);
         $requests = mb_substr(trim((string) ($in['requests'] ?? '')), 0, 400);
-        $id = (string) Str::uuid();
-        $no = Db::tx(function () use ($id, $first, $last, $email, $phone, $type, $arrival, $departure, $guests, $quote, $requests, $kiosk): string {
-            $guestId = $this->hotel->upsertGuest($first, $last, $email !== '' ? $email : null, $phone);
-            $no = $this->numbers->nextNumber('RES');
-            Db::exec("INSERT INTO hotel_reservations (reservation_id, res_no, guest_id, type_id, arrival, departure, adults, rate, stay_total, source, status, special_requests)
-                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Kiosk', 'Request', ?)", [$id, $no, $guestId, $type['type_id'], $arrival, $departure, $guests, $quote['rate'],
-                $quote['total'], mb_substr('Sent from '.$kiosk['name'].($requests !== '' ? ': '.$requests : '.'), 0, 500)]);
-
-            return $no;
-        });
-        $this->notifier->permission('reservation.manage', null, 'hotel_reservations', $id, 'Kiosk room request '.$no,
-            "$first $last asks for ".$type['name'].' from '.Format::date($arrival, 'M j').' to '.Format::date($departure, 'M j').' ('.Format::money($quote['total'])
-            .'), sent from '.$kiosk['name'].'. The guest is coming to the front desk.');
-        $this->audit->log('core1.kiosk_room.request', ['res_no' => $no, 'kiosk' => $kiosk['name'], 'type' => $type['name'], 'total' => $quote['total']]);
+        $saved = $this->roomRequests->submit($type, $first, $last, $email !== '' ? $email : null, $phone, $arrival, $departure, $guests, 'Kiosk', (string) $kiosk['name'],
+            mb_substr('Sent from '.$kiosk['name'].($requests !== '' ? ': '.$requests : '.'), 0, 500));
+        $no = $saved['no'];
+        $this->audit->log('core1.kiosk_room.request', ['res_no' => $no, 'kiosk' => $kiosk['name'], 'type' => $type['name'], 'total' => $saved['total']]);
         if ($email !== '' && ! app()->environment('local')) {
             BookingSite::mail($email, "We received your room request $no",
                 '<p>Dear '.e($first).',</p><p>Thank you. We received your request for a '.e($type['name']).' from '.Format::date($arrival).' to '.Format::date($departure)
-                .' ('.Format::money($quote['total']).', VAT included). Please see our front desk to confirm it and pay the deposit.</p><p>Reference: <strong>'.e($no).'</strong></p><p>ATIERA Hotel &amp; Restaurant</p>');
+                .' ('.Format::money($saved['total']).', VAT included). Please see our front desk to confirm it and pay the deposit.</p><p>Reference: <strong>'.e($no).'</strong></p><p>ATIERA Hotel &amp; Restaurant</p>');
         }
         $this->request->session()->forget('kiosk_room_draft');
 
         return ['res_no' => $no, 'room' => $type['name'], 'arrival' => $arrival, 'departure' => $departure, 'guests' => $guests,
-            'nights' => $quote['nights'], 'total' => $quote['total']];
+            'nights' => $saved['nights'], 'total' => $saved['total']];
     }
 
     /** Start over for the next guest: empty cart, no room draft, no AI conversation. */
