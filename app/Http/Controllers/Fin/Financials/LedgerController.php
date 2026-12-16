@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Fin\Financials;
 
+use App\Fin\Financials\LedgerQueries;
 use App\Fin\Financials\LedgerService;
-use App\Support\Db;
 use App\Support\Lookups;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
@@ -16,7 +16,7 @@ final class LedgerController
 {
     private const PER_PAGE = 50;
 
-    public function __construct(private LedgerService $ledger)
+    public function __construct(private LedgerService $ledger, private LedgerQueries $queries)
     {
     }
 
@@ -52,16 +52,11 @@ final class LedgerController
         $view = null;
         $id = $request->string('id')->toString();
         if ($id !== '' && $canView && ($entry = $this->ledger->entry($id))) {
-            $reversedBy = Db::one("SELECT entry_id, entry_no FROM fin_journal WHERE source = 'Reversal' AND source_id = ?", [$entry['entry_id']]);
+            $reversedBy = $this->queries->reversalOf((string) $entry['entry_id']);
             $mine = $entry['created_by'] === $me['user_id'];
             $view = [
                 'entry' => $entry,
-                'lines' => Db::all(
-                    'SELECT l.line_id, l.account_code, a.name AS account_name, d.name AS department_name, l.memo, l.debit, l.credit FROM fin_journal_lines l
-                       JOIN fin_accounts a ON a.account_code = l.account_code LEFT JOIN departments d ON d.department_id = l.department_id
-                      WHERE l.entry_id = ? ORDER BY CASE WHEN l.credit > 0 THEN 1 ELSE 0 END, l.account_code',
-                    [$entry['entry_id']],
-                ),
+                'lines' => $this->queries->entryLines((string) $entry['entry_id']),
                 'sourceUrl' => LedgerService::sourceUrl($entry),
                 'reversedBy' => $reversedBy,
                 'yearStart' => substr($entry['entry_date'], 0, 4) . '-01-01',
@@ -139,51 +134,26 @@ final class LedgerController
     {
         $source = $request->string('source')->toString();
         $q = mb_substr($request->string('q')->toString(), 0, 80);
-        $where = ["(j.status = 'Draft' OR j.entry_date BETWEEN ? AND ?)"];
-        $params = [$from, $to];
-        if ($source !== '') {
-            $where[] = 'j.source = ?';
-            $params[] = $source;
-        }
-        if ($q !== '') {
-            $where[] = '(j.entry_no LIKE ? OR j.description LIKE ?)';
-            array_push($params, "%$q%", "%$q%");
-        }
-        $sql = implode(' AND ', $where);
-        $total = (int) Db::val("SELECT COUNT(*) FROM fin_journal j WHERE $sql", $params);
-        $pages = max(1, (int) ceil($total / self::PER_PAGE));
-        $page = max(1, min($pages, $request->integer('page') ?: 1));
 
         return [
             'source' => $source,
             'q' => $q,
-            'sources' => array_column(Db::all('SELECT DISTINCT source FROM fin_journal ORDER BY source'), 'source'),
-            'entries' => Db::all(
-                "SELECT j.entry_id, j.entry_no, j.entry_date, j.source, j.description, j.status,
-                        (SELECT SUM(debit) FROM fin_journal_lines l WHERE l.entry_id = j.entry_id) AS amount
-                   FROM fin_journal j WHERE $sql
-                  ORDER BY CASE WHEN j.status = 'Draft' THEN 0 ELSE 1 END, j.entry_date DESC, j.entry_no DESC
-                  LIMIT " . self::PER_PAGE . ' OFFSET ' . (($page - 1) * self::PER_PAGE),
-                $params,
-            ),
-            'page' => $page,
-            'pages' => $pages,
-            'total' => $total,
-        ];
+            'sources' => $this->queries->sources(),
+        ] + $this->queries->journal($from, $to, $source, $q, $request->integer('page') ?: 1, self::PER_PAGE);
     }
 
     private function chart(Request $request, bool $canApprove): array
     {
-        $balances = array_column(Db::all("SELECT l.account_code, SUM(l.debit - l.credit) AS balance FROM fin_journal_lines l JOIN fin_journal j ON j.entry_id = l.entry_id WHERE j.status = 'Posted' GROUP BY l.account_code"), 'balance', 'account_code');
+        $balances = $this->queries->postedBalances();
         $accounts = array_map(static function (array $a) use ($balances): array {
             $balance = (float) ($balances[$a['account_code']] ?? 0);
 
             return $a + ['balance' => round(in_array($a['type'], ['Asset', 'Expense'], true) ? $balance : -$balance, 2)];
-        }, Db::all('SELECT * FROM fin_accounts ORDER BY account_code'));
+        }, $this->queries->accounts());
         $edit = $request->string('edit')->toString();
         $editing = null;
         if ($canApprove && $edit !== '') {
-            $editing = $edit === 'new' ? [] : (Db::one('SELECT * FROM fin_accounts WHERE account_code = ?', [$edit]) ?? []);
+            $editing = $edit === 'new' ? [] : ($this->queries->account($edit) ?? []);
         }
 
         return ['accounts' => $accounts, 'types' => LedgerService::ACCOUNT_TYPES, 'editing' => $editing];
@@ -197,12 +167,7 @@ final class LedgerController
             $running = round($running + (float) $row['debit'] - (float) $row['credit'], 2);
 
             return $row + ['balance' => $running];
-        }, Db::all(
-            "SELECT l.line_id, j.entry_id, j.entry_no, j.entry_date, j.description, j.source, l.debit, l.credit, l.memo, d.name AS department_name
-               FROM fin_journal_lines l JOIN fin_journal j ON j.entry_id = l.entry_id LEFT JOIN departments d ON d.department_id = l.department_id
-              WHERE j.status = 'Posted' AND l.account_code = ? AND j.entry_date BETWEEN ? AND ? ORDER BY j.entry_date, j.entry_no LIMIT 1000",
-            [$account, $from, $to],
-        ));
+        }, $this->queries->accountLines($account, $from, $to));
 
         return ['account' => $account, 'accounts' => $this->accountOptions(), 'opening' => $opening, 'rows' => $rows];
     }

@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Fin\Financials;
 
 use App\Fin\Financials\HrVoucherSync;
 use App\Fin\Financials\ReportService;
-use App\Support\Db;
+use App\Support\Lookups;
 use DateTimeImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -42,7 +42,7 @@ final class ReportsController
         $from = $this->date($request->string('from')->toString(), date('Y-01-01'));
         $to = $this->date($request->string('to')->toString(), $today);
         $department = $request->string('department')->toString();
-        $departments = $tab === 'income' ? Db::all('SELECT department_id, name FROM departments ORDER BY name') : [];
+        $departments = $tab === 'income' ? Lookups::departments() : [];
         $report = match ($tab) {
             'trial' => $reports->trial($to),
             'income' => $reports->income($from, $to, $department !== '' ? $department : null),

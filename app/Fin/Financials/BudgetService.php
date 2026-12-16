@@ -19,6 +19,12 @@ final class BudgetService
         return Db::all("SELECT account_code, name FROM fin_accounts WHERE is_active = 1 AND type IN ('Expense', 'Asset') ORDER BY account_code");
     }
 
+    /** The account's name, or '' when there is no such account. */
+    public function accountName(string $accountCode): string
+    {
+        return (string) Db::val('SELECT name FROM fin_accounts WHERE account_code = ?', [$accountCode]);
+    }
+
     public function save(int $year, string $department, string $account, float $amount, ?string $notes, string $actor): float
     {
         if (!Db::val('SELECT 1 FROM departments WHERE department_id = ?', [$department])

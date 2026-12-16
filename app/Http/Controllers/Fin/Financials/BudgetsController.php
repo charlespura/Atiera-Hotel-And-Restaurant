@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Fin\Financials;
 
 use App\Fin\Financials\BudgetService;
 use App\Support\Access;
-use App\Support\Db;
 use App\Support\Format;
+use App\Support\Lookups;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -39,7 +39,7 @@ final class BudgetsController
         $detail = null;
         if ($detailDepartment !== '' && $account !== '' && ($allDepartments || $detailDepartment === $department)) {
             $detail = [
-                'account' => trim($account . ' ' . Db::val('SELECT name FROM fin_accounts WHERE account_code = ?', [$account])),
+                'account' => trim($account . ' ' . $this->budgets->accountName($account)),
                 'rows' => $this->budgets->usage($year, $detailDepartment, $account),
             ];
         }
@@ -59,7 +59,7 @@ final class BudgetsController
             ],
             'detail' => $detail,
             'overrides' => $this->budgets->overrides($year, $department),
-            'departments' => $canManage ? Db::all('SELECT department_id, name FROM departments ORDER BY name') : [],
+            'departments' => $canManage ? Lookups::departments() : [],
             'accounts' => $canManage ? $this->budgets->accounts() : [],
             'selectedDepartment' => $detailDepartment,
             'selectedAccount' => $account,
@@ -78,7 +78,7 @@ final class BudgetsController
         ]);
         $account = $data['account_code'];
         $amount = $this->budgets->save($year, $data['department_id'], $account, (float) $data['amount'], $data['notes'] ?? null, $request->user()->user_id);
-        $name = Db::val('SELECT name FROM fin_accounts WHERE account_code = ?', [$account]);
+        $name = $this->budgets->accountName($account);
 
         return to_route('fin.budgets.index', ['year' => $year])
             ->with('success', "Budget saved: $account $name " . Format::money($amount) . " for $year.");

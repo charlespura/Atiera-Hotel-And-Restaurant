@@ -227,7 +227,7 @@ final class HomeController
         } catch (RuleViolation $e) {
             $site->flash('danger', $e->getMessage());
 
-            return redirect($self(['arrival' => $arrival, 'departure' => $departure, 'guests' => $guests, 'type' => $type['type_id']]));
+            return redirect()->to($self(['arrival' => $arrival, 'departure' => $departure, 'guests' => $guests, 'type' => $type['type_id']]));
         }
         $no = $saved['no'];
         if (! app()->environment('local')) {

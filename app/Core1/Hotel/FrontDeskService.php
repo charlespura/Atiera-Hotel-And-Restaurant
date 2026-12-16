@@ -217,7 +217,7 @@ final class FrontDeskService
                 "INSERT INTO fin_invoices (invoice_id, invoice_no, customer_id, invoice_date, due_date, description, source, source_id, net_amount, vat_amount, total, created_by)
                  VALUES (?, ?, ?, ?, ?, ?, 'Core 1 folio', ?, ?, 0, ?, ?)",
                 [
-                    $invoiceId, $invoiceNo, $customer['customer_id'], date('Y-m-d'), date('Y-m-d', strtotime('+' . (int) $customer['terms_days'] . ' days')),
+                    $invoiceId, $invoiceNo, $customer['customer_id'], now()->toDateString(), now()->addDays((int) $customer['terms_days'])->toDateString(),
                     'Stay ' . $res['res_no'] . ' · ' . $res['guest_name'], $res['reservation_id'],
                     $balance, $balance, $userId,
                 ],
