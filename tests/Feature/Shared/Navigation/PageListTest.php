@@ -119,7 +119,7 @@ final class PageListTest extends TestCase
             }
         }
 
-        foreach (SearchIndex::PAGES as $page) {
+        foreach (SearchIndex::pages() as $page) {
             $this->assertListed((string) $page['url'], 'Search');
         }
         foreach (require resource_path('data/hr-module-pages.php') as $key => $page) {

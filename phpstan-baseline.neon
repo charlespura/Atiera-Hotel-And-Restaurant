@@ -11611,12 +11611,6 @@ parameters:
 			path: app/Shared/Navigation/PageAccess.php
 
 		-
-			message: '#^Constant App\\Shared\\Navigation\\SearchIndex\:\:PAGES type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Shared/Navigation/SearchIndex.php
-
-		-
 			message: '#^Method App\\Shared\\Navigation\\SearchIndex\:\:allows\(\) has parameter \$page with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
