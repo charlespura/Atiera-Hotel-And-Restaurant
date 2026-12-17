@@ -217,9 +217,12 @@ function ManagerRoster(props: Required<Pick<Props, 'week' | 'monday' | 'shifts' 
             </CardContent>
         </Card>
 
-        {week.employees.length > 0 ? <div>
+        {week.employees.length > 0 ? <div className="min-w-0">
             <Card>
-                <CardHeader><CardTitle>Schedule <a className="float-right text-sm font-normal underline" href={`/hr3/shift/pdfreport?${new URLSearchParams({ department, role: position, week_start: monday })}`} target="_blank" rel="noreferrer">PDF</a></CardTitle></CardHeader>
+                <CardHeader>
+                    <CardTitle id="weekly-schedule-heading">Schedule</CardTitle>
+                    <a className="text-sm font-normal underline" href={`/hr3/shift/pdfreport?${new URLSearchParams({ department, role: position, week_start: monday })}`} target="_blank" rel="noreferrer">PDF</a>
+                </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="flex flex-wrap items-end gap-3">
                         <label className="space-y-1 text-sm">
@@ -270,23 +273,24 @@ function ManagerRoster(props: Required<Pick<Props, 'week' | 'monday' | 'shifts' 
                         {selected.size > 0 && <Button type="button" variant="ghost" onClick={() => setSelected(new Set())}>Clear selection</Button>}
                         <Button type="button" variant="outline" disabled={form.processing || dirty} onClick={() => submit('copy')}>Copy previous week</Button>
                     </div>
-                    <p className="text-sm text-muted-foreground">Use the checkboxes to select individual cells, a whole day, or an employee’s week.</p>
+                    <p id="weekly-schedule-help" className="text-sm text-muted-foreground">Use the checkboxes to select cells, days, or employees. Scroll across the table to reach the rest of the week on smaller screens.</p>
                     {fillMessage && <p role="status" className="text-sm">{fillMessage}</p>}
-                    <form id="rosterForm" onSubmit={(event) => { event.preventDefault(); submit('save'); }}>
-                        <fieldset disabled={form.processing}>
-                        <div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full min-w-[1050px] text-left text-sm">
-                            <thead><tr className="border-b"><th className="min-w-48 p-2">Employee</th>{week.days.map((day) => <th key={day} className="min-w-40 p-2 align-top" style={week.holidays[day]?.color_code?.match(/^#[0-9a-f]{6}$/i) ? { borderTop: `3px solid ${week.holidays[day].color_code}` } : undefined}>
+                    <form id="rosterForm" className="min-w-0" onSubmit={(event) => { event.preventDefault(); submit('save'); }}>
+                        <fieldset className="min-w-0 max-w-full" disabled={form.processing}>
+                        <div className="ui-table-scroll overflow-x-auto" role="region" tabIndex={0} aria-labelledby="weekly-schedule-heading" aria-describedby="weekly-schedule-help">
+                        <table className="ui-table w-full text-left text-sm">
+                            <thead><tr className="border-b"><th scope="col" className="min-w-36 sm:sticky sm:left-0 sm:z-10 sm:min-w-40">Employee</th>{week.days.map((day) => <th key={day} scope="col" className="min-w-36 align-top" style={week.holidays[day]?.color_code?.match(/^#[0-9a-f]{6}$/i) ? { borderTop: `3px solid ${week.holidays[day].color_code}` } : undefined}>
                                 <input type="checkbox" className="mr-2" aria-label={`Select all employees for ${dateLabel(day, { weekday: 'long', month: 'long', day: 'numeric' })}`}
                                         checked={week.employees.every(({ employee_id }) => selected.has(`${employee_id}:${day}`))}
                                         onChange={(event) => toggleSelection(week.employees.map(({ employee_id }) => `${employee_id}:${day}`), event.target.checked)} />
                                 {dateLabel(day, { weekday: 'short', month: 'short', day: 'numeric' })}{week.holidays[day] && <small className="block text-muted-foreground">{week.holidays[day].holiday_name}{Number(week.holidays[day].is_paid) ? '' : ' (unpaid)'}</small>}
                             </th>)}</tr></thead>
                             <tbody>{week.employees.map((employee) => <tr key={employee.employee_id} className="border-b align-top">
-                                <td className="p-2"><label className="flex items-start gap-2">
+                                <td className="bg-[var(--surface)] sm:sticky sm:left-0 sm:z-10"><label className="flex items-start gap-2">
                                     <input type="checkbox" aria-label={`Select all days for ${employee.fullname}`}
                                         checked={week.days.every((day) => selected.has(`${employee.employee_id}:${day}`))}
                                         onChange={(event) => toggleSelection(week.days.map((day) => `${employee.employee_id}:${day}`), event.target.checked)} />
-                                    <span><strong>{employee.fullname}</strong>{employee.employee_code && <small className="block text-muted-foreground">{employee.employee_code}</small>}</span>
+                                    <span className="min-w-0 break-words"><strong>{employee.fullname}</strong>{employee.employee_code && <small className="block text-muted-foreground">{employee.employee_code}</small>}</span>
                                 </label></td>
                                 {week.days.map((day) => {
                                     const key = `${employee.employee_id}:${day}`;
