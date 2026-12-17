@@ -1,4 +1,4 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { BottomNav } from './bottom-nav';
@@ -20,6 +20,7 @@ import { useShell } from './types';
  */
 export function Shell({ children }: { children: ReactNode }) {
     const shell = useShell();
+    const hasSettingsMenu = usePage().component === 'shared/settings/configurable-types';
     const [menuOpen, setMenuOpen] = useState(false);
     const pageTitle = usePageTitleState();
     const closeMenu = useCallback(() => setMenuOpen(false), []);
@@ -85,7 +86,7 @@ export function Shell({ children }: { children: ReactNode }) {
                         {shell && (
                             <PageHeader title={title} account={shell.account} />
                         )}
-                        {shell?.module && shell.tabs.length > 0 && (
+                        {!hasSettingsMenu && shell?.module && shell.tabs.length > 0 && (
                             <ModuleTabs
                                 module={shell.module}
                                 tabs={shell.tabs}

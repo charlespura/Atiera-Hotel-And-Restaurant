@@ -71,7 +71,13 @@ export function Sidebar({
     const aside = useRef<HTMLElement>(null);
     const [folded, setFolded] = useState<string[]>(() => {
         try {
-            const saved = JSON.parse(read(SECTIONS_KEY) ?? '[]') as unknown;
+            const stored = read(SECTIONS_KEY);
+            if (stored === null) {
+                return shell.sections
+                    .filter((section) => section.code && !section.current)
+                    .map((section) => section.key);
+            }
+            const saved = JSON.parse(stored) as unknown;
 
             return Array.isArray(saved)
                 ? saved.filter((key): key is string => typeof key === 'string')

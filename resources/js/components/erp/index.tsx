@@ -136,8 +136,9 @@ type Column<Row> = {
  */
 export type ServerPages = { page: number; pages: number; total: number; href: (page: number) => string; perPage?: { size: number; href: (size: number) => string } };
 
-export function DataTable<Row>({ label, columns, rows, rowKey, empty, footer, server, id, rowClass }: {
+export function DataTable<Row>({ filters, label, columns, rows, rowKey, empty, footer, server, id, rowClass }: {
     label: string;
+    filters?: ReactNode;
     columns: Column<Row>[];
     rows: Row[];
     rowKey: (row: Row) => string;
@@ -156,7 +157,7 @@ export function DataTable<Row>({ label, columns, rows, rowKey, empty, footer, se
     });
     const table = useTableControls(rows, values);
     const singlePage = server ? false : table.total <= Math.min(SMALL, table.pageSize);
-    const tiny = table.total <= 5 && table.search === '' && (!server || server.pages < 2);
+    const tiny = !filters && table.total <= 5 && table.search === '' && (!server || server.pages < 2);
     const visible = server ? table.rows : table.visible;
     const end = table.start + table.visible.length;
 
@@ -164,6 +165,7 @@ export function DataTable<Row>({ label, columns, rows, rowKey, empty, footer, se
         <div className={cn('dt-container', singlePage && 'hr-dt-single-page', tiny && 'hr-dt-tiny')}>
             <div className="dt-layout-row">
                 <div className="dt-layout-cell dt-layout-start">
+                    {filters}
                     {server?.perPage && <div className="dt-length">
                         <label>
                             <select className="dt-input" aria-label="Rows per page" value={server.perPage.size} onChange={(event) => router.get(server.perPage!.href(Number(event.target.value)), {}, { preserveScroll: true })}>
