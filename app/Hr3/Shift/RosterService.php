@@ -920,6 +920,7 @@ final class RosterService
         return url('/hr3/shift/calendar-feed.php?t='.rawurlencode((string) $token));
     }
 
+    /** @param array<string, array<string, mixed>> $planned Planned shifts keyed by work date. */
     private function checkSchedule(User $user, string $employeeId, string $date, ?string $shiftId, bool $skipRestHours = false, array $planned = []): array
     {
         $out = ['errors' => [], 'warnings' => [], 'rest_day_work' => 0];

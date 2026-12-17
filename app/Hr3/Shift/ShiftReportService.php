@@ -141,7 +141,10 @@ final class ShiftReportService
         $this->exports->table($export, 'Shift report', $columns, $rows, ['filters' => $this->filters($report)]);
     }
 
-    /** @param ShiftReport $report */
+    /**
+     * @param  ShiftReport  $report
+     * @return array<string, string>
+     */
     private function filters(array $report): array
     {
         return [
