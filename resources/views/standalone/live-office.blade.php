@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 @php($appearance = $appearance ?? 'system')
-<html lang="en" @class(['dark' => $appearance === 'dark']) @if ($appearance === 'dark') data-theme="dark" @endif>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['dark' => $appearance === 'dark']) @if ($appearance === 'dark') data-theme="dark" @endif>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

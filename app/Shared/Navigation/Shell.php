@@ -82,14 +82,14 @@ final class Shell
             'configuration' => $selected === null ? null : [
                 'group' => $selected,
                 'dedicated' => isset(ConfigurableTypeService::EDITORS[$selected]),
-                'groups' => array_map(static fn (array $item): string => $item['label'], $this->configuration),
+                'groups' => array_map(static fn (array $item): string => self::say($item['label']), $this->configuration),
                 'paths' => array_map(static fn (array $item): string => $item['path'], $this->configuration),
                 'icons' => array_map(static fn (array $item): string => $item['icon'], $this->configuration),
             ],
             'dashboard' => self::DASHBOARD,
             'sections' => $sections,
             'mobile' => $mobile,
-            'title' => $title,
+            'title' => $title === null ? null : implode(' | ', array_map(self::say(...), explode(' | ', $title))),
             'module' => $module !== null ? $this->tabs->moduleLabel($module) : null,
             'tabs' => $module !== null ? $this->tabs->tabs($module, $path) : [],
             'account' => $this->account(),
@@ -185,8 +185,8 @@ final class Shell
                     $activeIndex = $index;
                 }
                 $items[] = [
-                    'label' => (string) $link[0],
-                    'short' => self::SHORT_NAMES[$link[0]] ?? (string) $link[0],
+                    'label' => self::say((string) $link[0]),
+                    'short' => self::say(self::SHORT_NAMES[$link[0]] ?? (string) $link[0]),
                     'href' => (string) $link[1],
                     'icon' => (string) $link[2],
                     'active' => $active,
@@ -197,7 +197,7 @@ final class Shell
                 'key' => strtolower(trim((string) preg_replace('/[^a-z0-9]+/i', '-', $heading), '-')),
                 'heading' => $heading,
                 'code' => count($parts) === 2 ? trim($parts[0]) : '',
-                'name' => trim(count($parts) === 2 ? $parts[1] : $heading),
+                'name' => self::say(trim(count($parts) === 2 ? $parts[1] : $heading)),
                 'current' => $current,
                 'links' => $items,
             ];
@@ -319,6 +319,18 @@ final class Shell
                 ['Configurable Types', '/shared/settings/configurable-types', 'settings', '/shared/settings/configurable-types', $this->configuration !== []],
             ],
         ];
+    }
+
+    /**
+     * A label in the person's language (lang/fil.json). The labels in this file and in ModuleTabs and
+     * resources/data/pages.php stay in English, because they are also matched against each other; only what the frame
+     * shows is translated. tests/Feature/Translation/TranslationKeysTest.php checks each label has its Filipino.
+     */
+    public static function say(string $label): string
+    {
+        $text = __($label);
+
+        return is_string($text) ? $text : $label;
     }
 
     /** The account button of main's header: role, department and photo. */

@@ -1,6 +1,6 @@
 {{-- The HR3 time clock document (legacy public/hr3/time-check/clockin-python.php); pages/hr3/time-check/clockin-python.tsx draws it. --}}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">

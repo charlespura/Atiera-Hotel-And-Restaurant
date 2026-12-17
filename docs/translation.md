@@ -1,0 +1,96 @@
+# English and Filipino
+
+The whole app speaks English (`en`) and Filipino (`fil`). Each person picks a language in the account menu
+(**Language**), or with the EN / FIL switch on the sign-in, careers, booking and kiosk pages.
+
+## How it works
+
+| Part | Where |
+|---|---|
+| The two languages | `App\Support\Locale` (`SUPPORTED = ['en', 'fil']`) |
+| Saved choice | `users.locale` (`database/migrations/20270110_user_locale.sql`, default `en`); guests: session + `locale` cookie |
+| Applied on every request | `App\Http\Middleware\SetLocale` (first in the web group) → `app()->setLocale()` |
+| The switch | `POST /locale` (`LocaleController`), then the page loads again in the new language |
+| React | `resources/js/lib/i18n.ts`: `t()`, `tc()`, `intlLocale()`; the language comes from `<html lang>` |
+| The words | `lang/fil.json`, one file for both PHP `__()` and React `t()` |
+| Laravel's own messages | `lang/fil/{auth,pagination,passwords,validation}.php` |
+| Dates and money | `resources/js/lib/format.ts` (`en-PH` / `fil-PH`), `App\Support\Locale::intl()` on the server |
+| The check | `tests/Feature/Translation/TranslationKeysTest.php` (CI fails when a text has no Filipino) |
+
+English is the key. `lang/fil.json` maps each English text to its Filipino. A text with no Filipino line shows in
+English, so nothing breaks, but the test fails until the line is added.
+
+## Writing a page
+
+```tsx
+import { t, tc } from '@/lib/i18n';
+
+<h2>{t('Leave requests')}</h2>
+<button>{t('Save')}</button>
+<p>{t('Hello, :name', { name: employee.name })}</p>
+<p>{tc('{0} No requests|{1} :count request|[2,*] :count requests', rows.length)}</p>
+<input placeholder={t('Search name or ID')} aria-label={t('Search')} />
+```
+
+- Call `t()` while rendering, never at the top of a module. A list of labels at the top of a file keeps the English
+  and the JSX calls `t(label)` when it draws it. Make sure each such English label also appears once as a literal
+  `t('…')` somewhere or is listed in `lang/fil.json` (the test only sees literal texts).
+- One whole sentence per key, with `:placeholders` for the parts that change. Never glue translated pieces together
+  (`t('Saved') + ' ' + name`), because Filipino puts words in a different order.
+- Translate what the app wrote: headings, labels, buttons, placeholders, `title` and `aria-label`, empty states, toasts,
+  confirm questions. Do **not** translate what people typed or what comes from the database (names, type names, notes,
+  record numbers), codes (`HR3`, `PR-0001`), or units the law names in English (SSS, PhilHealth, Pag-IBIG, BIR, TIN).
+- Status values from the database (`pending`, `approved`) stay as they are in the data. Show them through a label map
+  whose English labels go through `t()`.
+
+PHP:
+
+```php
+throw new RuleViolation(__('This claim was already approved.'));
+return back()->with('success', __('Leave request :no saved.', ['no' => $no]));
+```
+
+Never use the bare words `auth`, `validation`, `passwords` or `pagination` as a key: `__()` would return Laravel's
+whole message file.
+
+## Filipino style
+
+Write the Filipino people actually use at work in the Philippines (Taglish where that is what staff say), not deep
+Tagalog. Keep common workplace and system words in English: shift, payroll, overtime, leave, cut-off, claim, timesheet,
+dashboard, account, password, email, PDF, report, status, check-in, check-out, front desk, POS, ledger, budget, SSS,
+PhilHealth, Pag-IBIG, BIR. Use polite, short sentences (no "po" in button labels; "po" is fine in guest-facing
+messages on the booking, careers and kiosk pages).
+
+| English | Filipino |
+|---|---|
+| Save | I-save |
+| Cancel | Kanselahin |
+| Delete | Burahin |
+| Edit | I-edit |
+| Add | Magdagdag |
+| Search | Maghanap |
+| Submit | Ipasa |
+| Approve / Approved | Aprubahan / Aprubado |
+| Reject / Rejected | Tanggihan / Tinanggihan |
+| Pending | Nakabinbin |
+| Close | Isara |
+| Back | Bumalik |
+| Next / Previous | Susunod / Nakaraan |
+| Yes / No | Oo / Hindi |
+| Date | Petsa |
+| Time | Oras |
+| Name | Pangalan |
+| Employee | Empleyado |
+| Department | Departamento |
+| Request | Request (hiling in sentences) |
+| Details | Detalye |
+| Actions | Aksyon |
+| Total | Kabuuan |
+| Amount | Halaga |
+| Reason | Dahilan |
+| Notes | Tala |
+| No records found. | Walang nakitang record. |
+| Loading… | Naglo-load… |
+| Sign in / Sign out | Mag-sign in / Mag-sign out |
+| Settings | Settings |
+| Language | Wika |

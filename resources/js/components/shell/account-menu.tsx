@@ -3,6 +3,7 @@ import {
     Bell,
     ChevronDown,
     CircleHelp,
+    Languages,
     Lock,
     LogIn,
     LogOut,
@@ -16,9 +17,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAppearance } from "@/hooks/use-appearance";
 import type { Appearance } from "@/hooks/use-appearance";
+import { currentLocale, LOCALES, t } from "@/lib/i18n";
+import { switchLocale } from "@/lib/locale-switch";
 import { useDismiss } from "./page-title";
 import type { ShellData } from "./types";
 
+// Labels stay in English here and go through t() when the menu renders.
 const ITEMS: [string, string, string, LucideIcon][] = [
     ["/shared/user/profile", "My Profile", "View and edit profile", User],
     ["/shared/help", "Help", "Step-by-step guides", CircleHelp],
@@ -57,7 +61,7 @@ const THEMES: [Appearance, string][] = [
 
 /** main's account button and menu (resources/views/layouts/header.php #profileContainer). */
 export function AccountMenu({ account }: { account: ShellData["account"] }) {
-    const name = usePage().props.auth.user?.name ?? "Guest";
+    const name = usePage().props.auth.user?.name ?? t("Guest");
     const [open, setOpen] = useState(false);
     const [confirmOut, setConfirmOut] = useState(false);
     const closeConfirm = useCallback(() => setConfirmOut(false), []);
@@ -69,7 +73,7 @@ export function AccountMenu({ account }: { account: ShellData["account"] }) {
     const photo = (className: string) => (
         <img
             src={account.photo}
-            alt="profile picture"
+            alt={t("Profile picture")}
             className={className}
             onError={(event) => {
                 event.currentTarget.src = "/picture/placeholder.jpg";
@@ -82,7 +86,7 @@ export function AccountMenu({ account }: { account: ShellData["account"] }) {
             <button
                 id="userDropdownToggle"
                 type="button"
-                aria-label="Account menu"
+                aria-label={t("Account menu")}
                 aria-controls="userDropdown"
                 aria-expanded={open}
                 className="account-profile-button group flex items-center gap-1 focus:outline-none sm:gap-3"
@@ -144,14 +148,15 @@ export function AccountMenu({ account }: { account: ShellData["account"] }) {
                             >
                                 <MenuIcon Icon={Icon} />
                                 <div className="min-w-0">
-                                    <span className="font-medium">{label}</span>
+                                    <span className="font-medium">{t(label)}</span>
                                     <p className="hidden truncate text-[10px] text-gray-400 sm:block sm:text-xs">
-                                        {note}
+                                        {t(note)}
                                     </p>
                                 </div>
                             </a>
                         ))}
                         <ThemeSetting />
+                        <LanguageSetting />
                     </div>
                     <div className="my-1 border-t border-gray-100" />
                     <button
@@ -169,9 +174,11 @@ export function AccountMenu({ account }: { account: ShellData["account"] }) {
                             />
                         </div>
                         <div className="min-w-0">
-                            <span className="font-medium">Sign out</span>
+                            <span className="font-medium">
+                                {t("Sign out")}
+                            </span>
                             <p className="hidden truncate text-[10px] opacity-80 sm:block sm:text-xs">
-                                Sign out of your account
+                                {t("Sign out of your account")}
                             </p>
                         </div>
                     </button>
@@ -225,10 +232,11 @@ function SignOutDialog({ onClose }: { onClose: () => void }) {
                 onSubmit={() => setBusy(true)}
             >
                 <input type="hidden" name="_token" value={token} />
-                <h2 id="sign-out-title">Sign out?</h2>
+                <h2 id="sign-out-title">{t("Sign out?")}</h2>
                 <p>
-                    This ends your session on this browser. Anything you have
-                    not saved on this page will be lost.
+                    {t(
+                        "This ends your session on this browser. Anything you have not saved on this page will be lost.",
+                    )}
                 </p>
                 <div className="ui-modal-footer">
                     <button
@@ -237,14 +245,14 @@ function SignOutDialog({ onClose }: { onClose: () => void }) {
                         className="ui-button ui-button-secondary"
                         onClick={onClose}
                     >
-                        Cancel
+                        {t("Cancel")}
                     </button>
                     <button
                         type="submit"
                         className="ui-button ui-button-primary"
                         disabled={busy}
                     >
-                        Sign out
+                        {t("Sign out")}
                     </button>
                 </div>
             </form>
@@ -271,14 +279,15 @@ function ThemeSetting() {
     const close = useCallback(() => setOpen(false), []);
     const picker = useRef<HTMLDivElement>(null);
     useDismiss(picker, open, close);
-    const current =
-        THEMES.find(([value]) => value === appearance)?.[1] ?? "System";
+    const current = t(
+        THEMES.find(([value]) => value === appearance)?.[1] ?? "System",
+    );
 
     return (
         <div className="account-theme-setting group flex items-center gap-2 px-3 py-2 text-xs text-[var(--text)] sm:px-4 sm:py-2.5 sm:text-sm">
             <MenuIcon Icon={Monitor} />
             <span className="flex-shrink-0 font-medium whitespace-nowrap">
-                Appearance
+                {t("Appearance")}
             </span>
             <div className="account-theme-picker ml-auto" ref={picker}>
                 <button
@@ -287,7 +296,7 @@ function ThemeSetting() {
                     aria-haspopup="listbox"
                     aria-controls="accountThemeOptions"
                     aria-expanded={open}
-                    aria-label={`Color theme: ${current}`}
+                    aria-label={t("Color theme: :theme", { theme: current })}
                     onClick={() => setOpen((value) => !value)}
                 >
                     <span>{current}</span>
@@ -297,7 +306,7 @@ function ThemeSetting() {
                     className="account-theme-options"
                     id="accountThemeOptions"
                     role="listbox"
-                    aria-label="Color theme"
+                    aria-label={t("Color theme")}
                     hidden={!open}
                 >
                     {THEMES.map(([value, label]) => (
@@ -312,7 +321,73 @@ function ThemeSetting() {
                                 close();
                             }}
                         >
-                            <span>{label}</span>
+                            <span>{t(label)}</span>
+                            <span
+                                className="account-theme-check"
+                                aria-hidden="true"
+                            >
+                                ✓
+                            </span>
+                        </button>
+                    ))}
+                </div>
+            </div>
+        </div>
+    );
+}
+
+/** Language row: English or Filipino. Saved on the account (POST /locale), then the page loads again in it. */
+function LanguageSetting() {
+    const locale = currentLocale();
+    const [open, setOpen] = useState(false);
+    const close = useCallback(() => setOpen(false), []);
+    const picker = useRef<HTMLDivElement>(null);
+    useDismiss(picker, open, close);
+    const current =
+        LOCALES.find((option) => option.code === locale)?.label ?? "English";
+
+    return (
+        <div className="account-theme-setting group flex items-center gap-2 px-3 py-2 text-xs text-[var(--text)] sm:px-4 sm:py-2.5 sm:text-sm">
+            <MenuIcon Icon={Languages} />
+            <span className="flex-shrink-0 font-medium whitespace-nowrap">
+                {t("Language")}
+            </span>
+            <div className="account-theme-picker ml-auto" ref={picker}>
+                <button
+                    type="button"
+                    className="account-theme-trigger"
+                    aria-haspopup="listbox"
+                    aria-controls="accountLanguageOptions"
+                    aria-expanded={open}
+                    aria-label={t("Language: :language", { language: current })}
+                    onClick={() => setOpen((value) => !value)}
+                >
+                    <span>{current}</span>
+                    <ChevronDown aria-hidden="true" />
+                </button>
+                <div
+                    className="account-theme-options"
+                    id="accountLanguageOptions"
+                    role="listbox"
+                    aria-label={t("Language")}
+                    hidden={!open}
+                >
+                    {LOCALES.map((option) => (
+                        <button
+                            key={option.code}
+                            type="button"
+                            lang={option.code}
+                            className="account-theme-option"
+                            role="option"
+                            aria-selected={locale === option.code}
+                            onClick={() => {
+                                close();
+                                if (locale !== option.code) {
+                                    switchLocale(option.code);
+                                }
+                            }}
+                        >
+                            <span>{option.label}</span>
                             <span
                                 className="account-theme-check"
                                 aria-hidden="true"
