@@ -7,6 +7,7 @@ use App\Hr3\Shift\RosterService;
 use App\Models\User;
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
+use App\Support\Exports\ProtectedExport;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,7 +23,7 @@ final class RosterController
         return redirect(self::BASE.($request->getQueryString() ? '?'.$request->getQueryString() : ''), 308);
     }
 
-    public function index(Request $request, RosterService $roster, Access $access, AuditTrail $audit): Response|RedirectResponse
+    public function index(Request $request, RosterService $roster, Access $access, AuditTrail $audit, ProtectedExport $exports): Response|RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
@@ -151,6 +152,7 @@ final class RosterController
                 'monday' => $monday,
                 'week' => $week,
                 'published' => $department !== '' && $roster->isPublished($department, $monday),
+                'exportLevel' => $exports->level('shift_report'),
                 'stats' => $roster->stats($user),
                 'shifts' => $roster->activeShifts(),
                 'discord' => $discord,

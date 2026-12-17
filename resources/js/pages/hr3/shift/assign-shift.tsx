@@ -1,4 +1,5 @@
 import { PageTitle } from '@/components/shell/page-title';
+import { ExportLinks } from '@/components/erp';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
@@ -32,6 +33,7 @@ type Props = {
     monday?: string;
     week?: Week;
     published?: boolean;
+    exportLevel?: string;
     stats?: { employees: number; today: number; week: number };
     shifts?: Shift[];
     monthStart?: string;
@@ -93,8 +95,11 @@ function changedRosterEntries(edits: Week['cells'], saved: Week['cells']) {
     return changes;
 }
 
-function ManagerRoster(props: Required<Pick<Props, 'week' | 'monday' | 'shifts' | 'departments' | 'positions' | 'stats'>> & Pick<Props, 'department' | 'position' | 'ownDepartment' | 'published'>) {
-    const { week, monday, shifts, departments, positions, stats, department = '', position = '', ownDepartment = false, published = false } = props;
+function ManagerRoster(props: Required<Pick<Props, 'week' | 'monday' | 'shifts' | 'departments' | 'positions' | 'stats'>> & Pick<Props, 'department' | 'position' | 'ownDepartment' | 'published' | 'exportLevel'>) {
+    const { week, monday, shifts, departments, positions, stats, department = '', position = '', ownDepartment = false, published = false, exportLevel } = props;
+    const exportUrl = (format: 'pdf' | 'xlsx') => `/hr3/shift/pdfreport?${new URLSearchParams({
+        department, role: position, week_start: monday, export: format,
+    })}`;
     const [selected, setSelected] = useState<Set<string>>(() => new Set());
     const [fillValue, setFillValue] = useState('');
     const [replace, setReplace] = useState(false);
@@ -221,7 +226,7 @@ function ManagerRoster(props: Required<Pick<Props, 'week' | 'monday' | 'shifts' 
             <Card>
                 <CardHeader>
                     <CardTitle id="weekly-schedule-heading">Schedule</CardTitle>
-                    <a className="text-sm font-normal underline" href={`/hr3/shift/pdfreport?${new URLSearchParams({ department, role: position, week_start: monday })}`} target="_blank" rel="noreferrer">PDF</a>
+                    <ExportLinks links={[['PDF', exportUrl('pdf')], ['Excel', exportUrl('xlsx')]]} level={exportLevel} newTab />
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="flex flex-wrap items-end gap-3">
@@ -373,7 +378,7 @@ export default function AssignShift(props: Props) {
         {props.isManager && props.week && props.monday && props.shifts && props.departments && props.positions && props.stats
             ? <ManagerRoster key={`${props.department}:${props.position}:${props.monday}`} week={props.week} monday={props.monday} shifts={props.shifts}
                 departments={props.departments} positions={props.positions} stats={props.stats} department={props.department} position={props.position}
-                ownDepartment={props.ownDepartment} published={props.published} />
+                ownDepartment={props.ownDepartment} published={props.published} exportLevel={props.exportLevel} />
             : !props.isManager && props.monthStart && props.year && props.month && props.mine && props.myLeave && props.monthHolidays && props.allShifts
                 ? <EmployeeSchedule monthStart={props.monthStart} monthEnd={props.monthEnd ?? props.monthStart} year={props.year} month={props.month}
                     prev={props.prev} next={props.next} draftWeeks={props.draftWeeks} mine={props.mine} myLeave={props.myLeave}

@@ -124,12 +124,31 @@ final class ShiftReportService
         $pdf->WriteHTML($this->pdfHtml($report));
         $this->exports->finishMpdf($pdf, $export, 'ShiftReport_'.CarbonImmutable::today()->format('Ymd').'.pdf', [
             'rows' => count($report['rows']),
-            'filters' => [
-                'Department' => $report['department'],
-                'Position' => $report['position'] ?: 'All positions',
-                'Week' => $report['days'][0],
-            ],
+            'filters' => $this->filters($report),
         ]);
+    }
+
+    /** @param ShiftReport $report */
+    public function sendExcel(array $report): never
+    {
+        $export = $this->exports->begin('shift_report', 'xlsx', 'Shift report');
+        $columns = ['Employee', ...array_map(static fn (string $day): string => CarbonImmutable::parse($day)->format('D, M j'), $report['days'])];
+        $rows = array_map(static fn (array $row): array => [
+            $row['name'],
+            ...array_map(static fn (array $cell): string => $cell[1] === '' ? $cell[0] : $cell[0]."\nNote: ".$cell[1], $row['cells']),
+        ], $report['rows']);
+
+        $this->exports->table($export, 'Shift report', $columns, $rows, ['filters' => $this->filters($report)]);
+    }
+
+    /** @param ShiftReport $report */
+    private function filters(array $report): array
+    {
+        return [
+            'Department' => $report['department'],
+            'Position' => $report['position'] ?: 'All positions',
+            'Week' => $report['days'][0],
+        ];
     }
 
     /** @param ShiftReport $report */

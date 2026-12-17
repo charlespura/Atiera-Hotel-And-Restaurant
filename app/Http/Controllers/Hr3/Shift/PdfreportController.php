@@ -30,7 +30,15 @@ final class PdfreportController
     {
         /** @var User $user */
         $user = $request->user();
+        $format = $request->validate(['export' => ['nullable', 'in:pdf,xlsx']])['export'] ?? null;
         $report = $this->report($request, $service, $access, $user);
+
+        if ($format === 'pdf') {
+            $service->sendPdf($report);
+        }
+        if ($format === 'xlsx') {
+            $service->sendExcel($report);
+        }
 
         return Inertia::render('hr3/shift/pdfreport', [
             'allDepartments' => $access->scope($user, 'schedule.manage') === 'all',

@@ -11,9 +11,11 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia;
+use Tests\Feature\Exports\ExportSchema;
 use Tests\TestCase;
 
 final class RosterTest extends TestCase
@@ -521,10 +523,35 @@ final class RosterTest extends TestCase
     {
         $own = $this->user('own-manager', 'own');
         $this->actingAs($own)->get('/hr3/shift/pdfreport')->assertForbidden();
+        $this->actingAs($own)->get('/hr3/shift/pdfreport?export=xlsx')->assertForbidden();
         $this->actingAs($own)->post('/hr3/shift/exportpdf', [
             'role' => 'position-1',
             'week_start' => $this->monday(),
         ])->assertForbidden();
+    }
+
+    public function test_roster_report_exports_the_selected_week_as_protected_pdf_and_excel(): void
+    {
+        $manager = $this->user('manager', 'all');
+        $week = $this->monday();
+        $root = ExportSchema::create();
+
+        try {
+            foreach (['pdf', 'xlsx'] as $format) {
+                $query = http_build_query([
+                    'department' => 'department-1', 'role' => 'position-1', 'week_start' => $week, 'export' => $format,
+                ]);
+                $this->actingAs($manager)->get('/hr3/shift/pdfreport?'.$query)
+                    ->assertOk()->assertSee('Your export is ready');
+                $this->assertDatabaseHas('report_exports', [
+                    'report_key' => 'shift_report', 'format' => $format, 'protection' => 'password', 'row_count' => 1,
+                ]);
+                $filters = DB::table('report_exports')->where('format', $format)->value('filters');
+                $this->assertSame($week, json_decode((string) $filters, true)['Week']);
+            }
+        } finally {
+            File::deleteDirectory($root);
+        }
     }
 
     public function test_legacy_shift_report_url_redirects_to_laravel(): void
