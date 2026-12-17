@@ -894,6 +894,26 @@ final class RosterTest extends TestCase
             ->has('rows', 0));
     }
 
+    public function test_auto_balance_loads_employees_when_the_team_is_unambiguous_or_selected(): void
+    {
+        $manager = $this->user('manager', 'all');
+        $url = '/hr3/shift/shift-auto-balance';
+        $this->actingAs($manager)->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('departmentId', 'department-1')
+            ->where('positionId', 'position-1')
+            ->where('people.0.employee_id', 'employee-1'));
+
+        DB::table('positions')->insert(['position_id' => 'position-2', 'title' => 'Second position']);
+        DB::table('employees')->insert([
+            'employee_id' => 'employee-2', 'user_id' => 'other-user', 'first_name' => 'Morgan', 'last_name' => 'Coworker',
+            'department_id' => 'department-1', 'position_id' => 'position-2',
+        ]);
+        $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('positionId', '')->has('people', 0));
+        $this->get($url.'?department_id=department-1&position_id=position-2')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('people', 1)->where('people.0.employee_id', 'employee-2'));
+    }
+
     public function test_auto_balance_rotates_shifts_and_staggers_rest_days(): void
     {
         $manager = $this->user('manager', 'all');

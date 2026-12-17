@@ -164,7 +164,7 @@ export default function ShiftAutoBalance({
                                         }}
                                         className="block min-w-48 rounded border bg-background p-2"
                                     >
-                                        <option value="">
+                                        <option value="" disabled={departments.length === 1 && departmentId !== ''}>
                                             Select department
                                         </option>
                                         {departments.map((department) => (
@@ -183,9 +183,11 @@ export default function ShiftAutoBalance({
                                 <select
                                     name="position_id"
                                     defaultValue={positionId}
+                                    disabled={positions.length === 0}
+                                    onChange={(event) => event.currentTarget.form?.requestSubmit()}
                                     className="block min-w-48 rounded border bg-background p-2"
                                 >
-                                    <option value="">Select position</option>
+                                    <option value="" disabled={positions.length === 1 && positionId !== ''}>Select position</option>
                                     {positions.map((position) => (
                                         <option
                                             key={position.position_id}
@@ -196,7 +198,6 @@ export default function ShiftAutoBalance({
                                     ))}
                                 </select>
                             </label>
-                            <Button type="submit">Show employees</Button>
                         </form>
                         <div className="ui-table-scroll mt-4 overflow-x-auto">
                             <table className="ui-table w-full min-w-[420px] text-left text-sm">
@@ -228,8 +229,9 @@ export default function ShiftAutoBalance({
                                                 colSpan={3}
                                                 className="p-4 text-muted-foreground"
                                             >
-                                                Choose a department and position
-                                                to see active employees.
+                                                {departmentId === '' ? 'Choose a department to see its positions.'
+                                                    : positions.length === 0 ? 'This department has no positions with active employees.'
+                                                        : 'Choose a position to see its active employees.'}
                                             </td>
                                         </tr>
                                     )}

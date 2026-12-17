@@ -81,12 +81,18 @@ final class AutoBalanceController
         }
 
         $departmentId = $ownDepartment ? $userDepartment : $request->string('department_id')->trim()->toString();
+        if ($departmentId === '' && count($departmentIds) === 1) {
+            $departmentId = $departmentIds[0];
+        }
         if (! in_array($departmentId, $departmentIds, true)) {
             $departmentId = '';
         }
         $positions = $service->positionsIn($departmentId);
         $positionIds = array_map('strval', array_column($positions, 'position_id'));
         $requestedPosition = $request->string('position_id')->trim()->toString();
+        if ($requestedPosition === '' && count($positionIds) === 1) {
+            $requestedPosition = $positionIds[0];
+        }
         $positionId = in_array($requestedPosition, $positionIds, true) ? $requestedPosition : '';
         $people = $service->staff($departmentId, $positionId);
         $people = array_map(
