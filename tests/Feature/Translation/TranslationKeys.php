@@ -6,13 +6,13 @@ namespace Tests\Feature\Translation;
  * Finds every English text the app passes through the translator, so TranslationKeysTest can check that
  * lang/fil.json has its Filipino.
  *
- *  - React: t('…') and tc('…', n) in resources/js (resources/js/lib/i18n.ts).
+ *  - React: t('…'), tc('…', n) and the tk('…') marker in resources/js (resources/js/lib/i18n.ts).
  *  - PHP and Blade: __('…'), trans('…'), trans_choice('…', n) and @lang('…') in app/, routes/, resources/views/.
  *  - The frame's labels: the English labels of app/Shared/Navigation/Shell.php and ModuleTabs.php and the headings of
  *    resources/data/pages.php, which the frame translates as it draws them (Shell::say()).
  *
- * Only literal texts can be checked. A text built at run time (t(label)) must also appear as a literal somewhere,
- * or be one of the frame's labels.
+ * Only literal texts can be checked. A text drawn with t(label) must be marked where it is written (tk('…') in
+ * React, __('…') at output time in PHP) or be one of the frame's labels.
  */
 final class TranslationKeys
 {
@@ -24,7 +24,7 @@ final class TranslationKeys
     {
         $keys = [];
         foreach (self::files('resources/js', '/\.(ts|tsx)$/') as $file) {
-            self::collect($keys, $file, '/(?<![\w.$])t[c]?\(\s*(\'(?:\\\\.|[^\'\\\\])*\'|"(?:\\\\.|[^"\\\\])*"|`(?:\\\\.|[^`\\\\$])*`)/s', 'js');
+            self::collect($keys, $file, '/(?<![\w.$])t[ck]?\(\s*(\'(?:\\\\.|[^\'\\\\])*\'|"(?:\\\\.|[^"\\\\])*"|`(?:\\\\.|[^`\\\\$])*`)/s', 'js');
         }
         foreach ([...self::files('app', '/\.php$/'), ...self::files('routes', '/\.php$/'), ...self::files('resources/views', '/\.php$/')] as $file) {
             self::collect($keys, $file, '/(?<![\w>:$])(?:__|trans|trans_choice|@lang)\(\s*(\'(?:\\\\.|[^\'\\\\])*\'|"(?:\\\\.|[^"\\\\$])*")/s', 'php');

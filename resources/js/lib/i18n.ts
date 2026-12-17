@@ -11,6 +11,9 @@
  *
  * Placeholders and plurals work like Laravel's: ':name' (':Name' and ':NAME' change the case of the value), and
  * tc('{0} No requests|{1} :count request|[2,*] :count requests', count) or the short form 'one item|:count items'.
+ *
+ * A label kept in a constant outside a component is marked with tk('Approved') (it stays English) and translated
+ * where it is drawn: t(label). The marker lets the missing-word test (tests/Feature/Translation) find the key.
  */
 
 export type Locale = 'en' | 'fil';
@@ -142,4 +145,12 @@ export function tc(
 /** The BCP 47 tag for Intl formatters: dates, numbers and ₱ amounts follow the chosen language. */
 export function intlLocale(): string {
     return currentLocale() === 'fil' ? 'fil-PH' : 'en-PH';
+}
+
+/**
+ * Marks an English text for translation without translating it yet (for constants outside a component). Returns the
+ * text unchanged; pass the value through t() where it is drawn.
+ */
+export function tk<T extends string>(text: T): T {
+    return text;
 }
