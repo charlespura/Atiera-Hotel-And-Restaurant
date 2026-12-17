@@ -1,6 +1,7 @@
-import { router, usePage } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import { ConfigurationLayout } from './configuration-layout';
 import { BottomNav } from './bottom-nav';
 import { installInertiaLinks } from '@/lib/inertia-links';
 import { ConfirmHost, installConfirm } from './confirm-dialog';
@@ -20,7 +21,6 @@ import { useShell } from './types';
  */
 export function Shell({ children }: { children: ReactNode }) {
     const shell = useShell();
-    const hasSettingsMenu = usePage().component === 'shared/settings/configurable-types';
     const [menuOpen, setMenuOpen] = useState(false);
     const pageTitle = usePageTitleState();
     const closeMenu = useCallback(() => setMenuOpen(false), []);
@@ -86,13 +86,17 @@ export function Shell({ children }: { children: ReactNode }) {
                         {shell && (
                             <PageHeader title={title} account={shell.account} />
                         )}
-                        {!hasSettingsMenu && shell?.module && shell.tabs.length > 0 && (
+                        {!shell?.configuration && shell?.module && shell.tabs.length > 0 && (
                             <ModuleTabs
                                 module={shell.module}
                                 tabs={shell.tabs}
                             />
                         )}
-                        {children}
+                        {shell?.configuration ? (
+                            <ConfigurationLayout configuration={shell.configuration} tabs={shell.tabs}>
+                                {children}
+                            </ConfigurationLayout>
+                        ) : children}
                     </main>
                     <ConfirmHost />
                     <StepUpHost />

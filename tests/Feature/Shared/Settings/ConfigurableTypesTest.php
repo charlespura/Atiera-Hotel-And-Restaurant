@@ -116,9 +116,12 @@ final class ConfigurableTypesTest extends TestCase
         $this->actingAs(Hr4Schema::user('u-sup', ['schedule.manage' => 'department']));
         $this->get($this->base)->assertRedirect('/hr3/shift/request-types');
         $this->get('/hr3/shift/request-types')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('group', 'shift_request_type')
+            ->where('shell.configuration.paths.shift_status', '/hr3/shift/status-type')
+            ->missing('shell.configuration.paths.loan_types')
             ->where('spec.inactiveBehaviors', ['half_day'])->where('types.0.system', true)
-            ->where('related', [['href' => '/hr3/shift/add-shift.php', 'label' => 'Shifts'], ['href' => '/hr3/shift/status-type.php', 'label' => 'Status types'],
-                ['href' => '/hr3/shift/holiday.php?tab=types', 'label' => 'Holiday types']]));
+            ->where('shell.configuration.paths.shifts', '/hr3/shift/add-shift')
+            ->where('shell.configuration.paths.holiday_types', '/hr3/shift/holiday?tab=types')
+            ->where('related', []));
         $post = fn (array $data) => $this->post('/hr3/shift/request-types', $data + ['group' => 'shift_request_type']);
         $post(['action' => 'save', 'type_id' => 'sr-swap', 'name' => 'Trade'])->assertSessionHasErrors(['type' => 'This built-in type is required by a system workflow and cannot be renamed or deactivated.']);
         $post(['action' => 'remove', 'type_id' => 'sr-swap'])->assertSessionHas('danger', 'This built-in type is required by a system workflow and cannot be removed.');
@@ -139,6 +142,29 @@ final class ConfigurableTypesTest extends TestCase
         $this->assertDatabaseHas('request_types', ['type_id' => $extra, 'is_active' => 0]);
         $post(['action' => 'remove', 'type_id' => $id])->assertSessionHas('success', 'Unused type deleted.');
         $this->assertDatabaseMissing('request_types', ['type_id' => $id]);
+    }
+
+    public function test_dedicated_type_editors_share_navigation_and_keep_their_own_permissions(): void
+    {
+        $editors = ConfigurableTypeService::EDITORS;
+        $user = Hr4Schema::user('u-editors', array_fill_keys(array_column($editors, 'permission'), 'all'));
+        $this->actingAs($user);
+        foreach ($editors as $key => $editor) {
+            $request = \Illuminate\Http\Request::create($editor['path']);
+            $shell = new \App\Shared\Navigation\Shell($user, $request, app(\App\Support\Access::class), app('router'));
+            $data = $shell->toArray();
+            $this->assertSame($key, $data['configuration']['group']);
+            $this->assertTrue($data['configuration']['dedicated']);
+            $this->assertSame('Configurable Types', $data['title']);
+            $this->assertCount(count($editors), array_intersect_key($data['configuration']['paths'], $editors));
+        }
+    }
+
+    public function test_loan_manager_can_open_the_workspace_without_a_generic_type_permission(): void
+    {
+        $this->actingAs(Hr4Schema::user('u-loans', ['loan.manage' => 'all']));
+        $this->get($this->base)->assertRedirect('/hr4/loans/types');
+        $this->get('/hr3/shift/status-type')->assertForbidden();
     }
 
     public function test_people_without_a_group_cannot_open_it(): void

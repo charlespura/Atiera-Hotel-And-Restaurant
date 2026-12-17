@@ -1,13 +1,13 @@
 import { PageTitle } from "@/components/shell/page-title";
-import { Head, Link, router, useForm } from "@inertiajs/react";
-import { ChevronRight, Ellipsis, Pencil, Plus, Settings } from "lucide-react";
+import { Head, router, useForm } from "@inertiajs/react";
+import { Ellipsis, Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { DataTable, Field, Panel, Select, StatusBadge } from "@/components/erp";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { useShell } from "@/components/shell/types";
+import { departmentOf } from "@/components/shell/configuration-layout";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -172,112 +172,8 @@ function TypeDialog({
     );
 }
 
-const departments = [
-    ["HR1 · Talent Acquisition", ["appraisal_cycle", "recognition_badge"]],
-    ["HR2 · Talent Development", ["competency_category"]],
-    ["HR3 · Workforce", ["shift_request_type", "claim_event_type"]],
-    ["ADM · Administrative", ["facility_type", "legal_type", "record_category", "visitor_id_type"]],
-    ["CORE1 · Hotel", ["housekeeping_task", "lost_item_category"]],
-    ["CORE2 · Restaurant", ["restaurant_category", "banquet_event_type"]],
-    ["LOG1 · Logistics", ["supplier_category", "asset_category"]],
-    ["LOG2 · Fleet", ["vehicle_type", "vehicle_fuel", "fleet_trip_type"]],
-    ["FIN · Financials", ["customer_type"]],
-] as const;
-
-function departmentOf(key: string) {
-    return departments.find(([, keys]) => keys.some((k) => k === key))?.[0] ?? "General";
-}
-
-function TypeNavigation({ group, groups, paths }: Pick<Props, "group" | "groups" | "paths">) {
-    const [expanded, setExpanded] = useState<string | null>(departmentOf(group));
-    const [query, setQuery] = useState("");
-    const search = query.trim().toLowerCase();
-    const allSections = [...departments.map(([name]) => name), "General"]
-        .map((name) => ({
-            name,
-            entries: Object.entries(groups).filter(([key]) => departmentOf(key) === name),
-        }))
-        .filter((section) => section.entries.length);
-    const sections = allSections
-        .map(({ name, entries }) => ({
-            name,
-            entries: entries.filter(([, label]) =>
-                (name + " " + label).toLowerCase().includes(search),
-            ),
-        }))
-        .filter((section) => section.entries.length);
-    return (
-        <nav aria-label="Type groups" className="min-w-0">
-            <select
-                aria-label="Select type group"
-                className="hr-input w-full xl:hidden"
-                value={group}
-                onChange={(event) => router.get(paths[event.target.value])}
-            >
-                {allSections.map(({ name, entries }) => (
-                    <optgroup label={name} key={name}>
-                        {entries.map(([key, label]) => (
-                            <option key={key} value={key}>
-                                {label}
-                            </option>
-                        ))}
-                    </optgroup>
-                ))}
-            </select>
-            <div className="hidden rounded-xl border bg-card p-3 text-sm xl:block">
-                <Input
-                    type="search"
-                    aria-label="Search type groups"
-                    placeholder="Search types or modules"
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                    className="mb-2"
-                />
-                {!sections.length && (
-                    <p className="p-2 text-muted-foreground">No matching types.</p>
-                )}
-                {sections.map(({ name, entries }) => {
-                    const open = !!search || expanded === name;
-                    return (
-                        <div key={name}>
-                            <button
-                                type="button"
-                                aria-expanded={open}
-                                disabled={!!search}
-                                onClick={() => setExpanded(open ? null : name)}
-                                className="flex w-full items-center gap-1.5 rounded-md px-1 py-2.5 text-left font-medium hover:bg-muted"
-                            >
-                                <ChevronRight
-                                    className={
-                                        open ? "size-4 shrink-0 rotate-90" : "size-4 shrink-0"
-                                    }
-                                />
-                                {name}
-                                <span className="ml-auto text-xs text-muted-foreground">
-                                    {entries.length}
-                                </span>
-                            </button>
-                            {open &&
-                                entries.map(([key, label]) => (
-                                    <Link
-                                        key={key}
-                                        href={paths[key]}
-                                        aria-current={key === group ? "page" : undefined}
-                                        className="block rounded-md py-2 pr-2 pl-6 hover:bg-muted aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary"
-                                    >
-                                        {label}
-                                    </Link>
-                                ))}
-                        </div>
-                    );
-                })}
-            </div>
-        </nav>
-    );
-}
-
 export default function ConfigurableTypes(props: Props) {
-    const tabs = useShell()?.tabs ?? [];
+    const { related } = props;
     const [status, setStatus] = useState("");
     const rows = props.types.filter((t) => !status || t.is_active === (status === "active"));
     const [editing, setEditing] = useState<Type | null | "new">(null);
@@ -368,87 +264,56 @@ export default function ConfigurableTypes(props: Props) {
         <>
             <Head title={spec.label} />
             <PageTitle title="Configurable Types" fallback />
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm text-muted-foreground">Manage dropdown options by module.</p>
-                {tabs.length > 0 && (
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button variant="outline" size="sm">
-                                <Settings className="size-4" />
-                                System settings
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="max-h-[70vh] overflow-y-auto">
-                            {tabs.map((tab) => (
-                                <DropdownMenuItem key={tab.href} asChild>
-                                    {tab.external ? (
-                                        <a href={tab.href} target="_blank" rel="noopener">
-                                            {tab.label}
-                                        </a>
-                                    ) : (
-                                        <Link href={tab.href}>{tab.label}</Link>
-                                    )}
-                                </DropdownMenuItem>
-                            ))}
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                )}
-            </div>
-            <div className="grid items-start gap-4 xl:grid-cols-[16rem_minmax(0,1fr)]">
-                <TypeNavigation key={props.group} group={props.group} groups={props.groups} paths={props.paths} />
-                <div className="min-w-0 space-y-3">
-                    <Panel
-                        title={spec.label}
-                        actions={
-                            <Button onClick={() => setEditing("new")}>
-                                <Plus className="size-4" />
-                                Add type
-                            </Button>
-                        }
+            <Panel
+                title={spec.label}
+                actions={
+                    <Button onClick={() => setEditing("new")}>
+                        <Plus className="size-4" />
+                        Add type
+                    </Button>
+                }
+            >
+                <DataTable
+                    filters={
+                        <select
+                            className="hr-input"
+                            aria-label="Filter by status"
+                            value={status}
+                            onChange={(e) => setStatus(e.target.value)}
+                        >
+                            <option value="">All statuses</option>
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+                    }
+                    label={spec.label}
+                    rows={rows}
+                    rowKey={(t) => t.type_id}
+                    empty={
+                        props.types.length
+                            ? "No matching types. Try changing your filters."
+                            : "Choose Add type to create the first option."
+                    }
+                    columns={columns}
+                />
+            </Panel>
+            {departmentOf(props.group).startsWith("HR3 ") && related.length > 0 && (
+                <details className="rounded-xl border bg-card p-4 text-sm">
+                    <summary className="cursor-pointer font-medium">
+                        Related HR3 settings ({related.length})
+                    </summary>
+                    <nav
+                        aria-label="HR3 configuration pages"
+                        className="mt-3 flex flex-wrap gap-x-5 gap-y-2"
                     >
-                        <DataTable
-                            filters={
-                                <select
-                                    className="hr-input"
-                                    aria-label="Filter by status"
-                                    value={status}
-                                    onChange={(e) => setStatus(e.target.value)}
-                                >
-                                    <option value="">All statuses</option>
-                                    <option value="active">Active</option>
-                                    <option value="inactive">Inactive</option>
-                                </select>
-                            }
-                            label={spec.label}
-                            rows={rows}
-                            rowKey={(t) => t.type_id}
-                            empty={
-                                props.types.length
-                                    ? "No matching types. Try changing your filters."
-                                    : "Choose Add type to create the first option."
-                            }
-                            columns={columns}
-                        />
-                    </Panel>
-                    {departmentOf(props.group).startsWith("HR3 ") && props.related.length > 0 && (
-                        <details className="rounded-xl border bg-card p-4 text-sm">
-                            <summary className="cursor-pointer font-medium">
-                                Related HR3 settings ({props.related.length})
-                            </summary>
-                            <nav
-                                aria-label="HR3 configuration pages"
-                                className="mt-3 flex flex-wrap gap-x-5 gap-y-2"
-                            >
-                                {props.related.map((r) => (
-                                    <a key={r.href} className="hr-link" href={r.href}>
-                                        {r.label}
-                                    </a>
-                                ))}
-                            </nav>
-                        </details>
-                    )}
-                </div>
-            </div>
+                        {related.map((r) => (
+                            <a key={r.href} className="hr-link" href={r.href}>
+                                {r.label}
+                            </a>
+                        ))}
+                    </nav>
+                </details>
+            )}
             {editing !== null && (
                 <TypeDialog
                     key={editing === "new" ? "new" : editing.type_id}

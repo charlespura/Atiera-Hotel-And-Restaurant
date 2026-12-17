@@ -22,9 +22,6 @@ final class ConfigurableTypesController
 
     /** The HR3 pages with their own settings editor: [address, label, permission, minimum scope]. */
     private const RELATED = [
-        ['/hr3/shift/add-shift.php', 'Shifts', 'schedule.manage', 'department'],
-        ['/hr3/shift/status-type.php', 'Status types', 'schedule.manage', 'department'],
-        ['/hr3/shift/holiday.php?tab=types', 'Holiday types', 'schedule.manage', 'department'],
         ['/hr3/time-attendance/rules.php', 'Attendance rules', 'attendance.correction.approve', 'all'],
         ['/hr3/time-check/set-office-location.php', 'Office location and kiosks', 'user.manage', 'all'],
         ['/hr3/time-check/clockin-python.php', 'Open the clock-in kiosk', 'user.manage', 'all'],
@@ -39,7 +36,16 @@ final class ConfigurableTypesController
     public function index(Request $request, ConfigurableTypeService $types, PageAccess $pages): Response|RedirectResponse
     {
         $user = $request->user();
+        abort_unless($user instanceof User, 401);
         $manageable = $this->manageable($user, $pages);
+        // A manager may have access only to dedicated editors, such as loan types.
+        if (! $manageable && $request->isMethod('get') && ! $request->filled('group') && ! $request->route('typeGroup')) {
+            foreach (ConfigurableTypeService::EDITORS as $editor) {
+                if ($pages->atLeast($user, $editor['permission'], $editor['minimum_scope'] ?? 'all')) {
+                    return redirect($editor['path']);
+                }
+            }
+        }
         abort_if(! $manageable, 403, 'You do not have permission to configure dropdown types.');
         // The module route owns the group. Only the old hub accepts a group selector.
         $routeGroup = $request->route('typeGroup');

@@ -16,6 +16,22 @@ use Illuminate\Support\Str;
  */
 final class ConfigurableTypeService
 {
+    /** Navigation only. These editors own their validation, storage and workflow permissions. */
+    public const EDITORS = [
+        'shift_status' => ['label' => 'Status types', 'path' => '/hr3/shift/status-type', 'permission' => 'schedule.manage', 'minimum_scope' => 'department'],
+        'shifts' => ['label' => 'Shifts', 'path' => '/hr3/shift/add-shift', 'permission' => 'schedule.manage', 'minimum_scope' => 'department'],
+        'holiday_types' => ['label' => 'Holiday types', 'path' => '/hr3/shift/holiday?tab=types', 'permission' => 'schedule.manage', 'minimum_scope' => 'department'],
+        'leave_types' => ['label' => 'Leave types', 'path' => '/hr3/leave/leave-type', 'permission' => 'leave.approve', 'minimum_scope' => 'department'],
+        'expense_types' => ['label' => 'Claim expense types', 'path' => '/hr3/claims/expenses-type', 'permission' => 'claims.approve', 'minimum_scope' => 'department'],
+        'department_types' => ['label' => 'Department types', 'path' => '/shared/employee/department-type', 'permission' => 'employee.edit'],
+        'position_types' => ['label' => 'Position types', 'path' => '/shared/employee/position-type', 'permission' => 'employee.edit'],
+        'employment_types' => ['label' => 'Employment types', 'path' => '/shared/employee/contract-type', 'permission' => 'employee.edit'],
+        'benefit_types' => ['label' => 'Benefit types', 'path' => '/hr4/benefits/types', 'permission' => 'benefits.manage'],
+        'loan_types' => ['label' => 'Loan types', 'path' => '/hr4/loans/types', 'permission' => 'loan.manage'],
+        'separation_types' => ['label' => 'Separation types', 'path' => '/hr4/separation/types', 'permission' => 'separation.approve'],
+        'room_types' => ['label' => 'Room types and rooms', 'path' => '/core1/hotel/rooms?tab=types', 'permission' => 'room.manage', 'minimum_scope' => 'own'],
+    ];
+
     /** hr_configurable_type_groups(): table and column names here are the only ones the SQL below interpolates. */
     public const GROUPS = [
         'appraisal_cycle' => [
