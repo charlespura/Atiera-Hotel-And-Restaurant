@@ -8419,18 +8419,6 @@ parameters:
 			path: app/Http/Controllers/Shared/Settings/ChatbotReviewController.php
 
 		-
-			message: '#^Parameter \#1 \$user of method App\\Http\\Controllers\\Shared\\Settings\\ConfigurableTypesController\:\:manageable\(\) expects App\\Models\\User, App\\Models\\Applicant\|App\\Models\\User\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Shared/Settings/ConfigurableTypesController.php
-
-		-
-			message: '#^Parameter \#1 \$user of method App\\Shared\\Navigation\\PageAccess\:\:atLeast\(\) expects App\\Models\\User, App\\Models\\Applicant\|App\\Models\\User\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Shared/Settings/ConfigurableTypesController.php
-
-		-
 			message: '#^Parameter \#1 \$user of method App\\Support\\Access\:\:scope\(\) expects App\\Models\\User, App\\Models\\Applicant\|App\\Models\\User\|null given\.$#'
 			identifier: argument.type
 			count: 1

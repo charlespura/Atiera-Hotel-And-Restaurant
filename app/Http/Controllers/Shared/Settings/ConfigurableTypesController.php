@@ -36,6 +36,7 @@ final class ConfigurableTypesController
     public function index(Request $request, ConfigurableTypeService $types, PageAccess $pages): Response|RedirectResponse
     {
         $user = $request->user();
+        abort_unless($user instanceof User, 401);
         $manageable = $this->manageable($user, $pages);
         // A manager may have access only to dedicated editors, such as loan types.
         if (! $manageable && $request->isMethod('get') && ! $request->filled('group') && ! $request->route('typeGroup')) {
