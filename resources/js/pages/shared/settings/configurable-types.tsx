@@ -1,20 +1,19 @@
-import { PageTitle } from "@/components/shell/page-title";
-import { Head, router, useForm } from "@inertiajs/react";
-import { Ellipsis, Pencil, Plus } from "lucide-react";
-import { useState } from "react";
-import type { FormEvent, ReactNode } from "react";
-import { DataTable, Field, Panel, Select, StatusBadge } from "@/components/erp";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { departmentOf } from "@/components/shell/configuration-layout";
+import { PageTitle } from '@/components/shell/page-title';
+import { Head, router, useForm } from '@inertiajs/react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import type { FormEvent, ReactNode } from 'react';
+import { DataTable, Field, Panel, Select, StatusBadge } from '@/components/erp';
+import { Button } from '@/components/ui/button';
 import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import AppLayout from "@/layouts/app-layout";
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { departmentOf } from '@/components/shell/configuration-layout';
+import AppLayout from '@/layouts/app-layout';
 
 type Type = {
     type_id: string;
@@ -41,7 +40,7 @@ type Props = {
     related: { href: string; label: string }[];
 };
 
-const iconButton = "ui-action ui-action-icon";
+const iconButton = 'ui-action ui-action-icon';
 
 function TypeDialog({
     props,
@@ -61,11 +60,11 @@ function TypeDialog({
         : [];
     const form = useForm({
         group: props.group,
-        action: "save",
-        type_id: type?.type_id ?? "",
-        name: type?.name ?? "",
-        description: type?.description ?? "",
-        behavior_key: type?.behavior_key ?? behaviors[0]?.[0] ?? "",
+        action: 'save',
+        type_id: type?.type_id ?? '',
+        name: type?.name ?? '',
+        description: type?.description ?? '',
+        behavior_key: type?.behavior_key ?? behaviors[0]?.[0] ?? '',
         sort_order: String(type?.sort_order ?? 0),
         is_active: type ? type.is_active : true,
     });
@@ -83,7 +82,9 @@ function TypeDialog({
         <Dialog open onOpenChange={(open) => !open && close()}>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>{type ? `Edit type: ${type.name}` : "Add type"}</DialogTitle>
+                    <DialogTitle>
+                        {type ? `Edit type: ${type.name}` : 'Add type'}
+                    </DialogTitle>
                 </DialogHeader>
                 {error && (
                     <p role="alert" className="text-sm text-destructive">
@@ -97,7 +98,9 @@ function TypeDialog({
                             maxLength={spec.maxLength}
                             readOnly={type?.system}
                             value={form.data.name}
-                            onChange={(e) => form.setData("name", e.target.value)}
+                            onChange={(e) =>
+                                form.setData('name', e.target.value)
+                            }
                         />
                     </Field>
                     {spec.description && (
@@ -107,7 +110,9 @@ function TypeDialog({
                                 maxLength={255}
                                 rows={3}
                                 value={form.data.description}
-                                onChange={(e) => form.setData("description", e.target.value)}
+                                onChange={(e) =>
+                                    form.setData('description', e.target.value)
+                                }
                             />
                         </Field>
                     )}
@@ -120,14 +125,17 @@ function TypeDialog({
                                     label,
                                 }))}
                                 value={form.data.behavior_key}
-                                onChange={(e) => form.setData("behavior_key", e.target.value)}
+                                onChange={(e) =>
+                                    form.setData('behavior_key', e.target.value)
+                                }
                             />
                         </Field>
                     )}
                     {type && type.used > 0 && !type.system && (
                         <p className="text-sm text-muted-foreground">
-                            This type is in use. Renaming it updates the linked records, while its
-                            classification stays locked. You can also deactivate it for new records.
+                            This type is in use. Renaming it updates the linked
+                            records, while its classification stays locked. You
+                            can also deactivate it for new records.
                         </p>
                     )}
                     <Field label="Display order">
@@ -136,24 +144,29 @@ function TypeDialog({
                             min={0}
                             max={9999}
                             value={form.data.sort_order}
-                            onChange={(e) => form.setData("sort_order", e.target.value)}
+                            onChange={(e) =>
+                                form.setData('sort_order', e.target.value)
+                            }
                         />
                     </Field>
                     {type?.system ? (
                         <p className="text-sm text-muted-foreground">
-                            This built-in type is needed by a system workflow and stays active.
+                            This built-in type is needed by a system workflow
+                            and stays active.
                         </p>
                     ) : inactive ? (
                         <p className="text-sm text-muted-foreground">
-                            This workflow is handled in Leave and cannot be offered as a shift
-                            request, so it stays inactive.
+                            This workflow is handled in Leave and cannot be
+                            offered as a shift request, so it stays inactive.
                         </p>
                     ) : (
                         <label className="flex items-center gap-2 text-sm">
                             <input
                                 type="checkbox"
                                 checked={form.data.is_active}
-                                onChange={(e) => form.setData("is_active", e.target.checked)}
+                                onChange={(e) =>
+                                    form.setData('is_active', e.target.checked)
+                                }
                             />
                             Active (offered in new records)
                         </label>
@@ -174,9 +187,11 @@ function TypeDialog({
 
 export default function ConfigurableTypes(props: Props) {
     const { related } = props;
-    const [status, setStatus] = useState("");
-    const rows = props.types.filter((t) => !status || t.is_active === (status === "active"));
-    const [editing, setEditing] = useState<Type | null | "new">(null);
+    const [status, setStatus] = useState('');
+    const rows = props.types.filter(
+        (t) => !status || t.is_active === (status === 'active'),
+    );
+    const [editing, setEditing] = useState<Type | null | 'new'>(null);
     const { spec } = props;
     function remove(type: Type) {
         const question =
@@ -186,47 +201,55 @@ export default function ConfigurableTypes(props: Props) {
         if (window.confirm(question)) {
             router.post(
                 props.paths[props.group],
-                { group: props.group, action: "remove", type_id: type.type_id },
+                { group: props.group, action: 'remove', type_id: type.type_id },
                 { preserveScroll: true },
             );
         }
     }
     const columns = [
         {
-            label: "Type name",
+            label: 'Type name',
             cell: (t: Type) => (
                 <>
                     <strong>{t.name}</strong>
-                    {t.system && <small className="ml-1.5 text-muted-foreground">Built in</small>}
+                    {t.system && (
+                        <small className="ml-1.5 text-muted-foreground">
+                            Built in
+                        </small>
+                    )}
                 </>
             ),
         },
         ...(spec.description
             ? [
                   {
-                      label: "Description",
-                      cell: (t: Type) => t.description || "—",
+                      label: 'Description',
+                      cell: (t: Type) => t.description || '—',
                   },
               ]
             : []),
         ...(spec.behaviors
             ? [
                   {
-                      label: "Classification",
+                      label: 'Classification',
                       cell: (t: Type) =>
-                          (t.behavior_key && spec.behaviors?.[t.behavior_key]) || "—",
+                          (t.behavior_key &&
+                              spec.behaviors?.[t.behavior_key]) ||
+                          '—',
                   },
               ]
             : []),
         {
-            label: "Status",
-            sort: (t: Type) => (t.is_active ? "Active" : "Inactive"),
-            cell: (t: Type) => <StatusBadge status={t.is_active ? "Active" : "Inactive"} />,
+            label: 'Status',
+            sort: (t: Type) => (t.is_active ? 'Active' : 'Inactive'),
+            cell: (t: Type) => (
+                <StatusBadge status={t.is_active ? 'Active' : 'Inactive'} />
+            ),
         },
-        { label: "Usage", numeric: true, cell: (t: Type) => t.used },
-        { label: "Sort order", numeric: true, cell: (t: Type) => t.sort_order },
+        { label: 'Usage', numeric: true, cell: (t: Type) => t.used },
+        { label: 'Sort order', numeric: true, cell: (t: Type) => t.sort_order },
         {
-            label: "Actions",
+            label: 'Actions',
             cell: (t: Type) => (
                 <div className="flex gap-1.5">
                     <button
@@ -239,22 +262,16 @@ export default function ConfigurableTypes(props: Props) {
                         <Pencil className="size-4" />
                     </button>
                     {!t.system && (t.used === 0 || t.is_active) && (
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <button
-                                    type="button"
-                                    className={iconButton}
-                                    aria-label={`More actions for ${t.name}`}
-                                >
-                                    <Ellipsis className="size-4" />
-                                </button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                <DropdownMenuItem onSelect={() => remove(t)}>
-                                    {t.used > 0 ? "Deactivate" : "Delete"}
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
+                        // A type in use is deactivated instead: the confirmation says so before anything changes.
+                        <button
+                            type="button"
+                            className={`${iconButton} ui-action-delete`}
+                            aria-label={`${t.used > 0 ? 'Deactivate' : 'Delete'} ${t.name}`}
+                            title={t.used > 0 ? 'Deactivate' : 'Delete'}
+                            onClick={() => remove(t)}
+                        >
+                            <Trash2 className="size-4" />
+                        </button>
                     )}
                 </div>
             ),
@@ -267,7 +284,7 @@ export default function ConfigurableTypes(props: Props) {
             <Panel
                 title={spec.label}
                 actions={
-                    <Button onClick={() => setEditing("new")}>
+                    <Button onClick={() => setEditing('new')}>
                         <Plus className="size-4" />
                         Add type
                     </Button>
@@ -291,34 +308,39 @@ export default function ConfigurableTypes(props: Props) {
                     rowKey={(t) => t.type_id}
                     empty={
                         props.types.length
-                            ? "No matching types. Try changing your filters."
-                            : "Choose Add type to create the first option."
+                            ? 'No matching types. Try changing your filters.'
+                            : 'Choose Add type to create the first option.'
                     }
                     columns={columns}
                 />
             </Panel>
-            {departmentOf(props.group).startsWith("HR3 ") && related.length > 0 && (
-                <details className="rounded-xl border bg-card p-4 text-sm">
-                    <summary className="cursor-pointer font-medium">
-                        Related HR3 settings ({related.length})
-                    </summary>
-                    <nav
-                        aria-label="HR3 configuration pages"
-                        className="mt-3 flex flex-wrap gap-x-5 gap-y-2"
-                    >
-                        {related.map((r) => (
-                            <a key={r.href} className="hr-link" href={r.href}>
-                                {r.label}
-                            </a>
-                        ))}
-                    </nav>
-                </details>
-            )}
+            {departmentOf(props.group).startsWith('HR3 ') &&
+                related.length > 0 && (
+                    <details className="rounded-xl border bg-card p-4 text-sm">
+                        <summary className="cursor-pointer font-medium">
+                            Related HR3 settings ({related.length})
+                        </summary>
+                        <nav
+                            aria-label="HR3 configuration pages"
+                            className="mt-3 flex flex-wrap gap-x-5 gap-y-2"
+                        >
+                            {related.map((r) => (
+                                <a
+                                    key={r.href}
+                                    className="hr-link"
+                                    href={r.href}
+                                >
+                                    {r.label}
+                                </a>
+                            ))}
+                        </nav>
+                    </details>
+                )}
             {editing !== null && (
                 <TypeDialog
-                    key={editing === "new" ? "new" : editing.type_id}
+                    key={editing === 'new' ? 'new' : editing.type_id}
                     props={props}
-                    type={editing === "new" ? null : editing}
+                    type={editing === 'new' ? null : editing}
                     close={() => setEditing(null)}
                 />
             )}

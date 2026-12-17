@@ -160,6 +160,34 @@ final class ConfigurableTypesTest extends TestCase
         }
     }
 
+    public function test_each_type_has_one_known_icon_in_the_type_menu_and_on_its_module_tab(): void
+    {
+        $types = ConfigurableTypeService::GROUPS + ConfigurableTypeService::EDITORS;
+        preg_match_all("/^\\s+'?([a-z0-9-]+)'?: [A-Z]/m", (string) file_get_contents(resource_path('js/components/shell/tab-icon.tsx')), $known);
+        $user = Hr4Schema::user('u-icons', array_fill_keys(array_column($types, 'permission'), 'all'));
+        $this->actingAs($user);
+
+        $shell = new \App\Shared\Navigation\Shell($user, \Illuminate\Http\Request::create('/log2/fleet/trip-types'), app(\App\Support\Access::class), app('router'));
+        $icons = $shell->toArray()['configuration']['icons'];
+        $nav = new \App\Shared\Navigation\NavAccess($user, app(\App\Support\Access::class), app('router'));
+        $tabIcons = [];
+        foreach ((new \App\Shared\Navigation\ModuleTabs($nav, \Illuminate\Http\Request::create('/shared/dashboard')))->catalog() as [, $tabs]) {
+            foreach ($tabs as $tab) {
+                $tabIcons[(string) $tab[0]][] = $tab[2];
+            }
+        }
+
+        foreach ($types as $key => $spec) {
+            $this->assertContains($spec['icon'], $known[1], "$key needs an icon from tab-icon.tsx");
+            $this->assertSame($spec['icon'], $icons[$key], $key);
+            foreach ($tabIcons[$spec['path']] ?? [] as $tabIcon) {
+                $this->assertSame($spec['icon'], $tabIcon, "$key shows another icon on its module tab");
+            }
+        }
+        $this->assertSame('badge-check', $icons['shift_status']);
+        $this->assertSame(['route'], $tabIcons['/log2/fleet/trip-types']);
+    }
+
     public function test_loan_manager_can_open_the_workspace_without_a_generic_type_permission(): void
     {
         $this->actingAs(Hr4Schema::user('u-loans', ['loan.manage' => 'all']));
