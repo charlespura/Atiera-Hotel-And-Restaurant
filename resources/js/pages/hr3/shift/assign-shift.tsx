@@ -278,12 +278,16 @@ function ManagerRoster(props: Required<Pick<Props, 'week' | 'monday' | 'shifts' 
                     <form id="rosterForm" className="min-w-0" onSubmit={(event) => { event.preventDefault(); submit('save'); }}>
                         <fieldset className="min-w-0 max-w-full" disabled={form.processing}>
                         <div className="ui-table-scroll overflow-x-auto" role="region" tabIndex={0} aria-labelledby="weekly-schedule-heading" aria-describedby="weekly-schedule-help">
-                        <table className="ui-table w-full text-left text-sm">
-                            <thead><tr className="border-b"><th scope="col" className="min-w-36 sm:sticky sm:left-0 sm:z-10 sm:min-w-40">Employee</th>{week.days.map((day) => <th key={day} scope="col" className="min-w-36 align-top" style={week.holidays[day]?.color_code?.match(/^#[0-9a-f]{6}$/i) ? { borderTop: `3px solid ${week.holidays[day].color_code}` } : undefined}>
-                                <input type="checkbox" className="mr-2" aria-label={`Select all employees for ${dateLabel(day, { weekday: 'long', month: 'long', day: 'numeric' })}`}
+                        <table className="ui-table w-full min-w-[62rem] table-fixed text-left text-sm">
+                            <colgroup><col className="w-[15%]" /><col span={week.days.length} /></colgroup>
+                            <thead><tr className="border-b"><th scope="col" className="sm:sticky sm:left-0 sm:z-10">Employee</th>{week.days.map((day) => <th key={day} scope="col" className="align-top" style={week.holidays[day]?.color_code?.match(/^#[0-9a-f]{6}$/i) ? { borderTop: `3px solid ${week.holidays[day].color_code}` } : undefined}>
+                                <div className="flex items-center gap-2">
+                                    <input type="checkbox" className="shrink-0" aria-label={`Select all employees for ${dateLabel(day, { weekday: 'long', month: 'long', day: 'numeric' })}`}
                                         checked={week.employees.every(({ employee_id }) => selected.has(`${employee_id}:${day}`))}
                                         onChange={(event) => toggleSelection(week.employees.map(({ employee_id }) => `${employee_id}:${day}`), event.target.checked)} />
-                                {dateLabel(day, { weekday: 'short', month: 'short', day: 'numeric' })}{week.holidays[day] && <small className="block text-muted-foreground">{week.holidays[day].holiday_name}{Number(week.holidays[day].is_paid) ? '' : ' (unpaid)'}</small>}
+                                    <span className="whitespace-normal">{dateLabel(day, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
+                                </div>
+                                {week.holidays[day] && <small className="block whitespace-normal text-muted-foreground">{week.holidays[day].holiday_name}{Number(week.holidays[day].is_paid) ? '' : ' (unpaid)'}</small>}
                             </th>)}</tr></thead>
                             <tbody>{week.employees.map((employee) => <tr key={employee.employee_id} className="border-b align-top">
                                 <td className="bg-[var(--surface)] sm:sticky sm:left-0 sm:z-10"><label className="flex items-start gap-2">
