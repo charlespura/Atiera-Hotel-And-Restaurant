@@ -58,7 +58,10 @@ final class Shell
     {
         $path = '/' . trim($this->request->path(), '/');
         $path = preg_replace('/\.php$/', '', $path) ?? $path;
-        [$sections, $mobile] = $this->sidebar($path);
+        // Module URLs share the Configurable Types workspace and its Administration link.
+        $sidebarPath = in_array($path, array_column(ConfigurableTypeService::GROUPS, 'path'), true)
+            ? '/shared/settings/configurable-types' : $path;
+        [$sections, $mobile] = $this->sidebar($sidebarPath);
         [$title, $module] = $this->heading($path);
 
         return [

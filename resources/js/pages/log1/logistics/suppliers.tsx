@@ -160,7 +160,7 @@ function SupplierForm({ supplier, categories, ewt, canManageTypes }: { supplier:
     return <form onSubmit={submit} className="space-y-3">
         <FormErrors errors={form.errors} />
         <Field label="Name"><Input required maxLength={160} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} /></Field>
-        <Field label={<>Category{canManageTypes && <> · <a className={linkClass} href="/shared/settings/configurable-types?group=supplier_category">Manage types</a></>}</>}>
+        <Field label={<>Category{canManageTypes && <> · <a className={linkClass} href="/log1/logistics/supplier-categories">Manage types</a></>}</>}>
             <Select options={categories} value={form.data.category} onChange={(e) => form.setData('category', e.target.value)} />
         </Field>
         <Field label="Contact person"><Input maxLength={128} value={form.data.contact_person} onChange={(e) => form.setData('contact_person', e.target.value)} /></Field>

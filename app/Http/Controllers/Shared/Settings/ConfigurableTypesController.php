@@ -41,11 +41,22 @@ final class ConfigurableTypesController
         $user = $request->user();
         $manageable = $this->manageable($user, $pages);
         abort_if(! $manageable, 403, 'You do not have permission to configure dropdown types.');
-        $group = is_string($g = $request->input('group')) && $g !== '' ? $g : (string) array_key_first($manageable);
+        // The module route owns the group. Only the old hub accepts a group selector.
+        $routeGroup = $request->route('typeGroup');
+        $group = $routeGroup ?? $request->input('group');
+        if ($group === null || $group === '') {
+            abort_if($request->isMethod('post'), 422);
+            $group = array_key_first($manageable);
+        }
+        abort_unless(is_string($group), 404);
         abort_unless(isset($manageable[$group]), 403, 'You do not have permission to configure this dropdown type.');
-        $back = self::BASE.'?group='.rawurlencode($group);
+        $back = ConfigurableTypeService::GROUPS[$group]['path'];
+        if (! $request->isMethod('post') && ($routeGroup === null || $request->query->has('group'))) {
+            return redirect($back);
+        }
 
         if ($request->isMethod('post')) {
+            abort_if($request->input('group', $group) !== $group, 422);
             $id = is_string($v = $request->input('type_id')) ? $v : '';
             $text = static fn (string $key, string $default = ''): string => is_string($v = $request->input($key)) ? $v : $default;
             if ($request->input('action') === 'save') {
@@ -73,6 +84,7 @@ final class ConfigurableTypesController
         return Inertia::render('shared/settings/configurable-types', [
             'group' => $group,
             'groups' => array_map(static fn (array $s): string => $s['label'], $manageable),
+            'paths' => array_map(static fn (array $s): string => $s['path'], $manageable),
             'spec' => [
                 'label' => $spec['label'],
                 'description' => ! empty($spec['description']),

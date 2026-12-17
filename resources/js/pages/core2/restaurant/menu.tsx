@@ -142,7 +142,7 @@ function DishEditor({ data }: { data: MenuTabData }) {
                                     onChange={(e) => form.setData('price', e.target.value)}
                                 />
                             </Field>
-                            <Field label={<>Category{data.canManageCategories && <> · <Link className={linkClass} href="/shared/settings/configurable-types?group=restaurant_category">Manage categories</Link></>}</>} error={form.errors.category}>
+                            <Field label={<>Category{data.canManageCategories && <> · <Link className={linkClass} href="/core2/restaurant/menu-categories">Manage categories</Link></>}</>} error={form.errors.category}>
                                 <select
                                     className={selectClass}
                                     required

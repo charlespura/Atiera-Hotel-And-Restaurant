@@ -291,7 +291,7 @@ function FilterForm({ props }: { props: Props & { filters: Filters } }) {
                 {props.scope !== 'own' && (
                     <a
                         className="text-sm underline"
-                        href="/shared/settings/configurable-types?group=claim_event_type"
+                        href="/hr3/claims/event-types"
                     >
                         Manage event types
                     </a>

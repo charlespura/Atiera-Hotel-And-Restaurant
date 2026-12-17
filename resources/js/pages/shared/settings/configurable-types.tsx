@@ -29,6 +29,7 @@ type Type = {
 type Props = {
     group: string;
     groups: Record<string, string>;
+    paths: Record<string, string>;
     spec: {
         label: string;
         description: boolean;
@@ -40,7 +41,6 @@ type Props = {
     related: { href: string; label: string }[];
 };
 
-const base = "/shared/settings/configurable-types";
 const iconButton = "ui-action ui-action-icon";
 
 function TypeDialog({
@@ -74,7 +74,7 @@ function TypeDialog({
     const inactive = spec.inactiveBehaviors.includes(form.data.behavior_key);
     function submit(event: FormEvent) {
         event.preventDefault();
-        form.post(`${base}?group=${encodeURIComponent(props.group)}`, {
+        form.post(props.paths[props.group], {
             preserveScroll: true,
             onSuccess: close,
         });
@@ -188,7 +188,7 @@ function departmentOf(key: string) {
     return departments.find(([, keys]) => keys.some((k) => k === key))?.[0] ?? "General";
 }
 
-function TypeNavigation({ group, groups }: Pick<Props, "group" | "groups">) {
+function TypeNavigation({ group, groups, paths }: Pick<Props, "group" | "groups" | "paths">) {
     const [expanded, setExpanded] = useState<string | null>(departmentOf(group));
     const [query, setQuery] = useState("");
     const search = query.trim().toLowerCase();
@@ -206,14 +206,13 @@ function TypeNavigation({ group, groups }: Pick<Props, "group" | "groups">) {
             ),
         }))
         .filter((section) => section.entries.length);
-    const href = (key: string) => base + "?group=" + encodeURIComponent(key);
     return (
         <nav aria-label="Type groups" className="min-w-0">
             <select
                 aria-label="Select type group"
                 className="hr-input w-full xl:hidden"
                 value={group}
-                onChange={(event) => router.get(href(event.target.value))}
+                onChange={(event) => router.get(paths[event.target.value])}
             >
                 {allSections.map(({ name, entries }) => (
                     <optgroup label={name} key={name}>
@@ -262,7 +261,7 @@ function TypeNavigation({ group, groups }: Pick<Props, "group" | "groups">) {
                                 entries.map(([key, label]) => (
                                     <Link
                                         key={key}
-                                        href={href(key)}
+                                        href={paths[key]}
                                         aria-current={key === group ? "page" : undefined}
                                         className="block rounded-md py-2 pr-2 pl-6 hover:bg-muted aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary"
                                     >
@@ -290,7 +289,7 @@ export default function ConfigurableTypes(props: Props) {
                 : `Delete ${type.name}?`;
         if (window.confirm(question)) {
             router.post(
-                `${base}?group=${encodeURIComponent(props.group)}`,
+                props.paths[props.group],
                 { group: props.group, action: "remove", type_id: type.type_id },
                 { preserveScroll: true },
             );
@@ -367,7 +366,7 @@ export default function ConfigurableTypes(props: Props) {
     ];
     return (
         <>
-            <Head title="Configurable Types" />
+            <Head title={spec.label} />
             <PageTitle title="Configurable Types" fallback />
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm text-muted-foreground">Manage dropdown options by module.</p>
@@ -396,7 +395,7 @@ export default function ConfigurableTypes(props: Props) {
                 )}
             </div>
             <div className="grid items-start gap-4 xl:grid-cols-[16rem_minmax(0,1fr)]">
-                <TypeNavigation key={props.group} group={props.group} groups={props.groups} />
+                <TypeNavigation key={props.group} group={props.group} groups={props.groups} paths={props.paths} />
                 <div className="min-w-0 space-y-3">
                     <Panel
                         title={spec.label}

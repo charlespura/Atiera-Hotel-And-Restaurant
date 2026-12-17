@@ -215,7 +215,7 @@ function RequestTrip({ form: options }: { form: RequestForm }) {
         <form onSubmit={submit} className="space-y-3">
             <FormErrors errors={form.errors} />
             <div className="grid grid-cols-2 gap-3">
-                <Field label={<>Type{options.canManageTypes && <> · <a className={linkClass} href="/shared/settings/configurable-types?group=fleet_trip_type">Manage types</a></>}</>}>
+                <Field label={<>Type{options.canManageTypes && <> · <a className={linkClass} href="/log2/fleet/trip-types">Manage types</a></>}</>}>
                     <Select options={options.types} value={form.data.trip_type} onChange={set('trip_type')} />
                 </Field>
                 <Field label="Passengers"><Input type="number" min="1" max="60" value={form.data.passengers} onChange={set('passengers')} /></Field>

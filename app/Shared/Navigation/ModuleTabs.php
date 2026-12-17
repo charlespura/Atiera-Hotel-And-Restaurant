@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Shared\Navigation;
 
+use App\Shared\Settings\ConfigurableTypeService;
 use Illuminate\Http\Request;
 
 /**
@@ -40,7 +41,7 @@ final class ModuleTabs
             return $keep ? $url . (str_contains($url, '?') ? '&' : '?') . http_build_query($keep) : $url;
         };
 
-        return [
+        $catalog = [
             'recruitment' => ['Recruitment', [
                 ['/hr1/recruitment/requisitions', 'Requisitions', 'file-plus', ['recruitment.requisition.create', 'recruitment.requisition.approve']],
                 ['/hr1/recruitment/postings', 'Job postings', 'briefcase', ['recruitment.job.manage']],
@@ -415,6 +416,17 @@ final class ModuleTabs
                 ['/shared/settings/chatbot-review', 'ATIERAbot review', 'bot', [], false, ['if' => static fn (): bool => $can('chatbot.review')]],
             ]],
         ];
+
+        foreach (ConfigurableTypeService::GROUPS as $group => $spec) {
+            $tab = [$spec['path'], $spec['label'], 'settings', [$spec['permission']], false,
+                ['scope' => $spec['minimum_scope'] ?? 'all', 'configure' => true]];
+            $catalog[$spec['module']][1][] = $tab;
+            if ($group === 'vehicle_fuel') {
+                $catalog['log2_costs'][1][] = $tab;
+            }
+        }
+
+        return $catalog;
     }
 
     /** hr_module_tab_visible(). */

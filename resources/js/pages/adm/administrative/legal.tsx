@@ -83,7 +83,7 @@ function Editor({ editing, formTypes, options, canManageTypes }: Pick<Props, 'ed
         <CardHeader><CardTitle>{editing ? 'Edit legal item' : 'Add a contract, permit, or case'}</CardTitle></CardHeader>
         <CardContent>
             <form onSubmit={submit} className="space-y-3">
-                <Field label={<>Type{canManageTypes && <> · <a className={link} href="/shared/settings/configurable-types?group=legal_type">Manage types</a></>}</>} error={form.errors.type}>
+                <Field label={<>Type{canManageTypes && <> · <a className={link} href="/adm/administrative/legal-types">Manage types</a></>}</>} error={form.errors.type}>
                     <select className={control} required value={form.data.type} onChange={(e) => form.setData('type', e.target.value)}>
                         {formTypes.map((type) => <option key={type}>{type}</option>)}
                     </select>

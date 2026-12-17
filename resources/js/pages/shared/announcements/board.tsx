@@ -158,7 +158,7 @@ function PostForm({
                                 {" · "}
                                 <a
                                     className={linkClass}
-                                    href="/shared/settings/configurable-types?group=announcement_category"
+                                    href="/shared/announcements/types"
                                 >
                                     Manage types
                                 </a>

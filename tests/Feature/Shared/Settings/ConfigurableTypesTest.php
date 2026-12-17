@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Shared\Settings;
 
+use App\Shared\Settings\ConfigurableTypeService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -55,18 +56,46 @@ final class ConfigurableTypesTest extends TestCase
         DB::table('fleet_vehicles')->insert(['vehicle_id' => 'v1', 'type' => 'Van']);
     }
 
+    public function test_all_module_paths_resolve_to_their_group_and_old_links_redirect(): void
+    {
+        $groups = ConfigurableTypeService::GROUPS;
+        $this->actingAs(Hr4Schema::user('u-manager', array_fill_keys(array_column($groups, 'permission'), 'all')));
+        $this->assertSame('/adm/administrative/legal-types', $groups['legal_type']['path']);
+        foreach ($groups as $key => $spec) {
+            $this->get($this->base.'?group='.$key)->assertRedirect($spec['path']);
+            $this->get($spec['path'])->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('shared/settings/configurable-types')
+                ->where('group', $key)
+                ->where('paths.'.$key, $spec['path']));
+        }
+    }
+
+    public function test_module_path_restricts_writes_and_keeps_legacy_posts_working(): void
+    {
+        $this->actingAs(Hr4Schema::user('u-fleet', ['vehicle.manage' => 'all']));
+        $this->get('/adm/administrative/legal-types')->assertForbidden();
+        $this->post('/adm/administrative/legal-types', ['action' => 'save', 'name' => 'Test'])->assertForbidden();
+        $this->get('/log2/fleet/fuel-types?group=vehicle_type')->assertRedirect('/log2/fleet/fuel-types');
+        $this->post('/log2/fleet/fuel-types', ['group' => 'vehicle_type', 'action' => 'remove', 'type_id' => 't-bus'])->assertStatus(422);
+        $this->assertDatabaseHas('hr_configurable_types', ['type_id' => 't-bus']);
+        $this->post($this->base.'?group=vehicle_fuel', ['action' => 'save', 'name' => 'Electric'])
+            ->assertRedirect('/log2/fleet/fuel-types')->assertSessionHas('success');
+        $this->assertDatabaseHas('hr_configurable_types', ['group_key' => 'vehicle_fuel', 'name' => 'Electric']);
+    }
+
     public function test_vehicle_types_add_rename_and_remove(): void
     {
         $this->actingAs(Hr4Schema::user('u-fleet', ['vehicle.manage' => 'all']));
-        $this->get($this->base)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('shared/settings/configurable-types')
+        $this->get($this->base)->assertRedirect('/log2/fleet/vehicle-types');
+        $this->get('/log2/fleet/vehicle-types')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('shared/settings/configurable-types')
             ->where('group', 'vehicle_type')->where('groups', ['vehicle_type' => 'Vehicle types', 'vehicle_fuel' => 'Vehicle fuel types', 'fleet_trip_type' => 'Fleet trip types'])
             ->where('types.0.name', 'Van')->where('types.0.used', 1)->where('types.1.used', 0)->where('related', []));
         $this->get($this->base.'?group=shift_request_type')->assertForbidden();
 
-        $post = fn (array $data) => $this->post($this->base.'?group=vehicle_type', $data + ['group' => 'vehicle_type']);
+        $post = fn (array $data) => $this->post('/log2/fleet/vehicle-types', $data + ['group' => 'vehicle_type']);
         $post(['action' => 'save', 'type_id' => '', 'name' => 'Bus', 'is_active' => '1'])->assertSessionHasErrors(['type' => 'A type with that name already exists in this dropdown.']);
         $post(['action' => 'save', 'type_id' => '', 'name' => '  '])->assertSessionHasErrors(['type' => 'Type name is required.']);
-        $post(['action' => 'save', 'type_id' => '', 'name' => 'Truck', 'is_active' => '1'])->assertRedirect($this->base.'?group=vehicle_type')->assertSessionHas('success', 'Dropdown type added.');
+        $post(['action' => 'save', 'type_id' => '', 'name' => 'Truck', 'is_active' => '1'])->assertRedirect('/log2/fleet/vehicle-types')->assertSessionHas('success', 'Dropdown type added.');
         $this->assertDatabaseHas('hr_configurable_types', ['group_key' => 'vehicle_type', 'name' => 'Truck', 'is_active' => 1, 'sort_order' => 30]);
 
         $post(['action' => 'save', 'type_id' => 't-van', 'name' => 'Minivan', 'sort_order' => '5', 'is_active' => '1'])->assertSessionHas('success', 'Dropdown type updated.');
@@ -85,11 +114,12 @@ final class ConfigurableTypesTest extends TestCase
     {
         DB::table('employees')->insert(['employee_id' => 'e1', 'user_id' => 'u-sup', 'department_id' => 'd1', 'first_name' => 'S', 'last_name' => 'U']);
         $this->actingAs(Hr4Schema::user('u-sup', ['schedule.manage' => 'department']));
-        $this->get($this->base)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('group', 'shift_request_type')
+        $this->get($this->base)->assertRedirect('/hr3/shift/request-types');
+        $this->get('/hr3/shift/request-types')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('group', 'shift_request_type')
             ->where('spec.inactiveBehaviors', ['half_day'])->where('types.0.system', true)
             ->where('related', [['href' => '/hr3/shift/add-shift.php', 'label' => 'Shifts'], ['href' => '/hr3/shift/status-type.php', 'label' => 'Status types'],
                 ['href' => '/hr3/shift/holiday.php?tab=types', 'label' => 'Holiday types']]));
-        $post = fn (array $data) => $this->post($this->base.'?group=shift_request_type', $data + ['group' => 'shift_request_type']);
+        $post = fn (array $data) => $this->post('/hr3/shift/request-types', $data + ['group' => 'shift_request_type']);
         $post(['action' => 'save', 'type_id' => 'sr-swap', 'name' => 'Trade'])->assertSessionHasErrors(['type' => 'This built-in type is required by a system workflow and cannot be renamed or deactivated.']);
         $post(['action' => 'remove', 'type_id' => 'sr-swap'])->assertSessionHas('danger', 'This built-in type is required by a system workflow and cannot be removed.');
 

@@ -35,7 +35,7 @@ function PostForm({ employees, badges, canManageBadges }: { canManageBadges: boo
             <EmployeePicker required options={employees} value={form.data.to_employee_id} onChange={(id) => form.setData('to_employee_id', id)} />
         </label>
         <label className="block space-y-1 text-sm">
-            <span>Badge{canManageBadges && <> · <Link className="hr-link" href="/shared/settings/configurable-types?group=recognition_badge">Manage badges</Link></>} {badges.length === 0 && <span className="text-destructive">No active badges are configured.</span>}</span>
+            <span>Badge{canManageBadges && <> · <Link className="hr-link" href="/hr1/recognition/badges">Manage badges</Link></>} {badges.length === 0 && <span className="text-destructive">No active badges are configured.</span>}</span>
             <select required disabled={badges.length === 0} className="hr-input h-9 w-full" value={form.data.badge} onChange={(event) => form.setData('badge', event.target.value)}>
                 {badges.map((badge) => <option key={badge} value={badge}>{badge}</option>)}
             </select>

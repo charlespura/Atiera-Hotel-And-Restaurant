@@ -10,10 +10,11 @@ vi.mock('@inertiajs/react', () => ({
     usePage: () => ({ props: {} }),
 }));
 
-function renderGroup(group: string) {
+function renderGroup(group: string, path = '/example/types') {
     return renderToStaticMarkup(
         <ConfigurableTypes
             group={group}
+            paths={{ [group]: path }}
             groups={{ [group]: 'Available types' }}
             spec={{
                 label: 'Available types',
@@ -46,7 +47,12 @@ test('HR3 groups expose related editors in collapsed details', () => {
 });
 
 test('unmapped types remain reachable under General', () => {
-    expect(renderGroup('new_group')).toContain(
-        'href="/shared/settings/configurable-types?group=new_group"',
-    );
+    expect(renderGroup('new_group')).toContain('General');
+    expect(renderGroup('new_group')).toContain('href="/example/types"');
+});
+
+test('legal navigation links directly to its module URL', () => {
+    const html = renderGroup('legal_type', '/adm/administrative/legal-types');
+    expect(html).toContain('href="/adm/administrative/legal-types"');
+    expect(html).not.toContain('?group=');
 });

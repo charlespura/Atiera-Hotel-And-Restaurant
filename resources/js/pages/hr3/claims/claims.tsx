@@ -478,7 +478,7 @@ export default function Claims(props: Props) {
                         href="/hr3/claims/expenses-type"
                     >
                         Expense types
-                    </Link><ManageTypesLink href="/shared/settings/configurable-types?group=claim_event_type" permission="claims.approve" label="Event types" /></nav>
+                    </Link><ManageTypesLink href="/hr3/claims/event-types" permission="claims.approve" label="Event types" /></nav>
                 {Object.entries(flash ?? {})
                     .filter(([, value]) => value)
                     .map(([key, value]) => (

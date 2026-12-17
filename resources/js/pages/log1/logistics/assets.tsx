@@ -282,7 +282,7 @@ function AssetForm({ editing, statuses }: { editing: Editing; statuses: string[]
         <FormErrors errors={form.errors} />
         <Field label="Name"><Input required maxLength={160} value={form.data.name} onChange={set('name')} placeholder="For example: Split-type aircon 1.5 HP" /></Field>
         <div className="grid grid-cols-2 gap-3">
-            <Field label={<>Category{editing.canManageTypes && <> · <a className={linkClass} href="/shared/settings/configurable-types?group=asset_category">Manage types</a></>}</>}>
+            <Field label={<>Category{editing.canManageTypes && <> · <a className={linkClass} href="/log1/logistics/asset-categories">Manage types</a></>}</>}>
                 <Select options={editing.categories} value={form.data.category} onChange={set('category')} />
             </Field>
             <Field label="Serial no."><Input maxLength={64} value={form.data.serial_no} onChange={set('serial_no')} /></Field>
