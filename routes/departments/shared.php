@@ -41,6 +41,7 @@ use App\Http\Controllers\Shared\User\SettingController;
 use App\Http\Controllers\Shared\User\UserLogController;
 use App\Http\Controllers\Shared\User\UserProfileController;
 use App\Shared\Navigation\Shell;
+use App\Shared\Settings\ConfigurableTypeService;
 use Illuminate\Support\Facades\Route;
 
 // Shared pages (employee, RBAC, approvals, announcements, helpdesk, executive, settings, user). Each page keeps its
@@ -201,6 +202,10 @@ Route::middleware(['auth', 'session.checks'])->group(function (): void {
 
 // Settings > Dropdown types: each group's permission, checked in the controller.
 Route::middleware(['auth', 'session.checks'])->group(function (): void {
+    foreach (ConfigurableTypeService::GROUPS as $group => $spec) {
+        Route::match(['get', 'post'], $spec['path'], [ConfigurableTypesController::class, 'index'])
+            ->defaults('typeGroup', $group)->name('shared.settings.types.'.$group);
+    }
     Route::match(['get', 'post'], '/shared/settings/configurable-types', [ConfigurableTypesController::class, 'index'])->name('shared.settings.configurable-types');
     Route::get('/shared/settings/configurable-types.php', [ConfigurableTypesController::class, 'legacy'])->name('shared.settings.configurable-types.legacy');
 });

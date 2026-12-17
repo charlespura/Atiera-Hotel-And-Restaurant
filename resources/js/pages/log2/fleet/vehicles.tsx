@@ -134,8 +134,8 @@ function VehicleForm({ view, vehicleTypes, fuelTypes, canManageTypes, department
         event.preventDefault();
         form.post(base, { preserveScroll: true });
     }
-    const manage = (group: string) => canManageTypes
-        ? <> · <a className={linkClass} href={'/shared/settings/configurable-types?group=' + group}>Manage types</a></>
+    const manage = (href: string) => canManageTypes
+        ? <> · <a className={linkClass} href={href}>Manage types</a></>
         : null;
 
     return <Panel title={v ? 'Edit ' + v.plate_no : 'Register a vehicle'}>
@@ -149,9 +149,9 @@ function VehicleForm({ view, vehicleTypes, fuelTypes, canManageTypes, department
                 </Field>
             </div>
             <div className="grid grid-cols-3 gap-3">
-                <Field label={<>Type{manage('vehicle_type')}</>}><Select options={vehicleTypes} value={form.data.type} onChange={(e) => form.setData('type', e.target.value)} /></Field>
+                <Field label={<>Type{manage('/log2/fleet/vehicle-types')}</>}><Select options={vehicleTypes} value={form.data.type} onChange={(e) => form.setData('type', e.target.value)} /></Field>
                 <Field label="Seats" error={form.errors.seats}><Input type="number" min="1" max="60" value={form.data.seats} onChange={(e) => form.setData('seats', e.target.value)} /></Field>
-                <Field label={<>Fuel{manage('vehicle_fuel')}</>}><Select options={fuelTypes} value={form.data.fuel_type} onChange={(e) => form.setData('fuel_type', e.target.value)} /></Field>
+                <Field label={<>Fuel{manage('/log2/fleet/fuel-types')}</>}><Select options={fuelTypes} value={form.data.fuel_type} onChange={(e) => form.setData('fuel_type', e.target.value)} /></Field>
             </div>
             <Field label="Odometer (km)" error={form.errors.odometer}><Input type="number" min="0" value={form.data.odometer} onChange={(e) => form.setData('odometer', e.target.value)} /></Field>
             <div className="grid grid-cols-2 gap-3">

@@ -271,7 +271,7 @@ export default function Housekeeping({
                                         ))}
                                     </select>
                                 </Field>
-                                <Field label={<>Task{planData.canManageTypes && <> · <Link className={linkClass} href="/shared/settings/configurable-types?group=housekeeping_task">Manage types</Link></>}</>} error={planForm.errors.kind}>
+                                <Field label={<>Task{planData.canManageTypes && <> · <Link className={linkClass} href="/core1/hotel/housekeeping-task-types">Manage types</Link></>}</>} error={planForm.errors.kind}>
                                     <select
                                         className={selectClass}
                                         value={planForm.data.kind}

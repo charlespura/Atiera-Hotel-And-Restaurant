@@ -18,27 +18,64 @@ final class ConfigurableTypeService
 {
     /** hr_configurable_type_groups(): table and column names here are the only ones the SQL below interpolates. */
     public const GROUPS = [
-        'appraisal_cycle' => ['label' => 'Appraisal cycle types', 'permission' => 'performance.manage', 'uses' => [['appraisal_cycles', 'cycle_type']]],
-        'recognition_badge' => ['label' => 'Recognition badges', 'permission' => 'recognition.moderate', 'uses' => [['recognitions', 'badge']]],
-        'legal_type' => ['label' => 'Legal item types', 'permission' => 'legal.manage', 'uses' => [['legal_matters', 'type']], 'behaviors' => ['document' => 'Contract, permit or license', 'case' => 'Legal case']],
-        'restaurant_category' => ['label' => 'Menu categories', 'permission' => 'menu.manage', 'uses' => [['rest_menu_items', 'category']], 'behaviors' => ['Food' => 'Food', 'Beverage' => 'Beverage']],
-        'vehicle_type' => ['label' => 'Vehicle types', 'permission' => 'vehicle.manage', 'uses' => [['fleet_vehicles', 'type']]],
-        'vehicle_fuel' => ['label' => 'Vehicle fuel types', 'permission' => 'vehicle.manage', 'uses' => [['fleet_vehicles', 'fuel_type']]],
-        'fleet_trip_type' => ['label' => 'Fleet trip types', 'permission' => 'vehicle.manage', 'uses' => [['fleet_trips', 'trip_type']], 'behaviors' => ['standard' => 'Standard trip', 'guest_transfer' => 'Guest transfer (adds charge to guest folio)']],
-        'record_category' => ['label' => 'Records categories', 'permission' => 'records.manage', 'uses' => [['records_documents', 'category']]],
-        'facility_type' => ['label' => 'Facility types', 'permission' => 'facility.manage', 'uses' => [['facilities', 'type']]],
-        'visitor_id_type' => ['label' => 'Visitor ID types', 'permission' => 'visitor.manage', 'uses' => [['visitors', 'id_type']]],
-        'supplier_category' => ['label' => 'Supplier categories', 'permission' => 'supplier.manage', 'uses' => [['suppliers', 'category']]],
-        'asset_category' => ['label' => 'Asset categories', 'permission' => 'asset.manage', 'uses' => [['assets', 'category']]],
-        'banquet_event_type' => ['label' => 'Banquet event types', 'permission' => 'banquet.manage', 'uses' => [['rest_events', 'event_type']], 'behaviors' => ['Individual' => 'Individual customer', 'Corporate' => 'Corporate customer']],
-        'competency_category' => ['label' => 'Competency categories', 'permission' => 'competency.manage', 'uses' => [['competencies', 'category']]],
-        'customer_type' => ['label' => 'Customer types', 'permission' => 'receivables.manage', 'uses' => [['fin_customers', 'type']]],
-        'announcement_category' => ['label' => 'Announcement types', 'permission' => 'announcement.manage', 'uses' => [['announcements', 'category']]],
-        'lost_item_category' => ['label' => 'Lost & Found item categories', 'permission' => 'lostfound.manage', 'uses' => [['lost_items', 'category'], ['lost_inquiries', 'category']],
+        'appraisal_cycle' => [
+            'path' => '/hr1/performance/cycle-types', 'module' => 'performance',
+            'label' => 'Appraisal cycle types', 'permission' => 'performance.manage', 'uses' => [['appraisal_cycles', 'cycle_type']]],
+        'recognition_badge' => [
+            'path' => '/hr1/recognition/badges', 'module' => 'recognition',
+            'label' => 'Recognition badges', 'permission' => 'recognition.moderate', 'uses' => [['recognitions', 'badge']]],
+        'legal_type' => [
+            'path' => '/adm/administrative/legal-types', 'module' => 'adm_legal',
+            'label' => 'Legal item types', 'permission' => 'legal.manage', 'uses' => [['legal_matters', 'type']], 'behaviors' => ['document' => 'Contract, permit or license', 'case' => 'Legal case']],
+        'restaurant_category' => [
+            'path' => '/core2/restaurant/menu-categories', 'module' => 'core2_menu',
+            'label' => 'Menu categories', 'permission' => 'menu.manage', 'uses' => [['rest_menu_items', 'category']], 'behaviors' => ['Food' => 'Food', 'Beverage' => 'Beverage']],
+        'vehicle_type' => [
+            'path' => '/log2/fleet/vehicle-types', 'module' => 'log2_vehicles',
+            'label' => 'Vehicle types', 'permission' => 'vehicle.manage', 'uses' => [['fleet_vehicles', 'type']]],
+        'vehicle_fuel' => [
+            'path' => '/log2/fleet/fuel-types', 'module' => 'log2_vehicles',
+            'label' => 'Vehicle fuel types', 'permission' => 'vehicle.manage', 'uses' => [['fleet_vehicles', 'fuel_type']]],
+        'fleet_trip_type' => [
+            'path' => '/log2/fleet/trip-types', 'module' => 'log2_trips',
+            'label' => 'Fleet trip types', 'permission' => 'vehicle.manage', 'uses' => [['fleet_trips', 'trip_type']], 'behaviors' => ['standard' => 'Standard trip', 'guest_transfer' => 'Guest transfer (adds charge to guest folio)']],
+        'record_category' => [
+            'path' => '/adm/administrative/record-categories', 'module' => 'adm_records',
+            'label' => 'Records categories', 'permission' => 'records.manage', 'uses' => [['records_documents', 'category']]],
+        'facility_type' => [
+            'path' => '/adm/administrative/facility-types', 'module' => 'adm_facilities',
+            'label' => 'Facility types', 'permission' => 'facility.manage', 'uses' => [['facilities', 'type']]],
+        'visitor_id_type' => [
+            'path' => '/adm/administrative/visitor-id-types', 'module' => 'adm_visitors',
+            'label' => 'Visitor ID types', 'permission' => 'visitor.manage', 'uses' => [['visitors', 'id_type']]],
+        'supplier_category' => [
+            'path' => '/log1/logistics/supplier-categories', 'module' => 'logistics',
+            'label' => 'Supplier categories', 'permission' => 'supplier.manage', 'uses' => [['suppliers', 'category']]],
+        'asset_category' => [
+            'path' => '/log1/logistics/asset-categories', 'module' => 'log1_assets',
+            'label' => 'Asset categories', 'permission' => 'asset.manage', 'uses' => [['assets', 'category']]],
+        'banquet_event_type' => [
+            'path' => '/core2/restaurant/banquet-event-types', 'module' => 'core2_banquets',
+            'label' => 'Banquet event types', 'permission' => 'banquet.manage', 'uses' => [['rest_events', 'event_type']], 'behaviors' => ['Individual' => 'Individual customer', 'Corporate' => 'Corporate customer']],
+        'competency_category' => [
+            'path' => '/hr2/competency/categories', 'module' => 'competency',
+            'label' => 'Competency categories', 'permission' => 'competency.manage', 'uses' => [['competencies', 'category']]],
+        'customer_type' => [
+            'path' => '/fin/financials/customer-types', 'module' => 'fin_receivables',
+            'label' => 'Customer types', 'permission' => 'receivables.manage', 'uses' => [['fin_customers', 'type']]],
+        'announcement_category' => [
+            'path' => '/shared/announcements/types', 'module' => 'announcements',
+            'label' => 'Announcement types', 'permission' => 'announcement.manage', 'uses' => [['announcements', 'category']]],
+        'lost_item_category' => [
+            'path' => '/core1/hotel/lost-item-categories', 'module' => 'core1_lostfound',
+            'label' => 'Lost & Found item categories', 'permission' => 'lostfound.manage', 'uses' => [['lost_items', 'category'], ['lost_inquiries', 'category']],
             'behaviors' => ['standard' => 'Standard (shelf)', 'valuable' => 'Valuable (safe, seal number, two people)', 'cash' => 'Cash (turned over to FIN)', 'perishable' => 'Perishable (kept 1 day)']],
-        'housekeeping_task' => ['label' => 'Housekeeping task types', 'permission' => 'housekeeping.manage', 'uses' => [['hotel_hk_tasks', 'kind']],
+        'housekeeping_task' => [
+            'path' => '/core1/hotel/housekeeping-task-types', 'module' => 'core1_housekeeping',
+            'label' => 'Housekeeping task types', 'permission' => 'housekeeping.manage', 'uses' => [['hotel_hk_tasks', 'kind']],
             'behaviors' => ['standard' => 'Standard cleaning task', 'deep_clean' => 'Deep clean (marks room dirty)', 'turndown' => 'Turndown (does not mark room clean)']],
         'shift_request_type' => [
+            'path' => '/hr3/shift/request-types', 'module' => 'shift',
             'label' => 'Shift request types', 'permission' => 'schedule.manage', 'minimum_scope' => 'department',
             'uses' => [],
             'max_length' => 32, 'description' => true,
@@ -53,6 +90,7 @@ final class ConfigurableTypeService
             'inactive_behaviors' => ['half_day'],
         ],
         'claim_event_type' => [
+            'path' => '/hr3/claims/event-types', 'module' => 'claims',
             'label' => 'Claim event types', 'permission' => 'claims.approve', 'minimum_scope' => 'department',
             'uses' => [],
             'description' => true,

@@ -206,7 +206,7 @@ function EventDetail({
                                                 onChange={(e) => updateForm.setData('event_name', e.target.value)}
                                             />
                                         </Field>
-                                        <Field label={<>Event type<ManageTypesLink href="/shared/settings/configurable-types?group=banquet_event_type" permission="banquet.manage" /></>} error={updateForm.errors.event_type}>
+                                        <Field label={<>Event type<ManageTypesLink href="/core2/restaurant/banquet-event-types" permission="banquet.manage" /></>} error={updateForm.errors.event_type}>
                                             <select
                                                 className={selectClass}
                                                 value={updateForm.data.event_type}
@@ -570,7 +570,7 @@ function NewInquiryForm({
                                 onChange={(e) => form.setData('event_name', e.target.value)}
                             />
                         </Field>
-                        <Field label={<>Event type<ManageTypesLink href="/shared/settings/configurable-types?group=banquet_event_type" permission="banquet.manage" /></>} error={form.errors.event_type}>
+                        <Field label={<>Event type<ManageTypesLink href="/core2/restaurant/banquet-event-types" permission="banquet.manage" /></>} error={form.errors.event_type}>
                             <select
                                 className={selectClass}
                                 required

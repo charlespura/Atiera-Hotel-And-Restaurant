@@ -15,7 +15,9 @@
  * A record page under a list (/log1/logistics/requests/PR-1) takes the list's row.
  */
 
-return [
+use App\Shared\Settings\ConfigurableTypeService;
+
+$pages = [
     // Workspace and shared pages
     '/shared/announcements/board' => ['Announcements', 'announcements', 'signed-in'],
     '/shared/approvals/inbox' => ['My approvals', null, 'signed-in'],
@@ -197,3 +199,9 @@ return [
     // Local only
     '/_migration/preview' => ['Migration preview', null, 'signed-in'],
 ];
+
+foreach (ConfigurableTypeService::GROUPS as $spec) {
+    $pages[$spec['path']] = ['Configurable Types', 'settings', ['rule' => [$spec['permission'], $spec['minimum_scope'] ?? 'all']]];
+}
+
+return $pages;

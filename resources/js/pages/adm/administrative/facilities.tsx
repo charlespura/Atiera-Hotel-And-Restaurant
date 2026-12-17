@@ -157,7 +157,7 @@ function FacilityForm({ editing, from, types, canManageTypes }: Pick<Props, 'edi
             <Field label="Name" error={form.errors.name}>
                 <Input required maxLength={128} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} />
             </Field>
-            <Field label={<>Type{canManageTypes && <> · <a className={linkClass} href="/shared/settings/configurable-types?group=facility_type">Manage types</a></>}</>} error={form.errors.type}>
+            <Field label={<>Type{canManageTypes && <> · <a className={linkClass} href="/adm/administrative/facility-types">Manage types</a></>}</>} error={form.errors.type}>
                 <select required className={selectClass} value={form.data.type} onChange={(e) => form.setData('type', e.target.value)}>
                     {choices.map((type) => <option key={type}>{type}</option>)}
                 </select>

@@ -87,7 +87,7 @@ function Registration({ canManage, canManageTypes, defaultExpected, hosts, idTyp
                 <Field label="Badge number" error={form.errors.badge_no}>
                     <Input maxLength={20} value={form.data.badge_no} onChange={(e) => form.setData('badge_no', e.target.value)} />
                 </Field>
-                <Field label={<>Type of ID shown{canManageTypes && <> · <a className="hr-link" href="/shared/settings/configurable-types?group=visitor_id_type">Manage types</a></>}</>} error={form.errors.id_type}>
+                <Field label={<>Type of ID shown{canManageTypes && <> · <a className="hr-link" href="/adm/administrative/visitor-id-types">Manage types</a></>}</>} error={form.errors.id_type}>
                     <IdSelect idTypes={idTypes} value={form.data.id_type} onChange={(value) => form.setData('id_type', value)} />
                 </Field>
             </>}
