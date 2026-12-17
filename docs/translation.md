@@ -11,7 +11,7 @@ The whole app speaks English (`en`) and Filipino (`fil`). Each person picks a la
 | Saved choice | `users.locale` (`database/migrations/20270110_user_locale.sql`, default `en`); guests: session + `locale` cookie |
 | Applied on every request | `App\Http\Middleware\SetLocale` (first in the web group) → `app()->setLocale()` |
 | The switch | `POST /locale` (`LocaleController`), then the page loads again in the new language |
-| React | `resources/js/lib/i18n.ts`: `t()`, `tc()`, `intlLocale()`; the language comes from `<html lang>` |
+| React | `resources/js/lib/i18n.ts`: `t()`, `tc()`, `tk()`, `intlLocale()`; the language comes from `<html lang>` |
 | The words | `lang/fil.json`, one file for both PHP `__()` and React `t()` |
 | Laravel's own messages | `lang/fil/{auth,pagination,passwords,validation}.php` |
 | Dates and money | `resources/js/lib/format.ts` (`en-PH` / `fil-PH`), `App\Support\Locale::intl()` on the server |
@@ -32,9 +32,9 @@ import { t, tc } from '@/lib/i18n';
 <input placeholder={t('Search name or ID')} aria-label={t('Search')} />
 ```
 
-- Call `t()` while rendering, never at the top of a module. A list of labels at the top of a file keeps the English
-  and the JSX calls `t(label)` when it draws it. Make sure each such English label also appears once as a literal
-  `t('…')` somewhere or is listed in `lang/fil.json` (the test only sees literal texts).
+- Call `t()` while rendering, never at the top of a module. A list of labels at the top of a file keeps the English,
+  marked with `tk('…')` so the test can find it, and the JSX calls `t(label)` when it draws it:
+  `const TABS = [['open', tk('Open')], ['done', tk('Done')]];` then `{t(label)}`.
 - One whole sentence per key, with `:placeholders` for the parts that change. Never glue translated pieces together
   (`t('Saved') + ' ' + name`), because Filipino puts words in a different order.
 - Translate what the app wrote: headings, labels, buttons, placeholders, `title` and `aria-label`, empty states, toasts,
@@ -49,6 +49,10 @@ PHP:
 throw new RuleViolation(__('This claim was already approved.'));
 return back()->with('success', __('Leave request :no saved.', ['no' => $no]));
 ```
+
+A label list in a PHP constant is translated where it is used, with the literal inside `__()` (for example a
+`match` or a method that returns the list), so the test can see each key. A Form Request's `attributes()` and
+`messages()` wrap each text in `__()`.
 
 Never use the bare words `auth`, `validation`, `passwords` or `pagination` as a key: `__()` would return Laravel's
 whole message file.
