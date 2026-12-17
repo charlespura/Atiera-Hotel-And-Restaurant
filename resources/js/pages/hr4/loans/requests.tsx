@@ -139,11 +139,13 @@ function Stop({ loan, url }: { loan: Loan; url: string }) {
 }
 
 function GovernmentForm({
+    manageTypes,
     types,
     employees,
     today,
     url,
 }: {
+    manageTypes: ReactNode;
     types: string[];
     employees: Option[];
     today: string;
@@ -172,7 +174,7 @@ function GovernmentForm({
     }
     return (
         <form onSubmit={submit} className="space-y-4">
-            <Field label="Loan type" error={form.errors.loan_type}>
+            <Field label={<>Loan type{manageTypes && <> · {manageTypes}</>}</>} error={form.errors.loan_type}>
                 <Select
                     required
                     options={types}
@@ -533,15 +535,13 @@ export default function LoanRequests(props: Props) {
                                         'Ask a company-wide payroll manager to add one.'}
                                 </p>
                             ) : (
-                                <>
-                                    {manageTypes}
-                                    <GovernmentForm
-                                        types={governmentLoanTypes}
-                                        employees={employees}
-                                        today={today}
-                                        url={url}
-                                    />
-                                </>
+                                <GovernmentForm
+                                    manageTypes={manageTypes}
+                                    types={governmentLoanTypes}
+                                    employees={employees}
+                                    today={today}
+                                    url={url}
+                                />
                             )}
                         </Panel>
                     )}

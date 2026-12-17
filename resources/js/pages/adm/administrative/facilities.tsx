@@ -57,7 +57,7 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
     </Card>;
 }
 
-function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+function Field({ label, error, children }: { label: ReactNode; error?: string; children: ReactNode }) {
     return <label className="grid gap-1.5 text-sm font-medium">
         <span>{label}</span>
         {children}
@@ -157,12 +157,11 @@ function FacilityForm({ editing, from, types, canManageTypes }: Pick<Props, 'edi
             <Field label="Name" error={form.errors.name}>
                 <Input required maxLength={128} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} />
             </Field>
-            <Field label="Type" error={form.errors.type}>
+            <Field label={<>Type{canManageTypes && <> · <a className={linkClass} href="/shared/settings/configurable-types?group=facility_type">Manage types</a></>}</>} error={form.errors.type}>
                 <select required className={selectClass} value={form.data.type} onChange={(e) => form.setData('type', e.target.value)}>
                     {choices.map((type) => <option key={type}>{type}</option>)}
                 </select>
             </Field>
-            {canManageTypes && <a className={linkClass + ' text-sm'} href="/shared/settings/configurable-types?group=facility_type">Manage facility types</a>}
             <Field label="Location" error={form.errors.location}>
                 <Input maxLength={128} value={form.data.location} onChange={(e) => form.setData('location', e.target.value)} />
             </Field>

@@ -32,7 +32,7 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
     return <Card><CardHeader><CardTitle>{title}</CardTitle></CardHeader><CardContent className="space-y-3">{children}</CardContent></Card>;
 }
 
-function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+function Field({ label, error, children }: { label: ReactNode; error?: string; children: ReactNode }) {
     return <label className="grid gap-1.5 text-sm font-medium"><span>{label}</span>{children}<InputError message={error} /></label>;
 }
 
@@ -87,10 +87,9 @@ function Registration({ canManage, canManageTypes, defaultExpected, hosts, idTyp
                 <Field label="Badge number" error={form.errors.badge_no}>
                     <Input maxLength={20} value={form.data.badge_no} onChange={(e) => form.setData('badge_no', e.target.value)} />
                 </Field>
-                <Field label="Type of ID shown" error={form.errors.id_type}>
+                <Field label={<>Type of ID shown{canManageTypes && <> · <a className="hr-link" href="/shared/settings/configurable-types?group=visitor_id_type">Manage types</a></>}</>} error={form.errors.id_type}>
                     <IdSelect idTypes={idTypes} value={form.data.id_type} onChange={(value) => form.setData('id_type', value)} />
                 </Field>
-                {canManageTypes && <a className="text-sm underline underline-offset-4" href="/shared/settings/configurable-types?group=visitor_id_type">Manage visitor ID types</a>}
             </>}
             <Button disabled={form.processing}>{canManage ? 'Register visitor' : 'Pre-register visitor'}</Button>
         </form>

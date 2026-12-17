@@ -40,7 +40,7 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
     return <Card><CardHeader><CardTitle>{title}</CardTitle></CardHeader><CardContent className="space-y-3">{children}</CardContent></Card>;
 }
 
-function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+function Field({ label, error, children }: { label: ReactNode; error?: string; children: ReactNode }) {
     return <label className="grid gap-1.5 text-sm font-medium"><span>{label}</span>{children}<InputError message={error} /></label>;
 }
 
@@ -64,10 +64,9 @@ function Upload({ uploadCategories, accessLevels, departments, canManageCategori
             <Field label="Title" error={form.errors.title}>
                 <Input required maxLength={200} value={form.data.title} onChange={(e) => form.setData('title', e.target.value)} />
             </Field>
-            <Field label="Category" error={form.errors.category}>
+            <Field label={<>Category{canManageCategories && <> · <a className={link} href="/shared/settings/configurable-types?group=record_category">Manage categories</a></>}</>} error={form.errors.category}>
                 <Select required options={uploadCategories} value={form.data.category} onChange={(e) => form.setData('category', e.target.value)} />
             </Field>
-            {canManageCategories && <a className={link + ' text-sm'} href="/shared/settings/configurable-types?group=record_category">Manage record categories</a>}
             <Field label="Who can see it" error={form.errors.access}>
                 <Select options={accessLevels} value={form.data.access} onChange={(e) => form.setData('access', e.target.value)} />
             </Field>

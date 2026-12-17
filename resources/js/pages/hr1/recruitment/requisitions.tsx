@@ -39,7 +39,7 @@ function dateLabel(value: string | null) {
     return date.format(new Date(value.slice(0, 10) + 'T00:00:00+08:00'));
 }
 
-function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+function Field({ label, error, children }: { label: ReactNode; error?: string; children: ReactNode }) {
     return <label className="grid gap-1.5 text-sm font-medium"><span>{label}</span>{children}<InputError message={error} /></label>;
 }
 
@@ -80,13 +80,12 @@ function RequestForm({ props }: { props: Props }) {
                         </select>
                     </Field>
                 </div>
-                <Field label="Employment type" error={form.errors.contract_type_id}>
+                <Field label={<>Employment type{props.canManageContracts && <> · <a className="hr-link" href="/shared/employee/contract-type">Manage types</a></>}</>} error={form.errors.contract_type_id}>
                     <select className={control} value={form.data.contract_type_id} onChange={(e) => form.setData('contract_type_id', e.target.value)}>
                         <option value="">Any</option>
                         {props.contracts.map((item) => <option key={item.contract_type_id} value={item.contract_type_id}>{item.name}</option>)}
                     </select>
                 </Field>
-                {props.canManageContracts && <a className="text-sm underline underline-offset-4" href="/shared/employee/contract-type.php">Manage employment types</a>}
                 <div className="grid gap-3 sm:grid-cols-2">
                     <Field label="Monthly salary from" error={form.errors.salary_min}><Input type="number" min={0} step="0.01" value={form.data.salary_min} onChange={(e) => form.setData('salary_min', e.target.value)} /></Field>
                     <Field label="Monthly salary to" error={form.errors.salary_max}><Input type="number" min={0} step="0.01" value={form.data.salary_max} onChange={(e) => form.setData('salary_max', e.target.value)} /></Field>

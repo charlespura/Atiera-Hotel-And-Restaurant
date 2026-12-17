@@ -23,7 +23,7 @@ type Props = {
 const base = '/hr1/recognition/wall';
 const dateTime = new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short' });
 
-function PostForm({ employees, badges }: { employees: EmployeeOption[]; badges: string[] }) {
+function PostForm({ employees, badges, canManageBadges }: { canManageBadges: boolean; employees: EmployeeOption[]; badges: string[] }) {
     const form = useForm({ action: 'post', to_employee_id: '', badge: badges[0] ?? '', message: '' });
 
     return <form className="space-y-4" onSubmit={(event) => {
@@ -35,7 +35,7 @@ function PostForm({ employees, badges }: { employees: EmployeeOption[]; badges: 
             <EmployeePicker required options={employees} value={form.data.to_employee_id} onChange={(id) => form.setData('to_employee_id', id)} />
         </label>
         <label className="block space-y-1 text-sm">
-            <span>Badge {badges.length === 0 && <span className="text-destructive">No active badges are configured.</span>}</span>
+            <span>Badge{canManageBadges && <> · <Link className="hr-link" href="/shared/settings/configurable-types?group=recognition_badge">Manage badges</Link></>} {badges.length === 0 && <span className="text-destructive">No active badges are configured.</span>}</span>
             <select required disabled={badges.length === 0} className="hr-input h-9 w-full" value={form.data.badge} onChange={(event) => form.setData('badge', event.target.value)}>
                 {badges.map((badge) => <option key={badge} value={badge}>{badge}</option>)}
             </select>
@@ -96,8 +96,7 @@ export default function RecognitionWall(props: Props) {
                     <Card>
                         <CardHeader><CardTitle className="flex items-center gap-2"><Heart className="size-5" />Recognize a co-worker</CardTitle></CardHeader>
                         <CardContent>
-                            <PostForm employees={props.employees} badges={props.badges} />
-                            {props.canManageBadges && <p className="mt-3 text-xs"><Link className="underline underline-offset-4" href="/shared/settings/configurable-types?group=recognition_badge">Manage recognition badges</Link></p>}
+                            <PostForm employees={props.employees} badges={props.badges} canManageBadges={props.canManageBadges} />
                         </CardContent>
                     </Card>
                     <Card>

@@ -33,7 +33,7 @@ function pageUrl(params: Record<string, string>) {
     return base + '?' + new URLSearchParams(params).toString();
 }
 
-function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+function Field({ label, error, children }: { label: ReactNode; error?: string; children: ReactNode }) {
     return <label className="grid gap-1.5 text-sm font-medium">
         <span>{label}</span>
         {children}
@@ -83,12 +83,11 @@ function Editor({ editing, formTypes, options, canManageTypes }: Pick<Props, 'ed
         <CardHeader><CardTitle>{editing ? 'Edit legal item' : 'Add a contract, permit, or case'}</CardTitle></CardHeader>
         <CardContent>
             <form onSubmit={submit} className="space-y-3">
-                <Field label="Type" error={form.errors.type}>
+                <Field label={<>Type{canManageTypes && <> · <a className={link} href="/shared/settings/configurable-types?group=legal_type">Manage types</a></>}</>} error={form.errors.type}>
                     <select className={control} required value={form.data.type} onChange={(e) => form.setData('type', e.target.value)}>
                         {formTypes.map((type) => <option key={type}>{type}</option>)}
                     </select>
                 </Field>
-                {canManageTypes && <a className={link + ' text-sm'} href="/shared/settings/configurable-types?group=legal_type">Manage legal types</a>}
                 <Field label="Title" error={form.errors.title}>
                     <Input required maxLength={200} value={form.data.title} onChange={(e) => form.setData('title', e.target.value)} />
                 </Field>

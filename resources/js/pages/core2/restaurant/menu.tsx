@@ -83,10 +83,10 @@ const linkClass = 'font-medium underline underline-offset-4';
 const moneyFmt = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
 const money = (value: Money) => moneyFmt.format(Number(value));
 
-function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+function Field({ label, error, children }: { label: ReactNode; error?: string; children: ReactNode }) {
     return (
         <label className="grid gap-1 text-sm font-medium">
-            {label}
+            <span>{label}</span>
             {children}
             <InputError message={error} />
         </label>
@@ -142,7 +142,7 @@ function DishEditor({ data }: { data: MenuTabData }) {
                                     onChange={(e) => form.setData('price', e.target.value)}
                                 />
                             </Field>
-                            <Field label="Category" error={form.errors.category}>
+                            <Field label={<>Category{data.canManageCategories && <> · <Link className={linkClass} href="/shared/settings/configurable-types?group=restaurant_category">Manage categories</Link></>}</>} error={form.errors.category}>
                                 <select
                                     className={selectClass}
                                     required
@@ -155,11 +155,6 @@ function DishEditor({ data }: { data: MenuTabData }) {
                                         </option>
                                     ))}
                                 </select>
-                                {data.canManageCategories && (
-                                    <Link className={linkClass} href="/shared/settings/configurable-types?group=restaurant_category">
-                                        Manage categories
-                                    </Link>
-                                )}
                             </Field>
                         </div>
                         <Field label="Description (optional)" error={form.errors.description}>

@@ -69,10 +69,10 @@ const selectClass = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
 const muted = 'text-sm text-muted-foreground';
 const linkClass = 'font-medium underline underline-offset-4';
 
-function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+function Field({ label, error, children }: { label: ReactNode; error?: string; children: ReactNode }) {
     return (
         <label className="grid gap-1 text-sm font-medium">
-            {label}
+            <span>{label}</span>
             {children}
             <InputError message={error} />
         </label>
@@ -271,7 +271,7 @@ export default function Housekeeping({
                                         ))}
                                     </select>
                                 </Field>
-                                <Field label="Task" error={planForm.errors.kind}>
+                                <Field label={<>Task{planData.canManageTypes && <> · <Link className={linkClass} href="/shared/settings/configurable-types?group=housekeeping_task">Manage types</Link></>}</>} error={planForm.errors.kind}>
                                     <select
                                         className={selectClass}
                                         value={planForm.data.kind}
@@ -283,11 +283,6 @@ export default function Housekeeping({
                                             </option>
                                         ))}
                                     </select>
-                                    {planData.canManageTypes && (
-                                        <Link className={linkClass} href="/shared/settings/configurable-types?group=housekeeping_task">
-                                            Manage types
-                                        </Link>
-                                    )}
                                 </Field>
                                 <Field label="Notes" error={planForm.errors.notes}>
                                     <Input
