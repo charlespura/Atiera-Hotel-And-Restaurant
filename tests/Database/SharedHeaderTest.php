@@ -36,7 +36,8 @@ final class SharedHeaderTest extends TestCase
             $expected = $this->legacy($username, $script);
             $user = User::query()->where('username', $username)->firstOrFail();
             foreach ($queries as $q) {
-                $this->assertSame($expected['search'][$q], array_column(app(SearchIndex::class)->search($user, $q), 'title'), "$username: $q");
+                // The old search had only the hand-written list; the type pages added since are checked in SearchIndexTest.
+                $this->assertSame($expected['search'][$q], array_column(app(SearchIndex::class)->search($user, $q, SearchIndex::listed()), 'title'), "$username: $q");
             }
         }
 

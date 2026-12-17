@@ -13,6 +13,9 @@ use App\Shared\Navigation\Shell;
  *   permission  optional: who may see it, by one permission at any scope
  *   access      optional: a page-access rule (['any' => [[permission, scope], ...]] or ['rule' => ...])
  * With neither, the page-access rule of its address decides (resources/data/pages.php).
+ *
+ * Configurable Types pages are not listed here: SearchIndex adds one entry per type from ConfigurableTypeService, so
+ * a new type is found without an edit here.
  */
 
 return [
