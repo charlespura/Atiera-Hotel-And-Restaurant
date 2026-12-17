@@ -389,24 +389,36 @@ final class RosterService
 
     /**
      * @param  list<array{employee_id: string, date: string, value: string}>  $changes
-     * @return array{shift: int, rest: int, kept: int, skipped: int, reasons: array<string, true>}
+     * @return array{shift: int, rest: int, kept: int, skipped: int, reasons: array<string, true>, cells: list<array<string, mixed>>, changes: int, fingerprint: string, stale: bool, publishedWeeks: list<string>}
      */
-    public function autoBalanceSchedule(User $user, array $changes, bool $replace): array
+    public function autoBalanceSchedule(User $user, array $changes, bool $replace, bool $preview = false, ?string $expected = null): array
     {
         $counts = ['shift' => 0, 'rest' => 0, 'kept' => 0, 'skipped' => 0];
         $reasons = [];
         $weeks = [];
+        $people = [];
+        $shifts = [];
+        $planned = [];
+        $cells = [];
+        $pending = [];
         $changed = [];
 
         foreach ($changes as $change) {
             $employeeId = $change['employee_id'];
             $date = $change['date'];
             $value = $change['value'];
-            $employee = Db::one('SELECT employee_id, department_id, position_id FROM employees WHERE employee_id = ?', [$employeeId]);
+            if (! array_key_exists($employeeId, $people)) {
+                $people[$employeeId] = Db::one('SELECT employee_id, department_id, position_id FROM employees WHERE employee_id = ?', [$employeeId]);
+            }
+            $employee = $people[$employeeId];
+            $cell = ['employee_id' => $employeeId, 'date' => $date, 'current' => '', 'value' => $value, 'status' => 'skipped', 'reasons' => []];
 
             if (! $employee || ! $this->access->can($user, 'schedule.manage', $employee)) {
                 $counts['skipped']++;
-                $reasons['You cannot change this employee\'s schedule.'] = true;
+                $reason = 'You cannot change this employee\'s schedule.';
+                $reasons[$reason] = true;
+                $cell['reasons'][] = $reason;
+                $cells[] = $cell;
 
                 continue;
             }
@@ -417,9 +429,14 @@ final class RosterService
             $weeks[$departmentId][$positionId][$monday] ??= $this->week($departmentId, $positionId, $monday);
             $week = &$weeks[$departmentId][$positionId][$monday];
             $current = (string) ($week['cells'][$employeeId][$date] ?? '');
+            $cell['current'] = $current;
 
             if (! $replace && $current !== '') {
                 $counts['kept']++;
+                $cell['status'] = 'kept';
+                $cell['value'] = $current;
+                $cell['reasons'][] = 'Existing assignment kept.';
+                $cells[] = $cell;
                 unset($week);
 
                 continue;
@@ -427,7 +444,10 @@ final class RosterService
 
             if (self::locked($week, $employeeId, $date)) {
                 $counts['skipped']++;
-                $reasons['Approved leave or an unpaid holiday prevents this schedule change.'] = true;
+                $reason = ! empty($week['leave'][$employeeId][$date]) ? 'Approved leave.' : 'Unpaid holiday.';
+                $reasons[$reason] = true;
+                $cell['reasons'][] = $reason;
+                $cells[] = $cell;
                 unset($week);
 
                 continue;
@@ -435,18 +455,22 @@ final class RosterService
 
             if ($current === $value) {
                 $counts[$value === 'rest' ? 'rest' : 'shift']++;
+                $cell['status'] = 'unchanged';
+                $cell['reasons'][] = 'Already matches the rotation.';
+                $cells[] = $cell;
                 unset($week);
 
                 continue;
             }
 
-            $check = $this->checkSchedule($user, $employeeId, $date, $value);
+            $check = $this->checkSchedule($user, $employeeId, $date, $value, planned: $planned[$employeeId] ?? []);
             if ($check['errors'] !== [] && $value !== 'rest' && array_filter(
                 $check['errors'],
                 static fn ($error): bool => is_string($error) && str_contains($error, 'of rest'),
             ) !== []) {
-                $restCheck = $this->checkSchedule($user, $employeeId, $date, 'rest');
+                $restCheck = $this->checkSchedule($user, $employeeId, $date, 'rest', planned: $planned[$employeeId] ?? []);
                 if ($restCheck['errors'] === []) {
+                    $cell['reasons'] = $check['errors'];
                     $value = 'rest';
                     $check = $restCheck;
                 }
@@ -455,35 +479,75 @@ final class RosterService
             if ($check['errors'] !== []) {
                 $counts['skipped']++;
                 $reasons[(string) ($check['errors'][0] ?? 'Skipped')] = true;
+                $cell['reasons'] = $check['errors'];
+                $cells[] = $cell;
                 unset($week);
 
                 continue;
             }
 
-            $this->persistSchedule($user, $employeeId, $date, $value, (int) $check['rest_day_work']);
-            if ($value === 'rest') {
-                LaravelDB::table('absences')
-                    ->where('employee_id', $employeeId)
-                    ->where('absence_date', $date)
-                    ->whereNull('payroll_period_id')
-                    ->delete();
+            if ($current === $value) {
+                $counts['rest']++;
+                $cell['status'] = 'unchanged';
+                $cell['value'] = $value;
+                $cells[] = $cell;
+                unset($week);
+
+                continue;
             }
 
-            $this->audit->log('shift.schedule.save', [
-                'employee_id' => $employeeId,
-                'work_date' => $date,
-                'shift_id' => $value === 'rest' ? null : $value,
-                'rest_day_work' => $check['rest_day_work'],
-                'warnings' => $check['warnings'],
-            ], [
-                'description' => 'Schedule of '.$date.': '.($value === 'rest' ? 'rest day' : 'shift'),
-            ]);
-
-            $week['cells'][$employeeId][$date] = $value === 'rest' ? 'rest' : $value;
+            $cell['status'] = $current === '' ? 'add' : 'replace';
+            $cell['value'] = $value;
+            $cell['reasons'] = [...$cell['reasons'], ...$check['warnings']];
+            $cells[] = $cell;
+            $pending[] = [$employeeId, $date, $value, (int) $check['rest_day_work'], $check['warnings']];
+            if ($value !== 'rest') {
+                $shifts[$value] ??= Db::one('SELECT shift_id, name AS shift_name, start_time, end_time, is_overnight FROM shifts WHERE shift_id = ?', [$value]) ?? [];
+            }
+            $planned[$employeeId][$date] = ['work_date' => $date, 'status' => $value === 'rest' ? 'rest_day' : 'scheduled']
+                + ($shifts[$value] ?? []);
+            $week['cells'][$employeeId][$date] = $value;
             $changed[$employeeId][$monday] = $departmentId;
             $counts[$value === 'rest' ? 'rest' : 'shift']++;
             unset($week);
         }
+
+        $publications = [];
+        $publishedWeeks = [];
+        foreach ($changed as $employeeWeeks) {
+            foreach ($employeeWeeks as $monday => $departmentId) {
+                $publications[$departmentId][$monday] ??= $this->isPublished($departmentId, $monday);
+                if ($publications[$departmentId][$monday]) {
+                    $publishedWeeks[$monday] = true;
+                }
+            }
+        }
+        $fingerprint = hash('sha256', json_encode([$cells, $shifts, $publications], JSON_THROW_ON_ERROR));
+        $stale = $expected !== null && ! hash_equals($fingerprint, $expected);
+        $result = $counts + ['reasons' => $reasons, 'cells' => $cells, 'changes' => count($pending),
+            'fingerprint' => $fingerprint, 'stale' => $stale, 'publishedWeeks' => array_keys($publishedWeeks)];
+        if ($preview || $stale) {
+            return $result;
+        }
+
+        Db::tx(function () use ($user, $pending): void {
+            foreach ($pending as [$employeeId, $date, $value, $restDayWork, $warnings]) {
+                $this->persistSchedule($user, $employeeId, $date, $value, $restDayWork);
+                if ($value === 'rest') {
+                    LaravelDB::table('absences')->where('employee_id', $employeeId)
+                        ->where('absence_date', $date)->whereNull('payroll_period_id')->delete();
+                }
+                $this->audit->log('shift.schedule.save', [
+                    'employee_id' => $employeeId,
+                    'work_date' => $date,
+                    'shift_id' => $value === 'rest' ? null : $value,
+                    'rest_day_work' => $restDayWork,
+                    'warnings' => $warnings,
+                ], [
+                    'description' => 'Schedule of '.$date.': '.($value === 'rest' ? 'rest day' : 'shift'),
+                ]);
+            }
+        });
 
         foreach ($changed as $employeeId => $employeeWeeks) {
             foreach ($employeeWeeks as $monday => $departmentId) {
@@ -493,7 +557,7 @@ final class RosterService
             }
         }
 
-        return $counts + ['reasons' => $reasons];
+        return $result;
     }
 
     public function mySchedule(string $employeeId, string $monthStart, string $monthEnd): array
@@ -856,7 +920,7 @@ final class RosterService
         return url('/hr3/shift/calendar-feed.php?t='.rawurlencode((string) $token));
     }
 
-    private function checkSchedule(User $user, string $employeeId, string $date, ?string $shiftId, bool $skipRestHours = false): array
+    private function checkSchedule(User $user, string $employeeId, string $date, ?string $shiftId, bool $skipRestHours = false, array $planned = []): array
     {
         $out = ['errors' => [], 'warnings' => [], 'rest_day_work' => 0];
         $day = rescue(fn () => CarbonImmutable::createFromFormat('!Y-m-d', $date), null, false);
@@ -880,6 +944,7 @@ final class RosterService
         $to = $day->addDays(6)->toDateString();
         $around = $this->scheduleRows($employeeId, $from, $to);
         $current = $around[$date] ?? null;
+        $around = $planned + $around;
         if ($current && Db::val('SELECT 1 FROM attendance WHERE schedule_id = ? AND clock_in IS NOT NULL LIMIT 1', [$current['schedule_id']])) {
             $out['errors'][] = 'There is already a clock-in on '.$day->format('M j, Y').'. Correct the attendance instead of changing the schedule.';
 

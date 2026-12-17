@@ -20,7 +20,7 @@ final class AutoBalanceService
         return Db::all(
             "SELECT shift_id, shift_code, name, start_time, end_time
                FROM shifts WHERE is_active = 1 AND shift_id NOT LIKE 'shift-%'
-              ORDER BY is_overnight, start_time",
+              ORDER BY is_overnight, start_time, shift_id",
         );
     }
 
@@ -49,14 +49,14 @@ final class AutoBalanceService
             "SELECT employee_id, first_name, last_name, CONCAT(first_name, ' ', last_name) AS fullname
                FROM employees
               WHERE department_id = ? AND position_id = ? AND status = 1
-              ORDER BY first_name, last_name",
+              ORDER BY first_name, last_name, employee_id",
             [$department, $position],
         ) : [];
     }
 
     /**
      * @param  list<string>  $shiftIds
-     * @return array{ok: bool, message: string}
+     * @return array{ok: bool, message: string, plan?: array<string, mixed>}
      */
     public function balance(
         User $user,
@@ -66,6 +66,8 @@ final class AutoBalanceService
         int $durationDays,
         bool $replace,
         array $shiftIds,
+        bool $preview = false,
+        ?string $expected = null,
     ): array {
         $start = rescue(fn () => CarbonImmutable::createFromFormat('!Y-m-d', $startDate), null, false);
         if (
@@ -112,7 +114,17 @@ final class AutoBalanceService
             }
         }
 
-        $counts = $this->roster->autoBalanceSchedule($user, $changes, $replace);
+        $counts = $this->roster->autoBalanceSchedule($user, $changes, $replace, $preview, $expected);
+        if ($preview) {
+            $shiftLabels = [];
+            foreach ($this->roster->allShifts() as $id => $shift) {
+                $shiftLabels[$id] = $shift['shift_code'].' ('.substr($shift['start_time'], 0, 5).'–'.substr($shift['end_time'], 0, 5).')';
+            }
+            return ['ok' => true, 'message' => '', 'plan' => $counts + ['shiftLabels' => $shiftLabels]];
+        }
+        if ($counts['stale']) {
+            return ['ok' => false, 'message' => 'The roster or scheduling rules changed since the preview. Generate a new preview before applying.'];
+        }
         $this->audit->log('shift.autobalance', [
             'department_id' => $departmentId,
             'position_id' => $positionId,
@@ -137,6 +149,6 @@ final class AutoBalanceService
         }
         $message .= '.';
 
-        return ['ok' => $counts['skipped'] === 0 || $counts['shift'] > 0, 'message' => $message];
+        return ['ok' => $counts['skipped'] === 0 || $counts['changes'] > 0, 'message' => $message];
     }
 }

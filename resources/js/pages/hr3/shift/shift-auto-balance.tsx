@@ -1,6 +1,7 @@
 import { PageTitle } from '@/components/shell/page-title';
-import { Head } from '@inertiajs/react';
-import type { FormEvent, ReactNode } from 'react';
+import { Head, usePage } from '@inertiajs/react';
+import { useState, type ReactNode } from 'react';
+import { FlashMessage, FormErrors } from '@/components/erp';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,6 +19,22 @@ type Shift = {
     start_time: string;
     end_time: string;
 };
+type BalanceCell = {
+    employee_id: string;
+    date: string;
+    current: string;
+    value: string;
+    status: 'add' | 'replace' | 'kept' | 'unchanged' | 'skipped';
+    reasons: string[];
+};
+type BalancePlan = {
+    cells: BalanceCell[];
+    changes: number;
+    fingerprint: string;
+    shiftLabels: Record<string, string>;
+    publishedWeeks: string[];
+};
+type BalanceSettings = { startDate: string; durationDays: number; shiftIds: string[]; replace: boolean };
 type Props = {
     allDepartments: boolean;
     csrfToken: string;
@@ -29,10 +46,60 @@ type Props = {
     positionId: string;
     positions: Position[];
     shifts: Shift[];
+    plan?: BalancePlan | null;
+    previewError?: string | null;
+    previewSettings?: BalanceSettings | null;
 };
 
 function time(value: string) {
     return value.slice(0, 5);
+}
+
+const dayLabel = new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric' });
+const cellStatus = {
+    add: 'New',
+    replace: 'Replace',
+    kept: 'Kept',
+    unchanged: 'Unchanged',
+    skipped: 'Skipped',
+};
+
+function BalancePreview({ plan, people }: { plan: BalancePlan; people: Person[] }) {
+    const weeks: string[][] = [];
+    for (const date of [...new Set(plan.cells.map((cell) => cell.date))].sort()) {
+        if (weeks.length === 0 || new Date(`${date}T12:00:00`).getDay() === 1) weeks.push([]);
+        weeks[weeks.length - 1].push(date);
+    }
+    const cells = new Map(plan.cells.map((cell) => [`${cell.employee_id}:${cell.date}`, cell]));
+    const shiftLabel = (value: string) => value === '' ? 'Unassigned' : value === 'rest' ? 'Rest day' : plan.shiftLabels[value] ?? 'Shift';
+    const skipped = plan.cells.filter((cell) => cell.status === 'skipped').length;
+    return <>
+        <p role="status" className="text-sm">
+            {plan.changes} to change · {plan.cells.length - plan.changes - skipped} kept or unchanged · {skipped} skipped
+        </p>
+        {weeks.map((dates) => <div key={dates[0]} className="ui-table-scroll overflow-x-auto" tabIndex={0} role="region"
+            aria-label={`Preview starting ${dayLabel.format(new Date(`${dates[0]}T12:00:00`))}`}>
+            <table className="ui-table w-full table-fixed text-left text-sm" style={{ minWidth: `${10 + dates.length * 8}rem` }}>
+                <colgroup><col className="w-40" /><col span={dates.length} /></colgroup>
+                <thead><tr><th scope="col">Employee</th>{dates.map((date) =>
+                    <th key={date} scope="col"><span className="whitespace-normal">{dayLabel.format(new Date(`${date}T12:00:00`))}</span></th>)}</tr></thead>
+                <tbody>{people.map((person) => <tr key={person.employee_id}>
+                    <th scope="row" className="break-words">{person.name}</th>
+                    {dates.map((date) => {
+                        const cell = cells.get(`${person.employee_id}:${date}`);
+                        if (!cell) return <td key={date}>—</td>;
+                        return <td key={date} className={cell.status === 'skipped' ? 'bg-destructive/10' : ''}>
+                            <strong className="block">{shiftLabel(cell.status === 'skipped' ? cell.current : cell.value)}</strong>
+                            <span className="block text-xs text-muted-foreground">{cellStatus[cell.status]}
+                                {cell.status === 'replace' ? ` · Was ${shiftLabel(cell.current)}` : ''}
+                            </span>
+                            {cell.reasons.map((reason) => <span key={reason} className="mt-1 block text-xs">{reason}</span>)}
+                        </td>;
+                    })}
+                </tr>)}</tbody>
+            </table>
+        </div>)}
+    </>;
 }
 
 export default function ShiftAutoBalance({
@@ -46,16 +113,13 @@ export default function ShiftAutoBalance({
     positionId,
     positions,
     shifts,
+    plan,
+    previewError,
+    previewSettings,
 }: Props) {
-    function confirmBalance(event: FormEvent<HTMLFormElement>) {
-        if (
-            !window.confirm(
-                `Auto-balance ${people.length} employee(s)? This writes schedules and notifies employees.`,
-            )
-        ) {
-            event.preventDefault();
-        }
-    }
+    const [settingsChanged, setSettingsChanged] = useState(false);
+    const [applying, setApplying] = useState(false);
+    const { errors } = usePage().props;
 
     return (
         <>
@@ -69,6 +133,9 @@ export default function ShiftAutoBalance({
                         and payroll locks are respected.
                     </p>
                 </header>
+                <FlashMessage />
+                <FormErrors errors={errors} />
+                {previewError && <p role="alert" className="hr-alert hr-alert-danger">{previewError}</p>}
 
                 <Card>
                     <CardHeader>
@@ -178,16 +245,12 @@ export default function ShiftAutoBalance({
                     </CardHeader>
                     <CardContent>
                         <form
-                            method="post"
+                            method="get"
                             action={base}
                             className="space-y-5"
-                            onSubmit={confirmBalance}
+                            onChange={() => setSettingsChanged(true)}
                         >
-                            <input
-                                type="hidden"
-                                name="_token"
-                                value={csrfToken}
-                            />
+                            <input type="hidden" name="preview" value="1" />
                             <input
                                 type="hidden"
                                 name="department_id"
@@ -206,14 +269,14 @@ export default function ShiftAutoBalance({
                                         name="start_date"
                                         min={minDate}
                                         required
-                                        defaultValue={minDate}
+                                        defaultValue={previewSettings?.startDate ?? minDate}
                                     />
                                 </label>
                                 <label className="space-y-1 text-sm">
                                     <span>Duration</span>
                                     <select
                                         name="duration_days"
-                                        defaultValue={durationDays}
+                                        defaultValue={previewSettings?.durationDays ?? durationDays}
                                         className="block rounded border bg-background p-2"
                                     >
                                         <option value={7}>1 week</option>
@@ -238,7 +301,7 @@ export default function ShiftAutoBalance({
                                                 type="checkbox"
                                                 name="shift_ids[]"
                                                 value={shift.shift_id}
-                                                defaultChecked
+                                            defaultChecked={previewSettings?.shiftIds.includes(shift.shift_id) ?? true}
                                             />
                                             <span>
                                                 {shift.shift_code} {shift.name}{' '}
@@ -262,6 +325,7 @@ export default function ShiftAutoBalance({
                                     name="replace_existing"
                                     value="1"
                                     className="mt-1"
+                                    defaultChecked={previewSettings?.replace ?? false}
                                 />
                                 <span>
                                     Replace days that are already scheduled.
@@ -284,11 +348,34 @@ export default function ShiftAutoBalance({
                                     people.length === 0 || shifts.length === 0
                                 }
                             >
-                                Auto-balance {people.length} employee(s)
+                                Generate preview
                             </Button>
                         </form>
                     </CardContent>
                 </Card>
+                {plan && previewSettings && (
+                    <Card>
+                        <CardHeader><CardTitle>Proposed schedule</CardTitle></CardHeader>
+                        <CardContent className="space-y-4">
+                            {settingsChanged && <p role="status" className="hr-alert hr-alert-warning">Generate a new preview to use your updated settings.</p>}
+                            {plan.publishedWeeks.length > 0 && <p className="hr-alert hr-alert-warning">
+                                Changes in already published weeks notify the affected employees. Draft weeks still need to be published.
+                            </p>}
+                            <BalancePreview plan={plan} people={people} />
+                            <form method="post" action={base} onSubmit={() => setApplying(true)}>
+                                <input type="hidden" name="_token" value={csrfToken} />
+                                <input type="hidden" name="department_id" value={departmentId} />
+                                <input type="hidden" name="position_id" value={positionId} />
+                                <input type="hidden" name="start_date" value={previewSettings.startDate} />
+                                <input type="hidden" name="duration_days" value={previewSettings.durationDays} />
+                                <input type="hidden" name="replace_existing" value={previewSettings.replace ? '1' : '0'} />
+                                <input type="hidden" name="reviewed" value={plan.fingerprint} />
+                                {previewSettings.shiftIds.map((id) => <input key={id} type="hidden" name="shift_ids[]" value={id} />)}
+                                <Button type="submit" disabled={applying || settingsChanged || plan.changes === 0}>Apply schedule</Button>
+                            </form>
+                        </CardContent>
+                    </Card>
+                )}
             </div>
         </>
     );

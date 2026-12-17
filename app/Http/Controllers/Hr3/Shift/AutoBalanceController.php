@@ -33,7 +33,11 @@ final class AutoBalanceController
         $departments = $service->departments($ownDepartment, $userDepartment);
         $departmentIds = array_map('strval', array_column($departments, 'department_id'));
 
-        if ($request->isMethod('post')) {
+        $preview = $request->isMethod('get') && $request->boolean('preview');
+        $plan = null;
+        $previewError = null;
+        $settings = null;
+        if ($request->isMethod('post') || $preview) {
             $validated = $request->validate([
                 'department_id' => ['nullable', 'string', 'max:36'],
                 'position_id' => ['required', 'string', 'max:36'],
@@ -42,6 +46,7 @@ final class AutoBalanceController
                 'replace_existing' => ['nullable', 'boolean'],
                 'shift_ids' => ['nullable', 'array'],
                 'shift_ids.*' => ['string', 'max:36'],
+                'reviewed' => ['nullable', 'regex:/\A[a-f0-9]{64}\z/'],
             ]);
             $departmentId = $ownDepartment ? $userDepartment : (string) ($validated['department_id'] ?? '');
             abort_unless(in_array($departmentId, $departmentIds, true), 403, 'Choose a department you manage.');
@@ -57,10 +62,22 @@ final class AutoBalanceController
                 (int) $validated['duration_days'],
                 $request->boolean('replace_existing'),
                 $shiftIds,
+                $preview,
+                $validated['reviewed'] ?? null,
             );
 
-            return redirect($this->backUrl($departmentId, (string) $validated['position_id'], $ownDepartment))
-                ->with($result['ok'] ? 'success' : 'danger', $result['message']);
+            if (! $preview) {
+                return redirect($this->backUrl($departmentId, (string) $validated['position_id'], $ownDepartment))
+                    ->with($result['ok'] ? 'success' : 'danger', $result['message']);
+            }
+            $plan = $result['plan'] ?? null;
+            $previewError = $result['ok'] ? null : $result['message'];
+            $settings = [
+                'startDate' => (string) $validated['start_date'],
+                'durationDays' => (int) $validated['duration_days'],
+                'shiftIds' => $shiftIds,
+                'replace' => $request->boolean('replace_existing'),
+            ];
         }
 
         $departmentId = $ownDepartment ? $userDepartment : $request->string('department_id')->trim()->toString();
@@ -93,6 +110,9 @@ final class AutoBalanceController
             'positionId' => $positionId,
             'positions' => $positions,
             'shifts' => $service->activeShifts(),
+            'plan' => $plan,
+            'previewError' => $previewError,
+            'previewSettings' => $settings,
         ]);
     }
 

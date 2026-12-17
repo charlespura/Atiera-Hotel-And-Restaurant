@@ -925,13 +925,22 @@ final class RosterTest extends TestCase
             ->where('people.1.restDay', 'Tuesday')
             ->has('shifts', 2));
 
-        $this->actingAs($manager)->post('/hr3/shift/shift-auto-balance', [
+        $settings = [
             'department_id' => 'department-1',
             'position_id' => 'position-1',
             'start_date' => $start->toDateString(),
             'duration_days' => 14,
             'shift_ids' => ['auto-day', 'auto-night'],
-        ])->assertRedirect('/hr3/shift/shift-auto-balance?department_id=department-1&position_id=position-1')
+        ];
+        $preview = $this->actingAs($manager)->get('/hr3/shift/shift-auto-balance?'.http_build_query($settings + ['preview' => '1']))
+            ->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->has('plan.cells', 28)->where('plan.changes', 28));
+        $this->assertDatabaseCount('employee_schedules', 0);
+        $this->assertDatabaseCount('notifications', 0);
+        $this->assertDatabaseMissing('user_audit_logs', ['action' => 'shift.autobalance']);
+        $fingerprint = $preview->viewData('page')['props']['plan']['fingerprint'];
+
+        $this->actingAs($manager)->post('/hr3/shift/shift-auto-balance', $settings + ['reviewed' => $fingerprint])
+            ->assertRedirect('/hr3/shift/shift-auto-balance?department_id=department-1&position_id=position-1')
             ->assertSessionHas('success');
 
         $firstWeekShift = DB::table('employee_schedules')
@@ -956,6 +965,35 @@ final class RosterTest extends TestCase
             DB::table('notifications')->where('source_table', 'employee_schedules')->count(),
         );
         $this->assertDatabaseHas('user_audit_logs', ['action' => 'shift.autobalance']);
+    }
+
+    public function test_auto_balance_does_not_apply_a_stale_preview(): void
+    {
+        $manager = $this->user('manager', 'all');
+        $start = CarbonImmutable::today()->addWeek()->startOfWeek()->toDateString();
+        DB::table('shifts')->insert([
+            'shift_id' => 'auto-day', 'shift_code' => 'DAY', 'name' => 'Day', 'start_time' => '08:00:00',
+            'end_time' => '17:00:00', 'break_minutes' => 60, 'is_overnight' => 0, 'is_active' => 1,
+        ]);
+        $settings = [
+            'department_id' => 'department-1', 'position_id' => 'position-1', 'start_date' => $start,
+            'duration_days' => 7, 'shift_ids' => ['auto-day'], 'replace_existing' => '1',
+        ];
+        $preview = $this->actingAs($manager)->get('/hr3/shift/shift-auto-balance?'.http_build_query($settings + ['preview' => '1']))
+            ->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('plan.cells.0.value', 'rest'));
+        DB::table('leave_types')->insert(['leave_type_id' => 'annual', 'leave_name' => 'Annual leave']);
+        DB::table('leave_requests')->insert([
+            'leave_request_id' => 'approved-leave', 'employee_id' => 'employee-1', 'leave_type_id' => 'annual',
+            'start_date' => $start, 'end_date' => $start, 'status' => 'Approved',
+        ]);
+
+        $this->post('/hr3/shift/shift-auto-balance', $settings + ['reviewed' => $preview->viewData('page')['props']['plan']['fingerprint']])
+            ->assertSessionHas('danger', 'The roster or scheduling rules changed since the preview. Generate a new preview before applying.');
+        $this->assertDatabaseCount('employee_schedules', 0);
+        $this->assertDatabaseCount('notifications', 0);
+        $this->get('/hr3/shift/shift-auto-balance?'.http_build_query($settings + ['preview' => '1']))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('plan.cells.0.status', 'skipped')->where('plan.cells.0.reasons.0', 'Approved leave.'));
     }
 
     public function test_auto_balance_keeps_existing_schedules_without_replace(): void
