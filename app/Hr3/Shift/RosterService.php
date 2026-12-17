@@ -168,7 +168,7 @@ final class RosterService
 
             foreach ((array) $dates as $date => $rawValue) {
                 $date = (string) $date;
-                if (! is_string($rawValue) && ! is_numeric($rawValue)) {
+                if ($rawValue !== null && ! is_string($rawValue) && ! is_numeric($rawValue)) {
                     continue;
                 }
                 $value = (string) $rawValue;

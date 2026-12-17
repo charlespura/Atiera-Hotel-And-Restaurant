@@ -394,6 +394,27 @@ final class RosterTest extends TestCase
         ]);
     }
 
+    public function test_saving_can_clear_an_assignment_without_removing_its_note(): void
+    {
+        $manager = $this->user('manager', 'all');
+        $monday = $this->monday();
+        DB::table('employee_schedules')->insert([
+            'schedule_id' => 'schedule-existing', 'employee_id' => 'employee-1', 'work_date' => $monday,
+            'shift_id' => 'shift-day', 'status' => 'scheduled', 'notes' => 'Training', 'rest_day_work' => 0,
+            'assigned_by' => 'manager',
+        ]);
+
+        $this->actingAs($manager)->post($this->base, [
+            'action' => 'save', 'department' => 'department-1', 'role' => 'position-1', 'week_start' => $monday,
+            'cell' => ['employee-1' => [$monday => '']],
+        ])->assertSessionHas('success');
+
+        $this->assertDatabaseHas('employee_schedules', [
+            'employee_id' => 'employee-1', 'work_date' => $monday, 'shift_id' => null,
+            'status' => 'unassigned', 'notes' => 'Training',
+        ]);
+    }
+
     public function test_department_manager_cannot_save_a_forged_foreign_department_roster(): void
     {
         $manager = $this->user('department-manager', 'department');

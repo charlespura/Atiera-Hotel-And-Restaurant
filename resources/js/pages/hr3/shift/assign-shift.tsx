@@ -1,10 +1,11 @@
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
 const base = '/hr3/shift/assign-shift';
 
@@ -80,35 +81,51 @@ function DiscordNotice({ discord, href }: { discord?: Props['discord']; href?: s
     </p>;
 }
 
+function changedRosterEntries(edits: Week['cells'], saved: Week['cells']) {
+    const changes: Week['cells'] = {};
+    for (const [employeeId, dates] of Object.entries(edits)) {
+        for (const [day, value] of Object.entries(dates)) {
+            if (value !== (saved[employeeId]?.[day] ?? '')) {
+                (changes[employeeId] ??= {})[day] = value;
+            }
+        }
+    }
+    return changes;
+}
+
 function ManagerRoster(props: Required<Pick<Props, 'week' | 'monday' | 'shifts' | 'departments' | 'positions' | 'stats'>> & Pick<Props, 'department' | 'position' | 'ownDepartment' | 'published'>) {
     const { week, monday, shifts, departments, positions, stats, department = '', position = '', ownDepartment = false, published = false } = props;
-    const initialCells: Record<string, Record<string, string>> = {};
-    const initialNotes: Record<string, Record<string, string>> = {};
-    week.employees.forEach((employee) => {
-        initialCells[employee.employee_id] = {};
-        initialNotes[employee.employee_id] = {};
-        week.days.forEach((day) => {
-            initialCells[employee.employee_id][day] = week.cells[employee.employee_id]?.[day] ?? '';
-            initialNotes[employee.employee_id][day] = week.notes[employee.employee_id]?.[day] ?? '';
-        });
-    });
+    const [selected, setSelected] = useState<Set<string>>(() => new Set());
+    const [fillValue, setFillValue] = useState('');
+    const [replace, setReplace] = useState(false);
+    const [previewOpen, setPreviewOpen] = useState(false);
+    const [fillMessage, setFillMessage] = useState('');
     const form = useForm({
         action: 'save',
         department,
         role: position,
         week_start: monday,
-        cell: initialCells,
-        note: initialNotes,
-        employees: [] as string[],
-        fill_value: '',
-        fill_days: [] as string[],
+        cell: {} as Record<string, Record<string, string>>,
+        note: {} as Record<string, Record<string, string>>,
     });
-    const submit = (action: 'save' | 'fill' | 'copy') => {
-        if (action !== 'save' && !window.confirm(action === 'fill' ? 'Fill the ticked cells?' : 'Copy last week into this week?')) {
+    const submit = (action: 'save' | 'copy') => {
+        if (action === 'copy' && !window.confirm('Copy last week into this week? This may replace existing assignments.')) {
             return;
         }
-        form.transform((data) => ({ ...data, action }));
-        form.post(base, { preserveScroll: true });
+        form.transform((data) => ({
+            ...data, action,
+            cell: changedRosterEntries(data.cell, week.cells),
+            note: changedRosterEntries(data.note, week.notes),
+        }));
+        form.post(base, {
+            preserveScroll: true,
+            onSuccess: () => {
+                form.setDefaults({ cell: {}, note: {} });
+                form.setData((data) => ({ ...data, cell: {}, note: {} }));
+                setSelected(new Set());
+                setFillMessage('');
+            },
+        });
     };
     const weekLink = (date?: string) => {
         const query = new URLSearchParams();
@@ -124,10 +141,51 @@ function ManagerRoster(props: Required<Pick<Props, 'week' | 'monday' | 'shifts' 
     const updateNote = (employeeId: string, date: string, value: string) => {
         form.setData('note', { ...form.data.note, [employeeId]: { ...form.data.note[employeeId], [date]: value } });
     };
-    const toggleItem = (field: 'employees' | 'fill_days', value: string, checked: boolean) => {
-        const current = form.data[field];
-        form.setData(field, checked ? [...current, value] : current.filter((item) => item !== value));
+    const toggleSelection = (keys: string[], checked: boolean) => {
+        setSelected((current) => {
+            const nextSelection = new Set(current);
+            for (const key of keys) {
+                if (checked) nextSelection.add(key);
+                else nextSelection.delete(key);
+            }
+            return nextSelection;
+        });
     };
+    const rosterCells = week.employees.flatMap((employee) => week.days.map((day) => {
+        const employeeId = employee.employee_id;
+        return {
+            key: `${employeeId}:${day}`, employeeId, day, name: employee.fullname,
+            value: form.data.cell[employeeId]?.[day] ?? week.cells[employeeId]?.[day] ?? '',
+            locked: week.leave[employeeId]?.[day] ? 'Approved leave'
+                : week.holidays[day] && !Number(week.holidays[day].is_paid) ? 'Unpaid holiday' : '',
+        };
+    }));
+    const cellsByKey = new Map(rosterCells.map((cell) => [cell.key, cell]));
+    const targetShift = fillValue === 'clear' ? '' : fillValue;
+    const preview = rosterCells.filter((cell) => selected.has(cell.key)).map((cell) => {
+        const outcome = cell.locked || (cell.value === targetShift ? 'Already matches'
+            : cell.value === '' ? 'Add' : !replace ? 'Keep existing' : targetShift === '' ? 'Clear' : 'Replace');
+        return { ...cell, outcome };
+    });
+    const changes = preview.filter(({ outcome }) => ['Add', 'Replace', 'Clear'].includes(outcome));
+    const shiftLabel = (value: string) => {
+        if (value === '') return 'Unassigned';
+        if (value === 'rest') return 'Rest day';
+        const shift = shifts.find(({ shift_id }) => shift_id === value);
+        return shift ? `${shift.shift_code} (${timeLabel(shift.start_time)}–${timeLabel(shift.end_time)})` : 'Existing shift';
+    };
+    const applyFill = () => {
+        const cell = structuredClone(form.data.cell);
+        for (const { employeeId, day } of changes) {
+            (cell[employeeId] ??= {})[day] = targetShift;
+        }
+        form.setData('cell', cell);
+        setPreviewOpen(false);
+        setSelected(new Set());
+        setFillMessage(`${changes.length} changes added to the roster. Save changes to confirm them.`);
+    };
+    const dirty = Object.keys(changedRosterEntries(form.data.cell, week.cells)).length > 0
+        || Object.keys(changedRosterEntries(form.data.note, week.notes)).length > 0;
     const previous = new Date(`${monday}T12:00:00`);
     previous.setDate(previous.getDate() - 7);
     const next = new Date(`${monday}T12:00:00`);
@@ -159,44 +217,100 @@ function ManagerRoster(props: Required<Pick<Props, 'week' | 'monday' | 'shifts' 
             </CardContent>
         </Card>
 
-        {week.employees.length > 0 ? <div className="hr-split hr-split-form">
+        {week.employees.length > 0 ? <div>
             <Card>
                 <CardHeader><CardTitle>Schedule <a className="float-right text-sm font-normal underline" href={`/hr3/shift/pdfreport?${new URLSearchParams({ department, role: position, week_start: monday })}`} target="_blank" rel="noreferrer">PDF</a></CardTitle></CardHeader>
                 <CardContent className="space-y-4">
+                    <div className="flex flex-wrap items-end gap-3">
+                        <label className="space-y-1 text-sm">
+                            <span>Bulk assignment</span>
+                            <select className="block w-full rounded border bg-background p-2" value={fillValue} onChange={(event) => setFillValue(event.target.value)}>
+                                <option value="">Choose a shift or action</option>
+                                <option value="clear">Clear assignment</option>
+                                <option value="rest">Rest day</option>
+                                {shifts.map((shift) => <option key={shift.shift_id} value={shift.shift_id}>{shiftLabel(shift.shift_id)}</option>)}
+                            </select>
+                        </label>
+                        <Dialog open={previewOpen} onOpenChange={(open) => {
+                            if (open) setReplace(false);
+                            setPreviewOpen(open);
+                        }}>
+                            <DialogTrigger asChild>
+                                <Button type="button" variant="outline" disabled={form.processing || !fillValue || selected.size === 0}>
+                                    Preview {selected.size > 0 ? `${selected.size} selected` : 'assignments'}
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent className="sm:max-w-2xl">
+                                <DialogHeader>
+                                    <DialogTitle>Preview bulk assignment</DialogTitle>
+                                    <DialogDescription>{shiftLabel(targetShift)} for {selected.size} selected cells. Atiera checks scheduling rules when you save.</DialogDescription>
+                                </DialogHeader>
+                                <div className="space-y-3 p-4">
+                                    <label className="flex items-center gap-2 text-sm">
+                                        <input type="checkbox" checked={replace} onChange={(event) => setReplace(event.target.checked)} />
+                                        {fillValue === 'clear' ? 'Allow clearing existing shifts and rest days' : 'Allow replacing existing shifts and rest days'}
+                                    </label>
+                                    <p className="text-sm" role="status">{changes.length} to change · {preview.length - changes.length} skipped</p>
+                                    <div className="max-h-64 overflow-auto rounded-md border">
+                                        <table className="ui-table w-full text-left text-sm">
+                                            <thead><tr><th scope="col">Employee</th><th scope="col">Day</th><th scope="col">Current</th><th scope="col">Result</th></tr></thead>
+                                            <tbody>{preview.map((cell) => <tr key={cell.key}>
+                                                <td>{cell.name}</td><td>{dateLabel(cell.day, { weekday: 'short', month: 'short', day: 'numeric' })}</td>
+                                                <td>{shiftLabel(cell.value)}</td><td>{cell.outcome}</td>
+                                            </tr>)}</tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                <DialogFooter>
+                                    <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
+                                    <Button type="button" disabled={changes.length === 0 || form.processing} onClick={applyFill}>Apply to roster</Button>
+                                </DialogFooter>
+                            </DialogContent>
+                        </Dialog>
+                        {selected.size > 0 && <Button type="button" variant="ghost" onClick={() => setSelected(new Set())}>Clear selection</Button>}
+                        <Button type="button" variant="outline" disabled={form.processing || dirty} onClick={() => submit('copy')}>Copy previous week</Button>
+                    </div>
+                    <p className="text-sm text-muted-foreground">Use the checkboxes to select individual cells, a whole day, or an employee’s week.</p>
+                    {fillMessage && <p role="status" className="text-sm">{fillMessage}</p>}
                     <form id="rosterForm" onSubmit={(event) => { event.preventDefault(); submit('save'); }}>
+                        <fieldset disabled={form.processing}>
                         <div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full min-w-[1050px] text-left text-sm">
                             <thead><tr className="border-b"><th className="min-w-48 p-2">Employee</th>{week.days.map((day) => <th key={day} className="min-w-40 p-2 align-top" style={week.holidays[day]?.color_code?.match(/^#[0-9a-f]{6}$/i) ? { borderTop: `3px solid ${week.holidays[day].color_code}` } : undefined}>
+                                <input type="checkbox" className="mr-2" aria-label={`Select all employees for ${dateLabel(day, { weekday: 'long', month: 'long', day: 'numeric' })}`}
+                                        checked={week.employees.every(({ employee_id }) => selected.has(`${employee_id}:${day}`))}
+                                        onChange={(event) => toggleSelection(week.employees.map(({ employee_id }) => `${employee_id}:${day}`), event.target.checked)} />
                                 {dateLabel(day, { weekday: 'short', month: 'short', day: 'numeric' })}{week.holidays[day] && <small className="block text-muted-foreground">{week.holidays[day].holiday_name}{Number(week.holidays[day].is_paid) ? '' : ' (unpaid)'}</small>}
                             </th>)}</tr></thead>
                             <tbody>{week.employees.map((employee) => <tr key={employee.employee_id} className="border-b align-top">
-                                <td className="p-2"><label className="flex items-start gap-2"><input type="checkbox" checked={form.data.employees.includes(employee.employee_id)} onChange={(event) => toggleItem('employees', employee.employee_id, event.target.checked)} /><span><strong>{employee.fullname}</strong>{employee.employee_code && <small className="block text-muted-foreground">{employee.employee_code}</small>}</span></label></td>
+                                <td className="p-2"><label className="flex items-start gap-2">
+                                    <input type="checkbox" aria-label={`Select all days for ${employee.fullname}`}
+                                        checked={week.days.every((day) => selected.has(`${employee.employee_id}:${day}`))}
+                                        onChange={(event) => toggleSelection(week.days.map((day) => `${employee.employee_id}:${day}`), event.target.checked)} />
+                                    <span><strong>{employee.fullname}</strong>{employee.employee_code && <small className="block text-muted-foreground">{employee.employee_code}</small>}</span>
+                                </label></td>
                                 {week.days.map((day) => {
-                                    const locked = Boolean(week.leave[employee.employee_id]?.[day]) || Boolean(week.holidays[day] && !Number(week.holidays[day].is_paid));
-                                    return <td key={day} className="space-y-1 p-2">
-                                        {locked ? <span className="text-xs text-muted-foreground">{week.leave[employee.employee_id]?.[day] ? 'On leave' : 'Unpaid holiday'}</span> : <select aria-label={`${employee.fullname} ${dateLabel(day, { weekday: 'long', month: 'long', day: 'numeric' })}`} value={form.data.cell[employee.employee_id]?.[day] ?? ''} onChange={(event) => updateCell(employee.employee_id, day, event.target.value)} className="w-full rounded border bg-background p-2">
+                                    const key = `${employee.employee_id}:${day}`;
+                                    const cell = cellsByKey.get(key)!;
+                                    const isSelected = selected.has(key);
+                                    return <td key={day} className={`space-y-1 p-2 ${isSelected ? 'bg-primary/10' : ''}`}>
+                                        <input type="checkbox" aria-label={`Select ${employee.fullname} on ${dateLabel(day, { weekday: 'long', month: 'long', day: 'numeric' })}`}
+                                            checked={isSelected} onChange={(event) => toggleSelection([key], event.target.checked)} />
+                                        {cell.locked ? <span className="block text-xs text-muted-foreground">{cell.locked}</span> : <select aria-label={`${employee.fullname} ${dateLabel(day, { weekday: 'long', month: 'long', day: 'numeric' })}`} value={cell.value} onChange={(event) => updateCell(employee.employee_id, day, event.target.value)} className="w-full rounded border bg-background p-2">
                                             <option value="">{week.holidays[day] ? 'Holiday · Off' : 'Off'}</option><option value="rest">Rest day</option>
                                             {shifts.map((shift) => <option key={shift.shift_id} value={shift.shift_id}>{shift.shift_code} ({timeLabel(shift.start_time)}–{timeLabel(shift.end_time)})</option>)}
                                         </select>}
                                         {week.restWork[employee.employee_id]?.[day] && <small className="block text-muted-foreground">Rest-day work</small>}
-                                        <Input maxLength={500} placeholder="Note" aria-label={`Note for ${employee.fullname} on ${dateLabel(day)}`} value={form.data.note[employee.employee_id]?.[day] ?? ''} onChange={(event) => updateNote(employee.employee_id, day, event.target.value)} />
+                                        <Input maxLength={500} placeholder="Note" aria-label={`Note for ${employee.fullname} on ${dateLabel(day)}`} value={form.data.note[employee.employee_id]?.[day] ?? week.notes[employee.employee_id]?.[day] ?? ''} onChange={(event) => updateNote(employee.employee_id, day, event.target.value)} />
                                     </td>;
                                 })}
                             </tr>)}</tbody>
                         </table></div>
-                        <div className="mt-4 flex flex-wrap items-center gap-3"><Button disabled={form.processing} type="submit">Save changes</Button><span className="text-sm text-muted-foreground">Only changed cells are saved. Each is checked for leave, clock-ins, payroll and rest between shifts.</span></div>
+                        <div className="mt-4 flex flex-wrap items-center gap-3"><Button disabled={form.processing || !dirty} type="submit">Save changes</Button><span className="text-sm text-muted-foreground">{dirty ? 'Unsaved roster changes' : 'No unsaved changes'}</span></div>
+                        </fieldset>
                     </form>
                     {Object.entries(form.errors).map(([field, message]) => <p key={field} role="alert" className="text-sm text-destructive">{message}</p>)}
                 </CardContent>
             </Card>
-            <Card><CardHeader><CardTitle>Quick fill</CardTitle></CardHeader><CardContent className="space-y-4">
-                <label className="block space-y-1 text-sm"><span>Value</span><select value={form.data.fill_value} onChange={(event) => form.setData('fill_value', event.target.value)} className="w-full rounded border bg-background p-2">
-                    <option value="">Off / remove shift</option><option value="rest">Rest day</option>{shifts.map((shift) => <option key={shift.shift_id} value={shift.shift_id}>{shift.shift_code} ({timeLabel(shift.start_time)}–{timeLabel(shift.end_time)})</option>)}
-                </select></label>
-                <fieldset className="space-y-2 text-sm"><legend>Days</legend><div className="flex flex-wrap gap-3">{week.days.map((day, index) => <label key={day} className="flex items-center gap-1"><input type="checkbox" checked={form.data.fill_days.includes(String(index))} onChange={(event) => toggleItem('fill_days', String(index), event.target.checked)} />{dateLabel(day, { weekday: 'short' })}</label>)}</div></fieldset>
-                <p className="text-xs text-muted-foreground">Tick employees in the grid. Unsaved grid changes are not kept.</p>
-                <Button className="w-full" disabled={form.processing} onClick={() => submit('fill')}>Apply to ticked</Button>
-                <Button className="w-full" variant="outline" disabled={form.processing} onClick={() => submit('copy')}>Copy previous week</Button>
-            </CardContent></Card>
         </div> : position ? <Card><CardContent className="py-5 text-sm text-muted-foreground">There are no employees in this department and position.</CardContent></Card> : null}
     </div>;
 }
