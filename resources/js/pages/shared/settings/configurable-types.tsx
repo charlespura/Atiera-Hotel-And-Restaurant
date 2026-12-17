@@ -175,7 +175,7 @@ function TypeDialog({
 const departments = [
     ["HR1 · Talent Acquisition", ["appraisal_cycle", "recognition_badge"]],
     ["HR2 · Talent Development", ["competency_category"]],
-    ["HR3 · Workforce", ["shift_request_type", "claim_event_type"]],
+    ["HR3 · Workforce", ["shift_request_type", "claim_event_type", "shift_status"]],
     ["ADM · Administrative", ["facility_type", "legal_type", "record_category", "visitor_id_type"]],
     ["CORE1 · Hotel", ["housekeeping_task", "lost_item_category"]],
     ["CORE2 · Restaurant", ["restaurant_category", "banquet_event_type"]],
@@ -278,6 +278,10 @@ function TypeNavigation({ group, groups, paths }: Pick<Props, "group" | "groups"
 
 export default function ConfigurableTypes(props: Props) {
     const tabs = useShell()?.tabs ?? [];
+    // The server filters related editors by permission. Keep workflow statuses out of generic CRUD.
+    const statusPath = "/hr3/shift/status-type";
+    const statusEditor = props.related.find(({ href }) => href === statusPath || href === statusPath + ".php");
+    const related = props.related.filter((item) => item !== statusEditor);
     const [status, setStatus] = useState("");
     const rows = props.types.filter((t) => !status || t.is_active === (status === "active"));
     const [editing, setEditing] = useState<Type | null | "new">(null);
@@ -395,7 +399,12 @@ export default function ConfigurableTypes(props: Props) {
                 )}
             </div>
             <div className="grid items-start gap-4 xl:grid-cols-[16rem_minmax(0,1fr)]">
-                <TypeNavigation key={props.group} group={props.group} groups={props.groups} paths={props.paths} />
+                <TypeNavigation
+                    key={props.group}
+                    group={props.group}
+                    groups={statusEditor ? { ...props.groups, shift_status: statusEditor.label } : props.groups}
+                    paths={statusEditor ? { ...props.paths, shift_status: statusPath } : props.paths}
+                />
                 <div className="min-w-0 space-y-3">
                     <Panel
                         title={spec.label}
@@ -430,16 +439,16 @@ export default function ConfigurableTypes(props: Props) {
                             columns={columns}
                         />
                     </Panel>
-                    {departmentOf(props.group).startsWith("HR3 ") && props.related.length > 0 && (
+                    {departmentOf(props.group).startsWith("HR3 ") && related.length > 0 && (
                         <details className="rounded-xl border bg-card p-4 text-sm">
                             <summary className="cursor-pointer font-medium">
-                                Related HR3 settings ({props.related.length})
+                                Related HR3 settings ({related.length})
                             </summary>
                             <nav
                                 aria-label="HR3 configuration pages"
                                 className="mt-3 flex flex-wrap gap-x-5 gap-y-2"
                             >
-                                {props.related.map((r) => (
+                                {related.map((r) => (
                                     <a key={r.href} className="hr-link" href={r.href}>
                                         {r.label}
                                     </a>

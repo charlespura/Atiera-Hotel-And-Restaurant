@@ -10,7 +10,11 @@ vi.mock('@inertiajs/react', () => ({
     usePage: () => ({ props: {} }),
 }));
 
-function renderGroup(group: string, path = '/example/types') {
+function renderGroup(group: string, path = '/example/types', canManageStatuses = false) {
+    const related = [{ href: '/hr3/shifts', label: 'Shifts' }];
+    if (canManageStatuses) {
+        related.push({ href: '/hr3/shift/status-type.php', label: 'Status types' });
+    }
     return renderToStaticMarkup(
         <ConfigurableTypes
             group={group}
@@ -24,10 +28,19 @@ function renderGroup(group: string, path = '/example/types') {
                 maxLength: 100,
             }}
             types={[]}
-            related={[{ href: '/hr3/shifts', label: 'Shifts' }]}
+            related={related}
         />,
     );
 }
+
+test('HR3 links directly to the permitted status editor on desktop and mobile', () => {
+    const html = renderGroup('shift_request_type', '/hr3/shift/request-types', true);
+    expect(html).toContain('href="/hr3/shift/status-type"');
+    expect(html).toContain('value="shift_status">Status types</option>');
+    expect(html).not.toContain('status-type.php');
+    expect(html).toContain('Related HR3 settings (1)');
+    expect(renderGroup('claim_event_type')).not.toContain('Status types');
+});
 
 test('shows only authorized groups and keeps HR3 links out of Financials', () => {
     const html = renderGroup('customer_type');
