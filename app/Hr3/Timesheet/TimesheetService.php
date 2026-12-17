@@ -197,6 +197,10 @@ final class TimesheetService
             ? DB::select('SELECT position_id, title, department_id FROM positions ORDER BY title')
             : DB::select('SELECT DISTINCT p.position_id, p.title, p.department_id FROM positions p WHERE p.department_id = ? ORDER BY p.title', [$departmentId]);
 
-        return array_map(static fn (object $row): array => ['position_id' => (string) $row->position_id, 'title' => (string) $row->title, 'department_id' => (string) ($row->department_id ?? '')], $rows);
+        return array_map(static fn (object $row): array => [
+            'position_id' => (string) $row->position_id,
+            'title' => (string) $row->title,
+            'department_id' => (string) ($row->department_id ?? ''),
+        ], array_values($rows));
     }
 }
