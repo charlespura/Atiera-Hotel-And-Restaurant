@@ -31,6 +31,9 @@ final class JobHistoryService
         if (! in_array($type, self::CHANGE_TYPES, true)) {
             throw new RuleViolation('Choose the type of change.');
         }
+        if (! \App\Support\Lookups::positionMatches($departmentId, $positionId)) {
+            throw new RuleViolation('Choose a position that belongs to the selected department.');
+        }
         if ($departmentId === $employee['department_id'] && $positionId === $employee['position_id'] && abs($salary - (float) $employee['salary_amount']) < 0.01) {
             throw new RuleViolation('Nothing changed.', 1);
         }

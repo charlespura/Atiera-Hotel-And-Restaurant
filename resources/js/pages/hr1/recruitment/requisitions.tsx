@@ -1,4 +1,4 @@
-import { positionsOf, FlashMessage, DataTable, Pills, StatusBadge } from '@/components/erp';
+import { FlashMessage, DataTable, Pills, StatusBadge } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -49,6 +49,8 @@ function RequestForm({ props }: { props: Props }) {
         contract_type_id: props.probationaryContractTypeId ?? '', reason: 'New', needed_by: '', justification: '',
     });
 
+    const departmentId = props.createScope === 'all' ? form.data.department_id : props.myDepartmentId;
+    const positions = props.positions.filter((p) => departmentId && p.department_id === departmentId);
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         form.post(base, { preserveScroll: true, onSuccess: () => form.reset('position_id', 'salary_min', 'salary_max', 'needed_by', 'justification') });
@@ -59,7 +61,7 @@ function RequestForm({ props }: { props: Props }) {
         <CardContent>
             <form className="space-y-3" onSubmit={submit}>
                 {props.createScope === 'all' ? <Field label="Department" error={form.errors.department_id}>
-                    <select className={control} required value={form.data.department_id} onChange={(e) => { const department = e.target.value; const fits = positionsOf(props.positions, department, (p) => p.department_id).some((p) => p.position_id === form.data.position_id); form.setData((data) => ({ ...data, department_id: department, position_id: fits ? data.position_id : '' })); }}>
+                    <select className={control} required value={form.data.department_id} onChange={(e) => { const department = e.target.value; form.setData((data) => ({ ...data, department_id: department, position_id: '' })); }}>
                         <option value="">Select department</option>
                         {props.departments.map((item) => <option key={item.department_id} value={item.department_id}>{item.name}</option>)}
                     </select>
@@ -67,9 +69,9 @@ function RequestForm({ props }: { props: Props }) {
                     <Input value={props.myDepartment ?? 'Your department is not set'} disabled />
                 </Field>}
                 <Field label="Position" error={form.errors.position_id}>
-                    <select className={control} required value={form.data.position_id} onChange={(e) => form.setData('position_id', e.target.value)}>
-                        <option value="">Select position</option>
-                        {positionsOf(props.positions, props.createScope === 'all' ? form.data.department_id : props.myDepartmentId, (p) => p.department_id).map((item) => <option key={item.position_id} value={item.position_id}>{item.label}</option>)}
+                    <select className={control} required disabled={!departmentId} value={form.data.position_id} onChange={(e) => form.setData('position_id', e.target.value)}>
+                        <option value="">{!departmentId ? 'Select department first' : positions.length ? 'Select position' : 'No positions available'}</option>
+                        {positions.map((item) => <option key={item.position_id} value={item.position_id}>{item.label}</option>)}
                     </select>
                 </Field>
                 <div className="grid gap-3 sm:grid-cols-2">

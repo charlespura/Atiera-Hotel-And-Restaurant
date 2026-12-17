@@ -108,6 +108,9 @@ final class RequisitionService
             || !$this->access->can($user, 'recruitment.requisition.create', ['department_id' => $departmentId])) {
             throw new RuleViolation('Choose a department you manage and a position.');
         }
+        if (! \App\Support\Lookups::positionMatches($departmentId, $positionId)) {
+            throw new RuleViolation('Choose a position that belongs to the selected department.');
+        }
         if ($max !== null && $min !== null && $min > $max) {
             throw new RuleViolation('The minimum salary is higher than the maximum.');
         }

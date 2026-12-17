@@ -22,7 +22,7 @@ final class TimesheetTest extends TestCase
             ['department_id' => 'dept-1', 'name' => 'Kitchen'],
             ['department_id' => 'dept-2', 'name' => 'Front Office'],
         ]);
-        DB::table('positions')->insert(['position_id' => 'pos-1', 'title' => 'Cook']);
+        DB::table('positions')->insert(['position_id' => 'pos-1', 'title' => 'Cook', 'department_id' => 'dept-1']);
         DB::table('permissions')->insert([
             ['permission_id' => 'ts-view', 'name' => 'timesheet.view'],
             ['permission_id' => 'ts-approve', 'name' => 'timesheet.approve'],

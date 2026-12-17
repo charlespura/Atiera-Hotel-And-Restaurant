@@ -60,6 +60,14 @@ final class Lookups
         return Db::all('SELECT item_id, name, unit FROM inventory_items WHERE is_active = 1 ORDER BY name');
     }
 
+    public static function positionMatches(?string $departmentId, ?string $positionId): bool
+    {
+        return (bool) ($departmentId && $positionId && Db::val(
+            'SELECT 1 FROM positions p JOIN departments d ON d.department_id = p.department_id WHERE p.position_id = ? AND d.department_id = ?',
+            [$positionId, $departmentId],
+        ));
+    }
+
     /** @return array<int, array<string, mixed>> every position with its department */
     public static function positions(): array
     {

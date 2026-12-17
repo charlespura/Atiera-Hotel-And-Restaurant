@@ -36,7 +36,7 @@ final class AutoBalanceService
     public function positionsIn(string $department): array
     {
         return $department !== '' ? Db::all(
-            'SELECT DISTINCT p.position_id, p.title FROM positions p JOIN employees e ON e.position_id = p.position_id
+            'SELECT DISTINCT p.position_id, p.title FROM positions p JOIN employees e ON e.position_id = p.position_id AND e.department_id = p.department_id
               WHERE e.department_id = ? AND e.status = 1 ORDER BY p.title',
             [$department],
         ) : [];
@@ -45,7 +45,7 @@ final class AutoBalanceService
     /** @return array<int, array<string, mixed>> */
     public function staff(string $department, string $position): array
     {
-        return $department !== '' && $position !== '' ? Db::all(
+        return \App\Support\Lookups::positionMatches($department, $position) ? Db::all(
             "SELECT employee_id, first_name, last_name, CONCAT(first_name, ' ', last_name) AS fullname
                FROM employees
               WHERE department_id = ? AND position_id = ? AND status = 1

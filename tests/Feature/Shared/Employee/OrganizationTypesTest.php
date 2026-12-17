@@ -61,20 +61,20 @@ final class OrganizationTypesTest extends TestCase
         $this->assertSame(0, DB::table('departments')->count());
     }
 
-    public function test_positions_for_one_department_or_all(): void
+    public function test_positions_require_a_valid_department(): void
     {
         $this->actingAs(Hr4Schema::user('hr', ['employee.edit' => 'all']));
         DB::table('departments')->insert(['department_id' => 'd1', 'code' => 'KIT', 'name' => 'Kitchen']);
         $url = '/shared/employee/position-type';
         $this->post($url, ['add_position' => '1', 'code' => 'CK', 'title' => 'Cook', 'grade' => 'G2', 'default_hours_per_week' => '40', 'department_id' => 'd1']);
-        $this->post($url, ['add_position' => '1', 'code' => 'CL', 'title' => 'Cleaner', 'grade' => '', 'default_hours_per_week' => '', 'department_id' => 'unknown']);
+        $this->post($url, ['add_position' => '1', 'code' => 'CL', 'title' => 'Cleaner', 'grade' => '', 'default_hours_per_week' => '', 'department_id' => 'unknown'])->assertSessionHasErrors('department_id');
         $this->assertDatabaseHas('positions', ['title' => 'Cook', 'department_id' => 'd1', 'default_hours_per_week' => 40]);
-        $this->assertDatabaseHas('positions', ['title' => 'Cleaner', 'department_id' => null]); // an unknown department means every department
+        $this->assertDatabaseMissing('positions', ['title' => 'Cleaner']);
         $cook = DB::table('positions')->where('title', 'Cook')->value('position_id');
-        $this->post($url, ['edit_position' => '1', 'id' => $cook, 'code' => 'CK', 'title' => 'Line cook', 'grade' => 'G3', 'default_hours_per_week' => '44', 'department_id' => '']);
-        $this->assertDatabaseHas('positions', ['position_id' => $cook, 'title' => 'Line cook', 'department_id' => null]);
-        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->component('shared/employee/position-type')->has('rows', 2)->has('departments', 1));
+        $this->post($url, ['edit_position' => '1', 'id' => $cook, 'code' => 'CK', 'title' => 'Line cook', 'grade' => 'G3', 'default_hours_per_week' => '44', 'department_id' => 'd1']);
+        $this->assertDatabaseHas('positions', ['position_id' => $cook, 'title' => 'Line cook', 'department_id' => 'd1']);
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->component('shared/employee/position-type')->has('rows', 1)->has('departments', 1));
         $this->post($url, ['delete' => $cook]);
-        $this->assertSame(1, DB::table('positions')->count());
+        $this->assertSame(0, DB::table('positions')->count());
     }
 }

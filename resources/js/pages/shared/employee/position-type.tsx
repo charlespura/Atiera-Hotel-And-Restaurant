@@ -69,9 +69,10 @@ function PositionForm({
                         onChange={(e) => form.setData("title", e.target.value)}
                     />
                 </Field>
-                <Field label="Department">
+                <Field label="Department" error={form.errors.department_id}>
                     <Select
-                        blank="All departments / no department assigned"
+                        required
+                        blank="Select department"
                         options={departments.map((d) => ({
                             value: d.department_id,
                             label: d.name,
@@ -147,7 +148,7 @@ export default function PositionTypes({
                             {
                                 label: "Department",
                                 cell: (row) =>
-                                    row.department_name ?? "All departments",
+                                    row.department_name ?? "Unassigned",
                             },
                             { label: "Grade", cell: (row) => row.grade },
                             {

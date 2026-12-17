@@ -92,6 +92,9 @@ final class JobHistoryTest extends TestCase
         $back = $this->base.'?employee=e1';
         $this->post($this->base, ['employee' => 'e1', 'change_type' => 'Raise'])->assertRedirect($back)->assertSessionHas('danger', 'Choose the type of change.');
         $this->post($this->base, ['employee' => 'e1', 'change_type' => 'Transfer'])->assertSessionHas('warning', 'Nothing changed.');
+        $this->post($this->base, ['employee' => 'e1', 'change_type' => 'Transfer', 'department_id' => 'd2'])
+            ->assertSessionHas('danger', 'Choose a position that belongs to the selected department.');
+        $this->assertDatabaseCount('employee_job_history', 0);
         $this->post($this->base, ['employee' => 'e1', 'change_type' => 'Promotion', 'position_id' => 'p2', 'salary' => '25000', 'effective_date' => '2026-12-15', 'remarks' => 'Well done'])
             ->assertSessionHas('success', 'Promotion saved. HR3 schedules, leave approvals and timesheets now follow the new department.');
         $this->assertDatabaseHas('employees', ['employee_id' => 'e1', 'position_id' => 'p2', 'salary_amount' => 25000, 'department_id' => 'd1']);

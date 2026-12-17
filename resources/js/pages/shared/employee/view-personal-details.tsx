@@ -80,12 +80,8 @@ export default function ViewPersonalDetails(props: Props) {
             />
         </Field>
     );
-    // Positions for the chosen department, plus positions open to every department.
     const positions = props.positions.filter(
-        (p) =>
-            !p.department_id ||
-            p.department_id === form.data.department_id ||
-            p.position_id === employee.position_id,
+        (p) => form.data.department_id && p.department_id === form.data.department_id,
     );
     const title = canEdit ? "Edit employee" : "Employee details";
     return (
@@ -161,22 +157,20 @@ export default function ViewPersonalDetails(props: Props) {
                                         }))}
                                         value={form.data.department_id}
                                         onChange={(e) =>
-                                            form.setData(
-                                                "department_id",
-                                                e.target.value,
-                                            )
+                                            form.setData({ ...form.data, department_id: e.target.value, position_id: "" })
                                         }
                                     />
                                 </Field>
                                 <Field label="Position">
                                     <Select
                                         required
-                                        blank="Select Position"
+                                        disabled={!form.data.department_id}
+                                        blank={!form.data.department_id ? "Select department first" : positions.length ? "Select position" : "No positions available"}
                                         options={positions.map((p) => ({
                                             value: p.position_id,
                                             label: p.title,
                                         }))}
-                                        value={form.data.position_id}
+                                        value={positions.some((p) => p.position_id === form.data.position_id) ? form.data.position_id : ""}
                                         onChange={(e) =>
                                             form.setData(
                                                 "position_id",

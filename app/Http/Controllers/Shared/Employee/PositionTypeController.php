@@ -28,9 +28,10 @@ final class PositionTypeController
         $departments = $organization->departmentNames();
         if ($request->isMethod('post')) {
             $text = static fn (string $key): string => is_string($v = $request->input($key)) ? $v : '';
-            // The position's department: one of the departments, otherwise every department (null).
             $departmentId = trim($text('department_id'));
-            $departmentId = $departmentId !== '' && in_array($departmentId, array_column($departments, 'department_id'), true) ? $departmentId : null;
+            if ($request->hasAny(['add_position', 'edit_position']) && ! in_array($departmentId, array_column($departments, 'department_id'), true)) {
+                return back()->withErrors(['department_id' => 'Select a valid department.']);
+            }
             $hours = (float) $text('default_hours_per_week');
             if ($request->has('add_position')) {
                 $organization->addPosition($text('code'), $text('title'), $text('grade'), $hours, $departmentId);

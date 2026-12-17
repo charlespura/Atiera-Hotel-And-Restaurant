@@ -85,7 +85,7 @@ export default function AddEmployee(props: Props) {
         </Field>
     );
     const positions = props.positions.filter(
-        (p) => !p.department_id || p.department_id === form.data.department_id,
+        (p) => form.data.department_id && p.department_id === form.data.department_id,
     );
     return (
         <>
@@ -188,7 +188,8 @@ export default function AddEmployee(props: Props) {
                             <Field label="Position">
                                 <Select
                                     required
-                                    blank="Select Position"
+                                    disabled={!form.data.department_id}
+                                    blank={!form.data.department_id ? "Select department first" : positions.length ? "Select position" : "No positions available"}
                                     options={positions.map((p) => ({
                                         value: p.position_id,
                                         label: p.title,

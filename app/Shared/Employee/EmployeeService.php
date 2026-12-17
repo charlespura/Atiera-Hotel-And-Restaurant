@@ -113,12 +113,7 @@ final class EmployeeService
         $before = $this->find($employeeId) ?: [];
         $departmentId = (string) ($form['department_id'] ?? '');
         $positionId = (string) ($form['position_id'] ?? '');
-        $position = Db::one('SELECT position_id, department_id FROM positions WHERE position_id = ?', [$positionId]);
-        $positionScope = $position ? trim((string) ($position['department_id'] ?? '')) : '';
-        // An unchanged department and position pair is kept, so older records can still be saved.
-        $unchanged = (string) ($before['position_id'] ?? '') === $positionId && (string) ($before['department_id'] ?? '') === $departmentId;
-        $selectionIsValid = $unchanged || (Db::val('SELECT 1 FROM departments WHERE department_id = ?', [$departmentId])
-            && $position && ($positionScope === '' || $positionScope === $departmentId));
+        $selectionIsValid = \App\Support\Lookups::positionMatches($departmentId, $positionId);
         $contractTypeId = trim((string) ($form['contract_type_id'] ?? ''));
         $contractTypeAllowed = $contractTypeId === '' || (string) ($before['contract_type_id'] ?? '') === $contractTypeId
             || (bool) Db::val('SELECT 1 FROM contract_types WHERE contract_type_id = ? AND is_active = 1', [$contractTypeId]);

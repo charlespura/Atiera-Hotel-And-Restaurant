@@ -44,14 +44,13 @@ final class OrganizationService
         Db::exec('DELETE FROM departments WHERE department_id = ?', [$id]);
     }
 
-    /** $departmentId null: the position is for every department. */
-    public function addPosition(string $code, string $title, string $grade, float $hours, ?string $departmentId): void
+    public function addPosition(string $code, string $title, string $grade, float $hours, string $departmentId): void
     {
         Db::exec('INSERT INTO positions (position_id, code, title, grade, default_hours_per_week, department_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
             [uniqid('', true), $code, $title, $grade, $hours, $departmentId, now()->format('Y-m-d H:i:s')]);
     }
 
-    public function updatePosition(string $id, string $code, string $title, string $grade, float $hours, ?string $departmentId): void
+    public function updatePosition(string $id, string $code, string $title, string $grade, float $hours, string $departmentId): void
     {
         Db::exec('UPDATE positions SET code = ?, title = ?, grade = ?, default_hours_per_week = ?, department_id = ? WHERE position_id = ?',
             [$code, $title, $grade, $hours, $departmentId, $id]);

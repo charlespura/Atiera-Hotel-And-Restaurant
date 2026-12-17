@@ -34,7 +34,7 @@ final class RosterService
     {
         $days = array_map(static fn (int $offset): string => CarbonImmutable::parse($monday)->addDays($offset)->toDateString(), range(0, 6));
         $out = ['days' => $days, 'employees' => [], 'cells' => [], 'notes' => [], 'restWork' => [], 'leave' => [], 'holidays' => []];
-        if ($department === '' || $position === '') {
+        if (! \App\Support\Lookups::positionMatches($department, $position)) {
             return $out;
         }
 
@@ -121,7 +121,7 @@ final class RosterService
     public function positionsIn(string $department): array
     {
         return $department === '' ? [] : Db::all(
-            'SELECT DISTINCT p.position_id, p.title FROM positions p JOIN employees e ON e.position_id = p.position_id
+            'SELECT DISTINCT p.position_id, p.title FROM positions p JOIN employees e ON e.position_id = p.position_id AND e.department_id = p.department_id
               WHERE e.department_id = ? ORDER BY p.title',
             [$department],
         );

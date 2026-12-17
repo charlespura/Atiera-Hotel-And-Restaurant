@@ -70,18 +70,12 @@ export function ExportLinks({ links, level, newTab = false }: {
     </div>;
 }
 
-/**
- * The positions of the picked department (all of them while no department is picked). A position with no department
- * fits every department.
- */
+/** An empty department means all positions in search filters only. */
 export function positionsOf<T>(items: T[], departmentId: string | null | undefined, department: (item: T) => string | null | undefined): T[] {
     if (!departmentId) {
         return items;
     }
-    return items.filter((item) => {
-        const owner = department(item);
-        return !owner || String(owner) === String(departmentId);
-    });
+    return items.filter((item) => department(item) === departmentId);
 }
 
 export const selectClass = 'hr-input';

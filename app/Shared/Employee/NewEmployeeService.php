@@ -100,7 +100,7 @@ final class NewEmployeeService
         $position = $f['position_id'] !== '' ? Db::one('SELECT position_id, department_id FROM positions WHERE position_id = ?', [$f['position_id']]) : null;
         if (! Db::val('SELECT 1 FROM departments WHERE department_id = ?', [$f['department_id']])) {
             $errors[] = 'Please select a valid department.';
-        } elseif ($position && trim((string) $position['department_id']) !== '' && $position['department_id'] !== $f['department_id']) {
+        } elseif ($position && $position['department_id'] !== $f['department_id']) {
             $errors[] = 'Please choose a position that belongs to the selected department.';
         } elseif (! $position && $f['position_id'] !== '') {
             $errors[] = 'Please select a valid position.';

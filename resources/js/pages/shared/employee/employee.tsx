@@ -40,6 +40,7 @@ const base = "/shared/employee/employee";
 
 export default function Employees(props: Props) {
     const [filters, setFilters] = useState(props.filters);
+    const positions = positionsOf(props.positions, filters.department_id, (p) => p.department_id);
     const [selected, setSelected] = useState<string[]>([]);
     function search(event: FormEvent) {
         event.preventDefault();
@@ -144,12 +145,8 @@ export default function Employees(props: Props) {
                         )}
                         <Field label="Position">
                             <Select
-                                blank="All positions"
-                                options={positionsOf(
-                                    props.positions,
-                                    filters.department_id,
-                                    (p) => p.department_id,
-                                ).map((p) => ({
+                                blank={positions.length ? "All positions" : "No positions available"}
+                                options={positions.map((p) => ({
                                     value: p.position_id,
                                     label: p.title,
                                 }))}

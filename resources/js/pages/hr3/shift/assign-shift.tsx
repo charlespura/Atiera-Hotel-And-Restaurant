@@ -212,8 +212,8 @@ function ManagerRoster(props: Required<Pick<Props, 'week' | 'monday' | 'shifts' 
                     <label className="space-y-1 text-sm"><span>Department</span><select name="department" defaultValue={department} disabled={ownDepartment} onChange={(event) => event.currentTarget.form?.requestSubmit()} className="block rounded border bg-background p-2">
                         <option value="">Select department…</option>{departments.map((item) => <option key={item.department_id} value={item.department_id}>{item.name}</option>)}
                     </select></label>
-                    <label className="space-y-1 text-sm"><span>Position</span><select name="role" defaultValue={position} onChange={(event) => event.currentTarget.form?.requestSubmit()} className="block rounded border bg-background p-2">
-                        <option value="">Select position…</option>{positions.map((item) => <option key={item.position_id} value={item.position_id}>{item.title}</option>)}
+                    <label className="space-y-1 text-sm"><span>Position</span><select name="role" disabled={!department || positions.length === 0} defaultValue={position} onChange={(event) => event.currentTarget.form?.requestSubmit()} className="block rounded border bg-background p-2">
+                        <option value="">{!department ? "Select department first" : positions.length ? "Select position" : "No positions available"}</option>{positions.map((item) => <option key={item.position_id} value={item.position_id}>{item.title}</option>)}
                     </select></label>
                     <label className="space-y-1 text-sm"><span>Week of</span><Input type="date" name="week_start" defaultValue={monday} onChange={(event) => event.currentTarget.form?.requestSubmit()} /></label>
                     <div className="flex gap-2"><Button asChild variant="outline"><Link href={weekLink(dateValue(previous))}>‹ Previous</Link></Button><Button asChild variant="outline"><Link href={weekLink()}>This week</Link></Button><Button asChild variant="outline"><Link href={weekLink(dateValue(next))}>Next ›</Link></Button></div>

@@ -43,7 +43,9 @@ final class EmployeeController
             'employees' => $staff->search($scope, $departmentId, $query('search_name'), $query('department_id'), $query('position_id')),
             'filters' => ['search_name' => $query('search_name'), 'department_id' => $query('department_id'), 'position_id' => $query('position_id')],
             'departments' => Lookups::departments(),
-            'positions' => Lookups::positions(),
+            'positions' => $scope === 'department'
+                ? array_values(array_filter(Lookups::positions(), static fn (array $p) => $departmentId && $p['department_id'] === $departmentId))
+                : Lookups::positions(),
             'scope' => $scope,
             'canDelete' => $access->scope($user, 'employee.edit') === 'all',
             'legacyMessage' => $legacyMessage,

@@ -58,6 +58,7 @@ final class RosterTest extends TestCase
         });
         Schema::create('positions', function (Blueprint $table) {
             $table->string('position_id')->primary();
+            $table->string('department_id')->nullable();
             $table->string('title');
         });
         Schema::create('employees', function (Blueprint $table) {
@@ -273,7 +274,7 @@ final class RosterTest extends TestCase
             ['type_id' => 'type-half-day', 'type_name' => 'half day', 'behavior_key' => 'half_day', 'is_active' => 0],
         ]);
         DB::table('departments')->insert(['department_id' => 'department-1', 'name' => 'Front Office']);
-        DB::table('positions')->insert(['position_id' => 'position-1', 'title' => 'Reception']);
+        DB::table('positions')->insert(['position_id' => 'position-1', 'title' => 'Reception', 'department_id' => 'department-1']);
         DB::table('employees')->insert([
             'employee_id' => 'employee-1', 'user_id' => 'staff-user', 'employee_code' => 'EMP-01',
             'first_name' => 'Taylor', 'last_name' => 'Staff', 'department_id' => 'department-1', 'position_id' => 'position-1',
@@ -425,7 +426,7 @@ final class RosterTest extends TestCase
             'last_name' => 'Manager', 'department_id' => 'department-1', 'position_id' => 'position-1',
         ]);
         DB::table('departments')->insert(['department_id' => 'department-2', 'name' => 'Housekeeping']);
-        DB::table('positions')->insert(['position_id' => 'position-2', 'title' => 'Room Attendant']);
+        DB::table('positions')->insert(['position_id' => 'position-2', 'title' => 'Room Attendant', 'department_id' => 'department-2']);
         DB::table('employees')->insert([
             'employee_id' => 'employee-2', 'user_id' => 'other-user', 'first_name' => 'Morgan',
             'last_name' => 'Other', 'department_id' => 'department-2', 'position_id' => 'position-2',
@@ -503,7 +504,7 @@ final class RosterTest extends TestCase
             'position_id' => 'position-1',
         ]);
         DB::table('departments')->insert(['department_id' => 'department-2', 'name' => 'Housekeeping']);
-        DB::table('positions')->insert(['position_id' => 'position-2', 'title' => 'Room Attendant']);
+        DB::table('positions')->insert(['position_id' => 'position-2', 'title' => 'Room Attendant', 'department_id' => 'department-2']);
         DB::table('employees')->insert([
             'employee_id' => 'employee-2',
             'user_id' => 'other-user',
@@ -903,7 +904,7 @@ final class RosterTest extends TestCase
             ->where('positionId', 'position-1')
             ->where('people.0.employee_id', 'employee-1'));
 
-        DB::table('positions')->insert(['position_id' => 'position-2', 'title' => 'Second position']);
+        DB::table('positions')->insert(['position_id' => 'position-2', 'title' => 'Second position', 'department_id' => 'department-1']);
         DB::table('employees')->insert([
             'employee_id' => 'employee-2', 'user_id' => 'other-user', 'first_name' => 'Morgan', 'last_name' => 'Coworker',
             'department_id' => 'department-1', 'position_id' => 'position-2',
@@ -1235,7 +1236,7 @@ final class RosterTest extends TestCase
             'position_id' => 'position-1',
         ]);
         DB::table('departments')->insert(['department_id' => 'department-2', 'name' => 'Housekeeping']);
-        DB::table('positions')->insert(['position_id' => 'position-2', 'title' => 'Room Attendant']);
+        DB::table('positions')->insert(['position_id' => 'position-2', 'title' => 'Room Attendant', 'department_id' => 'department-2']);
         DB::table('employees')->insert([
             'employee_id' => 'employee-2',
             'first_name' => 'Morgan',

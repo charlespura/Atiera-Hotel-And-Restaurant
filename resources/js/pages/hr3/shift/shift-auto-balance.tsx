@@ -187,7 +187,7 @@ export default function ShiftAutoBalance({
                                     onChange={(event) => event.currentTarget.form?.requestSubmit()}
                                     className="block min-w-48 rounded border bg-background p-2"
                                 >
-                                    <option value="" disabled={positions.length === 1 && positionId !== ''}>Select position</option>
+                                    <option value="" disabled={positions.length === 1 && positionId !== ''}>{!departmentId ? 'Select department first' : positions.length ? 'Select position' : 'No positions available'}</option>
                                     {positions.map((position) => (
                                         <option
                                             key={position.position_id}

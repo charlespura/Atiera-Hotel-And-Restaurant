@@ -214,7 +214,7 @@ export default function Timesheets(props: Props) {
                                         name="position"
                                         defaultValue={positions.some((option) => option.value === filters.position) ? filters.position : ''}
                                     >
-                                        <option value="">All positions</option>
+                                        <option value="">{positions.length ? "All positions" : "No positions available"}</option>
                                         {positions.map((option) => (
                                             <option
                                                 key={option.value}

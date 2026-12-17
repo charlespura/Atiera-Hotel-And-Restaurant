@@ -13,7 +13,6 @@ import {
     StatusBadge,
 } from "@/components/erp";
 import type { Option } from "@/components/erp";
-import { positionsOf } from "@/components/erp";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import AppLayout from "@/layouts/app-layout";
@@ -84,12 +83,13 @@ function ChangeForm({ props, employee }: { props: Props; employee: Employee }) {
     const form = useForm({
         employee: props.employeeId,
         change_type: "",
-        department_id: "",
-        position_id: "",
+        department_id: employee.department_id ?? "",
+        position_id: employee.position_id ?? "",
         salary: "",
         effective_date: props.today,
         remarks: "",
     });
+    const positions = props.positions.filter((p) => form.data.department_id && p.department === form.data.department_id);
     function submit(event: FormEvent) {
         event.preventDefault();
         form.post(base, { preserveScroll: true });
@@ -110,41 +110,20 @@ function ChangeForm({ props, employee }: { props: Props; employee: Employee }) {
                 </Field>
                 <Field label="Department">
                     <Select
+                        required
+                        blank="Select department"
                         options={props.departments}
-                        value={
-                            form.data.department_id ||
-                            (employee.department_id ?? "")
-                        }
-                        onChange={(e) => {
-                            const department = e.target.value;
-                            const position =
-                                form.data.position_id ||
-                                (employee.position_id ?? "");
-                            const fits = positionsOf(
-                                props.positions,
-                                department,
-                                (p) => p.department,
-                            ).some((p) => p.value === position);
-                            form.setData((data) => ({
-                                ...data,
-                                department_id: department,
-                                position_id: fits ? data.position_id : "",
-                            }));
-                        }}
+                        value={form.data.department_id}
+                        onChange={(e) => form.setData({ ...form.data, department_id: e.target.value, position_id: "" })}
                     />
                 </Field>
                 <Field label="Position">
                     <Select
-                        options={positionsOf(
-                            props.positions,
-                            form.data.department_id ||
-                                (employee.department_id ?? ""),
-                            (p) => p.department,
-                        )}
-                        value={
-                            form.data.position_id ||
-                            (employee.position_id ?? "")
-                        }
+                        required
+                        disabled={!form.data.department_id}
+                        blank={!form.data.department_id ? "Select department first" : positions.length ? "Select position" : "No positions available"}
+                        options={positions}
+                        value={positions.some((p) => p.value === form.data.position_id) ? form.data.position_id : ""}
                         onChange={(e) =>
                             form.setData("position_id", e.target.value)
                         }
