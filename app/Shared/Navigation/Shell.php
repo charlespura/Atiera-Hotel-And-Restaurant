@@ -39,7 +39,7 @@ final class Shell
         'Government Remittances' => 'Remittances', 'HR Analytics' => 'HR data', 'Diagnostic Scheduling' => 'Check-ups',
     ];
 
-    /** @var array<string, array{label: string, path: string}> */
+    /** @var array<string, array{label: string, path: string, icon: string}> */
     private array $configuration = [];
 
     private NavAccess $access;
@@ -56,7 +56,7 @@ final class Shell
         $this->tabs = new ModuleTabs($this->access, $request);
         foreach (ConfigurableTypeService::GROUPS + ConfigurableTypeService::EDITORS as $key => $spec) {
             if ($this->access->atLeast($spec['permission'], $spec['minimum_scope'] ?? 'all')) {
-                $this->configuration[$key] = ['label' => $spec['label'], 'path' => $spec['path']];
+                $this->configuration[$key] = ['label' => $spec['label'], 'path' => $spec['path'], 'icon' => $spec['icon']];
             }
         }
     }
@@ -84,6 +84,7 @@ final class Shell
                 'dedicated' => isset(ConfigurableTypeService::EDITORS[$selected]),
                 'groups' => array_map(static fn (array $item): string => $item['label'], $this->configuration),
                 'paths' => array_map(static fn (array $item): string => $item['path'], $this->configuration),
+                'icons' => array_map(static fn (array $item): string => $item['icon'], $this->configuration),
             ],
             'dashboard' => self::DASHBOARD,
             'sections' => $sections,

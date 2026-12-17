@@ -418,7 +418,7 @@ final class ModuleTabs
         ];
 
         foreach (ConfigurableTypeService::GROUPS as $group => $spec) {
-            $tab = [$spec['path'], $spec['label'], 'settings', [$spec['permission']], false,
+            $tab = [$spec['path'], $spec['label'], $spec['icon'], [$spec['permission']], false,
                 ['scope' => $spec['minimum_scope'] ?? 'all', 'configure' => true]];
             $catalog[$spec['module']][1][] = $tab;
             if ($group === 'vehicle_fuel') {

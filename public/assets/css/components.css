@@ -201,6 +201,9 @@ table.ui-table { width: 100%; border-collapse: collapse; border-spacing: 0; bord
 .ui-table .ui-table-actions-heading { text-align: center !important; padding-right: 16px !important; cursor: default !important; pointer-events: none; }
 .ui-table .ui-table-actions-heading::before, .ui-table .ui-table-actions-heading::after,
 .ui-table .ui-table-actions-heading .dt-column-order { display: none !important; }
+/* Number columns are right-aligned: keep the sort arrow beside the heading. DataTables pins it to the far left of the cell, where it read as an empty column. */
+table.ui-table.dataTable > thead > tr > th:is(.dt-type-numeric, .dt-type-date) div.dt-column-header { justify-content: flex-end; }
+table.ui-table.dataTable > thead > tr > th:is(.dt-type-numeric, .dt-type-date) div.dt-column-header .dt-column-title { flex-grow: 0; }
 .ui-table :is(td.dataTables_empty, td.dt-empty) { padding: 32px 16px !important; color: var(--muted); text-align: center; }
 :is(.dataTables_wrapper, .dt-container) { min-width: 0; max-width: 100%; color: var(--text); font-size: 13px; }
 :is(.dataTables_filter, .dt-search) { margin: 0 0 14px !important; }

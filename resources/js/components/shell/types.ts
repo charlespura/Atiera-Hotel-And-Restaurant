@@ -33,6 +33,8 @@ export type Configuration = {
     group: string;
     groups: Record<string, string>;
     paths: Record<string, string>;
+    /** Each type's lucide icon (tab-icon.tsx), the same one its module tab shows. */
+    icons?: Record<string, string>;
     dedicated: boolean;
 };
 

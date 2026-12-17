@@ -10,6 +10,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { TabIcon } from './tab-icon';
 import type { Configuration, ShellTab } from './types';
 
 const departments = [
@@ -53,10 +54,17 @@ export function departmentOf(key: string) {
     );
 }
 
-function TypeNavigation({ group, groups, paths }: Configuration) {
+function TypeNavigation({ group, groups, paths, icons }: Configuration) {
     const [expanded, setExpanded] = useState<string | null>(
         departmentOf(group),
     );
+    // The menu stays mounted from type to type, so its search and scroll stay put. When the type changes (the
+    // phone select, the back button), open the new type's module.
+    const [shown, setShown] = useState(group);
+    if (shown !== group) {
+        setShown(group);
+        setExpanded(departmentOf(group));
+    }
     const [query, setQuery] = useState('');
     const search = query.trim().toLowerCase();
     const allSections = [...departments.map(([name]) => name), 'General']
@@ -81,7 +89,13 @@ function TypeNavigation({ group, groups, paths }: Configuration) {
                 aria-label="Select type group"
                 className="hr-input w-full xl:hidden"
                 value={group}
-                onChange={(event) => router.get(paths[event.target.value])}
+                onChange={(event) =>
+                    router.get(
+                        paths[event.target.value],
+                        {},
+                        { preserveScroll: true },
+                    )
+                }
             >
                 {allSections.map(({ name, entries }) => (
                     <optgroup label={name} key={name}>
@@ -135,12 +149,20 @@ function TypeNavigation({ group, groups, paths }: Configuration) {
                                     <Link
                                         key={key}
                                         href={paths[key]}
+                                        preserveScroll
                                         aria-current={
                                             key === group ? 'page' : undefined
                                         }
-                                        className="block rounded-md py-2 pr-2 pl-6 hover:bg-muted aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary"
+                                        className="group flex items-center gap-2 rounded-md py-2 pr-2 pl-6 hover:bg-muted aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary"
                                     >
-                                        {label}
+                                        <span className="flex shrink-0 text-muted-foreground group-aria-[current=page]:text-primary [&>svg]:size-4">
+                                            <TabIcon
+                                                name={
+                                                    icons?.[key] ?? 'settings'
+                                                }
+                                            />
+                                        </span>
+                                        <span className="min-w-0">{label}</span>
                                     </Link>
                                 ))}
                         </div>
@@ -199,7 +221,7 @@ export function ConfigurationLayout({
                 )}
             </div>
             <div className="grid items-start gap-4 xl:grid-cols-[16rem_minmax(0,1fr)]">
-                <TypeNavigation key={group} {...configuration} />
+                <TypeNavigation {...configuration} />
                 <div className="min-w-0 space-y-3">
                     {configuration.dedicated && (
                         <div className="flex flex-wrap items-center justify-between gap-2">
