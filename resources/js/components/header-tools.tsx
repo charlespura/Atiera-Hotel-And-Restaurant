@@ -7,6 +7,13 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+    ClockPanel,
+    duration,
+    fmt,
+    timeText,
+    type ClockData,
+} from "@/components/clock-panel";
+import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuTrigger,
@@ -14,12 +21,10 @@ import {
 
 /*
  * The header tools of the legacy header (resources/views/layouts/header.php), for the Laravel pages:
- * the notification bell (include/get-notifications.php), the server clock with today's
+ * the notification bell (include/get-notifications.php), the clock with today's
  * details (include/clock-info.php), System Help and full screen. Links open with a full page load, since a result can
  * still be a legacy page.
  */
-
-const ZONE = "Asia/Manila";
 
 function xsrf(): string {
     const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
@@ -197,36 +202,6 @@ export function NotificationBell() {
     );
 }
 
-type ClockData = {
-    now: number;
-    employee: boolean;
-    shift: { name: string; start: string; end: string } | null;
-    rest_day: boolean;
-    attendance: { clock_in: string | null; clock_out: string | null } | null;
-    holiday: { name: string; type: string; color: string | null } | null;
-    cutoff: { date: string; pay_date: string | null } | null;
-    error?: string;
-};
-
-const fmt = (date: Date, options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat("en-US", { timeZone: ZONE, ...options }).format(
-        date,
-    );
-const timeText = (date: Date, seconds = false) =>
-    fmt(date, {
-        hour: "numeric",
-        minute: "2-digit",
-        ...(seconds ? { second: "2-digit" } : {}),
-        hour12: true,
-    });
-function duration(ms: number): string {
-    const minutes = Math.max(1, Math.round(Math.abs(ms) / 60000));
-    if (minutes < 60) return `${minutes} min`;
-    const hours = Math.floor(minutes / 60);
-    const rest = minutes % 60;
-    return rest ? `${hours} h ${rest} min` : `${hours} h`;
-}
-
 export function HeaderClock() {
     const { serverNow } = usePage().props;
     const [offset, setOffset] = useState(() =>
@@ -238,14 +213,14 @@ export function HeaderClock() {
     useEffect(() => {
         const timer = window.setInterval(
             () => setTick((t) => t + 1),
-            open ? 1000 : 15000,
+            open ? 5000 : 15000,
         );
         return () => window.clearInterval(timer);
     }, [open]);
     const now = useMemo(() => new Date(Date.now() + offset), [offset, tick]); // eslint-disable-line react-hooks/exhaustive-deps
     const drift =
         Math.abs(offset) >= 120000
-            ? `This device's clock is ${duration(offset)} ${offset > 0 ? "behind" : "ahead"}. The time shown here is the server's.`
+            ? `This device's clock is ${duration(offset)} ${offset > 0 ? "behind" : "ahead"}. The time shown here is the system's, not this device's.`
             : "";
     async function load() {
         try {
@@ -263,72 +238,6 @@ export function HeaderClock() {
             } as ClockData);
         }
     }
-    const rows: [string, string, string?][] = [];
-    if (info?.employee) {
-        if (info.shift) {
-            const start = new Date(info.shift.start);
-            const end = new Date(info.shift.end);
-            const t = now.getTime();
-            rows.push([
-                "Your shift",
-                `${info.shift.name} · ${timeText(start)} – ${timeText(end)}`,
-                t < start.getTime()
-                    ? `Starts in ${duration(start.getTime() - t)}`
-                    : t < end.getTime()
-                      ? `Ends in ${duration(end.getTime() - t)}`
-                      : `Ended ${duration(t - end.getTime())} ago`,
-            ]);
-            const att = info.attendance;
-            rows.push(
-                att?.clock_out
-                    ? [
-                          "Attendance",
-                          `Clocked out ${timeText(new Date(att.clock_out))}`,
-                          att.clock_in
-                              ? `In at ${timeText(new Date(att.clock_in))}`
-                              : "",
-                      ]
-                    : att?.clock_in
-                      ? [
-                            "Attendance",
-                            `Clocked in ${timeText(new Date(att.clock_in))}`,
-                        ]
-                      : [
-                            "Attendance",
-                            "Not clocked in",
-                            t >= start.getTime()
-                                ? "Your shift has started"
-                                : "",
-                        ],
-            );
-        } else {
-            rows.push([
-                "Your shift",
-                info.rest_day ? "Rest day" : "No shift today",
-            ]);
-        }
-    }
-    if (info?.holiday)
-        rows.push(["Holiday", info.holiday.name, info.holiday.type]);
-    if (info?.cutoff) {
-        const day = (ymd: string) => new Date(`${ymd}T00:00:00+08:00`);
-        const today = fmt(now, {
-            year: "numeric",
-            month: "2-digit",
-            day: "2-digit",
-        }).replace(/(\d+)\/(\d+)\/(\d+)/, "$3-$1-$2");
-        const days = Math.round(
-            (day(info.cutoff.date).getTime() - day(today).getTime()) / 86400000,
-        );
-        const short = (ymd: string) =>
-            fmt(day(ymd), { month: "short", day: "numeric" });
-        rows.push([
-            "Payroll cut-off",
-            `${short(info.cutoff.date)}${info.cutoff.pay_date ? ` · pay day ${short(info.cutoff.pay_date)}` : ""}`,
-            days <= 0 ? "Today" : days === 1 ? "Tomorrow" : `In ${days} days`,
-        ]);
-    }
-    if (info?.error) rows.push(["Note", info.error]);
     return (
         <DropdownMenu
             onOpenChange={(o) => {
@@ -341,7 +250,7 @@ export function HeaderClock() {
                     type="button"
                     id="clockButton"
                     className="account-clock"
-                    title={drift || "Philippine time (server clock)"}
+                    title={drift || "Philippine time"}
                     aria-label="Philippine time. Show today's shift and payroll dates"
                 >
                     <time className="account-clock-time">
@@ -359,59 +268,12 @@ export function HeaderClock() {
                     )}
                 </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-80 p-3">
-                <p className="text-2xl font-semibold tabular-nums">
-                    {timeText(now, true)}
-                </p>
-                <p className="text-sm">
-                    {fmt(now, {
-                        weekday: "long",
-                        day: "numeric",
-                        month: "long",
-                        year: "numeric",
-                    })}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                    Philippine time (UTC+8) · server clock
-                </p>
-                {drift && (
-                    <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">
-                        {drift}
-                    </p>
-                )}
-                <dl className="mt-3 space-y-2 text-sm" aria-live="polite">
-                    {info === null ? (
-                        <div>
-                            <dt className="text-xs text-muted-foreground">
-                                Today
-                            </dt>
-                            <dd>Loading…</dd>
-                        </div>
-                    ) : rows.length === 0 ? (
-                        <div>
-                            <dt className="text-xs text-muted-foreground">
-                                Today
-                            </dt>
-                            <dd>Nothing scheduled</dd>
-                        </div>
-                    ) : (
-                        rows.map(([label, value, detail]) => (
-                            <div key={label}>
-                                <dt className="text-xs text-muted-foreground">
-                                    {label}
-                                </dt>
-                                <dd>
-                                    {value}
-                                    {detail && (
-                                        <span className="block text-xs text-muted-foreground">
-                                            {detail}
-                                        </span>
-                                    )}
-                                </dd>
-                            </div>
-                        ))
-                    )}
-                </dl>
+            <DropdownMenuContent
+                align="end"
+                sideOffset={8}
+                className="clock-panel"
+            >
+                <ClockPanel now={now} info={info} drift={drift} />
             </DropdownMenuContent>
         </DropdownMenu>
     );
