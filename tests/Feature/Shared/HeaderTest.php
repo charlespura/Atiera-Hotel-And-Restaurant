@@ -45,6 +45,28 @@ final class HeaderTest extends TestCase
         $this->assertContains('Add Employee', $titles);
     }
 
+    public function test_search_finds_type_pages_for_people_who_may_edit_them(): void
+    {
+        $search = fn (string $q): array => array_column($this->getJson('/include/search.php?q='.urlencode($q))->assertOk()->json(), 'title');
+
+        $this->actingAs(Hr4Schema::user('u-chef', ['menu.manage' => 'all']));
+        $this->assertSame(['Menu categories · CORE2 Restaurant'], $search('menu cate'));
+        $this->assertSame(['Menu categories · CORE2 Restaurant'], $search('Menu category'));
+
+        // Menu categories need company-wide menu.manage, as in the type menu.
+        $this->actingAs(Hr4Schema::user('u-sous', ['menu.manage' => 'department']));
+        $this->assertSame([], $search('menu cate'));
+        $this->actingAs(Hr4Schema::user('u-guest', ['leave.request' => 'own']));
+        $this->assertSame([], $search('menu cate'));
+        $this->assertSame([], $search('configurable types'));
+
+        // Shift types need department-wide schedule.manage; "add shift" still finds the shift editor, once.
+        $this->actingAs(Hr4Schema::user('u-sup', ['schedule.manage' => 'department']));
+        $this->assertSame(['Status types · HR3 Workforce'], $search('status type'));
+        $this->assertSame(['Shifts · HR3 Workforce'], $search('add shift'));
+        $this->assertNotContains('Menu categories · CORE2 Restaurant', $search('configurable types'));
+    }
+
     public function test_clock_fullscreen_and_help(): void
     {
         $this->actingAs(Hr4Schema::user('u-ana', ['claims.file' => 'own']));
