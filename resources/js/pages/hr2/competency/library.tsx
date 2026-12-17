@@ -31,7 +31,7 @@ function CompetencyForm({ props }: { props: Props }) {
 function DeleteCompetency({ id, position }: { id: string; position: string }) {
     const form = useForm({ action: 'delete_competency', competency_id: id, position });
     return <form onSubmit={(event) => { event.preventDefault(); if (window.confirm('Delete this competency and its ratings? Its position requirements and all employee ratings are deleted too.')) form.post(base); }}>
-        <RowAction kind="delete" disabled={form.processing} />
+        <RowAction kind="delete" type="submit" disabled={form.processing} />
     </form>;
 }
 
