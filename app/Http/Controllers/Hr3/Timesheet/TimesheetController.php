@@ -121,7 +121,11 @@ final class TimesheetController
                 $departments[] = ['value' => $department['department_id'], 'label' => $department['name']];
             }
         }
-        $positions = array_map(static fn (array $row): array => ['value' => $row['position_id'], 'label' => $row['title'], 'department' => $row['department_id'] ?? ''], $timesheets->positions($scope, $departmentId));
+        $positions = array_map(static fn (array $row): array => [
+            'value' => $row['position_id'],
+            'label' => $row['title'],
+            'department' => $row['department_id'],
+        ], $timesheets->positions($scope, $departmentId));
         $totalHours = array_sum(array_map(static fn (array $row): float => (float) $row['total_hours'], $rows));
 
         return Inertia::render('hr3/timesheet/timesheet', [
