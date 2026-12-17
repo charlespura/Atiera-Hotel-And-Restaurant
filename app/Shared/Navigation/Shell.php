@@ -7,6 +7,7 @@ namespace App\Shared\Navigation;
 use App\Hr3\TimeCheck\Hr3Files;
 use App\Http\Controllers\Shared\DashboardController;
 use App\Models\User;
+use App\Shared\Settings\ConfigurableTypeService;
 use Illuminate\Support\Facades\DB;
 use App\Support\Access;
 use Illuminate\Http\Request;
@@ -291,6 +292,10 @@ final class Shell
                 ['User Management', '/shared/user/user-profile', 'user-plus', '/shared/user/user-profile|/shared/user/create-user|/shared/user/user-log|/shared/user/role-type', $a->atLeast('user.manage', 'all')],
                 ['Roles & Permissions', '/shared/rbac/roles', 'shield', '/shared/rbac/roles|/shared/rbac/matrix|/shared/rbac/assignments', $a->any('role.assign', 'rbac.manage')],
                 ['Audit Trail', '/shared/rbac/audit-trail', 'history', '/shared/rbac/audit-trail', $a->any('audit.view')],
+                ['Configurable Types', '/shared/settings/configurable-types', 'settings', '/shared/settings/configurable-types', array_filter(
+                    ConfigurableTypeService::GROUPS,
+                    static fn (array $group): bool => $a->atLeast($group['permission'], $group['minimum_scope'] ?? 'all')
+                ) !== []],
             ],
         ];
     }
