@@ -68,7 +68,7 @@ export default function ShiftRequestStatuses({
                     </Button>
                 </header>
 
-                <div className="hr-split hr-split-form">
+                <div className="space-y-3">
                     <Card>
                         <CardHeader>
                             <CardTitle>All statuses</CardTitle>
@@ -140,11 +140,9 @@ export default function ShiftRequestStatuses({
                         </CardContent>
                     </Card>
 
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>How statuses work</CardTitle>
-                        </CardHeader>
-                        <CardContent>
+                    <details className="rounded-xl border bg-card p-4 text-sm">
+                        <summary className="cursor-pointer font-medium">How statuses work</summary>
+                        <div className="mt-3">
                             <ol className="hr-timeline">
                                 <li>
                                     A shift request starts{' '}
@@ -159,8 +157,8 @@ export default function ShiftRequestStatuses({
                                     workflow. Extra statuses are for reference.
                                 </li>
                             </ol>
-                        </CardContent>
-                    </Card>
+                        </div>
+                    </details>
                 </div>
 
                 {editing && (

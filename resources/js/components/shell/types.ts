@@ -29,7 +29,15 @@ export type ShellTab = {
     active: boolean;
 };
 
+export type Configuration = {
+    group: string;
+    groups: Record<string, string>;
+    paths: Record<string, string>;
+    dedicated: boolean;
+};
+
 export type ShellData = {
+    configuration?: Configuration | null;
     dashboard: string;
     sections: ShellSection[];
     mobile: ShellLink[];

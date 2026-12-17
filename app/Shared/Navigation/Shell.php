@@ -39,6 +39,9 @@ final class Shell
         'Government Remittances' => 'Remittances', 'HR Analytics' => 'HR data', 'Diagnostic Scheduling' => 'Check-ups',
     ];
 
+    /** @var array<string, array{label: string, path: string}> */
+    private array $configuration = [];
+
     private NavAccess $access;
 
     private ModuleTabs $tabs;
@@ -51,6 +54,11 @@ final class Shell
         $this->me = $access->for($user);
         $this->access = new NavAccess($user, $access, $router);
         $this->tabs = new ModuleTabs($this->access, $request);
+        foreach (ConfigurableTypeService::GROUPS + ConfigurableTypeService::EDITORS as $key => $spec) {
+            if ($this->access->atLeast($spec['permission'], $spec['minimum_scope'] ?? 'all')) {
+                $this->configuration[$key] = ['label' => $spec['label'], 'path' => $spec['path']];
+            }
+        }
     }
 
     /** @return array<string, mixed> */
@@ -58,13 +66,25 @@ final class Shell
     {
         $path = '/' . trim($this->request->path(), '/');
         $path = preg_replace('/\.php$/', '', $path) ?? $path;
-        // Module URLs share the Configurable Types workspace and its Administration link.
-        $sidebarPath = in_array($path, array_column(ConfigurableTypeService::GROUPS, 'path'), true)
-            ? '/shared/settings/configurable-types' : $path;
-        [$sections, $mobile] = $this->sidebar($sidebarPath);
-        [$title, $module] = $this->heading($path);
+        // Multi-purpose pages share the layout only on their types tab.
+        $selected = null;
+        foreach ($this->configuration as $key => $item) {
+            if ($item['path'] === $path || ($this->request->query('tab') === 'types' && $item['path'] === $path.'?tab=types')) {
+                $selected = $key;
+                break;
+            }
+        }
+        $workspace = $selected !== null ? '/shared/settings/configurable-types' : $path;
+        [$sections, $mobile] = $this->sidebar($workspace);
+        [$title, $module] = $this->heading($workspace);
 
         return [
+            'configuration' => $selected === null ? null : [
+                'group' => $selected,
+                'dedicated' => isset(ConfigurableTypeService::EDITORS[$selected]),
+                'groups' => array_map(static fn (array $item): string => $item['label'], $this->configuration),
+                'paths' => array_map(static fn (array $item): string => $item['path'], $this->configuration),
+            ],
             'dashboard' => self::DASHBOARD,
             'sections' => $sections,
             'mobile' => $mobile,
@@ -295,10 +315,7 @@ final class Shell
                 ['User Management', '/shared/user/user-profile', 'user-plus', '/shared/user/user-profile|/shared/user/create-user|/shared/user/user-log|/shared/user/role-type', $a->atLeast('user.manage', 'all')],
                 ['Roles & Permissions', '/shared/rbac/roles', 'shield', '/shared/rbac/roles|/shared/rbac/matrix|/shared/rbac/assignments', $a->any('role.assign', 'rbac.manage')],
                 ['Audit Trail', '/shared/rbac/audit-trail', 'history', '/shared/rbac/audit-trail', $a->any('audit.view')],
-                ['Configurable Types', '/shared/settings/configurable-types', 'settings', '/shared/settings/configurable-types', array_filter(
-                    ConfigurableTypeService::GROUPS,
-                    static fn (array $group): bool => $a->atLeast($group['permission'], $group['minimum_scope'] ?? 'all')
-                ) !== []],
+                ['Configurable Types', '/shared/settings/configurable-types', 'settings', '/shared/settings/configurable-types', $this->configuration !== []],
             ],
         ];
     }
