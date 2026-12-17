@@ -41,3 +41,4 @@ __pycache__/
 # Runtime uploads and private files written by the app (never commit)
 /public/uploads/
 /storage/private/
+/docs/atiera-improvement-roadmap.md
