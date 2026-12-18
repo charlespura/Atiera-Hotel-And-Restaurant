@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Http\Controllers\Shared\HeaderController;
+use App\Models\User;
 use App\Shared\Notifications\NotificationFeed;
 use App\Support\Access;
 use App\Support\Auth\LoginSecurity;
@@ -93,7 +94,7 @@ class HandleInertiaRequests extends Middleware
             'shell' => fn (): ?array => $user ? (new Shell($user, $request, app(Access::class), app('router')))->toArray() : null,
             // Seconds without activity before sign-out (EnsureSessionIsValid); the "Still there?" box warns a minute
             // before (resources/js/components/shell/idle-warning.tsx).
-            'idleSeconds' => fn (): ?int => $user ? app(LoginSecurity::class)->idleMinutes(app(Access::class)->for($user)['permissions']) * 60 : null,
+            'idleSeconds' => fn (): ?int => $user instanceof User ? app(LoginSecurity::class)->idleMinutes(app(Access::class)->for($user)['permissions']) * 60 : null,
             'stepUp' => fn () => $request->session()->get('step_up_prompt'),
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
