@@ -445,6 +445,8 @@ export default function AuditTrail(props: Props) {
                                         (format) => (
                                             <a
                                                 key={format}
+                                                data-identity="export the audit trail"
+                                                data-report="audit_trail"
                                                 className={linkClass}
                                                 href={
                                                     base +

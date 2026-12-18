@@ -191,7 +191,7 @@ export default function SystemHealth(props: Props) {
                             onClick={() => post({ action: "test" })}
                         >
                             {translate("Test restore")}</Button>
-                        <form method="post" action={base}>
+                        <form data-identity="download a backup" method="post" action={base}>
                             <input
                                 type="hidden"
                                 name="_token"

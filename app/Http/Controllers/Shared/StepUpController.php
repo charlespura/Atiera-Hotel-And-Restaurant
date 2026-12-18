@@ -4,23 +4,36 @@ namespace App\Http\Controllers\Shared;
 
 use App\Http\Controllers\Controller;
 use App\Support\Audit\AuditTrail;
+use App\Support\Exports\ProtectedExport;
+use App\Support\StepUp;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 final class StepUpController extends Controller
 {
-    public function create(Request $request): Response
+    public function create(Request $request): Response|JsonResponse
     {
+        // Native downloads cannot receive an Inertia prompt. Check before submitting the original form.
+        if ($request->wantsJson() && $request->has('check')) {
+            $report = $request->query('check');
+            abort_unless(is_string($report) && in_array($report, ['action', 'shift_report', 'timesheet_report', 'diagnostics', 'audit_trail'], true), 422);
+            $required = ! StepUp::fresh($request) && ($report === 'action' || app(ProtectedExport::class)->level($report) === 'confirm');
+
+            return response()->json(['required' => $required])->header('Cache-Control', 'no-store');
+        }
+
         return Inertia::render('shared/user/step-up', [
             'purpose' => mb_substr(trim((string) $request->query('purpose', 'complete this sensitive action')), 0, 120),
             'intended' => $this->safeIntended((string) $request->query('intended', '/')),
         ]);
     }
 
-    public function store(Request $request, AuditTrail $audit): RedirectResponse
+    public function store(Request $request, AuditTrail $audit): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
             'password' => ['required', 'string', 'max:1024'],
@@ -40,7 +53,7 @@ final class StepUpController extends Controller
             abort(403);
         }
         if ($row->stepup_locked_until !== null && strtotime((string) $row->stepup_locked_until) > time()) {
-            return back()->withErrors(['password' => 'Too many wrong passwords. Step-up is blocked for 15 minutes.']);
+            throw ValidationException::withMessages(['password' => 'Too many wrong passwords. Step-up is blocked for 15 minutes.']);
         }
         if (! password_verify($validated['password'], (string) $row->password_hash)) {
             $count = $this->recordFailure($userId);
@@ -48,7 +61,7 @@ final class StepUpController extends Controller
                 'module' => 'security', 'status' => 'failed', 'description' => 'Failed to confirm identity to '.$purpose,
             ]);
 
-            return back()->withErrors(['password' => $count >= 5
+            throw ValidationException::withMessages(['password' => $count >= 5
                 ? 'Too many wrong passwords. Step-up is blocked for 15 minutes.'
                 : 'That password is not correct.']);
         }
@@ -61,7 +74,10 @@ final class StepUpController extends Controller
             'module' => 'security', 'description' => 'Confirmed identity to '.$purpose,
         ]);
 
-        // From the window on the page (step-up-dialog.tsx): back to that page; the window then repeats the action.
+        if (! empty($validated['modal']) && $request->wantsJson()) {
+            return response()->json(['confirmed' => true]);
+        }
+
         if (! empty($validated['modal'])) {
             return redirect($this->safeIntended((string) ($validated['intended'] ?? '/')));
         }

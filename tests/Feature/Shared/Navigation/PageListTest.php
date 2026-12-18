@@ -25,6 +25,7 @@ final class PageListTest extends TestCase
 {
     /** Staff addresses that are not pages: files, feeds and sign-in hand-offs. */
     private const NOT_PAGES = [
+        '/shared/user/profile/download',
         '/hr1/applicants/file', '/hr4/diagnostics/file', '/hr3/timesheet/dashboard',
         '/hr3/time-attendance/employee-attendance-report', '/hr3/shift/discord-connect',
         '/shared/user/setting/discord-connect', '/shared/executive/live-office/feed',

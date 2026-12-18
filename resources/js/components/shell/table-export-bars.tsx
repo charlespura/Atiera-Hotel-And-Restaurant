@@ -1,3 +1,4 @@
+import { confirmBefore } from './step-up-dialog';
 import { router, usePage } from '@inertiajs/react';
 import { useEffect } from 'react';
 import { exportableTables, exportTable } from '@/lib/table-export';
@@ -31,7 +32,7 @@ export function TableExportBars() {
             element.title = locked
                 ? `Download as ${text}; the file is locked with a one-time password shown after export`
                 : `Download this table as ${text}`;
-            element.addEventListener('click', () => {
+            const send = () => {
                 const problem = exportTable(
                     table,
                     format,
@@ -40,6 +41,10 @@ export function TableExportBars() {
                 );
                 note.textContent = problem ?? '';
                 note.hidden = !problem;
+            };
+            element.addEventListener('click', () => {
+                if (tableExport.level === 'confirm') void confirmBefore('export this report', send);
+                else send();
             });
             return element;
         };

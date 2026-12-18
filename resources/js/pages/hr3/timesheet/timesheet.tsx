@@ -137,7 +137,7 @@ export default function Timesheets(props: Props) {
                                 : translate("Review and approve daily timesheets")}
                         </p>
                     </div>
-                    <ExportLinks links={[['PDF', exportHref('pdf')], ['Excel', exportHref('excel')]]} />
+                    <ExportLinks report="timesheet_report" links={[['PDF', exportHref('pdf')], ['Excel', exportHref('excel')]]} />
                 </header>
 
                 <FlashMessage />
