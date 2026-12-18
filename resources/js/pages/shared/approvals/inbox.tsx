@@ -86,10 +86,10 @@ function BackupForm({
     return (
         <form onSubmit={submit} className="space-y-3">
             {approverField && (
-                <Field label="Approver">
+                <Field label={translate("Approver")}>
                     <Select
                         required
-                        blank="Approver…"
+                        blank={translate("Approver…")}
                         options={approverField.map((p) => ({
                             value: p.user_id,
                             label: p.name,
@@ -101,7 +101,7 @@ function BackupForm({
                     />
                 </Field>
             )}
-            <Field label="Backup">
+            <Field label={translate("Backup")}>
                 <Select
                     required
                     blank={translate("Choose…")}
@@ -118,7 +118,7 @@ function BackupForm({
                 />
             </Field>
             <div className="grid grid-cols-2 gap-2">
-                <Field label="Also from (optional)">
+                <Field label={translate("Also from (optional)")}>
                     <Input
                         type="date"
                         value={form.data.starts_on}
@@ -138,22 +138,20 @@ function BackupForm({
                 </Field>
             </div>
             <small className="block text-muted-foreground">
-                For a trip or training that is not leave. Leave both empty to
-                cover only approved leave.
-            </small>
+                {translate("For a trip or training that is not leave. Leave both empty to cover only approved leave.")}</small>
             <Button disabled={form.processing}>
                 {approverField
-                    ? "Set backup"
+                    ? translate("Set backup")
                     : mine
-                      ? "Change backup"
-                      : "Save backup"}
+                      ? translate("Change backup")
+                      : translate("Save backup")}
             </Button>
         </form>
     );
 }
 
 function remove(approverUserId?: string) {
-    if (window.confirm("Remove this backup approver?")) {
+    if (window.confirm(translate("Remove this backup approver?"))) {
         router.post(
             base,
             {
@@ -181,28 +179,26 @@ export default function Inbox(props: Props) {
                 <FlashMessage />
                 {props.covering.map(([name, until]) => (
                     <Notice key={name} tone="info">
-                        You are covering for <strong>{name}</strong> until{" "}
-                        {date(until)}: their approvals are included below and
-                        you can decide them on their pages.
-                    </Notice>
+                        {translate("You are covering for")} <strong>{name}</strong>  {translate("until")}{" "}
+                        {date(until)}{translate(": their approvals are included below and you can decide them on their pages.")}</Notice>
                 ))}
                 <Stats>
                     <Stat
-                        label="Waiting for me"
+                        label={translate("Waiting for me")}
                         value={props.total}
-                        detail={`${props.groups.length} kind(s) of request`}
+                        detail={translate(":value1 kind(s) of request", { value1: props.groups.length })}
                     />
                     <Stat
-                        label="Oldest"
+                        label={translate("Oldest")}
                         value={
                             props.total
                                 ? days(props.oldest).replace("Today", "0 days")
                                 : "—"
                         }
-                        detail={`After ${props.escalate} days it goes to the company-wide approvers`}
+                        detail={translate("After :value1 days it goes to the company-wide approvers", { value1: props.escalate })}
                     />
                     <Stat
-                        label="My backup"
+                        label={translate("My backup")}
                         value={
                             props.mine
                                 ? props.mine.backup_name
@@ -214,10 +210,10 @@ export default function Inbox(props: Props) {
                             props.mine
                                 ? props.mine.starts_on
                                     ? `${date(props.mine.starts_on)} – ${date(props.mine.ends_on)}`
-                                    : "While I am on approved leave"
+                                    : translate("While I am on approved leave")
                                 : props.isApprover
-                                  ? "Name one below"
-                                  : "You do not approve anything"
+                                  ? translate("Name one below")
+                                  : translate("You do not approve anything")
                         }
                     />
                 </Stats>
@@ -228,7 +224,7 @@ export default function Inbox(props: Props) {
                             .map((department) => (
                                 <Panel
                                     key={department}
-                                    title={`${department} · ${byDepartment[department].reduce((n, g) => n + g.count, 0)} waiting`}
+                                    title={translate(":value1 · :value2 waiting", { value1: department, value2: byDepartment[department].reduce((n, g) => n + g.count, 0) })}
                                 >
                                     {byDepartment[department].map((group) => (
                                         <div
@@ -236,15 +232,13 @@ export default function Inbox(props: Props) {
                                             className="space-y-2"
                                         >
                                             <h3 className="text-sm font-semibold">
-                                                {group.label} · {group.count}{" "}
+                                                {group.label}  {translate("·")} {group.count}{" "}
                                                 {group.link && (
                                                     <a
                                                         className={`${linkClass} font-normal`}
                                                         href={group.link}
                                                     >
-                                                        Open the page to decide
-                                                        →
-                                                    </a>
+                                                        {translate("Open the page to decide →")}</a>
                                                 )}
                                             </h3>
                                             <DataTable
@@ -291,11 +285,10 @@ export default function Inbox(props: Props) {
                                             {group.count >
                                                 group.items.length && (
                                                 <p className="text-sm text-muted-foreground">
-                                                    and{" "}
+                                                    {translate("and")}{" "}
                                                     {group.count -
                                                         group.items.length}{" "}
-                                                    more on the page
-                                                </p>
+                                                    {translate("more on the page")}</p>
                                             )}
                                         </div>
                                     ))}
@@ -304,30 +297,26 @@ export default function Inbox(props: Props) {
                         {props.groups.length === 0 && (
                             <Panel>
                                 <p className="text-sm text-muted-foreground">
-                                    Nothing is waiting for your decision.
-                                </p>
+                                    {translate("Nothing is waiting for your decision.")}</p>
                             </Panel>
                         )}
                         {props.canManage && (
-                            <Panel title="Backup approvers">
+                            <Panel title={translate("Backup approvers")}>
                                 <p className="text-sm text-muted-foreground">
-                                    Everyone's backups. A backup covers while
-                                    the approver is on approved leave, or
-                                    between the dates given.
-                                </p>
+                                    {translate("Everyone's backups. A backup covers while the approver is on approved leave, or between the dates given.")}</p>
                                 <DataTable
-                                    label="Backup approvers"
+                                    label={translate("Backup approvers")}
                                     rows={props.delegations}
                                     rowKey={(d) => d.approver_user_id}
-                                    empty="No backup approvers yet."
+                                    empty={translate("No backup approvers yet.")}
                                     columns={[
                                         {
-                                            label: "Approver",
+                                            label: translate("Approver"),
                                             cell: (d) =>
                                                 `${d.approver_name}${d.approver_department ? ` · ${d.approver_department}` : ""}`,
                                         },
                                         {
-                                            label: "Backup",
+                                            label: translate("Backup"),
                                             cell: (d) => d.backup_name,
                                         },
                                         {
@@ -344,8 +333,7 @@ export default function Inbox(props: Props) {
                                                     <StatusBadge status="Active" />
                                                 ) : (
                                                     <span className="text-muted-foreground">
-                                                        Not covering
-                                                    </span>
+                                                        {translate("Not covering")}</span>
                                                 ),
                                         },
                                         {
@@ -368,23 +356,16 @@ export default function Inbox(props: Props) {
                             </Panel>
                         )}
                     </div>
-                    <Panel title="My backup approver">
+                    <Panel title={translate("My backup approver")}>
                         {!props.isApprover ? (
                             <p className="text-sm text-muted-foreground">
-                                You do not approve requests, so you do not need
-                                a backup.
-                                {props.coversMe.length > 0 &&
+                                {translate("You do not approve requests, so you do not need a backup.")}{props.coversMe.length > 0 &&
                                     ` You are the backup for ${props.coversMe.join(", ")}.`}
                             </p>
                         ) : (
                             <>
                                 <p className="text-sm text-muted-foreground">
-                                    While you are on approved leave, your backup
-                                    can approve what is waiting for you. Choose
-                                    someone in your department, or someone who
-                                    already approves the same requests
-                                    company-wide.
-                                </p>
+                                    {translate("While you are on approved leave, your backup can approve what is waiting for you. Choose someone in your department, or someone who already approves the same requests company-wide.")}</p>
                                 <BackupForm
                                     choices={props.choices}
                                     mine={props.mine}
@@ -395,12 +376,11 @@ export default function Inbox(props: Props) {
                                         size="sm"
                                         onClick={() => remove()}
                                     >
-                                        Remove my backup
-                                    </Button>
+                                        {translate("Remove my backup")}</Button>
                                 )}
                                 {props.coversMe.length > 0 && (
                                     <p className="text-sm text-muted-foreground">
-                                        You are the backup for{" "}
+                                        {translate("You are the backup for")}{" "}
                                         {props.coversMe.join(", ")}.
                                     </p>
                                 )}

@@ -51,7 +51,7 @@ final class CourseService
     {
         $title = trim((string) ($input['title'] ?? ''));
         if ($title === '') {
-            throw new RuleViolation('Enter a course title.');
+            throw new RuleViolation(__('Enter a course title.'));
         }
         $values = [
             mb_substr($title, 0, 200), $input['description'] ?: null, $input['category'] ?: null,
@@ -147,7 +147,7 @@ final class CourseService
         $choices = array_values(array_filter(array_map('trim', preg_split('/\R/', $choices) ?: [])));
         $correctIndex = $correct - 1;
         if (trim($question) === '' || count($choices) < 2 || ! isset($choices[$correctIndex])) {
-            throw new RuleViolation('Enter a question, at least two choices (one per line) and the number of the correct choice.');
+            throw new RuleViolation(__('Enter a question, at least two choices (one per line) and the number of the correct choice.'));
         }
         Db::exec('INSERT INTO course_questions (question_id, course_id, question, choices, correct_index, sort_order) VALUES (?, ?, ?, ?, ?, ?)',
             [(string) Str::uuid(), $courseId, mb_substr($question, 0, 500), json_encode($choices, JSON_UNESCAPED_UNICODE), $correctIndex, $sortOrder]);

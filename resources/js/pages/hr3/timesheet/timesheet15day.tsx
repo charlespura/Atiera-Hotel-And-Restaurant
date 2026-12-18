@@ -125,14 +125,12 @@ export default function CutoffReview(props: Props) {
 
     return (
         <>
-            <Head title="Cut-off review" />
+            <Head title={translate("Cut-off review")} />
             <div className="space-y-6">
                 <header>
-                    <PageTitle title="Cut-off review" fallback />
+                    <PageTitle title={translate("Cut-off review")} fallback />
                     <p className="mt-1 text-sm text-muted-foreground">
-                        Semi-monthly pay periods: the 1st to the 15th, and the
-                        16th to the end of the month
-                    </p>
+                        {translate("Semi-monthly pay periods: the 1st to the 15th, and the 16th to the end of the month")}</p>
                 </header>
 
                 <FlashMessage />
@@ -148,7 +146,7 @@ export default function CutoffReview(props: Props) {
                             <Stat
                                 label={translate("Timesheets")}
                                 value={String(detail.timesheets)}
-                                note="In this period"
+                                note={translate("In this period")}
                             />
                             <Stat
                                 label={translate("Pending")}
@@ -162,7 +160,7 @@ export default function CutoffReview(props: Props) {
                             <Stat
                                 label={translate("Total hours")}
                                 value={`${detail.hours.toFixed(1)}h`}
-                                note="All timesheets in the period"
+                                note={translate("All timesheets in the period")}
                             />
                         </section>
                         <section className="hr-card space-y-4">
@@ -206,9 +204,7 @@ export default function CutoffReview(props: Props) {
                                                     className="p-4 text-muted-foreground"
                                                     colSpan={8}
                                                 >
-                                                    No employee records found
-                                                    for this period.
-                                                </td>
+                                                    {translate("No employee records found for this period.")}</td>
                                             </tr>
                                         )}
                                         {props.detailRows.map((row, index) => (
@@ -223,11 +219,11 @@ export default function CutoffReview(props: Props) {
                                                 </td>
                                                 <td className="p-2">
                                                     {row.department_name ??
-                                                        'N/A'}
+                                                        translate("N/A")}
                                                 </td>
                                                 <td className="p-2">
                                                     {row.position_title ??
-                                                        'N/A'}
+                                                        translate("N/A")}
                                                 </td>
                                                 <td className="p-2 text-right">
                                                     {row.days_worked}  {translate("days")}</td>
@@ -265,7 +261,7 @@ export default function CutoffReview(props: Props) {
                                 }
                             />
                             <Stat
-                                label="With pending timesheets"
+                                label={translate("With pending timesheets")}
                                 value={String(pendingPeriods)}
                                 note={
                                     canEdit
@@ -274,7 +270,7 @@ export default function CutoffReview(props: Props) {
                                 }
                             />
                             <Stat
-                                label="This period"
+                                label={translate("This period")}
                                 value={props.current.status ?? '—'}
                                 note={periodLabel(
                                     props.current.start,
@@ -286,12 +282,9 @@ export default function CutoffReview(props: Props) {
                             <div>
                                 <h2 className="font-semibold">{translate("Pay periods")}</h2>
                                 <p className="text-sm text-muted-foreground">
-                                    Approving or rejecting a period applies to
-                                    its Pending timesheets. Open a period to
-                                    review employee hours first.
-                                </p>
+                                    {translate("Approving or rejecting a period applies to its Pending timesheets. Open a period to review employee hours first.")}</p>
                             </div>
-                            <DataTable label={translate("Pay periods")} rows={props.periods} rowKey={(period) => String(period.start)} empty="No timesheet periods yet. Periods appear here when timesheet records are available." columns={[
+                            <DataTable label={translate("Pay periods")} rows={props.periods} rowKey={(period) => String(period.start)} empty={translate("No timesheet periods yet. Periods appear here when timesheet records are available.")} columns={[
     { label: translate("Period"), cell: (period) => <><Link
                                                         className="underline"
                                                         href={`${page}?period=${period.start}`}
@@ -305,18 +298,15 @@ export default function CutoffReview(props: Props) {
                                                     </Link>
                                                     <br />
                                                     <small className="text-muted-foreground">
-                                                        {days(period)} calendar
-                                                        days
-                                                    </small></> },
+                                                        {days(period)}  {translate("calendar days")}</small></> },
     { label: translate("Employees"), numeric: true, cell: (period) => period.people },
     { label: translate("Timesheets"), numeric: true, cell: (period) => period.timesheets },
     { label: translate("Pending"), numeric: true, cell: (period) => period.pending },
     { label: translate("Total hours"), numeric: true, cell: (period) => <>{period.hours.toFixed(1)}h</> },
     { label: translate("Status"), cell: (period) => period.status ===
                                                     'Mixed' ? (
-                                                        <span title="This period contains more than one approval status">
-                                                            Mixed
-                                                        </span>
+                                                        <span title={translate("This period contains more than one approval status")}>
+                                                            {translate("Mixed")}</span>
                                                     ) : (
                                                         period.status
                                                     ) },

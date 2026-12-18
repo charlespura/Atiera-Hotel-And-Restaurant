@@ -107,15 +107,15 @@ export default function DepartmentSchedule({
 
     return (
         <>
-            <Head title="Department schedule" />
+            <Head title={translate("Department schedule")} />
             <div className="space-y-6">
                 <header>
-                    <PageTitle title="Department schedule" fallback />
+                    <PageTitle title={translate("Department schedule")} fallback />
                     <p className="text-sm text-muted-foreground">
                         {scope === 'department'
                             ? translate("Your department")
                             : translate("All departments")}
-                        {' · Today: '}
+                        {translate(" · Today: ")}
                         {dateLabel(today)}
                     </p>
                 </header>
@@ -137,13 +137,13 @@ export default function DepartmentSchedule({
                                 </div>
                                 <p className="mt-1 text-sm text-muted-foreground">
                                     {label === 'Rest days'
-                                        ? `Of ${stats.total.toLocaleString()} schedule rows`
+                                        ? translate("Of :value1 schedule rows", { value1: stats.total.toLocaleString() })
                                         : label === 'Next 7 days'
-                                          ? 'Scheduled from today'
+                                          ? translate("Scheduled from today")
                                           : label === 'Employees'
                                             ? scope === 'department'
-                                                ? 'In your department'
-                                                : 'Across all departments'
+                                                ? translate("In your department")
+                                                : translate("Across all departments")
                                             : dateLabel(today)}
                                 </p>
                             </CardContent>
@@ -154,10 +154,8 @@ export default function DepartmentSchedule({
                 <Card>
                     <CardHeader>
                         <CardTitle>
-                            Employee shift schedule
-                            <span className="ml-2 text-sm font-normal text-muted-foreground">
-                                Today’s rows are highlighted
-                            </span>
+                            {translate("Employee shift schedule")}<span className="ml-2 text-sm font-normal text-muted-foreground">
+                                {translate("Today’s rows are highlighted")}</span>
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
@@ -188,7 +186,7 @@ export default function DepartmentSchedule({
                                 <Input
                                     type="search"
                                     name="shift"
-                                    placeholder="Code or name"
+                                    placeholder={translate("Code or name")}
                                     defaultValue={filters.shift}
                                 />
                             </label>
@@ -211,12 +209,12 @@ export default function DepartmentSchedule({
                                 <Input
                                     type="search"
                                     name="notes"
-                                    placeholder="Contains..."
+                                    placeholder={translate("Contains...")}
                                     defaultValue={filters.notes}
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
-                                <span>Rows</span>
+                                <span>{translate("Rows")}</span>
                                 <select
                                     name="per_page"
                                     defaultValue={pagination.perPage}
@@ -237,7 +235,7 @@ export default function DepartmentSchedule({
                             </div>
                         </form>
 
-                        <DataTable label={translate("Records")} rows={rows} rowKey={(row) => `${row.date}-${row.employee}-${row.status}`} empty="No schedules match these filters." columns={[
+                        <DataTable label={translate("Records")} rows={rows} rowKey={(row) => `${row.date}-${row.employee}-${row.status}`} empty={translate("No schedules match these filters.")} columns={[
     { label: translate("Date"), cell: (row) => <><strong>
                                                     {dateLabel(row.date)}
                                                 </strong>
@@ -281,10 +279,9 @@ export default function DepartmentSchedule({
                         <footer className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
                             <span className="text-muted-foreground">
                                 {translate("Showing")} {first}–{last}  {translate("of")}{' '}
-                                {pagination.total.toLocaleString()} schedules
-                            </span>
+                                {pagination.total.toLocaleString()}  {translate("schedules")}</span>
                             <nav
-                                aria-label="Schedule pages"
+                                aria-label={translate("Schedule pages")}
                                 className="flex items-center gap-2"
                             >
                                 <Button

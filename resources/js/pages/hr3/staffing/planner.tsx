@@ -78,17 +78,13 @@ export default function StaffingPlanner(props: Props) {
                 <header>
                     <PageTitle title={translate("Staffing planner")} fallback />
                     <p className="text-sm text-muted-foreground">
-                        Staff needed vs scheduled · CORE1 occupancy and arrivals
-                        · CORE2 banquets
-                    </p>
+                        {translate("Staff needed vs scheduled · CORE1 occupancy and arrivals · CORE2 banquets")}</p>
                 </header>
 
                 {props.missing.length > 0 && (
                     <div className="rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm">
-                        Choose the HR department for {props.missing.join(', ')}{' '}
-                        in the settings so the planner can count and suggest
-                        staff.
-                    </div>
+                        {translate("Choose the HR department for")} {props.missing.join(', ')}{' '}
+                        {translate("in the settings so the planner can count and suggest staff.")}</div>
                 )}
 
                 <div className="hr-split hr-split-form">
@@ -96,11 +92,8 @@ export default function StaffingPlanner(props: Props) {
                         <Card>
                             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
                                 <CardTitle>
-                                    Staff needed vs scheduled
-                                    <span className="mt-1 block text-sm font-normal text-muted-foreground">
-                                        From hotel occupancy, arrivals and
-                                        confirmed banquets
-                                    </span>
+                                    {translate("Staff needed vs scheduled")}<span className="mt-1 block text-sm font-normal text-muted-foreground">
+                                        {translate("From hotel occupancy, arrivals and confirmed banquets")}</span>
                                 </CardTitle>
                                 <form
                                     method="get"
@@ -126,8 +119,7 @@ export default function StaffingPlanner(props: Props) {
                                                 <th className="p-2">{translate("Day")}</th>
                                                 <th className="p-2">{translate("Hotel")}</th>
                                                 <th className="p-2">
-                                                    Banquets
-                                                </th>
+                                                    {translate("Banquets")}</th>
                                                 {Object.values(props.areas).map(
                                                     (area) => (
                                                         <th
@@ -160,18 +152,16 @@ export default function StaffingPlanner(props: Props) {
                                                         </strong>
                                                     </td>
                                                     <td className="p-2">
-                                                        {day.inHouse} in house ·{' '}
-                                                        {day.toClean} to clean
-                                                        <small className="block text-muted-foreground">
+                                                        {day.inHouse}  {translate("in house ·")}{' '}
+                                                        {day.toClean}  {translate("to clean")}<small className="block text-muted-foreground">
                                                             {day.arrivals}{' '}
-                                                            arrivals ·{' '}
+                                                            {translate("arrivals ·")}{' '}
                                                             {day.departures}{' '}
-                                                            departures
-                                                        </small>
+                                                            {translate("departures")}</small>
                                                     </td>
                                                     <td className="p-2">
                                                         {day.banquets > 0
-                                                            ? `${day.banquets} · ${day.banquetGuests} guests`
+                                                            ? translate(":value1 · :value2 guests", { value1: day.banquets, value2: day.banquetGuests })
                                                             : '—'}
                                                     </td>
                                                     {Object.values(
@@ -193,8 +183,7 @@ export default function StaffingPlanner(props: Props) {
                                                                             {
                                                                                 data.gap
                                                                             }{' '}
-                                                                            short
-                                                                        </span>
+                                                                            {translate("short")}</span>
                                                                     ) : (
                                                                         <span className="ml-1 rounded-full border px-2 py-0.5 text-xs">
                                                                             {translate("Ready")}</span>
@@ -214,8 +203,7 @@ export default function StaffingPlanner(props: Props) {
                                                                                 area.key,
                                                                             )}
                                                                         >
-                                                                            Fill
-                                                                        </Link>
+                                                                            {translate("Fill")}</Link>
                                                                     )}
                                                             </td>
                                                         );
@@ -226,7 +214,7 @@ export default function StaffingPlanner(props: Props) {
                                     </table>
                                 </div>
                                 <p className="mt-3 text-sm text-muted-foreground">
-                                    Scheduled / needed.{' '}
+                                    {translate("Scheduled / needed.")}{' '}
                                     {Object.values(props.areas)
                                         .map(
                                             (area) =>
@@ -251,17 +239,14 @@ export default function StaffingPlanner(props: Props) {
                                     </CardTitle>
                                     <p className="text-sm text-muted-foreground">
                                         {selectedPlanArea
-                                            ? `${selectedPlanArea.scheduled} scheduled of ${selectedPlanArea.need} needed`
+                                            ? translate(":value1 scheduled of :value2 needed", { value1: selectedPlanArea.scheduled, value2: selectedPlanArea.need })
                                             : ''}
                                     </p>
                                 </CardHeader>
                                 <CardContent>
                                     {props.freeEmployees.length === 0 ? (
                                         <p className="text-sm text-muted-foreground">
-                                            Nobody in this department is free
-                                            that day (everyone is scheduled or
-                                            on leave).
-                                        </p>
+                                            {translate("Nobody in this department is free that day (everyone is scheduled or on leave).")}</p>
                                     ) : (
                                         <form
                                             method="post"
@@ -302,8 +287,7 @@ export default function StaffingPlanner(props: Props) {
                                                     defaultValue=""
                                                 >
                                                     <option value="" disabled>
-                                                        Select shift…
-                                                    </option>
+                                                        {translate("Select shift…")}</option>
                                                     {props.shifts.map(
                                                         (shift) => (
                                                             <option
@@ -318,12 +302,9 @@ export default function StaffingPlanner(props: Props) {
                                             </label>
                                             <div>
                                                 <p className="text-sm font-medium">
-                                                    Free employees
-                                                </p>
+                                                    {translate("Free employees")}</p>
                                                 <p className="mb-2 text-sm text-muted-foreground">
-                                                    The first {gap} are
-                                                    suggested to fill the gap.
-                                                </p>
+                                                    {translate("The first")} {gap}  {translate("are suggested to fill the gap.")}</p>
                                                 <div className="space-y-2">
                                                     {props.freeEmployees.map(
                                                         (employee, index) => (
@@ -377,22 +358,13 @@ export default function StaffingPlanner(props: Props) {
                         <CardContent className="space-y-4">
                             <ol className="hr-timeline">
                                 <li>
-                                    Rooms to clean are rooms in house the night
-                                    before (check-outs and stay-overs).
-                                </li>
+                                    {translate("Rooms to clean are rooms in house the night before (check-outs and stay-overs).")}</li>
                                 <li>
-                                    Front desk needs grow with arrivals; Food
-                                    &amp; Beverage with confirmed banquet
-                                    guests.
-                                </li>
+                                    {translate("Front desk needs grow with arrivals; Food & Beverage with confirmed banquet guests.")}</li>
                                 <li>
-                                    Scheduled means HR3 shifts of that
-                                    department&apos;s employees on the day.
-                                </li>
+                                    {translate("Scheduled means HR3 shifts of that department's employees on the day.")}</li>
                                 <li>
-                                    Fill suggests people who are free and not on
-                                    leave; you choose the shift and confirm.
-                                </li>
+                                    {translate("Fill suggests people who are free and not on leave; you choose the shift and confirm.")}</li>
                             </ol>
                             {props.all && (
                                 <>
@@ -425,8 +397,7 @@ export default function StaffingPlanner(props: Props) {
                                                     className="block space-y-1 text-sm"
                                                 >
                                                     <span>
-                                                        {area.label} department
-                                                    </span>
+                                                        {area.label}  {translate("department")}</span>
                                                     <select
                                                         name={area.setting}
                                                         defaultValue={
@@ -460,7 +431,7 @@ export default function StaffingPlanner(props: Props) {
                                         )}
                                         <div className="grid grid-cols-2 gap-3">
                                             <label className="space-y-1 text-sm">
-                                                <span>Rooms per attendant</span>
+                                                <span>{translate("Rooms per attendant")}</span>
                                                 <Input
                                                     type="number"
                                                     name="staffing_rooms_per_attendant"
@@ -475,8 +446,7 @@ export default function StaffingPlanner(props: Props) {
                                             </label>
                                             <label className="space-y-1 text-sm">
                                                 <span>
-                                                    Front office per day
-                                                </span>
+                                                    {translate("Front office per day")}</span>
                                                 <Input
                                                     type="number"
                                                     name="staffing_frontoffice_base"
@@ -491,8 +461,7 @@ export default function StaffingPlanner(props: Props) {
                                             </label>
                                             <label className="space-y-1 text-sm">
                                                 <span>
-                                                    Arrivals per extra agent
-                                                </span>
+                                                    {translate("Arrivals per extra agent")}</span>
                                                 <Input
                                                     type="number"
                                                     name="staffing_arrivals_per_agent"
@@ -507,8 +476,7 @@ export default function StaffingPlanner(props: Props) {
                                             </label>
                                             <label className="space-y-1 text-sm">
                                                 <span>
-                                                    Restaurant staff per day
-                                                </span>
+                                                    {translate("Restaurant staff per day")}</span>
                                                 <Input
                                                     type="number"
                                                     name="staffing_fnb_base"
@@ -524,8 +492,7 @@ export default function StaffingPlanner(props: Props) {
                                         </div>
                                         <label className="block space-y-1 text-sm">
                                             <span>
-                                                Banquet guests per server
-                                            </span>
+                                                {translate("Banquet guests per server")}</span>
                                             <Input
                                                 type="number"
                                                 name="staffing_guests_per_server"

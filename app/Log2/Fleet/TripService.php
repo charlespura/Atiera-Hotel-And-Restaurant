@@ -30,8 +30,7 @@ final class TripService
         private Availability $availability,
         private FuelService $fuel,
         private Folio $folio,
-    ) {
-    }
+    ) {}
 
     public function find(string $id): ?array
     {
@@ -73,27 +72,27 @@ final class TripService
     {
         $in += ['trip_type' => '', 'purpose' => '', 'reservation_id' => '', 'po_id' => '', 'depart_date' => '', 'depart_time' => '', 'return_date' => '', 'return_time' => '', 'pickup' => '', 'destination' => '', 'passengers' => '1'];
         $in = array_map(static fn ($value): string => trim((string) $value), $in);
-        $from = $in['depart_date'] && preg_match('/^\d{2}:\d{2}$/', $in['depart_time']) ? $in['depart_date'] . ' ' . $in['depart_time'] . ':00' : null;
-        $to = $in['return_date'] && preg_match('/^\d{2}:\d{2}$/', $in['return_time']) ? $in['return_date'] . ' ' . $in['return_time'] . ':00' : null;
+        $from = $in['depart_date'] && preg_match('/^\d{2}:\d{2}$/', $in['depart_time']) ? $in['depart_date'].' '.$in['depart_time'].':00' : null;
+        $to = $in['return_date'] && preg_match('/^\d{2}:\d{2}$/', $in['return_time']) ? $in['return_date'].' '.$in['return_time'].':00' : null;
         $type = $in['trip_type'];
-        if (!Lookups::typeIsActive('fleet_trip_type', $type)) {
-            throw new RuleViolation('Choose an active trip type.');
+        if (! Lookups::typeIsActive('fleet_trip_type', $type)) {
+            throw new RuleViolation(__('Choose an active trip type.'));
         }
         $isGuestTransfer = Lookups::typeBehavior('fleet_trip_type', $type) === 'guest_transfer';
         $purpose = mb_substr($in['purpose'], 0, 255);
         $res = $in['reservation_id'] !== '' ? self::reservation($in['reservation_id']) : null;
         $po = $in['po_id'] !== '' ? Db::one("SELECT po_id, po_no FROM purchase_orders WHERE po_id = ? AND status IN ('Issued', 'Partially received')", [$in['po_id']]) : null;
-        if (!$me['employee_id']) {
-            throw new RuleViolation('Your account needs an employee record to request a vehicle.');
+        if (! $me['employee_id']) {
+            throw new RuleViolation(__('Your account needs an employee record to request a vehicle.'));
         }
-        if (!$from || !$to || $to <= $from || strtotime($from) < time() - 1800) {
-            throw new RuleViolation('Enter a departure from now on and a return after it.');
+        if (! $from || ! $to || $to <= $from || strtotime($from) < time() - 1800) {
+            throw new RuleViolation(__('Enter a departure from now on and a return after it.'));
         }
         if ($purpose === '' || $in['pickup'] === '' || $in['destination'] === '') {
-            throw new RuleViolation('Enter the purpose, the pickup point and the destination.');
+            throw new RuleViolation(__('Enter the purpose, the pickup point and the destination.'));
         }
-        if ($isGuestTransfer && (!$res || !in_array($res['status'], ['Confirmed', 'Checked in'], true))) {
-            throw new RuleViolation('Choose the guest reservation for the transfer.');
+        if ($isGuestTransfer && (! $res || ! in_array($res['status'], ['Confirmed', 'Checked in'], true))) {
+            throw new RuleViolation(__('Choose the guest reservation for the transfer.'));
         }
         $id = (string) Str::uuid();
         $no = Db::tx(function () use ($id, $purpose, $type, $isGuestTransfer, $me, $departmentId, $res, $po, $from, $to, $in, $chargeAmount): string {
@@ -108,7 +107,7 @@ final class TripService
 
             return $no;
         });
-        $this->notifier->permission('trip.dispatch', null, 'fleet_trips', $id, 'Trip request ' . $no, $me['name'] . ': ' . $purpose . ' on ' . date('M j', strtotime($from)) . ' ' . date('g:i A', strtotime($from)) . '.');
+        $this->notifier->permission('trip.dispatch', null, 'fleet_trips', $id, 'Trip request '.$no, $me['name'].': '.$purpose.' on '.date('M j', strtotime($from)).' '.date('g:i A', strtotime($from)).'.');
 
         return [$id, $no];
     }
@@ -128,13 +127,13 @@ final class TripService
     public static function vehicleProblem(array $vehicle, string $date): ?string
     {
         if (in_array($vehicle['status'], ['Under maintenance', 'Out of service'], true)) {
-            return $vehicle['plate_no'] . ' is ' . strtolower($vehicle['status']) . '.';
+            return $vehicle['plate_no'].' is '.strtolower($vehicle['status']).'.';
         }
         if ($vehicle['or_cr_expiry'] && $vehicle['or_cr_expiry'] < $date) {
-            return $vehicle['plate_no'] . "'s LTO registration expired on " . date('M j, Y', strtotime($vehicle['or_cr_expiry'])) . '.';
+            return $vehicle['plate_no']."'s LTO registration expired on ".date('M j, Y', strtotime($vehicle['or_cr_expiry'])).'.';
         }
         if ($vehicle['insurance_expiry'] && $vehicle['insurance_expiry'] < $date) {
-            return $vehicle['plate_no'] . "'s insurance expired on " . date('M j, Y', strtotime($vehicle['insurance_expiry'])) . '.';
+            return $vehicle['plate_no']."'s insurance expired on ".date('M j, Y', strtotime($vehicle['insurance_expiry'])).'.';
         }
 
         return null;
@@ -144,11 +143,11 @@ final class TripService
     public static function driverProblem(string $employeeId, string $date): ?string
     {
         $driver = Db::one("SELECT d.*, CONCAT(e.first_name, ' ', e.last_name) AS name, e.status FROM fleet_drivers d JOIN employees e ON e.employee_id = d.employee_id WHERE d.employee_id = ?", [$employeeId]);
-        if (!$driver || !$driver['is_active'] || !in_array((int) $driver['status'], [1, 2], true)) {
+        if (! $driver || ! $driver['is_active'] || ! in_array((int) $driver['status'], [1, 2], true)) {
             return 'Choose an active registered driver.';
         }
         if ($driver['license_expiry'] < $date) {
-            return $driver['name'] . "'s license expired on " . date('M j, Y', strtotime($driver['license_expiry'])) . '.';
+            return $driver['name']."'s license expired on ".date('M j, Y', strtotime($driver['license_expiry'])).'.';
         }
 
         return null;
@@ -162,28 +161,28 @@ final class TripService
     public function approve(array $trip, string $vehicleId, string $driverId, string $note, string $userId): array
     {
         if ($trip['status'] !== 'Requested') {
-            throw new RuleViolation('This trip is not waiting for approval.');
+            throw new RuleViolation(__('This trip is not waiting for approval.'));
         }
         $vehicle = Db::one('SELECT * FROM fleet_vehicles WHERE vehicle_id = ?', [$vehicleId]);
         $day = substr($trip['depart_at'], 0, 10);
-        if (!$vehicle) {
-            throw new RuleViolation('Choose the vehicle.');
+        if (! $vehicle) {
+            throw new RuleViolation(__('Choose the vehicle.'));
         }
         if ($problem = self::vehicleProblem($vehicle, $day) ?? self::driverProblem($driverId, $day)) {
             throw new RuleViolation($problem);
         }
         if ((int) $trip['passengers'] > (int) $vehicle['seats']) {
-            throw new RuleViolation($vehicle['plate_no'] . ' has ' . (int) $vehicle['seats'] . ' seats for ' . (int) $trip['passengers'] . ' passengers.');
+            throw new RuleViolation(__(':value1 has :value2 seats for :value3 passengers.', ['value1' => $vehicle['plate_no'], 'value2' => (int) $vehicle['seats'], 'value3' => (int) $trip['passengers']]));
         }
         if ($clash = $this->clash('vehicle_id', $vehicle['vehicle_id'], $trip['depart_at'], $trip['return_at'], $trip['trip_id'])) {
-            throw new RuleViolation($vehicle['plate_no'] . ' is on ' . $clash['trip_no'] . ' then.');
+            throw new RuleViolation(__(':value1 is on :value2 then.', ['value1' => $vehicle['plate_no'], 'value2' => $clash['trip_no']]));
         }
         if ($clash = $this->clash('driver_id', $driverId, $trip['depart_at'], $trip['return_at'], $trip['trip_id'])) {
-            throw new RuleViolation('The driver is on ' . $clash['trip_no'] . ' then.');
+            throw new RuleViolation(__('The driver is on :value1 then.', ['value1' => $clash['trip_no']]));
         }
         $availability = $this->availability->check($driverId, $trip['depart_at'], $trip['return_at']);
         if ($availability['block']) {
-            throw new RuleViolation($availability['block'] . ' Choose another driver.');
+            throw new RuleViolation(__(':value1 Choose another driver.', ['value1' => $availability['block']]));
         }
         Db::exec(
             "UPDATE fleet_trips SET status = 'Approved', vehicle_id = ?, driver_id = ?, approved_by = ?, approved_at = ?, review_note = ? WHERE trip_id = ?",
@@ -191,11 +190,11 @@ final class TripService
         );
         $driver = Lookups::employee($driverId);
         foreach (array_filter([$trip['requester_user_id'], $driver['user_id'] ?? null]) as $notifyUserId) {
-            $this->notifier->user('employee', $notifyUserId, null, 'fleet_trips', $trip['trip_id'], $trip['trip_no'] . ' approved',
-                $vehicle['plate_no'] . ' with ' . $driver['full_name'] . ', ' . date('M j', strtotime($trip['depart_at'])) . ' ' . date('g:i A', strtotime($trip['depart_at'])) . ' from ' . $trip['pickup'] . '.');
+            $this->notifier->user('employee', $notifyUserId, null, 'fleet_trips', $trip['trip_id'], $trip['trip_no'].' approved',
+                $vehicle['plate_no'].' with '.$driver['full_name'].', '.date('M j', strtotime($trip['depart_at'])).' '.date('g:i A', strtotime($trip['depart_at'])).' from '.$trip['pickup'].'.');
         }
         $this->audit->log('log2.trip.approve', ['trip_no' => $trip['trip_no'], 'vehicle' => $vehicle['plate_no']]);
-        $flashes = [['success', $trip['trip_no'] . ' approved: ' . $vehicle['plate_no'] . ' with ' . $driver['full_name'] . '.']];
+        $flashes = [['success', $trip['trip_no'].' approved: '.$vehicle['plate_no'].' with '.$driver['full_name'].'.']];
         if ($availability['warn']) {
             $flashes[] = ['warning', $availability['warn']];
         }
@@ -207,11 +206,11 @@ final class TripService
     public function reject(array $trip, string $note, string $userId): void
     {
         if ($trip['status'] !== 'Requested' || $note === '') {
-            throw new RuleViolation('Write why the trip is rejected.');
+            throw new RuleViolation(__('Write why the trip is rejected.'));
         }
         Db::exec("UPDATE fleet_trips SET status = 'Rejected', review_note = ?, approved_by = ?, approved_at = ? WHERE trip_id = ?", [mb_substr($note, 0, 255), $userId, date('Y-m-d H:i:s'), $trip['trip_id']]);
         if ($trip['requester_user_id']) {
-            $this->notifier->user('employee', $trip['requester_user_id'], null, 'fleet_trips', $trip['trip_id'], $trip['trip_no'] . ' rejected', $note);
+            $this->notifier->user('employee', $trip['requester_user_id'], null, 'fleet_trips', $trip['trip_id'], $trip['trip_no'].' rejected', $note);
         }
     }
 
@@ -219,12 +218,12 @@ final class TripService
     public function start(array $trip, ?string $odometer): void
     {
         if ($trip['status'] !== 'Approved') {
-            throw new RuleViolation('Only an approved trip can start.');
+            throw new RuleViolation(__('Only an approved trip can start.'));
         }
         $vehicle = Db::one('SELECT * FROM fleet_vehicles WHERE vehicle_id = ?', [$trip['vehicle_id']]);
         $odo = (int) ($odometer ?? (string) $vehicle['odometer']);
         if ($odo < (int) $vehicle['odometer']) {
-            throw new RuleViolation('The odometer cannot be lower than the last reading (' . number_format((int) $vehicle['odometer']) . ' km).');
+            throw new RuleViolation(__('The odometer cannot be lower than the last reading (:value1 km).', ['value1' => number_format((int) $vehicle['odometer'])]));
         }
         Db::tx(function () use ($trip, $odo): void {
             Db::exec("UPDATE fleet_trips SET status = 'Dispatched', odometer_start = ?, started_at = ? WHERE trip_id = ?", [$odo, date('Y-m-d H:i:s'), $trip['trip_id']]);
@@ -239,10 +238,10 @@ final class TripService
     public function finish(array $trip, int $odoEnd, array $fuel, string $actor): string
     {
         if ($trip['status'] !== 'Dispatched') {
-            throw new RuleViolation('This trip has not started.');
+            throw new RuleViolation(__('This trip has not started.'));
         }
         if ($odoEnd < (int) $trip['odometer_start']) {
-            throw new RuleViolation('The final odometer must be at least ' . number_format((int) $trip['odometer_start']) . ' km.');
+            throw new RuleViolation(__('The final odometer must be at least :value1 km.', ['value1' => number_format((int) $trip['odometer_start'])]));
         }
         $charged = Db::tx(function () use ($trip, $odoEnd, $fuel, $actor): bool {
             Db::exec("UPDATE fleet_trips SET status = 'Completed', odometer_end = ?, completed_at = ? WHERE trip_id = ?", [$odoEnd, date('Y-m-d H:i:s'), $trip['trip_id']]);
@@ -255,7 +254,7 @@ final class TripService
             if (Lookups::typeBehavior('fleet_trip_type', $trip['trip_type']) === 'guest_transfer' && $trip['reservation_id'] && (float) $trip['charge_amount'] > 0) {
                 $res = self::reservation($trip['reservation_id']);
                 if ($res && in_array($res['status'], ['Confirmed', 'Checked in'], true)) {
-                    $this->folio->post($res, 'Transport', 'Transfer ' . $trip['trip_no'] . ': ' . $trip['pickup'] . ' → ' . $trip['destination'],
+                    $this->folio->post($res, 'Transport', 'Transfer '.$trip['trip_no'].': '.$trip['pickup'].' → '.$trip['destination'],
                         (float) $trip['charge_amount'], ['source' => 'fleet_trips', 'source_id' => $trip['trip_id']]);
 
                     return true;
@@ -266,15 +265,15 @@ final class TripService
         });
         $this->audit->log('log2.trip.complete', ['trip_no' => $trip['trip_no'], 'km' => $odoEnd - (int) $trip['odometer_start']]);
 
-        return $trip['trip_no'] . ' completed: ' . number_format($odoEnd - (int) $trip['odometer_start']) . ' km.'
-            . ($charged ? ' The transfer fee of ' . Format::money($trip['charge_amount']) . ' is on the guest folio.' : '');
+        return $trip['trip_no'].' completed: '.number_format($odoEnd - (int) $trip['odometer_start']).' km.'
+            .($charged ? ' The transfer fee of '.Format::money($trip['charge_amount']).' is on the guest folio.' : '');
     }
 
     /** Cancels a trip that has not started. */
     public function cancel(array $trip, string $note): void
     {
-        if (!in_array($trip['status'], ['Requested', 'Approved'], true)) {
-            throw new RuleViolation('Only a trip that has not started can be cancelled.');
+        if (! in_array($trip['status'], ['Requested', 'Approved'], true)) {
+            throw new RuleViolation(__('Only a trip that has not started can be cancelled.'));
         }
         Db::exec("UPDATE fleet_trips SET status = 'Cancelled', review_note = COALESCE(NULLIF(?, ''), review_note) WHERE trip_id = ?", [mb_substr($note, 0, 255), $trip['trip_id']]);
     }

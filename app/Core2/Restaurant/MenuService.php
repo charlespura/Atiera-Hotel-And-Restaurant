@@ -18,14 +18,13 @@ final class MenuService
     public function __construct(
         private BudgetGuard $budgets,
         private AuditTrail $audit,
-    ) {
-    }
+    ) {}
 
     public function dishId(string $menuItemId): string
     {
         $dish = Db::val('SELECT menu_item_id FROM rest_menu_items WHERE menu_item_id = ?', [$menuItemId]);
-        if (!$dish) {
-            throw new RuleViolation('Menu item not found.');
+        if (! $dish) {
+            throw new RuleViolation(__('Menu item not found.'));
         }
 
         return (string) $dish;
@@ -34,8 +33,8 @@ final class MenuService
     public function outletId(string $outletId): string
     {
         $outlet = Db::one('SELECT outlet_id FROM rest_outlets WHERE outlet_id = ?', [$outletId]);
-        if (!$outlet) {
-            throw new RuleViolation('Outlet not found.');
+        if (! $outlet) {
+            throw new RuleViolation(__('Outlet not found.'));
         }
 
         return (string) $outlet['outlet_id'];
@@ -48,20 +47,20 @@ final class MenuService
         $name = mb_substr(trim((string) ($in['name'] ?? '')), 0, 120);
         $price = JournalPoster::round((float) ($in['price'] ?? 0));
         if ($name === '' || $price <= 0) {
-            throw new RuleViolation('Enter the dish name and its price.');
+            throw new RuleViolation(__('Enter the dish name and its price.'));
         }
         if (Db::val('SELECT 1 FROM rest_menu_items WHERE name = ? AND menu_item_id <> ?', [$name, $id])) {
-            throw new RuleViolation('A menu item with that name already exists.');
+            throw new RuleViolation(__('A menu item with that name already exists.'));
         }
 
         $old = $id !== '' ? Db::one('SELECT * FROM rest_menu_items WHERE menu_item_id = ?', [$id]) : null;
         $category = (string) ($in['category'] ?? '');
-        if (!Lookups::typeIsActive('restaurant_category', $category) && (!$old || $old['category'] !== $category)) {
-            throw new RuleViolation('Choose an active menu category.');
+        if (! Lookups::typeIsActive('restaurant_category', $category) && (! $old || $old['category'] !== $category)) {
+            throw new RuleViolation(__('Choose an active menu category.'));
         }
         $kind = Lookups::typeBehavior('restaurant_category', $category);
-        if (!in_array($kind, ['Food', 'Beverage'], true)) {
-            throw new RuleViolation('This menu category has no valid food or beverage classification.');
+        if (! in_array($kind, ['Food', 'Beverage'], true)) {
+            throw new RuleViolation(__('This menu category has no valid food or beverage classification.'));
         }
 
         $available = ($in['is_available'] ?? true) ? 1 : 0;
@@ -90,8 +89,8 @@ final class MenuService
         $menu = Db::val('SELECT menu_item_id FROM rest_menu_items WHERE menu_item_id = ?', [$menuItemId]);
         $item = Db::val('SELECT item_id FROM inventory_items WHERE item_id = ? AND is_active = 1', [$itemId]);
         $qty = round($qty, 4);
-        if (!$menu || !$item || $qty <= 0) {
-            throw new RuleViolation('Choose the stock item and the quantity used per serving.');
+        if (! $menu || ! $item || $qty <= 0) {
+            throw new RuleViolation(__('Choose the stock item and the quantity used per serving.'));
         }
 
         LaravelDB::table('rest_recipe_lines')->updateOrInsert(
@@ -117,17 +116,17 @@ final class MenuService
         $id = (string) ($in['outlet_id'] ?? '');
         $name = mb_substr(trim((string) ($in['name'] ?? '')), 0, 80);
         if ($name === '') {
-            throw new RuleViolation('Enter the outlet name.');
+            throw new RuleViolation(__('Enter the outlet name.'));
         }
 
         $opensRaw = (string) ($in['opens_at'] ?? '');
         $closesRaw = (string) ($in['closes_at'] ?? '');
-        $opens = preg_match('/^\d{2}:\d{2}$/', $opensRaw) ? $opensRaw . ':00' : null;
-        $closes = preg_match('/^\d{2}:\d{2}$/', $closesRaw) ? $closesRaw . ':00' : null;
-        $online = !empty($in['show_online']) ? 1 : 0;
-        $bookings = $online && !empty($in['takes_bookings']) ? 1 : 0;
-        if ($bookings && (!$opens || !$closes || $closes <= $opens)) {
-            throw new RuleViolation('Enter the opening and closing time so guests can request a table.');
+        $opens = preg_match('/^\d{2}:\d{2}$/', $opensRaw) ? $opensRaw.':00' : null;
+        $closes = preg_match('/^\d{2}:\d{2}$/', $closesRaw) ? $closesRaw.':00' : null;
+        $online = ! empty($in['show_online']) ? 1 : 0;
+        $bookings = $online && ! empty($in['takes_bookings']) ? 1 : 0;
+        if ($bookings && (! $opens || ! $closes || $closes <= $opens)) {
+            throw new RuleViolation(__('Enter the opening and closing time so guests can request a table.'));
         }
 
         $values = [
@@ -206,8 +205,8 @@ final class MenuService
         foreach ($rows as $row) {
             $file = (string) $row['file'];
             $urls[(string) $row['owner_id']] = str_starts_with($file, 'asset:')
-                ? '/assets/site/photos/' . rawurlencode(substr($file, 6))
-                : '/booking/photo.php?f=' . rawurlencode($file);
+                ? '/assets/site/photos/'.rawurlencode(substr($file, 6))
+                : '/booking/photo.php?f='.rawurlencode($file);
         }
 
         return $urls;

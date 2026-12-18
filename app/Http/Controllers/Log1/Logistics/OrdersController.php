@@ -23,15 +23,13 @@ use Inertia\Response;
  */
 final class OrdersController
 {
-    public function __construct(private OrderService $orders, private Access $access, private LogisticsQueries $queries)
-    {
-    }
+    public function __construct(private OrderService $orders, private Access $access, private LogisticsQueries $queries) {}
 
     public function legacy(Request $request): RedirectResponse
     {
         $query = $request->server('QUERY_STRING', '');
 
-        return redirect()->away(route('log1.logistics.orders.index', absolute: false) . ($query === '' ? '' : '?' . $query), 308);
+        return redirect()->away(route('log1.logistics.orders.index', absolute: false).($query === '' ? '' : '?'.$query), 308);
     }
 
     public function index(Request $request): Response
@@ -42,7 +40,7 @@ final class OrdersController
         $fromRr = $request->filled('rr') ? $this->orders->poOfReceivingReport($request->string('rr')->toString()) : null;
         $view = $this->orders->find($fromRr ?? ($request->string('id')->toString() ?: null));
         abort_if($view && $department !== null && $view['department_id'] !== $department, 403, 'This purchase order belongs to another department.');
-        $prView = !$view && $request->filled('pr') && Gate::allows('purchase.order') ? $this->orders->request($request->string('pr')->toString()) : null;
+        $prView = ! $view && $request->filled('pr') && Gate::allows('purchase.order') ? $this->orders->request($request->string('pr')->toString()) : null;
 
         $count = fn (string $where, ?string $dept = null): int => $this->orders->count($where, $dept);
         $label = static fn (string $name, int $n): string => $n ? "$name ($n)" : $name;
@@ -82,7 +80,7 @@ final class OrdersController
                 'quotes' => $this->orders->quotes($prView['pr_id']),
                 'lines' => $this->queries->purchaseRequestLines((string) $prView['pr_id']),
                 'needed' => (float) $prView['estimated_total'] >= $quotesFrom ? 3 : 1,
-                'suppliers' => array_map(static fn (array $s): array => ['value' => $s['supplier_id'], 'label' => $s['name'] . ' · ' . $s['category']],
+                'suppliers' => array_map(static fn (array $s): array => ['value' => $s['supplier_id'], 'label' => $s['name'].' · '.$s['category']],
                     $this->queries->suppliers()),
             ];
         }
@@ -96,7 +94,7 @@ final class OrdersController
             'view' => $detail,
             'prView' => $prDetail,
             'orders' => $view || $prView || $tab === 'ready' ? [] : $this->orders->list($tab, $department),
-            'ready' => !$prView && $tab === 'ready' ? $this->orders->ready() : [],
+            'ready' => ! $prView && $tab === 'ready' ? $this->orders->ready() : [],
             'storerooms' => array_map(static fn (array $r): array => ['value' => $r['storeroom_id'], 'label' => $r['name']],
                 $this->queries->storerooms()),
         ]);
@@ -107,14 +105,14 @@ final class OrdersController
         $row = $this->orders->approvedRequest($pr);
         $supplier = $this->orders->saveQuote($row, (string) $request->validated('supplier_id'), (string) $request->validated('amount'), (string) $request->validated('delivery_days'), (string) $request->validated('notes'), $request->user()->user_id);
 
-        return to_route('log1.logistics.orders.index', ['pr' => $pr])->with('success', 'Quotation from ' . $supplier . ' saved.');
+        return to_route('log1.logistics.orders.index', ['pr' => $pr])->with('success', __('Quotation from :value1 saved.', ['value1' => $supplier]));
     }
 
     public function deleteQuote(string $pr, string $quote): RedirectResponse
     {
         $this->orders->deleteQuote($this->orders->approvedRequest($pr), $quote);
 
-        return to_route('log1.logistics.orders.index', ['pr' => $pr])->with('info', 'Quotation removed.');
+        return to_route('log1.logistics.orders.index', ['pr' => $pr])->with('info', __('Quotation removed.'));
     }
 
     public function store(OrderRequest $request, string $pr): RedirectResponse
@@ -123,9 +121,7 @@ final class OrdersController
         [$poId, $poNo, $status, $net, $supplier] = $this->orders->createOrder($row, (string) $request->validated('supplier_id'), trim((string) $request->validated('notes')),
             $request->validated('expected_date'), $request->validated('price'), $request->validated('qty'), Me::of($request->user()));
 
-        return to_route('log1.logistics.orders.index', ['id' => $poId])->with('success', $status === 'Pending approval'
-            ? "$poNo created. It is " . Format::money($net) . ' before VAT, so the Finance Manager approves it before it is sent.'
-            : "$poNo issued to " . $supplier . '. Send it to the supplier.');
+        return to_route('log1.logistics.orders.index', ['id' => $poId])->with('success', ($status === 'Pending approval' ? __(':value1 created. It is :value2 before VAT, so the Finance Manager approves it before it is sent.', ['value1' => $poNo, 'value2' => Format::money($net)]) : __(':value1 issued to :value2. Send it to the supplier.', ['value1' => $poNo, 'value2' => $supplier])));
     }
 
     public function review(OrderRequest $request, string $po): RedirectResponse
@@ -134,7 +130,7 @@ final class OrdersController
         $approve = $request->validated('decision') === 'approve';
         $this->orders->review($row, $approve, mb_substr(trim((string) $request->validated('note')), 0, 500), Me::of($request->user()));
 
-        return to_route('log1.logistics.orders.index', ['id' => $po])->with('success', $row['po_no'] . ($approve ? ' approved and issued.' : ' rejected. The PR is back in Ready to order.'));
+        return to_route('log1.logistics.orders.index', ['id' => $po])->with('success', $row['po_no'].($approve ? ' approved and issued.' : ' rejected. The PR is back in Ready to order.'));
     }
 
     public function cancel(OrderRequest $request, string $po): RedirectResponse
@@ -142,7 +138,7 @@ final class OrdersController
         $row = $this->order($request, $po);
         $this->orders->cancel($row, mb_substr(trim((string) $request->validated('note')), 0, 500));
 
-        return to_route('log1.logistics.orders.index', ['id' => $po])->with('info', $row['po_no'] . ' cancelled. Its purchase request is back in Ready to order.');
+        return to_route('log1.logistics.orders.index', ['id' => $po])->with('info', __(':value1 cancelled. Its purchase request is back in Ready to order.', ['value1' => $row['po_no']]));
     }
 
     public function receive(OrderRequest $request, string $po): RedirectResponse
@@ -150,9 +146,9 @@ final class OrdersController
         $row = $this->order($request, $po);
         [$rrNo, $assetLines] = $this->orders->receive($row, (string) $request->validated('storeroom_id'), $request->validated('received_date'), $request->validated('receive'),
             trim((string) $request->validated('delivery_receipt_no')), (string) $request->validated('quality_rating', '5'), trim((string) $request->validated('notes')), Me::of($request->user()));
-        $redirect = to_route('log1.logistics.orders.index', ['id' => $po])->with('success', "$rrNo saved. Stock is updated and Finance was told to record the supplier's invoice.");
+        $redirect = to_route('log1.logistics.orders.index', ['id' => $po])->with('success', __(':value1 saved. Stock is updated and Finance was told to record the supplier\'s invoice.', ['value1' => $rrNo]));
         if ($assetLines) {
-            $redirect->with('info', 'This delivery has equipment. Register it in LOG1 → Assets (Register asset) so it can be tracked and maintained.');
+            $redirect->with('info', __('This delivery has equipment. Register it in LOG1 → Assets (Register asset) so it can be tracked and maintained.'));
         }
 
         return $redirect;

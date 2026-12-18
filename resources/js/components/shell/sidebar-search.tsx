@@ -462,7 +462,7 @@ export function SidebarSearch({
                             <span>{translate("Open")}</span>
                         </span>
                         <span>
-                            <kbd>Esc</kbd>
+                            <kbd>{translate("Esc")}</kbd>
                             <span>{translate("Close")}</span>
                         </span>
                     </div>

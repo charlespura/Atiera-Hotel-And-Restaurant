@@ -94,7 +94,7 @@ function Result({ status }: { status: string }) {
 
 function Value({ value, names }: { value: unknown; names: Entry["names"] }) {
     if (value === null || value === undefined || value === "") {
-        return <span className="text-muted-foreground">empty</span>;
+        return <span className="text-muted-foreground">{translate("empty")}</span>;
     }
     if (typeof value === "boolean") {
         return <>{value ? translate("Yes") : translate("No")}</>;
@@ -153,8 +153,7 @@ function EntryView({ entry, props }: { entry: Entry; props: Props }) {
                     className={linkClass}
                     href={base + query({ ...props.filters })}
                 >
-                    ← Back to the audit trail
-                </Link>
+                    {translate("← Back to the audit trail")}</Link>
             </p>
             <Panel title={entry.description}>
                 <Details
@@ -170,7 +169,7 @@ function EntryView({ entry, props }: { entry: Entry; props: Props }) {
                                         <>
                                             <br />
                                             <small className="text-muted-foreground">
-                                                Account:{" "}
+                                                {translate("Account:")}{" "}
                                                 {
                                                     entry.names.user[
                                                         entry.actor_user_id
@@ -237,8 +236,7 @@ function EntryView({ entry, props }: { entry: Entry; props: Props }) {
                                               })
                                           }
                                       >
-                                          Everything this user did that day
-                                      </Link>,
+                                          {translate("Everything this user did that day")}</Link>,
                                   ],
                               ] as [ReactNode, ReactNode][])
                             : []),
@@ -254,13 +252,13 @@ function EntryView({ entry, props }: { entry: Entry; props: Props }) {
                         empty=""
                         columns={[
                             {
-                                label: "Field",
+                                label: translate("Field"),
                                 cell: ([field]) => (
                                     <strong>{humanize(field)}</strong>
                                 ),
                             },
                             {
-                                label: "Before",
+                                label: translate("Before"),
                                 cell: ([, c]) => (
                                     <Value
                                         value={c?.from}
@@ -269,7 +267,7 @@ function EntryView({ entry, props }: { entry: Entry; props: Props }) {
                                 ),
                             },
                             {
-                                label: "After",
+                                label: translate("After"),
                                 cell: ([, c]) => (
                                     <Value value={c?.to} names={entry.names} />
                                 ),
@@ -286,7 +284,7 @@ function EntryView({ entry, props }: { entry: Entry; props: Props }) {
                         key={key}
                         title={
                             key === "fields"
-                                ? `${title} · passwords, codes and tokens are never stored; ID numbers show only the last 4 characters`
+                                ? translate(":value1 · passwords, codes and tokens are never stored; ID numbers show only the last 4 characters", { value1: title })
                                 : title
                         }
                     >
@@ -327,14 +325,10 @@ export default function AuditTrail(props: Props) {
                 <PageTitle title={translate("Audit trail")} fallback />
                 {!props.ready ? (
                     <Notice>
-                        The audit trail database update is not imported yet.
-                        Import{" "}
+                        {translate("The audit trail database update is not imported yet. Import")}{" "}
                         <strong>
-                            database/migrations/20261124_audit_trail.sql
-                        </strong>{" "}
-                        into MySQL. Actions are already being recorded in the
-                        meantime.
-                    </Notice>
+                            {translate("database/migrations/20261124_audit_trail.sql")}</strong>{" "}
+                        {translate("into MySQL. Actions are already being recorded in the meantime.")}</Notice>
                 ) : props.entry ? (
                     <EntryView entry={props.entry} props={props} />
                 ) : (
@@ -347,19 +341,19 @@ export default function AuditTrail(props: Props) {
                                     detail={`${date(props.filters.from)} – ${date(props.filters.to)}`}
                                 />
                                 <Stat
-                                    label="Sign-ins"
+                                    label={translate("Sign-ins")}
                                     value={props.stats.logins.toLocaleString()}
-                                    detail="Successful"
+                                    detail={translate("Successful")}
                                 />
                                 <Stat
-                                    label="Approvals and rejections"
+                                    label={translate("Approvals and rejections")}
                                     value={props.stats.decisions.toLocaleString()}
-                                    detail="Leave, claims, timesheets, requests…"
+                                    detail={translate("Leave, claims, timesheets, requests…")}
                                 />
                                 <Stat
-                                    label="Failed or denied"
+                                    label={translate("Failed or denied")}
                                     value={props.stats.failed.toLocaleString()}
-                                    detail="Wrong passwords, errors, no permission"
+                                    detail={translate("Wrong passwords, errors, no permission")}
                                 />
                             </Stats>
                         )}
@@ -371,7 +365,7 @@ export default function AuditTrail(props: Props) {
                                 <Field label={translate("Search")}>
                                     <Input
                                         value={f.q}
-                                        placeholder="Name, action, page or IP"
+                                        placeholder={translate("Name, action, page or IP")}
                                         onChange={set("q")}
                                     />
                                 </Field>
@@ -385,13 +379,13 @@ export default function AuditTrail(props: Props) {
                                 </Field>
                                 <Field label={translate("Module")}>
                                     <Select
-                                        blank="All modules"
+                                        blank={translate("All modules")}
                                         options={options(props.modules)}
                                         value={f.module}
                                         onChange={set("module")}
                                     />
                                 </Field>
-                                <Field label="Action type">
+                                <Field label={translate("Action type")}>
                                     <Select
                                         blank={translate("All types")}
                                         options={options({
@@ -404,7 +398,7 @@ export default function AuditTrail(props: Props) {
                                 </Field>
                                 <Field label={translate("Result")}>
                                     <Select
-                                        blank="Any result"
+                                        blank={translate("Any result")}
                                         options={options({
                                             success: "Success",
                                             failed: "Failed or denied",
@@ -413,9 +407,9 @@ export default function AuditTrail(props: Props) {
                                         onChange={set("status")}
                                     />
                                 </Field>
-                                <Field label="Channel">
+                                <Field label={translate("Channel")}>
                                     <Select
-                                        blank="Any channel"
+                                        blank={translate("Any channel")}
                                         options={options(props.channels)}
                                         value={f.channel}
                                         onChange={set("channel")}
@@ -444,7 +438,7 @@ export default function AuditTrail(props: Props) {
                             </form>
                         </Panel>
                         <Panel
-                            title={`Audit trail · ${(props.stats?.total ?? 0).toLocaleString()} entries · newest first · entries cannot be edited or deleted`}
+                            title={translate("Audit trail · :value1 entries · newest first · entries cannot be edited or deleted", { value1: (props.stats?.total ?? 0).toLocaleString() })}
                             actions={
                                 <span className="flex gap-3 text-sm">
                                     {(["pdf", "xlsx", "csv"] as const).map(
@@ -476,7 +470,7 @@ export default function AuditTrail(props: Props) {
                                 label={translate("Audit trail")}
                                 rows={props.rows}
                                 rowKey={(r) => r.audit_id}
-                                empty="No actions match these filters."
+                                empty={translate("No actions match these filters.")}
                                 columns={[
                                     {
                                         label: translate("When"),
@@ -493,7 +487,7 @@ export default function AuditTrail(props: Props) {
                                                 {r.actor_user_id ? (
                                                     <Link
                                                         className={linkClass}
-                                                        title="Show everything this user did"
+                                                        title={translate("Show everything this user did")}
                                                         href={
                                                             base +
                                                             query({
@@ -536,7 +530,7 @@ export default function AuditTrail(props: Props) {
                                         cell: (r) => r.module_label,
                                     },
                                     {
-                                        label: "What happened",
+                                        label: translate("What happened"),
                                         cell: (r) => (
                                             <Link
                                                 className={linkClass}
@@ -559,7 +553,7 @@ export default function AuditTrail(props: Props) {
                                         ),
                                     },
                                     {
-                                        label: "IP",
+                                        label: translate("IP"),
                                         cell: (r) => (
                                             <small>{r.ip_address || "—"}</small>
                                         ),

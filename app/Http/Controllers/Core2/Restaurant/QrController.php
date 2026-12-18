@@ -20,15 +20,14 @@ final class QrController
         private QrService $qr,
         private RestaurantQueries $restaurant,
         private Settings $settings,
-    ) {
-    }
+    ) {}
 
     public function legacy(Request $request): RedirectResponse
     {
         $query = $request->server('QUERY_STRING', '');
         $target = route('core2.qr.index', absolute: false);
 
-        return redirect()->away($target . ($query === '' ? '' : '?' . $query), 308);
+        return redirect()->away($target.($query === '' ? '' : '?'.$query), 308);
     }
 
     public function index(Request $request): Response
@@ -90,13 +89,13 @@ final class QrController
         ]);
         $orderId = $this->qr->accept((string) $q['qr_order_id'], Me::of($request->user()), (int) ($input['covers'] ?? 1));
 
-        if (!empty($input['open'])) {
+        if (! empty($input['open'])) {
             return redirect()->route('core2.pos.index', ['outlet' => $q['outlet_id'], 'order' => $orderId])
-                ->with('success', $q['ref_no'] . ' accepted for ' . $q['place'] . ' and sent to the kitchen.');
+                ->with('success', __(':value1 accepted for :value2 and sent to the kitchen.', ['value1' => $q['ref_no'], 'value2' => $q['place']]));
         }
 
         return redirect()->route('core2.qr.index', ['tab' => 'incoming'])
-            ->with('success', $q['ref_no'] . ' accepted for ' . $q['place'] . ' and sent to the kitchen.');
+            ->with('success', __(':value1 accepted for :value2 and sent to the kitchen.', ['value1' => $q['ref_no'], 'value2' => $q['place']]));
     }
 
     public function reject(Request $request, string $qrOrder): RedirectResponse
@@ -107,7 +106,7 @@ final class QrController
         $this->qr->reject((string) $q['qr_order_id'], Me::of($request->user()), $input['reason']);
 
         return redirect()->route('core2.qr.index', ['tab' => 'incoming'])
-            ->with('info', $q['ref_no'] . ' rejected. The guest sees your reason on their phone.');
+            ->with('info', __(':value1 rejected. The guest sees your reason on their phone.', ['value1' => $q['ref_no']]));
     }
 
     public function newCode(Request $request): RedirectResponse
@@ -121,7 +120,7 @@ final class QrController
         $this->qr->newCode($input['kind'], $input['id']);
 
         return redirect()->route('core2.qr.index', array_filter(['tab' => 'codes', 'outlet' => $input['outlet'] ?? '']))
-            ->with('success', 'New QR code made. Print it and replace the old one: the old code no longer works.');
+            ->with('success', __('New QR code made. Print it and replace the old one: the old code no longer works.'));
     }
 
     public function toggle(Request $request): RedirectResponse
@@ -151,7 +150,7 @@ final class QrController
         $name = $this->qr->saveKiosk($kioskId, $isNew, $input['name'], $outletId, (bool) ($input['takes_rooms'] ?? false), (string) $request->user()->user_id);
 
         return redirect()->route('core2.qr.index', ['tab' => 'kiosks'])
-            ->with('success', $isNew ? "$name added. Open its link on the kiosk screen." : "$name saved.");
+            ->with('success', ($isNew ? __(':value1 added. Open its link on the kiosk screen.', ['value1' => $name]) : __(':value1 saved.', ['value1' => $name])));
     }
 
     public function kioskKey(string $kiosk): RedirectResponse
@@ -160,7 +159,7 @@ final class QrController
         $this->qr->newKioskLink($kiosk);
 
         return redirect()->route('core2.qr.index', ['tab' => 'kiosks'])
-            ->with('success', 'New link made. Open it on the kiosk: the old link no longer works.');
+            ->with('success', __('New link made. Open it on the kiosk: the old link no longer works.'));
     }
 
     public function kioskActive(Request $request, string $kiosk): RedirectResponse
@@ -171,7 +170,7 @@ final class QrController
         $this->qr->setKioskActive($kiosk, $on);
 
         return redirect()->route('core2.qr.index', ['tab' => 'kiosks'])
-            ->with('info', $on ? 'Kiosk turned on.' : 'Kiosk turned off: its screen asks guests to see our staff.');
+            ->with('info', ($on ? __('Kiosk turned on.') : __('Kiosk turned off: its screen asks guests to see our staff.')));
     }
 
     public function kioskSetting(Request $request): RedirectResponse
@@ -185,12 +184,12 @@ final class QrController
         $setting = $this->qr->setKioskSetting($input['setting'], $on);
 
         return redirect()->route('core2.qr.index', ['tab' => 'kiosks'])
-            ->with('info', ($setting === 'kiosk_enabled' ? 'Kiosks are ' : 'The AI helper is ') . ($on ? 'on.' : 'off.'));
+            ->with('info', ($setting === 'kiosk_enabled' ? 'Kiosks are ' : 'The AI helper is ').($on ? 'on.' : 'off.'));
     }
 
     private function authorizeCodes(): void
     {
-        if (!Gate::allows('table.manage') && !Gate::allows('pos.supervise')) {
+        if (! Gate::allows('table.manage') && ! Gate::allows('pos.supervise')) {
             abort(403);
         }
     }

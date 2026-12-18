@@ -43,13 +43,13 @@ final class EmployeeLeaveBalanceService
         DB::transaction(function () use ($row, $total) {
             $locked = DB::table('employee_leave_balance')->where('id', $row['id'])->lockForUpdate()->first();
             if (! $locked) {
-                throw new RuleViolation('Leave balance not found.');
+                throw new RuleViolation(__('Leave balance not found.'));
             }
             if ($locked->closed_at !== null) {
-                throw new RuleViolation("The {$locked->year} leave year is closed: its balances can no longer change.");
+                throw new RuleViolation(__('The :value1 leave year is closed: its balances can no longer change.', ['value1' => $locked->year]));
             }
             if ($total < (float) $locked->used_days) {
-                throw new RuleViolation('The total cannot be less than the '.self::number((float) $locked->used_days).' day(s) already used.');
+                throw new RuleViolation(__('The total cannot be less than the :value1 day(s) already used.', ['value1' => self::number((float) $locked->used_days)]));
             }
             DB::table('employee_leave_balance')->where('id', $row['id'])->update(['total_days' => $total]);
         });
@@ -67,11 +67,11 @@ final class EmployeeLeaveBalanceService
     public function delete(array $row): void
     {
         if ((float) $row['used_days'] > 0 || $row['closed_at'] !== null) {
-            throw new RuleViolation('This balance was already used (or its year is closed), so it is kept. Lower the total to the days used instead.');
+            throw new RuleViolation(__('This balance was already used (or its year is closed), so it is kept. Lower the total to the days used instead.'));
         }
         $deleted = DB::table('employee_leave_balance')->where('id', $row['id'])->where('used_days', 0)->whereNull('closed_at')->delete();
         if (! $deleted) {
-            throw new RuleViolation('This balance changed before it could be deleted. Refresh and try again.');
+            throw new RuleViolation(__('This balance changed before it could be deleted. Refresh and try again.'));
         }
         $this->audit->log('leave.balance.delete', ['balance_id' => (int) $row['id'], 'year' => (int) $row['year']], [
             'description' => 'Deleted '.$row['name'].'\'s unused '.$row['year'].' '.$row['leave_name'].' balance', 'target_user_id' => $row['user_id'],

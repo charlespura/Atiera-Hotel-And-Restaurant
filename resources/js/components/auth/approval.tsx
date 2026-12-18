@@ -160,7 +160,7 @@ export default function Approval({
         >
             <div className="modal-content p-6 text-center">
                 <h2 id="approvalTitle" className="mb-2 text-lg font-semibold">
-                    {qr ? 'QR Sign-In' : 'Quick Sign-In Code'}
+                    {qr ? translate("QR Sign-In") : translate("Quick Sign-In Code")}
                 </h2>
                 {code &&
                     (qr ? (
@@ -180,8 +180,8 @@ export default function Approval({
                 <p className="modal-description">
                     {translate("On a device where you are signed in, open your profile menu and choose")} <strong>{translate("Approve a sign-in")}</strong>.{' '}
                     {qr
-                        ? 'Choose Scan QR code and scan this code.'
-                        : 'Enter this code.'}{' '}
+                        ? translate("Choose Scan QR code and scan this code.")
+                        : translate("Enter this code.")}{' '}
                     {translate("Check this browser’s details before approving.")}</p>
                 <p className="auth-sign-in-status" role="status">
                     {status}

@@ -23,10 +23,10 @@ final class ResignController
             if ($request->string('action')->toString() === 'withdraw' && ResignationService::canWithdraw($open, $me)) {
                 $resignations->withdraw($open);
 
-                return back()->with('info', 'Resignation withdrawn.');
+                return back()->with('info', __('Resignation withdrawn.'));
             }
             if ($open) {
-                return back()->with('warning', 'You already have a separation in progress.');
+                return back()->with('warning', __('You already have a separation in progress.'));
             }
 
             $input = $request->validate([
@@ -39,7 +39,7 @@ final class ResignController
                 return back()->withInput()->with('danger', $error->getMessage());
             }
 
-            return back()->with('success', 'Resignation filed. HR will start your clearance.');
+            return back()->with('success', __('Resignation filed. HR will start your clearance.'));
         }
 
         return Inertia::render('hr2/ess/resign', [

@@ -19,7 +19,7 @@ const base = '/log1/logistics/requests';
 export default function PurchaseRequests({ tab, tabs, requests, checks }: Props) {
     return (
         <>
-            <Head title={`Purchase Requests | ${tabs[tab]?.label ?? 'Requests'}`} />
+            <Head title={translate("Purchase Requests | :value1", { value1: tabs[tab]?.label ?? 'Requests' })} />
             <div className="space-y-6">
                 <header className="flex flex-wrap items-center justify-between gap-3">
                     <div>
@@ -30,8 +30,8 @@ export default function PurchaseRequests({ tab, tabs, requests, checks }: Props)
                 {/* The module tabs are in main's tab row above the page (components/shell). */}
                 <Card>
                     <CardContent className="overflow-x-auto p-0">
-                        <DataTable label={translate("Records")} rows={requests} rowKey={(pr) => String(pr.pr_id)} empty="No purchase requests here." columns={[
-    { label: 'PR', cell: (pr) => <><Link className="font-medium text-primary underline-offset-4 hover:underline" href={`${base}/${pr.pr_id}`}>{pr.pr_no}</Link></> },
+                        <DataTable label={translate("Records")} rows={requests} rowKey={(pr) => String(pr.pr_id)} empty={translate("No purchase requests here.")} columns={[
+    { label: translate("PR"), cell: (pr) => <><Link className="font-medium text-primary underline-offset-4 hover:underline" href={`${base}/${pr.pr_id}`}>{pr.pr_no}</Link></> },
     { label: translate("Department"), cell: (pr) => pr.department_name },
     { label: translate("Purpose"), cell: (pr) => pr.purpose },
     { label: translate("Estimate"), numeric: true, cell: (pr) => money(pr.estimated_total) },

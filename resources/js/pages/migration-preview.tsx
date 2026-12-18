@@ -9,11 +9,9 @@ export default function MigrationPreview() {
         <>
             <Head title={translate("Migration preview")} />
             <div className="space-y-6">
-                <PageTitle title="Laravel migration preview" fallback />
+                <PageTitle title={translate("Laravel migration preview")} fallback />
                 <p className="mt-3 text-muted-foreground">
-                    The Laravel and React foundation is ready. Existing ATIERA pages continue through the legacy bridge
-                    while departments are migrated one at a time.
-                </p>
+                    {translate("The Laravel and React foundation is ready. Existing ATIERA pages continue through the legacy bridge while departments are migrated one at a time.")}</p>
             </div>
         </>
     );

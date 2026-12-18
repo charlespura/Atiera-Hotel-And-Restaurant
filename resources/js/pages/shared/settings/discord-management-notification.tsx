@@ -86,27 +86,26 @@ export default function DiscordManagement(props: Props) {
     }
     return (
         <>
-            <Head title="Discord notifications" />
+            <Head title={translate("Discord notifications")} />
             <div className="space-y-4">
-                <PageTitle title="Discord notifications" fallback />
+                <PageTitle title={translate("Discord notifications")} fallback />
                 {!props.configured && (
                     <Notice tone="info">
-                        Add DISCORD_BOT_TOKEN to .env to send Discord messages.
-                    </Notice>
+                        {translate("Add DISCORD_BOT_TOKEN to .env to send Discord messages.")}</Notice>
                 )}
                 <Stats>
-                    <Stat label="Connected people" value={props.users.length} />
+                    <Stat label={translate("Connected people")} value={props.users.length} />
                     <Stat
-                        label="Waiting for Discord"
+                        label={translate("Waiting for Discord")}
                         value={props.pending.length}
-                        detail="Sent every minute by php artisan notifications:discord"
+                        detail={translate("Sent every minute by php artisan notifications:discord")}
                     />
-                    <Stat label="Sent today" value={props.today} />
-                    <Stat label="Sent in total" value={props.total} />
+                    <Stat label={translate("Sent today")} value={props.today} />
+                    <Stat label={translate("Sent in total")} value={props.total} />
                 </Stats>
 
                 <Panel
-                    title={`Waiting for Discord · ${props.pending.length}`}
+                    title={translate("Waiting for Discord · :value1", { value1: props.pending.length })}
                     actions={
                         <span className="flex flex-wrap gap-2">
                             <Button
@@ -120,7 +119,7 @@ export default function DiscordManagement(props: Props) {
                                     )
                                 }
                             >
-                                Send ticked ({picked.length})
+                                {translate("Send ticked (")}{picked.length})
                             </Button>
                             <Button
                                 size="sm"
@@ -132,8 +131,7 @@ export default function DiscordManagement(props: Props) {
                                     )
                                 }
                             >
-                                Send all pending
-                            </Button>
+                                {translate("Send all pending")}</Button>
                         </span>
                     }
                 >
@@ -151,20 +149,19 @@ export default function DiscordManagement(props: Props) {
                                 )
                             }
                         />
-                        Tick all
-                    </label>
+                        {translate("Tick all")}</label>
                     <DataTable
-                        label="Waiting for Discord"
+                        label={translate("Waiting for Discord")}
                         rows={props.pending}
                         rowKey={(r) => String(r.notification_id)}
-                        empty="Nothing is waiting for Discord."
+                        empty={translate("Nothing is waiting for Discord.")}
                         columns={[
                             {
                                 label: translate("Send"),
                                 cell: (r) => (
                                     <input
                                         type="checkbox"
-                                        aria-label={`Send ${r.title}`}
+                                        aria-label={translate("Send :value1", { value1: r.title })}
                                         checked={picked.includes(
                                             r.notification_id,
                                         )}
@@ -212,7 +209,7 @@ export default function DiscordManagement(props: Props) {
                 </Panel>
 
                 <div className="grid items-start gap-4 lg:grid-cols-2">
-                    <Panel title="Send a test message">
+                    <Panel title={translate("Send a test message")}>
                         <form onSubmit={test} className="space-y-3">
                             <Field label={translate("Person")}>
                                 <Select
@@ -231,7 +228,7 @@ export default function DiscordManagement(props: Props) {
                             <Field label={translate("Message")}>
                                 <Input
                                     maxLength={1500}
-                                    placeholder="This is a test notification from the management console."
+                                    placeholder={translate("This is a test notification from the management console.")}
                                     value={message}
                                     onChange={(e) => setMessage(e.target.value)}
                                 />
@@ -241,16 +238,15 @@ export default function DiscordManagement(props: Props) {
                                 variant="outline"
                                 disabled={!employee}
                             >
-                                Send test
-                            </Button>
+                                {translate("Send test")}</Button>
                         </form>
                     </Panel>
-                    <Panel title={`Connected people · ${props.users.length}`}>
+                    <Panel title={translate("Connected people · :value1", { value1: props.users.length })}>
                         <DataTable
-                            label="Connected people"
+                            label={translate("Connected people")}
                             rows={props.users}
                             rowKey={(r) => r.employee_id}
-                            empty="Nobody has connected Discord yet."
+                            empty={translate("Nobody has connected Discord yet.")}
                             columns={[
                                 {
                                     label: translate("Person"),
@@ -269,7 +265,7 @@ export default function DiscordManagement(props: Props) {
                                         r.discord_username ?? r.discord_id,
                                 },
                                 {
-                                    label: "Messages",
+                                    label: translate("Messages"),
                                     cell: (r) => (
                                         <StatusBadge
                                             status={
@@ -279,7 +275,7 @@ export default function DiscordManagement(props: Props) {
                                     ),
                                 },
                                 {
-                                    label: "Connected",
+                                    label: translate("Connected"),
                                     cell: (r) =>
                                         r.connected_at
                                             ? dateTime(r.connected_at)
@@ -290,12 +286,12 @@ export default function DiscordManagement(props: Props) {
                     </Panel>
                 </div>
 
-                <Panel title="The last 50 sent">
+                <Panel title={translate("The last 50 sent")}>
                     <DataTable
-                        label="Sent history"
+                        label={translate("Sent history")}
                         rows={props.history}
                         rowKey={(r) => `${r.notification_id}-${r.sent_at}`}
-                        empty="Nothing has been sent on Discord yet."
+                        empty={translate("Nothing has been sent on Discord yet.")}
                         columns={[
                             {
                                 label: translate("Sent"),

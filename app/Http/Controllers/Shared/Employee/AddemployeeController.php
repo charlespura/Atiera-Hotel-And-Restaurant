@@ -37,7 +37,7 @@ final class AddemployeeController
             }
             $form['salary_currency'] = strtoupper($text('salary_currency', 'PHP'));
             if ($errors = NewEmployeeService::validate($form)) {
-                return redirect(self::BASE)->with('danger', 'Please correct the errors below.')->with('formErrors', $errors);
+                return redirect(self::BASE)->with('danger', __('Please correct the errors below.'))->with('formErrors', $errors);
             }
             [$message, $type] = $service->create($user, $form, $request->filled('create_account'));
 

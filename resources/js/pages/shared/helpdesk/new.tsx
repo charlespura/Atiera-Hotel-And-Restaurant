@@ -59,22 +59,21 @@ export default function NewTicket(props: Props) {
     }
     return (
         <>
-            <Head title="New helpdesk request" />
+            <Head title={translate("New helpdesk request")} />
             <div className="space-y-4">
                 <p>
                     <Link
                         className={linkClass}
                         href="/shared/helpdesk/my-tickets"
                     >
-                        ← My requests
-                    </Link>
+                        {translate("← My requests")}</Link>
                 </p>
-                <PageTitle title="New helpdesk request" fallback />
+                <PageTitle title={translate("New helpdesk request")} fallback />
                 <FlashMessage />
                 <Panel className="max-w-3xl">
                     <form onSubmit={submit} className="space-y-3">
                         <div className="grid gap-3 sm:grid-cols-3">
-                            <Field label="Send to">
+                            <Field label={translate("Send to")}>
                                 <Select
                                     required
                                     blank={translate("Choose a department")}
@@ -95,7 +94,7 @@ export default function NewTicket(props: Props) {
                             <Field label={translate("Category")}>
                                 <Select
                                     required
-                                    blank="Choose a category"
+                                    blank={translate("Choose a category")}
                                     options={categories.map((c) => ({
                                         value: c.category_id,
                                         label: c.name,
@@ -142,7 +141,7 @@ export default function NewTicket(props: Props) {
                             />
                         </Field>
                         <div className="grid gap-3 sm:grid-cols-3">
-                            <Field label="Location (optional)">
+                            <Field label={translate("Location (optional)")}>
                                 <Input
                                     maxLength={160}
                                     value={form.data.location}
@@ -151,9 +150,9 @@ export default function NewTicket(props: Props) {
                                     }
                                 />
                             </Field>
-                            <Field label="Hotel room (optional)">
+                            <Field label={translate("Hotel room (optional)")}>
                                 <Select
-                                    blank="No room"
+                                    blank={translate("No room")}
                                     options={props.rooms.map((r) => ({
                                         value: r.room_id,
                                         label: `${r.room_no} · ${r.housekeeping_status}`,
@@ -164,7 +163,7 @@ export default function NewTicket(props: Props) {
                                     }
                                 />
                             </Field>
-                            <Field label="Estimated cost (optional)">
+                            <Field label={translate("Estimated cost (optional)")}>
                                 <Input
                                     type="number"
                                     step="0.01"
@@ -193,11 +192,9 @@ export default function NewTicket(props: Props) {
                                         )
                                     }
                                 />
-                                Mark the room Out of Order while this request is
-                                open
-                            </label>
+                                {translate("Mark the room Out of Order while this request is open")}</label>
                         )}
-                        <Field label="Photo (optional, JPG or PNG up to 5 MB)">
+                        <Field label={translate("Photo (optional, JPG or PNG up to 5 MB)")}>
                             <Input
                                 type="file"
                                 accept="image/jpeg,image/png"

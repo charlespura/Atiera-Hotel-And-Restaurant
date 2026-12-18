@@ -191,7 +191,7 @@ export default function SystemDemo({ demos }: { demos: Demo[] }) {
                 <div>
                     <nav
                         className="system-demo-chapters"
-                        aria-label={`${current.label} chapters`}
+                        aria-label={translate(":value1 chapters", { value1: current.label })}
                     >
                         {current.chapters.map((chapter, index) => (
                             <button

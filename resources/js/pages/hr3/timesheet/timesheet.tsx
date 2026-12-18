@@ -129,12 +129,12 @@ export default function Timesheets(props: Props) {
                 <header className="flex flex-wrap items-end justify-between gap-3">
                     <div>
                         <PageTitle title={props.scope === 'own'
-                                ? 'My timesheets'
+                                ? translate("My timesheets")
                                 : translate("Timesheets")} fallback />
                         <p className="mt-1 text-sm text-muted-foreground">
                             {props.scope === 'own'
-                                ? 'Made from your attendance and approved leave'
-                                : 'Review and approve daily timesheets'}
+                                ? translate("Made from your attendance and approved leave")
+                                : translate("Review and approve daily timesheets")}
                         </p>
                     </div>
                     <ExportLinks links={[['PDF', exportHref('pdf')], ['Excel', exportHref('excel')]]} />
@@ -151,7 +151,7 @@ export default function Timesheets(props: Props) {
                     <Stat
                         label={translate("Total hours")}
                         value={`${stats.totalHours.toFixed(1)}h`}
-                        note={`Average ${average.toFixed(1)}h a day`}
+                        note={translate("Average :value1 h a day", { value1: average.toFixed(1) })}
                     />
                     <Stat
                         label={translate("Pending")}
@@ -161,7 +161,7 @@ export default function Timesheets(props: Props) {
                     <Stat
                         label={translate("Overtime")}
                         value={`${stats.overtime.toFixed(1)}h`}
-                        note="In these timesheets"
+                        note={translate("In these timesheets")}
                     />
                 </section>
 
@@ -273,7 +273,7 @@ export default function Timesheets(props: Props) {
                                 className="hr-input min-w-64 flex-1"
                                 name="review_note"
                                 maxLength={255}
-                                placeholder="Review note for the ticked (optional)"
+                                placeholder={translate("Review note for the ticked (optional)")}
                                 aria-label={translate("Review note")}
                             />
                             <button
@@ -281,15 +281,13 @@ export default function Timesheets(props: Props) {
                                 value="Approved"
                                 data-confirm="Approve the ticked timesheets? Only Pending timesheets you may decide are changed; the rest are skipped."
                             >
-                                Approve ticked
-                            </button>
+                                {translate("Approve ticked")}</button>
                             <button
                                 className="ui-button ui-button-secondary"
                                 value="Rejected"
                                 data-confirm="Reject the ticked timesheets? Only Pending timesheets you may decide are changed; the rest are skipped."
                             >
-                                Reject ticked
-                            </button>
+                                {translate("Reject ticked")}</button>
                         </form>
                     )}
 
@@ -297,7 +295,7 @@ export default function Timesheets(props: Props) {
                         label={translate("Timesheets")}
                         rows={props.rows}
                         rowKey={(row) => row.timesheet_id}
-                        empty="No timesheets for these filters."
+                        empty={translate("No timesheets for these filters.")}
                         rowClass={(row) => props.requestedId !== '' && (row.timesheet_id === props.requestedId || row.schedule_id === props.requestedId) ? 'bg-muted' : undefined}
                         columns={[
                             ...(canEdit ? [{
@@ -307,12 +305,12 @@ export default function Timesheets(props: Props) {
                                     name="timesheet_ids[]"
                                     form="bulkDecide"
                                     value={row.timesheet_id}
-                                    aria-label={`Tick the timesheet of ${row.employee_name}`}
+                                    aria-label={translate("Tick the timesheet of :value1", { value1: row.employee_name })}
                                 /> : null,
                             }] : []),
                             { label: translate("Employee"), sort: (row) => row.employee_name, cell: (row) => <>
                                 <strong>{row.employee_name}</strong><br />
-                                <small className="text-muted-foreground">{row.department_name ?? 'N/A'} · {row.position_title ?? 'N/A'}</small>
+                                <small className="text-muted-foreground">{row.department_name ?? translate("N/A")}  {translate("·")} {row.position_title ?? translate("N/A")}</small>
                             </> },
                             { label: translate("Period"), sort: (row) => row.period_start, cell: (row) => <span className="whitespace-nowrap">{dateLabel(row.period_start)}{row.period_end && row.period_end !== row.period_start ? ` – ${dateLabel(row.period_end)}` : ''}</span> },
                             { label: translate("Total hours"), numeric: true, sort: (row) => row.total_hours, cell: (row) => <strong>{hm(row.total_hours)}</strong> },
@@ -330,8 +328,8 @@ export default function Timesheets(props: Props) {
                                     const summary = `${row.employee_name}, ${dateLabel(row.period_start)}: ${hm(row.total_hours)}.`;
                                     return <form onSubmit={decide} className="flex gap-2">
                                         <input type="hidden" name="timesheet_id" value={row.timesheet_id} />
-                                        <button className="ui-button ui-button-secondary" value="Approved" data-confirm={`Approve this timesheet? ${summary}`}>{translate("Approve")}</button>
-                                        <button className="ui-button ui-button-secondary" value="Rejected" data-confirm={`Reject this timesheet? ${summary}`}>{translate("Reject")}</button>
+                                        <button className="ui-button ui-button-secondary" value="Approved" data-confirm={translate("Approve this timesheet? :value1", { value1: summary })}>{translate("Approve")}</button>
+                                        <button className="ui-button ui-button-secondary" value="Rejected" data-confirm={translate("Reject this timesheet? :value1", { value1: summary })}>{translate("Reject")}</button>
                                     </form>;
                                 },
                             }] : []),

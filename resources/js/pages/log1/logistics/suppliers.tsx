@@ -65,26 +65,26 @@ function SupplierView({ view, detail, today, canManage, ewt }: { view: Supplier;
     const contact = [view.contact_person, view.phone, view.email].filter(Boolean).join(' · ');
 
     return <>
-        <p><Link className={linkClass} href={base}>← All suppliers</Link></p>
-        <Panel title={<>{view.name} <StatusBadge status={view.status} /></>} actions={canManage ? <Link className={linkClass} href={base + query({ edit: view.supplier_id })}>Edit details</Link> : null}>
+        <p><Link className={linkClass} href={base}>{translate("← All suppliers")}</Link></p>
+        <Panel title={<>{view.name} <StatusBadge status={view.status} /></>} actions={canManage ? <Link className={linkClass} href={base + query({ edit: view.supplier_id })}>{translate("Edit details")}</Link> : null}>
             <Stats>
                 <Stat label={translate("Deliveries")} value={Number(r?.deliveries ?? 0)} />
-                <Stat label="On time" value={r ? Math.round(Number(r.on_time)) + '%' : '—'} />
-                <Stat label={translate("Quality")} value={r ? Number(r.quality).toFixed(1) + ' / 5' : '—'} detail="From receiving reports" />
-                <Stat label="Unpaid bills" value={money(detail.openBills)} />
+                <Stat label={translate("On time")} value={r ? Math.round(Number(r.on_time)) + '%' : '—'} />
+                <Stat label={translate("Quality")} value={r ? Number(r.quality).toFixed(1) + ' / 5' : '—'} detail={translate("From receiving reports")} />
+                <Stat label={translate("Unpaid bills")} value={money(detail.openBills)} />
             </Stats>
             <Details items={[
                 ['Code', view.code],
                 ['Category', view.category],
                 ['Contact', contact || '—'],
                 ['Address', view.address ?? '—'],
-                ['TIN', <>{view.tin ?? 'Not given'} · {Number(view.vat_registered) ? 'VAT-registered' : 'Non-VAT'} · EWT {ewt[ewtKey(view.ewt_rate)] ?? Number(view.ewt_rate) * 100 + '%'}</>],
+                ['TIN', <>{view.tin ?? translate("Not given")}  {translate("·")} {Number(view.vat_registered) ? translate("VAT-registered") : translate("Non-VAT")}  {translate("· EWT")} {ewt[ewtKey(view.ewt_rate)] ?? Number(view.ewt_rate) * 100 + '%'}</>],
                 ['Payment terms', Number(view.payment_terms_days) + ' days'],
-                ...(view.status_note || view.reviewed_at ? [['Last review', <>{view.status_note ?? ''} <small className="text-muted-foreground">{view.reviewer ?? ''} · {dateTime(view.reviewed_at)}</small></>] as [string, ReactNode]] : []),
+                ...(view.status_note || view.reviewed_at ? [['Last review', <>{view.status_note ?? ''} <small className="text-muted-foreground">{view.reviewer ?? ''}  {translate("·")} {dateTime(view.reviewed_at)}</small></>] as [string, ReactNode]] : []),
             ]} />
         </Panel>
-        <Panel title={<>Contracts and permits <small className="font-normal text-muted-foreground">From ADM Legal</small></>}>
-            <DataTable label="Contracts and permits" rows={detail.contracts} rowKey={(c) => c.matter_id} empty="No contract on file. The Administrative office records supplier contracts in ADM Legal." columns={[
+        <Panel title={<>{translate("Contracts and permits")} <small className="font-normal text-muted-foreground">{translate("From ADM Legal")}</small></>}>
+            <DataTable label={translate("Contracts and permits")} rows={detail.contracts} rowKey={(c) => c.matter_id} empty={translate("No contract on file. The Administrative office records supplier contracts in ADM Legal.")} columns={[
                 { label: translate("Title"), cell: (c) => detail.canViewLegal ? <a className={linkClass} href={'/adm/administrative/legal?id=' + encodeURIComponent(c.matter_id)}>{c.title}</a> : c.title },
                 { label: translate("Type"), cell: (c) => c.type },
                 { label: translate("Reference"), cell: (c) => c.reference_no ?? '—' },
@@ -92,9 +92,9 @@ function SupplierView({ view, detail, today, canManage, ewt }: { view: Supplier;
                 { label: translate("Status"), cell: (c) => <StatusBadge status={c.status} /> },
             ]} />
         </Panel>
-        <Panel title="Purchase orders and bills">
+        <Panel title={translate("Purchase orders and bills")}>
             <div className="grid gap-4 xl:grid-cols-2">
-                <DataTable label={translate("Purchase orders")} rows={detail.orders} rowKey={(o) => o.po_id} empty="No purchase orders yet." columns={[
+                <DataTable label={translate("Purchase orders")} rows={detail.orders} rowKey={(o) => o.po_id} empty={translate("No purchase orders yet.")} columns={[
                     { label: translate("PO"), cell: (o) => <a className={linkClass} href={'/log1/logistics/orders.php?id=' + encodeURIComponent(o.po_id)}>{o.po_no}</a> },
                     { label: translate("Date"), cell: (o) => date(o.order_date) },
                     { label: translate("Total"), numeric: true, cell: (o) => money(o.total) },
@@ -119,20 +119,20 @@ function SupplierList({ suppliers, status, q, counts, statuses }: Pick<Props, 's
         router.get(base + query({ status, q: text }), {}, { preserveState: true });
     }
 
-    return <Panel title={<>{translate("Suppliers")} <small className="font-normal text-muted-foreground">Only accredited suppliers can receive purchase orders</small></>}>
+    return <Panel title={<>{translate("Suppliers")} <small className="font-normal text-muted-foreground">{translate("Only accredited suppliers can receive purchase orders")}</small></>}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-            <Pills label="Supplier status" current={status} items={[
+            <Pills label={translate("Supplier status")} current={status} items={[
                 { value: '', label: translate("All"), count: total, href: base + query({ q }) },
                 ...statuses.map((s) => ({ value: s, label: s, count: Number(counts[s] ?? 0), href: base + query({ status: s, q }) })),
             ]} />
-            <form onSubmit={search} role="search"><Input type="search" name="q" defaultValue={q} placeholder="Search name, code, contact or TIN" aria-label="Search suppliers" className="w-72" /></form>
+            <form onSubmit={search} role="search"><Input type="search" name="q" defaultValue={q} placeholder={translate("Search name, code, contact or TIN")} aria-label={translate("Search suppliers")} className="w-72" /></form>
         </div>
-        <DataTable label={translate("Suppliers")} rows={suppliers} rowKey={(s) => s.supplier_id} empty={q !== '' || status !== '' ? 'No supplier matches.' : 'No suppliers yet.'} columns={[
-            { label: translate("Supplier"), cell: (s) => <><Link className={linkClass} href={base + query({ id: s.supplier_id })}><strong>{s.name}</strong></Link><br /><small className="text-muted-foreground">{s.code} · {Number(s.payment_terms_days)}  {translate("days")}</small></> },
+        <DataTable label={translate("Suppliers")} rows={suppliers} rowKey={(s) => s.supplier_id} empty={q !== '' || status !== '' ? translate("No supplier matches.") : translate("No suppliers yet.")} columns={[
+            { label: translate("Supplier"), cell: (s) => <><Link className={linkClass} href={base + query({ id: s.supplier_id })}><strong>{s.name}</strong></Link><br /><small className="text-muted-foreground">{s.code}  {translate("·")} {Number(s.payment_terms_days)}  {translate("days")}</small></> },
             { label: translate("Category"), cell: (s) => s.category },
             { label: translate("Contact"), cell: (s) => <>{s.contact_person ?? '—'}<br /><small className="text-muted-foreground">{s.phone ?? ''}</small></> },
-            { label: translate("Performance"), cell: (s) => performance(s.rating ?? null) ?? <span className="text-muted-foreground">No deliveries yet</span> },
-            { label: 'Purchased', numeric: true, cell: (s) => <>{money(s.purchased)}<br /><small className="text-muted-foreground">{Number(s.po_count)}  {translate("PO")}</small></> },
+            { label: translate("Performance"), cell: (s) => performance(s.rating ?? null) ?? <span className="text-muted-foreground">{translate("No deliveries yet")}</span> },
+            { label: translate("Purchased"), numeric: true, cell: (s) => <>{money(s.purchased)}<br /><small className="text-muted-foreground">{Number(s.po_count)}  {translate("PO")}</small></> },
             { label: translate("Status"), cell: (s) => <StatusBadge status={s.status} /> },
         ]} />
     </Panel>;
@@ -161,7 +161,7 @@ function SupplierForm({ supplier, categories, ewt, canManageTypes }: { supplier:
     return <form onSubmit={submit} className="space-y-3">
         <FormErrors errors={form.errors} />
         <Field label={translate("Name")}><Input required maxLength={160} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} /></Field>
-        <Field label={<>{translate("Category")}{canManageTypes && <> · <a className={linkClass} href="/log1/logistics/supplier-categories">{translate("Manage types")}</a></>}</>}>
+        <Field label={<>{translate("Category")}{canManageTypes && <>  {translate("·")} <a className={linkClass} href="/log1/logistics/supplier-categories">{translate("Manage types")}</a></>}</>}>
             <Select options={categories} value={form.data.category} onChange={(e) => form.setData('category', e.target.value)} />
         </Field>
         <Field label={translate("Contact person")}><Input maxLength={128} value={form.data.contact_person} onChange={(e) => form.setData('contact_person', e.target.value)} /></Field>
@@ -170,14 +170,14 @@ function SupplierForm({ supplier, categories, ewt, canManageTypes }: { supplier:
             <Field label={translate("Email")}><Input type="email" maxLength={128} value={form.data.email} onChange={(e) => form.setData('email', e.target.value)} /></Field>
         </div>
         <Field label={translate("Address")}><Input maxLength={255} value={form.data.address} onChange={(e) => form.setData('address', e.target.value)} /></Field>
-        <Field label="TIN (from BIR 2303)"><Input maxLength={20} placeholder="000-000-000-000" value={form.data.tin} onChange={(e) => form.setData('tin', e.target.value)} /></Field>
+        <Field label={translate("TIN (from BIR 2303)")}><Input maxLength={20} placeholder="000-000-000-000" value={form.data.tin} onChange={(e) => form.setData('tin', e.target.value)} /></Field>
         <div className="grid grid-cols-2 gap-3">
-            <Field label={translate("VAT")}><Select options={[{ value: '1', label: 'VAT-registered (12%)' }, { value: '0', label: 'Non-VAT' }]} value={form.data.vat_registered} onChange={(e) => form.setData('vat_registered', e.target.value)} /></Field>
-            <Field label="Withholding (EWT)"><Select options={Object.entries(ewt).map(([value, label]) => ({ value, label }))} value={form.data.ewt_rate} onChange={(e) => form.setData('ewt_rate', e.target.value)} /></Field>
+            <Field label={translate("VAT")}><Select options={[{ value: '1', label: translate("VAT-registered (12%)") }, { value: '0', label: translate("Non-VAT") }]} value={form.data.vat_registered} onChange={(e) => form.setData('vat_registered', e.target.value)} /></Field>
+            <Field label={translate("Withholding (EWT)")}><Select options={Object.entries(ewt).map(([value, label]) => ({ value, label }))} value={form.data.ewt_rate} onChange={(e) => form.setData('ewt_rate', e.target.value)} /></Field>
         </div>
-        <Field label="Payment terms (days)"><Input type="number" min="0" max="180" value={form.data.payment_terms_days} onChange={(e) => form.setData('payment_terms_days', e.target.value)} /></Field>
+        <Field label={translate("Payment terms (days)")}><Input type="number" min="0" max="180" value={form.data.payment_terms_days} onChange={(e) => form.setData('payment_terms_days', e.target.value)} /></Field>
         <div className="flex items-center gap-3">
-            <Button disabled={form.processing}>Save supplier</Button>
+            <Button disabled={form.processing}>{translate("Save supplier")}</Button>
             <Link className={linkClass} href={base + query({ id: s?.supplier_id })}>{translate("Cancel")}</Link>
         </div>
     </form>;
@@ -194,10 +194,10 @@ function ReviewForm({ view, statuses }: { view: Supplier; statuses: string[] }) 
         <FormErrors errors={form.errors} />
         <Field label={translate("Status")}><Select options={statuses} value={form.data.status} onChange={(e) => form.setData('status', e.target.value)} /></Field>
         <Field label={translate("Note")}>
-            <textarea className="hr-input min-h-20 w-full" rows={3} maxLength={500} placeholder="Documents checked (BIR 2303, business permit), or why blacklisted"
+            <textarea className="hr-input min-h-20 w-full" rows={3} maxLength={500} placeholder={translate("Documents checked (BIR 2303, business permit), or why blacklisted")}
                 value={form.data.status_note} onChange={(e) => form.setData('status_note', e.target.value)} />
         </Field>
-        <p className="text-sm text-muted-foreground">Accredit after checking the BIR 2303, business permit and a sample price list. Blacklisted suppliers cannot be picked again.</p>
+        <p className="text-sm text-muted-foreground">{translate("Accredit after checking the BIR 2303, business permit and a sample price list. Blacklisted suppliers cannot be picked again.")}</p>
         <Button disabled={form.processing}>{translate("Save status")}</Button>
     </form>;
 }
@@ -215,17 +215,17 @@ export default function Suppliers(props: Props) {
                     {view && detail ? <SupplierView view={view} detail={detail} today={props.today} canManage={canManage} ewt={props.ewt} />
                         : <SupplierList suppliers={props.suppliers} status={props.status} q={props.q} counts={props.counts} statuses={props.statuses} />}
                 </div>
-                {editing !== null ? <Panel title={supplier ? 'Edit supplier' : 'New supplier'}>
+                {editing !== null ? <Panel title={supplier ? translate("Edit supplier") : translate("New supplier")}>
                     <SupplierForm key={supplier?.supplier_id ?? 'new'} supplier={supplier} categories={props.categories} ewt={props.ewt} canManageTypes={props.canManageTypes} />
-                </Panel> : view && canManage ? <Panel title="Accreditation"><ReviewForm key={view.supplier_id + view.status} view={view} statuses={props.statuses} /></Panel>
-                    : <Panel title="How suppliers work">
+                </Panel> : view && canManage ? <Panel title={translate("Accreditation")}><ReviewForm key={view.supplier_id + view.status} view={view} statuses={props.statuses} /></Panel>
+                    : <Panel title={translate("How suppliers work")}>
                         <ol className="hr-timeline">
-                            <li>Procurement adds the supplier with its TIN, VAT status and payment terms.</li>
-                            <li>After checking documents, Procurement accredits it. Only accredited suppliers get purchase orders.</li>
-                            <li>Each delivery is rated on time and quality when it is received.</li>
-                            <li>The Administrative office keeps the supplier's contract in ADM Legal; it shows here.</li>
+                            <li>{translate("Procurement adds the supplier with its TIN, VAT status and payment terms.")}</li>
+                            <li>{translate("After checking documents, Procurement accredits it. Only accredited suppliers get purchase orders.")}</li>
+                            <li>{translate("Each delivery is rated on time and quality when it is received.")}</li>
+                            <li>{translate("The Administrative office keeps the supplier's contract in ADM Legal; it shows here.")}</li>
                         </ol>
-                        {canManage && <Button asChild><Link href={base + '?edit=new'}>+ New supplier</Link></Button>}
+                        {canManage && <Button asChild><Link href={base + '?edit=new'}>{translate("+ New supplier")}</Link></Button>}
                     </Panel>}
             </div>
         </Page>

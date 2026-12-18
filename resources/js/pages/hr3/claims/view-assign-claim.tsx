@@ -188,7 +188,7 @@ function FilterForm({ props }: { props: Props & { filters: Filters } }) {
         },
         {
             key: 'claim_age',
-            label: 'Claim age',
+            label: translate("Claim age"),
             options: props.claimAges ?? {},
         },
         {
@@ -205,13 +205,13 @@ function FilterForm({ props }: { props: Props & { filters: Filters } }) {
     return (
         <Card>
             <CardHeader>
-                <CardTitle>Filters</CardTitle>
+                <CardTitle>{translate("Filters")}</CardTitle>
                 <Link className="text-sm underline" href={base}>
                     {translate("Clear filters")}</Link>
             </CardHeader>
             <CardContent className="space-y-4">
                 <nav
-                    aria-label="Quick claim filters"
+                    aria-label={translate("Quick claim filters")}
                     className="flex flex-wrap gap-3 text-sm"
                 >
                     {Object.entries(props.quick ?? {}).map(([label, query]) => (
@@ -284,8 +284,7 @@ function FilterForm({ props }: { props: Props & { filters: Filters } }) {
                                 form.setData('current_only', e.target.checked)
                             }
                         />
-                        Current employees only
-                    </label>
+                        {translate("Current employees only")}</label>
                     <Button disabled={form.processing}>{translate("Filter")}</Button>
                 </form>
                 {props.scope !== 'own' && (
@@ -293,8 +292,7 @@ function FilterForm({ props }: { props: Props & { filters: Filters } }) {
                         className="text-sm underline"
                         href="/hr3/claims/event-types"
                     >
-                        Manage event types
-                    </a>
+                        {translate("Manage event types")}</a>
                 )}
             </CardContent>
         </Card>
@@ -368,7 +366,7 @@ export default function ClaimsToReview(props: Props) {
                         )}
                         <Card>
                             <CardHeader>
-                                <CardTitle>Claims by employee</CardTitle>
+                                <CardTitle>{translate("Claims by employee")}</CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 <Verification
@@ -376,7 +374,7 @@ export default function ClaimsToReview(props: Props) {
                                     locked={false}
                                     revealed={props.revealed}
                                 />
-                                <DataTable label={translate("Employees")} rows={props.employees ?? []} rowKey={(e) => String(e.employee_id)} empty="No claims match these filters." columns={[
+                                <DataTable label={translate("Employees")} rows={props.employees ?? []} rowKey={(e) => String(e.employee_id)} empty={translate("No claims match these filters.")} columns={[
     { label: translate("Employee"), cell: (e) => <span className="font-medium">{e.employee_name}</span> },
     { label: translate("Department"), cell: (e) => e.department_name ?? '—' },
     { label: translate("Total"), numeric: true, cell: (e) => e.total_claims },
@@ -387,13 +385,12 @@ export default function ClaimsToReview(props: Props) {
     { label: translate("Rejected"), numeric: true, cell: (e) => e.rejected_claims },
     { label: translate("Cancelled"), numeric: true, cell: (e) => e.cancelled_claims },
     { label: translate("Amount"), numeric: true, cell: (e) => amount(e.total_amount) },
-    { label: translate("Actions"), cell: (e) => <Link className="underline" href={`/hr3/claims/employee-claims-detail?employee_id=${encodeURIComponent(e.employee_id)}`}>View claims</Link> },
+    { label: translate("Actions"), cell: (e) => <Link className="underline" href={`/hr3/claims/employee-claims-detail?employee_id=${encodeURIComponent(e.employee_id)}`}>{translate("View claims")}</Link> },
 ]} />
                                 {props.metrics && (
                                     <p className="text-sm text-muted-foreground">
-                                        Total amount in scope:{' '}
-                                        {amount(props.metrics.amount)} · average
-                                        per claim:{' '}
+                                        {translate("Total amount in scope:")}{' '}
+                                        {amount(props.metrics.amount)}  {translate("· average per claim:")}{' '}
                                         {amount(props.metrics.average)}
                                     </p>
                                 )}

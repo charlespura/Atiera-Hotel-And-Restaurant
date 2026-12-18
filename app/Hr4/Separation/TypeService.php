@@ -33,16 +33,16 @@ final class TypeService
         $before = $id !== '' ? $this->find($id) : null;
         $used = $before ? $this->use($before['name']) : 0;
         if ($name === '') {
-            throw new RuleViolation('Separation type name is required.');
+            throw new RuleViolation(__('Separation type name is required.'));
         }
         if (! $before && $id !== '') {
-            throw new RuleViolation('Separation type not found.');
+            throw new RuleViolation(__('Separation type not found.'));
         }
         if ($used && $name !== $before['name']) {
-            throw new RuleViolation('This type is used by separation records, so its name is kept for history. Add a new type instead.');
+            throw new RuleViolation(__('This type is used by separation records, so its name is kept for history. Add a new type instead.'));
         }
         if (Db::val('SELECT 1 FROM hr_separation_types WHERE name = ? AND separation_type_id <> ?', [$name, $id])) {
-            throw new RuleViolation('A separation type with that name already exists.');
+            throw new RuleViolation(__('A separation type with that name already exists.'));
         }
         if ($before) {
             $active = $before['system_key'] ? 1 : ($active ? 1 : 0);
@@ -63,10 +63,10 @@ final class TypeService
     {
         $type = $this->find($id);
         if (! $type) {
-            throw new RuleViolation('Separation type not found.');
+            throw new RuleViolation(__('Separation type not found.'));
         }
         if ($type['system_key']) {
-            throw new RuleViolation('This type is required by a Self-Service or HR workflow and cannot be removed.');
+            throw new RuleViolation(__('This type is required by a Self-Service or HR workflow and cannot be removed.'));
         }
         if ($this->use($type['name'])) {
             Db::exec('UPDATE hr_separation_types SET is_active = 0 WHERE separation_type_id = ?', [$id]);

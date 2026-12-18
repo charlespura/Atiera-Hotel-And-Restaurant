@@ -35,9 +35,9 @@ function ApplicantCard({ application }: { application: Application }) {
     const href = '/hr1/applicants/application.php?id=' + encodeURIComponent(application.application_id);
     return <a href={href} className="block rounded-lg border p-3 text-sm transition-colors hover:bg-muted/60">
         <strong className="block">{application.name}</strong>
-        <span className="mt-1 block text-muted-foreground">{application.title} · {application.department_name ?? '—'}</span>
-        <span className="mt-1 block text-xs text-muted-foreground">{application.reference_no} · {dateLabel(application.created_at)}
-            {application.has_knockout_flags && <span className="text-destructive"> · ⚠ knock-out answer</span>}
+        <span className="mt-1 block text-muted-foreground">{application.title}  {translate("·")} {application.department_name ?? '—'}</span>
+        <span className="mt-1 block text-xs text-muted-foreground">{application.reference_no}  {translate("·")} {dateLabel(application.created_at)}
+            {application.has_knockout_flags && <span className="text-destructive">  {translate("· ⚠ knock-out answer")}</span>}
         </span>
     </a>;
 }
@@ -52,7 +52,7 @@ function StageBoard({ stages, byStage }: { stages: string[]; byStage: Props['byS
             </CardHeader>
             <CardContent className="space-y-2">
                 {(byStage[stage] ?? []).map((application) => <ApplicantCard key={application.application_id} application={application} />)}
-                {(byStage[stage] ?? []).length === 0 && <p className="text-sm text-muted-foreground">Empty</p>}
+                {(byStage[stage] ?? []).length === 0 && <p className="text-sm text-muted-foreground">{translate("Empty")}</p>}
             </CardContent>
         </Card>)}
     </div>;
@@ -60,34 +60,33 @@ function StageBoard({ stages, byStage }: { stages: string[]; byStage: Props['byS
 
 export default function Pipeline(props: Props) {
     return <>
-        <Head title="Applicant pipeline" />
+        <Head title={translate("Applicant pipeline")} />
         <div className="space-y-5">
             <header>
-                <PageTitle title="Applicant pipeline" fallback />
-                <p className="mt-1 text-sm text-muted-foreground">{props.total} application(s) · screening, interviews, offers, and hiring</p>
+                <PageTitle title={translate("Applicant pipeline")} fallback />
+                <p className="mt-1 text-sm text-muted-foreground">{props.total}  {translate("application(s) · screening, interviews, offers, and hiring")}</p>
             </header>
 
             <Card>
                 <CardContent className="pt-6">
                     <form method="get" action={base} className="flex flex-wrap items-end gap-3">
                         <label className="grid min-w-56 flex-1 gap-1.5 text-sm font-medium">
-                            <span>Job posting</span>
+                            <span>{translate("Job posting")}</span>
                             <select name="posting" defaultValue={props.postingId} className="hr-input h-9">
-                                <option value="">All postings</option>
+                                <option value="">{translate("All postings")}</option>
                                 {props.postings.map((posting) => <option key={posting.posting_id} value={posting.posting_id}>{posting.title} ({posting.status})</option>)}
                             </select>
                         </label>
                         <label className="grid min-w-56 flex-1 gap-1.5 text-sm font-medium">
                             <span>{translate("Search")}</span>
-                            <input name="q" defaultValue={props.search} placeholder="Name, email or application reference" className="hr-input h-9 font-normal" />
+                            <input name="q" defaultValue={props.search} placeholder={translate("Name, email or application reference")} className="hr-input h-9 font-normal" />
                         </label>
                         <label className="flex h-9 items-center gap-2 text-sm">
                             <input type="checkbox" name="closed" value="1" defaultChecked={props.showClosed} />
-                            Show hired / rejected / withdrawn
-                        </label>
+                            {translate("Show hired / rejected / withdrawn")}</label>
                         <Button type="submit">{translate("Filter")}</Button>
                     </form>
-                    {props.scope === 'own' && <p className="mt-3 text-sm text-muted-foreground">You see applicants whose interviews you are assigned to.</p>}
+                    {props.scope === 'own' && <p className="mt-3 text-sm text-muted-foreground">{translate("You see applicants whose interviews you are assigned to.")}</p>}
                 </CardContent>
             </Card>
 

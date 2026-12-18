@@ -116,7 +116,7 @@ function DishEditor({ data }: { data: MenuTabData }) {
         <div className="space-y-4">
             <Card>
                 <CardHeader className="flex flex-wrap items-center justify-between gap-2">
-                    <CardTitle>{editing.menu_item_id ? `Edit ${editing.name}` : 'New menu item'}</CardTitle>
+                    <CardTitle>{editing.menu_item_id ? translate("Edit :value1", { value1: editing.name }) : translate("New menu item")}</CardTitle>
                     <Link className={linkClass} href={`${base}?tab=menu`}>
                         {translate("Close")}</Link>
                 </CardHeader>
@@ -128,11 +128,11 @@ function DishEditor({ data }: { data: MenuTabData }) {
                             form.post(`${base}/items`);
                         }}
                     >
-                        <Field label="Dish name" error={form.errors.name}>
+                        <Field label={translate("Dish name")} error={form.errors.name}>
                             <Input required maxLength={120} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} />
                         </Field>
                         <div className="grid gap-3 sm:grid-cols-2">
-                            <Field label="Price (VAT incl.)" error={form.errors.price}>
+                            <Field label={translate("Price (VAT incl.)")} error={form.errors.price}>
                                 <Input
                                     type="number"
                                     min="0.01"
@@ -142,7 +142,7 @@ function DishEditor({ data }: { data: MenuTabData }) {
                                     onChange={(e) => form.setData('price', e.target.value)}
                                 />
                             </Field>
-                            <Field label={<>{translate("Category")}{data.canManageCategories && <> · <Link className={linkClass} href="/core2/restaurant/menu-categories">{translate("Manage categories")}</Link></>}</>} error={form.errors.category}>
+                            <Field label={<>{translate("Category")}{data.canManageCategories && <>  {translate("·")} <Link className={linkClass} href="/core2/restaurant/menu-categories">{translate("Manage categories")}</Link></>}</>} error={form.errors.category}>
                                 <select
                                     className={selectClass}
                                     required
@@ -170,11 +170,9 @@ function DishEditor({ data }: { data: MenuTabData }) {
                                 checked={form.data.is_available}
                                 onChange={(e) => form.setData('is_available', e.target.checked)}
                             />
-                            Available to order
-                        </label>
+                            {translate("Available to order")}</label>
                         <Button type="submit" disabled={form.processing}>
-                            Save dish
-                        </Button>
+                            {translate("Save dish")}</Button>
                     </form>
                 </CardContent>
             </Card>
@@ -183,11 +181,11 @@ function DishEditor({ data }: { data: MenuTabData }) {
                 <>
                     <Card>
                         <CardHeader>
-                            <CardTitle>Recipe (LOG1 stock per serving)</CardTitle>
+                            <CardTitle>{translate("Recipe (LOG1 stock per serving)")}</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-3">
-                            <DataTable label="Recipe (LOG1 stock per serving)" rows={data.recipeLines} rowKey={(line) => String(line.item_id)} empty="No ingredients yet." columns={[
-    { label: 'Stock item', cell: (line) => line.name },
+                            <DataTable label={translate("Recipe (LOG1 stock per serving)")} rows={data.recipeLines} rowKey={(line) => String(line.item_id)} empty={translate("No ingredients yet.")} columns={[
+    { label: translate("Stock item"), cell: (line) => line.name },
     { label: translate("Qty"), numeric: true, cell: (line) => <>{line.qty} {line.unit}</> },
     { label: translate("Cost"), numeric: true, cell: (line) => money(Number(line.qty) * Number(line.avg_cost)) },
     { label: translate("Actions"), cell: (line) => <><RowAction kind="delete" label={translate("Remove")} onClick={() =>
@@ -204,7 +202,7 @@ function DishEditor({ data }: { data: MenuTabData }) {
                                     });
                                 }}
                             >
-                                <Field label="Ingredient" error={recipeForm.errors.item_id}>
+                                <Field label={translate("Ingredient")} error={recipeForm.errors.item_id}>
                                     <select
                                         className={selectClass}
                                         value={recipeForm.data.item_id}
@@ -236,7 +234,7 @@ function DishEditor({ data }: { data: MenuTabData }) {
 
                     <Card>
                         <CardHeader>
-                            <CardTitle>Dish photos</CardTitle>
+                            <CardTitle>{translate("Dish photos")}</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-3">
                             <div className="grid gap-2 sm:grid-cols-2">
@@ -252,10 +250,9 @@ function DishEditor({ data }: { data: MenuTabData }) {
                                                         router.post(`${base}/photos/menu_item/${editing.menu_item_id}/${p.id}/first`)
                                                     }
                                                 >
-                                                    First
-                                                </Button>
+                                                    {translate("First")}</Button>
                                             ) : (
-                                                <span className={muted}>Cover</span>
+                                                <span className={muted}>{translate("Cover")}</span>
                                             )}
                                             <RowAction kind="delete" label={translate("Remove")} onClick={() =>
                                                     router.delete(`${base}/photos/menu_item/${editing.menu_item_id}/${p.id}`)
@@ -311,7 +308,7 @@ function OutletEditor({ data }: { data: OutletsTabData }) {
     return (
         <Card>
             <CardHeader className="flex flex-wrap items-center justify-between gap-2">
-                <CardTitle>{o.outlet_id ? `Edit ${o.name}` : 'New outlet'}</CardTitle>
+                <CardTitle>{o.outlet_id ? translate("Edit :value1", { value1: o.name }) : translate("New outlet")}</CardTitle>
                 <Link className={linkClass} href={`${base}?tab=outlets`}>
                     {translate("Close")}</Link>
             </CardHeader>
@@ -323,11 +320,11 @@ function OutletEditor({ data }: { data: OutletsTabData }) {
                         form.post(`${base}/outlets`);
                     }}
                 >
-                    <Field label="Outlet name" error={form.errors.name}>
+                    <Field label={translate("Outlet name")} error={form.errors.name}>
                         <Input required maxLength={80} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} />
                     </Field>
                     <div className="grid gap-3 sm:grid-cols-2">
-                        <Field label="Kitchen storeroom (LOG1)" error={form.errors.storeroom_id}>
+                        <Field label={translate("Kitchen storeroom (LOG1)")} error={form.errors.storeroom_id}>
                             <select
                                 className={selectClass}
                                 value={form.data.storeroom_id}
@@ -341,7 +338,7 @@ function OutletEditor({ data }: { data: OutletsTabData }) {
                                 ))}
                             </select>
                         </Field>
-                        <Field label="Revenue department (FIN)" error={form.errors.department_id}>
+                        <Field label={translate("Revenue department (FIN)")} error={form.errors.department_id}>
                             <select
                                 className={selectClass}
                                 value={form.data.department_id}
@@ -356,7 +353,7 @@ function OutletEditor({ data }: { data: OutletsTabData }) {
                             </select>
                         </Field>
                     </div>
-                    <Field label="Website description" error={form.errors.description}>
+                    <Field label={translate("Website description")} error={form.errors.description}>
                         <textarea
                             className="w-full rounded-md border bg-background p-2 text-sm"
                             rows={2}
@@ -366,10 +363,10 @@ function OutletEditor({ data }: { data: OutletsTabData }) {
                         />
                     </Field>
                     <div className="grid gap-3 sm:grid-cols-2">
-                        <Field label="Opens at" error={form.errors.opens_at}>
+                        <Field label={translate("Opens at")} error={form.errors.opens_at}>
                             <Input type="time" value={form.data.opens_at} onChange={(e) => form.setData('opens_at', e.target.value)} />
                         </Field>
-                        <Field label="Closes at" error={form.errors.closes_at}>
+                        <Field label={translate("Closes at")} error={form.errors.closes_at}>
                             <Input type="time" value={form.data.closes_at} onChange={(e) => form.setData('closes_at', e.target.value)} />
                         </Field>
                     </div>
@@ -387,20 +384,17 @@ function OutletEditor({ data }: { data: OutletsTabData }) {
                                 checked={form.data.show_online}
                                 onChange={(e) => form.setData('show_online', e.target.checked)}
                             />
-                            Show on /booking/
-                        </label>
+                            {translate("Show on /booking/")}</label>
                         <label className="flex items-center gap-2">
                             <input
                                 type="checkbox"
                                 checked={form.data.takes_bookings}
                                 onChange={(e) => form.setData('takes_bookings', e.target.checked)}
                             />
-                            Accept online table requests
-                        </label>
+                            {translate("Accept online table requests")}</label>
                     </div>
                     <Button type="submit" disabled={form.processing}>
-                        Save outlet
-                    </Button>
+                        {translate("Save outlet")}</Button>
                 </form>
             </CardContent>
         </Card>
@@ -413,13 +407,13 @@ export default function Menu({ tabs, tab, data }: Props) {
 
     return (
         <AppLayout>
-            <Head title={`Menu | ${tabs[tab] ?? 'Menu'}`} />
+            <Head title={translate("Menu | :value1", { value1: tabs[tab] ?? 'Menu' })} />
             <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     {/* The module tabs are in main's tab row above the page (components/shell). */}
                     <Button asChild size="sm">
                         <Link href={tab === 'outlets' ? `${base}?tab=outlets&outlet=new` : `${base}?tab=menu&item=new`}>
-                            {tab === 'outlets' ? 'New outlet' : 'New dish'}
+                            {tab === 'outlets' ? translate("New outlet") : translate("New dish")}
                         </Link>
                     </Button>
                 </div>
@@ -428,10 +422,10 @@ export default function Menu({ tabs, tab, data }: Props) {
                     <div className={outletsData.editingOutlet ? 'grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : ''}>
                         <Card>
                             <CardHeader>
-                                <CardTitle>Outlets</CardTitle>
+                                <CardTitle>{translate("Outlets")}</CardTitle>
                             </CardHeader>
                             <CardContent>
-                                <DataTable label="Outlets" rows={outletsData.outlets} rowKey={(o) => String(o.outlet_id)} empty={translate("Nothing to show.")} columns={[
+                                <DataTable label={translate("Outlets")} rows={outletsData.outlets} rowKey={(o) => String(o.outlet_id)} empty={translate("Nothing to show.")} columns={[
     { label: translate("Outlet"), cell: (o) => <><strong>{o.name}</strong>
                                                         {!o.is_active && <Badge variant="outline">{translate("Inactive")}</Badge>}</> },
     { label: translate("Storeroom"), cell: (o) => o.storeroom_name ?? '—' },
@@ -448,10 +442,10 @@ export default function Menu({ tabs, tab, data }: Props) {
                         <div className={menuData.editing ? 'grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : ''}>
                             <Card>
                                 <CardHeader>
-                                    <CardTitle>Menu and recipes</CardTitle>
+                                    <CardTitle>{translate("Menu and recipes")}</CardTitle>
                                 </CardHeader>
                                 <CardContent>
-                                    <DataTable label={translate("Menu")} rows={menuData.items} rowKey={(item) => String(item.menu_item_id)} empty="No menu items yet." columns={[
+                                    <DataTable label={translate("Menu")} rows={menuData.items} rowKey={(item) => String(item.menu_item_id)} empty={translate("No menu items yet.")} columns={[
     { label: translate("Dish"), cell: (item) => (
         <div className="flex items-center gap-2">
             {menuData.photos[item.menu_item_id] && <img src={menuData.photos[item.menu_item_id]} alt="" className="h-9 w-9 rounded object-cover" />}
@@ -460,18 +454,18 @@ export default function Menu({ tabs, tab, data }: Props) {
     ) },
     { label: translate("Category"), cell: (item) => <>{item.category}<div className={muted}>{item.kind}</div></> },
     { label: translate("Price"), numeric: true, cell: (item) => money(item.price) },
-    { label: 'Food cost', numeric: true, cell: (item) => {
+    { label: translate("Food cost"), numeric: true, cell: (item) => {
         const priceNum = Number(item.price);
         const costNum = Number(item.cost ?? 0);
         const pct = priceNum > 0 ? Math.round((costNum / priceNum) * 100) : 0;
-        return <>{money(costNum)} <span className={muted}>({pct}% · {item.ingredients ?? 0} ing.)</span></>;
+        return <>{money(costNum)} <span className={muted}>({pct}% · {item.ingredients ?? 0}  {translate("ing.)")}</span></>;
     } },
     { label: translate("Status"), cell: (item) => (
         <Button size="sm" variant={item.is_available ? 'default' : 'outline'} onClick={() => router.post(`${base}/items/${item.menu_item_id}/toggle`)}>
-            {item.is_available ? translate("Available") : '86 / Off'}
+            {item.is_available ? translate("Available") : translate("86 / Off")}
         </Button>
     ) },
-    { label: translate("Actions"), cell: (item) => <Link className={linkClass} href={`${base}?tab=menu&item=${encodeURIComponent(item.menu_item_id)}`}>Edit / Recipe</Link> },
+    { label: translate("Actions"), cell: (item) => <Link className={linkClass} href={`${base}?tab=menu&item=${encodeURIComponent(item.menu_item_id)}`}>{translate("Edit / Recipe")}</Link> },
 ]} />
                                 </CardContent>
                             </Card>

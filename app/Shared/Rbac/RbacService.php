@@ -38,7 +38,7 @@ final class RbacService
         try {
             Query::table('roles')->insert(['role_id' => $id, 'name' => $name, 'description' => $description ?: null, 'created_at' => now()->format('Y-m-d H:i:s')]);
         } catch (UniqueConstraintViolationException) {
-            throw new RuleViolation('A role with that name already exists.');
+            throw new RuleViolation(__('A role with that name already exists.'));
         }
         $this->audit->log('rbac.role.create', ['name' => $name]);
 
@@ -48,18 +48,18 @@ final class RbacService
     /** Renames a custom role (built-in names are checked by the code, so they stay). Returns [old name, new name]. */
     public function renameRole(string $roleId, string $name): array
     {
-        $role = Db::one('SELECT name FROM roles WHERE role_id = ?', [$roleId]) ?? throw new RuleViolation('Role not found.');
+        $role = Db::one('SELECT name FROM roles WHERE role_id = ?', [$roleId]) ?? throw new RuleViolation(__('Role not found.'));
         if (in_array($role['name'], self::BUILT_IN, true)) {
-            throw new RuleViolation('Built-in roles cannot be renamed.');
+            throw new RuleViolation(__('Built-in roles cannot be renamed.'));
         }
         $name = $this->cleanName($name);
         if (in_array($name, self::BUILT_IN, true)) {
-            throw new RuleViolation('A role with that name already exists.');
+            throw new RuleViolation(__('A role with that name already exists.'));
         }
         try {
             Db::exec('UPDATE roles SET name = ? WHERE role_id = ?', [$name, $roleId]);
         } catch (UniqueConstraintViolationException) {
-            throw new RuleViolation('A role with that name already exists.');
+            throw new RuleViolation(__('A role with that name already exists.'));
         }
         $this->audit->log('rbac.role.rename', ['from' => $role['name'], 'to' => $name]);
 
@@ -68,7 +68,7 @@ final class RbacService
 
     public function describeRole(string $roleId, string $description): void
     {
-        $role = Db::one('SELECT name FROM roles WHERE role_id = ?', [$roleId]) ?? throw new RuleViolation('Role not found.');
+        $role = Db::one('SELECT name FROM roles WHERE role_id = ?', [$roleId]) ?? throw new RuleViolation(__('Role not found.'));
         Db::exec('UPDATE roles SET description = ? WHERE role_id = ?', [mb_substr($description, 0, 255) ?: null, $roleId]);
         $this->audit->log('rbac.role.describe', ['name' => $role['name']]);
     }
@@ -78,11 +78,11 @@ final class RbacService
     {
         $role = Db::one('SELECT * FROM roles WHERE role_id = ?', [$roleId]);
         if (! $role || in_array($role['name'], self::BUILT_IN, true)) {
-            throw new RuleViolation('Built-in roles cannot be deleted.');
+            throw new RuleViolation(__('Built-in roles cannot be deleted.'));
         }
         $holders = (int) Db::val('SELECT COUNT(*) FROM user_roles WHERE role_id = ?', [$roleId]);
         if ($holders > 0) {
-            throw new RuleViolation("\"{$role['name']}\" still has $holders user(s). Remove it from them in User roles first.");
+            throw new RuleViolation(__('":value1" still has :value2 user(s). Remove it from them in User roles first.', ['value1' => $role['name'], 'value2' => $holders]));
         }
         Query::transaction(function () use ($roleId): void {
             Db::exec('DELETE FROM role_permissions WHERE role_id = ?', [$roleId]);
@@ -132,7 +132,7 @@ final class RbacService
     {
         $role = $roleId === '' ? null : Db::one('SELECT role_id, name FROM roles WHERE role_id = ?', [$roleId]);
         if (! $role || $role['name'] === 'Super Admin') {
-            throw new RuleViolation($role ? 'Super Admin always has every permission.' : 'Choose a role.');
+            throw new RuleViolation(($role ? __('Super Admin always has every permission.') : __('Choose a role.')));
         }
 
         return $role;
@@ -177,16 +177,16 @@ final class RbacService
         $roleName = $roleId === '' ? null : Db::val('SELECT name FROM roles WHERE role_id = ?', [$roleId]);
         $user = $userId === '' ? null : Db::one('SELECT user_id, username FROM users WHERE user_id = ?', [$userId]);
         if (! $user || ! $roleName || ! in_array($action, ['add', 'remove'], true)) {
-            throw new RuleViolation('Choose a user and a role.');
+            throw new RuleViolation(__('Choose a user and a role.'));
         }
         if (in_array($roleName, self::PROTECTED, true) && ! $canManage) {
-            throw new RuleViolation("Only a Super Admin can grant or remove $roleName.");
+            throw new RuleViolation(__('Only a Super Admin can grant or remove :value1.', ['value1' => $roleName]));
         }
         if ($userId === $myUserId) {
-            throw new RuleViolation('You cannot change your own roles. Ask another administrator.');
+            throw new RuleViolation(__('You cannot change your own roles. Ask another administrator.'));
         }
         if ($action === 'remove' && $roleName === 'Super Admin' && (int) Db::val('SELECT COUNT(*) FROM user_roles WHERE role_id = ?', [$roleId]) <= 1) {
-            throw new RuleViolation('At least one Super Admin must remain.');
+            throw new RuleViolation(__('At least one Super Admin must remain.'));
         }
         if ($action === 'add') {
             Query::table('user_roles')->insertOrIgnore(['user_id' => $userId, 'role_id' => $roleId, 'assigned_by' => $myUserId]);
@@ -234,7 +234,7 @@ final class RbacService
     {
         $name = trim((string) preg_replace('/\s+/', ' ', $name));
         if ($name === '' || mb_strlen($name) > 64) {
-            throw new RuleViolation('Enter a role name (up to 64 characters).');
+            throw new RuleViolation(__('Enter a role name (up to 64 characters).'));
         }
 
         return $name;

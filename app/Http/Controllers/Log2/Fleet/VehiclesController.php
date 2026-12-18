@@ -16,15 +16,13 @@ final class VehiclesController
 {
     private const TABS = ['vehicles' => 'Vehicles', 'drivers' => 'Drivers'];
 
-    public function __construct(private VehicleService $vehicles, private FleetQueries $queries)
-    {
-    }
+    public function __construct(private VehicleService $vehicles, private FleetQueries $queries) {}
 
     public function legacy(Request $request): RedirectResponse
     {
         $query = $request->server('QUERY_STRING', '');
 
-        return redirect()->away(route('log2.vehicles.index', absolute: false) . ($query === '' ? '' : '?' . $query), 308);
+        return redirect()->away(route('log2.vehicles.index', absolute: false).($query === '' ? '' : '?'.$query), 308);
     }
 
     public function index(Request $request, Access $access): Response
@@ -50,13 +48,13 @@ final class VehiclesController
             'expiring' => $this->vehicles->expiring(30),
             'view' => $view,
             'detail' => $detail,
-            'vehicles' => $tab === 'vehicles' && !$view ? $this->queries->vehicles(date('Y-m-d')) : [],
+            'vehicles' => $tab === 'vehicles' && ! $view ? $this->queries->vehicles(date('Y-m-d')) : [],
             'drivers' => $tab === 'drivers' ? $this->queries->drivers() : [],
             'vehicleTypes' => Lookups::types('vehicle_type', $view['type'] ?? null),
             'fuelTypes' => Lookups::types('vehicle_fuel', $view['fuel_type'] ?? null),
             'canManageTypes' => $access->scope($request->user(), 'vehicle.manage') === 'all',
             'departments' => Lookups::departments(),
-            'assets' => array_map(static fn (array $row): array => ['value' => $row['asset_id'], 'label' => $row['asset_tag'] . ' · ' . $row['name']],
+            'assets' => array_map(static fn (array $row): array => ['value' => $row['asset_id'], 'label' => $row['asset_tag'].' · '.$row['name']],
                 $this->queries->vehicleAssets()),
             'employees' => $tab === 'drivers' ? Lookups::employees() : [],
         ]);
@@ -81,7 +79,7 @@ final class VehiclesController
         ]);
         [$id, $plate] = $this->vehicles->save((string) ($in['vehicle_id'] ?? ''), $in);
 
-        return to_route('log2.vehicles.index', ['tab' => 'vehicles', 'id' => $id])->with('success', "$plate saved.");
+        return to_route('log2.vehicles.index', ['tab' => 'vehicles', 'id' => $id])->with('success', __(':value1 saved.', ['value1' => $plate]));
     }
 
     public function maintenance(Request $request): RedirectResponse
@@ -95,7 +93,7 @@ final class VehiclesController
         [$vehicle, $woNo] = $this->vehicles->sendToMaintenance($in['vehicle_id'], trim((string) ($in['issue'] ?? '')), (string) ($in['type'] ?? ''), (string) ($in['priority'] ?? ''), Me::of($request->user()));
 
         return to_route('log2.vehicles.index', ['tab' => 'vehicles', 'id' => $vehicle['vehicle_id']])
-            ->with('success', "$woNo sent to LOG1 maintenance. " . $vehicle['plate_no'] . ' is out of the dispatch list until it is done.');
+            ->with('success', __(':value1 sent to LOG1 maintenance. :value2 is out of the dispatch list until it is done.', ['value1' => $woNo, 'value2' => $vehicle['plate_no']]));
     }
 
     public function driver(Request $request): RedirectResponse

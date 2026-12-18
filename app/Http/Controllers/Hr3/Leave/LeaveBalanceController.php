@@ -41,11 +41,11 @@ final class LeaveBalanceController
                 if ($data['action'] === 'assign') {
                     abort_unless($canManage, 403);
                     if ((int) $data['year'] < $thisYear - 1) {
-                        throw new RuleViolation('Balances can only be assigned for this year, next year, or last year.');
+                        throw new RuleViolation(__('Balances can only be assigned for this year, next year, or last year.'));
                     }
                     $target = DB::table('employees')->where('employee_id', $data['employee_id'])->first(['employee_id', 'department_id']);
                     if (! $target || ! $access->can($user, 'leave.balance.manage', (array) $target)) {
-                        throw new RuleViolation('Choose an employee in your leave balance scope.');
+                        throw new RuleViolation(__('Choose an employee in your leave balance scope.'));
                     }
                     $result = $balances->assign($data['employee_id'], (int) $data['year'], round((float) $data['total_days'], 2), $data['leave_type_ids'], $user);
                     $message = $result['processed'].' balance(s) assigned.'.($result['skipped'] ? ' Skipped: '.implode(', ', $result['skipped']) : '');

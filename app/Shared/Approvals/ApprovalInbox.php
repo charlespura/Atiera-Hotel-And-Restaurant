@@ -235,7 +235,7 @@ final class ApprovalInbox
 
                 continue;
             }
-            $groups[$key] = ['label' => $label, 'permission' => $permission, 'source' => $source, 'count' => $count,
+            $groups[$key] = ['label' => __($label), 'permission' => $permission, 'source' => $source, 'count' => $count,
                 'department' => NotificationRoutes::meta($source)['department'], 'link' => $this->link($user, $source), 'items' => $items];
         }
 

@@ -89,15 +89,12 @@ export default function NotificationManagement(props: Props) {
     const filtered = Object.values(props.filters).some(Boolean);
     return (
         <>
-            <Head title="Notification management" />
+            <Head title={translate("Notification management")} />
             <div className="space-y-4">
-                <PageTitle title="Notification management" fallback />
-                <Panel title="Alerts by department">
+                <PageTitle title={translate("Notification management")} fallback />
+                <Panel title={translate("Alerts by department")}>
                     <p className="mb-3 text-sm text-muted-foreground">
-                        Alerts are the email, Discord and browser pop-up
-                        messages. The bell inside ATIERA always shows every
-                        notification. Each person can also choose per department
-                        in{" "}
+                        {translate("Alerts are the email, Discord and browser pop-up messages. The bell inside ATIERA always shows every notification. Each person can also choose per department in")}{" "}
                         <Link
                             className="font-medium underline underline-offset-4"
                             href="/shared/settings/notification-preferences"
@@ -147,7 +144,7 @@ export default function NotificationManagement(props: Props) {
                     </div>
                 </Panel>
                 <Panel
-                    title={`Notifications · ${props.total.toLocaleString()} · newest first`}
+                    title={translate("Notifications · :value1 · newest first", { value1: props.total.toLocaleString() })}
                 >
                     <form
                         onSubmit={filter}
@@ -156,7 +153,7 @@ export default function NotificationManagement(props: Props) {
                         <Field label={translate("Search")} className="xl:col-span-2">
                             <Input
                                 value={f.q}
-                                placeholder="Title or message"
+                                placeholder={translate("Title or message")}
                                 onChange={set("q")}
                             />
                         </Field>
@@ -178,12 +175,12 @@ export default function NotificationManagement(props: Props) {
                                 onChange={set("department")}
                             />
                         </Field>
-                        <Field label="Alerts">
+                        <Field label={translate("Alerts")}>
                             <Select
-                                blank="On and off"
+                                blank={translate("On and off")}
                                 options={[
-                                    { value: "on", label: "Alerts on" },
-                                    { value: "off", label: "Alerts off" },
+                                    { value: "on", label: translate("Alerts on") },
+                                    { value: "off", label: translate("Alerts off") },
                                 ]}
                                 value={f.alerts}
                                 onChange={set("alerts")}
@@ -191,7 +188,7 @@ export default function NotificationManagement(props: Props) {
                         </Field>
                         <Field label={translate("Read")}>
                             <Select
-                                blank="Read and unread"
+                                blank={translate("Read and unread")}
                                 options={[
                                     { value: "unread", label: translate("Unread") },
                                     { value: "read", label: translate("Read") },
@@ -202,7 +199,7 @@ export default function NotificationManagement(props: Props) {
                         </Field>
                         <Field label={translate("Date")}>
                             <Select
-                                blank="Any time"
+                                blank={translate("Any time")}
                                 options={[
                                     { value: "7", label: translate("Last 7 days") },
                                     { value: "30", label: translate("Last 30 days") },
@@ -226,7 +223,7 @@ export default function NotificationManagement(props: Props) {
                         label={translate("Notifications")}
                         rows={props.rows}
                         rowKey={(r) => String(r.notification_id)}
-                        empty="No notifications match these filters."
+                        empty={translate("No notifications match these filters.")}
                         columns={[
                             {
                                 label: translate("Notification"),
@@ -296,7 +293,7 @@ export default function NotificationManagement(props: Props) {
                                 ),
                             },
                             {
-                                label: "Alerts",
+                                label: translate("Alerts"),
                                 cell: (r) => (
                                     <StatusBadge
                                         status={r.is_enabled ? "On" : "Off"}

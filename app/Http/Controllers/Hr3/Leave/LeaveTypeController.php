@@ -51,22 +51,20 @@ final class LeaveTypeController
                     ]);
                     [, $added] = $leaveTypes->save($id, LeaveTypeService::clean($input));
 
-                    return back()->with('success', $added
-                        ? 'Leave type added. Give employees a balance in Credits and leave year when it needs one.'
-                        : 'Leave type updated.');
+                    return back()->with('success', ($added ? __('Leave type added. Give employees a balance in Credits and leave year when it needs one.') : __('Leave type updated.')));
                 }
                 if ($action === 'delete') {
                     $leaveTypes->delete($id);
 
-                    return back()->with('success', 'Leave type deleted.');
+                    return back()->with('success', __('Leave type deleted.'));
                 }
             } catch (RuleViolation $exception) {
                 return back()->withInput()->with('danger', $exception->getMessage());
             } catch (UniqueConstraintViolationException) {
-                return back()->withInput()->with('danger', 'A leave type with that name already exists.');
+                return back()->withInput()->with('danger', __('A leave type with that name already exists.'));
             }
 
-            return back()->with('warning', 'Choose a valid action.');
+            return back()->with('warning', __('Choose a valid action.'));
         }
 
         $editing = $canManage && $edit !== ''

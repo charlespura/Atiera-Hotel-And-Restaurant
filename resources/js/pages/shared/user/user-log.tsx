@@ -1,4 +1,4 @@
-import { t as translate } from '@/lib/i18n';
+import { tk, t as translate  } from '@/lib/i18n';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router } from "@inertiajs/react";
 import { useState } from "react";
@@ -50,12 +50,12 @@ type Props = {
 
 const base = "/shared/user/user-log";
 const sorts = [
-    { value: "login", label: "Sign-in time" },
-    { value: "logout", label: "Sign-out time" },
-    { value: "user", label: "Username" },
-    { value: "ip", label: "IP address" },
-    { value: "browser", label: "Browser" },
-    { value: "status", label: "Result" },
+    { value: "login", label: tk("Sign-in time") },
+    { value: "logout", label: tk("Sign-out time") },
+    { value: "user", label: tk("Username") },
+    { value: "ip", label: tk("IP address") },
+    { value: "browser", label: tk("Browser") },
+    { value: "status", label: tk("Result") },
 ];
 
 /** One bar per day, oldest on the left; hover or focus a bar for its date and count. */
@@ -76,7 +76,7 @@ function DayBars({
             <div
                 className="flex h-14 items-end gap-0.5"
                 role="list"
-                aria-label={`${noun} per day`}
+                aria-label={translate(":value1 per day", { value1: noun })}
             >
                 {days.map((day) => {
                     const value = pick(day);
@@ -108,7 +108,7 @@ function DayBars({
                 })}
             </div>
             <div className="mt-2 flex justify-between text-xs text-muted-foreground">
-                <span>30 days ago</span>
+                <span>{translate("30 days ago")}</span>
                 <span>{translate("Today")}</span>
             </div>
         </div>
@@ -126,28 +126,28 @@ export default function UserLog(props: Props) {
     const a = props.activity;
     return (
         <>
-            <Head title="Login logs" />
+            <Head title={translate("Login logs")} />
             <div className="space-y-4">
-                <PageTitle title="Login logs" fallback />
+                <PageTitle title={translate("Login logs")} fallback />
                 <Stats>
                     <Stat
-                        label="Successful sign-ins"
+                        label={translate("Successful sign-ins")}
                         value={a.success.toLocaleString()}
                         detail={translate("Last 30 days")}
                     />
                     <Stat
-                        label="Failed sign-ins"
+                        label={translate("Failed sign-ins")}
                         value={a.failed.toLocaleString()}
                         detail={translate("Last 30 days")}
                     />
                     <Stat
-                        label="Success rate"
+                        label={translate("Success rate")}
                         value={`${a.success_rate}%`}
-                        detail={`${a.failure_rate}% failed`}
+                        detail={translate(":value1% failed", { value1: a.failure_rate })}
                     />
                 </Stats>
                 <div className="grid gap-4 lg:grid-cols-2">
-                    <Panel title="Login activity · successful sign-ins per day">
+                    <Panel title={translate("Login activity · successful sign-ins per day")}>
                         <DayBars
                             days={a.days}
                             pick={(d) => d.success}
@@ -155,7 +155,7 @@ export default function UserLog(props: Props) {
                             barClass="bg-emerald-600 dark:bg-emerald-500"
                         />
                     </Panel>
-                    <Panel title="Failed login activity · failed sign-ins per day">
+                    <Panel title={translate("Failed login activity · failed sign-ins per day")}>
                         <DayBars
                             days={a.days}
                             pick={(d) => d.failed}
@@ -172,13 +172,13 @@ export default function UserLog(props: Props) {
                         <Field label={translate("Search")} className="lg:col-span-2">
                             <Input
                                 value={f.q}
-                                placeholder="User, name, role, IP or browser"
+                                placeholder={translate("User, name, role, IP or browser")}
                                 onChange={set("q")}
                             />
                         </Field>
                         <Field label={translate("Result")}>
                             <Select
-                                blank="Any result"
+                                blank={translate("Any result")}
                                 options={Object.entries(props.statuses).map(
                                     ([value, label]) => ({ value, label }),
                                 )}
@@ -186,9 +186,9 @@ export default function UserLog(props: Props) {
                                 onChange={set("status")}
                             />
                         </Field>
-                        <Field label="Sort by">
+                        <Field label={translate("Sort by")}>
                             <Select
-                                options={sorts}
+                                options={sorts.map((item) => ({ ...item, label: translate(item.label) }))}
                                 value={f.sort}
                                 onChange={set("sort")}
                             />
@@ -198,11 +198,11 @@ export default function UserLog(props: Props) {
                                 options={[
                                     {
                                         value: "desc",
-                                        label: "Newest / Z–A first",
+                                        label: translate("Newest / Z–A first"),
                                     },
                                     {
                                         value: "asc",
-                                        label: "Oldest / A–Z first",
+                                        label: translate("Oldest / A–Z first"),
                                     },
                                 ]}
                                 value={f.dir}
@@ -217,13 +217,13 @@ export default function UserLog(props: Props) {
                         </div>
                     </form>
                 </Panel>
-                <Panel title={`Sign-ins · ${props.total.toLocaleString()}`}>
+                <Panel title={translate("Sign-ins · :value1", { value1: props.total.toLocaleString() })}>
                     <DataTable server={{ page: props.page, pages: props.pages, total: props.total, href: (page) =>
                                 base + query({ ...props.filters, page }) }}
-                        label="Sign-ins"
+                        label={translate("Sign-ins")}
                         rows={props.rows}
                         rowKey={(r) => String(r.log_id)}
-                        empty="No sign-ins recorded yet."
+                        empty={translate("No sign-ins recorded yet.")}
                         columns={[
                             {
                                 label: translate("User"),
@@ -233,7 +233,7 @@ export default function UserLog(props: Props) {
                                             {r.full_name || "—"}
                                         </div>
                                         <div className="text-muted-foreground">
-                                            {r.username || "Unknown user"}
+                                            {r.username || translate("Unknown user")}
                                         </div>
                                         <div className="text-xs text-muted-foreground">
                                             {r.user_id || "—"}
@@ -251,7 +251,7 @@ export default function UserLog(props: Props) {
                                 ),
                             },
                             {
-                                label: "Sign-out",
+                                label: translate("Sign-out"),
                                 cell: (r) => (
                                     <span className="whitespace-nowrap">
                                         {r.logout_time

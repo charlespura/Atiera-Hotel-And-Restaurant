@@ -1,4 +1,4 @@
-import { t as translate } from '@/lib/i18n';
+import { tk, t as translate  } from '@/lib/i18n';
 import { Fragment, useEffect, type ReactNode } from 'react';
 import AuthLayout from '@/layouts/auth-layout';
 
@@ -15,8 +15,8 @@ type Props = {
 };
 
 const other = {
-    terms: { href: 'privacy-policy.php', label: 'Privacy Policy' },
-    privacy: { href: 'terms.php', label: 'Terms & Conditions' },
+    terms: { href: 'privacy-policy.php', label: tk('Privacy Policy') },
+    privacy: { href: 'terms.php', label: tk('Terms & Conditions') },
 } as const;
 
 /** Terms & Conditions and Privacy Policy share this page; styles come from public/assets/css/legal.css. */
@@ -34,9 +34,9 @@ export default function LegalPage({
         return () => document.body.classList.remove('legal-page');
     }, []);
     const label =
-        current === 'terms' ? 'Terms and Conditions' : 'Privacy Policy';
+        current === 'terms' ? translate('Terms and Conditions') : translate('Privacy Policy');
     return (
-        <AuthLayout title={`ATIERA — ${title}`}>
+        <AuthLayout title={translate("ATIERA — :value1", { value1: title })}>
             <a className="legal-skip-link" href="#legal-document">
                 {translate("Skip to content")}</a>
             <div className="legal-masthead" id="top">
@@ -83,10 +83,10 @@ export default function LegalPage({
                 <div className="legal-layout">
                     <aside
                         className="legal-toc"
-                        aria-label={`${label} sections`}
+                        aria-label={translate(":value1 sections", { value1: label })}
                     >
                         <p className="legal-toc-title">{translate("On this page")}</p>
-                        <nav aria-label={`${label} contents`}>
+                        <nav aria-label={translate(":value1 contents", { value1: label })}>
                             {sections.map((section, index) => (
                                 <a key={section.id} href={`#${section.id}`}>
                                     <span>
@@ -101,7 +101,7 @@ export default function LegalPage({
                             href={other[current].href}
                         >
                             {translate("Also see")}<br />
-                            <strong>{other[current].label} →</strong>
+                            <strong>{translate(other[current].label)} →</strong>
                         </a>
                     </aside>
 
@@ -130,8 +130,7 @@ export default function LegalPage({
                 </div>
             </div>
             <footer className="legal-site-footer">
-                ATIERA Hotel &amp; Restaurant · Privacy and service information
-            </footer>
+                {translate("ATIERA Hotel & Restaurant · Privacy and service information")}</footer>
         </AuthLayout>
     );
 }

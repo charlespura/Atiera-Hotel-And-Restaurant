@@ -6,6 +6,7 @@ use App\Exceptions\RuleViolation;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
 use App\Support\Format;
+use App\Support\Lookups;
 use App\Support\Notifications\Notifier;
 use Illuminate\Support\Str;
 
@@ -29,13 +30,13 @@ final class JobHistoryService
     public function record(array $employee, string $type, ?string $departmentId, ?string $positionId, float $salary, string $effective, ?string $remarks, string $userId): string
     {
         if (! in_array($type, self::CHANGE_TYPES, true)) {
-            throw new RuleViolation('Choose the type of change.');
+            throw new RuleViolation(__('Choose the type of change.'));
         }
-        if (! \App\Support\Lookups::positionMatches($departmentId, $positionId)) {
-            throw new RuleViolation('Choose a position that belongs to the selected department.');
+        if (! Lookups::positionMatches($departmentId, $positionId)) {
+            throw new RuleViolation(__('Choose a position that belongs to the selected department.'));
         }
         if ($departmentId === $employee['department_id'] && $positionId === $employee['position_id'] && abs($salary - (float) $employee['salary_amount']) < 0.01) {
-            throw new RuleViolation('Nothing changed.', 1);
+            throw new RuleViolation(__('Nothing changed.'), 1);
         }
         Db::tx(function () use ($employee, $type, $departmentId, $positionId, $salary, $effective, $userId, $remarks): void {
             // Updating the master record is what moves the employee to the new manager's HR3 view.

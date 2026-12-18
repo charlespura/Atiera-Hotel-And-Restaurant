@@ -37,7 +37,7 @@ final class SlaService
     {
         $rules = $this->rules();
         if (! isset($rules[$priority])) {
-            throw new RuleViolation('Choose a priority with an active SLA rule.');
+            throw new RuleViolation(__('Choose a priority with an active SLA rule.'));
         }
         $start = new DateTimeImmutable($createdAt ?: now()->format('Y-m-d H:i:s'), new DateTimeZone('Asia/Manila'));
 

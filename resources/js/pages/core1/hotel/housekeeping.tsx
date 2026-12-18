@@ -124,26 +124,25 @@ function TaskActions({
             {(task.status === 'In progress' || task.status === 'Done') && (mine || canManage) && canReportLostFound && (
                 <Button asChild size="sm" variant="outline">
                     <Link href={`/core1/hotel/lost-found?tab=report&room_id=${encodeURIComponent(task.room_id)}`}>
-                        Found item
-                    </Link>
+                        {translate("Found item")}</Link>
                 </Button>
             )}
             {task.status === 'Done' && canManage && (
                 <div className="flex items-center gap-1">
                     <select
                         className="hr-input h-8 text-xs"
-                        aria-label="Inspection"
+                        aria-label={translate("Inspection")}
                         value={inspectResult}
                         onChange={(e) => setInspectResult(e.target.value as 'ok' | 'redo')}
                     >
-                        <option value="ok">Passed</option>
-                        <option value="redo">Redo</option>
+                        <option value="ok">{translate("Passed")}</option>
+                        <option value="redo">{translate("Redo")}</option>
                     </select>
                     <Input
                         className="h-8 w-28"
                         maxLength={240}
-                        placeholder="What to redo"
-                        aria-label="Redo notes"
+                        placeholder={translate("What to redo")}
+                        aria-label={translate("Redo notes")}
                         value={redoNotes}
                         onChange={(e) => setRedoNotes(e.target.value)}
                     />
@@ -151,8 +150,7 @@ function TaskActions({
                         size="sm"
                         onClick={() => router.post(`${base}/${task.task_id}/inspect`, { date, result: inspectResult, notes: redoNotes })}
                     >
-                        Inspect
-                    </Button>
+                        {translate("Inspect")}</Button>
                 </div>
             )}
         </div>
@@ -179,14 +177,14 @@ function RoomStatusForm({ room }: { room: RoomRow }) {
                     >
                         {['Inspected', 'Clean', 'Dirty', 'Out of order'].map((s) => (
                             <option key={s} value={s}>
-                                {s}
+                                {translate(s, undefined, 'status')}
                             </option>
                         ))}
                     </select>
                     <Input
                         className="h-8 w-44"
                         maxLength={255}
-                        placeholder="Reason if out of order"
+                        placeholder={translate("Reason if out of order")}
                         aria-label={translate("Reason")}
                         value={note}
                         onChange={(e) => setNote(e.target.value)}
@@ -226,7 +224,7 @@ export default function Housekeeping({
 
     return (
         <AppLayout>
-            <Head title={`Housekeeping | ${tabs[tab] ?? 'Housekeeping'}`} />
+            <Head title={translate("Housekeeping | :value1", { value1: tabs[tab] ?? 'Housekeeping' })} />
             <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     {/* The module tabs are in main's tab row above the page (components/shell). */}
@@ -243,7 +241,7 @@ export default function Housekeeping({
                 {tab === 'plan' && planData ? (
                     <Card>
                         <CardHeader>
-                            <CardTitle>Plan a task</CardTitle>
+                            <CardTitle>{translate("Plan a task")}</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <form
@@ -268,7 +266,7 @@ export default function Housekeeping({
                                         ))}
                                     </select>
                                 </Field>
-                                <Field label={<>{translate("Task")}{planData.canManageTypes && <> · <Link className={linkClass} href="/core1/hotel/housekeeping-task-types">{translate("Manage types")}</Link></>}</>} error={planForm.errors.kind}>
+                                <Field label={<>{translate("Task")}{planData.canManageTypes && <>  {translate("·")} <Link className={linkClass} href="/core1/hotel/housekeeping-task-types">{translate("Manage types")}</Link></>}</>} error={planForm.errors.kind}>
                                     <select
                                         className={selectClass}
                                         value={planForm.data.kind}
@@ -289,7 +287,7 @@ export default function Housekeeping({
                                     />
                                 </Field>
                                 <Button type="submit" disabled={planForm.processing}>
-                                    Add for {date}
+                                    {translate("Add for")} {date}
                                 </Button>
                             </form>
                         </CardContent>
@@ -301,13 +299,13 @@ export default function Housekeeping({
                         </CardHeader>
                         <CardContent>
                             <DataTable<RoomRow>
-                                label="Room housekeeping status"
+                                label={translate("Room housekeeping status")}
                                 rows={(data as RoomsTabData).rooms}
                                 rowKey={(room) => room.room_id}
                                 empty={translate("No rooms yet.")}
                                 columns={[
-                                    { label: translate("Room"), sort: (room) => room.room_no, cell: (room) => <><strong>{room.room_no}</strong>{' '}<span className={muted}>{room.code} · floor {room.floor}</span></> },
-                                    { label: 'Occupied', sort: (room) => (room.occupied ? 1 : 0), cell: (room) => (room.occupied ? 'Yes' : 'No') },
+                                    { label: translate("Room"), sort: (room) => room.room_no, cell: (room) => <><strong>{room.room_no}</strong>{' '}<span className={muted}>{room.code}  {translate("· floor")} {room.floor}</span></> },
+                                    { label: translate("Occupied"), sort: (room) => (room.occupied ? 1 : 0), cell: (room) => (room.occupied ? 'Yes' : 'No') },
                                     { label: translate("Status"), sort: (room) => room.housekeeping_status, cell: (room) => <>
                                         <Badge variant={room.housekeeping_status === 'Out of order' ? 'destructive' : 'outline'}>{room.housekeeping_status}</Badge>
                                         {room.status_note && <div className={muted}>{room.status_note}</div>}
@@ -324,11 +322,11 @@ export default function Housekeeping({
                                 <CardTitle>{translate("Housekeeping")}</CardTitle>
                             </CardHeader>
                             <CardContent>
-                                <DataTable label={translate("Tasks")} rows={tasksData?.tasks ?? []} rowKey={(task) => String(task.task_id)} empty={canManage ? 'No tasks for this day. Check-outs create them automatically; the night audit plans stay-over cleaning.' : 'No rooms assigned to you for this day.'} columns={[
-    { label: translate("Room"), cell: (task) => <><strong>{task.room_no}</strong> <span className={muted}>{task.code}</span>{Boolean(task.arrival_today) && <div className="mt-1 flex items-center gap-1"><Badge variant="destructive">{translate("Due")}</Badge><span className={muted}>guest arriving today</span></div>}{task.guest && <div className={muted}>In house: {task.guest}</div>}</> },
+                                <DataTable label={translate("Tasks")} rows={tasksData?.tasks ?? []} rowKey={(task) => String(task.task_id)} empty={canManage ? translate("No tasks for this day. Check-outs create them automatically; the night audit plans stay-over cleaning.") : translate("No rooms assigned to you for this day.")} columns={[
+    { label: translate("Room"), cell: (task) => <><strong>{task.room_no}</strong> <span className={muted}>{task.code}</span>{Boolean(task.arrival_today) && <div className="mt-1 flex items-center gap-1"><Badge variant="destructive">{translate("Due")}</Badge><span className={muted}>{translate("guest arriving today")}</span></div>}{task.guest && <div className={muted}>{translate("In house:")} {task.guest}</div>}</> },
     { label: translate("Task"), cell: (task) => <><div>{task.kind}</div>{task.notes && <div className={muted}>{task.notes}</div>}</> },
-    { label: 'Attendant', cell: (task) => canManage && (task.status === 'Pending' || task.status === 'In progress') ? (
-        <select aria-label="Attendant" className="hr-input h-8" value={task.employee_id ?? ''} onChange={(e) => router.post(`${base}/${task.task_id}/assign`, { employee_id: e.target.value, date })}>
+    { label: translate("Attendant"), cell: (task) => canManage && (task.status === 'Pending' || task.status === 'In progress') ? (
+        <select aria-label={translate("Attendant")} className="hr-input h-8" value={task.employee_id ?? ''} onChange={(e) => router.post(`${base}/${task.task_id}/assign`, { employee_id: e.target.value, date })}>
             <option value="">{translate("Unassigned")}</option>
             {(tasksData?.attendants ?? []).map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
         </select>
@@ -341,7 +339,7 @@ export default function Housekeeping({
 
                         <Card className="h-fit">
                             <CardHeader>
-                                <CardTitle>Report a room problem</CardTitle>
+                                <CardTitle>{translate("Report a room problem")}</CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 <form
@@ -372,7 +370,7 @@ export default function Housekeeping({
                                             rows={2}
                                             maxLength={500}
                                             required
-                                            placeholder="Leaking faucet, TV not working…"
+                                            placeholder={translate("Leaking faucet, TV not working…")}
                                             value={reportForm.data.issue}
                                             onChange={(e) => reportForm.setData('issue', e.target.value)}
                                         />
@@ -385,28 +383,25 @@ export default function Housekeeping({
                                         >
                                             {['Low', 'Medium', 'High', 'Urgent'].map((p) => (
                                                 <option key={p} value={p}>
-                                                    {p}
+                                                    {translate(p, undefined, 'status')}
                                                 </option>
                                             ))}
                                         </select>
                                     </Field>
                                     <Button type="submit" variant="secondary" disabled={reportForm.processing}>
-                                        Send to maintenance (LOG1)
-                                    </Button>
+                                        {translate("Send to maintenance (LOG1)")}</Button>
                                 </form>
 
                                 {canReportLostFound && (
                                     <p>
                                         <Link className={linkClass} href="/core1/hotel/lost-found?tab=report&area=Room">
-                                            Found something a guest left? Log it in Lost &amp; Found
-                                        </Link>
+                                            {translate("Found something a guest left? Log it in Lost & Found")}</Link>
                                     </p>
                                 )}
                                 {canRequestInventory && (
                                     <p>
                                         <Link className={linkClass} href="/log1/logistics/inventory?tab=requests">
-                                            Request amenities and linen from the storeroom (LOG1)
-                                        </Link>
+                                            {translate("Request amenities and linen from the storeroom (LOG1)")}</Link>
                                     </p>
                                 )}
                             </CardContent>

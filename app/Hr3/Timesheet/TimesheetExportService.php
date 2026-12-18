@@ -59,7 +59,7 @@ final class TimesheetExportService
         }
         fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF)); // UTF-8 BOM for Excel.
         fputcsv($output, ['Timesheet report · Confidential · '.$export['id'].' · exported by '.$export['by'].' on '.$export['at']]);
-        fputcsv($output, ['Employee', 'Department', 'Position', 'Work Date', 'Total Hours', 'Overtime', 'Undertime', 'Break Hours', 'Status', 'Remarks']);
+        fputcsv($output, array_map(static fn (string $label): string => __($label), ['Employee', 'Department', 'Position', 'Work Date', 'Total Hours', 'Overtime', 'Undertime', 'Break Hours', 'Status', 'Remarks']));
         foreach ($rows as $row) {
             $total = (float) $row['total_hours'];
             $hours = floor($total);

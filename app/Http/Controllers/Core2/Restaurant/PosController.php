@@ -27,15 +27,14 @@ final class PosController
         private HotelQueries $hotelQueries,
         private RestaurantQueries $restaurant,
         private Settings $settings,
-    ) {
-    }
+    ) {}
 
     public function legacy(Request $request): RedirectResponse
     {
         $query = $request->server('QUERY_STRING', '');
         $target = route('core2.pos.index', absolute: false);
 
-        return redirect()->away($target . ($query === '' ? '' : '?' . $query), 308);
+        return redirect()->away($target.($query === '' ? '' : '?'.$query), 308);
     }
 
     public function index(Request $request): Response
@@ -70,7 +69,7 @@ final class PosController
             ];
         } elseif ($tab === 'sales' && $canSupervise) {
             $day = $request->string('day')->toString();
-            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $day)) {
+            if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $day)) {
                 $day = date('Y-m-d');
             }
             $data = [
@@ -190,7 +189,7 @@ final class PosController
         );
 
         return redirect()->route('core2.pos.index', ['outlet' => $row['outlet_id'], 'order' => $row['order_id']])
-            ->with('success', 'Discount of ' . Format::money($amount) . ' applied.');
+            ->with('success', __('Discount of :value1 applied.', ['value1' => Format::money($amount)]));
     }
 
     public function pay(Request $request, string $order): RedirectResponse
@@ -204,13 +203,13 @@ final class PosController
         ]);
         $closed = $this->pos->close($row, 'pay', $input);
         $changeNote = ($closed['payment_method'] ?? '') === 'Cash'
-            ? ' · change ' . Format::money((float) ($closed['amount_tendered'] ?? 0) - (float) ($closed['total'] ?? 0))
+            ? ' · change '.Format::money((float) ($closed['amount_tendered'] ?? 0) - (float) ($closed['total'] ?? 0))
             : '';
 
         $redirect = redirect()->route('core2.pos.index', ['outlet' => $row['outlet_id'], 'order' => $row['order_id']])
-            ->with('success', $closed['order_no'] . ' paid: ' . Format::money($closed['total']) . $changeNote . '.');
-        if (!empty($closed['stock_note'])) {
-            $redirect->with('warning', $closed['stock_note'] . '. The storekeeper was told.');
+            ->with('success', __(':value1 paid: :value2:value3.', ['value1' => $closed['order_no'], 'value2' => Format::money($closed['total']), 'value3' => $changeNote]));
+        if (! empty($closed['stock_note'])) {
+            $redirect->with('warning', __(':value1. The storekeeper was told.', ['value1' => $closed['stock_note']]));
         }
 
         return $redirect;
@@ -223,7 +222,7 @@ final class PosController
         $closed = $this->pos->close($row, 'room', ['reservation_id' => ($input['reservation_id'] ?? '') ?: $row['reservation_id']]);
 
         return redirect()->route('core2.pos.index', ['outlet' => $row['outlet_id'], 'order' => $row['order_id']])
-            ->with('success', $closed['order_no'] . ' charged to room ' . ($closed['room_no'] ?? '') . ': ' . Format::money($closed['total']) . '.');
+            ->with('success', __(':value1 charged to room :value2: :value3.', ['value1' => $closed['order_no'], 'value2' => $closed['room_no'] ?? '', 'value3' => Format::money($closed['total'])]));
     }
 
     public function voidOrder(Request $request, string $order): RedirectResponse
@@ -242,18 +241,18 @@ final class PosController
         );
 
         return redirect()->route('core2.pos.index', ['outlet' => $row['outlet_id']])
-            ->with('info', $row['order_no'] . ' voided.');
+            ->with('info', __(':value1 voided.', ['value1' => $row['order_no']]));
     }
 
     /** @return array<string, mixed> */
     private function requireOpenOrder(string $orderId): array
     {
         $row = $this->pos->order($orderId);
-        if (!$row) {
-            throw new RuleViolation('Order not found.');
+        if (! $row) {
+            throw new RuleViolation(__('Order not found.'));
         }
         if ($row['status'] !== 'Open') {
-            throw new RuleViolation('This order is closed.');
+            throw new RuleViolation(__('This order is closed.'));
         }
 
         return $row;

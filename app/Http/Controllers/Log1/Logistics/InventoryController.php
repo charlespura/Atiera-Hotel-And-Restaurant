@@ -27,15 +27,13 @@ final class InventoryController
 {
     private const PER_PAGE = 50;
 
-    public function __construct(private InventoryService $inventory, private Access $access, private TicketAccess $tickets, private LogisticsQueries $queries)
-    {
-    }
+    public function __construct(private InventoryService $inventory, private Access $access, private TicketAccess $tickets, private LogisticsQueries $queries) {}
 
     public function legacy(Request $request): RedirectResponse
     {
         $query = $request->server('QUERY_STRING', '');
 
-        return redirect()->away(route('log1.logistics.inventory.index', absolute: false) . ($query === '' ? '' : '?' . $query), 308);
+        return redirect()->away(route('log1.logistics.inventory.index', absolute: false).($query === '' ? '' : '?'.$query), 308);
     }
 
     public function index(Request $request): Response
@@ -75,7 +73,7 @@ final class InventoryController
             'myEmployeeId' => $me['employee_id'],
             'categories' => InventoryService::CATEGORIES,
             'storerooms' => array_map(static fn (array $r): array => ['value' => $r['storeroom_id'], 'label' => $r['name']], $this->inventory->storerooms()),
-            'items' => array_map(static fn (array $i): array => ['value' => $i['item_id'], 'label' => $i['name'] . ' (' . $i['unit'] . ') · ' . $i['sku']],
+            'items' => array_map(static fn (array $i): array => ['value' => $i['item_id'], 'label' => $i['name'].' ('.$i['unit'].') · '.$i['sku']],
                 $this->queries->stockItemOptions()),
             'data' => $data,
         ]);
@@ -104,7 +102,7 @@ final class InventoryController
         foreach ($this->queries->items(implode(' AND ', $where), $params) as $item) {
             $total = array_sum($stock[$item['item_id']] ?? []);
             $isLow = (float) $item['reorder_level'] > 0 && $total <= (float) $item['reorder_level'];
-            if ($low && !$isLow) {
+            if ($low && ! $isLow) {
                 continue;
             }
             $rows[] = $item + ['rooms' => $stock[$item['item_id']] ?? (object) [], 'total' => $total, 'low' => $isLow, 'value' => $total * (float) $item['avg_cost']];
@@ -123,7 +121,7 @@ final class InventoryController
     {
         $user = $request->user();
         $view = $request->filled('id') ? $this->inventory->find($request->string('id')->toString()) : null;
-        if ($view && !$canManage && !$this->access->can($user, 'inventory.request', ['department_id' => $view['department_id'], 'employee_id' => $view['employee_id']])) {
+        if ($view && ! $canManage && ! $this->access->can($user, 'inventory.request', ['department_id' => $view['department_id'], 'employee_id' => $view['employee_id']])) {
             $view = null;
         }
         [$where, $params] = $canManage ? ['1 = 1', []] : $this->access->scopeWhere($user, 'inventory.request', 'r');
@@ -191,7 +189,7 @@ final class InventoryController
         [$id, $no] = $this->inventory->request($departmentId, (string) $request->validated('storeroom_id'), trim((string) $request->validated('purpose')),
             array_values((array) $request->validated('lines', [])), Me::of($user), $ticket);
 
-        return to_route('log1.logistics.inventory.index', ['tab' => 'requests', 'id' => $id])->with('success', "$no sent to the storeroom.");
+        return to_route('log1.logistics.inventory.index', ['tab' => 'requests', 'id' => $id])->with('success', __(':value1 sent to the storeroom.', ['value1' => $no]));
     }
 
     public function cancel(Request $request, string $stockRequest): RedirectResponse
@@ -199,7 +197,7 @@ final class InventoryController
         $req = $this->inventory->open($stockRequest);
         $this->inventory->cancel($req, Me::of($request->user()));
 
-        return to_route('log1.logistics.inventory.index', ['tab' => 'requests', 'id' => $stockRequest])->with('info', $req['request_no'] . ' cancelled.');
+        return to_route('log1.logistics.inventory.index', ['tab' => 'requests', 'id' => $stockRequest])->with('info', __(':value1 cancelled.', ['value1' => $req['request_no']]));
     }
 
     public function reject(InventoryRequest $request, string $stockRequest): RedirectResponse
@@ -207,7 +205,7 @@ final class InventoryController
         $req = $this->inventory->open($stockRequest);
         $this->inventory->reject($req, trim((string) $request->validated('note')), Me::of($request->user()));
 
-        return to_route('log1.logistics.inventory.index', ['tab' => 'requests', 'id' => $stockRequest])->with('info', $req['request_no'] . ' rejected.');
+        return to_route('log1.logistics.inventory.index', ['tab' => 'requests', 'id' => $stockRequest])->with('info', __(':value1 rejected.', ['value1' => $req['request_no']]));
     }
 
     public function issue(InventoryRequest $request, string $stockRequest): RedirectResponse
@@ -216,7 +214,7 @@ final class InventoryController
         $issued = $this->inventory->issue($req, $request->validated('issue'), (bool) $request->validated('close'), Me::of($request->user()));
 
         return to_route('log1.logistics.inventory.index', ['tab' => 'requests', 'id' => $stockRequest])
-            ->with('success', $req['request_no'] . ' issued (' . Format::money($issued) . ' charged to ' . $req['department_name'] . ').');
+            ->with('success', __(':value1 issued (:value2 charged to :value3).', ['value1' => $req['request_no'], 'value2' => Format::money($issued), 'value3' => $req['department_name']]));
     }
 
     public function saveItem(InventoryRequest $request): RedirectResponse
@@ -225,7 +223,7 @@ final class InventoryController
         $this->inventory->saveItem(trim((string) $request->validated('item_id')), trim((string) $request->validated('name')), trim((string) $request->validated('sku')),
             (string) $request->validated('category'), trim((string) $request->validated('unit')), is_numeric($reorder) ? (float) $reorder : 0.0, (string) $request->validated('is_active', '1'));
 
-        return to_route('log1.logistics.inventory.index', ['tab' => 'items'])->with('success', 'Item saved.');
+        return to_route('log1.logistics.inventory.index', ['tab' => 'items'])->with('success', __('Item saved.'));
     }
 
     public function adjust(InventoryRequest $request): RedirectResponse

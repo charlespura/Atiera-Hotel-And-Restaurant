@@ -57,24 +57,24 @@ final class DocumentRequestService
         $periodValue = $type === 'PayslipCopy' ? $periodId : null;
 
         if (empty($me['employee_id'])) {
-            throw new RuleViolation('Your account is not linked to an employee record. Please contact HR.');
+            throw new RuleViolation(__('Your account is not linked to an employee record. Please contact HR.'));
         }
         if (! isset(self::TYPES[$type])) {
-            throw new RuleViolation('Choose a document.');
+            throw new RuleViolation(__('Choose a document.'));
         }
         if ($purpose === '') {
-            throw new RuleViolation('Tell HR what the document is for (for example: bank loan, visa application).');
+            throw new RuleViolation(__('Tell HR what the document is for (for example: bank loan, visa application).'));
         }
         if ($type === 'BIR2316' && ($taxYearValue < 2000 || $taxYearValue > (int) date('Y'))) {
-            throw new RuleViolation('Choose the tax year.');
+            throw new RuleViolation(__('Choose the tax year.'));
         }
         if ($type === 'PayslipCopy' && ! Db::val("SELECT 1 FROM payslips ps JOIN payroll_periods pp ON pp.period_id = ps.period_id
             WHERE ps.employee_id = ? AND ps.period_id = ? AND pp.status = 'Released'", [$me['employee_id'], (string) $periodValue])) {
-            throw new RuleViolation('Choose a released payroll period.');
+            throw new RuleViolation(__('Choose a released payroll period.'));
         }
         if (Db::val("SELECT 1 FROM document_requests WHERE employee_id = ? AND doc_type = ? AND status = 'Pending' AND (tax_year <=> ?) AND (period_id <=> ?)",
             [$me['employee_id'], $type, $taxYearValue, $periodValue])) {
-            throw new RuleViolation('You already have a pending request for this document.');
+            throw new RuleViolation(__('You already have a pending request for this document.'));
         }
 
         $id = (string) Str::uuid();
@@ -99,10 +99,10 @@ final class DocumentRequestService
     {
         $note = mb_substr($note, 0, 500);
         if ($request['employee_id'] === $me['employee_id']) {
-            throw new RuleViolation('Another HR person must issue your own documents.');
+            throw new RuleViolation(__('Another HR person must issue your own documents.'));
         }
         if (! $issue && $note === '') {
-            throw new RuleViolation('Add a short note so the employee knows why it was rejected.');
+            throw new RuleViolation(__('Add a short note so the employee knows why it was rejected.'));
         }
         if (! $issue) {
             Db::exec("UPDATE document_requests SET status = 'Rejected', processed_by = ?, processed_at = NOW(), note = ? WHERE request_id = ?",
@@ -113,12 +113,12 @@ final class DocumentRequestService
             $data = null;
             if ($request['doc_type'] === 'BIR2316') {
                 if (! $upload) {
-                    throw new RuleViolation('BIR 2316: upload the signed PDF.');
+                    throw new RuleViolation(__('BIR 2316: upload the signed PDF.'));
                 }
                 try {
                     $file = $this->uploads->store($upload, 'documents', ['pdf']);
                 } catch (RuleViolation $error) {
-                    throw new RuleViolation('BIR 2316: '.$error->getMessage());
+                    throw new RuleViolation(__('BIR 2316: :value1', ['value1' => $error->getMessage()]));
                 }
             } elseif ($request['doc_type'] === 'COE') {
                 $employee = app(HomeService::class)->employee((string) $request['employee_id']);
@@ -129,7 +129,7 @@ final class DocumentRequestService
                     'purpose' => $request['purpose'], 'issued_by' => $me['name'], 'issued_on' => date('Y-m-d'),
                 ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
             } elseif (! $this->payslip($request)) {
-                throw new RuleViolation('That payslip is no longer available.');
+                throw new RuleViolation(__('That payslip is no longer available.'));
             }
             Db::exec("UPDATE document_requests SET status = 'Ready', file_path = ?, issued_data = ?, verification_code = ?, processed_by = ?, processed_at = NOW(), note = ?
                 WHERE request_id = ? AND status = 'Pending'",

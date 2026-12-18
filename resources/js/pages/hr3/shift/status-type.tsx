@@ -38,7 +38,7 @@ function isSystem(status: Status) {
 function confirmDelete(event: FormEvent<HTMLFormElement>, name: string) {
     if (
         !window.confirm(
-            `Delete ${name}? A status used by shift requests is kept for the record.`,
+            translate("Delete :value1? A status used by shift requests is kept for the record.", { value1: name }),
         )
     ) {
         event.preventDefault();
@@ -53,19 +53,16 @@ export default function ShiftRequestStatuses({
 }: Props) {
     return (
         <>
-            <Head title="Shift request statuses" />
+            <Head title={translate("Shift request statuses")} />
             <div className="space-y-6">
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <PageTitle title="Shift request statuses" fallback />
+                        <PageTitle title={translate("Shift request statuses")} fallback />
                         <p className="text-sm text-muted-foreground">
-                            Built-in workflow statuses cannot be renamed or
-                            deleted. Statuses already used by requests are
-                            retained for the record.
-                        </p>
+                            {translate("Built-in workflow statuses cannot be renamed or deleted. Statuses already used by requests are retained for the record.")}</p>
                     </div>
                     <Button asChild>
-                        <Link href={`${base}?edit=new`}>Add status</Link>
+                        <Link href={`${base}?edit=new`}>{translate("Add status")}</Link>
                     </Button>
                 </header>
 
@@ -75,7 +72,7 @@ export default function ShiftRequestStatuses({
                             <CardTitle>{translate("All statuses")}</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <DataTable label={translate("All statuses")} rows={statuses} rowKey={(status) => String(status.status_id)} empty="No statuses yet." columns={[
+                            <DataTable label={translate("All statuses")} rows={statuses} rowKey={(status) => String(status.status_id)} empty={translate("No statuses yet.")} columns={[
     { label: translate("Status"), cell: (status) => <><Link
                                                         className="font-medium underline underline-offset-2"
                                                         href={`${base}?edit=${encodeURIComponent(status.status_id)}`}
@@ -89,8 +86,7 @@ export default function ShiftRequestStatuses({
                                                     </Link>
                                                     {isSystem(status) && (
                                                         <span className="ml-2 text-xs text-muted-foreground">
-                                                            built in
-                                                        </span>
+                                                            {translate("built in")}</span>
                                                     )}</> },
     { label: translate("Description"), cell: (status) => status.description || '—' },
     { label: translate("Active"), cell: (status) => status.is_active
@@ -98,7 +94,7 @@ export default function ShiftRequestStatuses({
                                                         : 'Inactive' },
     { label: translate("Requests"), numeric: true, cell: (status) => status.used },
     { label: translate("Actions"), cell: (status) => <><div className="flex items-center gap-2">
-                                                        <RowActionLink kind="edit" label={`Edit ${status.status_name}`} href={`${base}?edit=${encodeURIComponent(status.status_id)}`} />
+                                                        <RowActionLink kind="edit" label={translate("Edit :value1", { value1: status.status_name })} href={`${base}?edit=${encodeURIComponent(status.status_id)}`} />
                                                         {!isSystem(status) && (
                                                             <form
                                                                 method="post"
@@ -133,7 +129,7 @@ export default function ShiftRequestStatuses({
                                                                 />
                                                                 <RowAction kind="delete"
                                                                     type="submit"
-                                                                    aria-label={`Delete ${status.status_name}`} />
+                                                                    aria-label={translate("Delete :value1", { value1: status.status_name })} />
                                                             </form>
                                                         )}
                                                     </div></> },
@@ -142,21 +138,17 @@ export default function ShiftRequestStatuses({
                     </Card>
 
                     <details className="rounded-xl border bg-card p-4 text-sm">
-                        <summary className="cursor-pointer font-medium">How statuses work</summary>
+                        <summary className="cursor-pointer font-medium">{translate("How statuses work")}</summary>
                         <div className="mt-3">
                             <ol className="hr-timeline">
                                 <li>
-                                    A shift request starts{' '}
-                                    <strong>pending</strong>.
+                                    {translate("A shift request starts")}{' '}
+                                    <strong>{translate("pending")}</strong>.
                                 </li>
                                 <li>
-                                    A manager approves or rejects it. The
-                                    employee can cancel it while pending.
-                                </li>
+                                    {translate("A manager approves or rejects it. The employee can cancel it while pending.")}</li>
                                 <li>
-                                    The four built-in statuses power this
-                                    workflow. Extra statuses are for reference.
-                                </li>
+                                    {translate("The four built-in statuses power this workflow. Extra statuses are for reference.")}</li>
                             </ol>
                         </div>
                     </details>
@@ -167,8 +159,8 @@ export default function ShiftRequestStatuses({
                         <CardHeader>
                             <CardTitle>
                                 {editing.status_id
-                                    ? `Edit status: ${editing.status_name}`
-                                    : 'Add status'}
+                                    ? translate("Edit status: :value1", { value1: editing.status_name })
+                                    : translate("Add status")}
                             </CardTitle>
                         </CardHeader>
                         <CardContent>
@@ -194,12 +186,10 @@ export default function ShiftRequestStatuses({
                                 />
                                 <label className="block space-y-1 text-sm">
                                     <span>
-                                        Status name
-                                        {editingSystem && (
+                                        {translate("Status name")}{editingSystem && (
                                             <span className="text-muted-foreground">
                                                 {' '}
-                                                (built in, can't be renamed)
-                                            </span>
+                                                {translate("(built in, can't be renamed)")}</span>
                                         )}
                                     </span>
                                     <Input

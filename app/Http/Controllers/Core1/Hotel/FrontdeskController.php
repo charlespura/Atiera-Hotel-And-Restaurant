@@ -25,15 +25,14 @@ final class FrontdeskController
         private Folio $folio,
         private GuestService $guests,
         private Settings $settings,
-    ) {
-    }
+    ) {}
 
     public function legacy(Request $request): RedirectResponse
     {
         $query = $request->server('QUERY_STRING', '');
         $target = route('core1.frontdesk.index', absolute: false);
 
-        return redirect()->away($target . ($query === '' ? '' : '?' . $query), 308);
+        return redirect()->away($target.($query === '' ? '' : '?'.$query), 308);
     }
 
     public function index(Request $request): Response
@@ -57,7 +56,7 @@ final class FrontdeskController
         if ($view === null) {
             if ($tab === 'reports') {
                 $day = $request->string('day')->toString();
-                if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $day)) {
+                if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $day)) {
                     $day = $today;
                 }
                 $actions = $this->frontDesk->managerActionReport($day);
@@ -99,7 +98,7 @@ final class FrontdeskController
         [$nights, $value] = $this->frontDesk->nightAudit($date, $today);
 
         return redirect()->route('core1.frontdesk.index', ['tab' => 'audit'])
-            ->with('success', 'Night audit for ' . Format::date($date) . ': ' . $nights . ' room night(s) posted (' . Format::money($value) . '). Tomorrow\'s stay-over cleaning is planned.');
+            ->with('success', __('Night audit for :value1: :value2 room night(s) posted (:value3). Tomorrow\'s stay-over cleaning is planned.', ['value1' => Format::date($date), 'value2' => $nights, 'value3' => Format::money($value)]));
     }
 
     public function checkIn(Request $request, string $reservation): RedirectResponse
@@ -115,7 +114,7 @@ final class FrontdeskController
         $room = $this->frontDesk->checkIn($res, (string) ($input['room_id'] ?? ''), $input, date('Y-m-d'));
 
         return redirect()->route('core1.frontdesk.index', ['id' => $res['reservation_id']])
-            ->with('success', $res['guest_name'] . ' checked in to room ' . $room['room_no'] . '.');
+            ->with('success', __(':value1 checked in to room :value2.', ['value1' => $res['guest_name'], 'value2' => $room['room_no']]));
     }
 
     public function postCharge(Request $request, string $reservation): RedirectResponse
@@ -143,7 +142,7 @@ final class FrontdeskController
         );
 
         return redirect()->route('core1.frontdesk.index', ['id' => $res['reservation_id']])
-            ->with('success', ($isDiscount ? 'Discount of ' : 'Charge of ') . Format::money($amount) . ' posted.');
+            ->with('success', __(':value1:value2 posted.', ['value1' => $isDiscount ? 'Discount of ' : 'Charge of ', 'value2' => Format::money($amount)]));
     }
 
     public function payment(Request $request, string $reservation): RedirectResponse
@@ -166,7 +165,7 @@ final class FrontdeskController
         );
 
         return redirect()->route('core1.frontdesk.index', ['id' => $res['reservation_id']])
-            ->with('success', 'Payment of ' . Format::money($amount) . ' recorded. Official receipt: issue from FIN if the guest asks.');
+            ->with('success', __('Payment of :value1 recorded. Official receipt: issue from FIN if the guest asks.', ['value1' => Format::money($amount)]));
     }
 
     public function cityLedger(Request $request, string $reservation): RedirectResponse
@@ -180,27 +179,27 @@ final class FrontdeskController
         );
 
         return redirect()->route('core1.frontdesk.index', ['id' => $res['reservation_id']])
-            ->with('success', Format::money($balance) . ' moved to ' . $customer['name'] . " as FIN invoice $invoiceNo.");
+            ->with('success', __(':value1 moved to :value2 as FIN invoice :value3.', ['value1' => Format::money($balance), 'value2' => $customer['name'], 'value3' => $invoiceNo]));
     }
 
     public function checkOut(string $reservation): RedirectResponse
     {
         $res = $this->requireReservation($reservation);
         $out = $this->frontDesk->checkOut($res, date('Y-m-d'));
-        if (!isset($out['link'])) {
+        if (! isset($out['link'])) {
             $posted = $out['posted'] ?? 0;
             $balance = $out['balance'] ?? 0.0;
             $tone = $posted > 0 ? 'info' : 'warning';
             $message = ($posted > 0 ? "$posted room night(s) were posted. " : '')
-                . 'Balance ' . Format::money($balance) . ': record the payment'
-                . ($balance < 0 ? ' refund' : '') . ' or move it to the city ledger, then check out.';
+                .'Balance '.Format::money($balance).': record the payment'
+                .($balance < 0 ? ' refund' : '').' or move it to the city ledger, then check out.';
 
             return redirect()->route('core1.frontdesk.index', ['id' => $res['reservation_id']])->with($tone, $message);
         }
 
         return redirect()->route('core1.frontdesk.index', ['id' => $res['reservation_id']])
-            ->with('success', $res['guest_name'] . ' checked out. Room ' . ($res['room_no'] ?? '') . ' is sent to housekeeping.')
-            ->with('info', 'Guest feedback link: ' . $out['link']);
+            ->with('success', __(':value1 checked out. Room :value2 is sent to housekeeping.', ['value1' => $res['guest_name'], 'value2' => $res['room_no'] ?? '']))
+            ->with('info', __('Guest feedback link: :value1', ['value1' => $out['link']]));
     }
 
     public function refundBalance(Request $request, string $reservation): RedirectResponse
@@ -219,15 +218,15 @@ final class FrontdeskController
         );
 
         return redirect()->route('core1.frontdesk.index', ['id' => $res['reservation_id']])
-            ->with('success', Format::money($refunded) . ' refunded to the guest.');
+            ->with('success', __(':value1 refunded to the guest.', ['value1' => Format::money($refunded)]));
     }
 
     /** @return array<string, mixed> */
     private function requireReservation(string $id): array
     {
         $res = $this->hotel->findReservation($id);
-        if (!$res) {
-            throw new RuleViolation('Reservation not found.');
+        if (! $res) {
+            throw new RuleViolation(__('Reservation not found.'));
         }
 
         return $res;
@@ -237,7 +236,7 @@ final class FrontdeskController
     private function detailData(string $id, string $today): ?array
     {
         $res = $this->hotel->findReservation($id);
-        if (!$res) {
+        if (! $res) {
             return null;
         }
         $rooms = $this->hotelQueries->cleanRoomsOfType((string) $res['type_id']);
@@ -248,7 +247,7 @@ final class FrontdeskController
                 $today,
                 (string) $res['departure'],
                 (string) $res['reservation_id'],
-            ) && !$this->hotelQueries->roomOccupied((string) $room['room_id']),
+            ) && ! $this->hotelQueries->roomOccupied((string) $room['room_id']),
         ));
 
         return [
@@ -262,8 +261,8 @@ final class FrontdeskController
             'cashAccounts' => $this->hotel->cashAccounts(),
             'discountLimitAmount' => (float) $this->settings->get('hotel_discount_manager_amount', 1000),
             'discountLimitPercent' => (float) $this->settings->get('hotel_discount_manager_percent', 10),
-            'feedbackLink' => $res['status'] === 'Checked out' && !empty($res['feedback_token'])
-                ? url('/booking/feedback.php?t=' . $res['feedback_token'])
+            'feedbackLink' => $res['status'] === 'Checked out' && ! empty($res['feedback_token'])
+                ? url('/booking/feedback.php?t='.$res['feedback_token'])
                 : null,
             'today' => $today,
         ];

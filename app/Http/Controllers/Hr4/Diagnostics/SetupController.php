@@ -50,7 +50,7 @@ final class SetupController
                 if ($action === 'save_package') {
                     $setup->savePackage($this->text($request, 'package_id'), $this->text($request, 'name'), $this->text($request, 'tests'), $request->filled('is_active'));
 
-                    return redirect($back)->with('success', 'Package saved. New referral slips use it; slips already sent stay as they are.');
+                    return redirect($back)->with('success', __('Package saved. New referral slips use it; slips already sent stay as they are.'));
                 }
                 if ($action === 'save_signatories') {
                     $keys = ['signatory_employee', 'cc_emails', 'alt_signatory_name', 'alt_signatory_title', 'clinic_inbox', 'bill_to'];
@@ -61,7 +61,7 @@ final class SetupController
                     }
                     $setup->saveSignatories(array_combine($keys, array_map(fn (string $key): string => $this->text($request, $key), $keys)), $files);
 
-                    return redirect($back)->with('success', 'Signatories and email settings saved.');
+                    return redirect($back)->with('success', __('Signatories and email settings saved.'));
                 }
             } catch (RuleViolation $error) {
                 if ($action === 'save_branch') {

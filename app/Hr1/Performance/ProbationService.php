@@ -43,10 +43,10 @@ final class ProbationService
     public function submit(array $review, array $employee, User $user, int $rating, string $recommendation, string $comments): void
     {
         if (! in_array($review['status'], ['Due', 'Returned'], true)) {
-            throw new RuleViolation('This review was already submitted.');
+            throw new RuleViolation(__('This review was already submitted.'));
         }
         if ($rating < 1 || $rating > 5 || ! in_array($recommendation, self::RECOMMENDATIONS, true) || trim($comments) === '') {
-            throw new RuleViolation('Give a rating, a recommendation and comments.');
+            throw new RuleViolation(__('Give a rating, a recommendation and comments.'));
         }
         $summary = AttendanceSummary::since($employee, (string) ($employee['hire_date'] ?: now()->toDateString()));
         DB::table('probation_reviews')->where('review_id', $review['review_id'])->update([

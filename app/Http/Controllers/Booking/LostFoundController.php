@@ -39,7 +39,7 @@ final class LostFoundController
                 try {
                     $phone = $in('phone') !== '' ? BookingSite::mobile($in('phone')) : '';
                     if ($phone === null) {
-                        throw new RuleViolation('Check your mobile number. '.BookingSite::MOBILE_HINT);
+                        throw new RuleViolation(__('Check your mobile number. :value1', ['value1' => BookingSite::MOBILE_HINT]));
                     }
                     $inquiry = $lostFound->createInquiry([
                         'guest_name' => $in('guest_name'), 'email' => $in('email'), 'phone' => $phone, 'res_no' => $in('res_no'),

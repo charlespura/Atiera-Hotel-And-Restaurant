@@ -39,11 +39,11 @@ final class EmployeeLeaveBalanceController
             ]);
             try {
                 if (! $canManage) {
-                    throw new RuleViolation('Only HR can change leave balances.');
+                    throw new RuleViolation(__('Only HR can change leave balances.'));
                 }
                 $row = $balances->findInScope((int) $data['balance_id'], $user, $access);
                 if (! $row) {
-                    throw new RuleViolation('Leave balance not found.');
+                    throw new RuleViolation(__('Leave balance not found.'));
                 }
                 if ($data['action'] === 'update') {
                     $balances->updateTotal($row, round((float) $data['total_days'], 2));

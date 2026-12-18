@@ -47,8 +47,8 @@ export default function Pdfreport({ allDepartments, csrfToken, report }: Props) 
         week_start: report.days[0],
     })}`;
 
-    return <><Head title="Shift report" /><div className="space-y-6 print:p-0">
-        <header><PageTitle title="Shift report" fallback /><p className="text-sm text-muted-foreground">{weekLabel}</p></header>
+    return <><Head title={translate("Shift report")} /><div className="space-y-6 print:p-0">
+        <header><PageTitle title={translate("Shift report")} fallback /><p className="text-sm text-muted-foreground">{weekLabel}</p></header>
 
         <Card className="print:shadow-none"><CardContent className="pt-6">
             <dl className="grid gap-3 sm:grid-cols-3">
@@ -65,9 +65,9 @@ export default function Pdfreport({ allDepartments, csrfToken, report }: Props) 
                     <input type="hidden" name="department" value={report.departmentId} />
                     <input type="hidden" name="role" value={report.positionId} />
                     <input type="hidden" name="week_start" value={report.days[0]} />
-                    <Button type="submit">Download PDF</Button>
+                    <Button type="submit">{translate("Download PDF")}</Button>
                 </form>
-                <Button asChild variant="outline"><Link href={rosterUrl}>Back to roster</Link></Button>
+                <Button asChild variant="outline"><Link href={rosterUrl}>{translate("Back to roster")}</Link></Button>
             </div>
         </CardContent></Card>
 
@@ -82,7 +82,7 @@ export default function Pdfreport({ allDepartments, csrfToken, report }: Props) 
                         </td>)}
                 </tr>)}</tbody>
             </table>
-            {report.rows.length === 0 && <p className="py-5 text-sm text-muted-foreground">{report.positionId === '' ? 'Pick a position on the roster first.' : 'No employees found for this position.'}</p>}</div>
+            {report.rows.length === 0 && <p className="py-5 text-sm text-muted-foreground">{report.positionId === '' ? translate("Pick a position on the roster first.") : translate("No employees found for this position.")}</p>}</div>
         </CardContent></Card>
     </div></>;
 }

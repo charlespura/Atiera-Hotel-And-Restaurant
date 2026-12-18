@@ -22,4 +22,17 @@ final class LocalePreference
 
         return true;
     }
+
+    /** The saved locale for a recipient identified by account ID or employee ID. */
+    public function forRecipient(string $id): string
+    {
+        try {
+            $locale = Db::val('SELECT u.locale FROM users u LEFT JOIN employees e ON e.user_id = u.user_id WHERE u.user_id = ? OR e.employee_id = ? LIMIT 1', [$id, $id]);
+
+            return Locale::isSupported($locale) ? $locale : Locale::DEFAULT;
+        } catch (\Throwable) {
+            // Older installs may not have the locale column yet.
+            return Locale::DEFAULT;
+        }
+    }
 }

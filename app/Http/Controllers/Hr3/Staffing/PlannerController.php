@@ -56,7 +56,7 @@ final class PlannerController
                 }
                 $service->saveSettings($settings);
 
-                return redirect($this->url(['start' => $start]))->with('success', 'Planner settings saved.');
+                return redirect($this->url(['start' => $start]))->with('success', __('Planner settings saved.'));
             }
 
             $date = (string) $validated['date'];

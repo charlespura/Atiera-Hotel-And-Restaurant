@@ -103,7 +103,7 @@ function Decision({ item, props }: { item: Item; props: Props }) {
             <h2 className="font-semibold">
                 {translate("Decision")}{" "}
                 <small className="font-normal text-muted-foreground">
-                    Now {item.status}
+                    {translate("Now")} {item.status}
                 </small>
             </h2>
             {error && (
@@ -118,11 +118,11 @@ function Decision({ item, props }: { item: Item; props: Props }) {
                     onChange={set("status")}
                 />
             </Field>
-            <Field label="What was wrong and what you changed">
+            <Field label={translate("What was wrong and what you changed")}>
                 <textarea
                     className={textArea}
                     maxLength={1000}
-                    placeholder="e.g. Added the overtime rule to the leave guide"
+                    placeholder={translate("e.g. Added the overtime rule to the leave guide")}
                     value={form.data.review_note}
                     onChange={set("review_note")}
                 />
@@ -132,14 +132,9 @@ function Decision({ item, props }: { item: Item; props: Props }) {
                 className="space-y-2 rounded-lg border p-3 disabled:opacity-60"
             >
                 <legend className="px-1 text-sm text-muted-foreground">
-                    Test case (only for the Test case status)
-                </legend>
+                    {translate("Test case (only for the Test case status)")}</legend>
                 <p className="text-xs text-muted-foreground">
-                    The evaluation asks the real AI this question with the
-                    sample records in tests/fixtures/chatbot-eval.json (Juan
-                    Dela Cruz, Front Office…), not live data, so write the
-                    checks for those records.
-                </p>
+                    {translate("The evaluation asks the real AI this question with the sample records in tests/fixtures/chatbot-eval.json (Juan Dela Cruz, Front Office…), not live data, so write the checks for those records.")}</p>
                 <Field label={translate("Question")}>
                     <textarea
                         className={textArea}
@@ -156,7 +151,7 @@ function Decision({ item, props }: { item: Item; props: Props }) {
                             onChange={set("case_category")}
                         />
                     </Field>
-                    <Field label="Ask as">
+                    <Field label={translate("Ask as")}>
                         <Select
                             options={props.roles}
                             value={form.data.case_role}
@@ -164,15 +159,15 @@ function Decision({ item, props }: { item: Item; props: Props }) {
                         />
                     </Field>
                 </div>
-                <Field label="Tool it must use (optional)">
+                <Field label={translate("Tool it must use (optional)")}>
                     <Input
                         maxLength={60}
-                        placeholder="e.g. get_leave_balances"
+                        placeholder={translate("e.g. get_leave_balances")}
                         value={form.data.case_tool}
                         onChange={set("case_tool")}
                     />
                 </Field>
-                <Field label="The answer must include (one per line; spellings that are all fine on one line, split by |)">
+                <Field label={translate("The answer must include (one per line; spellings that are all fine on one line, split by |)")}>
                     <textarea
                         className={textArea}
                         placeholder={"4.5\nPending | pending"}
@@ -180,7 +175,7 @@ function Decision({ item, props }: { item: Item; props: Props }) {
                         onChange={set("case_must_include")}
                     />
                 </Field>
-                <Field label="The answer must not include (one per line)">
+                <Field label={translate("The answer must not include (one per line)")}>
                     <textarea
                         className={textArea}
                         placeholder="₱"
@@ -202,9 +197,9 @@ function Answer({ item }: { item: Item }) {
         <Panel
             title={
                 <>
-                    Shared answer{" "}
+                    {translate("Shared answer")}{" "}
                     <small className="font-normal text-muted-foreground">
-                        {dateTime(item.created_at)} · deleted{" "}
+                        {dateTime(item.created_at)}  {translate("· deleted")}{" "}
                         {date(item.expires_at)}
                     </small>
                 </>
@@ -213,22 +208,20 @@ function Answer({ item }: { item: Item }) {
             <div className="mb-3 space-y-1 text-sm">
                 <div>
                     <span className="text-muted-foreground">
-                        What went wrong:
-                    </span>{" "}
+                        {translate("What went wrong:")}</span>{" "}
                     <strong>{item.reason}</strong>
                 </div>
                 <div>
-                    <span className="text-muted-foreground">Asked as:</span>{" "}
-                    {item.asker_role || "—"} ·{" "}
-                    <span className="text-muted-foreground">Answer from:</span>{" "}
-                    {item.provider === "system" ? "System data (no AI)" : "AI"}
+                    <span className="text-muted-foreground">{translate("Asked as:")}</span>{" "}
+                    {item.asker_role || "—"}  {translate("·")}{" "}
+                    <span className="text-muted-foreground">{translate("Answer from:")}</span>{" "}
+                    {item.provider === "system" ? translate("System data (no AI)") : translate("AI")}
                     {item.intent && (
                         <>
                             {" "}
-                            ·{" "}
+                            {translate("·")}{" "}
                             <span className="text-muted-foreground">
-                                Kind:
-                            </span>{" "}
+                                {translate("Kind:")}</span>{" "}
                             {item.intent}
                         </>
                     )}
@@ -237,27 +230,22 @@ function Answer({ item }: { item: Item }) {
             <h3 className="mb-1 text-sm font-semibold">{translate("Question")}</h3>
             <p className={block}>{item.question}</p>
             <h3 className="mt-3 mb-1 text-sm font-semibold">
-                ATIERAbot's answer
-            </h3>
+                {translate("ATIERAbot's answer")}</h3>
             <p className={block}>{item.answer}</p>
             {item.sources.length > 0 && (
                 <p className="mt-2 text-sm text-muted-foreground">
-                    Cited: {item.sources.join(", ")}
+                    {translate("Cited:")} {item.sources.join(", ")}
                 </p>
             )}
             {item.user_note && (
                 <>
                     <h3 className="mt-3 mb-1 text-sm font-semibold">
-                        What they say it should have said
-                    </h3>
+                        {translate("What they say it should have said")}</h3>
                     <p className={block}>{item.user_note}</p>
                 </>
             )}
             <p className="mt-3 text-xs text-muted-foreground">
-                [name], [email], [phone], [number], [id] and [amount] were
-                hidden before it was saved. Names of other people in an answer
-                may still show: do not copy them anywhere else.
-            </p>
+                {translate("[name], [email], [phone], [number], [id] and [amount] were hidden before it was saved. Names of other people in an answer may still show: do not copy them anywhere else.")}</p>
         </Panel>
     );
 }
@@ -268,19 +256,15 @@ export default function ChatbotReview(props: Props) {
     );
     return (
         <>
-            <Head title="ATIERAbot review" />
+            <Head title={translate("ATIERAbot review")} />
             <div className="space-y-4">
-                <PageTitle title="ATIERAbot review" fallback />
+                <PageTitle title={translate("ATIERAbot review")} fallback />
                 {!props.ready && (
                     <Notice>
                         {translate("Import")}{" "}
                         <strong>
-                            database/migrations/20261223_chatbot_review.sql
-                        </strong>{" "}
-                        first. Until then people can still mark answers
-                        Incorrect and say why, but they cannot share them for
-                        review.
-                    </Notice>
+                            {translate("database/migrations/20261223_chatbot_review.sql")}</strong>{" "}
+                        {translate("first. Until then people can still mark answers Incorrect and say why, but they cannot share them for review.")}</Notice>
                 )}
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     {props.statuses.map((status) => (
@@ -313,8 +297,7 @@ export default function ChatbotReview(props: Props) {
                                 className={linkClass}
                                 href={base + query({ status: props.status })}
                             >
-                                ← Back to the list
-                            </Link>
+                                {translate("← Back to the list")}</Link>
                         </p>
                         <div className="grid items-start gap-4 lg:grid-cols-2">
                             <Answer item={props.item} />
@@ -330,7 +313,7 @@ export default function ChatbotReview(props: Props) {
                         <Panel
                             title={
                                 props.status === "all"
-                                    ? "All shared answers"
+                                    ? translate("All shared answers")
                                     : props.status
                             }
                             actions={
@@ -346,19 +329,18 @@ export default function ChatbotReview(props: Props) {
                                             base + query({ download: "cases" })
                                         }
                                     >
-                                        Download test cases (
-                                        {props.counts.status["Test case"] ?? 0})
+                                        {translate("Download test cases (")}{props.counts.status["Test case"] ?? 0})
                                     </a>
                                 </span>
                             }
                         >
                             <DataTable
-                                label="Shared answers"
+                                label={translate("Shared answers")}
                                 rows={props.rows}
                                 rowKey={(r) => r.review_id}
                                 empty={
                                     props.status === "New"
-                                        ? 'Nothing waiting. Shared answers appear here when someone marks an answer Incorrect and ticks "Share".'
+                                        ? translate("Nothing waiting. Shared answers appear here when someone marks an answer Incorrect and ticks \"Share\".")
                                         : translate("Nothing here.")
                                 }
                                 columns={[
@@ -367,7 +349,7 @@ export default function ChatbotReview(props: Props) {
                                         cell: (r) => date(r.created_at),
                                     },
                                     {
-                                        label: "What went wrong",
+                                        label: translate("What went wrong"),
                                         cell: (r) =>
                                             props.reasons[r.reason] ?? r.reason,
                                     },
@@ -376,7 +358,7 @@ export default function ChatbotReview(props: Props) {
                                         cell: (r) => excerpt(r.question),
                                     },
                                     {
-                                        label: "Asked as",
+                                        label: translate("Asked as"),
                                         cell: (r) => r.asker_role || "—",
                                     },
                                     {
@@ -398,8 +380,7 @@ export default function ChatbotReview(props: Props) {
                                                     })
                                                 }
                                             >
-                                                Review →
-                                            </Link>
+                                                {translate("Review →")}</Link>
                                         ),
                                     },
                                 ]}
@@ -417,8 +398,7 @@ export default function ChatbotReview(props: Props) {
                                                 })
                                             }
                                         >
-                                            ← Newer
-                                        </Link>
+                                            {translate("← Newer")}</Link>
                                     )}
                                     {props.more && (
                                         <Link
@@ -431,52 +411,34 @@ export default function ChatbotReview(props: Props) {
                                                 })
                                             }
                                         >
-                                            Older →
-                                        </Link>
+                                            {translate("Older →")}</Link>
                                     )}
                                 </p>
                             )}
                         </Panel>
-                        <Panel title="How to use this page">
+                        <Panel title={translate("How to use this page")}>
                             <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed">
                                 <li>
-                                    Answers appear here only when the person
-                                    ticked <strong>{translate("Share")}</strong> after marking
-                                    an answer Incorrect. You never see who sent
-                                    it.
-                                </li>
+                                    {translate("Answers appear here only when the person ticked")} <strong>{translate("Share")}</strong>  {translate("after marking an answer Incorrect. You never see who sent it.")}</li>
                                 <li>
-                                    Fix the cause: a missing policy goes into{" "}
-                                    <code>resources/chatbot/knowledge</code>;
-                                    wrong data or a wrong action is usually a
-                                    tool or permission to fix.
-                                </li>
+                                    {translate("Fix the cause: a missing policy goes into")}{" "}
+                                    <code>{translate("resources/chatbot/knowledge")}</code>{translate("; wrong data or a wrong action is usually a tool or permission to fix.")}</li>
                                 <li>
-                                    Mark it <strong>Test case</strong> to add
-                                    the question to the evaluation, so the
-                                    mistake is caught if it comes back. Download
-                                    the test cases, save the file as{" "}
+                                    {translate("Mark it")} <strong>{translate("Test case")}</strong>  {translate("to add the question to the evaluation, so the mistake is caught if it comes back. Download the test cases, save the file as")}{" "}
                                     <code>
-                                        tests/fixtures/chatbot-eval-reviewed.json
-                                    </code>{" "}
-                                    (or run{" "}
+                                        {translate("tests/fixtures/chatbot-eval-reviewed.json")}</code>{" "}
+                                    {translate("(or run")}{" "}
                                     <code>
-                                        php tools/chatbot-review-cases.php
-                                        --write
-                                    </code>
-                                    ), then run{" "}
-                                    <code>php tools/chatbot-eval.php</code>.
+                                        {translate("php tools/chatbot-review-cases.php --write")}</code>
+                                    {translate("), then run")}{" "}
+                                    <code>{translate("php tools/chatbot-eval.php")}</code>.
                                 </li>
                                 <li>
-                                    Everything here is deleted 90 days after it
-                                    was shared. People can delete what they
-                                    shared at any time in Settings (profile
-                                    menu).
-                                </li>
+                                    {translate("Everything here is deleted 90 days after it was shared. People can delete what they shared at any time in Settings (profile menu).")}</li>
                             </ul>
                             {reasonTotals.length > 0 && (
                                 <p className="mt-3 text-sm text-muted-foreground">
-                                    By reason:{" "}
+                                    {translate("By reason:")}{" "}
                                     {reasonTotals
                                         .map(
                                             ([reason, n]) =>

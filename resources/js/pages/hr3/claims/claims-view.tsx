@@ -114,10 +114,10 @@ export default function ClaimsBudgetSummary(props: Props) {
     ];
     return (
         <>
-            <Head title="Budget summary" />
+            <Head title={translate("Budget summary")} />
             <div className="space-y-6">
                 <header className="space-y-3">
-                    <PageTitle title="Budget summary" fallback />
+                    <PageTitle title={translate("Budget summary")} fallback />
                     {/* The module tabs are in main's tab row above the page (components/shell). */}
                 </header>
                 {Object.entries(flash ?? {})
@@ -154,7 +154,7 @@ export default function ClaimsBudgetSummary(props: Props) {
                         </div>
                         <Card>
                             <CardHeader>
-                                <CardTitle>Department budget summary</CardTitle>
+                                <CardTitle>{translate("Department budget summary")}</CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 <Verification
@@ -163,17 +163,17 @@ export default function ClaimsBudgetSummary(props: Props) {
                                     revealed={props.revealed}
                                 />
                                 <div className="ui-table-scroll overflow-x-auto">
-                                    <DataTable label="Department budget summary" rows={props.budgetRows ?? []} rowKey={(row) => String(row.id)} empty={translate("Nothing to show.")} columns={[
+                                    <DataTable label={translate("Department budget summary")} rows={props.budgetRows ?? []} rowKey={(row) => String(row.id)} empty={translate("Nothing to show.")} columns={[
     { label: translate("Department"), cell: (row) => row.department_code },
     { label: translate("Period"), cell: (row) => row.period
                                                             .charAt(0)
                                                             .toUpperCase() +
                                                             row.period.slice(1) },
     { label: translate("Currency"), cell: (row) => row.currency },
-    { label: 'Total budget', cell: (row) => amount(
+    { label: translate("Total budget"), cell: (row) => amount(
                                                             row.total_budget,
                                                         ) },
-    { label: 'Allocated', cell: (row) => <>{amount(row.allocated)}{' '}
+    { label: translate("Allocated"), cell: (row) => <>{amount(row.allocated)}{' '}
                                                         <span className="text-xs text-muted-foreground">
                                                             {Math.round(
                                                                 row.allocated_percent,
@@ -183,7 +183,7 @@ export default function ClaimsBudgetSummary(props: Props) {
     { label: translate("Spent"), cell: (row) => amount(row.spent) },
     { label: translate("Used"), cell: (row) => <><progress
                                                             className="h-2 w-24"
-                                                            aria-label={`${row.department_code} ${row.period} budget spent`}
+                                                            aria-label={translate(":value1 :value2 budget spent", { value1: row.department_code, value2: row.period })}
                                                             max={100}
                                                             value={Math.min(
                                                                 100,
@@ -209,8 +209,7 @@ export default function ClaimsBudgetSummary(props: Props) {
                                                             {Math.round(
                                                                 row.spent_percent,
                                                             )}
-                                                            % spent
-                                                        </p></> },
+                                                            {translate("% spent")}</p></> },
     { label: translate("Last updated"), cell: (row) => row.updated_at
                                                             ? new Date(
                                                                   row.updated_at.replace(
@@ -224,8 +223,7 @@ export default function ClaimsBudgetSummary(props: Props) {
 ]} />
                                     {!props.budgetRows?.length && (
                                         <p className="py-5 text-sm text-muted-foreground">
-                                            No department budgets yet.
-                                        </p>
+                                            {translate("No department budgets yet.")}</p>
                                     )}
                                 </div>
                             </CardContent>

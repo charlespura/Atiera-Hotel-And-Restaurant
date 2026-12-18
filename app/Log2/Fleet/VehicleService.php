@@ -15,9 +15,7 @@ final class VehicleService
 {
     public const STATUSES = ['Available', 'On trip', 'Under maintenance', 'Out of service'];
 
-    public function __construct(private AuditTrail $audit, private BudgetGuard $numbers, private Notifier $notifier)
-    {
-    }
+    public function __construct(private AuditTrail $audit, private BudgetGuard $numbers, private Notifier $notifier) {}
 
     public function find(string $vehicleId): ?array
     {
@@ -34,17 +32,17 @@ final class VehicleService
         $plate = strtoupper((string) preg_replace('/[^A-Za-z0-9 -]/', '', (string) ($in['plate_no'] ?? '')));
         $name = mb_substr((string) ($in['name'] ?? ''), 0, 120);
         if ($plate === '' || $name === '') {
-            throw new RuleViolation('Enter the plate number and a name (for example: Toyota Hiace).');
+            throw new RuleViolation(__('Enter the plate number and a name (for example: Toyota Hiace).'));
         }
         if (Db::val('SELECT 1 FROM fleet_vehicles WHERE plate_no = ? AND vehicle_id <> ?', [$plate, $id])) {
-            throw new RuleViolation("$plate is already registered.");
+            throw new RuleViolation(__(':value1 is already registered.', ['value1' => $plate]));
         }
         $old = $id !== '' ? $this->find($id) : null;
         $vehicleType = (string) ($in['type'] ?? '');
         $fuelType = (string) ($in['fuel_type'] ?? '');
-        if ((!Lookups::typeIsActive('vehicle_type', $vehicleType) && (!$old || $old['type'] !== $vehicleType))
-            || (!Lookups::typeIsActive('vehicle_fuel', $fuelType) && (!$old || $old['fuel_type'] !== $fuelType))) {
-            throw new RuleViolation('Choose an active vehicle type and fuel type.');
+        if ((! Lookups::typeIsActive('vehicle_type', $vehicleType) && (! $old || $old['type'] !== $vehicleType))
+            || (! Lookups::typeIsActive('vehicle_fuel', $fuelType) && (! $old || $old['fuel_type'] !== $fuelType))) {
+            throw new RuleViolation(__('Choose an active vehicle type and fuel type.'));
         }
         $values = [$plate, $name, $vehicleType, max(1, min(60, (int) ($in['seats'] ?? 4))), $fuelType, max(0, (int) ($in['odometer'] ?? 0)),
             ($in['or_cr_expiry'] ?? null) ?: null, ($in['insurance_expiry'] ?? null) ?: null, ($in['department_id'] ?? '') ?: null,
@@ -53,7 +51,7 @@ final class VehicleService
             $wanted = (string) ($in['status'] ?? '');
             $status = in_array($wanted, self::STATUSES, true) && $wanted !== 'On trip' ? $wanted : $old['status'];
             if ($values[5] < (int) $old['odometer']) {
-                throw new RuleViolation('The odometer cannot go down (last reading ' . number_format((int) $old['odometer']) . ' km).');
+                throw new RuleViolation(__('The odometer cannot go down (last reading :value1 km).', ['value1' => number_format((int) $old['odometer'])]));
             }
             Db::exec(
                 'UPDATE fleet_vehicles SET plate_no = ?, name = ?, type = ?, seats = ?, fuel_type = ?, odometer = ?, or_cr_expiry = ?, insurance_expiry = ?, department_id = ?, asset_id = ?, notes = ?, status = ? WHERE vehicle_id = ?',
@@ -77,28 +75,28 @@ final class VehicleService
     {
         $vehicle = $this->find($vehicleId);
         $issue = mb_substr($issue, 0, 500);
-        if (!$vehicle || $issue === '') {
-            throw new RuleViolation('Describe what needs fixing.');
+        if (! $vehicle || $issue === '') {
+            throw new RuleViolation(__('Describe what needs fixing.'));
         }
         if ($vehicle['status'] === 'On trip') {
-            throw new RuleViolation('The vehicle is on a trip. Finish the trip first.');
+            throw new RuleViolation(__('The vehicle is on a trip. Finish the trip first.'));
         }
-        if (!$me['employee_id']) {
-            throw new RuleViolation('Your account needs an employee record.');
+        if (! $me['employee_id']) {
+            throw new RuleViolation(__('Your account needs an employee record.'));
         }
         $woId = (string) Str::uuid();
         $woNo = Db::tx(function () use ($woId, $vehicle, $issue, $me, $type, $priority): string {
             $no = $this->numbers->nextNumber('WO');
             Db::exec(
                 'INSERT INTO maintenance_orders (wo_id, wo_no, asset_id, vehicle_id, location, department_id, employee_id, type, priority, issue) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                [$woId, $no, $vehicle['asset_id'], $vehicle['vehicle_id'], 'Vehicle ' . $vehicle['plate_no'], $vehicle['department_id'], $me['employee_id'],
+                [$woId, $no, $vehicle['asset_id'], $vehicle['vehicle_id'], 'Vehicle '.$vehicle['plate_no'], $vehicle['department_id'], $me['employee_id'],
                     $type === 'Preventive' ? 'Preventive' : 'Repair', in_array($priority, ['Low', 'Medium', 'High', 'Urgent'], true) ? $priority : 'Medium', $issue],
             );
             Db::exec("UPDATE fleet_vehicles SET status = 'Under maintenance' WHERE vehicle_id = ?", [$vehicle['vehicle_id']]);
 
             return $no;
         });
-        $this->notifier->permission('maintenance.manage', null, 'maintenance_orders', $woId, 'Vehicle ' . $vehicle['plate_no'] . ' ' . $woNo, $issue);
+        $this->notifier->permission('maintenance.manage', null, 'maintenance_orders', $woId, 'Vehicle '.$vehicle['plate_no'].' '.$woNo, $issue);
 
         return [$vehicle, $woNo];
     }
@@ -108,8 +106,8 @@ final class VehicleService
     {
         $employee = Lookups::employee($employeeId);
         $license = strtoupper((string) preg_replace('/[^A-Za-z0-9-]/', '', $licenseNo));
-        if (!$employee || $license === '' || !$expiry) {
-            throw new RuleViolation('Choose the employee and enter the license number and expiry.');
+        if (! $employee || $license === '' || ! $expiry) {
+            throw new RuleViolation(__('Choose the employee and enter the license number and expiry.'));
         }
         $values = [$license, in_array($licenseType, ['Professional', 'Non-professional'], true) ? $licenseType : 'Professional', $expiry, $active ? 1 : 0, mb_substr($notes, 0, 255) ?: null];
         if (Db::val('SELECT 1 FROM fleet_drivers WHERE employee_id = ?', [$employee['employee_id']])) {
@@ -120,7 +118,7 @@ final class VehicleService
         $this->audit->log('log2.driver.save', ['employee_id' => $employee['employee_id']], ['target_user_id' => $employee['user_id']]);
         $hasRole = Db::val("SELECT 1 FROM user_roles ur JOIN roles r ON r.role_id = ur.role_id WHERE ur.user_id = ? AND r.name = 'Driver'", [(string) $employee['user_id']]);
 
-        return $employee['full_name'] . ' saved as a driver.' . ($hasRole ? '' : ' Give their account the Driver role in Roles & Permissions so they can see their trips.');
+        return $employee['full_name'].' saved as a driver.'.($hasRole ? '' : ' Give their account the Driver role in Roles & Permissions so they can see their trips.');
     }
 
     /** Registrations, insurance and licenses that expire within $days (or already have), soonest first. */
@@ -131,7 +129,7 @@ final class VehicleService
         foreach (Db::all("SELECT plate_no, name, or_cr_expiry, insurance_expiry FROM fleet_vehicles WHERE status <> 'Out of service'") as $v) {
             foreach (['or_cr_expiry' => 'LTO registration', 'insurance_expiry' => 'Insurance'] as $column => $what) {
                 if ($v[$column] && $v[$column] <= $limit) {
-                    $rows[] = ['what' => $what, 'name' => $v['plate_no'] . ' ' . $v['name'], 'date' => $v[$column]];
+                    $rows[] = ['what' => $what, 'name' => $v['plate_no'].' '.$v['name'], 'date' => $v[$column]];
                 }
             }
         }

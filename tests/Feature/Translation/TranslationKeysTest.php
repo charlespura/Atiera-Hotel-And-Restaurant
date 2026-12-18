@@ -1,5 +1,7 @@
 <?php
 
+use App\Hr3\Timesheet\TimesheetReportLayout;
+use App\Support\Format;
 use Tests\Feature\Translation\TranslationKeys;
 
 /*
@@ -82,4 +84,25 @@ it('checks module tab labels and numbered department headings without treating p
     foreach (array_keys($labels) as $label) {
         expect(str_starts_with((string) $label, '/'))->toBeFalse();
     }
+});
+
+it('keeps invoice amounts and purchase order identifiers in the right places in Filipino', function () {
+    app()->setLocale('fil');
+    $key = '3-way match failed: the invoice is %s but the deliveries received on %s are worth %s at PO prices. Ask the supplier for a corrected invoice, or receive the missing items first.';
+    $message = sprintf(__($key), 'PHP 900.00', 'PO-EXAMPLE-123', 'PHP 600.00');
+    expect($message)->toContain('PHP 900.00', 'PO-EXAMPLE-123', 'PHP 600.00')
+        ->and(strpos($message, 'PHP 600.00'))->toBeLessThan(strpos($message, 'PO-EXAMPLE-123'));
+});
+
+it('localizes report headings while keeping employee names and remarks intact', function () {
+    app()->setLocale('fil');
+    $html = TimesheetReportLayout::html([
+        ['employee_name' => 'Save Employee', 'department_name' => 'Kitchen', 'position_title' => 'Cook',
+            'period_start' => '2026-12-18', 'total_hours' => 8, 'overtime_hours' => 0,
+            'undertime_hours' => 0, 'break_hours' => 1, 'status' => 'Approved', 'remarks' => 'Custom staff note'],
+    ], [], 'HR3', 'Prepared Person');
+    expect($html)->toContain('ULAT NG TIMESHEET NG EMPLEYADO', 'Save Employee', 'Custom staff note', 'Prepared Person');
+    expect(Format::date('2026-12-18', 'F'))->not->toBe('December');
+    app()->setLocale('en');
+    expect(Format::date('2026-12-18', 'F'))->toBe('December');
 });

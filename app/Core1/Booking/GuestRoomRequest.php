@@ -40,7 +40,7 @@ final class GuestRoomRequest
         $no = Db::tx(function () use ($id, $type, $first, $last, $email, $phone, $arrival, $departure, $guests, $source, $notes, $quote): string {
             $this->hotel->lockType((string) $type['type_id']);
             if ($this->hotel->available((string) $type['type_id'], $arrival, $departure) < 1) {
-                throw new RuleViolation('Sorry, '.$type['name'].' was just booked for those dates. Please choose another room.');
+                throw new RuleViolation(__('Sorry, :value1 was just booked for those dates. Please choose another room.', ['value1' => $type['name']]));
             }
             $guestId = $this->hotel->upsertGuest($first, $last, $email, $phone);
             $no = $this->numbers->nextNumber('RES');

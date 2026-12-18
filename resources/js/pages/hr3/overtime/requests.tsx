@@ -170,7 +170,7 @@ export default function OvertimeRequests(props: Props) {
                                                         {dateLabel(
                                                             item.work_date,
                                                         )}{' '}
-                                                        ·{' '}
+                                                        {translate("·")}{' '}
                                                         <strong>
                                                             {hoursLabel(
                                                                 item.hours,
@@ -180,7 +180,7 @@ export default function OvertimeRequests(props: Props) {
                                                     <p className="text-sm text-muted-foreground">
                                                         {item.span}
                                                         {item.filed_late
-                                                            ? ' · Filed late'
+                                                            ? translate(" · Filed late")
                                                             : ''}
                                                     </p>
                                                 </div>
@@ -201,7 +201,7 @@ export default function OvertimeRequests(props: Props) {
                                                     {item.clocked_ot != null &&
                                                     item.clocked_ot + 0.01 <
                                                         item.hours
-                                                        ? ' · Conflict: asks more than the clock shows'
+                                                        ? translate(" · Conflict: asks more than the clock shows")
                                                         : ''}
                                                 </p>
                                                 <p>
@@ -271,10 +271,10 @@ export default function OvertimeRequests(props: Props) {
                                             <div>
                                                 <p className="font-medium">
                                                     {dateLabel(item.work_date)}{' '}
-                                                    · {item.span}
+                                                    {translate("·")} {item.span}
                                                 </p>
                                                 <p className="text-sm">
-                                                    {hoursLabel(item.hours)} ·{' '}
+                                                    {hoursLabel(item.hours)}  {translate("·")}{' '}
                                                     {item.reason}
                                                 </p>
                                                 {item.review_note && (
@@ -322,9 +322,9 @@ export default function OvertimeRequests(props: Props) {
                                         className="border-t pt-3 text-sm"
                                     >
                                         <p>
-                                            <strong>{item.name}</strong> ·{' '}
-                                            {dateLabel(item.work_date)} ·{' '}
-                                            {hoursLabel(item.hours)} ·{' '}
+                                            <strong>{item.name}</strong>  {translate("·")}{' '}
+                                            {dateLabel(item.work_date)}  {translate("·")}{' '}
+                                            {hoursLabel(item.hours)}  {translate("·")}{' '}
                                             {translate(item.status, undefined, 'status')}
                                         </p>
                                         <p className="text-muted-foreground">

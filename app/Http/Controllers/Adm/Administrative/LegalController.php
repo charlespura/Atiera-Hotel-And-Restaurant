@@ -13,9 +13,7 @@ use Inertia\Response;
 
 final class LegalController
 {
-    public function __construct(private LegalService $legal)
-    {
-    }
+    public function __construct(private LegalService $legal) {}
 
     public function legacy(Request $request): RedirectResponse
     {
@@ -44,7 +42,7 @@ final class LegalController
             'type' => $type,
             'showClosed' => $showClosed,
             'notes' => $view ? $this->legal->notes($view['matter_id']) : [],
-            'options' => $canManage && !$view ? $this->legal->options($editing) : null,
+            'options' => $canManage && ! $view ? $this->legal->options($editing) : null,
         ]);
     }
 
@@ -82,7 +80,7 @@ final class LegalController
         $note = $request->validate(['note' => ['required', 'string', 'max:5000']])['note'];
         $this->legal->addNote($matter, $note, $request->user()->displayName());
 
-        return back()->with('success', 'Note added.');
+        return back()->with('success', __('Note added.'));
     }
 
     public function status(Request $request, string $matter): RedirectResponse

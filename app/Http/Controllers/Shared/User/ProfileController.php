@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Shared\User;
 
-use App\Hr3\TimeCheck\Hr3Files;
 use App\Hr2\Ess\ProfileRequestService;
+use App\Hr3\TimeCheck\Hr3Files;
 use App\Http\Controllers\Shared\DashboardController;
 use App\Shared\Employee\EmployeeRecords;
 use App\Shared\Employee\EmployeeService;
@@ -50,7 +50,7 @@ final class ProfileController
 
                 return $error !== ''
                     ? back()->withErrors(['mine' => $error])->withInput()
-                    : redirect(self::BASE)->with('success', 'Your details were saved.');
+                    : redirect(self::BASE)->with('success', __('Your details were saved.'));
             }
             if ($action === 'request') {
                 [$type, $message] = $access->can($user, 'ess.profile.update')

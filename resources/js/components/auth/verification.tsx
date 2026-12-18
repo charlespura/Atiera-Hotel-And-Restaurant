@@ -100,8 +100,8 @@ export default function Verification({
                 <div className="modal-header">
                     <h3 id="verifyTitle">
                         {email
-                            ? 'Verify this browser'
-                            : 'Two-Factor Authentication'}
+                            ? translate("Verify this browser")
+                            : translate("Two-Factor Authentication")}
                     </h3>
                     <button
                         className="ui-icon-button modal-close"
@@ -163,7 +163,7 @@ export default function Verification({
                             className="btn ui-button ui-button-primary btn-full"
                             disabled={email && seconds === 0}
                         >
-                            {email ? 'Verify and sign in' : translate("Verify")}
+                            {email ? translate("Verify and sign in") : translate("Verify")}
                         </button>
                     </form>
                     <div className="modal-footer">
@@ -202,7 +202,7 @@ export default function Verification({
                                     onClick={() => setRecovery(!recovery)}
                                 >
                                     {recovery
-                                        ? 'Use the 6-digit code instead'
+                                        ? translate("Use the 6-digit code instead")
                                         : translate("Use a recovery code instead")}
                                 </button>
                             )}
@@ -219,7 +219,7 @@ export default function Verification({
                                 />
                                 <button className="auth-link-button">
                                     {email
-                                        ? 'Use a different account'
+                                        ? translate("Use a different account")
                                         : translate("Cancel")}
                                 </button>
                             </form>

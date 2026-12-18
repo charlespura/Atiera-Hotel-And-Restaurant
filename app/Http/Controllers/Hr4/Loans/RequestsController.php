@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Hr4\Loans;
 
-use App\Http\Requests\Hr4\Loans\LoanRequest;
 use App\Exceptions\RuleViolation;
 use App\Hr4\Loans\LoanService;
+use App\Http\Requests\Hr4\Loans\LoanRequest;
 use App\Support\Access;
 use App\Support\Lookups;
 use App\Support\Me;
@@ -47,7 +47,7 @@ final class RequestsController
 
             if (in_array($action, ['approve', 'reject'], true)) {
                 if (! $loan || $loan['status'] !== 'Pending') {
-                    $redirect->with('warning', 'This request is no longer pending.');
+                    $redirect->with('warning', __('This request is no longer pending.'));
                 } else {
                     $target('loan.approve');
                     try {
@@ -60,23 +60,23 @@ final class RequestsController
 
             if ($action === 'cancel') {
                 if (! $loan || $loan['status'] !== 'Approved' || $loan['released_at']) {
-                    $redirect->with('warning', 'Only an approved loan that Finance has not paid out yet can be cancelled.');
+                    $redirect->with('warning', __('Only an approved loan that Finance has not paid out yet can be cancelled.'));
                 } else {
                     $target('loan.approve');
                     $loans->cancel($loan, $note);
-                    $redirect->with('info', 'Loan '.$loan['loan_no'].' cancelled; its FIN payment voucher was voided.');
+                    $redirect->with('info', __('Loan :value1 cancelled; its FIN payment voucher was voided.', ['value1' => $loan['loan_no']]));
                 }
             }
 
             if ($action === 'stop') {
                 if (! $loan || $loan['status'] !== 'Active') {
-                    $redirect->with('warning', 'Only an active loan can be stopped.');
+                    $redirect->with('warning', __('Only an active loan can be stopped.'));
                 } elseif ($note === '') {
-                    $redirect->with('danger', 'Say why deductions stop (for example: paid in full at the cashier).');
+                    $redirect->with('danger', __('Say why deductions stop (for example: paid in full at the cashier).'));
                 } else {
                     $target('loan.manage');
                     $loans->stop($loan, $note);
-                    $redirect->with('info', 'Deductions for '.$loan['loan_no'].' stopped. Recompute any open payroll that already took an installment.');
+                    $redirect->with('info', __('Deductions for :value1 stopped. Recompute any open payroll that already took an installment.', ['value1' => $loan['loan_no']]));
                 }
             }
 

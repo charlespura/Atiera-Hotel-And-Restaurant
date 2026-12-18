@@ -61,13 +61,13 @@ final class TimesheetController
             $ids = array_values(array_filter(is_array($ids) ? $ids : [], 'is_string'));
             $note = mb_substr(trim((string) $request->input('review_note', '')), 0, 255);
             if (! $canEdit) {
-                return redirect($back)->with('danger', 'You do not approve timesheets.');
+                return redirect($back)->with('danger', __('You do not approve timesheets.'));
             }
             if (! in_array($action, ['Approved', 'Rejected'], true)) {
-                return redirect($back)->with('danger', 'Choose approve or reject.');
+                return redirect($back)->with('danger', __('Choose approve or reject.'));
             }
             if (! $ids || $ids === ['']) {
-                return redirect($back)->with('danger', 'Tick at least one timesheet.');
+                return redirect($back)->with('danger', __('Tick at least one timesheet.'));
             }
             [$type, $message] = $timesheets->decide($user, $ids, $action, $note);
 

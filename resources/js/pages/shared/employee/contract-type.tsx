@@ -62,8 +62,8 @@ function TypeForm({
         <Panel
             title={
                 type.contract_type_id
-                    ? `Edit ${type.name}`
-                    : "New employment type"
+                    ? translate("Edit :value1", { value1: type.name })
+                    : translate("New employment type")
             }
             actions={
                 <Link className={linkClass} href={base}>
@@ -93,16 +93,11 @@ function TypeForm({
                 </Field>
                 {used > 0 && !system && (
                     <p className="text-sm text-muted-foreground">
-                        This type is in use. Renaming it updates every record
-                        that uses it; its probation setting stays locked.
-                    </p>
+                        {translate("This type is in use. Renaming it updates every record that uses it; its probation setting stays locked.")}</p>
                 )}
                 {system ? (
                     <p className="text-sm text-muted-foreground">
-                        This built-in type supports the probation and
-                        regularization workflow and stays available for new
-                        records.
-                    </p>
+                        {translate("This built-in type supports the probation and regularization workflow and stays available for new records.")}</p>
                 ) : (
                     <>
                         <label className="flex items-center gap-2 text-sm">
@@ -117,9 +112,7 @@ function TypeForm({
                                     )
                                 }
                             />
-                            Probationary type (create reviews and exclude from
-                            regular appraisal cycles)
-                        </label>
+                            {translate("Probationary type (create reviews and exclude from regular appraisal cycles)")}</label>
                         <label className="flex items-center gap-2 text-sm">
                             <input
                                 type="checkbox"
@@ -131,11 +124,10 @@ function TypeForm({
                                     )
                                 }
                             />
-                            Active (available for new employees and recruitment)
-                        </label>
+                            {translate("Active (available for new employees and recruitment)")}</label>
                     </>
                 )}
-                <Button disabled={form.processing}>Save employment type</Button>
+                <Button disabled={form.processing}>{translate("Save employment type")}</Button>
             </form>
         </Panel>
     );
@@ -146,7 +138,7 @@ function remove(type: ContractType, inUse: boolean) {
     const detail = inUse
         ? "It is in use, so it is deactivated and kept for existing records. It is no longer offered for new records."
         : "It is not used anywhere, so it is permanently deleted.";
-    if (window.confirm(`${verb} ${type.name}?\n\n${detail}`)) {
+    if (window.confirm(translate(":value1 :value2?\n\n:value3", { value1: verb, value2: type.name, value3: detail }))) {
         router.post(
             base,
             { action: "delete", contract_type_id: type.contract_type_id },
@@ -163,9 +155,7 @@ export default function ContractTypes({ types, editing, used }: Props) {
                 <header>
                     <PageTitle title={translate("Employment types")} fallback />
                     <p className="text-sm text-muted-foreground">
-                        Used for employee records, requisitions and offers.
-                        “Any” on a requisition means no type restriction.
-                    </p>
+                        {translate("Used for employee records, requisitions and offers. “Any” on a requisition means no type restriction.")}</p>
                 </header>
                 <FlashMessage />
                 <div className="hr-split hr-split-form">
@@ -173,7 +163,7 @@ export default function ContractTypes({ types, editing, used }: Props) {
                         label={translate("Employment types")}
                         rows={types}
                         rowKey={(type) => type.contract_type_id}
-                        empty="No employment types are configured yet."
+                        empty={translate("No employment types are configured yet.")}
                         columns={[
                             {
                                 label: translate("Type"),
@@ -187,8 +177,7 @@ export default function ContractTypes({ types, editing, used }: Props) {
                                         </Link>
                                         {type.system_key && (
                                             <span className="ml-1 text-xs text-muted-foreground">
-                                                Built in
-                                            </span>
+                                                {translate("Built in")}</span>
                                         )}
                                     </>
                                 ),
@@ -218,7 +207,7 @@ export default function ContractTypes({ types, editing, used }: Props) {
                                 cell: (type) => Number(type.employee_count),
                             },
                             {
-                                label: "Recruitment records",
+                                label: translate("Recruitment records"),
                                 numeric: true,
                                 cell: (type) =>
                                     Number(type.requisition_count) +
@@ -258,30 +247,20 @@ export default function ContractTypes({ types, editing, used }: Props) {
                             used={used}
                         />
                     ) : (
-                        <Panel title="How employment types work">
+                        <Panel title={translate("How employment types work")}>
                             <ol className="hr-timeline">
                                 <li>
-                                    Active types appear in employee, requisition
-                                    and offer forms.
-                                </li>
+                                    {translate("Active types appear in employee, requisition and offer forms.")}</li>
                                 <li>
-                                    “Any” on a requisition leaves the type
-                                    unrestricted.
-                                </li>
+                                    {translate("“Any” on a requisition leaves the type unrestricted.")}</li>
                                 <li>
-                                    Used types stay in history and can be
-                                    deactivated; unused types can be deleted.
-                                </li>
+                                    {translate("Used types stay in history and can be deactivated; unused types can be deleted.")}</li>
                                 <li>
-                                    Probationary types receive probation reviews
-                                    and are excluded from regular appraisal
-                                    cycles.
-                                </li>
+                                    {translate("Probationary types receive probation reviews and are excluded from regular appraisal cycles.")}</li>
                             </ol>
                             <Button asChild>
                                 <Link href={`${base}?edit=new`}>
-                                    + New employment type
-                                </Link>
+                                    {translate("+ New employment type")}</Link>
                             </Button>
                         </Panel>
                     )}

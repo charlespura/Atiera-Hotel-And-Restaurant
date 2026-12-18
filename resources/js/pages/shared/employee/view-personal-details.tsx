@@ -94,16 +94,13 @@ export default function ViewPersonalDetails(props: Props) {
                         className={linkClass}
                         href="/shared/employee/employee"
                     >
-                        ← All employees
-                    </Link>
+                        {translate("← All employees")}</Link>
                 </p>
                 <PageTitle title={title} fallback />
                 <FlashMessage />
                 {!canEdit && (
                     <Notice tone="info">
-                        Read-only: only company-wide employee editors can change
-                        employee records.
-                    </Notice>
+                        {translate("Read-only: only company-wide employee editors can change employee records.")}</Notice>
                 )}
                 <form onSubmit={submit}>
                     <fieldset disabled={!canEdit} className="space-y-4">
@@ -122,8 +119,8 @@ export default function ViewPersonalDetails(props: Props) {
                                 {text("dob", "Date of birth", "date")}
                                 <Field label={translate("Gender")}>
                                     <Select
-                                        blank="Select Gender"
-                                        options={["Male", "Female", "Other"]}
+                                        blank={translate("Select Gender")}
+                                        options={[{value: "Male", label: translate("Male", undefined, 'status')}, {value: "Female", label: translate("Female", undefined, 'status')}, {value: "Other", label: translate("Other", undefined, 'status')}]}
                                         value={form.data.gender}
                                         onChange={(e) =>
                                             form.setData(
@@ -135,7 +132,7 @@ export default function ViewPersonalDetails(props: Props) {
                                 </Field>
                             </div>
                         </Panel>
-                        <Panel title="Contact information">
+                        <Panel title={translate("Contact information")}>
                             <div className="grid gap-3 sm:grid-cols-2">
                                 {text(
                                     "personal_email",
@@ -145,7 +142,7 @@ export default function ViewPersonalDetails(props: Props) {
                                 {text("phone", "Phone")}
                             </div>
                         </Panel>
-                        <Panel title="Employment details">
+                        <Panel title={translate("Employment details")}>
                             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                                 {text("hire_date", "Hire date", "date")}
                                 {text("end_date", "End date", "date")}
@@ -185,7 +182,7 @@ export default function ViewPersonalDetails(props: Props) {
                                         <>
                                             {translate("Employment type")}{canEdit && (
                                                 <>
-                                                    {" · "}
+                                                    {translate(" · ")}
                                                     <Link
                                                         className={linkClass}
                                                         href="/shared/employee/contract-type"
@@ -197,7 +194,7 @@ export default function ViewPersonalDetails(props: Props) {
                                     }
                                 >
                                     <Select
-                                        blank="No employment type"
+                                        blank={translate("No employment type")}
                                         options={props.contracts.map((c) => ({
                                             value: c.contract_type_id,
                                             label: c.name,

@@ -96,7 +96,7 @@ function Utilization({
                 label={title}
                 rows={rows}
                 rowKey={(row) => row.label}
-                empty="No requests for these filters."
+                empty={translate("No requests for these filters.")}
                 columns={[
                     { label: column, cell: (row) => row.label },
                     {
@@ -110,7 +110,7 @@ function Utilization({
                         cell: (row) => row.done,
                     },
                     {
-                        label: 'Billed total (PHP)',
+                        label: translate("Billed total (PHP)"),
                         numeric: true,
                         cell: (row) => number(row.billed),
                     },
@@ -130,15 +130,13 @@ export default function DiagnosticReports(props: Props) {
 
     return (
         <>
-            <Head title="Diagnostic reports & billing" />
+            <Head title={translate("Diagnostic reports & billing")} />
             <div className="space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <PageTitle title="Diagnostic scheduling & SOA billing report" fallback />
+                        <PageTitle title={translate("Diagnostic scheduling & SOA billing report")} fallback />
                         <p className="text-sm text-muted-foreground">
-                            Employee check-up utilization, pending HR billing,
-                            and SOA summaries
-                        </p>
+                            {translate("Employee check-up utilization, pending HR billing, and SOA summaries")}</p>
                     </div>
                     <div className="flex flex-wrap gap-2 print:hidden">
                         <ExportLinks links={[['Excel', exportUrl('xlsx')], ['CSV', exportUrl('csv')]]} />
@@ -147,22 +145,21 @@ export default function DiagnosticReports(props: Props) {
                             variant="outline"
                             onClick={() => window.print()}
                         >
-                            <Printer className="size-4" /> Print report
-                        </Button>
+                            <Printer className="size-4" />  {translate("Print report")}</Button>
                     </div>
                 </div>
 
                 <Stats>
                     <Stat
-                        label="Total requests (filtered)"
+                        label={translate("Total requests (filtered)")}
                         value={totals.total}
                     />
                     <Stat
-                        label="Completed / billed check-ups"
+                        label={translate("Completed / billed check-ups")}
                         value={totals.done}
                     />
                     <Stat
-                        label="Unbilled (pending HR SOA)"
+                        label={translate("Unbilled (pending HR SOA)")}
                         value={totals.unbilled}
                         detail={
                             totals.unbilled > 0 && (
@@ -173,13 +170,12 @@ export default function DiagnosticReports(props: Props) {
                                         query({ status: 'Completed' })
                                     }
                                 >
-                                    Encode SOAs →
-                                </Link>
+                                    {translate("Encode SOAs →")}</Link>
                             )
                         }
                     />
                     <Stat
-                        label="Total billed SOA amount"
+                        label={translate("Total billed SOA amount")}
                         value={money(totals.billed)}
                     />
                 </Stats>
@@ -188,7 +184,7 @@ export default function DiagnosticReports(props: Props) {
                     <form
                         method="get"
                         className="flex flex-wrap items-end gap-3"
-                        aria-label="Report filters"
+                        aria-label={translate("Report filters")}
                     >
                         <Field label={translate("Date from")}>
                             <Input
@@ -205,19 +201,19 @@ export default function DiagnosticReports(props: Props) {
                                 min={filters.from || undefined}
                             />
                         </Field>
-                        <Field label="Diagnostic branch">
+                        <Field label={translate("Diagnostic branch")}>
                             <Select
                                 name="branch"
                                 defaultValue={filters.branch}
-                                blank="All branches"
+                                blank={translate("All branches")}
                                 options={props.branches}
                             />
                         </Field>
-                        <Field label="Cost center / BU">
+                        <Field label={translate("Cost center / BU")}>
                             <Select
                                 name="department"
                                 defaultValue={filters.department}
-                                blank="All cost centers"
+                                blank={translate("All cost centers")}
                                 options={props.departments}
                             />
                         </Field>
@@ -238,14 +234,12 @@ export default function DiagnosticReports(props: Props) {
                     </form>
                     {props.dateError && (
                         <Notice tone="warning">
-                            "Date to" cannot be earlier than "Date from", so it
-                            was ignored.
-                        </Notice>
+                            {translate("\"Date to\" cannot be earlier than \"Date from\", so it was ignored.")}</Notice>
                     )}
                 </Panel>
                 {labels.length > 0 && (
                     <p className="hidden text-sm text-muted-foreground print:block">
-                        Filters:{' '}
+                        {translate("Filters:")}{' '}
                         {labels
                             .map(([key, value]) => `${key}: ${value}`)
                             .join(' · ')}
@@ -254,13 +248,13 @@ export default function DiagnosticReports(props: Props) {
 
                 <div className="grid gap-4 xl:grid-cols-2">
                     <Utilization
-                        title="Utilization & cost by cost center"
+                        title={translate("Utilization & cost by cost center")}
                         column="Cost center"
                         icon={<Building2 className="size-4" />}
                         rows={props.byCostCenter}
                     />
                     <Utilization
-                        title="Utilization & cost by diagnostic branch"
+                        title={translate("Utilization & cost by diagnostic branch")}
                         column="Diagnostic branch"
                         icon={<MapPin className="size-4" />}
                         rows={props.byBranch}
@@ -270,29 +264,25 @@ export default function DiagnosticReports(props: Props) {
                 <Panel
                     title={
                         <span className="flex items-center gap-2">
-                            <Table className="size-4" /> Detailed diagnostic
-                            &amp; SOA ledger
-                            <small className="font-normal text-muted-foreground">
-                                {ledger.length} request
-                                {ledger.length === 1 ? '' : 's'}
+                            <Table className="size-4" />  {translate("Detailed diagnostic & SOA ledger")}<small className="font-normal text-muted-foreground">
+                                {ledger.length}  {translate("request")}{ledger.length === 1 ? '' : 's'}
                                 {ledger.length === 1000
-                                    ? ' (first 1,000; narrow the filters)'
+                                    ? translate(" (first 1,000; narrow the filters)")
                                     : ''}
                             </small>
                         </span>
                     }
                 >
                     <DataTable<Ledger>
-                        label="Diagnostic and SOA ledger"
+                        label={translate("Diagnostic and SOA ledger")}
                         rows={ledger}
                         rowKey={(row) => row.request_id}
-                        empty="No requests for these filters."
+                        empty={translate("No requests for these filters.")}
                         footer={
                             ledger.length > 0 && (
                                 <tr>
                                     <th colSpan={9} className="text-right">
-                                        Grand total billed:
-                                    </th>
+                                        {translate("Grand total billed:")}</th>
                                     <th className="text-right tabular-nums">
                                         {money(totals.billed)}
                                     </th>
@@ -302,7 +292,7 @@ export default function DiagnosticReports(props: Props) {
                         }
                         columns={[
                             {
-                                label: 'Ref #',
+                                label: translate("Ref #"),
                                 cell: (r) => (
                                     <Link
                                         className="underline"
@@ -324,11 +314,11 @@ export default function DiagnosticReports(props: Props) {
                                 cell: (r) => r.cost_center,
                             },
                             {
-                                label: 'Diagnostic branch',
+                                label: translate("Diagnostic branch"),
                                 cell: (r) => r.branch_name,
                             },
                             {
-                                label: 'Sched date',
+                                label: translate("Sched date"),
                                 cell: (r) => (
                                     <span className="whitespace-nowrap">
                                         {r.schedule_date}
@@ -336,7 +326,7 @@ export default function DiagnosticReports(props: Props) {
                                 ),
                             },
                             {
-                                label: 'Actual check-up',
+                                label: translate("Actual check-up"),
                                 cell: (r) => (
                                     <span className="whitespace-nowrap">
                                         {r.actual_checkup_date ?? '-'}
@@ -348,11 +338,11 @@ export default function DiagnosticReports(props: Props) {
                                 cell: (r) => <StatusBadge status={r.status} />,
                             },
                             {
-                                label: 'SOA ref #',
+                                label: translate("SOA ref #"),
                                 cell: (r) => r.soa_ref ?? '-',
                             },
                             {
-                                label: 'SOA date',
+                                label: translate("SOA date"),
                                 cell: (r) => (
                                     <span className="whitespace-nowrap">
                                         {r.soa_date ?? '-'}
@@ -360,7 +350,7 @@ export default function DiagnosticReports(props: Props) {
                                 ),
                             },
                             {
-                                label: 'Amount (PHP)',
+                                label: translate("Amount (PHP)"),
                                 numeric: true,
                                 cell: (r) =>
                                     r.status === 'Billed / Closed'

@@ -66,33 +66,33 @@ function EntryView({ view, today }: { view: View; today: string }) {
     const act = (action: string) => router.post(base + '/' + entry.entry_id + '/' + action, {}, { preserveScroll: true });
 
     return <>
-        <p><Link className={linkClass} href={base + '?tab=journal'}>← Journal</Link></p>
+        <p><Link className={linkClass} href={base + '?tab=journal'}>{translate("← Journal")}</Link></p>
         <Panel title={<>{entry.entry_no} <StatusBadge status={entry.status} /> <small className="font-normal text-muted-foreground">
-            {date(entry.entry_date)} · {entry.source}{view.sourceUrl && <> · <a className={linkClass} href={view.sourceUrl}>open source</a></>}
+            {date(entry.entry_date)}  {translate("·")} {entry.source}{view.sourceUrl && <>  {translate("·")} <a className={linkClass} href={view.sourceUrl}>{translate("open source")}</a></>}
         </small></>}>
             <p>{entry.description}</p>
             <p className="text-sm text-muted-foreground">
-                {entry.created_by ? 'Prepared by ' + (entry.preparer ?? '') : 'Written by the system'}
+                {entry.created_by ? 'Prepared by ' + (entry.preparer ?? '') : translate("Written by the system")}
                 {entry.poster && ' · posted by ' + entry.poster}
                 {entry.posted_at && ' · ' + dateTime(entry.posted_at)}
-                {view.reversedBy && <> · reversed by <Link className={linkClass} href={base + '?id=' + view.reversedBy.entry_id}>{view.reversedBy.entry_no}</Link></>}
+                {view.reversedBy && <>  {translate("· reversed by")} <Link className={linkClass} href={base + '?id=' + view.reversedBy.entry_id}>{view.reversedBy.entry_no}</Link></>}
             </p>
-            <DataTable label="Journal lines" rows={lines} rowKey={(l) => l.line_id} empty={translate("No lines.")} columns={[
+            <DataTable label={translate("Journal lines")} rows={lines} rowKey={(l) => l.line_id} empty={translate("No lines.")} columns={[
                 { label: translate("Account"), cell: (l) => <Link className={linkClass} href={base + query({ tab: 'gl', account: l.account_code, from: view.yearStart, to: today })}>{l.account_code} {l.account_name}</Link> },
                 { label: translate("Department"), cell: (l) => l.department_name ?? '' },
-                { label: 'Memo', cell: (l) => l.memo ?? '' },
+                { label: translate("Memo"), cell: (l) => l.memo ?? '' },
                 { label: translate("Debit"), numeric: true, cell: (l) => amount(l.debit) },
                 { label: translate("Credit"), numeric: true, cell: (l) => amount(l.credit) },
             ]} footer={<tr><th colSpan={3} className="text-left">{translate("Total")}</th>
                 <td className="text-right tabular-nums">{money(lines.reduce((sum, l) => sum + Number(l.debit), 0))}</td>
                 <td className="text-right tabular-nums">{money(lines.reduce((sum, l) => sum + Number(l.credit), 0))}</td></tr>} />
             <div className="flex flex-wrap items-center gap-2">
-                {view.canPost && <Button onClick={() => act('post')}>Post entry</Button>}
-                {view.canDelete && <RowAction kind="delete" label="Delete draft" onClick={() => confirm('Delete this draft?') && act('delete')} />}
-                {view.canReverse && <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (confirm('Post a reversing entry?')) { reverse.post(base + '/' + entry.entry_id + '/reverse', { preserveScroll: true }); } }}>
-                    <Input maxLength={200} placeholder="Why reverse it?" aria-label={translate("Reason")} value={reverse.data.reason} onChange={(e) => reverse.setData('reason', e.target.value)} />
+                {view.canPost && <Button onClick={() => act('post')}>{translate("Post entry")}</Button>}
+                {view.canDelete && <RowAction kind="delete" label={translate("Delete draft")} onClick={() => confirm(translate("Delete this draft?")) && act('delete')} />}
+                {view.canReverse && <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (confirm(translate("Post a reversing entry?"))) { reverse.post(base + '/' + entry.entry_id + '/reverse', { preserveScroll: true }); } }}>
+                    <Input maxLength={200} placeholder={translate("Why reverse it?")} aria-label={translate("Reason")} value={reverse.data.reason} onChange={(e) => reverse.setData('reason', e.target.value)} />
                     <InputError message={reverse.errors.reason} />
-                    <Button variant="secondary" disabled={reverse.processing}>Reverse</Button>
+                    <Button variant="secondary" disabled={reverse.processing}>{translate("Reverse")}</Button>
                 </form>}
             </div>
         </Panel>
@@ -113,11 +113,11 @@ function NewEntryForm({ data, today }: { data: NewEntry; today: string }) {
         <form onSubmit={(e) => { e.preventDefault(); form.post(base, { preserveScroll: true, preserveState: true }); }} className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-[180px_1fr]">
                 <Field label={translate("Date")} error={form.errors.entry_date}><Input type="date" required value={form.data.entry_date} onChange={(e) => form.setData('entry_date', e.target.value)} /></Field>
-                <Field label={translate("Description")} error={form.errors.description}><Input required maxLength={255} placeholder="For example: Accrue December electricity" value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} /></Field>
+                <Field label={translate("Description")} error={form.errors.description}><Input required maxLength={255} placeholder={translate("For example: Accrue December electricity")} value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} /></Field>
             </div>
             <div className="ui-table-scroll overflow-x-auto rounded-lg border">
                 <table className="ui-table w-full text-left text-sm [&_td]:p-2 [&_th]:px-2 [&_th]:py-2">
-                    <thead className="border-b bg-muted/40"><tr><th>{translate("Account")}</th><th>{translate("Department")}</th><th>{translate("Debit")}</th><th>{translate("Credit")}</th><th>Memo</th></tr></thead>
+                    <thead className="border-b bg-muted/40"><tr><th>{translate("Account")}</th><th>{translate("Department")}</th><th>{translate("Debit")}</th><th>{translate("Credit")}</th><th>{translate("Memo")}</th></tr></thead>
                     <tbody>
                         {form.data.lines.map((line, i) => <tr key={i} className="border-b last:border-0">
                             <td><Select aria-label={'Account, line ' + (i + 1)} blank="—" options={data.accounts} value={line.account} onChange={(e) => setLine(i, 'account', e.target.value)} /><InputError message={form.errors[`lines.${i}.account`]} /></td>
@@ -131,11 +131,11 @@ function NewEntryForm({ data, today }: { data: NewEntry; today: string }) {
                 </table>
             </div>
             <div className="flex flex-wrap gap-2">
-                {form.data.lines.length < 20 && <Button type="button" variant="outline" onClick={() => form.setData('lines', [...form.data.lines, { ...blank }])}>Add a line</Button>}
+                {form.data.lines.length < 20 && <Button type="button" variant="outline" onClick={() => form.setData('lines', [...form.data.lines, { ...blank }])}>{translate("Add a line")}</Button>}
             </div>
             <InputError message={form.errors.lines} />
-            <p className="text-sm text-muted-foreground">Debits must equal credits. The entry is saved as a Draft; another person with posting rights posts it.</p>
-            <Button disabled={form.processing}>Save draft</Button>
+            <p className="text-sm text-muted-foreground">{translate("Debits must equal credits. The entry is saved as a Draft; another person with posting rights posts it.")}</p>
+            <Button disabled={form.processing}>{translate("Save draft")}</Button>
         </form>
     </Panel>;
 }
@@ -150,15 +150,15 @@ function AccountForm({ editing, types }: { editing: Partial<Account>; types: str
         is_active: String(Number(editing.is_active ?? 1)),
         description: editing.description ?? '',
     });
-    return <Panel title={existing ? 'Edit account: ' + editing.account_code + ' · ' + editing.name : 'Add account'} actions={<Link className={linkClass + ' text-sm'} href={base + '?tab=accounts'}>{translate("Close")}</Link>}>
+    return <Panel title={existing ? 'Edit account: ' + editing.account_code + ' · ' + editing.name : translate("Add account")} actions={<Link className={linkClass + ' text-sm'} href={base + '?tab=accounts'}>{translate("Close")}</Link>}>
         <form onSubmit={(e) => { e.preventDefault(); form.post(base + '/accounts', { preserveScroll: true }); }} className="space-y-3">
             <Field label={translate("Code")} error={form.errors.account_code}><Input required pattern="\d{4,10}" maxLength={10} readOnly={existing} value={form.data.account_code} onChange={(e) => form.setData('account_code', e.target.value)} /></Field>
             <Field label={translate("Name")} error={form.errors.name}><Input required maxLength={128} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} /></Field>
             <Field label={translate("Type")} error={form.errors.type}><Select options={types} value={form.data.type} onChange={(e) => form.setData('type', e.target.value)} /></Field>
-            <Field label="Cash or bank account?" error={form.errors.is_cash}><Select options={[{ value: '0', label: translate("No") }, { value: '1', label: 'Yes (payments can be made from it)' }]} value={form.data.is_cash} onChange={(e) => form.setData('is_cash', e.target.value)} /></Field>
+            <Field label={translate("Cash or bank account?")} error={form.errors.is_cash}><Select options={[{ value: '0', label: translate("No") }, { value: '1', label: translate("Yes (payments can be made from it)") }]} value={form.data.is_cash} onChange={(e) => form.setData('is_cash', e.target.value)} /></Field>
             <Field label={translate("Status")} error={form.errors.is_active}><Select options={[{ value: '1', label: translate("Active") }, { value: '0', label: translate("Inactive") }]} value={form.data.is_active} onChange={(e) => form.setData('is_active', e.target.value)} /></Field>
             <Field label={translate("Description")} error={form.errors.description}><Input maxLength={255} value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} /></Field>
-            <Button disabled={form.processing}>Save account</Button>
+            <Button disabled={form.processing}>{translate("Save account")}</Button>
         </form>
     </Panel>;
 }
@@ -185,9 +185,9 @@ function ChartOfAccounts({ data, canApprove }: { data: Chart; canApprove: boolea
     }
 
     return <div className="hr-split hr-split-form">
-        <Panel title={translate("Financials")} actions={canApprove && <Button asChild size="sm"><Link href={base + '?tab=accounts&edit=new'}>Add account</Link></Button>}>
+        <Panel title={translate("Financials")} actions={canApprove && <Button asChild size="sm"><Link href={base + '?tab=accounts&edit=new'}>{translate("Add account")}</Link></Button>}>
             <div className="ui-table-scroll overflow-x-auto rounded-lg border">
-                <table aria-label="Chart of accounts" className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+                <table aria-label={translate("Chart of accounts")} className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
                     <thead className="border-b bg-muted/40"><tr><th>{translate("Code")}</th><th>{translate("Account")}</th><th>{translate("Type")}</th><th className="text-right">{translate("Balance")}</th><th /></tr></thead>
                     <tbody>{rows}</tbody>
                 </table>
@@ -195,7 +195,7 @@ function ChartOfAccounts({ data, canApprove }: { data: Chart; canApprove: boolea
         </Panel>
         <div className="space-y-4">
             {data.editing && <FormModal onClose={() => router.visit(base + '?tab=accounts', { preserveScroll: true })}><AccountForm key={data.editing.account_code ?? 'new'} editing={data.editing} types={data.types} /></FormModal>}
-            <Panel title="Code ranges"><p className="text-sm text-muted-foreground">1 assets · 2 liabilities · 3 equity · 4 revenue · 5 expenses.</p></Panel>
+            <Panel title={translate("Code ranges")}><p className="text-sm text-muted-foreground">{translate("1 assets · 2 liabilities · 3 equity · 4 revenue · 5 expenses.")}</p></Panel>
         </div>
     </div>;
 }
@@ -208,10 +208,10 @@ function AccountLedger({ data, from, to }: { data: Ledger; from: string; to: str
             <label className="grid gap-1 text-sm">{translate("To")}<Input type="date" name="to" defaultValue={to} /></label>
         </Filters>
         <div className="ui-table-scroll overflow-x-auto rounded-lg border">
-            <table aria-label="Account ledger" className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
-                <thead className="border-b bg-muted/40"><tr><th>{translate("Date")}</th><th>Entry</th><th>{translate("Description")}</th><th className="text-right">{translate("Debit")}</th><th className="text-right">{translate("Credit")}</th><th className="text-right">{translate("Balance")}</th></tr></thead>
+            <table aria-label={translate("Account ledger")} className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
+                <thead className="border-b bg-muted/40"><tr><th>{translate("Date")}</th><th>{translate("Entry")}</th><th>{translate("Description")}</th><th className="text-right">{translate("Debit")}</th><th className="text-right">{translate("Credit")}</th><th className="text-right">{translate("Balance")}</th></tr></thead>
                 <tbody>
-                    <tr className="border-b"><td colSpan={5}><strong>Opening balance</strong></td><td className="text-right tabular-nums"><strong>{money(data.opening)}</strong></td></tr>
+                    <tr className="border-b"><td colSpan={5}><strong>{translate("Opening balance")}</strong></td><td className="text-right tabular-nums"><strong>{money(data.opening)}</strong></td></tr>
                     {data.rows.map((r) => <tr key={r.line_id} className="border-b align-top last:border-0">
                         <td>{date(r.entry_date)}</td>
                         <td><Link className={linkClass} href={base + '?id=' + r.entry_id}>{r.entry_no}</Link><br /><small className="text-muted-foreground">{r.source}</small></td>
@@ -220,11 +220,11 @@ function AccountLedger({ data, from, to }: { data: Ledger; from: string; to: str
                         <td className="text-right tabular-nums">{amount(r.credit)}</td>
                         <td className="text-right tabular-nums">{money(r.balance)}</td>
                     </tr>)}
-                    {data.rows.length === 0 && <tr><td colSpan={6} className="text-muted-foreground">No entries in this period.</td></tr>}
+                    {data.rows.length === 0 && <tr><td colSpan={6} className="text-muted-foreground">{translate("No entries in this period.")}</td></tr>}
                 </tbody>
             </table>
         </div>
-        <p className="text-sm text-muted-foreground">Balance is debit minus credit. For liabilities, equity and revenue a negative balance is normal.</p>
+        <p className="text-sm text-muted-foreground">{translate("Balance is debit minus credit. For liabilities, equity and revenue a negative balance is normal.")}</p>
     </Panel>;
 }
 
@@ -234,11 +234,11 @@ function JournalList({ data, from, to }: { data: Journal; from: string; to: stri
         <Filters onSubmit={(f) => router.get(base + query({ tab: 'journal', from: formText(f, 'from'), to: formText(f, 'to'), source: formText(f, 'source'), q: formText(f, 'q') }))}>
             <label className="grid gap-1 text-sm">{translate("From")}<Input type="date" name="from" defaultValue={from} /></label>
             <label className="grid gap-1 text-sm">{translate("To")}<Input type="date" name="to" defaultValue={to} /></label>
-            <div className="w-48"><Select name="source" aria-label={translate("Source")} blank="All sources" options={data.sources} defaultValue={data.source} /></div>
-            <Input className="w-56" type="search" name="q" defaultValue={data.q} placeholder="Entry no. or description" aria-label="Search entries" />
+            <div className="w-48"><Select name="source" aria-label={translate("Source")} blank={translate("All sources")} options={data.sources} defaultValue={data.source} /></div>
+            <Input className="w-56" type="search" name="q" defaultValue={data.q} placeholder={translate("Entry no. or description")} aria-label={translate("Search entries")} />
         </Filters>
-        <DataTable server={{ page: data.page, pages: data.pages, total: data.total, href: (page) => base + query({ ...filters, page }) }} label="Journal entries" rows={data.entries} rowKey={(e) => e.entry_id} empty="No journal entries in this period." columns={[
-            { label: 'Entry', cell: (e) => <Link className={linkClass} href={base + '?id=' + e.entry_id}><strong>{e.entry_no}</strong></Link> },
+        <DataTable server={{ page: data.page, pages: data.pages, total: data.total, href: (page) => base + query({ ...filters, page }) }} label={translate("Journal entries")} rows={data.entries} rowKey={(e) => e.entry_id} empty={translate("No journal entries in this period.")} columns={[
+            { label: translate("Entry"), cell: (e) => <Link className={linkClass} href={base + '?id=' + e.entry_id}><strong>{e.entry_no}</strong></Link> },
             { label: translate("Date"), cell: (e) => date(e.entry_date) },
             { label: translate("Source"), cell: (e) => e.source },
             { label: translate("Description"), cell: (e) => e.description },
@@ -251,9 +251,9 @@ function JournalList({ data, from, to }: { data: Journal; from: string; to: stri
 export default function LedgerPage(props: Props) {
     const { tabs, tab, view, data, from, to, today, canApprove } = props;
 
-    return <AppLayout breadcrumbs={[{ title: 'General ledger', href: base }]}>
+    return <AppLayout breadcrumbs={[{ title: translate("General ledger"), href: base }]}>
         <Head title={'General Ledger | ' + (view ? view.entry.entry_no : tabs[tab])} />
-        <Page title="General ledger">
+        <Page title={translate("General ledger")}>
             {/* The module tabs are in main's tab row above the page (components/shell). */}
             <FlashMessage />
             {view ? <EntryView view={view} today={today} />

@@ -5,6 +5,7 @@ namespace App\Hr3\Shift;
 use App\Models\User;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
+use App\Support\Lookups;
 use Carbon\CarbonImmutable;
 
 final class AutoBalanceService
@@ -45,7 +46,7 @@ final class AutoBalanceService
     /** @return array<int, array<string, mixed>> */
     public function staff(string $department, string $position): array
     {
-        return \App\Support\Lookups::positionMatches($department, $position) ? Db::all(
+        return Lookups::positionMatches($department, $position) ? Db::all(
             "SELECT employee_id, first_name, last_name, CONCAT(first_name, ' ', last_name) AS fullname
                FROM employees
               WHERE department_id = ? AND position_id = ? AND status = 1
@@ -78,10 +79,10 @@ final class AutoBalanceService
             || $durationDays < 1
             || $durationDays > 31
         ) {
-            return ['ok' => false, 'message' => 'Please choose the department, position, valid start date and a duration from 1 to 31 days.'];
+            return ['ok' => false, 'message' => __('Please choose the department, position, valid start date and a duration from 1 to 31 days.')];
         }
         if ($startDate < CarbonImmutable::today()->toDateString()) {
-            return ['ok' => false, 'message' => 'Auto-balance plans from today forward. Past schedules are corrected by HR one day at a time.'];
+            return ['ok' => false, 'message' => __('Auto-balance plans from today forward. Past schedules are corrected by HR one day at a time.')];
         }
 
         $selected = array_fill_keys($shiftIds, true);
@@ -90,12 +91,12 @@ final class AutoBalanceService
             static fn (array $shift): bool => isset($selected[(string) $shift['shift_id']]),
         ));
         if ($chosen === []) {
-            return ['ok' => false, 'message' => 'Choose at least one active, non-demo shift to rotate through.'];
+            return ['ok' => false, 'message' => __('Choose at least one active, non-demo shift to rotate through.')];
         }
 
         $employees = $this->staff($departmentId, $positionId);
         if ($employees === []) {
-            return ['ok' => false, 'message' => 'No active employees found for this department and position.'];
+            return ['ok' => false, 'message' => __('No active employees found for this department and position.')];
         }
 
         $firstMonday = $start->startOfWeek();
@@ -120,10 +121,11 @@ final class AutoBalanceService
             foreach ($this->roster->allShifts() as $id => $shift) {
                 $shiftLabels[$id] = $shift['shift_code'].' ('.substr($shift['start_time'], 0, 5).'–'.substr($shift['end_time'], 0, 5).')';
             }
+
             return ['ok' => true, 'message' => '', 'plan' => $counts + ['shiftLabels' => $shiftLabels]];
         }
         if ($counts['stale']) {
-            return ['ok' => false, 'message' => 'The roster or scheduling rules changed since the preview. Generate a new preview before applying.'];
+            return ['ok' => false, 'message' => __('The roster or scheduling rules changed since the preview. Generate a new preview before applying.')];
         }
         $this->audit->log('shift.autobalance', [
             'department_id' => $departmentId,

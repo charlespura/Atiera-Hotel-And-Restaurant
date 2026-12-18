@@ -31,31 +31,31 @@ final class UploadStore
         int $maxBytes = 5 * 1024 * 1024,
     ): string {
         if (! $file->isValid()) {
-            throw new RuleViolation('The upload failed. Please try again.');
+            throw new RuleViolation(__('The upload failed. Please try again.'));
         }
         if (($file->getSize() ?? 0) > $maxBytes) {
-            throw new RuleViolation('The file is larger than '.round($maxBytes / 1048576).' MB.');
+            throw new RuleViolation(__('The file is larger than :value1 MB.', ['value1' => round($maxBytes / 1048576)]));
         }
 
         $extension = strtolower($file->getClientOriginalExtension());
         if ($extension === 'doc') {
-            throw new RuleViolation('Legacy .doc files are not accepted. Save the document as .docx and upload it again.');
+            throw new RuleViolation(__('Legacy .doc files are not accepted. Save the document as .docx and upload it again.'));
         }
         $allowed = array_values(array_filter(
             array_map(static fn (string $value): string => strtolower($value), $allowedExtensions),
             static fn (string $value): bool => $value !== 'doc',
         ));
         if (! in_array($extension, $allowed, true) || ! isset(self::MIME_TYPES[$extension])) {
-            throw new RuleViolation('Allowed file types: '.strtoupper(implode(', ', $allowed)).'.');
+            throw new RuleViolation(__('Allowed file types: :value1.', ['value1' => strtoupper(implode(', ', $allowed))]));
         }
 
         $path = $file->getRealPath();
         if (! is_string($path) || $path === '') {
-            throw new RuleViolation('The uploaded file could not be read. Please try again.');
+            throw new RuleViolation(__('The uploaded file could not be read. Please try again.'));
         }
         $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($path) ?: 'application/octet-stream';
         if (! in_array($mime, self::MIME_TYPES[$extension], true)) {
-            throw new RuleViolation('The file content does not match its type. Please upload a real '.strtoupper($extension).' file.');
+            throw new RuleViolation(__('The file content does not match its type. Please upload a real :value1 file.', ['value1' => strtoupper($extension)]));
         }
 
         if ($extension === 'pdf') {
@@ -69,7 +69,7 @@ final class UploadStore
 
         $folder = preg_replace('/[^a-z]/', '', strtolower($folder)) ?? '';
         if ($folder === '') {
-            throw new RuleViolation('The upload category is invalid.');
+            throw new RuleViolation(__('The upload category is invalid.'));
         }
         $relative = $folder.'/'.date('Y').'/'.bin2hex(random_bytes(16)).'.'.$extension;
         try {
@@ -80,7 +80,7 @@ final class UploadStore
             $saved = false;
         }
         if ($saved === false) {
-            throw new RuleViolation('Could not save the file. Please try again.');
+            throw new RuleViolation(__('Could not save the file. Please try again.'));
         }
 
         return $relative;
@@ -91,7 +91,7 @@ final class UploadStore
     {
         $contents = @file_get_contents($path);
         if (! is_string($contents) || ! str_starts_with($contents, '%PDF-')) {
-            throw new RuleViolation('This is not a readable PDF file.');
+            throw new RuleViolation(__('This is not a readable PDF file.'));
         }
         $inspection = $contents;
         if (function_exists('gzuncompress') && preg_match_all('~stream\r?\n(.*?)\r?\nendstream~s', $contents, $streams)) {
@@ -99,7 +99,7 @@ final class UploadStore
             foreach ($streams[1] as $stream) {
                 $remaining = 50 * 1048576 - $expanded;
                 if ($remaining <= 0) {
-                    throw new RuleViolation('This PDF has streams that expand beyond 50 MB. Save a smaller, plain PDF and upload it again.');
+                    throw new RuleViolation(__('This PDF has streams that expand beyond 50 MB. Save a smaller, plain PDF and upload it again.'));
                 }
                 $decoded = @gzuncompress($stream, $remaining);
                 if (! is_string($decoded) && function_exists('gzinflate')) {
@@ -113,7 +113,7 @@ final class UploadStore
         }
         $inspection = preg_replace_callback('~#([0-9a-f]{2})~i', static fn (array $match): string => chr(hexdec($match[1])), $inspection) ?? $inspection;
         if (preg_match('~/(?:JavaScript|JS|Launch|EmbeddedFiles?)\b~i', $inspection)) {
-            throw new RuleViolation('This PDF contains scripts or hidden files. Save it again as a plain PDF and upload that.');
+            throw new RuleViolation(__('This PDF contains scripts or hidden files. Save it again as a plain PDF and upload that.'));
         }
     }
 
@@ -121,30 +121,30 @@ final class UploadStore
     public function validateDocx(string $path): void
     {
         if (! class_exists(ZipArchive::class)) {
-            throw new RuleViolation('DOCX uploads need the PHP ZIP extension enabled.');
+            throw new RuleViolation(__('DOCX uploads need the PHP ZIP extension enabled.'));
         }
         $zip = new ZipArchive;
         if ($zip->open($path) !== true) {
-            throw new RuleViolation('This DOCX file is damaged. Save it again in Word and upload it.');
+            throw new RuleViolation(__('This DOCX file is damaged. Save it again in Word and upload it.'));
         }
         try {
             if ($zip->numFiles > 500) {
-                throw new RuleViolation('This DOCX contains too many internal files. Save a clean copy in Word and upload it.');
+                throw new RuleViolation(__('This DOCX contains too many internal files. Save a clean copy in Word and upload it.'));
             }
             $expanded = 0;
             for ($index = 0; $index < $zip->numFiles; $index++) {
                 $stat = $zip->statIndex($index);
                 $name = (string) ($stat['name'] ?? '');
                 if (preg_match('~(^|/)vbaProject\.bin$~i', $name)) {
-                    throw new RuleViolation('Macro-enabled documents are not accepted. Save a macro-free .docx copy and upload it.');
+                    throw new RuleViolation(__('Macro-enabled documents are not accepted. Save a macro-free .docx copy and upload it.'));
                 }
                 $expanded += (int) ($stat['size'] ?? 0);
                 if ($expanded > 50 * 1048576) {
-                    throw new RuleViolation('This DOCX expands beyond 50 MB. Save a smaller copy and upload it.');
+                    throw new RuleViolation(__('This DOCX expands beyond 50 MB. Save a smaller copy and upload it.'));
                 }
             }
             if ($zip->locateName('[Content_Types].xml') === false || $zip->locateName('word/document.xml') === false) {
-                throw new RuleViolation('This file is not a valid DOCX document.');
+                throw new RuleViolation(__('This file is not a valid DOCX document.'));
             }
         } finally {
             $zip->close();
@@ -159,28 +159,28 @@ final class UploadStore
     {
         $path = $file->getRealPath();
         if (! $file->isValid() || ! is_string($path) || $path === '') {
-            throw new RuleViolation('The photo upload failed. Please try again.');
+            throw new RuleViolation(__('The photo upload failed. Please try again.'));
         }
         if (($file->getSize() ?? 0) > 5 * 1024 * 1024) {
-            throw new RuleViolation('The photo is larger than 5 MB.');
+            throw new RuleViolation(__('The photo is larger than 5 MB.'));
         }
         $types = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
         $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($path) ?: '';
         if (! isset($types[$mime])) {
-            throw new RuleViolation('The photo must be a JPG, PNG or WebP image.');
+            throw new RuleViolation(__('The photo must be a JPG, PNG or WebP image.'));
         }
         $this->normalizeImage($path, true);
         $this->scan($path);
         $relative = 'faces/'.bin2hex(random_bytes(16)).'.'.$types[$mime];
         $destination = $this->privatePath($relative);
         if (! is_dir(dirname($destination)) && ! @mkdir(dirname($destination), 0755, true) && ! is_dir(dirname($destination))) {
-            throw new RuleViolation('The face photo folder cannot be created (storage/private/hr/faces).');
+            throw new RuleViolation(__('The face photo folder cannot be created (storage/private/hr/faces).'));
         }
         try {
             $file->move(dirname($destination), basename($destination));
         } catch (Throwable $exception) {
             Log::error('Face photo could not be saved.', ['exception' => $exception]);
-            throw new RuleViolation('The photo could not be saved.');
+            throw new RuleViolation(__('The photo could not be saved.'));
         }
 
         return 'private:'.$relative;
@@ -212,11 +212,11 @@ final class UploadStore
         $webpType = $webp && defined('IMAGETYPE_WEBP') ? IMAGETYPE_WEBP : -1;
         if (! $size || ! in_array($size[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, $webpType], true)
             || $size[0] < 1 || $size[1] < 1 || $size[0] * $size[1] > 40000000) {
-            throw new RuleViolation('That image is invalid or too large to process. Please save it as a JPG or PNG and try again.');
+            throw new RuleViolation(__('That image is invalid or too large to process. Please save it as a JPG or PNG and try again.'));
         }
         if (! function_exists('imagecreatefromjpeg') || ! function_exists('imagecreatefrompng')
             || ($size[2] === $webpType && ! function_exists('imagecreatefromwebp'))) {
-            throw new RuleViolation('Photo uploads need the PHP GD extension enabled so hidden photo data can be removed.');
+            throw new RuleViolation(__('Photo uploads need the PHP GD extension enabled so hidden photo data can be removed.'));
         }
         $image = match ($size[2]) {
             IMAGETYPE_PNG => @imagecreatefrompng($path),
@@ -224,7 +224,7 @@ final class UploadStore
             default => @imagecreatefromjpeg($path),
         };
         if (! $image) {
-            throw new RuleViolation('That image could not be read. Please upload a JPG or PNG photo.');
+            throw new RuleViolation(__('That image could not be read. Please upload a JPG or PNG photo.'));
         }
         if ($size[2] === IMAGETYPE_JPEG && function_exists('exif_read_data') && function_exists('imagerotate')) {
             $exif = @exif_read_data($path);
@@ -250,7 +250,7 @@ final class UploadStore
         };
         imagedestroy($image);
         if (! $saved) {
-            throw new RuleViolation('Could not clean the photo before saving it. Please try again.');
+            throw new RuleViolation(__('Could not clean the photo before saving it. Please try again.'));
         }
     }
 
@@ -281,7 +281,7 @@ final class UploadStore
         fclose($pipes[2]);
         $status = proc_close($process);
         if ($status === 1) {
-            throw new RuleViolation('The uploaded file was flagged by the virus scanner. Choose a clean file.');
+            throw new RuleViolation(__('The uploaded file was flagged by the virus scanner. Choose a clean file.'));
         }
         if ($status !== 0) {
             Log::notice('ClamAV scan did not finish; the upload was not scanned.', ['output' => trim((string) $stderr.' '.(string) $stdout)]);

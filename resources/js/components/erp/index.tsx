@@ -341,7 +341,7 @@ export function Pager({ page, pages, total, href }: { page: number; pages: numbe
         className={cn('dt-paging-button', current && 'current')} aria-label={labelText} aria-current={current ? 'page' : undefined}>{text}</Link>;
     const off = (text: string, labelText: string) => <span key={labelText} className="dt-paging-button disabled" aria-label={labelText}>{text}</span>;
     return <div className="dt-container flex flex-wrap items-center justify-between gap-2">
-        <p className="dt-info">{translate("Page")} {page}  {translate("of")} {pages} · {total}  {translate("in all")}</p>
+        <p className="dt-info">{translate("Page")} {page}  {translate("of")} {pages}  {translate("·")} {total}  {translate("in all")}</p>
         <div className="dt-paging"><nav aria-label={translate("Pages")}>
             {page > 1 ? link(page - 1, '‹', 'Newer') : off('‹', 'Newer')}
             {pageNumbers(page, pages).map((number, index) => number === null
@@ -382,5 +382,5 @@ export function ManageTypesLink({ href, permission, label = 'Manage types' }: { 
     if (!auth.permissions?.includes(permission)) {
         return null;
     }
-    return <> · <Link className="hr-link" href={href}>{label}</Link></>;
+    return <>  {translate("·")} <Link className="hr-link" href={href}>{label}</Link></>;
 }

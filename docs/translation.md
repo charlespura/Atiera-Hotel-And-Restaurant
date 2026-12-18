@@ -1,6 +1,6 @@
 # English and Filipino
 
-The app supports English (`en`) and Filipino (`fil`). Page conversion is in progress; untranslated text falls back to English. Each person picks a language in the account menu
+The app supports English (`en`) and Filipino (`fil`). The interface uses natural Filipino with familiar technical terms; missing keys fall back to English. Each person picks a language in the account menu
 (**Language**), or with the EN / FIL switch on the sign-in, careers, booking and kiosk pages.
 
 ## How it works
@@ -15,6 +15,7 @@ The app supports English (`en`) and Filipino (`fil`). Page conversion is in prog
 | The words | `lang/fil.json`, one file for both PHP `__()` and React `t()` |
 | Laravel's own messages | `lang/fil/{auth,pagination,passwords,validation}.php` |
 | Dates and money | `resources/js/lib/format.ts` (`en-PH` / `fil-PH`), `App\Support\Locale::intl()` on the server |
+| Static coverage | `npm run i18n:check` (CI rejects unwrapped static UI candidates) |
 | The check | `tests/Feature/Translation/TranslationKeysTest.php` (CI fails when a text has no Filipino) |
 
 English is the key. `lang/fil.json` maps each English text to its Filipino. A text with no Filipino line shows in
@@ -115,3 +116,5 @@ Switching language reloads the page. Save form changes first. Apply `database/mi
 Use the optional third argument when the same English word has different meanings: `t('Open', undefined, 'status')` reads `status.Open`, falling back to `Open`. The status badge uses this to display “Bukas”; action buttons retain “Buksan”. Use complete phrases for switch states (`On`, `Off`, `Turn on`, `Turn off`) and ranges (`Last :count days`), rather than translating connecting words inside an English sentence.
 
 The sign-in language picker shares the theme/accessibility toolbar. It wraps within the page at phone widths. The missing-key test now also checks path-first module-tab labels and sidebar headings containing department numbers. These were gaps in the original scanner.
+
+Notification emails resolve the recipient’s saved language, including employee-linked accounts, then restore the worker locale. User-entered notification titles and bodies remain as written. Shared export headings and the timesheet report use the request locale; report cell data stays intact. See `docs/i18n-review.md` for review scope and verification limits.

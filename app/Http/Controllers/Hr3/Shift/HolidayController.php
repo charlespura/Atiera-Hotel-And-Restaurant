@@ -62,7 +62,7 @@ final class HolidayController
                 $year = $request->integer('year');
                 $copied = $service->copyRecurring($year, $userId);
 
-                return redirect(self::BASE.'?year='.($year + 1))->with('success', "$copied holiday(s) copied to ".($year + 1).'. Add the holidays that move every year (Holy Week, the Eids, Chinese New Year, National Heroes Day) from the proclamation.');
+                return redirect(self::BASE.'?year='.($year + 1))->with('success', __(':value1 holiday(s) copied to :value2. Add the holidays that move every year (Holy Week, the Eids, Chinese New Year, National Heroes Day) from the proclamation.', ['value1' => $copied, 'value2' => $year + 1]));
             }
             if ($action === 'save_holiday') {
                 $request->validate([

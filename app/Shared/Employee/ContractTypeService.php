@@ -34,19 +34,19 @@ final class ContractTypeService
         $probationChanged = $before && ! $systemType && (int) $before['is_probationary'] !== (int) $requestedProbationary;
 
         if ($name === '') {
-            throw new RuleViolation('Employment type name is required.');
+            throw new RuleViolation(__('Employment type name is required.'));
         }
         if ($id !== '' && ! $before) {
-            throw new RuleViolation('Employment type not found.');
+            throw new RuleViolation(__('Employment type not found.'));
         }
         if ($systemType && $nameChanged) {
-            throw new RuleViolation('This built-in type is required by an HR workflow and cannot be renamed.');
+            throw new RuleViolation(__('This built-in type is required by an HR workflow and cannot be renamed.'));
         }
         if ($used && $probationChanged) {
-            throw new RuleViolation('This type is already in use, so its probation workflow setting is locked.');
+            throw new RuleViolation(__('This type is already in use, so its probation workflow setting is locked.'));
         }
         if (Db::val('SELECT 1 FROM contract_types WHERE name = ? AND contract_type_id <> ?', [$name, $id])) {
-            throw new RuleViolation('An employment type with that name already exists.');
+            throw new RuleViolation(__('An employment type with that name already exists.'));
         }
         $isActive = $systemType ? 1 : ($active ? 1 : 0);
         $isProbationary = $systemType ? (int) $before['is_probationary'] : (int) $requestedProbationary;
@@ -71,10 +71,10 @@ final class ContractTypeService
     {
         $type = $this->find($id);
         if (! $type) {
-            throw new RuleViolation('Employment type not found.');
+            throw new RuleViolation(__('Employment type not found.'));
         }
         if (! empty($type['system_key'])) {
-            throw new RuleViolation('This built-in type is required by an HR workflow and cannot be deleted.');
+            throw new RuleViolation(__('This built-in type is required by an HR workflow and cannot be deleted.'));
         }
         if ($this->usage($id) > 0) {
             Db::exec('UPDATE contract_types SET is_active = 0 WHERE contract_type_id = ?', [$id]);

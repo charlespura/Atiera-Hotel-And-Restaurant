@@ -45,7 +45,7 @@ final class ExceptionsController
                 $message = match ((string) $data['action']) {
                     'recheck' => $canDecide
                         ? $service->recheck($data['from'] ?? null, $data['to'] ?? null, $user)
-                        : throw new RuleViolation('Only attendance approvers run the check.'),
+                        : throw new RuleViolation(__('Only attendance approvers run the check.')),
                     'explain' => $service->explain((string) ($data['exception_id'] ?? ''), (string) ($data['note'] ?? ''), $user),
                     'resolve' => $service->resolve(
                         (string) ($data['exception_id'] ?? ''),
@@ -54,7 +54,7 @@ final class ExceptionsController
                         (int) ($data['leave_type_id'] ?? 0),
                         $user,
                     ),
-                    default => throw new RuleViolation('Choose a valid exception action.'),
+                    default => throw new RuleViolation(__('Choose a valid exception action.')),
                 };
 
                 return redirect($back)->with('success', $message);

@@ -59,12 +59,12 @@ final class DiscordConsoleController
             $text = is_string($v = $request->input('message')) && trim($v) !== '' ? trim($v) : 'This is a test notification from the management console.';
             $row = $employeeId === '' ? null : $this->queries->connected($employeeId);
             if (! $row) {
-                return redirect(self::BASE)->with('danger', 'Employee not found or Discord not connected');
+                return redirect(self::BASE)->with('danger', __('Employee not found or Discord not connected'));
             }
 
             return DiscordDelivery::dm($token, (string) $row['discord_id'], "🔧 **Test Notification**\n".mb_substr($text, 0, 1500)."\n🕒 Sent: ".date('Y-m-d H:i:s'))
-                ? redirect(self::BASE)->with('success', "Test message sent to {$row['first_name']} {$row['last_name']}")
-                : redirect(self::BASE)->with('danger', 'Failed to send test message. Error: Unknown');
+                ? redirect(self::BASE)->with('success', __('Test message sent to :value1 :value2', ['value1' => $row['first_name'], 'value2' => $row['last_name']]))
+                : redirect(self::BASE)->with('danger', __('Failed to send test message. Error: Unknown'));
         }
         $ids = $action === 'all'
             ? $this->queries->pendingIds()
@@ -89,6 +89,6 @@ final class DiscordConsoleController
             usleep(500000);
         }
 
-        return redirect(self::BASE)->with('success', $action === 'all' ? "Sent all pending: $sent successful, $failed failed" : "Sent $sent notifications successfully. Failed: $failed");
+        return redirect(self::BASE)->with('success', ($action === 'all' ? __('Sent all pending: :value1 successful, :value2 failed', ['value1' => $sent, 'value2' => $failed]) : __('Sent :value1 notifications successfully. Failed: :value2', ['value1' => $sent, 'value2' => $failed])));
     }
 }

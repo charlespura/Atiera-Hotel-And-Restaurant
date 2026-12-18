@@ -10,24 +10,22 @@ use Illuminate\Support\Str;
 
 final class VisitorService
 {
-    public function __construct(private Notifier $notifier)
-    {
-    }
+    public function __construct(private Notifier $notifier) {}
 
     public function register(array $actor, bool $canManage, array $input): string
     {
-        $walkIn = $canManage && !empty($input['walk_in']);
+        $walkIn = $canManage && ! empty($input['walk_in']);
         $hostId = ($canManage ? ($input['host_employee_id'] ?? null) : null) ?? $actor['employee_id'];
         $host = DB::table('employees')->where('employee_id', $hostId)->first();
-        if (!$host) {
-            throw new RuleViolation('Choose the host employee.');
+        if (! $host) {
+            throw new RuleViolation(__('Choose the host employee.'));
         }
-        if (!$walkIn && empty($input['expected_at'])) {
-            throw new RuleViolation('Enter when the visitor is expected.');
+        if (! $walkIn && empty($input['expected_at'])) {
+            throw new RuleViolation(__('Enter when the visitor is expected.'));
         }
         $expected = $walkIn ? CarbonImmutable::now() : CarbonImmutable::parse($input['expected_at']);
-        if (!$walkIn && $expected->lessThan(CarbonImmutable::now()->subHour())) {
-            throw new RuleViolation('The expected time is in the past.');
+        if (! $walkIn && $expected->lessThan(CarbonImmutable::now()->subHour())) {
+            throw new RuleViolation(__('The expected time is in the past.'));
         }
         $idType = $walkIn ? ($input['id_type'] ?? null) : null;
         $this->checkIdType($idType);
@@ -38,7 +36,7 @@ final class VisitorService
             'company' => $input['company'] ?? null,
             'phone' => $input['phone'] ?? null,
             'host_employee_id' => $host->employee_id,
-            'host_name' => trim($host->first_name . ' ' . $host->last_name),
+            'host_name' => trim($host->first_name.' '.$host->last_name),
             'expected_at' => $expected->toDateTimeString(),
             'checked_in_at' => $walkIn ? $expected->toDateTimeString() : null,
             'badge_no' => $walkIn ? ($input['badge_no'] ?? null) : null,
@@ -53,17 +51,17 @@ final class VisitorService
             }
         });
 
-        return $visit['visitor_name'] . ($walkIn ? ' checked in.' : ' is pre-registered. The front desk will expect them.');
+        return $visit['visitor_name'].($walkIn ? ' checked in.' : ' is pre-registered. The front desk will expect them.');
     }
 
     public function cancel(string $id, ?string $employeeId, bool $canManage): void
     {
         $query = DB::table('visitors')->where('visit_id', $id)->where('status', 'Expected');
-        if (!$canManage) {
+        if (! $canManage) {
             $query->where('host_employee_id', $employeeId ?? '');
         }
-        if (!$query->update(['status' => 'Cancelled'])) {
-            throw new RuleViolation('This visit cannot be cancelled.');
+        if (! $query->update(['status' => 'Cancelled'])) {
+            throw new RuleViolation(__('This visit cannot be cancelled.'));
         }
     }
 
@@ -71,8 +69,8 @@ final class VisitorService
     {
         return DB::transaction(function () use ($id, $badge, $idType): string {
             $visit = DB::table('visitors')->where('visit_id', $id)->lockForUpdate()->first();
-            if (!$visit || $visit->status !== 'Expected') {
-                throw new RuleViolation('This visitor is not waiting to check in.');
+            if (! $visit || $visit->status !== 'Expected') {
+                throw new RuleViolation(__('This visitor is not waiting to check in.'));
             }
             $this->checkIdType($idType);
             DB::table('visitors')->where('visit_id', $id)->update([
@@ -81,7 +79,7 @@ final class VisitorService
             $host = DB::table('employees')->where('employee_id', $visit->host_employee_id)->value('user_id');
             $this->notifyArrival($visit, $host);
 
-            return $visit->visitor_name . ' checked in.' . ($host ? ' The host was notified.' : '');
+            return $visit->visitor_name.' checked in.'.($host ? ' The host was notified.' : '');
         });
     }
 
@@ -89,11 +87,11 @@ final class VisitorService
     {
         $query = DB::table('visitors')->where('visit_id', $id)->where('status', 'Inside');
         $name = $query->value('visitor_name');
-        if ($name === null || !$query->update(['status' => 'Left', 'checked_out_at' => now()->toDateTimeString()])) {
-            throw new RuleViolation('This visitor is not inside.');
+        if ($name === null || ! $query->update(['status' => 'Left', 'checked_out_at' => now()->toDateTimeString()])) {
+            throw new RuleViolation(__('This visitor is not inside.'));
         }
 
-        return $name . ' checked out.';
+        return $name.' checked out.';
     }
 
     public function board(string $day): array
@@ -117,7 +115,7 @@ final class VisitorService
 
     public function search(string $search): array
     {
-        $pattern = '%' . $search . '%';
+        $pattern = '%'.$search.'%';
 
         return DB::table('visitors')->where('visitor_name', 'like', $pattern)
             ->orWhere('company', 'like', $pattern)->orWhere('host_name', 'like', $pattern)
@@ -131,7 +129,7 @@ final class VisitorService
             ->get(['e.employee_id', 'e.first_name', 'e.last_name', 'd.name as department'])
             ->map(static fn (object $row): array => [
                 'id' => $row->employee_id,
-                'label' => trim($row->first_name . ' ' . $row->last_name) . ($row->department ? ' · ' . $row->department : ''),
+                'label' => trim($row->first_name.' '.$row->last_name).($row->department ? ' · '.$row->department : ''),
             ])->all();
     }
 
@@ -149,8 +147,8 @@ final class VisitorService
 
     private function checkIdType(?string $type): void
     {
-        if ($type !== null && !in_array($type, $this->idTypes(), true)) {
-            throw new RuleViolation('Choose an active visitor ID type.');
+        if ($type !== null && ! in_array($type, $this->idTypes(), true)) {
+            throw new RuleViolation(__('Choose an active visitor ID type.'));
         }
     }
 
@@ -159,7 +157,7 @@ final class VisitorService
         if ($host) {
             $this->notifier->user(
                 'employee', $host, null, 'visitors', $visit->visit_id, 'Your visitor has arrived',
-                $visit->visitor_name . ($visit->company ? ' (' . $visit->company . ')' : '') . ' is at the front desk: ' . $visit->purpose . '.',
+                $visit->visitor_name.($visit->company ? ' ('.$visit->company.')' : '').' is at the front desk: '.$visit->purpose.'.',
             );
         }
     }

@@ -73,7 +73,7 @@ const statusLabel = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 function sendNow(waiting: number) {
     if (
         window.confirm(
-            `Send ${waiting} waiting email${waiting === 1 ? "" : "s"} now? Up to 100 waiting notifications are emailed to their recipients now.`,
+            translate("Send :value1 waiting email:value2 now? Up to 100 waiting notifications are emailed to their recipients now.", { value1: waiting, value2: waiting === 1 ? "" : "s" }),
         )
     ) {
         router.post(`${base}/send`);
@@ -83,12 +83,12 @@ function sendNow(waiting: number) {
 function Logs({ logs, full }: { logs: Log[]; full?: boolean }) {
     return (
         <DataTable
-            label="Email log"
+            label={translate("Email log")}
             rows={logs}
             rowKey={(r) => String(r.log_id)}
-            empty="No email logs found."
+            empty={translate("No email logs found.")}
             columns={[
-                { label: "ID", cell: (r) => r.log_id },
+                { label: translate("ID"), cell: (r) => r.log_id },
                 {
                     label: translate("Date"),
                     cell: (r) => (
@@ -104,10 +104,10 @@ function Logs({ logs, full }: { logs: Log[]; full?: boolean }) {
                               cell: (r: Log) => r.notification_id ?? "—",
                           },
                           {
-                              label: "Recipient ID",
+                              label: translate("Recipient ID"),
                               cell: (r: Log) => (
                                   <code className="text-xs">
-                                      {r.recipient_id ?? "N/A"}
+                                      {r.recipient_id ?? translate("N/A")}
                                   </code>
                               ),
                           },
@@ -129,14 +129,14 @@ function Logs({ logs, full }: { logs: Log[]; full?: boolean }) {
                               ),
                           },
                       ]),
-                { label: "Recipient", cell: (r) => r.recipient_email ?? "N/A" },
+                { label: translate("Recipient"), cell: (r) => r.recipient_email ?? "N/A" },
                 { label: translate("Role"), cell: (r) => r.recipient_role ?? "N/A" },
                 {
                     label: translate("Status"),
                     cell: (r) => <StatusBadge status={statusLabel(r.status)} />,
                 },
                 {
-                    label: "Error",
+                    label: translate("Error"),
                     cell: (r) =>
                         r.error_message ? (
                             <span className="text-xs text-destructive">
@@ -153,19 +153,17 @@ export default function EmailNotification(props: Props) {
     const d = props.delivery;
     return (
         <>
-            <Head title="Email notification" />
+            <Head title={translate("Email notification")} />
             <div className="space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <PageTitle title="Email notification system" fallback />
+                        <PageTitle title={translate("Email notification system")} fallback />
                         <p className="text-sm text-muted-foreground">
-                            Sends in-app notifications by email and keeps a
-                            delivery log.
-                        </p>
+                            {translate("Sends in-app notifications by email and keeps a delivery log.")}</p>
                     </div>
                     {props.mode !== "overview" && (
                         <Button asChild variant="outline">
-                            <Link href={base}>Back to email settings</Link>
+                            <Link href={base}>{translate("Back to email settings")}</Link>
                         </Button>
                     )}
                 </div>
@@ -174,14 +172,14 @@ export default function EmailNotification(props: Props) {
                     <>
                         <Stats>
                             <Stat
-                                label="Total (30 days)"
+                                label={translate("Total (30 days)")}
                                 value={props.stats.total}
                             />
                             <Stat label={translate("Sent")} value={props.stats.sent} />
                             <Stat label={translate("Failed")} value={props.stats.failed} />
                             <Stat label={translate("Pending")} value={props.stats.pending} />
                         </Stats>
-                        <Panel title="The 50 newest emails">
+                        <Panel title={translate("The 50 newest emails")}>
                             <Logs logs={props.stats.recent_logs} />
                         </Panel>
                     </>
@@ -196,20 +194,19 @@ export default function EmailNotification(props: Props) {
                                 target="_blank"
                                 rel="noopener"
                             >
-                                Raw statistics (JSON)
-                            </a>
+                                {translate("Raw statistics (JSON)")}</a>
                         </p>
                         <Panel
-                            title={`All employees with email addresses · ${props.diagnosis.employees.length}`}
+                            title={translate("All employees with email addresses · :value1", { value1: props.diagnosis.employees.length })}
                         >
                             <DataTable
-                                label="Employees with email"
+                                label={translate("Employees with email")}
                                 rows={props.diagnosis.employees}
                                 rowKey={(r) => r.employee_id}
-                                empty="No employee has an email address."
+                                empty={translate("No employee has an email address.")}
                                 columns={[
                                     {
-                                        label: "Employee ID",
+                                        label: translate("Employee ID"),
                                         cell: (r) => (
                                             <code className="text-xs">
                                                 {r.employee_id}
@@ -226,15 +223,15 @@ export default function EmailNotification(props: Props) {
                                         cell: (r) => r.personal_email,
                                     },
                                     {
-                                        label: "User ID",
+                                        label: translate("User ID"),
                                         cell: (r) => (
                                             <code className="text-xs">
-                                                {r.user_id ?? "NULL"}
+                                                {r.user_id ?? translate("NULL")}
                                             </code>
                                         ),
                                     },
                                     {
-                                        label: "Valid?",
+                                        label: translate("Valid?"),
                                         cell: (r) => (
                                             <StatusBadge
                                                 status={
@@ -253,10 +250,10 @@ export default function EmailNotification(props: Props) {
                                 label={translate("Pending notifications")}
                                 rows={props.diagnosis.pending}
                                 rowKey={(r) => String(r.notification_id)}
-                                empty="No pending notifications."
+                                empty={translate("No pending notifications.")}
                                 columns={[
                                     {
-                                        label: "ID",
+                                        label: translate("ID"),
                                         cell: (r) => r.notification_id,
                                     },
                                     {
@@ -264,10 +261,10 @@ export default function EmailNotification(props: Props) {
                                         cell: (r) => r.recipient_role,
                                     },
                                     {
-                                        label: "Recipient ID",
+                                        label: translate("Recipient ID"),
                                         cell: (r) => (
                                             <code className="text-xs">
-                                                {r.recipient_id ?? "NULL"}
+                                                {r.recipient_id ?? translate("NULL")}
                                             </code>
                                         ),
                                     },
@@ -280,7 +277,7 @@ export default function EmailNotification(props: Props) {
                                 ]}
                             />
                         </Panel>
-                        <Panel title="Recent email logs">
+                        <Panel title={translate("Recent email logs")}>
                             <Logs logs={props.diagnosis.logs} full />
                         </Panel>
                     </>
@@ -290,7 +287,7 @@ export default function EmailNotification(props: Props) {
                     <>
                         <Stats>
                             <Stat
-                                label="Mail settings"
+                                label={translate("Mail settings")}
                                 value={
                                     <StatusBadge
                                         status={
@@ -302,43 +299,39 @@ export default function EmailNotification(props: Props) {
                                 }
                                 detail={
                                     d.missing.length
-                                        ? `Missing in .env: ${d.missing.join(", ")}`
-                                        : "MAIL_* settings found in .env."
+                                        ? translate("Missing in .env: :value1", { value1: d.missing.join(", ") })
+                                        : translate("MAIL_* settings found in .env.")
                                 }
                             />
                             <Stat
-                                label="Waiting to send"
+                                label={translate("Waiting to send")}
                                 value={d.waiting}
                                 detail={
                                     d.waiting
-                                        ? `Oldest: ${d.oldest_ago}`
+                                        ? translate("Oldest: :value1", { value1: d.oldest_ago })
                                         : translate("Nothing waiting.")
                                 }
                             />
                             <Stat
                                 label={translate("Sent this week")}
                                 value={d.sent}
-                                detail={`Last email: ${d.last_ago}`}
+                                detail={translate("Last email: :value1", { value1: d.last_ago })}
                             />
                             <Stat
                                 label={translate("Failed this week")}
                                 value={d.failed}
                                 detail={
                                     d.failed
-                                        ? "See the email logs for the errors."
-                                        : "No failures."
+                                        ? translate("See the email logs for the errors.")
+                                        : translate("No failures.")
                                 }
                             />
                         </Stats>
                         {d.stuck && d.missing.length === 0 && (
                             <Notice>
-                                {d.waiting} notification
-                                {d.waiting === 1 ? " has" : "s have"} waited{" "}
-                                {d.stuck_for} for email, so the scheduled job{" "}
-                                <code>php artisan notifications:email</code> is
-                                probably not running. You can send them now
-                                below.
-                            </Notice>
+                                {d.waiting}  {translate("notification")}{d.waiting === 1 ? translate(" has") : translate("s have")}  {translate("waited")}{" "}
+                                {d.stuck_for}  {translate("for email, so the scheduled job")}{" "}
+                                <code>{translate("php artisan notifications:email")}</code>  {translate("is probably not running. You can send them now below.")}</Notice>
                         )}
                         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                             {(

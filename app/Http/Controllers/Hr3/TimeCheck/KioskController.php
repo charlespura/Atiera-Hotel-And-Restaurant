@@ -58,7 +58,7 @@ final class KioskController
         $session = $request->session();
         $tries = array_values(array_filter((array) $session->get('geo_tries', []), static fn ($at) => is_int($at) && $at > time() - 600));
         if (count($tries) >= 10) {
-            return response()->json(['status' => 'denied', 'message' => 'Too many location checks. Please wait a few minutes.'], 429);
+            return response()->json(['status' => 'denied', 'message' => __('Too many location checks. Please wait a few minutes.')], 429);
         }
         $tries[] = time();
         $session->put('geo_tries', $tries);
@@ -123,7 +123,7 @@ final class KioskController
             return $this->reply(['ok' => true, 'service' => 'on', 'faces' => FaceService::summary($found, $placeOk ? $this->usernames($found) : [])]);
         }
         if ($action !== 'verify') {
-            return $this->reply(['ok' => false, 'message' => 'Unknown action.'], 400);
+            return $this->reply(['ok' => false, 'message' => __('Unknown action.')], 400);
         }
 
         if (! $placeOk) {
@@ -135,7 +135,7 @@ final class KioskController
         // Also per address: a script that drops its cookie gets a new session every time. A shared kiosk serves many
         // staff, so the address may try six times as often.
         if (count($recent) >= self::ATTEMPTS_PER_MINUTE || RateLimit::hit('face_clock', self::ATTEMPTS_PER_MINUTE * 6, 60, KioskGuard::clientIp($request))) {
-            return $this->reply(['ok' => false, 'type' => 'error', 'code' => 'too_many', 'message' => 'Too many tries. Please wait a minute.'], 429);
+            return $this->reply(['ok' => false, 'type' => 'error', 'code' => 'too_many', 'message' => __('Too many tries. Please wait a minute.')], 429);
         }
         $recent[] = time();
         $session->put('face_python_attempts', $recent);
@@ -144,7 +144,7 @@ final class KioskController
         $raw = $request->getContent();
         $body = strlen($raw) <= self::MAX_BODY ? json_decode($raw, true) : null;
         $frames = is_array($body) ? ($body['frames'] ?? null) : null;
-        $badFrame = ['ok' => false, 'type' => 'error', 'code' => 'bad_frame', 'message' => 'No image data received from webcam.'];
+        $badFrame = ['ok' => false, 'type' => 'error', 'code' => 'bad_frame', 'message' => __('No image data received from webcam.')];
         if (! is_array($frames)) {
             return $this->reply($badFrame, 400);
         }
@@ -160,12 +160,12 @@ final class KioskController
         }
         if (! $faces->enabled()) {
             return $this->reply(['ok' => false, 'type' => 'error', 'code' => 'service_off',
-                'message' => 'Face recognition is turned off. Ask HR to enter your attendance.'], 503);
+                'message' => __('Face recognition is turned off. Ask HR to enter your attendance.')], 503);
         }
         $call = $faces->call('POST', '/verify', ['frames' => $frames, 'users' => $faces->referenceUsers()], 45);
         if (! $call['ok']) {
             return $this->reply(['ok' => false, 'type' => 'error', 'code' => 'service_off',
-                'message' => 'Face recognition is starting or not responding. Try again in a minute, or ask HR to enter your attendance.'], 503);
+                'message' => __('Face recognition is starting or not responding. Try again in a minute, or ask HR to enter your attendance.')], 503);
         }
         $check = (array) $call['data'];
         if (empty($check['ok'])) {
@@ -178,7 +178,7 @@ final class KioskController
 
         $person = $this->person((string) ($check['user_id'] ?? ''));
         if (! $person) {
-            return $this->reply(['ok' => false, 'type' => 'error', 'code' => 'not_recognized', 'message' => 'Face not recognized! Please try again.']);
+            return $this->reply(['ok' => false, 'type' => 'error', 'code' => 'not_recognized', 'message' => __('Face not recognized! Please try again.')]);
         }
         if ($person['employee_id'] === '') {
             return $this->reply(['ok' => false, 'type' => 'error', 'code' => 'no_employee', 'message' => "No employee record found for {$person['username']}."]);
@@ -213,7 +213,7 @@ final class KioskController
     public function wrongMethod(Request $request): JsonResponse
     {
         return str_ends_with($request->path(), 'verify-python.php')
-            ? $this->reply(['ok' => false, 'message' => 'Use POST.'], 405)->header('Allow', 'POST')
+            ? $this->reply(['ok' => false, 'message' => __('Use POST.')], 405)->header('Allow', 'POST')
             : response()->json(['error' => 'Missing coordinates'], 400);
     }
 

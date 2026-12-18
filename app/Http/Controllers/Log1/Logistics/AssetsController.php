@@ -28,15 +28,13 @@ use Inertia\Response;
  */
 final class AssetsController
 {
-    public function __construct(private AssetService $assets, private Access $access, private LogisticsQueries $queries)
-    {
-    }
+    public function __construct(private AssetService $assets, private Access $access, private LogisticsQueries $queries) {}
 
     public function legacy(Request $request): RedirectResponse
     {
         $query = $request->server('QUERY_STRING', '');
 
-        return redirect()->away(route('log1.logistics.assets.index', absolute: false) . ($query === '' ? '' : '?' . $query), 308);
+        return redirect()->away(route('log1.logistics.assets.index', absolute: false).($query === '' ? '' : '?'.$query), 308);
     }
 
     public function index(Request $request, Availability $availability): Response
@@ -48,7 +46,7 @@ final class AssetsController
 
         $tabs = [];
         if (Gate::allows('asset.view') || $canManage) {
-            $tabs['register'] = $this->access->scope($user, 'asset.view') === 'own' && !$canManage ? 'My assets' : 'Assets';
+            $tabs['register'] = $this->access->scope($user, 'asset.view') === 'own' && ! $canManage ? 'My assets' : 'Assets';
         }
         if ($canReport || $canMaintain) {
             $open = $canMaintain ? $this->assets->openWorkOrderCount() : 0;
@@ -65,7 +63,7 @@ final class AssetsController
         $editing = null;
         if ($canManage && $edit !== '') {
             $editing = $edit === 'new' ? ['po_id' => $request->string('po')->toString()] : $this->assets->find($edit);
-            if ($editing && !empty($editing['po_id']) && empty($editing['asset_id'])) {
+            if ($editing && ! empty($editing['po_id']) && empty($editing['asset_id'])) {
                 $po = $this->assets->orderDefaults($editing['po_id']);
                 $editing += $po ? ['supplier_id' => $po['supplier_id'], 'department_id' => $po['department_id'], 'purchase_date' => $po['order_date']] : [];
             }
@@ -93,11 +91,11 @@ final class AssetsController
                 'categories' => Lookups::types('asset_category', (string) ($editing['category'] ?? '')),
                 'canManageTypes' => $this->access->scope($user, 'asset.manage') === 'all',
                 'departments' => array_map(static fn (array $d): array => ['value' => $d['department_id'], 'label' => $d['name']], Lookups::departments()),
-                'suppliers' => array_map(static fn (array $s): array => ['value' => $s['supplier_id'], 'label' => $s['name'] . ' · ' . $s['category']],
+                'suppliers' => array_map(static fn (array $s): array => ['value' => $s['supplier_id'], 'label' => $s['name'].' · '.$s['category']],
                     $this->queries->suppliers()),
             ],
             'employees' => $asIssue && empty($data['view']['asset']['employee_id']) ? Lookups::employees() : [],
-            'assetPick' => !$asIssue && $editing === null && $canReport ? $this->assets->pickList() : [],
+            'assetPick' => ! $asIssue && $editing === null && $canReport ? $this->assets->pickList() : [],
         ]);
     }
 
@@ -110,7 +108,7 @@ final class AssetsController
     private function register(Request $request, bool $canManage, bool $canMaintain): array
     {
         $view = $request->filled('id') ? $this->assets->find($request->string('id')->toString()) : null;
-        if ($view && !$this->visible($request, $view)) {
+        if ($view && ! $this->visible($request, $view)) {
             $view = null;
         }
         if ($view) {
@@ -143,8 +141,8 @@ final class AssetsController
         $user = $request->user();
         $me = Me::of($user);
         $view = $request->filled('id') ? $this->assets->workOrder($request->string('id')->toString()) : null;
-        if ($view && !$canMaintain && $view['employee_id'] !== $me['employee_id']
-            && !$this->access->can($user, 'maintenance.request', ['employee_id' => $view['employee_id'], 'department_id' => $view['department_id']])) {
+        if ($view && ! $canMaintain && $view['employee_id'] !== $me['employee_id']
+            && ! $this->access->can($user, 'maintenance.request', ['employee_id' => $view['employee_id'], 'department_id' => $view['department_id']])) {
             $view = null;
         }
         if ($view) {
@@ -161,7 +159,7 @@ final class AssetsController
                 'parts' => $this->queries->partsUsed((string) $view['wo_id']),
                 'canWork' => $open,
                 'technicians' => $technicians,
-                'items' => $open ? array_map(static fn (array $i): array => ['value' => $i['item_id'], 'label' => $i['name'] . ' (' . $i['unit'] . ') · ' . $i['sku']],
+                'items' => $open ? array_map(static fn (array $i): array => ['value' => $i['item_id'], 'label' => $i['name'].' ('.$i['unit'].') · '.$i['sku']],
                     $this->queries->stockItemOptions()) : [],
                 'storerooms' => $open ? array_map(static fn (array $r): array => ['value' => $r['storeroom_id'], 'label' => $r['name']],
                     $this->queries->storerooms()) : [],
@@ -193,7 +191,7 @@ final class AssetsController
         $in['next_maintenance'] = self::date($in['next_maintenance']);
         $id = $this->assets->save(trim((string) $request->validated('asset_id')), $in);
 
-        return to_route('log1.logistics.assets.index', ['tab' => 'register', 'id' => $id])->with('success', 'Asset saved.');
+        return to_route('log1.logistics.assets.index', ['tab' => 'register', 'id' => $id])->with('success', __('Asset saved.'));
     }
 
     public function issue(AssetRequest $request, string $asset): RedirectResponse
@@ -201,7 +199,7 @@ final class AssetsController
         $row = $this->assets->active($asset);
         $name = $this->assets->issue($row, (string) $request->validated('employee_id'), trim((string) $request->validated('note')), Me::of($request->user()));
 
-        return to_route('log1.logistics.assets.index', ['tab' => 'register', 'id' => $asset])->with('success', $row['asset_tag'] . ' issued to ' . $name . '.');
+        return to_route('log1.logistics.assets.index', ['tab' => 'register', 'id' => $asset])->with('success', __(':value1 issued to :value2.', ['value1' => $row['asset_tag'], 'value2' => $name]));
     }
 
     public function takeBack(AssetRequest $request, string $asset): RedirectResponse
@@ -211,8 +209,8 @@ final class AssetsController
         $back = to_route('log1.logistics.assets.index', ['tab' => 'register', 'id' => $asset]);
 
         return $condition === 'Lost'
-            ? $back->with('warning', $row['asset_tag'] . ' recorded as lost. Add the value to the employee\'s final pay deductions in Separation if it applies.')
-            : $back->with('success', $row['asset_tag'] . ' returned by ' . $row['holder'] . '.');
+            ? $back->with('warning', __(':value1 recorded as lost. Add the value to the employee\'s final pay deductions in Separation if it applies.', ['value1' => $row['asset_tag']]))
+            : $back->with('success', __(':value1 returned by :value2.', ['value1' => $row['asset_tag'], 'value2' => $row['holder']]));
     }
 
     public function report(AssetRequest $request): RedirectResponse
@@ -221,14 +219,14 @@ final class AssetsController
         [$id, $no] = $this->assets->createWorkOrder((string) $request->validated('asset_id'), trim((string) $request->validated('issue')), trim((string) $request->validated('location')),
             (string) $request->validated('type'), (string) $request->validated('priority'), Gate::allows('maintenance.manage'), $this->access->for($user)['department_id'] ?? null, Me::of($user));
 
-        return to_route('log1.logistics.assets.index', ['tab' => 'maintenance', 'id' => $id])->with('success', "$no sent to maintenance.");
+        return to_route('log1.logistics.assets.index', ['tab' => 'maintenance', 'id' => $id])->with('success', __(':value1 sent to maintenance.', ['value1' => $no]));
     }
 
     public function assign(AssetRequest $request, string $workOrder): RedirectResponse
     {
         $wo = $this->assets->openWorkOrder($workOrder);
         $warning = $this->assets->assign($wo, (string) $request->validated('assigned_to'), (string) $request->validated('priority'));
-        $back = to_route('log1.logistics.assets.index', ['tab' => 'maintenance', 'id' => $workOrder])->with('success', $wo['wo_no'] . ' is in progress.');
+        $back = to_route('log1.logistics.assets.index', ['tab' => 'maintenance', 'id' => $workOrder])->with('success', __(':value1 is in progress.', ['value1' => $wo['wo_no']]));
 
         return $warning ? $back->with('warning', $warning) : $back;
     }
@@ -241,7 +239,7 @@ final class AssetsController
             $this->access->for($request->user())['department_id'] ?? null);
 
         return to_route('log1.logistics.assets.index', ['tab' => 'maintenance', 'id' => $workOrder])
-            ->with('success', StockLedger::quantity($qty) . ' ' . $item['unit'] . ' of ' . $item['name'] . ' used (' . Format::money($value) . ', charged to repairs).');
+            ->with('success', __(':value1 :value2 of :value3 used (:value4, charged to repairs).', ['value1' => StockLedger::quantity($qty), 'value2' => $item['unit'], 'value3' => $item['name'], 'value4' => Format::money($value)]));
     }
 
     public function close(AssetRequest $request, string $workOrder): RedirectResponse
@@ -250,7 +248,7 @@ final class AssetsController
         $done = $request->validated('decision') === 'done';
         $this->assets->close($wo, $done, trim((string) $request->validated('resolution')));
 
-        return to_route('log1.logistics.assets.index', ['tab' => 'maintenance', 'id' => $workOrder])->with('success', $wo['wo_no'] . ($done ? ' completed.' : ' cancelled.'));
+        return to_route('log1.logistics.assets.index', ['tab' => 'maintenance', 'id' => $workOrder])->with('success', $wo['wo_no'].($done ? ' completed.' : ' cancelled.'));
     }
 
     /** hr_date_in(): a valid Y-m-d date, or ''. */

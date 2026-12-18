@@ -75,10 +75,10 @@ function BracketTable({
             label={label}
             rows={rows}
             rowKey={(b) => b.bracket_id}
-            empty="No brackets yet."
+            empty={translate("No brackets yet.")}
             columns={[
                 {
-                    label: 'Taxable from',
+                    label: translate("Taxable from"),
                     numeric: !canEdit,
                     cell: (b) =>
                         canEdit
@@ -86,7 +86,7 @@ function BracketTable({
                             : money(b.lower_bound),
                 },
                 {
-                    label: 'Base tax',
+                    label: translate("Base tax"),
                     numeric: !canEdit,
                     cell: (b) =>
                         canEdit
@@ -94,7 +94,7 @@ function BracketTable({
                             : money(b.base_tax),
                 },
                 {
-                    label: 'Rate on excess %',
+                    label: translate("Rate on excess %"),
                     numeric: !canEdit,
                     cell: (b) =>
                         canEdit
@@ -136,31 +136,28 @@ export default function PayrollRates({
     }
     return (
         <>
-            <Head title="Payroll rates" />
+            <Head title={translate("Payroll rates")} />
             <div className="space-y-4">
-                <PageTitle title="Payroll rates" fallback />
+                <PageTitle title={translate("Payroll rates")} fallback />
                 <FlashMessage />
                 <p
                     role="note"
                     className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200"
                 >
-                    These are 2025 Philippine values for testing. Verify them
-                    against the latest SSS, PhilHealth, Pag-IBIG and BIR
-                    circulars before paying real employees.
-                </p>
+                    {translate("These are 2025 Philippine values for testing. Verify them against the latest SSS, PhilHealth, Pag-IBIG and BIR circulars before paying real employees.")}</p>
                 <form
                     onSubmit={submit}
                     className="hr-split"
                 >
-                    <Panel title="Pay rules and contribution rates">
+                    <Panel title={translate("Pay rules and contribution rates")}>
                         <DataTable
-                            label="Pay rules and contribution rates"
+                            label={translate("Pay rules and contribution rates")}
                             rows={settings}
                             rowKey={(s) => s.setting_key}
-                            empty="No payroll settings yet."
+                            empty={translate("No payroll settings yet.")}
                             columns={[
                                 {
-                                    label: 'Rule',
+                                    label: translate("Rule"),
                                     cell: (s) => (
                                         <>
                                             {s.label}
@@ -202,9 +199,9 @@ export default function PayrollRates({
                         />
                     </Panel>
                     <aside className="space-y-4">
-                        <Panel title="Withholding tax (semi-monthly)">
+                        <Panel title={translate("Withholding tax (semi-monthly)")}>
                             <BracketTable
-                                label="Withholding tax"
+                                label={translate("Withholding tax")}
                                 name="bracket"
                                 rows={brackets}
                                 canEdit={canEdit}
@@ -215,15 +212,14 @@ export default function PayrollRates({
                         <Panel
                             title={
                                 <>
-                                    Income tax for the year{' '}
+                                    {translate("Income tax for the year")}{' '}
                                     <small className="font-normal text-muted-foreground">
-                                        Year-end adjustment and alphalist
-                                    </small>
+                                        {translate("Year-end adjustment and alphalist")}</small>
                                 </>
                             }
                         >
                             <BracketTable
-                                label="Annual income tax"
+                                label={translate("Annual income tax")}
                                 name="annual"
                                 rows={annual}
                                 canEdit={canEdit}
@@ -231,33 +227,30 @@ export default function PayrollRates({
                                 onChange={setBracket('annual')}
                             />
                         </Panel>
-                        <Panel title={`Example: ${money(example)}/month`}>
+                        <Panel title={translate("Example: :value1/month", { value1: money(example) })}>
                             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
                                 <dt className="text-muted-foreground">SSS</dt>
-                                <dd>{money(statutory.sss)} per payslip</dd>
+                                <dd>{money(statutory.sss)}  {translate("per payslip")}</dd>
                                 <dt className="text-muted-foreground">
-                                    PhilHealth
-                                </dt>
+                                    {translate("PhilHealth")}</dt>
                                 <dd>{money(statutory.philhealth)}</dd>
                                 <dt className="text-muted-foreground">
-                                    Pag-IBIG
-                                </dt>
+                                    {translate("Pag-IBIG")}</dt>
                                 <dd>{money(statutory.pagibig)}</dd>
                                 <dt className="text-muted-foreground">{translate("Tax")}</dt>
                                 <dd>{money(tax)}</dd>
                             </dl>
                             <p className="text-sm text-muted-foreground">
-                                Employer share on top, per payslip: SSS{' '}
-                                {money(employer.sss_er)} + EC{' '}
-                                {money(employer.sss_ec)}, PhilHealth{' '}
-                                {money(employer.philhealth_er)}, Pag-IBIG{' '}
+                                {translate("Employer share on top, per payslip: SSS")}{' '}
+                                {money(employer.sss_er)}  {translate("+ EC")}{' '}
+                                {money(employer.sss_ec)}{translate(", PhilHealth")}{' '}
+                                {money(employer.philhealth_er)}{translate(", Pag-IBIG")}{' '}
                                 {money(employer.pagibig_er)}.
                             </p>
                         </Panel>
                         {canEdit && (
                             <Button type="submit" disabled={form.processing}>
-                                Save rates
-                            </Button>
+                                {translate("Save rates")}</Button>
                         )}
                     </aside>
                 </form>

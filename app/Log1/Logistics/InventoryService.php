@@ -30,8 +30,7 @@ final class InventoryService
         private BudgetGuard $budgets,
         private AuditTrail $audit,
         private Notifier $notifier,
-    ) {
-    }
+    ) {}
 
     public function find(string $id): ?array
     {
@@ -48,14 +47,14 @@ final class InventoryService
     {
         $storeroom = Db::one('SELECT * FROM storerooms WHERE storeroom_id = ? AND is_active = 1', [$storeroomId]);
         $purpose = mb_substr($purpose, 0, 255);
-        if (!$me['employee_id'] || !$departmentId) {
-            throw new RuleViolation('Your account needs an employee record and department to request items.');
+        if (! $me['employee_id'] || ! $departmentId) {
+            throw new RuleViolation(__('Your account needs an employee record and department to request items.'));
         }
-        if (!$storeroom || $purpose === '') {
-            throw new RuleViolation('Choose the storeroom and write what the items are for.');
+        if (! $storeroom || $purpose === '') {
+            throw new RuleViolation(__('Choose the storeroom and write what the items are for.'));
         }
         if ($ticket && $ticket['department_id'] !== $departmentId) {
-            throw new RuleViolation('The related helpdesk ticket does not belong to this department.');
+            throw new RuleViolation(__('The related helpdesk ticket does not belong to this department.'));
         }
         $lines = [];
         foreach (array_slice($rows, 0, 15) as $row) {
@@ -65,13 +64,13 @@ final class InventoryService
             if ($itemId === '' || $qty <= 0) {
                 continue;
             }
-            if (!Db::val('SELECT 1 FROM inventory_items WHERE item_id = ? AND is_active = 1', [$itemId])) {
-                throw new RuleViolation('One of the items is no longer active.');
+            if (! Db::val('SELECT 1 FROM inventory_items WHERE item_id = ? AND is_active = 1', [$itemId])) {
+                throw new RuleViolation(__('One of the items is no longer active.'));
             }
             $lines[$itemId] = ($lines[$itemId] ?? 0) + $qty;
         }
-        if (!$lines) {
-            throw new RuleViolation('Add at least one item and quantity.', field: 'lines');
+        if (! $lines) {
+            throw new RuleViolation(__('Add at least one item and quantity.'), field: 'lines');
         }
         $id = (string) Str::uuid();
         $no = Db::tx(function () use ($id, $departmentId, $me, $storeroom, $purpose, $lines, $ticket): string {
@@ -88,13 +87,13 @@ final class InventoryService
                     [(string) Str::uuid(), $ticket['ticket_id'], $me['user_id'], $no, 'Related stock request created.']);
                 $this->audit->log('helpdesk.ticket.stock_request', ['ticket_no' => $ticket['ticket_no'], 'stock_request' => $no]);
                 if ($ticket['requester_user_id'] !== $me['user_id']) {
-                    $this->notifier->user('employee', $ticket['requester_user_id'], $departmentId, 'helpdesk', $ticket['ticket_id'], 'Related stock request created', $no . ' was sent to the storeroom.');
+                    $this->notifier->user('employee', $ticket['requester_user_id'], $departmentId, 'helpdesk', $ticket['ticket_id'], 'Related stock request created', $no.' was sent to the storeroom.');
                 }
             }
 
             return $no;
         });
-        $this->notifier->permission('inventory.manage', null, 'stock_requests', $id, 'Items requested', $me['name'] . ' requested items from ' . $storeroom['name'] . " ($no): $purpose.");
+        $this->notifier->permission('inventory.manage', null, 'stock_requests', $id, 'Items requested', $me['name'].' requested items from '.$storeroom['name']." ($no): $purpose.");
 
         return [$id, $no];
     }
@@ -103,8 +102,8 @@ final class InventoryService
     public function open(string $id): array
     {
         $req = $this->find($id);
-        if (!$req || !in_array($req['status'], ['Pending', 'Partially issued'], true)) {
-            throw new RuleViolation('This request is closed.');
+        if (! $req || ! in_array($req['status'], ['Pending', 'Partially issued'], true)) {
+            throw new RuleViolation(__('This request is closed.'));
         }
 
         return $req;
@@ -114,7 +113,7 @@ final class InventoryService
     public function cancel(array $req, array $me): void
     {
         if ($req['employee_id'] !== $me['employee_id'] || $req['status'] !== 'Pending') {
-            throw new RuleViolation('Only the requester can cancel a request that has not been issued.');
+            throw new RuleViolation(__('Only the requester can cancel a request that has not been issued.'));
         }
         Db::exec("UPDATE stock_requests SET status = 'Cancelled' WHERE request_id = ?", [$req['request_id']]);
     }
@@ -124,12 +123,12 @@ final class InventoryService
     {
         $note = mb_substr($note, 0, 500);
         if ($note === '') {
-            throw new RuleViolation('Write why the request is rejected.');
+            throw new RuleViolation(__('Write why the request is rejected.'));
         }
         Db::exec("UPDATE stock_requests SET status = 'Rejected', reviewed_by = ?, reviewed_at = NOW(), review_note = ? WHERE request_id = ?", [$me['user_id'], $note, $req['request_id']]);
         $this->audit->log('log1.stock_request.reject', ['request_no' => $req['request_no'], 'note' => $note]);
         if ($req['requester_user_id']) {
-            $this->notifier->user('employee', $req['requester_user_id'], null, 'stock_requests', $req['request_id'], $req['request_no'] . ' rejected', "Reason: $note");
+            $this->notifier->user('employee', $req['requester_user_id'], null, 'stock_requests', $req['request_id'], $req['request_no'].' rejected', "Reason: $note");
         }
     }
 
@@ -148,7 +147,7 @@ final class InventoryService
                 $qty = PayablesService::number(is_scalar($quantities[$line['line_id']] ?? null) ? trim((string) $quantities[$line['line_id']]) : '');
                 $left = (float) $line['qty_requested'] - (float) $line['qty_issued'];
                 if ($qty > $left + 0.0005) {
-                    throw new RuleViolation($line['name'] . ': only ' . StockLedger::quantity($left) . ' ' . $line['unit'] . ' still requested.', field: 'issue.'.$line['line_id']);
+                    throw new RuleViolation(__(':value1: only :value2 :value3 still requested.', ['value1' => $line['name'], 'value2' => StockLedger::quantity($left), 'value3' => $line['unit']]), field: 'issue.'.$line['line_id']);
                 }
                 if ($qty <= 0) {
                     continue;
@@ -158,19 +157,19 @@ final class InventoryService
                 Db::exec('UPDATE stock_request_lines SET qty_issued = qty_issued + ? WHERE line_id = ?', [$qty, $line['line_id']]);
                 $values[] = [$line['category'], $value];
             }
-            if (!$values) {
-                throw new RuleViolation('Enter a quantity to issue for at least one item.', field: 'issue');
+            if (! $values) {
+                throw new RuleViolation(__('Enter a quantity to issue for at least one item.'), field: 'issue');
             }
-            $this->stock->postIssue('Stock issue', $batch, $req['department_id'], $req['request_no'] . ' issued to ' . $req['department_name'], $values);
+            $this->stock->postIssue('Stock issue', $batch, $req['department_id'], $req['request_no'].' issued to '.$req['department_name'], $values);
             $open = (int) Db::val('SELECT COUNT(*) FROM stock_request_lines WHERE request_id = ? AND qty_issued + 0.0005 < qty_requested', [$req['request_id']]);
             Db::exec('UPDATE stock_requests SET status = ?, reviewed_by = ?, reviewed_at = NOW() WHERE request_id = ?',
-                [$open && !$close ? 'Partially issued' : 'Issued', $me['user_id'], $req['request_id']]);
+                [$open && ! $close ? 'Partially issued' : 'Issued', $me['user_id'], $req['request_id']]);
 
             return (float) array_sum(array_column($values, 1));
         });
         $this->audit->log('log1.stock_request.issue', ['request_no' => $req['request_no'], 'value' => $issued]);
         if ($req['requester_user_id']) {
-            $this->notifier->user('employee', $req['requester_user_id'], null, 'stock_requests', $req['request_id'], $req['request_no'] . ' issued', 'Your items are ready at ' . $req['storeroom'] . '.');
+            $this->notifier->user('employee', $req['requester_user_id'], null, 'stock_requests', $req['request_id'], $req['request_no'].' issued', 'Your items are ready at '.$req['storeroom'].'.');
         }
 
         return $issued;
@@ -182,19 +181,19 @@ final class InventoryService
         $name = mb_substr($name, 0, 160);
         $sku = strtoupper((string) preg_replace('/[^A-Za-z0-9-]/', '', $sku));
         if ($name === '') {
-            throw new RuleViolation('Enter the item name.');
+            throw new RuleViolation(__('Enter the item name.'));
         }
         if (Db::val('SELECT 1 FROM inventory_items WHERE name = ? AND item_id <> ?', [$name, $id])) {
-            throw new RuleViolation('An item with that name already exists.', field: 'name');
+            throw new RuleViolation(__('An item with that name already exists.'), field: 'name');
         }
         if ($sku !== '' && Db::val('SELECT 1 FROM inventory_items WHERE sku = ? AND item_id <> ?', [$sku, $id])) {
-            throw new RuleViolation('That SKU is already used.', field: 'sku');
+            throw new RuleViolation(__('That SKU is already used.'), field: 'sku');
         }
         $values = [$name, in_array($category, self::CATEGORIES, true) ? $category : 'Other', mb_substr($unit, 0, 16) ?: 'pc',
             max(0, $reorderLevel), $isActive === '0' ? 0 : 1];
         if ($id !== '' && Db::val('SELECT 1 FROM inventory_items WHERE item_id = ?', [$id])) {
             Db::exec(
-                'UPDATE inventory_items SET name = ?, category = ?, unit = ?, reorder_level = ?, is_active = ?' . ($sku !== '' ? ', sku = ?' : '') . ' WHERE item_id = ?',
+                'UPDATE inventory_items SET name = ?, category = ?, unit = ?, reorder_level = ?, is_active = ?'.($sku !== '' ? ', sku = ?' : '').' WHERE item_id = ?',
                 $sku !== '' ? [...$values, $sku, $id] : [...$values, $id],
             );
         } else {
@@ -213,11 +212,11 @@ final class InventoryService
         $item = Db::one('SELECT * FROM inventory_items WHERE item_id = ? AND is_active = 1', [$itemId]);
         $room = Db::one('SELECT * FROM storerooms WHERE storeroom_id = ? AND is_active = 1', [$storeroomId]);
         $reason = mb_substr($reason, 0, 255);
-        if (!$item || !$room || !in_array($kind, ['count', 'opening', 'writeoff', 'transfer'], true)) {
-            throw new RuleViolation('Choose the item, storeroom and type of change.');
+        if (! $item || ! $room || ! in_array($kind, ['count', 'opening', 'writeoff', 'transfer'], true)) {
+            throw new RuleViolation(__('Choose the item, storeroom and type of change.'));
         }
         if ($reason === '') {
-            throw new RuleViolation('Write the reason (for example: month-end count, spoiled, opening balance).');
+            throw new RuleViolation(__('Write the reason (for example: month-end count, spoiled, opening balance).'));
         }
         [$inventoryAccount] = StockLedger::accounts($item['category']);
         $onHand = (float) (Db::val('SELECT qty FROM inventory_stock WHERE item_id = ? AND storeroom_id = ?', [$item['item_id'], $room['storeroom_id']]) ?? 0);
@@ -229,40 +228,40 @@ final class InventoryService
                 $qty = PayablesService::number($in['qty']);
                 $cost = PayablesService::number($in['unit_cost']);
                 if ($qty <= 0 || $cost <= 0) {
-                    throw new RuleViolation('Enter the opening quantity and unit cost.');
+                    throw new RuleViolation(__('Enter the opening quantity and unit cost.'));
                 }
                 $value = $this->stock->move($item['item_id'], $room['storeroom_id'], $qty, $cost, ['type' => 'Receive', 'ref_type' => 'opening'] + $ref);
-                $this->journal->post('Opening stock', $sourceId, $today, 'Opening stock: ' . $item['name'],
+                $this->journal->post('Opening stock', $sourceId, $today, 'Opening stock: '.$item['name'],
                     [JournalPoster::debit($inventoryAccount, $value), JournalPoster::credit('3000', $value, null, 'Opening balance')], 'Posted', $me['user_id']);
 
-                return 'Opening stock of ' . StockLedger::quantity($qty) . ' ' . $item['unit'] . ' added (' . Format::money($value) . ').';
+                return 'Opening stock of '.StockLedger::quantity($qty).' '.$item['unit'].' added ('.Format::money($value).').';
             }
             if ($kind === 'transfer') {
                 $to = Db::one('SELECT * FROM storerooms WHERE storeroom_id = ? AND is_active = 1', [$in['to_storeroom_id']]);
                 $qty = PayablesService::number($in['qty']);
-                if (!$to || $to['storeroom_id'] === $room['storeroom_id'] || $qty <= 0) {
-                    throw new RuleViolation('Choose a different storeroom to move to, and the quantity.');
+                if (! $to || $to['storeroom_id'] === $room['storeroom_id'] || $qty <= 0) {
+                    throw new RuleViolation(__('Choose a different storeroom to move to, and the quantity.'));
                 }
-                $this->stock->move($item['item_id'], $room['storeroom_id'], -$qty, null, ['type' => 'Transfer', 'note' => 'To ' . $to['name'] . ': ' . $reason], quantityField: 'qty');
-                $this->stock->move($item['item_id'], $to['storeroom_id'], $qty, (float) $item['avg_cost'], ['type' => 'Transfer', 'note' => 'From ' . $room['name'] . ': ' . $reason]);
+                $this->stock->move($item['item_id'], $room['storeroom_id'], -$qty, null, ['type' => 'Transfer', 'note' => 'To '.$to['name'].': '.$reason], quantityField: 'qty');
+                $this->stock->move($item['item_id'], $to['storeroom_id'], $qty, (float) $item['avg_cost'], ['type' => 'Transfer', 'note' => 'From '.$room['name'].': '.$reason]);
 
-                return StockLedger::quantity($qty) . ' ' . $item['unit'] . ' moved to ' . $to['name'] . '.';
+                return StockLedger::quantity($qty).' '.$item['unit'].' moved to '.$to['name'].'.';
             }
             $counted = is_numeric($in['counted']) ? (float) $in['counted'] : 0.0;
             $diff = $kind === 'count' ? round(max(0, $counted) - $onHand, 3) : -PayablesService::number($in['qty']);
             if (abs($diff) < 0.0005) {
-                return $kind === 'count' ? 'The count matches the system. Nothing to change.' : throw new RuleViolation('Enter the quantity to write off.');
+                return $kind === 'count' ? 'The count matches the system. Nothing to change.' : throw new RuleViolation(__('Enter the quantity to write off.'));
             }
             $value = $this->stock->move($item['item_id'], $room['storeroom_id'], $diff, $diff > 0 ? (float) $item['avg_cost'] : null, $ref, quantityField: $kind === 'count' ? 'counted' : 'qty');
             $lines = $diff > 0
                 ? [JournalPoster::debit($inventoryAccount, $value), JournalPoster::credit('5910', $value, $room['department_id'], $reason)]
                 : [JournalPoster::debit('5910', $value, $room['department_id'], $reason), JournalPoster::credit($inventoryAccount, $value)];
             $this->journal->post($kind === 'count' ? 'Stock count' : 'Stock write-off', $sourceId, $today,
-                ($kind === 'count' ? 'Stock count: ' : 'Write-off: ') . $item['name'] . ' (' . $room['name'] . ')', $lines, 'Posted', $me['user_id']);
+                ($kind === 'count' ? 'Stock count: ' : 'Write-off: ').$item['name'].' ('.$room['name'].')', $lines, 'Posted', $me['user_id']);
 
-            return ($diff > 0 ? 'Added ' : 'Removed ') . StockLedger::quantity(abs($diff)) . ' ' . $item['unit'] . ' (' . Format::money($value) . ').';
+            return ($diff > 0 ? 'Added ' : 'Removed ').StockLedger::quantity(abs($diff)).' '.$item['unit'].' ('.Format::money($value).').';
         });
-        $this->audit->log('log1.stock.' . $kind, ['item' => $item['name'], 'storeroom' => $room['name'], 'reason' => $reason]);
+        $this->audit->log('log1.stock.'.$kind, ['item' => $item['name'], 'storeroom' => $room['name'], 'reason' => $reason]);
 
         return $message;
     }

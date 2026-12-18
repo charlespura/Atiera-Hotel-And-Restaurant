@@ -60,16 +60,14 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
     if (!isSupported) {
         return (
             <div className="text-sm text-muted-foreground">
-                Passkeys are not supported in this browser.
-            </div>
+                {translate("Passkeys are not supported in this browser.")}</div>
         );
     }
 
     if (!showForm) {
         return (
             <Button variant="outline" onClick={() => setShowForm(true)}>
-                Add passkey
-            </Button>
+                {translate("Add passkey")}</Button>
         );
     }
 
@@ -85,20 +83,19 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g., MacBook Pro, iPhone"
+                    placeholder={translate("e.g., MacBook Pro, iPhone")}
                     className="mt-1 block w-full border-foreground/20"
                     autoFocus
                 />
                 <p className="text-xs text-muted-foreground">
-                    A name helps you identify this passkey later.
-                </p>
+                    {translate("A name helps you identify this passkey later.")}</p>
             </div>
 
             {error && <InputError message={error} />}
 
             <div className="flex gap-2">
                 <Button type="submit" disabled={isLoading || !name.trim()}>
-                    {isLoading ? 'Registering...' : 'Register passkey'}
+                    {isLoading ? translate("Registering...") : translate("Register passkey")}
                 </Button>
                 <Button type="button" variant="ghost" onClick={handleCancel}>
                     {translate("Cancel")}</Button>

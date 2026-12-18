@@ -48,10 +48,7 @@ export default function AttendanceRules({
                 <header>
                     <PageTitle title={translate("Attendance rules")} fallback />
                     <p className="mt-1 text-sm text-muted-foreground">
-                        These settings use the existing payroll keys and apply
-                        to attendance, leave, schedules, and payroll. Closed
-                        cut-offs and approved payrolls are not changed.
-                    </p>
+                        {translate("These settings use the existing payroll keys and apply to attendance, leave, schedules, and payroll. Closed cut-offs and approved payrolls are not changed.")}</p>
                 </header>
 
                 <form onSubmit={submit} className="space-y-6">
@@ -108,18 +105,14 @@ export default function AttendanceRules({
 
                     <section className="hr-card">
                         <h2 className="text-lg font-medium">
-                            Roster publishing
-                        </h2>
+                            {translate("Roster publishing")}</h2>
                         <p className="mb-3 text-sm text-muted-foreground">
-                            Schedules from this Monday on are visible to staff
-                            only after the manager publishes the week.
-                        </p>
+                            {translate("Schedules from this Monday on are visible to staff only after the manager publishes the week.")}</p>
                         <label className="block max-w-sm space-y-1">
                             <span className="text-sm font-medium">
-                                First Monday that requires publishing
-                            </span>
+                                {translate("First Monday that requires publishing")}</span>
                             <input
-                                aria-label="First Monday that requires publishing"
+                                aria-label={translate("First Monday that requires publishing")}
                                 className="hr-input w-full"
                                 type="date"
                                 value={form.data.roster_publish_from}
@@ -149,12 +142,11 @@ export default function AttendanceRules({
                             type="submit"
                             disabled={form.processing}
                         >
-                            {form.processing ? translate("Saving…") : 'Save rules'}
+                            {form.processing ? translate("Saving…") : translate("Save rules")}
                         </button>
                         {form.hasErrors && (
                             <span className="text-sm text-destructive">
-                                Check the highlighted values.
-                            </span>
+                                {translate("Check the highlighted values.")}</span>
                         )}
                     </div>
                 </form>

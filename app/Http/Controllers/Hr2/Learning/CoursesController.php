@@ -39,7 +39,7 @@ final class CoursesController
                 return redirect('/hr2/learning/course?id='.rawurlencode($courseId));
             }
 
-            return redirect('/hr2/learning/courses')->with('warning', 'This course is not available.');
+            return redirect('/hr2/learning/courses')->with('warning', __('This course is not available.'));
         }
 
         Gate::authorize('learning.course.manage');
@@ -59,15 +59,15 @@ final class CoursesController
                 return back()->withInput()->with('danger', $exception->getMessage());
             }
             if ($newId === null) {
-                return redirect('/hr2/learning/courses')->with('success', 'Course saved.');
+                return redirect('/hr2/learning/courses')->with('success', __('Course saved.'));
             }
 
-            return redirect('/hr2/learning/course?id='.rawurlencode($newId))->with('success', 'Course added. Add its lessons and quiz questions below.');
+            return redirect('/hr2/learning/course?id='.rawurlencode($newId))->with('success', __('Course added. Add its lessons and quiz questions below.'));
         }
         if ($action === 'assign') {
             $count = $courses->assign($courseId, $request->string('department_id')->trim()->toString());
 
-            return redirect('/hr2/learning/courses')->with('success', "$count employee(s) enrolled.");
+            return redirect('/hr2/learning/courses')->with('success', __(':value1 employee(s) enrolled.', ['value1' => $count]));
         }
 
         return redirect('/hr2/learning/courses');

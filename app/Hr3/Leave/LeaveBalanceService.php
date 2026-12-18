@@ -46,7 +46,7 @@ final class LeaveBalanceService
         DB::transaction(function () use ($employeeId, $year, $total, $typeIds, &$processed, &$skipped) {
             $employee = DB::table('employees')->where('employee_id', $employeeId)->lockForUpdate()->first();
             if (! $employee || ! in_array((int) $employee->status, [1, 2], true)) {
-                throw new RuleViolation('Choose an active employee.');
+                throw new RuleViolation(__('Choose an active employee.'));
             }
             foreach (array_unique(array_map('intval', $typeIds)) as $typeId) {
                 $type = DB::table('leave_types')->where('leave_type_id', $typeId)->first();
@@ -117,7 +117,7 @@ final class LeaveBalanceService
     public function closeYear(int $year): array
     {
         if (now()->toDateString() < ($year + 1).'-01-01') {
-            throw new RuleViolation('Leave year '.$year.' can be closed from January 1, '.($year + 1).'.');
+            throw new RuleViolation(__('Leave year :value1 can be closed from January 1, :value2.', ['value1' => $year, 'value2' => $year + 1]));
         }
         $this->startYear($year + 1);
         $out = ['closed' => 0, 'carried' => 0.0, 'converted' => 0.0];

@@ -35,8 +35,7 @@ export default function EmployeeClaimsList({
                     <CardHeader>
                         <CardTitle>{translate("Employees with claims")}</CardTitle>
                         <p className="text-sm text-muted-foreground">
-                            Click a name to see their claims.
-                        </p>
+                            {translate("Click a name to see their claims.")}</p>
                     </CardHeader>
                     <CardContent>
                         <DataTable label={translate("Employees")} rows={employees} rowKey={(e) => String(e.employee_id)} empty={translate("Nothing to show.")} columns={[
@@ -46,7 +45,7 @@ export default function EmployeeClaimsList({
     { label: translate("Approved"), numeric: true, cell: (e) => e.approved_claims },
     { label: translate("Paid"), numeric: true, cell: (e) => e.paid_claims },
     { label: translate("Rejected"), numeric: true, cell: (e) => e.rejected_claims },
-    { label: 'Total claims', numeric: true, cell: (e) => e.total_claims },
+    { label: translate("Total claims"), numeric: true, cell: (e) => e.total_claims },
     { label: translate("Total amount"), numeric: true, cell: (e) => <>₱{Number(e.total_amount).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</> },
 ]} />
                     </CardContent>

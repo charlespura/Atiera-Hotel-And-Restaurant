@@ -50,7 +50,7 @@ final class ExportProtectionController
             } catch (Throwable $error) {
                 Log::error('Export protection page: '.$error->getMessage());
 
-                return redirect(self::BASE)->with('danger', 'Could not save. Import database/migrations/20261124_export_protection.sql first.');
+                return redirect(self::BASE)->with('danger', __('Could not save. Import database/migrations/20261124_export_protection.sql first.'));
             }
         }
 

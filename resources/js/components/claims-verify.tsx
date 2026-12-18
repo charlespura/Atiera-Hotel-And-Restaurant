@@ -8,8 +8,8 @@ export function ClaimsVerifyCard() {
 
     return (
         <section className="hr-card">
-            <div className="hr-card-title">Verify it&apos;s you</div>
-            <p className="hr-muted -mt-3 mb-4">Claims show money, so confirm your identity first. The check lasts five minutes.</p>
+            <div className="hr-card-title">{translate("Verify it's you")}</div>
+            <p className="hr-muted -mt-3 mb-4">{translate("Claims show money, so confirm your identity first. The check lasts five minutes.")}</p>
             <form
                 className="flex flex-wrap items-end gap-3"
                 onSubmit={(event) => {

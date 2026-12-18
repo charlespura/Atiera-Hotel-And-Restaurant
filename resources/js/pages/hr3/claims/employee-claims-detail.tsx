@@ -146,8 +146,7 @@ export default function EmployeeClaimsDetail(props: Props) {
                         className="text-sm underline"
                         href="/hr3/claims/view-assign-claim"
                     >
-                        Back to claims
-                    </Link>
+                        {translate("Back to claims")}</Link>
                 </header>
                 {Object.entries(flash ?? {})
                     .filter(([, value]) => value)
@@ -200,7 +199,7 @@ export default function EmployeeClaimsDetail(props: Props) {
                         </div>
                         <Card>
                             <CardHeader>
-                                <CardTitle>Claim history</CardTitle>
+                                <CardTitle>{translate("Claim history")}</CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 <Verification
@@ -209,7 +208,7 @@ export default function EmployeeClaimsDetail(props: Props) {
                                     revealed={props.revealed}
                                 />
                                 <div className="ui-table-scroll overflow-x-auto">
-                                    <DataTable label="Claim history" rows={props.claims ?? []} rowKey={(claim) => String(claim.claim_id)} empty={translate("Nothing to show.")} columns={[
+                                    <DataTable label={translate("Claim history")} rows={props.claims ?? []} rowKey={(claim) => String(claim.claim_id)} empty={translate("Nothing to show.")} columns={[
     { label: translate("Reference"), cell: (claim) => claim.reference_id },
     { label: translate("Event"), cell: (claim) => claim.event_name ??
                                                             '—' },
@@ -230,12 +229,11 @@ export default function EmployeeClaimsDetail(props: Props) {
 ]} />
                                     {!props.claims?.length && (
                                         <p className="py-5 text-sm text-muted-foreground">
-                                            This employee has no claims.
-                                        </p>
+                                            {translate("This employee has no claims.")}</p>
                                     )}
                                 </div>
                                 <p className="text-sm text-muted-foreground">
-                                    Total of all claims:{' '}
+                                    {translate("Total of all claims:")}{' '}
                                     {amount(props.total_amount)}
                                 </p>
                             </CardContent>

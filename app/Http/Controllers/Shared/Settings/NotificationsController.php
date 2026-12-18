@@ -47,10 +47,10 @@ final class NotificationsController
     {
         $id = filter_var($request->input('id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if (! $id) {
-            return response()->json(['status' => 'error', 'message' => 'No ID provided']);
+            return response()->json(['status' => 'error', 'message' => __('No ID provided')]);
         }
 
-        return response()->json($feed->markRead($request->user(), (int) $id) ? ['status' => 'success'] : ['status' => 'error', 'message' => 'Notification not found']);
+        return response()->json($feed->markRead($request->user(), (int) $id) ? ['status' => 'success'] : ['status' => 'error', 'message' => __('Notification not found')]);
     }
 
     public function readAll(Request $request, NotificationFeed $feed): JsonResponse

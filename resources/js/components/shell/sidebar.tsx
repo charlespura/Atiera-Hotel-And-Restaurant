@@ -173,7 +173,7 @@ export function Sidebar({
                 <Link
                     href={shell.dashboard}
                     className="sidebar-brand-link"
-                    aria-label="ATIERA Hotel & Restaurant dashboard"
+                    aria-label={translate("ATIERA Hotel & Restaurant dashboard")}
                 >
                     <span className="sidebar-brand-mark">
                         <img

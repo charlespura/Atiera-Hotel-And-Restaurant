@@ -8,28 +8,31 @@ use App\Support\Audit\AuditTrail;
 use App\Support\Db;
 use App\Support\Me;
 use App\Support\Notifications\Notifier;
+use DateTimeImmutable;
 use Illuminate\Support\Facades\DB as LaravelDB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
-use DateTimeImmutable;
 use Throwable;
 
 /** HR1 applicant detail, stage history, and interview scheduling. */
 final class ApplicationService
 {
     public const OPEN_STAGES = ['New', 'Screening', 'Shortlisted', 'Assessment', 'Interview', 'Offer'];
+
     public const MOVABLE_STAGES = ['New', 'Screening', 'Shortlisted', 'Assessment', 'Interview', 'Rejected'];
+
     public const ROUNDS = ['Initial', 'Technical', 'Final'];
+
     public const MODES = ['Onsite', 'Online', 'Phone'];
+
     public const INTERVIEW_STATUSES = ['Scheduled', 'Done', 'No-show', 'Cancelled'];
 
     public function __construct(
         private AuditTrail $audit,
         private Notifier $notifier,
-    ) {
-    }
+    ) {}
 
     public function find(string $applicationId): ?array
     {
@@ -76,7 +79,7 @@ final class ApplicationService
     {
         $rows = Db::all(
             'SELECT ip.interview_id, ip.employee_id, ip.score, ip.recommendation, ip.submitted_at,
-                    ' . ($includeComments ? 'ip.comments' : 'NULL AS comments') . ',
+                    '.($includeComments ? 'ip.comments' : 'NULL AS comments').',
                     CONCAT(e.first_name, \' \', e.last_name) AS name
                FROM interview_panel ip
                JOIN interviews i ON i.interview_id = ip.interview_id
@@ -114,11 +117,11 @@ final class ApplicationService
 
     public function move(array $application, User $user, string $stage, string $note, ?float $score): string
     {
-        if (!in_array($stage, self::MOVABLE_STAGES, true)) {
-            throw new RuleViolation('Offer and Hired are set by creating an offer and by hiring.');
+        if (! in_array($stage, self::MOVABLE_STAGES, true)) {
+            throw new RuleViolation(__('Offer and Hired are set by creating an offer and by hiring.'));
         }
-        if (!in_array($application['stage'], self::OPEN_STAGES, true)) {
-            throw new RuleViolation('This application is closed (' . $application['stage'] . ').');
+        if (! in_array($application['stage'], self::OPEN_STAGES, true)) {
+            throw new RuleViolation(__('This application is closed (:value1).', ['value1' => $application['stage']]));
         }
 
         LaravelDB::transaction(function () use ($application, $user, $stage, $note, $score): void {
@@ -133,7 +136,7 @@ final class ApplicationService
             ]);
         });
 
-        return 'Moved to ' . $stage . '.';
+        return 'Moved to '.$stage.'.';
     }
 
     /** @param list<string> $panel */
@@ -146,21 +149,21 @@ final class ApplicationService
         string $mode,
         string $location,
     ): string {
-        if (!$when) {
-            throw new RuleViolation('Choose the interview date and time.');
+        if (! $when) {
+            throw new RuleViolation(__('Choose the interview date and time.'));
         }
         $panel = array_values(array_unique(array_filter($panel, static fn ($id): bool => is_string($id) && $id !== '')));
         if ($panel === []) {
-            throw new RuleViolation('Choose at least one interviewer.');
+            throw new RuleViolation(__('Choose at least one interviewer.'));
         }
 
         $validPanel = Db::all(
             'SELECT employee_id, user_id, first_name, last_name FROM employees WHERE employee_id IN ('
-                . implode(', ', array_fill(0, count($panel), '?')) . ')',
+                .implode(', ', array_fill(0, count($panel), '?')).')',
             $panel,
         );
         if ($validPanel === []) {
-            throw new RuleViolation('Choose at least one active interviewer.');
+            throw new RuleViolation(__('Choose at least one active interviewer.'));
         }
         $validIds = array_fill_keys(array_map(static fn (array $employee): string => (string) $employee['employee_id'], $validPanel), true);
         $panel = array_values(array_filter($panel, static fn (string $id): bool => isset($validIds[$id])));
@@ -183,7 +186,7 @@ final class ApplicationService
                 ]);
             }
             if (in_array($application['stage'], ['New', 'Screening', 'Shortlisted', 'Assessment'], true)) {
-                $this->moveStage($application, 'Interview', 'Interview scheduled for ' . $when->format('M j, Y g:i A'), $actor['user_id']);
+                $this->moveStage($application, 'Interview', 'Interview scheduled for '.$when->format('M j, Y g:i A'), $actor['user_id']);
             }
 
             if ($mode === 'Onsite' && Schema::hasTable('visitors')) {
@@ -196,8 +199,8 @@ final class ApplicationService
                         "INSERT INTO visitors (visit_id, visitor_name, company, phone, purpose, host_employee_id, host_name, expected_at, source, source_id, registered_by)
                          VALUES (?, ?, 'Applicant', ?, ?, ?, ?, ?, 'Interview', ?, ?)",
                         [
-                            (string) Str::uuid(), $application['first_name'] . ' ' . $application['last_name'],
-                            $application['phone'] ?? null, 'Job interview: ' . $application['posting_title'],
+                            (string) Str::uuid(), $application['first_name'].' '.$application['last_name'],
+                            $application['phone'] ?? null, 'Job interview: '.$application['posting_title'],
                             $host['employee_id'], $host['name'], $scheduledAt, $interviewId, $actor['user_id'],
                         ],
                     );
@@ -206,7 +209,7 @@ final class ApplicationService
         });
 
         foreach ($validPanel as $member) {
-            if (!in_array((string) $member['employee_id'], $panel, true) || !$member['user_id']) {
+            if (! in_array((string) $member['employee_id'], $panel, true) || ! $member['user_id']) {
                 continue;
             }
             $this->notifier->user(
@@ -216,8 +219,8 @@ final class ApplicationService
                 'interviews',
                 $interviewId,
                 'You are on an interview panel',
-                $application['first_name'] . ' ' . $application['last_name'] . ' (' . $application['posting_title'] . ') on '
-                    . $when->format('M j, g:i A') . '. Open Applicants > Interviews to score.',
+                $application['first_name'].' '.$application['last_name'].' ('.$application['posting_title'].') on '
+                    .$when->format('M j, g:i A').'. Open Applicants > Interviews to score.',
             );
         }
         $this->audit->log('hr1.interview.schedule', ['application_id' => $application['application_id'], 'interview_id' => $interviewId]);
@@ -227,11 +230,11 @@ final class ApplicationService
 
     public function setInterviewStatus(string $applicationId, string $interviewId, string $status): string
     {
-        if (!in_array($status, self::INTERVIEW_STATUSES, true)) {
-            throw new RuleViolation('Unknown status.');
+        if (! in_array($status, self::INTERVIEW_STATUSES, true)) {
+            throw new RuleViolation(__('Unknown status.'));
         }
-        if (!Db::val('SELECT 1 FROM interviews WHERE interview_id = ? AND application_id = ?', [$interviewId, $applicationId])) {
-            throw new RuleViolation('Interview not found.');
+        if (! Db::val('SELECT 1 FROM interviews WHERE interview_id = ? AND application_id = ?', [$interviewId, $applicationId])) {
+            throw new RuleViolation(__('Interview not found.'));
         }
 
         LaravelDB::transaction(function () use ($applicationId, $interviewId, $status): void {
@@ -245,7 +248,7 @@ final class ApplicationService
             }
         });
 
-        return 'Interview marked ' . $status . '.';
+        return 'Interview marked '.$status.'.';
     }
 
     /** @return list<array<string, mixed>> */
@@ -296,7 +299,7 @@ final class ApplicationService
             "SELECT 1 FROM job_offers WHERE application_id = ? AND status IN ('Pending Approval','Approved','Sent','Accepted')",
             [$applicationId],
         )) {
-            throw new RuleViolation('There is already an active offer. Withdraw it first.');
+            throw new RuleViolation(__('There is already an active offer. Withdraw it first.'));
         }
 
         $start = (string) ($input['start_date'] ?? '');
@@ -305,13 +308,13 @@ final class ApplicationService
         $positionId = trim((string) ($input['position_id'] ?? ''));
         $contractTypeId = trim((string) ($input['contract_type_id'] ?? ''));
         if ($start === '' || $expires === '' || $salary <= 0 || $positionId === '' || $contractTypeId === '') {
-            throw new RuleViolation('Position, employment type, salary, start date and answer-by date are required.');
+            throw new RuleViolation(__('Position, employment type, salary, start date and answer-by date are required.'));
         }
-        if (!Db::val('SELECT 1 FROM contract_types WHERE contract_type_id = ? AND is_active = 1', [$contractTypeId])) {
-            throw new RuleViolation('Choose an active employment type.');
+        if (! Db::val('SELECT 1 FROM contract_types WHERE contract_type_id = ? AND is_active = 1', [$contractTypeId])) {
+            throw new RuleViolation(__('Choose an active employment type.'));
         }
         if ($expires < now()->toDateString()) {
-            throw new RuleViolation('The answer-by date is in the past.');
+            throw new RuleViolation(__('The answer-by date is in the past.'));
         }
 
         $me = Me::of($user);
@@ -328,7 +331,7 @@ final class ApplicationService
             $this->moveStage(
                 $application,
                 'Offer',
-                'Offer prepared: PHP ' . number_format($salary, 2) . ' / month, start ' . $start,
+                'Offer prepared: PHP '.number_format($salary, 2).' / month, start '.$start,
                 (string) $me['user_id'],
             );
         });
@@ -338,7 +341,7 @@ final class ApplicationService
             'job_offers',
             $offerId,
             'Job offer needs approval',
-            'Offer for ' . $application['first_name'] . ' ' . $application['last_name'] . ' (' . $application['posting_title'] . ').',
+            'Offer for '.$application['first_name'].' '.$application['last_name'].' ('.$application['posting_title'].').',
         );
         $this->audit->log('hr1.offer.create', ['offer_id' => $offerId, 'application_id' => $applicationId]);
 
@@ -353,17 +356,17 @@ final class ApplicationService
             "SELECT * FROM job_offers WHERE offer_id = ? AND application_id = ? AND status = 'Pending Approval'",
             [$offerId, $applicationId],
         );
-        if (!$offer) {
-            throw new RuleViolation('This offer is not waiting for approval.');
+        if (! $offer) {
+            throw new RuleViolation(__('This offer is not waiting for approval.'));
         }
         if ((string) $offer['created_by'] === (string) $user->user_id) {
-            throw new RuleViolation('You prepared this offer, so someone else must approve it.');
+            throw new RuleViolation(__('You prepared this offer, so someone else must approve it.'));
         }
 
         $status = $approve ? 'Sent' : 'Rejected';
         $historyNote = $approve
             ? 'Offer approved and sent to the applicant'
-            : 'Offer approval rejected: ' . ($note !== '' ? $note : 'no reason given');
+            : 'Offer approval rejected: '.($note !== '' ? $note : 'no reason given');
         LaravelDB::transaction(function () use ($applicationId, $offer, $user, $status, $historyNote): void {
             Db::exec(
                 'UPDATE job_offers SET status = ?, approved_by = ?, approved_at = CURRENT_TIMESTAMP WHERE offer_id = ?',
@@ -376,17 +379,17 @@ final class ApplicationService
                 (string) $user->user_id,
             );
         });
-        $this->audit->log('hr1.offer.' . ($approve ? 'approve' : 'reject'), ['offer_id' => $offer['offer_id']]);
+        $this->audit->log('hr1.offer.'.($approve ? 'approve' : 'reject'), ['offer_id' => $offer['offer_id']]);
 
-        if ($approve && !empty($application['email'])) {
-            $url = url('/careers/my-applications.php?id=' . rawurlencode($applicationId));
-            $body = '<p>Congratulations! We would like to offer you the ' . e((string) $application['posting_title'])
-                . ' position.</p><p><a href="' . e($url) . '">Review and answer your offer</a> on the ATIERA careers portal.</p>';
+        if ($approve && ! empty($application['email'])) {
+            $url = url('/careers/my-applications.php?id='.rawurlencode($applicationId));
+            $body = '<p>Congratulations! We would like to offer you the '.e((string) $application['posting_title'])
+                .' position.</p><p><a href="'.e($url).'">Review and answer your offer</a> on the ATIERA careers portal.</p>';
             try {
                 Mail::html($body, static function ($message) use ($application, $url): void {
                     $message->to((string) $application['email'])
                         ->subject('You have a job offer from ATIERA')
-                        ->text('Congratulations! Review your job offer at ' . $url);
+                        ->text('Congratulations! Review your job offer at '.$url);
                 });
             } catch (Throwable $exception) {
                 Log::warning('HR1 offer email could not be sent.', ['exception' => $exception, 'application_id' => $applicationId]);
@@ -406,7 +409,7 @@ final class ApplicationService
                 [$offerId, $applicationId],
             );
             if ($changed === 0) {
-                throw new RuleViolation('This offer can no longer be withdrawn.');
+                throw new RuleViolation(__('This offer can no longer be withdrawn.'));
             }
             $this->moveStage(
                 ['application_id' => $applicationId, 'stage' => 'Offer'],

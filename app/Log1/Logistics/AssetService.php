@@ -19,7 +19,9 @@ use Illuminate\Support\Str;
 final class AssetService
 {
     public const STATUSES = ['In use', 'In storage', 'Under repair', 'Disposed'];
+
     public const PRIORITIES = ['Low', 'Medium', 'High', 'Urgent'];
+
     public const FIELDS = ['name', 'category', 'serial_no', 'location', 'department_id', 'supplier_id', 'po_id', 'purchase_date', 'cost', 'useful_life_months',
         'item_condition', 'maintenance_every_days', 'next_maintenance', 'notes', 'status'];
 
@@ -29,8 +31,7 @@ final class AssetService
         private Availability $availability,
         private AuditTrail $audit,
         private Notifier $notifier,
-    ) {
-    }
+    ) {}
 
     public function find(?string $id): ?array
     {
@@ -56,12 +57,12 @@ final class AssetService
         $in = array_map(static fn ($v): string => is_scalar($v) ? trim((string) $v) : '', array_replace(array_fill_keys(self::FIELDS, ''), $in));
         $name = mb_substr($in['name'], 0, 160);
         if ($name === '') {
-            throw new RuleViolation('Enter the asset name.');
+            throw new RuleViolation(__('Enter the asset name.'));
         }
         $old = $id !== '' ? $this->find($id) : null;
         $category = $in['category'];
-        if (!Lookups::typeIsActive('asset_category', $category) && (!$old || $category !== $old['category'])) {
-            throw new RuleViolation('Choose an active asset category.');
+        if (! Lookups::typeIsActive('asset_category', $category) && (! $old || $category !== $old['category'])) {
+            throw new RuleViolation(__('Choose an active asset category.'));
         }
         $every = $in['maintenance_every_days'] !== '' ? max(1, (int) $in['maintenance_every_days']) : null;
         $next = $in['next_maintenance'] ?: ($every ? date('Y-m-d', strtotime("+$every days")) : null);
@@ -72,7 +73,7 @@ final class AssetService
         if ($old) {
             $status = in_array($in['status'], self::STATUSES, true) ? $in['status'] : $old['status'];
             if ($status === 'Disposed' && $old['employee_id']) {
-                throw new RuleViolation('Take the asset back from ' . $old['holder'] . ' before disposing of it.');
+                throw new RuleViolation(__('Take the asset back from :value1 before disposing of it.', ['value1' => $old['holder']]));
             }
             Db::exec('UPDATE assets SET name = ?, category = ?, serial_no = ?, location = ?, department_id = ?, supplier_id = ?, po_id = ?, purchase_date = ?, cost = ?,
                              useful_life_months = ?, item_condition = ?, maintenance_every_days = ?, next_maintenance = ?, notes = ?, status = ? WHERE asset_id = ?', [...$values, $status, $id]);
@@ -93,8 +94,8 @@ final class AssetService
     public function active(string $id): array
     {
         $asset = $this->find($id);
-        if (!$asset || $asset['status'] === 'Disposed') {
-            throw new RuleViolation('Asset not found.');
+        if (! $asset || $asset['status'] === 'Disposed') {
+            throw new RuleViolation(__('Asset not found.'));
         }
 
         return $asset;
@@ -104,11 +105,11 @@ final class AssetService
     public function issue(array $asset, string $employeeId, string $note, array $me): string
     {
         $employee = Lookups::employee($employeeId);
-        if (!$employee || !in_array((int) $employee['status'], [1, 2], true)) {
-            throw new RuleViolation('Choose an active employee.');
+        if (! $employee || ! in_array((int) $employee['status'], [1, 2], true)) {
+            throw new RuleViolation(__('Choose an active employee.'));
         }
         if ($asset['employee_id']) {
-            throw new RuleViolation('It is still issued to ' . $asset['holder'] . '. Take it back first.');
+            throw new RuleViolation(__('It is still issued to :value1. Take it back first.', ['value1' => $asset['holder']]));
         }
         Db::tx(static function () use ($asset, $employee, $me, $note): void {
             Db::exec("UPDATE assets SET employee_id = ?, department_id = COALESCE(department_id, ?), status = 'In use' WHERE asset_id = ?", [$employee['employee_id'], $employee['department_id'], $asset['asset_id']]);
@@ -117,7 +118,7 @@ final class AssetService
         });
         $this->audit->log('log1.asset.issue', ['asset_tag' => $asset['asset_tag'], 'employee_id' => $employee['employee_id']], ['target_user_id' => $employee['user_id']]);
         if ($employee['user_id']) {
-            $this->notifier->user('employee', $employee['user_id'], null, 'assets', $asset['asset_id'], 'Asset issued to you', $asset['asset_tag'] . ' ' . $asset['name'] . ' is now under your name. Return it when you leave.');
+            $this->notifier->user('employee', $employee['user_id'], null, 'assets', $asset['asset_id'], 'Asset issued to you', $asset['asset_tag'].' '.$asset['name'].' is now under your name. Return it when you leave.');
         }
 
         return $employee['full_name'];
@@ -126,8 +127,8 @@ final class AssetService
     /** Takes the asset back in the given condition ('Lost' disposes of it); returns the condition recorded. */
     public function takeBack(array $asset, string $condition, string $note, array $me): string
     {
-        if (!$asset['employee_id']) {
-            throw new RuleViolation('This asset is not issued to anyone.');
+        if (! $asset['employee_id']) {
+            throw new RuleViolation(__('This asset is not issued to anyone.'));
         }
         $condition = in_array($condition, ['Good', 'Fair', 'Poor', 'Lost'], true) ? $condition : 'Good';
         Db::tx(static function () use ($asset, $condition, $me, $note): void {
@@ -150,11 +151,11 @@ final class AssetService
         $asset = $assetId !== '' ? $this->find($assetId) : null;
         $issue = mb_substr($issue, 0, 500);
         $location = mb_substr($location, 0, 128) ?: ($asset['location'] ?? null);
-        if (!$me['employee_id']) {
-            throw new RuleViolation('Your account is not linked to an employee record.');
+        if (! $me['employee_id']) {
+            throw new RuleViolation(__('Your account is not linked to an employee record.'));
         }
-        if ($issue === '' || (!$asset && !$location)) {
-            throw new RuleViolation('Describe the problem and choose the asset or write the location (room number, outlet).');
+        if ($issue === '' || (! $asset && ! $location)) {
+            throw new RuleViolation(__('Describe the problem and choose the asset or write the location (room number, outlet).'));
         }
         $preventive = $type === 'Preventive' && $canMaintain;
         $id = (string) Str::uuid();
@@ -163,14 +164,14 @@ final class AssetService
             Db::exec('INSERT INTO maintenance_orders (wo_id, wo_no, asset_id, location, department_id, employee_id, type, priority, issue) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
                 [$id, $no, $asset['asset_id'] ?? null, $location, $asset['department_id'] ?? $userDepartmentId, $me['employee_id'],
                     $preventive ? 'Preventive' : 'Repair', in_array($priority, self::PRIORITIES, true) ? $priority : 'Medium', $issue]);
-            if ($asset && !$preventive) {
+            if ($asset && ! $preventive) {
                 Db::exec("UPDATE assets SET status = 'Under repair' WHERE asset_id = ? AND status <> 'Disposed'", [$asset['asset_id']]);
             }
 
             return $no;
         });
-        $this->notifier->permission('maintenance.manage', null, 'maintenance_orders', $id, ($preventive ? 'Preventive maintenance' : 'Repair request') . ' ' . $no,
-            ($asset ? $asset['asset_tag'] . ' ' . $asset['name'] : $location) . ': ' . $issue);
+        $this->notifier->permission('maintenance.manage', null, 'maintenance_orders', $id, ($preventive ? 'Preventive maintenance' : 'Repair request').' '.$no,
+            ($asset ? $asset['asset_tag'].' '.$asset['name'] : $location).': '.$issue);
 
         return [$id, $no];
     }
@@ -179,8 +180,8 @@ final class AssetService
     public function openWorkOrder(string $id): array
     {
         $wo = $this->workOrder($id);
-        if (!$wo || in_array($wo['status'], ['Done', 'Cancelled'], true)) {
-            throw new RuleViolation('This work order is closed.');
+        if (! $wo || in_array($wo['status'], ['Done', 'Cancelled'], true)) {
+            throw new RuleViolation(__('This work order is closed.'));
         }
 
         return $wo;
@@ -195,12 +196,12 @@ final class AssetService
         $tech = $technicianId !== '' ? Lookups::employee($technicianId) : null;
         $availability = $tech ? $this->availability->check($tech['employee_id'], date('Y-m-d H:i:s'), date('Y-m-d H:i:s', strtotime('+4 hours')), $tech['full_name']) : ['block' => null, 'warn' => null];
         if ($availability['block']) {
-            throw new RuleViolation($availability['block'] . ' Assign another technician.');
+            throw new RuleViolation(__(':value1 Assign another technician.', ['value1' => $availability['block']]));
         }
         Db::exec("UPDATE maintenance_orders SET assigned_to = ?, priority = ?, status = 'In progress' WHERE wo_id = ?",
             [$tech['employee_id'] ?? null, in_array($priority, self::PRIORITIES, true) ? $priority : $wo['priority'], $wo['wo_id']]);
         if ($tech && $tech['user_id']) {
-            $this->notifier->user('employee', $tech['user_id'], null, 'maintenance_orders', $wo['wo_id'], 'Work order assigned: ' . $wo['wo_no'], ($wo['asset_name'] ?? $wo['location']) . ': ' . $wo['issue']);
+            $this->notifier->user('employee', $tech['user_id'], null, 'maintenance_orders', $wo['wo_id'], 'Work order assigned: '.$wo['wo_no'], ($wo['asset_name'] ?? $wo['location']).': '.$wo['issue']);
         }
 
         return $availability['warn'] ?: null;
@@ -211,17 +212,17 @@ final class AssetService
     {
         $item = Db::one('SELECT * FROM inventory_items WHERE item_id = ? AND is_active = 1', [$itemId]);
         $room = Db::one('SELECT * FROM storerooms WHERE storeroom_id = ? AND is_active = 1', [$storeroomId]);
-        if (!$item || !$room || $qty <= 0) {
-            throw new RuleViolation('Choose the part, the storeroom and the quantity used.');
+        if (! $item || ! $room || $qty <= 0) {
+            throw new RuleViolation(__('Choose the part, the storeroom and the quantity used.'));
         }
         $departmentId = $wo['department_id'] ?: $userDepartmentId;
-        if (!$departmentId) {
-            throw new RuleViolation('Set the asset\'s department first, so the parts are charged to it.');
+        if (! $departmentId) {
+            throw new RuleViolation(__('Set the asset\'s department first, so the parts are charged to it.'));
         }
         $value = Db::tx(function () use ($item, $room, $qty, $wo, $departmentId): float {
             $value = $this->stock->move($item['item_id'], $room['storeroom_id'], -$qty, null,
-                ['type' => 'Issue', 'ref_type' => 'maintenance_orders', 'ref_id' => $wo['wo_id'], 'ref_no' => $wo['wo_no'], 'department_id' => $departmentId, 'note' => 'Parts for ' . $wo['wo_no']]);
-            $this->stock->postIssue('Maintenance parts', (string) Str::uuid(), $departmentId, 'Parts used on ' . $wo['wo_no'], [[$item['category'], $value]], '5300');
+                ['type' => 'Issue', 'ref_type' => 'maintenance_orders', 'ref_id' => $wo['wo_id'], 'ref_no' => $wo['wo_no'], 'department_id' => $departmentId, 'note' => 'Parts for '.$wo['wo_no']]);
+            $this->stock->postIssue('Maintenance parts', (string) Str::uuid(), $departmentId, 'Parts used on '.$wo['wo_no'], [[$item['category'], $value]], '5300');
             Db::exec("UPDATE maintenance_orders SET parts_cost = parts_cost + ?, status = IF(status = 'Open', 'In progress', status) WHERE wo_id = ?", [$value, $wo['wo_id']]);
 
             return $value;
@@ -238,7 +239,7 @@ final class AssetService
     {
         $resolution = mb_substr($resolution, 0, 500);
         if ($resolution === '') {
-            throw new RuleViolation($done ? 'Write what was done.' : 'Write why it is cancelled.');
+            throw new RuleViolation(($done ? __('Write what was done.') : __('Write why it is cancelled.')));
         }
         Db::tx(static function () use ($wo, $done, $resolution): void {
             Db::exec('UPDATE maintenance_orders SET status = ?, resolution = ?, completed_at = NOW() WHERE wo_id = ?', [$done ? 'Done' : 'Cancelled', $resolution, $wo['wo_id']]);
@@ -252,9 +253,9 @@ final class AssetService
             // LOG2: a repaired vehicle goes back on the dispatch list.
             Db::exec("UPDATE fleet_vehicles SET status = 'Available' WHERE vehicle_id = ? AND status = 'Under maintenance'", [$wo['vehicle_id']]);
         }
-        $this->audit->log('log1.work_order.' . ($done ? 'done' : 'cancel'), ['wo_no' => $wo['wo_no'], 'parts_cost' => $wo['parts_cost']]);
+        $this->audit->log('log1.work_order.'.($done ? 'done' : 'cancel'), ['wo_no' => $wo['wo_no'], 'parts_cost' => $wo['parts_cost']]);
         if ($wo['reporter_user_id']) {
-            $this->notifier->user('employee', $wo['reporter_user_id'], null, 'maintenance_orders', $wo['wo_id'], $wo['wo_no'] . ($done ? ' fixed' : ' cancelled'), $resolution);
+            $this->notifier->user('employee', $wo['reporter_user_id'], null, 'maintenance_orders', $wo['wo_id'], $wo['wo_no'].($done ? ' fixed' : ' cancelled'), $resolution);
         }
     }
 
@@ -278,7 +279,7 @@ final class AssetService
     /** Assets not disposed of, as select options "tag · name · location". */
     public function pickList(): array
     {
-        return array_map(static fn (array $a): array => ['value' => $a['asset_id'], 'label' => $a['asset_tag'] . ' · ' . $a['name'] . ($a['location'] ? ' · ' . $a['location'] : '')],
+        return array_map(static fn (array $a): array => ['value' => $a['asset_id'], 'label' => $a['asset_tag'].' · '.$a['name'].($a['location'] ? ' · '.$a['location'] : '')],
             Db::all("SELECT asset_id, asset_tag, name, location FROM assets WHERE status <> 'Disposed' ORDER BY asset_tag"));
     }
 }

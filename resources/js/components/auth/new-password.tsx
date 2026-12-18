@@ -35,7 +35,7 @@ function PasswordField({
                     }
                     className="ui-input pw-input w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-black focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
                     placeholder={
-                        confirm ? 'Type it again' : translate("At least 8 characters")
+                        confirm ? translate("Type it again") : translate("At least 8 characters")
                     }
                 />
                 <button

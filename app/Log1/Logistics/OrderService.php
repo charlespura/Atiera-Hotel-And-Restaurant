@@ -27,8 +27,7 @@ final class OrderService
         private PayablesService $payables,
         private AuditTrail $audit,
         private Notifier $notifier,
-    ) {
-    }
+    ) {}
 
     /** erp_amount_setting('po_approval_from'): POs from this net amount wait for the Finance Manager. */
     public function approvalFrom(): float
@@ -44,7 +43,7 @@ final class OrderService
 
     public function find(?string $id): ?array
     {
-        if (!$id) {
+        if (! $id) {
             return null;
         }
 
@@ -69,8 +68,8 @@ final class OrderService
     public function approvedRequest(string $prId): array
     {
         $pr = Db::one('SELECT * FROM purchase_requests WHERE pr_id = ?', [$prId]);
-        if (!$pr || $pr['status'] !== 'Approved') {
-            throw new RuleViolation('Only an approved purchase request can be ordered.');
+        if (! $pr || $pr['status'] !== 'Approved') {
+            throw new RuleViolation(__('Only an approved purchase request can be ordered.'));
         }
 
         return $pr;
@@ -81,8 +80,8 @@ final class OrderService
     {
         $supplier = Db::one("SELECT * FROM suppliers WHERE supplier_id = ? AND status IN ('Accredited', 'Pending')", [$supplierId]);
         $amount = PayablesService::number($amount);
-        if (!$supplier || $amount <= 0) {
-            throw new RuleViolation('Choose the supplier and enter the quoted total (before VAT).');
+        if (! $supplier || $amount <= 0) {
+            throw new RuleViolation(__('Choose the supplier and enter the quoted total (before VAT).'));
         }
         Db::exec(
             'INSERT INTO supplier_quotes (quote_id, pr_id, supplier_id, amount, delivery_days, notes, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -115,16 +114,16 @@ final class OrderService
         $chosen = $supplier ? array_values(array_filter($quotes, static fn ($q) => $q['supplier_id'] === $supplier['supplier_id']))[0] ?? null : null;
         $notes = mb_substr($notes, 0, 500);
         if (count($quotes) < $needed) {
-            throw new RuleViolation("Record at least $needed supplier quotation(s) first" . ($needed === 3 ? ' (needed from ' . Format::money($quotesFrom) . ').' : '.'));
+            throw new RuleViolation(__('Record at least :value1 supplier quotation(s) first:value2', ['value1' => $needed, 'value2' => $needed === 3 ? ' (needed from '.Format::money($quotesFrom).').' : '.']));
         }
-        if (!$supplier || !$chosen) {
-            throw new RuleViolation('Choose an accredited supplier that sent a quotation.');
+        if (! $supplier || ! $chosen) {
+            throw new RuleViolation(__('Choose an accredited supplier that sent a quotation.'));
         }
         if ((float) $chosen['amount'] > (float) $quotes[0]['amount'] + 0.004 && mb_strlen($notes) < 10) {
-            throw new RuleViolation($quotes[0]['supplier'] . ' quoted lower. Write why you chose ' . $supplier['name'] . ' (quality, delivery time…).');
+            throw new RuleViolation(__(':value1 quoted lower. Write why you chose :value2 (quality, delivery time…).', ['value1' => $quotes[0]['supplier'], 'value2' => $supplier['name']]));
         }
         if ($expected && $expected < date('Y-m-d')) {
-            throw new RuleViolation('The expected delivery date is in the past.');
+            throw new RuleViolation(__('The expected delivery date is in the past.'));
         }
         $value = static fn (array $map, string $key, string $default = ''): string => is_scalar($map[$key] ?? null) ? trim((string) $map[$key]) : $default;
         $lines = [];
@@ -132,14 +131,14 @@ final class OrderService
             $price = PayablesService::number($value($prices, $line['line_id']));
             $qty = PayablesService::number(array_key_exists($line['line_id'], $quantities) ? $value($quantities, $line['line_id']) : (string) $line['qty']);
             if ($qty > 0 && $price <= 0) {
-                throw new RuleViolation('Enter the supplier\'s unit price for ' . $line['description'] . '.');
+                throw new RuleViolation(__('Enter the supplier\'s unit price for :value1.', ['value1' => $line['description']]));
             }
             if ($qty > 0) {
                 $lines[] = [$line['item_id'], $line['description'], $line['unit'], $qty, round($price, 2), $line['account_code']];
             }
         }
-        if (!$lines) {
-            throw new RuleViolation('The purchase order needs at least one line.');
+        if (! $lines) {
+            throw new RuleViolation(__('The purchase order needs at least one line.'));
         }
         $net = JournalPoster::round(array_sum(array_map(static fn ($l) => $l[3] * $l[4], $lines)));
         $vat = $this->payables->vat($net, (bool) $supplier['vat_registered']);
@@ -149,8 +148,8 @@ final class OrderService
         }
         $check = $this->budgets->check((int) date('Y'), $pr['department_id'], $need, ['purchase_requests', $pr['pr_id']]);
         $coveredByOverride = $pr['over_budget'] && $net <= (float) $pr['estimated_total'] + 0.004;
-        if (!$check['ok'] && !$coveredByOverride) {
-            throw new RuleViolation('The PO is more than the budget left: ' . $this->budgets->summary($check) . '. Lower the quantities, or ask Finance to raise the budget.');
+        if (! $check['ok'] && ! $coveredByOverride) {
+            throw new RuleViolation(__('The PO is more than the budget left: :value1. Lower the quantities, or ask Finance to raise the budget.', ['value1' => $this->budgets->summary($check)]));
         }
         $status = $net >= $this->approvalFrom() ? 'Pending approval' : 'Issued';
         $poId = (string) Str::uuid();
@@ -174,10 +173,10 @@ final class OrderService
         $this->audit->log('log1.po.create', ['po_no' => $poNo, 'pr_id' => $pr['pr_id'], 'supplier' => $supplier['name'], 'net' => $net, 'status' => $status]);
         if ($status === 'Pending approval') {
             $this->notifier->permission('purchase.po.approve', null, 'purchase_orders', $poId, 'Purchase order to approve',
-                "$poNo to " . $supplier['name'] . ' for ' . Format::money($net + $vat) . ' needs your approval.');
+                "$poNo to ".$supplier['name'].' for '.Format::money($net + $vat).' needs your approval.');
         } else {
             $this->notifier->permission('inventory.manage', null, 'purchase_orders', $poId, 'Delivery expected',
-                "$poNo from " . $supplier['name'] . ($expected ? ' is expected on ' . Format::date($expected) : ' was issued') . '.');
+                "$poNo from ".$supplier['name'].($expected ? ' is expected on '.Format::date($expected) : ' was issued').'.');
         }
 
         return [$poId, $poNo, $status, $net, $supplier['name']];
@@ -187,43 +186,43 @@ final class OrderService
     public function review(array $po, bool $approve, string $note, array $me): void
     {
         if ($po['status'] !== 'Pending approval') {
-            throw new RuleViolation('This PO is not waiting for approval.');
+            throw new RuleViolation(__('This PO is not waiting for approval.'));
         }
         if ($po['created_by'] === $me['user_id']) {
-            throw new RuleViolation('You created this PO, so someone else must approve it.');
+            throw new RuleViolation(__('You created this PO, so someone else must approve it.'));
         }
-        if (!$approve && $note === '') {
-            throw new RuleViolation('Write why the PO is rejected.');
+        if (! $approve && $note === '') {
+            throw new RuleViolation(__('Write why the PO is rejected.'));
         }
         Db::tx(function () use ($po, $approve, $me, $note): void {
             if ($approve) {
                 Db::exec("UPDATE purchase_orders SET status = 'Issued', approved_by = ?, approved_at = NOW() WHERE po_id = ?", [$me['user_id'], $po['po_id']]);
             } else {
-                Db::exec("UPDATE purchase_orders SET status = 'Cancelled', notes = CONCAT_WS(' · ', notes, ?) WHERE po_id = ?", ['Rejected: ' . $note, $po['po_id']]);
+                Db::exec("UPDATE purchase_orders SET status = 'Cancelled', notes = CONCAT_WS(' · ', notes, ?) WHERE po_id = ?", ['Rejected: '.$note, $po['po_id']]);
                 $this->budgets->release('purchase_orders', $po['po_id']);
                 $this->returnRequest($po);
             }
         });
-        $this->audit->log('log1.po.' . ($approve ? 'approve' : 'reject'), ['po_no' => $po['po_no'], 'note' => $note]);
-        $this->notifier->user('employee', $po['created_by'], null, 'purchase_orders', $po['po_id'], $po['po_no'] . ($approve ? ' approved' : ' rejected'),
-            $approve ? 'Send it to ' . $po['supplier'] . '.' : "Reason: $note. The purchase request is back in Ready to order.");
+        $this->audit->log('log1.po.'.($approve ? 'approve' : 'reject'), ['po_no' => $po['po_no'], 'note' => $note]);
+        $this->notifier->user('employee', $po['created_by'], null, 'purchase_orders', $po['po_id'], $po['po_no'].($approve ? ' approved' : ' rejected'),
+            $approve ? 'Send it to '.$po['supplier'].'.' : "Reason: $note. The purchase request is back in Ready to order.");
         if ($approve) {
             $this->notifier->permission('inventory.manage', null, 'purchase_orders', $po['po_id'], 'Delivery expected',
-                $po['po_no'] . ' from ' . $po['supplier'] . ($po['expected_date'] ? ' is expected on ' . Format::date($po['expected_date']) : ' was issued') . '.');
+                $po['po_no'].' from '.$po['supplier'].($po['expected_date'] ? ' is expected on '.Format::date($po['expected_date']) : ' was issued').'.');
         }
     }
 
     /** Cancels a PO with nothing received yet, with a reason. */
     public function cancel(array $po, string $note): void
     {
-        if (!in_array($po['status'], ['Pending approval', 'Issued'], true) || (int) Db::val('SELECT COUNT(*) FROM receiving_reports WHERE po_id = ?', [$po['po_id']]) > 0) {
-            throw new RuleViolation('Only a PO with nothing received yet can be cancelled.');
+        if (! in_array($po['status'], ['Pending approval', 'Issued'], true) || (int) Db::val('SELECT COUNT(*) FROM receiving_reports WHERE po_id = ?', [$po['po_id']]) > 0) {
+            throw new RuleViolation(__('Only a PO with nothing received yet can be cancelled.'));
         }
         if ($note === '') {
-            throw new RuleViolation('Write why the PO is cancelled.');
+            throw new RuleViolation(__('Write why the PO is cancelled.'));
         }
         Db::tx(function () use ($po, $note): void {
-            Db::exec("UPDATE purchase_orders SET status = 'Cancelled', notes = CONCAT_WS(' · ', notes, ?) WHERE po_id = ?", ['Cancelled: ' . $note, $po['po_id']]);
+            Db::exec("UPDATE purchase_orders SET status = 'Cancelled', notes = CONCAT_WS(' · ', notes, ?) WHERE po_id = ?", ['Cancelled: '.$note, $po['po_id']]);
             $this->budgets->release('purchase_orders', $po['po_id']);
             $this->returnRequest($po);
         });
@@ -233,7 +232,7 @@ final class OrderService
     /** Put a PR back to Approved (PO rejected or cancelled) and commit its budget again. */
     private function returnRequest(array $po): void
     {
-        if (!$po['pr_id']) {
+        if (! $po['pr_id']) {
             return;
         }
         Db::exec("UPDATE purchase_requests SET status = 'Approved' WHERE pr_id = ? AND status = 'Ordered'", [$po['pr_id']]);
@@ -249,36 +248,36 @@ final class OrderService
     public function receive(array $po, string $storeroomId, ?string $date, mixed $quantities, string $receiptNo, string $quality, string $notes, array $me): array
     {
         $quantities = is_array($quantities) ? $quantities : [];
-        if (!in_array($po['status'], ['Issued', 'Partially received'], true)) {
-            throw new RuleViolation('Only an issued PO can be received.');
+        if (! in_array($po['status'], ['Issued', 'Partially received'], true)) {
+            throw new RuleViolation(__('Only an issued PO can be received.'));
         }
         $storeroom = Db::one('SELECT * FROM storerooms WHERE storeroom_id = ? AND is_active = 1', [$storeroomId]);
         $date = $date ?: date('Y-m-d');
-        if (!$storeroom) {
-            throw new RuleViolation('Choose the storeroom that received the delivery.');
+        if (! $storeroom) {
+            throw new RuleViolation(__('Choose the storeroom that received the delivery.'));
         }
         if ($date > date('Y-m-d')) {
-            throw new RuleViolation('The receiving date cannot be in the future.');
+            throw new RuleViolation(__('The receiving date cannot be in the future.'));
         }
         $receive = [];
         foreach ($this->lines($po['po_id']) as $line) {
             $qty = PayablesService::number(is_scalar($quantities[$line['line_id']] ?? null) ? trim((string) $quantities[$line['line_id']]) : '');
             $remaining = (float) $line['qty'] - (float) $line['qty_received'];
             if ($qty > $remaining + 0.0005) {
-                throw new RuleViolation($line['description'] . ': only ' . StockLedger::quantity($remaining) . ' ' . $line['unit'] . ' left to receive on this PO.');
+                throw new RuleViolation(__(':value1: only :value2 :value3 left to receive on this PO.', ['value1' => $line['description'], 'value2' => StockLedger::quantity($remaining), 'value3' => $line['unit']]));
             }
             if ($qty > 0) {
                 $receive[] = [$line, $qty];
             }
         }
-        if (!$receive) {
-            throw new RuleViolation('Enter the quantity received for at least one line.');
+        if (! $receive) {
+            throw new RuleViolation(__('Enter the quantity received for at least one line.'));
         }
         $rrId = (string) Str::uuid();
         $assetLines = 0;
         $rrNo = Db::tx(function () use ($po, $storeroom, $date, $receive, $rrId, $me, $receiptNo, $quality, $notes, &$assetLines): string {
             $rrNo = $this->budgets->nextNumber('RR');
-            $onTime = !$po['expected_date'] || $date <= $po['expected_date'] ? 1 : 0;
+            $onTime = ! $po['expected_date'] || $date <= $po['expected_date'] ? 1 : 0;
             Db::exec(
                 'INSERT INTO receiving_reports (rr_id, rr_no, po_id, storeroom_id, received_date, delivery_receipt_no, quality_rating, on_time, notes, received_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                 [$rrId, $rrNo, $po['po_id'], $storeroom['storeroom_id'], $date, mb_substr($receiptNo, 0, 64) ?: null,
@@ -303,7 +302,7 @@ final class OrderService
                         $assetLines++;
                     }
                 }
-                $key = $account . '|' . $department;
+                $key = $account.'|'.$department;
                 $debits[$key] = ($debits[$key] ?? 0) + $value;
             }
             $lines = [];
@@ -312,7 +311,7 @@ final class OrderService
                 $lines[] = JournalPoster::debit($account, $value, $department ?: null, $po['po_no']);
             }
             $lines[] = JournalPoster::credit('2010', $total, null, $po['supplier']);
-            $this->journal->post('Receiving', $rrId, $date, "$rrNo: received " . $po['po_no'] . ' from ' . $po['supplier'], $lines, 'Posted', $me['user_id']);
+            $this->journal->post('Receiving', $rrId, $date, "$rrNo: received ".$po['po_no'].' from '.$po['supplier'], $lines, 'Posted', $me['user_id']);
             Db::exec('UPDATE receiving_reports SET total_value = ? WHERE rr_id = ?', [JournalPoster::round($total), $rrId]);
             $open = (int) Db::val('SELECT COUNT(*) FROM purchase_order_lines WHERE po_id = ? AND qty_received + 0.0005 < qty', [$po['po_id']]);
             Db::exec('UPDATE purchase_orders SET status = ? WHERE po_id = ?', [$open ? 'Partially received' : 'Received', $po['po_id']]);
@@ -321,7 +320,7 @@ final class OrderService
         });
         $this->audit->log('log1.po.receive', ['po_no' => $po['po_no'], 'rr_no' => $rrNo, 'storeroom' => $storeroom['name']]);
         $this->notifier->permission('payables.manage', null, 'receiving_reports', $rrId, 'Delivery received: record the invoice',
-            $po['po_no'] . ' from ' . $po['supplier'] . " was received ($rrNo). Record the supplier's invoice in FIN Payables.");
+            $po['po_no'].' from '.$po['supplier']." was received ($rrNo). Record the supplier's invoice in FIN Payables.");
 
         return [$rrNo, $assetLines];
     }
@@ -343,7 +342,7 @@ final class OrderService
     /** Number of purchase orders matching a condition on po, limited to $departmentId when given. */
     public function count(string $where, ?string $departmentId = null): int
     {
-        return (int) Db::val("SELECT COUNT(*) FROM purchase_orders po WHERE $where" . ($departmentId !== null ? ' AND po.department_id = ?' : ''), $departmentId !== null ? [$departmentId] : []);
+        return (int) Db::val("SELECT COUNT(*) FROM purchase_orders po WHERE $where".($departmentId !== null ? ' AND po.department_id = ?' : ''), $departmentId !== null ? [$departmentId] : []);
     }
 
     public function readyCount(): int
@@ -355,12 +354,12 @@ final class OrderService
     public function list(string $tab, ?string $departmentId = null): array
     {
         return Db::all('SELECT po.*, s.name AS supplier, d.name AS department_name FROM purchase_orders po JOIN suppliers s ON s.supplier_id = po.supplier_id
-                          LEFT JOIN departments d ON d.department_id = po.department_id WHERE ' . match ($tab) {
+                          LEFT JOIN departments d ON d.department_id = po.department_id WHERE '.match ($tab) {
             'approve' => "po.status = 'Pending approval'",
             'receive' => "po.status IN ('Issued', 'Partially received')",
             'all' => '1 = 1',
             default => "po.status IN ('Pending approval', 'Issued', 'Partially received')",
-        } . ($departmentId !== null ? ' AND po.department_id = ?' : '') . ' ORDER BY po.created_at DESC', $departmentId !== null ? [$departmentId] : []);
+        }.($departmentId !== null ? ' AND po.department_id = ?' : '').' ORDER BY po.created_at DESC', $departmentId !== null ? [$departmentId] : []);
     }
 
     /** Approved purchase requests waiting for a PO, with their number of quotations. */

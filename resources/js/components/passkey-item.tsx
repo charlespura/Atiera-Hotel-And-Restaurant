@@ -69,12 +69,9 @@ export default function PasskeyItem({ passkey, onDelete }: Props) {
                     </Button>
                 </DialogTrigger>
                 <DialogContent>
-                    <DialogTitle>Remove passkey</DialogTitle>
+                    <DialogTitle>{translate("Remove passkey")}</DialogTitle>
                     <DialogDescription>
-                        Are you sure you want to remove the "{passkey.name}"
-                        passkey? You will no longer be able to use it to sign
-                        in.
-                    </DialogDescription>
+                        {translate("Are you sure you want to remove the \"")}{passkey.name}{translate("\" passkey? You will no longer be able to use it to sign in.")}</DialogDescription>
                     <DialogFooter className="gap-2">
                         <DialogClose asChild>
                             <Button variant="secondary">{translate("Cancel")}</Button>
@@ -84,7 +81,7 @@ export default function PasskeyItem({ passkey, onDelete }: Props) {
                             onClick={handleDelete}
                             disabled={isDeleting}
                         >
-                            {isDeleting ? 'Removing...' : 'Remove passkey'}
+                            {isDeleting ? translate("Removing...") : translate("Remove passkey")}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

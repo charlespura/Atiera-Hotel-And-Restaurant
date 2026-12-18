@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
+use App\Support\Lookups;
 use App\Support\Me;
 use App\Support\Notifications\Notifier;
 use Illuminate\Support\Facades\DB as LaravelDB;
@@ -23,15 +24,14 @@ final class RequisitionService
         private AuditTrail $audit,
         private BudgetGuard $budgets,
         private Notifier $notifier,
-    ) {
-    }
+    ) {}
 
     /** @return array{counts: array<string, int>, rows: list<array<string, mixed>>} */
     public function listing(array $me, bool $seesAll, string $createScope, string $status): array
     {
         $where = ['1 = 1'];
         $params = [];
-        if (!$seesAll) {
+        if (! $seesAll) {
             if ($createScope === 'department') {
                 $where[] = 'r.department_id = ?';
                 $params[] = $me['department_id'] ?? '';
@@ -42,7 +42,7 @@ final class RequisitionService
         }
 
         $countRows = Db::all(
-            'SELECT r.status, COUNT(*) AS n FROM job_requisitions r WHERE ' . implode(' AND ', $where) . ' GROUP BY r.status',
+            'SELECT r.status, COUNT(*) AS n FROM job_requisitions r WHERE '.implode(' AND ', $where).' GROUP BY r.status',
             $params,
         );
         $counts = array_fill_keys(self::STATUSES, 0);
@@ -65,7 +65,7 @@ final class RequisitionService
                LEFT JOIN contract_types c ON c.contract_type_id = r.contract_type_id
                LEFT JOIN users u ON u.user_id = r.requested_by
                LEFT JOIN user_profiles up ON up.user_id = r.requested_by
-              WHERE ' . implode(' AND ', $where) . '
+              WHERE '.implode(' AND ', $where).'
               ORDER BY CASE r.status WHEN "Pending" THEN 1 WHEN "Approved" THEN 2 WHEN "Rejected" THEN 3 WHEN "Cancelled" THEN 4 ELSE 5 END, r.created_at DESC',
             $params,
         );
@@ -105,22 +105,22 @@ final class RequisitionService
         $max = $maxRaw !== null && $maxRaw !== '' ? (float) $maxRaw : null;
 
         if ($departmentId === null || $positionId === ''
-            || !$this->access->can($user, 'recruitment.requisition.create', ['department_id' => $departmentId])) {
-            throw new RuleViolation('Choose a department you manage and a position.');
+            || ! $this->access->can($user, 'recruitment.requisition.create', ['department_id' => $departmentId])) {
+            throw new RuleViolation(__('Choose a department you manage and a position.'));
         }
-        if (! \App\Support\Lookups::positionMatches($departmentId, $positionId)) {
-            throw new RuleViolation('Choose a position that belongs to the selected department.');
+        if (! Lookups::positionMatches($departmentId, $positionId)) {
+            throw new RuleViolation(__('Choose a position that belongs to the selected department.'));
         }
         if ($max !== null && $min !== null && $min > $max) {
-            throw new RuleViolation('The minimum salary is higher than the maximum.');
+            throw new RuleViolation(__('The minimum salary is higher than the maximum.'));
         }
 
         $contractTypeId = trim((string) ($input['contract_type_id'] ?? ''));
-        if ($contractTypeId !== '' && !Db::val(
+        if ($contractTypeId !== '' && ! Db::val(
             'SELECT 1 FROM contract_types WHERE contract_type_id = ? AND is_active = 1',
             [$contractTypeId],
         )) {
-            throw new RuleViolation('Choose an active employment type, or select Any.');
+            throw new RuleViolation(__('Choose an active employment type, or select Any.'));
         }
 
         $id = (string) Str::uuid();
@@ -141,7 +141,7 @@ final class RequisitionService
                 'job_requisitions',
                 $id,
                 'Manpower request needs approval',
-                $me['name'] . ' requested ' . max(1, (int) $input['slots']) . ' headcount.',
+                $me['name'].' requested '.max(1, (int) $input['slots']).' headcount.',
             );
         });
 
@@ -151,7 +151,7 @@ final class RequisitionService
     public function cancel(array $requisition, User $user): void
     {
         if ($requisition['status'] !== 'Pending') {
-            throw new RuleViolation('This request is no longer pending.');
+            throw new RuleViolation(__('This request is no longer pending.'));
         }
         if ((string) $requisition['requested_by'] !== (string) $user->user_id) {
             abort(403);
@@ -170,32 +170,31 @@ final class RequisitionService
         bool $stepUpConfirmed,
     ): string {
         if ($requisition['status'] !== 'Pending') {
-            throw new RuleViolation('This request is no longer pending.');
+            throw new RuleViolation(__('This request is no longer pending.'));
         }
         $me = Me::of($user);
-        if (!$this->access->can($user, 'recruitment.requisition.approve', ['department_id' => $requisition['department_id']])) {
+        if (! $this->access->can($user, 'recruitment.requisition.approve', ['department_id' => $requisition['department_id']])) {
             abort(403);
         }
         if ((string) $requisition['requested_by'] === (string) $me['user_id']) {
-            throw new RuleViolation('You cannot approve your own request. Another approver must review it.');
+            throw new RuleViolation(__('You cannot approve your own request. Another approver must review it.'));
         }
 
         $budget = $action === 'approve' ? $this->budgetCheck($requisition) : ['ok' => true, 'lines' => []];
         $canOverride = $this->access->can($user, 'budget.override');
-        if (!$budget['ok'] && !($canOverride && mb_strlen($budgetReason) >= 10)) {
+        if (! $budget['ok'] && ! ($canOverride && mb_strlen($budgetReason) >= 10)) {
             $summary = $this->budgets->summary($budget);
-            throw new RuleViolation('Over the FIN salaries budget: ' . $summary . ' (about ' . $budget['months']
-                . ' month(s) of pay with 13th month). ' . ($canOverride
+            throw new RuleViolation(__('Over the FIN salaries budget: :value1 (about :value2 month(s) of pay with 13th month). :value3', ['value1' => $summary, 'value2' => $budget['months'], 'value3' => $canOverride
                     ? 'Write the reason to approve it over budget.'
-                    : 'Ask Finance to raise the budget in FIN → Budgets, then approve again.'));
+                    : 'Ask Finance to raise the budget in FIN → Budgets, then approve again.']));
         }
-        if (!$budget['ok'] && !$stepUpConfirmed) {
-            throw new RuleViolation('Confirm your identity before you approve this request over budget.');
+        if (! $budget['ok'] && ! $stepUpConfirmed) {
+            throw new RuleViolation(__('Confirm your identity before you approve this request over budget.'));
         }
 
         $status = $action === 'approve' ? 'Approved' : 'Rejected';
         LaravelDB::transaction(function () use ($budget, $budgetReason, $me, $note, $requisition, $status): void {
-            if (!$budget['ok']) {
+            if (! $budget['ok']) {
                 $this->budgets->override(
                     'job_requisitions',
                     (string) $requisition['requisition_id'],
@@ -214,19 +213,19 @@ final class RequisitionService
                 'UPDATE job_requisitions SET status = ?, approved_by = ?, approved_at = CURRENT_TIMESTAMP, review_note = ? WHERE requisition_id = ?',
                 [$status, $me['user_id'], $note !== '' ? $note : null, $requisition['requisition_id']],
             );
-            $this->audit->log('hr1.requisition.' . ($status === 'Approved' ? 'approve' : 'reject'), ['requisition_id' => $requisition['requisition_id']]);
+            $this->audit->log('hr1.requisition.'.($status === 'Approved' ? 'approve' : 'reject'), ['requisition_id' => $requisition['requisition_id']]);
             $this->notifier->user(
                 'employee',
                 (string) $requisition['requested_by'],
                 null,
                 'job_requisitions',
                 (string) $requisition['requisition_id'],
-                'Manpower request ' . $status,
-                'Your manpower request was ' . strtolower($status) . '.',
+                'Manpower request '.$status,
+                'Your manpower request was '.strtolower($status).'.',
             );
         });
 
-        return 'Request ' . $status . '.';
+        return 'Request '.$status.'.';
     }
 
     public function contracts(): array

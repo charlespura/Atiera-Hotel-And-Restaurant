@@ -66,54 +66,47 @@ export default function LostFound(props: Props) {
 
     return (
         <GuestLayout
-            title="Lost something?"
-            description="Report an item you lost at ATIERA Hotel & Restaurant, or check the status of your report."
+            title={translate("Lost something?")}
+            description={translate("Report an item you lost at ATIERA Hotel & Restaurant, or check the status of your report.")}
         >
             {view === 'done' ? (
                 <section className="site-wrap site-done">
-                    <h1>We received your report</h1>
+                    <h1>{translate("We received your report")}</h1>
                     {reference ? (
                         <>
                             <div className="site-ticket">
-                                <span>Your reference number</span>
+                                <span>{translate("Your reference number")}</span>
                                 <strong>{reference}</strong>
                             </div>
                             <p className="site-muted">
-                                We sent it to your email too. Our Lost &amp;
-                                Found team checks every item we find and will
-                                email you if we find yours.
-                            </p>
+                                {translate("We sent it to your email too. Our Lost & Found team checks every item we find and will email you if we find yours.")}</p>
                         </>
                     ) : (
                         <p className="site-muted">
-                            Our Lost &amp; Found team will email you if we find
-                            your item.
-                        </p>
+                            {translate("Our Lost & Found team will email you if we find your item.")}</p>
                     )}
                     <div className="site-actions">
                         <a
                             className="ui-button ui-button-secondary site-btn"
                             href={`${self}?view=status`}
                         >
-                            Check the status
-                        </a>
+                            {translate("Check the status")}</a>
                         <a
                             className="ui-button ui-button-primary site-btn"
                             href="/booking/index.php"
                         >
-                            Back to the home page
-                        </a>
+                            {translate("Back to the home page")}</a>
                     </div>
                 </section>
             ) : view === 'status' ? (
                 <section className="site-wrap site-panel site-narrow">
                     <p className="site-eyebrow">{translate("Lost & Found")}</p>
-                    <h1>Check your report</h1>
+                    <h1>{translate("Check your report")}</h1>
                     {status && (
                         <div className="site-result">
                             <strong>{headline}</strong>
                             <span>
-                                {status.ref_no} · {status.description}
+                                {status.ref_no}  {translate("·")} {status.description}
                             </span>
                             <span className="site-muted">{text}</span>
                         </div>
@@ -145,24 +138,19 @@ export default function LostFound(props: Props) {
                             className="ui-button ui-button-primary site-btn site-btn-wide"
                             type="submit"
                         >
-                            Check status
-                        </button>
+                            {translate("Check status")}</button>
                     </form>
                     <p className="site-muted site-small">
-                        No reference number?{' '}
-                        <a href={self}>Report a lost item</a>.
+                        {translate("No reference number?")}{' '}
+                        <a href={self}>{translate("Report a lost item")}</a>.
                     </p>
                 </section>
             ) : (
                 <section className="site-wrap site-panel site-narrow">
                     <p className="site-eyebrow">{translate("Lost & Found")}</p>
-                    <h1>Lost something?</h1>
+                    <h1>{translate("Lost something?")}</h1>
                     <p className="site-muted">
-                        Tell us what you lost during your stay or visit. Items
-                        we find are kept for 180 days. We never ask for payment
-                        to return an item; if it is sent by courier, you pay the
-                        courier on delivery.
-                    </p>
+                        {translate("Tell us what you lost during your stay or visit. Items we find are kept for 180 days. We never ask for payment to return an item; if it is sent by courier, you pay the courier on delivery.")}</p>
                     <form method="post" className="site-form">
                         <input type="hidden" name="_token" value={csrf} />
                         <input type="hidden" name="action" value="report" />
@@ -201,9 +189,9 @@ export default function LostFound(props: Props) {
                         </div>
                         <div className="site-row">
                             <label className="site-field">
-                                <span>What kind of item</span>
+                                <span>{translate("What kind of item")}</span>
                                 <select {...field('category')}>
-                                    <option value="">Not sure</option>
+                                    <option value="">{translate("Not sure")}</option>
                                     {props.categories.map((category) => (
                                         <option key={category} value={category}>
                                             {category}
@@ -212,7 +200,7 @@ export default function LostFound(props: Props) {
                                 </select>
                             </label>
                             <label className="site-field">
-                                <span>Day you lost it</span>
+                                <span>{translate("Day you lost it")}</span>
                                 <input
                                     type="date"
                                     max={props.today}
@@ -222,47 +210,44 @@ export default function LostFound(props: Props) {
                             </label>
                         </div>
                         <label className="site-field">
-                            <span>Describe it</span>
+                            <span>{translate("Describe it")}</span>
                             <textarea
                                 rows={3}
                                 required
                                 maxLength={500}
-                                placeholder="Colour, brand, size, anything special about it"
+                                placeholder={translate("Colour, brand, size, anything special about it")}
                                 {...field('description')}
                             ></textarea>
                         </label>
                         <div className="site-row">
                             <label className="site-field">
-                                <span>Where you think you lost it</span>
+                                <span>{translate("Where you think you lost it")}</span>
                                 <input
                                     maxLength={160}
-                                    placeholder="Room 305, restaurant, pool"
+                                    placeholder={translate("Room 305, restaurant, pool")}
                                     {...field('lost_place')}
                                 />
                             </label>
                             <label className="site-field">
-                                <span>Booking number (optional)</span>
+                                <span>{translate("Booking number (optional)")}</span>
                                 <input maxLength={20} {...field('res_no')} />
                             </label>
                         </div>
                         <p className="site-muted site-small">
-                            We use these details only to find and return your
-                            item (Data Privacy Act of 2012).
-                        </p>
+                            {translate("We use these details only to find and return your item (Data Privacy Act of 2012).")}</p>
                         <button
                             className="ui-button ui-button-primary site-btn site-btn-wide"
                             type="submit"
                         >
-                            Send report
-                        </button>
+                            {translate("Send report")}</button>
                     </form>
                     <p className="site-muted site-small">
-                        Already reported it?{' '}
-                        <a href={`${self}?view=status`}>Check the status</a>.
+                        {translate("Already reported it?")}{' '}
+                        <a href={`${self}?view=status`}>{translate("Check the status")}</a>.
                         {props.phone !== '' && (
                             <>
                                 {' '}
-                                Urgent (passport, medicine)? Call{' '}
+                                {translate("Urgent (passport, medicine)? Call")}{' '}
                                 <a href={`tel:${dial}`}>{props.phone}</a>.
                             </>
                         )}

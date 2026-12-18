@@ -17,8 +17,7 @@ final class TableService
     public function __construct(
         private BudgetGuard $budgets,
         private AuditTrail $audit,
-    ) {
-    }
+    ) {}
 
     /** @return list<array<string, mixed>> */
     public function outlets(): array
@@ -29,17 +28,17 @@ final class TableService
     public function book(string $outletId, string $day, array $in, string $userId): string
     {
         $time = (string) ($in['time'] ?? '');
-        $at = $day !== '' && preg_match('/^\d{2}:\d{2}$/', $time) ? $day . ' ' . $time . ':00' : null;
+        $at = $day !== '' && preg_match('/^\d{2}:\d{2}$/', $time) ? $day.' '.$time.':00' : null;
         $name = mb_substr(trim((string) ($in['guest_name'] ?? '')), 0, 120);
         $party = max(1, min(60, (int) ($in['party_size'] ?? 2)));
         $tableId = (string) ($in['table_id'] ?? '');
         $table = $tableId !== '' ? Db::one('SELECT * FROM rest_tables WHERE table_id = ? AND outlet_id = ?', [$tableId, $outletId]) : null;
 
-        if (!$at || $name === '' || strtotime($at) < time() - 3600) {
-            throw new RuleViolation('Enter the guest name and a time from now on.');
+        if (! $at || $name === '' || strtotime($at) < time() - 3600) {
+            throw new RuleViolation(__('Enter the guest name and a time from now on.'));
         }
         if ($table && $party > (int) $table['seats']) {
-            throw new RuleViolation('Table ' . $table['name'] . ' seats ' . (int) $table['seats'] . '.');
+            throw new RuleViolation(__('Table :value1 seats :value2.', ['value1' => $table['name'], 'value2' => (int) $table['seats']]));
         }
         $this->checkFree($table, $at);
 
@@ -72,8 +71,8 @@ final class TableService
               WHERE b.booking_id = ? AND b.status = 'Requested'",
             [$bookingId],
         );
-        if (!$b) {
-            throw new RuleViolation('This request was already handled.');
+        if (! $b) {
+            throw new RuleViolation(__('This request was already handled.'));
         }
 
         return $b;
@@ -83,11 +82,11 @@ final class TableService
     public function confirm(array $b, string $tableId, string $userId): ?array
     {
         if (strtotime((string) $b['reserved_at']) < time()) {
-            throw new RuleViolation('That time has passed. Decline the request with a note instead.');
+            throw new RuleViolation(__('That time has passed. Decline the request with a note instead.'));
         }
         $table = $tableId !== '' ? Db::one('SELECT * FROM rest_tables WHERE table_id = ? AND outlet_id = ? AND is_active = 1', [$tableId, $b['outlet_id']]) : null;
         if ($table && (int) $b['party_size'] > (int) $table['seats']) {
-            throw new RuleViolation('Table ' . $table['name'] . ' seats ' . (int) $table['seats'] . '.');
+            throw new RuleViolation(__('Table :value1 seats :value2.', ['value1' => $table['name'], 'value2' => (int) $table['seats']]));
         }
         $this->checkFree($table, (string) $b['reserved_at']);
 
@@ -98,8 +97,8 @@ final class TableService
         $this->tell(
             $b,
             'confirm',
-            'Your table is confirmed: ' . $b['booking_no'],
-            '<p>Dear ' . e((string) $b['guest_name']) . ',</p><p>Your table for ' . (int) $b['party_size'] . ' at ' . e((string) $b['outlet_name']) . ' on ' . $this->when($b) . ' is confirmed. See you then!</p>',
+            'Your table is confirmed: '.$b['booking_no'],
+            '<p>Dear '.e((string) $b['guest_name']).',</p><p>Your table for '.(int) $b['party_size'].' at '.e((string) $b['outlet_name']).' on '.$this->when($b).' is confirmed. See you then!</p>',
         );
 
         return $table;
@@ -109,7 +108,7 @@ final class TableService
     {
         $note = mb_substr(trim($note), 0, 255);
         if ($note === '') {
-            throw new RuleViolation('Write a short note for the guest, for example another time that is free.');
+            throw new RuleViolation(__('Write a short note for the guest, for example another time that is free.'));
         }
         Db::exec(
             "UPDATE rest_table_bookings SET status = 'Cancelled', review_note = ?, created_by = COALESCE(created_by, ?) WHERE booking_id = ?",
@@ -118,8 +117,8 @@ final class TableService
         $this->tell(
             $b,
             'decline',
-            'About your table request ' . $b['booking_no'],
-            '<p>Dear ' . e((string) $b['guest_name']) . ',</p><p>Sorry, we cannot take your table request for ' . $this->when($b) . ' at ' . e((string) $b['outlet_name']) . '.</p><p>' . e($note) . '</p>',
+            'About your table request '.$b['booking_no'],
+            '<p>Dear '.e((string) $b['guest_name']).',</p><p>Sorry, we cannot take your table request for '.$this->when($b).' at '.e((string) $b['outlet_name']).'.</p><p>'.e($note).'</p>',
         );
     }
 
@@ -127,8 +126,8 @@ final class TableService
     public function booked(string $bookingId): array
     {
         $b = Db::one("SELECT * FROM rest_table_bookings WHERE booking_id = ? AND status = 'Booked'", [$bookingId]);
-        if (!$b) {
-            throw new RuleViolation('This booking is no longer open.');
+        if (! $b) {
+            throw new RuleViolation(__('This booking is no longer open.'));
         }
 
         return $b;
@@ -138,7 +137,7 @@ final class TableService
     {
         $tableId = $tableId !== '' ? $tableId : (string) ($b['table_id'] ?? '');
         if ($tableId === '' || Db::val("SELECT 1 FROM rest_orders WHERE table_id = ? AND status = 'Open'", [$tableId])) {
-            throw new RuleViolation('Choose a free table.');
+            throw new RuleViolation(__('Choose a free table.'));
         }
         $orderId = (string) Str::uuid();
         Db::tx(function () use ($b, $tableId, $orderId, $me): void {
@@ -161,11 +160,11 @@ final class TableService
     {
         $name = mb_substr(trim((string) ($in['name'] ?? '')), 0, 20);
         $id = (string) ($in['table_id'] ?? '');
-        if ($name === '' || !Db::val('SELECT 1 FROM rest_outlets WHERE outlet_id = ?', [$outletId])) {
-            throw new RuleViolation('Enter the table name.');
+        if ($name === '' || ! Db::val('SELECT 1 FROM rest_outlets WHERE outlet_id = ?', [$outletId])) {
+            throw new RuleViolation(__('Enter the table name.'));
         }
         if (Db::val('SELECT 1 FROM rest_tables WHERE outlet_id = ? AND name = ? AND table_id <> ?', [$outletId, $name, $id])) {
-            throw new RuleViolation("Table $name already exists in this outlet.");
+            throw new RuleViolation(__('Table :value1 already exists in this outlet.', ['value1' => $name]));
         }
         $values = [$name, max(1, min(30, (int) ($in['seats'] ?? 4))), ($in['is_active'] ?? true) ? 1 : 0];
         if ($id !== '' && Db::val('SELECT 1 FROM rest_tables WHERE table_id = ?', [$id])) {
@@ -195,12 +194,12 @@ final class TableService
     public function bookings(string $outletId, string $day): array
     {
         return Db::all(
-            "SELECT b.*, t.name AS table_name
+            'SELECT b.*, t.name AS table_name
                FROM rest_table_bookings b
                LEFT JOIN rest_tables t ON t.table_id = b.table_id
               WHERE b.outlet_id = ? AND b.reserved_at >= ? AND b.reserved_at < ?
-              ORDER BY b.reserved_at",
-            [$outletId, $day . ' 00:00:00', date('Y-m-d', strtotime("$day +1 day")) . ' 00:00:00'],
+              ORDER BY b.reserved_at',
+            [$outletId, $day.' 00:00:00', date('Y-m-d', strtotime("$day +1 day")).' 00:00:00'],
         );
     }
 
@@ -219,13 +218,13 @@ final class TableService
 
     private function checkFree(?array $table, string $at): void
     {
-        if (!$table) {
+        if (! $table) {
             return;
         }
         $target = strtotime($at);
         foreach (Db::all("SELECT reserved_at FROM rest_table_bookings WHERE table_id = ? AND status = 'Booked'", [$table['table_id']]) as $row) {
             if (abs(strtotime((string) $row['reserved_at']) - $target) < 7200) {
-                throw new RuleViolation('Table ' . $table['name'] . ' is already booked within 2 hours of that time.');
+                throw new RuleViolation(__('Table :value1 is already booked within 2 hours of that time.', ['value1' => $table['name']]));
             }
         }
     }
@@ -237,10 +236,10 @@ final class TableService
 
     private function tell(array $b, string $action, string $subject, string $body): void
     {
-        $this->audit->log('core2.table_request.' . $action, ['booking_no' => $b['booking_no']]);
-        if (!empty($b['email']) && !app()->isLocal()) {
+        $this->audit->log('core2.table_request.'.$action, ['booking_no' => $b['booking_no']]);
+        if (! empty($b['email']) && ! app()->isLocal()) {
             try {
-                Mail::html($body . '<p>Reference: <strong>' . e((string) $b['booking_no']) . '</strong></p><p>ATIERA Hotel &amp; Restaurant</p>', static function ($message) use ($b, $subject): void {
+                Mail::html($body.'<p>Reference: <strong>'.e((string) $b['booking_no']).'</strong></p><p>ATIERA Hotel &amp; Restaurant</p>', static function ($message) use ($b, $subject): void {
                     $message->to((string) $b['email'])->subject($subject);
                 });
             } catch (Throwable $exception) {

@@ -11,9 +11,7 @@ use Inertia\Response;
 
 final class RequirementsController
 {
-    public function __construct(private RequirementService $requirements)
-    {
-    }
+    public function __construct(private RequirementService $requirements) {}
 
     public function index(Request $request): Response
     {
@@ -42,7 +40,7 @@ final class RequirementsController
             'document_id' => ['required', 'string', 'max:36'],
             'decision' => ['required', 'string', 'in:verify,reject,waive'],
             'remarks' => ['nullable', 'string', 'max:255'],
-            'status' => ['nullable', 'string', 'in:' . implode(',', RequirementService::STATUSES)],
+            'status' => ['nullable', 'string', 'in:'.implode(',', RequirementService::STATUSES)],
         ]);
 
         try {
@@ -53,7 +51,7 @@ final class RequirementsController
                 $user,
             );
 
-            return back()->with('success', 'Document marked ' . $status . '.');
+            return back()->with('success', __('Document marked :value1.', ['value1' => $status]));
         } catch (RuleViolation $exception) {
             return back()->with('danger', $exception->getMessage());
         }

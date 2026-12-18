@@ -55,15 +55,15 @@ export default function Employees(props: Props) {
     }
     function remove(ids: string[]) {
         if (ids.length === 0) {
-            window.alert("Select at least one employee.");
+            window.alert(translate("Select at least one employee."));
             return;
         }
         const what =
             ids.length === 1 ? "this employee" : `${ids.length} employees`;
-        if (window.confirm(`Delete ${what}? This cannot be undone.`)) {
+        if (window.confirm(translate("Delete :value1? This cannot be undone.", { value1: what }))) {
             router.post(
                 "/shared/employee/delete-employee",
-                { ids: ids.join(","), confirm: "yes" },
+                { ids: ids.join(","), confirm: translate("yes") },
                 { onSuccess: () => setSelected([]) },
             );
         }
@@ -170,8 +170,7 @@ export default function Employees(props: Props) {
                         onClick={() => remove(selected)}
                         disabled={selected.length === 0}
                     >
-                        Delete selected
-                    </Button>
+                        {translate("Delete selected")}</Button>
                 )}
                 <DataTable
                     label={translate("Employees")}
@@ -186,7 +185,7 @@ export default function Employees(props: Props) {
                                       cell: (r: Row) => (
                                           <input
                                               type="checkbox"
-                                              aria-label={`Select ${r.first_name} ${r.last_name}`}
+                                              aria-label={translate("Select :value1 :value2", { value1: r.first_name, value2: r.last_name })}
                                               checked={selected.includes(
                                                   r.employee_id,
                                               )}

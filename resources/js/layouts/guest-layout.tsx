@@ -55,7 +55,7 @@ export default function GuestLayout({
     return (
         <>
             <Head>
-                <title>{`${title} · ATIÉRA Hotel & Restaurant`}</title>
+                <title>{translate(":value1 · ATIÉRA Hotel & Restaurant", { value1: title })}</title>
                 <meta name="description" content={description} />
                 {noindex && <meta name="robots" content="noindex" />}
                 {refresh && (
@@ -120,7 +120,7 @@ export default function GuestLayout({
                             className="ui-icon-button site-theme"
                             data-theme-toggle
                             aria-pressed="false"
-                            title="Light or dark"
+                            title={translate("Light or dark")}
                         >
                             <svg
                                 className="site-theme-moon"
@@ -217,22 +217,18 @@ export default function GuestLayout({
                             {info.checkout_text}
                         </p>
                         <p>
-                            Bookings are requests: nothing is charged online. We
-                            confirm by email and ask for a deposit of{' '}
+                            {translate("Bookings are requests: nothing is charged online. We confirm by email and ask for a deposit of")}{' '}
                             {info.deposit_nights}  {translate("night(s).")}</p>
                         <p>
                             <a href="/booking/lost-found.php">
-                                Lost something? Tell us
-                            </a>
+                                {translate("Lost something? Tell us")}</a>
                         </p>
                     </div>
                 </div>
                 <div className="site-wrap site-footer-base">
                     <span>© {year} ATIÉRA Hotel &amp; Restaurant</span>
                     <span>
-                        Your details are handled under the Data Privacy Act of
-                        2012 (RA 10173).
-                    </span>
+                        {translate("Your details are handled under the Data Privacy Act of 2012 (RA 10173).")}</span>
                 </div>
             </footer>
         </>

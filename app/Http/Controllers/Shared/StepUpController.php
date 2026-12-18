@@ -67,7 +67,7 @@ final class StepUpController extends Controller
         }
 
         return redirect($this->safeIntended((string) ($validated['intended'] ?? '/')))
-            ->with('info', 'Identity confirmed for five minutes. Submit the sensitive action again to continue.');
+            ->with('info', __('Identity confirmed for five minutes. Submit the sensitive action again to continue.'));
     }
 
     private function recordFailure(string $userId): int

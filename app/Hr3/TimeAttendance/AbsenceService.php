@@ -134,16 +134,16 @@ final class AbsenceService
                 ->lockForUpdate()
                 ->first(['es.schedule_id', 'e.user_id']);
             if (! $schedule) {
-                throw new RuleViolation('There is no scheduled shift on that date: an absence needs a work day.');
+                throw new RuleViolation(__('There is no scheduled shift on that date: an absence needs a work day.'));
             }
             if (DB::table('attendance')->where('schedule_id', $schedule->schedule_id)->whereNotNull('clock_in')->exists()) {
-                throw new RuleViolation('The employee clocked in that day: correct the attendance instead.');
+                throw new RuleViolation(__('The employee clocked in that day: correct the attendance instead.'));
             }
             if (DB::table('absences')->where('schedule_id', $schedule->schedule_id)->exists()) {
-                throw new RuleViolation('That absence is already recorded.');
+                throw new RuleViolation(__('That absence is already recorded.'));
             }
             if ($this->locked($date)) {
-                throw new RuleViolation('The payroll for that date is approved.');
+                throw new RuleViolation(__('The payroll for that date is approved.'));
             }
 
             DB::table('absences')->insert([
@@ -392,14 +392,14 @@ final class AbsenceService
         $absence = DB::table('absences as a')->join('employees as e', 'e.employee_id', '=', 'a.employee_id')
             ->where('a.absence_id', $absenceId)->first(['a.*', 'e.department_id', 'e.user_id']);
         if (! $absence) {
-            throw new RuleViolation('Absence not found.');
+            throw new RuleViolation(__('Absence not found.'));
         }
         $actorEmployeeId = (string) ($this->access->for($actor)['employee_id'] ?? '');
         if ($this->access->scope($actor, 'attendance.correction.approve') !== 'all' || $absence->employee_id === $actorEmployeeId) {
-            throw new RuleViolation('Absences are decided by HR, never by the employee.');
+            throw new RuleViolation(__('Absences are decided by HR, never by the employee.'));
         }
         if ($absence->payroll_period_id || $this->locked((string) $absence->absence_date)) {
-            throw new RuleViolation('This absence is in a closed cut-off or an approved payroll and can no longer change.');
+            throw new RuleViolation(__('This absence is in a closed cut-off or an approved payroll and can no longer change.'));
         }
         $reason = trim($reason);
         if ($decision === 'unexcused') {
@@ -413,7 +413,7 @@ final class AbsenceService
             $message = 'Marked unexcused: it is deducted in the next payroll.';
         } elseif ($decision === 'excused') {
             if ($reason === '') {
-                throw new RuleViolation('Give the reason the absence is excused.');
+                throw new RuleViolation(__('Give the reason the absence is excused.'));
             }
             DB::table('absences')->where('absence_id', $absenceId)->update([
                 'status' => 'Excused',
@@ -447,7 +447,7 @@ final class AbsenceService
 
             return 'Covered by leave ('.$leave['total_days'].' day from the balance).';
         } else {
-            throw new RuleViolation('Choose what to do with the absence.');
+            throw new RuleViolation(__('Choose what to do with the absence.'));
         }
 
         DB::table('attendance_exceptions')->where('type', 'absent')->where('schedule_id', $absence->schedule_id)

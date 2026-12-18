@@ -35,25 +35,25 @@ final class LeaveBlackoutController
                     ]);
                     $result = $blackouts->add($data['name'], $data['start_date'], $data['end_date'], (string) ($data['department_id'] ?? ''), (string) $user->user_id);
 
-                    return back()->with('success', 'Blackout added: '.$data['name'].'.'.($result['pending'] ? ' '.$result['pending'].' pending request(s) fall on these dates; approvers will see a warning.' : ''));
+                    return back()->with('success', __('Blackout added: :value1.:value2', ['value1' => $data['name'], 'value2' => $result['pending'] ? ' '.$result['pending'].' pending request(s) fall on these dates; approvers will see a warning.' : '']));
                 }
                 if ($action === 'delete') {
                     $request->validate(['blackout_id' => ['required', 'integer', 'min:1']]);
                     $row = $blackouts->delete((int) $request->input('blackout_id'));
 
-                    return $row ? back()->with('info', 'Blackout removed: '.$row['name'].'.') : back()->with('info', 'That blackout was already removed.');
+                    return $row ? back()->with('info', __('Blackout removed: :value1.', ['value1' => $row['name']])) : back()->with('info', __('That blackout was already removed.'));
                 }
                 if ($action === 'exempt') {
                     $request->validate(['exempt' => ['nullable', 'array'], 'exempt.*' => ['integer', 'min:1']]);
                     $blackouts->saveExemptions((array) $request->input('exempt', []));
 
-                    return back()->with('success', 'Saved which leave types can be filed on blackout dates.');
+                    return back()->with('success', __('Saved which leave types can be filed on blackout dates.'));
                 }
             } catch (RuleViolation $exception) {
                 return back()->withInput()->with('danger', $exception->getMessage());
             }
 
-            return back()->with('danger', 'Choose a valid blackout action.');
+            return back()->with('danger', __('Choose a valid blackout action.'));
         }
 
         return Inertia::render('hr3/leave/blackouts', [

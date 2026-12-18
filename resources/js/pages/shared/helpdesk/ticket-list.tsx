@@ -31,10 +31,10 @@ export function TicketTable({
             label={translate("Tickets")}
             rows={tickets}
             rowKey={(t) => t.ticket_id}
-            empty="No tickets."
+            empty={translate("No tickets.")}
             columns={[
                 {
-                    label: "Ticket",
+                    label: translate("Ticket"),
                     cell: (t) => (
                         <>
                             <Link

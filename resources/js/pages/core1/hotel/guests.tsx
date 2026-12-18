@@ -1,4 +1,4 @@
-import { t as translate } from '@/lib/i18n';
+import { tk, t as translate  } from '@/lib/i18n';
 import { FlashMessage, DataTable } from '@/components/erp';
 import { PageTitle } from '@/components/shell/page-title';
 import { Head, Link, router, useForm } from '@inertiajs/react';
@@ -133,11 +133,11 @@ function ProfileForm({ guest, customers }: { guest: Profile; customers: Props['c
                             onChange={(event) => form.setData(key, event.target.value)} />
                     </Field>)}
                 </div>
-                <Field label="Preferences and notes" error={form.errors.notes}>
+                <Field label={translate("Preferences and notes")} error={form.errors.notes}>
                     <textarea className="rounded-md border bg-background p-2" rows={2} maxLength={500} value={form.data.notes}
                         onChange={(event) => form.setData('notes', event.target.value)} />
                 </Field>
-                <Field label="Company that pays (city ledger)" error={form.errors.customer_id}>
+                <Field label={translate("Company that pays (city ledger)")} error={form.errors.customer_id}>
                     <select className={selectClass} value={form.data.customer_id} onChange={(event) => form.setData('customer_id', event.target.value)}>
                         <option value="">{translate("None")}</option>
                         {customers.map((customer) => <option key={customer.customer_id} value={customer.customer_id}>{customer.name}</option>)}
@@ -149,11 +149,11 @@ function ProfileForm({ guest, customers }: { guest: Profile; customers: Props['c
                 <label className="flex items-center gap-2 text-sm">
                     <input type="checkbox" checked={form.data.blacklisted} onChange={(event) => form.setData('blacklisted', event.target.checked)} />
                     {translate("Blacklisted")}</label>
-                {form.data.blacklisted && <Field label="Blacklist reason" error={form.errors.blacklist_reason}>
+                {form.data.blacklisted && <Field label={translate("Blacklist reason")} error={form.errors.blacklist_reason}>
                     <Input required maxLength={255} value={form.data.blacklist_reason}
                         onChange={(event) => form.setData('blacklist_reason', event.target.value)} />
                 </Field>}
-                <Button type="submit" disabled={form.processing}>Save profile</Button>
+                <Button type="submit" disabled={form.processing}>{translate("Save profile")}</Button>
             </form>
         </CardContent>
     </Card>;
@@ -168,7 +168,7 @@ function FeedbackForm({ id, stays }: { id: string; stays: Stay[] }) {
     }
 
     return <form onSubmit={submit} className="space-y-3">
-        <h3 className="font-semibold">Record feedback given in person</h3>
+        <h3 className="font-semibold">{translate("Record feedback given in person")}</h3>
         <div className="grid items-start gap-3 md:grid-cols-2">
             <Field label={translate("Stay")} error={form.errors.reservation_id}>
                 <select className={selectClass} value={form.data.reservation_id} onChange={(event) => form.setData('reservation_id', event.target.value)}>
@@ -177,14 +177,14 @@ function FeedbackForm({ id, stays }: { id: string; stays: Stay[] }) {
             </Field>
             <Field label={translate("Rating")} error={form.errors.rating}>
                 <select className={selectClass} value={form.data.rating} onChange={(event) => form.setData('rating', event.target.value)}>
-                    {['5 - Excellent', '4 - Good', '3 - OK', '2 - Poor', '1 - Very poor'].map((option) => <option key={option} value={option[0]}>{option}</option>)}
+                    {[tk('5 - Excellent'), tk('4 - Good'), tk('3 - OK'), tk('2 - Poor'), tk('1 - Very poor')].map((option) => <option key={option} value={option[0]}>{translate(option, undefined, 'status')}</option>)}
                 </select>
             </Field>
         </div>
         <Field label={translate("Comments")} error={form.errors.comments}>
             <Input maxLength={2000} value={form.data.comments} onChange={(event) => form.setData('comments', event.target.value)} />
         </Field>
-        <Button type="submit" variant="outline" disabled={form.processing}>Save feedback</Button>
+        <Button type="submit" variant="outline" disabled={form.processing}>{translate("Save feedback")}</Button>
     </form>;
 }
 
@@ -192,17 +192,17 @@ function ProfilePanel({ guest, stats, stays, customers }: { guest: Profile; stat
     const finished = stays.filter((stay) => stay.status === 'Checked out');
 
     return <>
-        <Link href={base} className={linkClass}>Back to guests</Link>
+        <Link href={base} className={linkClass}>{translate("Back to guests")}</Link>
         <Stats items={[['Stays', stats.stays], ['Nights', stats.nights], ['Total spent', money(stats.spent)], ['Average rating', stats.rating === null ? '-' : stats.rating.toFixed(1) + ' / 5']]} />
         <div className="hr-split hr-split-form">
             <Card>
                 <CardHeader>
                     <CardTitle className="flex flex-wrap items-center gap-2">{name(guest)} <Status guest={guest} /></CardTitle>
-                    <p className={muted}>{guest.id_type ? guest.id_type + ' ' + guest.masked_id : 'No ID on file'}</p>
+                    <p className={muted}>{guest.id_type ? guest.id_type + ' ' + guest.masked_id : translate("No ID on file")}</p>
                     {Boolean(guest.blacklisted) && <p className="text-sm text-destructive">{guest.blacklist_reason}</p>}
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    <Table headers={['Stay', 'Room', 'Spent', 'Feedback', 'Status']} empty="No stays yet."
+                    <Table headers={['Stay', 'Room', 'Spent', 'Feedback', 'Status']} empty={translate("No stays yet.")}
                         rows={stays.map((stay) => ({ id: stay.reservation_id, cells: [
                             <><a href={'/core1/hotel/reservations.php?id=' + encodeURIComponent(stay.reservation_id)} className={linkClass}>{stay.res_no}</a>
                                 <p className={muted}>{stay.arrival}  {translate("to")} {stay.departure}</p></>,
@@ -229,10 +229,10 @@ function GuestList({ search, guests }: Pick<Props, 'search' | 'guests'>) {
 
     return <>
         <form onSubmit={submit} className="flex max-w-lg gap-2">
-            <Input key={search} type="search" name="q" aria-label="Search guests" placeholder="Name, email or phone" defaultValue={search} maxLength={80} />
+            <Input key={search} type="search" name="q" aria-label={translate("Search guests")} placeholder={translate("Name, email or phone")} defaultValue={search} maxLength={80} />
             <Button type="submit">{translate("Search")}</Button>
         </form>
-        <Table headers={['Guest', 'Contact', 'Stays', 'Last arrival']} empty={search ? 'No guests match this search.' : 'No guests yet.'}
+        <Table headers={['Guest', 'Contact', 'Stays', 'Last arrival']} empty={search ? translate("No guests match this search.") : translate("No guests yet.")}
             rows={guests.map((guest) => ({ id: guest.guest_id, cells: [
                 <div className="flex flex-wrap items-center gap-2"><Link href={guestUrl(guest.guest_id)} className={linkClass}>{name(guest)}</Link><Status guest={guest} /></div>,
                 <>{guest.email}<p className={muted}>{guest.phone}</p></>, guest.stays, guest.last_arrival ?? '-',
@@ -248,7 +248,7 @@ function FeedbackList({ feedback }: { feedback: Feedback[] }) {
 
     return <>
         <Stats items={[['Average rating', average], ['Responses', count], ['Rated 4 or 5', high], ['Rated 1 or 2', feedback.filter((row) => row.rating <= 2).length]]} />
-        <Table headers={['Guest', 'Rating', 'Comments', 'When']} empty="No feedback yet. Guests get a feedback link at check-out."
+        <Table headers={['Guest', 'Rating', 'Comments', 'When']} empty={translate("No feedback yet. Guests get a feedback link at check-out.")}
             rows={feedback.map((row) => ({ id: row.feedback_id, cells: [
                 <><Link href={guestUrl(row.guest_id)} className={linkClass}>{row.guest_name}</Link><p className={muted}>{row.res_no} / {row.source}</p></>,
                 row.rating + ' / 5', row.comments ?? '', row.created_at,
@@ -259,10 +259,10 @@ function FeedbackList({ feedback }: { feedback: Feedback[] }) {
 
 export default function Guests({ tab, search, guests, guest, stays, stats, customers, feedback }: Props) {
 
-    return <AppLayout breadcrumbs={[{ title: 'Guests & feedback', href: base }]}>
-        <Head title={guest ? name(guest) + ' | Guests & feedback' : 'Guests & feedback'} />
+    return <AppLayout breadcrumbs={[{ title: translate("Guests & feedback"), href: base }]}>
+        <Head title={guest ? name(guest) + ' | Guests & feedback' : translate("Guests & feedback")} />
         <div className="space-y-4">
-            <PageTitle title="Guests & feedback" fallback />
+            <PageTitle title={translate("Guests & feedback")} fallback />
             {/* The module tabs are in main's tab row above the page (components/shell). */}
             <FlashMessage />
             {guest && stats

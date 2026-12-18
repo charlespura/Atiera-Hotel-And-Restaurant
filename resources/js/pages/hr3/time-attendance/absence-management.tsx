@@ -72,12 +72,12 @@ export default function AbsenceManagement(props: Props) {
 
     return (
         <>
-            <Head title="Absences" />
+            <Head title={translate("Absences")} />
             <div className="space-y-6">
                 <header>
-                    <PageTitle title="Absences" fallback />
+                    <PageTitle title={translate("Absences")} fallback />
                     <p className="mt-1 text-sm text-muted-foreground">
-                        {props.scope === 'department' ? translate("Your department") : props.scope === 'own' ? 'Your attendance' : translate("All departments")}
+                        {props.scope === 'department' ? translate("Your department") : props.scope === 'own' ? translate("Your attendance") : translate("All departments")}
                     </p>
                 </header>
                 <FlashMessage />
@@ -99,13 +99,13 @@ export default function AbsenceManagement(props: Props) {
                 <div className={`grid items-start gap-6 ${props.canManage || props.canDetect ? 'xl:grid-cols-[minmax(0,1fr)_22rem]' : ''}`}>
                     <section className="hr-card space-y-4">
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
-                            <h2 className="text-lg font-medium">Absence records</h2>
-                            <span className="text-sm text-muted-foreground">{props.absences.length} record(s)</span>
+                            <h2 className="text-lg font-medium">{translate("Absence records")}</h2>
+                            <span className="text-sm text-muted-foreground">{props.absences.length}  {translate("record(s)")}</span>
                         </div>
                         <form method="get" action={page} className="flex flex-wrap items-end gap-3">
                             <label className="space-y-1 text-sm">
                                 <span className="block">{translate("Employee")}</span>
-                                <input className="hr-input" type="search" name="employee_id" placeholder="Name or ID" defaultValue={filters.employee_id} />
+                                <input className="hr-input" type="search" name="employee_id" placeholder={translate("Name or ID")} defaultValue={filters.employee_id} />
                             </label>
                             <label className="space-y-1 text-sm">
                                 <span className="block">{translate("From")}</span>
@@ -133,29 +133,29 @@ export default function AbsenceManagement(props: Props) {
                                 <span className="block">{translate("Source")}</span>
                                 <select className="hr-input" name="auto_detected" defaultValue={filters.auto_detected}>
                                     <option value="">{translate("All")}</option>
-                                    <option value="1">Auto-detected</option>
-                                    <option value="0">Manual</option>
+                                    <option value="1">{translate("Auto-detected")}</option>
+                                    <option value="0">{translate("Manual")}</option>
                                 </select>
                             </label>
-                            <button className="ui-button ui-button-primary" type="submit">Apply filter</button>
+                            <button className="ui-button ui-button-primary" type="submit">{translate("Apply filter")}</button>
                             <a className="ui-button ui-button-secondary" href={page}>{translate("Clear")}</a>
                         </form>
 
-                        <DataTable label={translate("Records")} rows={props.absences} rowKey={(row) => String(row.absence_id)} empty="No absence records found." columns={[
+                        <DataTable label={translate("Records")} rows={props.absences} rowKey={(row) => String(row.absence_id)} empty={translate("No absence records found.")} columns={[
     { label: translate("Date"), cell: (row) => <>{row.absence_date}
-                                                {row.related_leave_request_id && <small className="block text-green-700">Has leave</small>}</> },
+                                                {row.related_leave_request_id && <small className="block text-green-700">{translate("Has leave")}</small>}</> },
     { label: translate("Employee"), cell: (row) => <><strong>{row.employee_name || translate("Unknown")}</strong>
                                                 <small className="block text-muted-foreground">
-                                                    {row.position_title || '—'} · ID: {row.employee_code || row.employee_id}
+                                                    {row.position_title || '—'}  {translate("· ID:")} {row.employee_code || row.employee_id}
                                                 </small></> },
     { label: translate("Department"), cell: (row) => row.department_name || '—' },
     { label: translate("Type"), cell: (row) => props.types[row.absence_type] || row.absence_type },
     { label: translate("Status"), cell: (row) => row.status },
     { label: translate("Source"), cell: (row) => row.auto_detected ? 'Auto' : 'Manual' },
-    { label: 'Penalty', cell: (row) => row.penalty_applied ? 'Yes' : 'No' },
+    { label: translate("Penalty"), cell: (row) => row.penalty_applied ? 'Yes' : 'No' },
     { label: translate("Deduction"), numeric: true, cell: (row) => <>₱{Number(row.deducted_amount || 0).toFixed(2)}</> },
     ...(props.canManage ? [{ label: translate("Actions"), cell: (row: NonNullable<typeof props.absences>[number]) => <><a className="mr-2 underline" href={url({ ...filters, decide: row.absence_id })}>{translate("Decide")}</a>
-                                                    {!row.payroll_period_id && row.employee_id !== props.currentEmployeeId && <a className="underline" href={`/hr3/time-attendance/corrections.php?for=1&employee=${encodeURIComponent(row.employee_id)}&date=${row.absence_date}#correctionForm`}>Fix</a>}</> }] : []),
+                                                    {!row.payroll_period_id && row.employee_id !== props.currentEmployeeId && <a className="underline" href={`/hr3/time-attendance/corrections.php?for=1&employee=${encodeURIComponent(row.employee_id)}&date=${row.absence_date}#correctionForm`}>{translate("Fix")}</a>}</> }] : []),
 ]} />
                     </section>
 
@@ -164,25 +164,25 @@ export default function AbsenceManagement(props: Props) {
                             {props.deciding ? (
                                 <>
                                     <div className="flex justify-between gap-2">
-                                        <h2 className="text-lg font-medium">Decide the absence</h2>
+                                        <h2 className="text-lg font-medium">{translate("Decide the absence")}</h2>
                                         <a className="underline" href={url(filters)}>{translate("Close")}</a>
                                     </div>
                                     <p className="text-sm text-muted-foreground">
-                                        {props.deciding.employee_name}, {props.deciding.absence_date} · {props.deciding.absence_type} · {props.deciding.status}
+                                        {props.deciding.employee_name}, {props.deciding.absence_date}  {translate("·")} {props.deciding.absence_type}  {translate("·")} {props.deciding.status}
                                     </p>
                                     <form onSubmit={(event) => submit(event, 'decide', { absence_id: props.deciding?.absence_id ?? '' })} className="space-y-3">
                                         <label className="block space-y-1 text-sm">
                                             <span>{translate("Decision")}</span>
                                             <select className="hr-input w-full" value={form.data.decision} onChange={(event) => form.setData('decision', event.target.value)}>
-                                                <option value="unexcused">Unexcused: deducted in next payroll</option>
-                                                <option value="excused">Excused: no deduction</option>
-                                                <option value="leave">Cover with leave: uses leave balance</option>
+                                                <option value="unexcused">{translate("Unexcused: deducted in next payroll")}</option>
+                                                <option value="excused">{translate("Excused: no deduction")}</option>
+                                                <option value="leave">{translate("Cover with leave: uses leave balance")}</option>
                                             </select>
                                         </label>
                                         <label className="block space-y-1 text-sm">
                                             <span>{translate("Leave type")}</span>
                                             <select className="hr-input w-full" value={form.data.leave_type_id} onChange={(event) => form.setData('leave_type_id', event.target.value)}>
-                                                <option value="">Choose a leave type</option>
+                                                <option value="">{translate("Choose a leave type")}</option>
                                                 {Object.entries(props.leaveTypes).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                                             </select>
                                         </label>
@@ -194,7 +194,7 @@ export default function AbsenceManagement(props: Props) {
                                         {form.errors.absence_id && <p className="text-sm text-destructive">{form.errors.absence_id}</p>}
                                         {form.errors.decision && <p className="text-sm text-destructive">{form.errors.decision}</p>}
                                         {form.errors.leave_type_id && <p className="text-sm text-destructive">{form.errors.leave_type_id}</p>}
-                                        <p className="text-sm text-muted-foreground">The amount is worked out by payroll. Deducted absences and closed cut-offs are final.</p>
+                                        <p className="text-sm text-muted-foreground">{translate("The amount is worked out by payroll. Deducted absences and closed cut-offs are final.")}</p>
                                         <button className="ui-button ui-button-primary" type="submit" disabled={form.processing}>
                                             {translate("Save decision")}</button>
                                     </form>
@@ -202,7 +202,7 @@ export default function AbsenceManagement(props: Props) {
                             ) : props.creating ? (
                                 <>
                                     <div className="flex justify-between gap-2">
-                                        <h2 className="text-lg font-medium">Add a manual absence</h2>
+                                        <h2 className="text-lg font-medium">{translate("Add a manual absence")}</h2>
                                         <a className="underline" href={url(filters)}>{translate("Close")}</a>
                                     </div>
                                     <form onSubmit={(event) => submit(event, 'create')} className="space-y-3">
@@ -212,7 +212,7 @@ export default function AbsenceManagement(props: Props) {
                                         </label>
                                         {form.errors.employee_id && <p className="text-sm text-destructive">{form.errors.employee_id}</p>}
                                         <label className="block space-y-1 text-sm">
-                                            <span>Absence date</span>
+                                            <span>{translate("Absence date")}</span>
                                             <input className="hr-input w-full" type="date" value={form.data.absence_date} onChange={(event) => form.setData('absence_date', event.target.value)} required />
                                         </label>
                                         {form.errors.absence_date && <p className="text-sm text-destructive">{form.errors.absence_date}</p>}
@@ -220,16 +220,16 @@ export default function AbsenceManagement(props: Props) {
                                             <span>{translate("Reason")}</span>
                                             <textarea className="hr-input w-full" rows={3} value={form.data.reason} onChange={(event) => form.setData('reason', event.target.value)} />
                                         </label>
-                                        <p className="text-sm text-muted-foreground">Only a scheduled shift with no clock-in can be recorded.</p>
-                                        <button className="ui-button ui-button-primary" type="submit" disabled={form.processing}>Record absence</button>
+                                        <p className="text-sm text-muted-foreground">{translate("Only a scheduled shift with no clock-in can be recorded.")}</p>
+                                        <button className="ui-button ui-button-primary" type="submit" disabled={form.processing}>{translate("Record absence")}</button>
                                     </form>
                                 </>
                             ) : (
                                 <>
                                     {props.canDetect && (
                                         <>
-                                            <h2 className="text-lg font-medium">Run absence detection</h2>
-                                            <p className="text-sm text-muted-foreground">Up to 92 days. A shift must have ended without a clock-in.</p>
+                                            <h2 className="text-lg font-medium">{translate("Run absence detection")}</h2>
+                                            <p className="text-sm text-muted-foreground">{translate("Up to 92 days. A shift must have ended without a clock-in.")}</p>
                                             <form onSubmit={(event) => submit(event, 'detect')} className="space-y-3">
                                                 <label className="block space-y-1 text-sm">
                                                     <span>{translate("Start date")}</span>
@@ -241,11 +241,11 @@ export default function AbsenceManagement(props: Props) {
                                                     <input className="hr-input w-full" type="date" value={form.data.end_date} onChange={(event) => form.setData('end_date', event.target.value)} required />
                                                 </label>
                                                 {form.errors.end_date && <p className="text-sm text-destructive">{form.errors.end_date}</p>}
-                                                <button className="ui-button ui-button-primary" type="submit" disabled={form.processing}>Run detection now</button>
+                                                <button className="ui-button ui-button-primary" type="submit" disabled={form.processing}>{translate("Run detection now")}</button>
                                             </form>
                                         </>
                                     )}
-                                    {props.canManage && <a className="ui-button ui-button-secondary block text-center" href={url({ ...filters, new: '1' })}>+ Add manual absence</a>}
+                                    {props.canManage && <a className="ui-button ui-button-secondary block text-center" href={url({ ...filters, new: '1' })}>{translate("+ Add manual absence")}</a>}
                                 </>
                             )}
                         </aside>

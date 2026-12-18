@@ -43,7 +43,7 @@ export default function SecurityAlerts(props: Props) {
                 <PageTitle title={translate("Security alerts")} fallback />
                 <FlashMessage />
                 <Panel
-                    title={`Security alerts · ${props.highOpen} unchecked High`}
+                    title={translate("Security alerts · :value1 unchecked High", { value1: props.highOpen })}
                 >
                     <div className="mb-3 flex gap-2">
                         <Button
@@ -51,14 +51,14 @@ export default function SecurityAlerts(props: Props) {
                             size="sm"
                             variant={props.onlyOpen ? "default" : "outline"}
                         >
-                            <Link href={`${base}?open=1`}>Open alerts</Link>
+                            <Link href={`${base}?open=1`}>{translate("Open alerts")}</Link>
                         </Button>
                         <Button
                             asChild
                             size="sm"
                             variant={!props.onlyOpen ? "default" : "outline"}
                         >
-                            <Link href={`${base}?open=0`}>All alerts</Link>
+                            <Link href={`${base}?open=0`}>{translate("All alerts")}</Link>
                         </Button>
                     </div>
                     <DataTable
@@ -67,8 +67,8 @@ export default function SecurityAlerts(props: Props) {
                         rowKey={(a) => a.alert_id}
                         empty={
                             props.onlyOpen
-                                ? "No open security alerts."
-                                : "No security alerts have been recorded."
+                                ? translate("No open security alerts.")
+                                : translate("No security alerts have been recorded.")
                         }
                         columns={[
                             {
@@ -76,13 +76,13 @@ export default function SecurityAlerts(props: Props) {
                                 cell: (a) => dateTime(a.created_at),
                             },
                             {
-                                label: "Level",
+                                label: translate("Level"),
                                 cell: (a) => (
                                     <StatusBadge status={a.severity} />
                                 ),
                             },
                             {
-                                label: "Alert",
+                                label: translate("Alert"),
                                 cell: (a) => (
                                     <>
                                         <strong>
@@ -129,8 +129,8 @@ export default function SecurityAlerts(props: Props) {
                                 cell: (a) =>
                                     a.checked_at ? (
                                         <>
-                                            Checked by{" "}
-                                            {a.checker_name ?? "staff"}
+                                            {translate("Checked by")}{" "}
+                                            {a.checker_name ?? translate("staff")}
                                             <br />
                                             <small>
                                                 {dateTime(a.checked_at)}
@@ -150,8 +150,7 @@ export default function SecurityAlerts(props: Props) {
                                                 )
                                             }
                                         >
-                                            Mark checked
-                                        </Button>
+                                            {translate("Mark checked")}</Button>
                                     ),
                             },
                         ]}

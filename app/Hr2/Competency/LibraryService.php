@@ -15,11 +15,11 @@ final class LibraryService
     public function save(string $competencyId, string $name, string $category, string $description): void
     {
         if ($name === '') {
-            throw new RuleViolation('Enter a competency name.');
+            throw new RuleViolation(__('Enter a competency name.'));
         }
         $oldCategory = $competencyId !== '' ? Db::val('SELECT category FROM competencies WHERE competency_id = ?', [$competencyId]) : null;
         if (! Lookups::typeIsActive('competency_category', $category) && ($oldCategory === null || $category !== $oldCategory)) {
-            throw new RuleViolation('Choose an active competency category.');
+            throw new RuleViolation(__('Choose an active competency category.'));
         }
         if ($competencyId !== '') {
             Db::exec('UPDATE competencies SET name = ?, category = ?, description = ? WHERE competency_id = ?', [$name, $category, $description ?: null, $competencyId]);

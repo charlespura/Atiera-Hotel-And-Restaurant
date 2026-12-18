@@ -104,7 +104,7 @@ function shiftLabel(row: RequestRow): string {
 function confirmCancel(event: FormEvent<HTMLFormElement>) {
     if (
         !window.confirm(
-            'Cancel this pending shift request? Decided requests are kept for the record.',
+            translate("Cancel this pending shift request? Decided requests are kept for the record."),
         )
     ) {
         event.preventDefault();
@@ -157,9 +157,7 @@ export default function RequestShift(props: Props) {
                 <header>
                     <PageTitle title={translate("Shift requests")} fallback />
                     <p className="text-sm text-muted-foreground">
-                        Request a shift change, an extra shift, or a co-worker
-                        swap.
-                    </p>
+                        {translate("Request a shift change, an extra shift, or a co-worker swap.")}</p>
                 </header>
 
                 {view ? (
@@ -171,13 +169,12 @@ export default function RequestShift(props: Props) {
                                         view.request_type,
                                         view.request_behavior,
                                     )}{' '}
-                                    · {view.employee_name}
+                                    {translate("·")} {view.employee_name}
                                 </CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 <Link className="text-sm underline" href={base}>
-                                    Back to shift requests
-                                </Link>
+                                    {translate("Back to shift requests")}</Link>
                                 <dl className="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-3 text-sm">
                                     <dt className="text-muted-foreground">
                                         {translate("Status")}</dt>
@@ -207,8 +204,7 @@ export default function RequestShift(props: Props) {
                                     {view.other_date && (
                                         <>
                                             <dt className="text-muted-foreground">
-                                                Work instead
-                                            </dt>
+                                                {translate("Work instead")}</dt>
                                             <dd>
                                                 {dateLabel(view.other_date)}
                                             </dd>
@@ -220,7 +216,7 @@ export default function RequestShift(props: Props) {
                                                 {translate("Swap with")}</dt>
                                             <dd>
                                                 {view.swap_name || translate("Co-worker")}{' '}
-                                                ·{' '}
+                                                {translate("·")}{' '}
                                                 {view.peer_status?.toLowerCase()}
                                             </dd>
                                         </>
@@ -234,16 +230,14 @@ export default function RequestShift(props: Props) {
                                     {view.approved_at && (
                                         <>
                                             <dt className="text-muted-foreground">
-                                                Decided
-                                            </dt>
+                                                {translate("Decided")}</dt>
                                             <dd>{view.approved_at}</dd>
                                         </>
                                     )}
                                     {view.review_note && (
                                         <>
                                             <dt className="text-muted-foreground">
-                                                Decision note
-                                            </dt>
+                                                {translate("Decision note")}</dt>
                                             <dd>{view.review_note}</dd>
                                         </>
                                     )}
@@ -271,8 +265,7 @@ export default function RequestShift(props: Props) {
                                             name="action"
                                             value="peer_accept"
                                         >
-                                            Accept swap
-                                        </Button>
+                                            {translate("Accept swap")}</Button>
                                         <Button
                                             name="action"
                                             value="peer_decline"
@@ -284,8 +277,7 @@ export default function RequestShift(props: Props) {
                                 {view.canReview &&
                                     (view.waitsForPeer ? (
                                         <p className="text-sm text-muted-foreground">
-                                            Waiting for the co-worker to accept.
-                                        </p>
+                                            {translate("Waiting for the co-worker to accept.")}</p>
                                     ) : (
                                         <form
                                             method="post"
@@ -302,7 +294,7 @@ export default function RequestShift(props: Props) {
                                                 name="review_note"
                                                 maxLength={500}
                                                 placeholder={translate("Note (optional)")}
-                                                aria-label="Note for this decision"
+                                                aria-label={translate("Note for this decision")}
                                             />
                                             <div className="flex gap-2">
                                                 <Button
@@ -344,8 +336,8 @@ export default function RequestShift(props: Props) {
                                     !view.canCancel && (
                                         <p className="text-sm text-muted-foreground">
                                             {view.status === 'pending'
-                                                ? 'Waiting for the approver.'
-                                                : `This request was ${view.status}. Decided requests are kept for the record.`}
+                                                ? translate("Waiting for the approver.")
+                                                : translate("This request was :value1. Decided requests are kept for the record.", { value1: view.status })}
                                         </p>
                                     )}
                             </CardContent>
@@ -398,7 +390,7 @@ export default function RequestShift(props: Props) {
                                 </CardHeader>
                                 <CardContent className="space-y-4">
                                     <nav
-                                        aria-label="Shift request tabs"
+                                        aria-label={translate("Shift request tabs")}
                                         className="flex flex-wrap gap-2"
                                     >
                                         {Object.entries(tabs).map(
@@ -447,15 +439,14 @@ export default function RequestShift(props: Props) {
                                                 type="submit"
                                                 variant="outline"
                                             >
-                                                Cancel ticked
-                                            </Button>
+                                                {translate("Cancel ticked")}</Button>
                                         </form>
                                     )}
                                     <DataTable<RequestRow>
                                         label={translate("Shift requests")}
                                         rows={rows}
                                         rowKey={(row) => row.request_id}
-                                        empty={tab === 'approve' ? 'Nothing waiting for your decision.' : 'No shift requests yet.'}
+                                        empty={tab === 'approve' ? translate("Nothing waiting for your decision.") : translate("No shift requests yet.")}
                                         columns={[
                                             ...(tab !== 'mine' ? [{ label: translate("Select"), cell: (row: RequestRow) => row.status.toLowerCase() === 'pending' ? (
                                         <input
@@ -465,7 +456,7 @@ export default function RequestShift(props: Props) {
                                                                         value={
                                                                             row.request_id
                                                                         }
-                                                                        aria-label={`Select ${row.employee_name}'s request`}
+                                                                        aria-label={translate("Select :value1's request", { value1: row.employee_name })}
                                                                     />) : null }] : []),
                                             { label: translate("Employee"), sort: (row) => row.employee_name, cell: (row) => <><Link
                                                                 className="underline"
@@ -494,19 +485,18 @@ export default function RequestShift(props: Props) {
                                             { label: translate("Shift"), cell: (row) => <>{shiftLabel(row)}</> },
                                             { label: translate("Details"), cell: (row) => <div className="max-w-64">{row.other_date && (
                                                                 <span>
-                                                                    Works
-                                                                    instead on{' '}
+                                                                    {translate("Works instead on")}{' '}
                                                                     {dateLabel(
                                                                         row.other_date,
                                                                     )}{' '}
-                                                                    ·{' '}
+                                                                    {translate("·")}{' '}
                                                                 </span>
                                                             )}
                                                             {row.swap_employee_id && (
                                                                 <span>
                                                                     {translate("Swap with")}{' '}
                                                                     {row.swap_name ||
-                                                                        'co-worker'}{' '}
+                                                                        translate("co-worker")}{' '}
                                                                     (
                                                                     {row.peer_status?.toLowerCase()}
                                                                     ) ·{' '}
@@ -532,10 +522,9 @@ export default function RequestShift(props: Props) {
                             <Card>
                                 <CardHeader>
                                     <CardTitle>
-                                        New shift request{' '}
+                                        {translate("New shift request")}{' '}
                                         <span className="block text-sm font-normal text-muted-foreground">
-                                            Swaps need the co-worker’s OK first
-                                        </span>
+                                            {translate("Swaps need the co-worker’s OK first")}</span>
                                     </CardTitle>
                                 </CardHeader>
                                 <CardContent>
@@ -571,7 +560,7 @@ export default function RequestShift(props: Props) {
                                             />
                                         </label>
                                         <label className="block space-y-1 text-sm">
-                                            <span>Request type{isApprover && <> · <Link className="hr-link" href="/hr3/shift/request-types">{translate("Manage types")}</Link></>}</span>
+                                            <span>{translate("Request type")}{isApprover && <>  {translate("·")} <Link className="hr-link" href="/hr3/shift/request-types">{translate("Manage types")}</Link></>}</span>
                                             <select
                                                 name="request_type"
                                                 required
@@ -595,17 +584,14 @@ export default function RequestShift(props: Props) {
                                         </label>
                                         <label className="block space-y-1 text-sm">
                                             <span>
-                                                Shift (extra shift, or day
-                                                worked instead)
-                                            </span>
+                                                {translate("Shift (extra shift, or day worked instead)")}</span>
                                             <select
                                                 name="shift_id"
                                                 defaultValue=""
                                                 className="block w-full rounded border bg-background p-2"
                                             >
                                                 <option value="">
-                                                    No shift
-                                                </option>
+                                                    {translate("No shift")}</option>
                                                 {shifts.map((shift) => (
                                                     <option
                                                         key={shift.shift_id}
@@ -629,9 +615,7 @@ export default function RequestShift(props: Props) {
                                         </label>
                                         <label className="block space-y-1 text-sm">
                                             <span>
-                                                Work instead on (change of rest
-                                                day, same week)
-                                            </span>
+                                                {translate("Work instead on (change of rest day, same week)")}</span>
                                             <Input
                                                 type="date"
                                                 name="other_date"
@@ -647,8 +631,7 @@ export default function RequestShift(props: Props) {
                                                 className="block w-full rounded border bg-background p-2"
                                             >
                                                 <option value="">
-                                                    Select co-worker
-                                                </option>
+                                                    {translate("Select co-worker")}</option>
                                                 {coworkers.map((coworker) => (
                                                     <option
                                                         key={
@@ -669,15 +652,13 @@ export default function RequestShift(props: Props) {
                                                 name="notes"
                                                 rows={3}
                                                 maxLength={1000}
-                                                placeholder="Reason or details for the approver"
+                                                placeholder={translate("Reason or details for the approver")}
                                                 className="block w-full rounded border bg-background p-2"
                                             />
                                         </label>
                                         <p className="text-xs text-muted-foreground">
-                                            To be absent without working another
-                                            day, file leave instead.
-                                            {isApprover
-                                                ? ' A request you file for someone else is approved at once.'
+                                            {translate("To be absent without working another day, file leave instead.")}{isApprover
+                                                ? translate(" A request you file for someone else is approved at once.")
                                                 : ''}
                                         </p>
                                         <Button type="submit">

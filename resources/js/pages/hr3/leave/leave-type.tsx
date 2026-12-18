@@ -27,45 +27,45 @@ function LeaveTypeForm({ props }: { props: Props }) {
         carry_over_max: String(current.carry_over_max), attachment_after_days: current.attachment_after_days == null ? '' : String(current.attachment_after_days),
         notice_days: String(current.notice_days), convertible: current.convertible ? '1' : '' });
     const label = 'block space-y-1 text-sm';
-    return <Card><CardHeader><CardTitle>{props.editing ? (current.leave_type_id ? `Edit ${current.leave_name}` : 'New leave type') : 'How leave types work'}</CardTitle></CardHeader><CardContent>
+    return <Card><CardHeader><CardTitle>{props.editing ? (current.leave_type_id ? `Edit ${current.leave_name}` : 'New leave type') : translate("How leave types work")}</CardTitle></CardHeader><CardContent>
         {props.editing ? <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); form.post(base); }}>
-            <label className={label}><span>Leave name</span><Input required maxLength={100} value={form.data.leave_name} onChange={(event) => form.setData('leave_name', event.target.value)} /></label>
-            <label className={label}><span>Days per year, or each time for per-event leave; 0 = no limit</span><Input type="number" min="0" step="1" value={form.data.max_days_per_year} onChange={(event) => form.setData('max_days_per_year', event.target.value)} /></label>
-            <label className={label}><span>{translate("For")}</span><select className={control} value={form.data.gender} onChange={(event) => form.setData('gender', event.target.value)}><option value="Both">{translate("Everyone")}</option><option value="Male">Male employees</option><option value="Female">Female employees</option></select></label>
-            <label className={label}><span>{translate("Paid")}</span><select className={control} value={form.data.is_paid} onChange={(event) => form.setData('is_paid', event.target.value)}><option value="1">Yes (paid)</option><option value="0">No (unpaid)</option></select></label>
+            <label className={label}><span>{translate("Leave name")}</span><Input required maxLength={100} value={form.data.leave_name} onChange={(event) => form.setData('leave_name', event.target.value)} /></label>
+            <label className={label}><span>{translate("Days per year, or each time for per-event leave; 0 = no limit")}</span><Input type="number" min="0" step="1" value={form.data.max_days_per_year} onChange={(event) => form.setData('max_days_per_year', event.target.value)} /></label>
+            <label className={label}><span>{translate("For")}</span><select className={control} value={form.data.gender} onChange={(event) => form.setData('gender', event.target.value)}><option value="Both">{translate("Everyone")}</option><option value="Male">{translate("Male employees")}</option><option value="Female">{translate("Female employees")}</option></select></label>
+            <label className={label}><span>{translate("Paid")}</span><select className={control} value={form.data.is_paid} onChange={(event) => form.setData('is_paid', event.target.value)}><option value="1">{translate("Yes (paid)")}</option><option value="0">{translate("No (unpaid)")}</option></select></label>
             <label className={label}><span>{translate("Balance")}</span><select className={control} value={form.data.balance_rule} onChange={(event) => form.setData('balance_rule', event.target.value)}>{Object.entries(props.balanceRules).map(([key, title]) => <option key={key} value={key}>{title}</option>)}</select></label>
             <label className={label}><span>{translate("Count")}</span><select className={control} value={form.data.count_rule} onChange={(event) => form.setData('count_rule', event.target.value)}>{Object.entries(props.countRules).map(([key, title]) => <option key={key} value={key}>{title}</option>)}</select></label>
-            <label className={label}><span>Months of service needed</span><Input type="number" min="0" step="1" value={form.data.min_service_months} onChange={(event) => form.setData('min_service_months', event.target.value)} /></label>
-            <label className={label}><span>Most times per employee</span><Input type="number" min="0" step="1" placeholder="No limit" value={form.data.max_events} onChange={(event) => form.setData('max_events', event.target.value)} /></label>
-            <label className={label}><span>Carry over up to (days)</span><Input type="number" min="0" step="0.5" value={form.data.carry_over_max} onChange={(event) => form.setData('carry_over_max', event.target.value)} /></label>
-            <label className={label}><span>Attachment above (days)</span><Input type="number" min="0" step="0.5" placeholder="Never" value={form.data.attachment_after_days} onChange={(event) => form.setData('attachment_after_days', event.target.value)} /></label>
-            <label className={label}><span>File ahead (days)</span><Input type="number" min="0" step="1" value={form.data.notice_days} onChange={(event) => form.setData('notice_days', event.target.value)} /></label>
+            <label className={label}><span>{translate("Months of service needed")}</span><Input type="number" min="0" step="1" value={form.data.min_service_months} onChange={(event) => form.setData('min_service_months', event.target.value)} /></label>
+            <label className={label}><span>{translate("Most times per employee")}</span><Input type="number" min="0" step="1" placeholder={translate("No limit")} value={form.data.max_events} onChange={(event) => form.setData('max_events', event.target.value)} /></label>
+            <label className={label}><span>{translate("Carry over up to (days)")}</span><Input type="number" min="0" step="0.5" value={form.data.carry_over_max} onChange={(event) => form.setData('carry_over_max', event.target.value)} /></label>
+            <label className={label}><span>{translate("Attachment above (days)")}</span><Input type="number" min="0" step="0.5" placeholder={translate("Never")} value={form.data.attachment_after_days} onChange={(event) => form.setData('attachment_after_days', event.target.value)} /></label>
+            <label className={label}><span>{translate("File ahead (days)")}</span><Input type="number" min="0" step="1" value={form.data.notice_days} onChange={(event) => form.setData('notice_days', event.target.value)} /></label>
             <label className={label}><span>{translate("Description")}</span><textarea className={control} rows={2} maxLength={1000} value={form.data.description} onChange={(event) => form.setData('description', event.target.value)} /></label>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.convertible === '1'} onChange={(event) => form.setData('convertible', event.target.checked ? '1' : '')} />Unused days paid in cash at year end (SIL)</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.convertible === '1'} onChange={(event) => form.setData('convertible', event.target.checked ? '1' : '')} />{translate("Unused days paid in cash at year end (SIL)")}</label>
             {Object.values(form.errors).map((message, index) => <p key={index} role="alert" className="text-sm text-destructive">{message}</p>)}
-            <div className="flex gap-3"><Button disabled={form.processing}>Save leave type</Button><Link className="self-center text-sm underline" href={base}>{translate("Close")}</Link></div>
-        </form> : <><ol className="hr-timeline"><li><strong>Yearly</strong> types need a balance HR gives each year.</li><li><strong>Each time</strong> types allow up to their days on every request.</li><li><strong>{translate("None")}</strong> needs no balance, such as leave without pay.</li><li>Blackout dates are configured separately.</li></ol>{props.canManage && <Link className="ui-button ui-button-primary mt-5 inline-flex" href={base + '?edit=new'}>+ New leave type</Link>}</>}
+            <div className="flex gap-3"><Button disabled={form.processing}>{translate("Save leave type")}</Button><Link className="self-center text-sm underline" href={base}>{translate("Close")}</Link></div>
+        </form> : <><ol className="hr-timeline"><li><strong>{translate("Yearly")}</strong>  {translate("types need a balance HR gives each year.")}</li><li><strong>{translate("Each time")}</strong>  {translate("types allow up to their days on every request.")}</li><li><strong>{translate("None")}</strong>  {translate("needs no balance, such as leave without pay.")}</li><li>{translate("Blackout dates are configured separately.")}</li></ol>{props.canManage && <Link className="ui-button ui-button-primary mt-5 inline-flex" href={base + '?edit=new'}>{translate("+ New leave type")}</Link>}</>}
     </CardContent></Card>;
 }
 
 function DeleteType({ id, name }: { id: number; name: string }) {
     const form = useForm({ action: 'delete', leave_type_id: String(id) });
-    return <form onSubmit={(event) => { event.preventDefault(); if (window.confirm(`Delete ${name}? A type with requests or used balances is kept for the record.`)) form.post(base); }}><RowAction kind="delete" disabled={form.processing} /></form>;
+    return <form onSubmit={(event) => { event.preventDefault(); if (window.confirm(translate("Delete :value1? A type with requests or used balances is kept for the record.", { value1: name }))) form.post(base); }}><RowAction kind="delete" disabled={form.processing} /></form>;
 }
 
 export default function LeaveTypes(props: Props) {
     return <><Head title={translate("Leave types")} /><div className="space-y-6">
-        <header><PageTitle title={translate("Leave types")} fallback /><p className="text-sm text-muted-foreground">Rules for balances, eligibility, attachments and leave requests.</p><Link className="text-sm underline" href="/hr3/leave/assign-leave">{translate("Leave requests")}</Link></header>
+        <header><PageTitle title={translate("Leave types")} fallback /><p className="text-sm text-muted-foreground">{translate("Rules for balances, eligibility, attachments and leave requests.")}</p><Link className="text-sm underline" href="/hr3/leave/assign-leave">{translate("Leave requests")}</Link></header>
         <FlashMessage />
-        <div className="hr-split hr-split-form"><Card><CardHeader><CardTitle>{translate("Leave types")}</CardTitle><p className="text-sm text-muted-foreground">{props.canManage ? 'Select a name to change its rules.' : 'Only HR changes leave types.'}</p></CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><DataTable label={translate("Leave types")} rows={props.types} rowKey={(type) => String(type.leave_type_id)} empty={translate("Nothing to show.")} columns={[
+        <div className="hr-split hr-split-form"><Card><CardHeader><CardTitle>{translate("Leave types")}</CardTitle><p className="text-sm text-muted-foreground">{props.canManage ? translate("Select a name to change its rules.") : translate("Only HR changes leave types.")}</p></CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><DataTable label={translate("Leave types")} rows={props.types} rowKey={(type) => String(type.leave_type_id)} empty={translate("Nothing to show.")} columns={[
     { label: translate("Leave type"), cell: (type) => <>{props.canManage ? <Link className="font-semibold underline" href={`${base}?edit=${type.leave_type_id}`}>{type.leave_name}</Link> : <strong>{type.leave_name}</strong>}{type.description && <p className="text-muted-foreground">{type.description}</p>}</> },
     { label: translate("Days"), cell: (type) => type.max_days_per_year && type.max_days_per_year > 0 ? type.max_days_per_year : '—' },
     { label: translate("Balance"), cell: (type) => ({ yearly: 'Yearly', per_event: 'Each time', none: 'None' } as Record<string, string>)[type.balance_rule] ?? type.balance_rule },
-    { label: 'Rules', cell: (type) => rulesText(type) },
+    { label: translate("Rules"), cell: (type) => rulesText(type) },
     { label: translate("For"), cell: (type) => type.gender === 'Both' ? 'Everyone' : type.gender },
     { label: translate("Paid"), cell: (type) => type.is_paid ? 'Paid' : 'Unpaid' },
     ...(props.canManage ? [{ label: translate("Actions"), cell: (type: NonNullable<typeof props.types>[number]) => <><DeleteType id={type.leave_type_id} name={type.leave_name} /></> }] : []),
-]} />{props.types.length === 0 && <p className="py-4 text-sm text-muted-foreground">No leave types yet.</p>}</div></CardContent></Card>
+]} />{props.types.length === 0 && <p className="py-4 text-sm text-muted-foreground">{translate("No leave types yet.")}</p>}</div></CardContent></Card>
             {props.canManage && <LeaveTypeForm props={props} />}
         </div>
     </div></>;

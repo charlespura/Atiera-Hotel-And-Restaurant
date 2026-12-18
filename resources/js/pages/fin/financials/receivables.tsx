@@ -96,9 +96,9 @@ function CollectForm({ invoice, today, cashAccounts, methods }: { invoice: Invoi
             <Field label={translate("Method")} error={form.errors.method}><Select options={methods} value={form.data.method} onChange={(e) => form.setData('method', e.target.value)} /></Field>
             <Field label={translate("Date received")} error={form.errors.received_date}><Input type="date" max={today} value={form.data.received_date} onChange={(e) => form.setData('received_date', e.target.value)} /></Field>
         </div>
-        <Field label="Reference (check / transfer no.)" error={form.errors.reference_no}><Input maxLength={64} value={form.data.reference_no} onChange={(e) => form.setData('reference_no', e.target.value)} /></Field>
+        <Field label={translate("Reference (check / transfer no.)")} error={form.errors.reference_no}><Input maxLength={64} value={form.data.reference_no} onChange={(e) => form.setData('reference_no', e.target.value)} /></Field>
         <Field label={translate("Deposited to")} error={form.errors.deposit_account}><Select options={cashAccounts} value={form.data.deposit_account} onChange={(e) => form.setData('deposit_account', e.target.value)} /></Field>
-        <Button disabled={form.processing}>Issue official receipt</Button>
+        <Button disabled={form.processing}>{translate("Issue official receipt")}</Button>
     </form>;
 }
 
@@ -113,7 +113,7 @@ function VoidForm({ invoice }: { invoice: Invoice }) {
 
     return <form onSubmit={submit} className="space-y-3">
         <Field label={translate("Void reason")} error={form.errors.reason}><Input maxLength={200} required value={form.data.reason} onChange={(e) => form.setData('reason', e.target.value)} /></Field>
-        <Button variant="destructive" disabled={form.processing}>Void invoice</Button>
+        <Button variant="destructive" disabled={form.processing}>{translate("Void invoice")}</Button>
     </form>;
 }
 
@@ -124,14 +124,14 @@ function InvoicePage({ view, today, cashAccounts, methods }: { view: View; today
     const sum = (label: string, value: Amount) => <tr className="border-t"><th colSpan={3} className="p-2 text-left">{label}</th><td className="p-2 text-right tabular-nums">{money(value)}</td></tr>;
 
     return <>
-        <p><Link className={linkClass} href={base}>← Invoices</Link></p>
+        <p><Link className={linkClass} href={base}>{translate("← Invoices")}</Link></p>
         <div className="hr-split hr-split-form">
             <Panel title={<>{i.invoice_no} <StatusBadge status={i.status} /> {overdue(i, today) && <StatusBadge status="Overdue" />}</>}>
-                <p className="text-sm text-muted-foreground">{i.customer} · due {date(i.due_date)}</p>
-                <p>{i.description} · {date(i.invoice_date)}{i.customer_tin ? ' · TIN ' + i.customer_tin : ''}</p>
-                <DataTable label="Invoice lines" rows={view.lines} rowKey={(l) => l.line_id} empty={translate("No lines.")} columns={[
+                <p className="text-sm text-muted-foreground">{i.customer}  {translate("· due")} {date(i.due_date)}</p>
+                <p>{i.description}  {translate("·")} {date(i.invoice_date)}{i.customer_tin ? ' · TIN ' + i.customer_tin : ''}</p>
+                <DataTable label={translate("Invoice lines")} rows={view.lines} rowKey={(l) => l.line_id} empty={translate("No lines.")} columns={[
                     { label: translate("Description"), cell: (l) => l.description },
-                    { label: 'Revenue account', cell: (l) => l.account_code + ' ' + (l.account_name ?? '') },
+                    { label: translate("Revenue account"), cell: (l) => l.account_code + ' ' + (l.account_name ?? '') },
                     { label: translate("Department"), cell: (l) => l.department_name ?? '' },
                     { label: translate("Amount"), numeric: true, cell: (l) => money(l.amount) },
                 ]} footer={<>
@@ -144,15 +144,15 @@ function InvoicePage({ view, today, cashAccounts, methods }: { view: View; today
                 <h3 className="font-semibold">{translate("Payments")}</h3>
                 <div className="space-y-2">
                     {view.collections.map((c) => <div key={c.collection_id} className="rounded-md border p-3 text-sm">
-                        <strong>{c.receipt_no} · {money(c.amount)}</strong>
-                        <div className="text-muted-foreground">{date(c.received_date)} · {c.method}{c.reference_no ? ' · ' + c.reference_no : ''}</div>
+                        <strong>{c.receipt_no}  {translate("·")} {money(c.amount)}</strong>
+                        <div className="text-muted-foreground">{date(c.received_date)}  {translate("·")} {c.method}{c.reference_no ? ' · ' + c.reference_no : ''}</div>
                     </div>)}
                     {view.collections.length === 0 && <p className="text-sm text-muted-foreground">{translate("No payments yet.")}</p>}
                 </div>
             </Panel>
             <div className="space-y-4">
                 {open && <Panel title={translate("Record payment")}><CollectForm key={i.invoice_id + i.paid_amount} invoice={i} today={today} cashAccounts={cashAccounts} methods={methods} /></Panel>}
-                {i.source !== 'Manual' && <p className="text-sm text-muted-foreground">{translate("From")} {i.source}: {i.source === 'Core 1 folio' ? 'a guest folio moved to this account' : 'a banquet billed in CORE2'}.</p>}
+                {i.source !== 'Manual' && <p className="text-sm text-muted-foreground">{translate("From")} {i.source}: {i.source === 'Core 1 folio' ? translate("a guest folio moved to this account") : translate("a banquet billed in CORE2")}.</p>}
                 {i.status === 'Unpaid' && Number(i.paid_amount) === 0 && i.source === 'Manual' && <Panel title={translate("Void")}><VoidForm invoice={i} /></Panel>}
             </div>
         </div>
@@ -171,22 +171,22 @@ function InvoiceForm({ data, customers, today }: { data: InvoicesData; customers
     }
 
     return <form onSubmit={submit} className="space-y-3">
-        <Field label={translate("Customer")} error={form.errors.customer_id}><Select required blank="Select customer…" options={customers} value={form.data.customer_id} onChange={(e) => form.setData('customer_id', e.target.value)} /></Field>
+        <Field label={translate("Customer")} error={form.errors.customer_id}><Select required blank={translate("Select customer…")} options={customers} value={form.data.customer_id} onChange={(e) => form.setData('customer_id', e.target.value)} /></Field>
         <div className="grid grid-cols-2 gap-3">
             <Field label={translate("Invoice date")} error={form.errors.invoice_date}><Input type="date" required value={form.data.invoice_date} onChange={(e) => form.setData('invoice_date', e.target.value)} /></Field>
-            <Field label="Due (blank: terms)" error={form.errors.due_date}><Input type="date" value={form.data.due_date} onChange={(e) => form.setData('due_date', e.target.value)} /></Field>
+            <Field label={translate("Due (blank: terms)")} error={form.errors.due_date}><Input type="date" value={form.data.due_date} onChange={(e) => form.setData('due_date', e.target.value)} /></Field>
         </div>
-        <Field label={translate("Description")} error={form.errors.description}><Input required maxLength={255} placeholder="For example: Corporate stay, Nov 20–22" value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} /></Field>
+        <Field label={translate("Description")} error={form.errors.description}><Input required maxLength={255} placeholder={translate("For example: Corporate stay, Nov 20–22")} value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} /></Field>
         {form.data.lines.map((line, i) => <fieldset key={i} className="grid gap-2 rounded-md border p-3">
             <legend className="px-1 text-sm text-muted-foreground">{translate("Line")} {i + 1}</legend>
-            <div><Input maxLength={255} placeholder="What was sold" aria-label={'Line ' + (i + 1) + ' description'} value={line.description} onChange={(e) => setLine(i, 'description', e.target.value)} /><InputError message={form.errors[`lines.${i}.description`]} /></div>
+            <div><Input maxLength={255} placeholder={translate("What was sold")} aria-label={'Line ' + (i + 1) + ' description'} value={line.description} onChange={(e) => setLine(i, 'description', e.target.value)} /><InputError message={form.errors[`lines.${i}.description`]} /></div>
             <div className="grid grid-cols-2 gap-2">
                 <div><Select aria-label={'Line ' + (i + 1) + ' revenue account'} options={data.revenueAccounts} value={line.account} onChange={(e) => setLine(i, 'account', e.target.value)} /><InputError message={form.errors[`lines.${i}.account`]} /></div>
-                <div><Input type="number" min="0" step="0.01" placeholder="Before VAT" aria-label={'Line ' + (i + 1) + ' amount'} value={line.amount} onChange={(e) => setLine(i, 'amount', e.target.value)} /><InputError message={form.errors[`lines.${i}.amount`]} /></div>
+                <div><Input type="number" min="0" step="0.01" placeholder={translate("Before VAT")} aria-label={'Line ' + (i + 1) + ' amount'} value={line.amount} onChange={(e) => setLine(i, 'amount', e.target.value)} /><InputError message={form.errors[`lines.${i}.amount`]} /></div>
             </div>
             <div><Select aria-label={'Line ' + (i + 1) + ' department'} blank={translate("Select department…")} options={data.departments} value={line.department_id} onChange={(e) => setLine(i, 'department_id', e.target.value)} /><InputError message={form.errors[`lines.${i}.department_id`]} /></div>
         </fieldset>)}
-        <Field label={translate("VAT")} error={form.errors.vat}><Select options={[{ value: '1', label: 'Add 12% VAT' }, { value: '0', label: 'VAT-exempt / zero-rated' }]} value={form.data.vat} onChange={(e) => form.setData('vat', e.target.value)} /></Field>
+        <Field label={translate("VAT")} error={form.errors.vat}><Select options={[{ value: '1', label: translate("Add 12% VAT") }, { value: '0', label: translate("VAT-exempt / zero-rated") }]} value={form.data.vat} onChange={(e) => form.setData('vat', e.target.value)} /></Field>
         <InputError message={form.errors.lines} />
         <Button disabled={form.processing}>{translate("Record invoice")}</Button>
     </form>;
@@ -197,9 +197,9 @@ function Invoices({ data, customers, today }: { data: InvoicesData; customers: O
 
     return <div className="hr-split hr-split-form">
         <Panel title={translate("Receivables")}>
-            <Pills label="Invoice status" current={data.status} items={filters.map(([value, label]) => ({ value, label, href: base + query({ tab: 'invoices', status: value }) }))} />
-            <DataTable label="Invoices" rows={data.invoices} rowKey={(i) => i.invoice_id} empty="No invoices here." columns={[
-                { label: translate("Invoice"), cell: (i) => <><Link className={linkClass} href={base + query({ id: i.invoice_id })}><strong>{i.invoice_no}</strong></Link><br /><small className="text-muted-foreground">{date(i.invoice_date)} · {i.description}</small></> },
+            <Pills label={translate("Invoice status")} current={data.status} items={filters.map(([value, label]) => ({ value, label, href: base + query({ tab: 'invoices', status: value }) }))} />
+            <DataTable label={translate("Invoices")} rows={data.invoices} rowKey={(i) => i.invoice_id} empty={translate("No invoices here.")} columns={[
+                { label: translate("Invoice"), cell: (i) => <><Link className={linkClass} href={base + query({ id: i.invoice_id })}><strong>{i.invoice_no}</strong></Link><br /><small className="text-muted-foreground">{date(i.invoice_date)}  {translate("·")} {i.description}</small></> },
                 { label: translate("Customer"), cell: (i) => i.customer },
                 { label: translate("Due"), cell: (i) => <>{date(i.due_date)} {overdue(i, today) && <StatusBadge status="Overdue" />}</> },
                 { label: translate("Total"), numeric: true, cell: (i) => money(i.total) },
@@ -207,7 +207,7 @@ function Invoices({ data, customers, today }: { data: InvoicesData; customers: O
                 { label: translate("Status"), cell: (i) => <StatusBadge status={i.status} /> },
             ]} />
         </Panel>
-        <Panel title="New sales invoice"><InvoiceForm data={data} customers={customers} today={today} /></Panel>
+        <Panel title={translate("New sales invoice")}><InvoiceForm data={data} customers={customers} today={today} /></Panel>
     </div>;
 }
 
@@ -219,29 +219,29 @@ function AdvanceForm({ customers, cashAccounts, methods }: { customers: Option[]
     }
 
     return <form onSubmit={submit} className="space-y-3">
-        <p className="text-sm text-muted-foreground">For money received before an invoice exists (event deposits, prepaid stays). It is held in 2300 Guest deposits. Payments for invoices are recorded on the invoice.</p>
-        <Field label={translate("Customer")} error={form.errors.customer_id}><Select required blank="Select customer…" options={customers} value={form.data.customer_id} onChange={(e) => form.setData('customer_id', e.target.value)} /></Field>
+        <p className="text-sm text-muted-foreground">{translate("For money received before an invoice exists (event deposits, prepaid stays). It is held in 2300 Guest deposits. Payments for invoices are recorded on the invoice.")}</p>
+        <Field label={translate("Customer")} error={form.errors.customer_id}><Select required blank={translate("Select customer…")} options={customers} value={form.data.customer_id} onChange={(e) => form.setData('customer_id', e.target.value)} /></Field>
         <Field label={translate("Amount")} error={form.errors.amount}><Input type="number" min="0.01" step="0.01" required value={form.data.amount} onChange={(e) => form.setData('amount', e.target.value)} /></Field>
         <Field label={translate("Method")} error={form.errors.method}><Select options={methods} value={form.data.method} onChange={(e) => form.setData('method', e.target.value)} /></Field>
         <Field label={translate("Reference")} error={form.errors.reference_no}><Input maxLength={64} value={form.data.reference_no} onChange={(e) => form.setData('reference_no', e.target.value)} /></Field>
         <Field label={translate("Deposited to")} error={form.errors.deposit_account}><Select options={cashAccounts} value={form.data.deposit_account} onChange={(e) => form.setData('deposit_account', e.target.value)} /></Field>
-        <Field label={translate("Notes")} error={form.errors.notes}><Input maxLength={255} placeholder="For example: 50% deposit, wedding on Feb 14" value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} /></Field>
-        <Button disabled={form.processing}>Issue official receipt</Button>
+        <Field label={translate("Notes")} error={form.errors.notes}><Input maxLength={255} placeholder={translate("For example: 50% deposit, wedding on Feb 14")} value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} /></Field>
+        <Button disabled={form.processing}>{translate("Issue official receipt")}</Button>
     </form>;
 }
 
 function Collections({ collections, customers, cashAccounts, methods }: { collections: Collection[]; customers: Option[]; cashAccounts: Option[]; methods: string[] }) {
     return <div className="hr-split hr-split-form">
         <Panel title={translate("Receivables")}>
-            <DataTable label="Collections" rows={collections} rowKey={(c) => c.collection_id} empty="No collections yet." columns={[
-                { label: translate("Receipt"), cell: (c) => <><strong>{c.receipt_no}</strong><br /><small className="text-muted-foreground">{date(c.received_date)} · {c.username ?? ''}</small></> },
+            <DataTable label={translate("Collections")} rows={collections} rowKey={(c) => c.collection_id} empty={translate("No collections yet.")} columns={[
+                { label: translate("Receipt"), cell: (c) => <><strong>{c.receipt_no}</strong><br /><small className="text-muted-foreground">{date(c.received_date)}  {translate("·")} {c.username ?? ''}</small></> },
                 { label: translate("Customer"), cell: (c) => c.customer },
                 { label: translate("For"), cell: (c) => c.invoice_no ? <Link className={linkClass} href={base + query({ id: c.invoice_id })}>{c.invoice_no}</Link> : 'Advance payment / deposit' },
                 { label: translate("Method"), cell: (c) => <>{c.method}{c.reference_no && <><br /><small className="text-muted-foreground">{c.reference_no}</small></>}</> },
                 { label: translate("Amount"), numeric: true, cell: (c) => money(c.amount) },
             ]} />
         </Panel>
-        <Panel title="Advance payment or deposit"><AdvanceForm customers={customers} cashAccounts={cashAccounts} methods={methods} /></Panel>
+        <Panel title={translate("Advance payment or deposit")}><AdvanceForm customers={customers} cashAccounts={cashAccounts} methods={methods} /></Panel>
     </div>;
 }
 
@@ -267,7 +267,7 @@ function CustomerForm({ editing, types, canManageTypes }: { editing: Customer | 
 
     return <form onSubmit={submit} className="space-y-3">
         <Field label={translate("Name")} error={form.errors.name}><Input required maxLength={160} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} /></Field>
-        <Field error={form.errors.type} label={<>{translate("Type")}{canManageTypes && <> · <a className={linkClass} href="/fin/financials/customer-types">{translate("Manage types")}</a></>}</>}>
+        <Field error={form.errors.type} label={<>{translate("Type")}{canManageTypes && <>  {translate("·")} <a className={linkClass} href="/fin/financials/customer-types">{translate("Manage types")}</a></>}</>}>
             <Select options={types} value={form.data.type} onChange={(e) => form.setData('type', e.target.value)} />
         </Field>
         <Field label={translate("Contact person")} error={form.errors.contact_person}><Input maxLength={128} value={form.data.contact_person} onChange={(e) => form.setData('contact_person', e.target.value)} /></Field>
@@ -278,12 +278,12 @@ function CustomerForm({ editing, types, canManageTypes }: { editing: Customer | 
         <Field label={translate("Address")} error={form.errors.address}><Input maxLength={255} value={form.data.address} onChange={(e) => form.setData('address', e.target.value)} /></Field>
         <Field label="TIN" error={form.errors.tin}><Input maxLength={20} value={form.data.tin} onChange={(e) => form.setData('tin', e.target.value)} /></Field>
         <div className="grid grid-cols-2 gap-3">
-            <Field label="Credit limit" error={form.errors.credit_limit}><Input type="number" min="0" step="0.01" value={form.data.credit_limit} onChange={(e) => form.setData('credit_limit', e.target.value)} /></Field>
-            <Field label="Terms (days)" error={form.errors.terms_days}><Input type="number" min="0" max="180" value={form.data.terms_days} onChange={(e) => form.setData('terms_days', e.target.value)} /></Field>
+            <Field label={translate("Credit limit")} error={form.errors.credit_limit}><Input type="number" min="0" step="0.01" value={form.data.credit_limit} onChange={(e) => form.setData('credit_limit', e.target.value)} /></Field>
+            <Field label={translate("Terms (days)")} error={form.errors.terms_days}><Input type="number" min="0" max="180" value={form.data.terms_days} onChange={(e) => form.setData('terms_days', e.target.value)} /></Field>
         </div>
         <Field label={translate("Status")} error={form.errors.is_active}><Select options={[{ value: '1', label: translate("Active") }, { value: '0', label: translate("Inactive") }]} value={form.data.is_active} onChange={(e) => form.setData('is_active', e.target.value)} /></Field>
         <div className="flex gap-2">
-            <Button disabled={form.processing}>Save customer</Button>
+            <Button disabled={form.processing}>{translate("Save customer")}</Button>
             {c && <Button variant="outline" asChild><Link href={base + '?tab=customers'}>{translate("Cancel")}</Link></Button>}
         </div>
     </form>;
@@ -295,25 +295,25 @@ function Customers({ data }: { data: CustomersData }) {
     return <div className="hr-split hr-split-form">
         <Panel title={translate("Receivables")}>
             {c ? <>
-                <p><Link className={linkClass} href={base + '?tab=customers'}>← All customers</Link></p>
+                <p><Link className={linkClass} href={base + '?tab=customers'}>{translate("← All customers")}</Link></p>
                 <h2 className="text-lg font-semibold">{c.name}</h2>
                 <Details items={[
                     ['Code', c.code],
                     ['Type', c.type],
                     ['Balance', <>{money(c.balance)}{Number(c.credit_limit) > 0 ? ' of ' + money(c.credit_limit) + ' limit' : ''}</>],
                 ]} />
-                <DataTable label="Customer invoices" rows={data.customerInvoices} rowKey={(i) => i.invoice_id} empty="No invoices yet." columns={[
+                <DataTable label={translate("Customer invoices")} rows={data.customerInvoices} rowKey={(i) => i.invoice_id} empty={translate("No invoices yet.")} columns={[
                     { label: translate("Invoice"), cell: (i) => <><Link className={linkClass} href={base + query({ id: i.invoice_id })}>{i.invoice_no}</Link><br /><small className="text-muted-foreground">{i.description}</small></> },
                     { label: translate("Due"), cell: (i) => date(i.due_date) },
                     { label: translate("Total"), numeric: true, cell: (i) => money(i.total) },
                     { label: translate("Balance"), numeric: true, cell: (i) => money(balanceOf(i)) },
                     { label: translate("Status"), cell: (i) => <StatusBadge status={i.status} /> },
                 ]} />
-            </> : <DataTable label="Customers" rows={data.customers} rowKey={(r) => r.customer_id} empty="No customers yet." columns={[
-                { label: translate("Customer"), cell: (r) => <><Link className={linkClass} href={base + query({ tab: 'customers', customer: r.customer_id })}><strong>{r.name}</strong></Link> {Number(r.is_active) ? null : <StatusBadge status="Inactive" />}<br /><small className="text-muted-foreground">{r.code} · {r.contact_person ?? ''}</small></> },
+            </> : <DataTable label={translate("Customers")} rows={data.customers} rowKey={(r) => r.customer_id} empty={translate("No customers yet.")} columns={[
+                { label: translate("Customer"), cell: (r) => <><Link className={linkClass} href={base + query({ tab: 'customers', customer: r.customer_id })}><strong>{r.name}</strong></Link> {Number(r.is_active) ? null : <StatusBadge status="Inactive" />}<br /><small className="text-muted-foreground">{r.code}  {translate("·")} {r.contact_person ?? ''}</small></> },
                 { label: translate("Type"), cell: (r) => r.type },
-                { label: 'Terms', cell: (r) => Number(r.terms_days) + ' days' },
-                { label: 'Credit limit', numeric: true, cell: (r) => Number(r.credit_limit) > 0 ? money(r.credit_limit) : '—' },
+                { label: translate("Terms"), cell: (r) => Number(r.terms_days) + ' days' },
+                { label: translate("Credit limit"), numeric: true, cell: (r) => Number(r.credit_limit) > 0 ? money(r.credit_limit) : '—' },
                 { label: translate("Balance"), numeric: true, cell: (r) => <>{money(r.balance)} {Number(r.credit_limit) > 0 && Number(r.balance) > Number(r.credit_limit) && <StatusBadge status="Over limit" />}</> },
                 { label: translate("Action"), cell: (r) => <RowActionLink kind="edit" label={'Edit ' + r.name} href={base + query({ tab: 'customers', edit: r.customer_id })} /> },
             ]} />}
@@ -321,7 +321,7 @@ function Customers({ data }: { data: CustomersData }) {
         {data.editing && <FormModal title={'Edit customer: ' + data.editing.name} onClose={() => router.visit(base + query({ tab: 'customers' }), { preserveScroll: true })}>
             <CustomerForm key={data.editing.customer_id} editing={data.editing} types={data.customerTypes} canManageTypes={data.canManageTypes} />
         </FormModal>}
-        <Panel title="Add customer">
+        <Panel title={translate("Add customer")}>
             <CustomerForm key="new" editing={null} types={data.customerTypes} canManageTypes={data.canManageTypes} />
         </Panel>
     </div>;

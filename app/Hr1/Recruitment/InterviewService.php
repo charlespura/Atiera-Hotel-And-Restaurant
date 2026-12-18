@@ -17,14 +17,12 @@ final class InterviewService
 {
     public const RECOMMENDATIONS = ['Hire', 'Hold', 'Reject'];
 
-    public function __construct(private Access $access, private Notifier $notifier)
-    {
-    }
+    public function __construct(private Access $access, private Notifier $notifier) {}
 
     /** @return list<array<string, mixed>> */
     public function mine(?string $employeeId): array
     {
-        if (!$employeeId) {
+        if (! $employeeId) {
             return [];
         }
 
@@ -55,7 +53,7 @@ final class InterviewService
             $where = ['1 = 1'];
             $params = [];
         } elseif ($scope === 'department') {
-            $where = ['(jr.department_id = ? OR ' . $panel . ')'];
+            $where = ['(jr.department_id = ? OR '.$panel.')'];
             $params = [$me['department_id'] ?? '', $me['employee_id'] ?? ''];
         } elseif ($scope === 'own') {
             $where = [$panel];
@@ -78,7 +76,7 @@ final class InterviewService
                JOIN job_postings jp ON jp.posting_id = a.posting_id
                JOIN job_requisitions jr ON jr.requisition_id = jp.requisition_id
                LEFT JOIN departments d ON d.department_id = jr.department_id
-              WHERE ' . implode(' AND ', $where) . ' AND i.scheduled_at >= ?
+              WHERE '.implode(' AND ', $where).' AND i.scheduled_at >= ?
               ORDER BY i.scheduled_at',
             $params,
         );
@@ -87,8 +85,8 @@ final class InterviewService
     public function submitScore(User $user, string $interviewId, int $score, string $recommendation, string $comments): string
     {
         $employeeId = Me::of($user)['employee_id'];
-        if (!$employeeId) {
-            throw new RuleViolation('You are not on this interview panel.');
+        if (! $employeeId) {
+            throw new RuleViolation(__('You are not on this interview panel.'));
         }
         $seat = Db::one(
             'SELECT ip.*, i.status FROM interview_panel ip
@@ -96,14 +94,14 @@ final class InterviewService
               WHERE ip.interview_id = ? AND ip.employee_id = ?',
             [$interviewId, $employeeId],
         );
-        if (!$seat) {
-            throw new RuleViolation('You are not on this interview panel.');
+        if (! $seat) {
+            throw new RuleViolation(__('You are not on this interview panel.'));
         }
         if ($seat['status'] === 'Cancelled') {
-            throw new RuleViolation('This interview was cancelled.');
+            throw new RuleViolation(__('This interview was cancelled.'));
         }
-        if ($score < 1 || $score > 5 || !in_array($recommendation, self::RECOMMENDATIONS, true)) {
-            throw new RuleViolation('Give a score from 1 to 5 and a recommendation.');
+        if ($score < 1 || $score > 5 || ! in_array($recommendation, self::RECOMMENDATIONS, true)) {
+            throw new RuleViolation(__('Give a score from 1 to 5 and a recommendation.'));
         }
 
         $done = LaravelDB::transaction(function () use ($employeeId, $interviewId, $score, $recommendation, $comments): bool {
@@ -149,7 +147,7 @@ final class InterviewService
               WHERE i.interview_id = ?",
             [$interviewId],
         );
-        if (!$interview) {
+        if (! $interview) {
             return;
         }
         $scores = Db::all('SELECT score, recommendation FROM interview_panel WHERE interview_id = ?', [$interviewId]);
@@ -158,17 +156,17 @@ final class InterviewService
         foreach (self::RECOMMENDATIONS as $choice) {
             $count = count(array_filter($scores, static fn (array $row): bool => $row['recommendation'] === $choice));
             if ($count > 0) {
-                $votes[] = $choice . ' ' . $count;
+                $votes[] = $choice.' '.$count;
             }
         }
         $department = $interview['department_id'] !== null ? (string) $interview['department_id'] : null;
-        $title = 'Interview scores are in: ' . $interview['applicant'];
-        $message = $interview['applicant'] . ' (' . $interview['title'] . ', ' . strtolower((string) $interview['round']) . ' interview): average '
-            . number_format($average, 1) . ' of 5, ' . implode(', ', $votes) . '. Move the application to its next stage.';
+        $title = 'Interview scores are in: '.$interview['applicant'];
+        $message = $interview['applicant'].' ('.$interview['title'].', '.strtolower((string) $interview['round']).' interview): average '
+            .number_format($average, 1).' of 5, '.implode(', ', $votes).'. Move the application to its next stage.';
         $this->notifier->permission('recruitment.application.move', $department, 'interviews', $interviewId, $title, $message);
         $scheduler = (string) ($interview['created_by'] ?? '');
         if ($scheduler !== '' && $scheduler !== (string) auth()->id()
-            && !LaravelDB::table('notifications')->where('source_table', 'interviews')->where('source_id', $interviewId)
+            && ! LaravelDB::table('notifications')->where('source_table', 'interviews')->where('source_id', $interviewId)
                 ->where('recipient_id', $scheduler)->where('title', $title)->exists()) {
             $this->notifier->user('employee', $scheduler, $department, 'interviews', $interviewId, $title, $message, true, true);
         }

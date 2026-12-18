@@ -34,7 +34,7 @@ final class MyBenefitsController
             }
             if ($action === 'cancel') {
                 $enrollments->cancelOwn($me['employee_id'], $planId);
-                $redirect->with('info', 'Enrollment cancelled. The deduction stops from the next payroll.');
+                $redirect->with('info', __('Enrollment cancelled. The deduction stops from the next payroll.'));
             }
 
             return $redirect;

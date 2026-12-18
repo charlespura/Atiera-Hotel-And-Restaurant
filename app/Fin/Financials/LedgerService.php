@@ -19,9 +19,7 @@ final class LedgerService
     public const SYSTEM_ACCOUNTS = ['1000', '1010', '1110', '1200', '1210', '1220', '1230', '1300', '2000', '2010', '2110', '2120', '2130', '2140', '2150', '2160',
         '2200', '2300', '3000', '5000', '5010', '5100', '5105', '5140', '5200', '5210', '5300', '5310', '5500', '5900', '5910'];
 
-    public function __construct(private JournalPoster $journal, private AuditTrail $audit, private Notifier $notifier)
-    {
-    }
+    public function __construct(private JournalPoster $journal, private AuditTrail $audit, private Notifier $notifier) {}
 
     /** erp_doc_url(): the page of a LOG1, FIN, CORE or LOG2 document. */
     public static function docUrl(string $type, string $id): string
@@ -45,7 +43,7 @@ final class LedgerService
             default => null,
         };
 
-        return $path === null ? '#' : $path . rawurlencode($id);
+        return $path === null ? '#' : $path.rawurlencode($id);
     }
 
     /** Where the event behind a system entry can be seen (null when there is no page for it). */
@@ -59,12 +57,12 @@ final class LedgerService
             'Payment' => self::docUrl('fin_vouchers', $id),
             'Sales invoice', 'Invoice void' => self::docUrl('fin_invoices', $id),
             'Reversal' => self::docUrl('fin_journal', $id),
-            'Payroll' => '/hr4/payroll/periods.php?id=' . rawurlencode($id),
+            'Payroll' => '/hr4/payroll/periods.php?id='.rawurlencode($id),
             'Folio' => ($res = Db::val('SELECT reservation_id FROM hotel_folio_items WHERE item_id = ?', [$id])) ? self::docUrl('hotel_reservations', (string) $res) : null,
             'Deposit applied', 'Cancellation fee', 'Refund' => Db::val('SELECT 1 FROM rest_events WHERE event_id = ?', [$id]) ? self::docUrl('rest_events', $id) : self::docUrl('hotel_reservations', $id),
             'POS sale', 'POS cost of sales' => self::docUrl('rest_orders', $id),
             'Fuel' => self::docUrl('fleet_fuel_logs', $id),
-            'Final pay' => '/hr4/separation/requests.php?id=' . rawurlencode($id),
+            'Final pay' => '/hr4/separation/requests.php?id='.rawurlencode($id),
             default => null,
         };
     }
@@ -76,8 +74,8 @@ final class LedgerService
     public function draft(?string $date, string $description, array $rows, array $me): string
     {
         $description = mb_substr($description, 0, 255);
-        if (!$date || $description === '') {
-            throw new RuleViolation('Enter the date and a description.');
+        if (! $date || $description === '') {
+            throw new RuleViolation(__('Enter the date and a description.'));
         }
         $number = static fn ($value): float => is_numeric($value) && (float) $value > 0 ? (float) $value : 0.0;
         $lines = [];
@@ -88,39 +86,39 @@ final class LedgerService
             }
             $debit = $number($row['debit']);
             $credit = $number($row['credit']);
-            if ($row['account'] === '' && !$debit && !$credit) {
+            if ($row['account'] === '' && ! $debit && ! $credit) {
                 continue;
             }
             if ($row['account'] === '' || ($debit > 0) === ($credit > 0)) {
-                throw new RuleViolation('Each line needs an account and either a debit or a credit (not both).', field: 'lines.'.$index.'.debit');
+                throw new RuleViolation(__('Each line needs an account and either a debit or a credit (not both).'), field: 'lines.'.$index.'.debit');
             }
             $lines[] = $debit > 0
                 ? JournalPoster::debit($row['account'], $debit, $row['department_id'] ?: null, $row['memo'] ?: null)
                 : JournalPoster::credit($row['account'], $credit, $row['department_id'] ?: null, $row['memo'] ?: null);
         }
         if (count($lines) < 2) {
-            throw new RuleViolation('A journal entry needs at least two lines.', field: 'lines');
+            throw new RuleViolation(__('A journal entry needs at least two lines.'), field: 'lines');
         }
         $id = $this->journal->post('Manual', null, $date, $description, $lines, 'Draft', $me['user_id']);
         $this->audit->log('fin.journal.draft', ['entry_id' => $id, 'description' => $description]);
-        $this->notifier->permission('ledger.approve', null, 'fin_journal', $id, 'Journal entry to post', $me['name'] . " prepared a journal entry: $description.");
+        $this->notifier->permission('ledger.approve', null, 'fin_journal', $id, 'Journal entry to post', $me['name']." prepared a journal entry: $description.");
 
         return $id;
     }
 
     public function find(string $entryId): array
     {
-        return Db::one('SELECT * FROM fin_journal WHERE entry_id = ?', [$entryId]) ?? throw new RuleViolation('Journal entry not found.');
+        return Db::one('SELECT * FROM fin_journal WHERE entry_id = ?', [$entryId]) ?? throw new RuleViolation(__('Journal entry not found.'));
     }
 
     /** Posts a Draft prepared by someone else. */
     public function post(array $entry, string $userId): void
     {
         if ($entry['status'] !== 'Draft') {
-            throw new RuleViolation('Only a Draft can be posted.');
+            throw new RuleViolation(__('Only a Draft can be posted.'));
         }
         if ($entry['created_by'] === $userId) {
-            throw new RuleViolation('You prepared this entry, so someone else must post it.');
+            throw new RuleViolation(__('You prepared this entry, so someone else must post it.'));
         }
         Db::exec("UPDATE fin_journal SET status = 'Posted', approved_by = ?, posted_at = ? WHERE entry_id = ? AND status = 'Draft'", [$userId, date('Y-m-d H:i:s'), $entry['entry_id']]);
         $this->audit->log('fin.journal.post', ['entry_no' => $entry['entry_no']]);
@@ -129,8 +127,8 @@ final class LedgerService
     /** Deletes a Draft: its preparer, or someone who can post ($canPost). */
     public function deleteDraft(array $entry, string $userId, bool $canPost): void
     {
-        if ($entry['status'] !== 'Draft' || ($entry['created_by'] !== $userId && !$canPost)) {
-            throw new RuleViolation('Only the preparer or a poster can delete a Draft.');
+        if ($entry['status'] !== 'Draft' || ($entry['created_by'] !== $userId && ! $canPost)) {
+            throw new RuleViolation(__('Only the preparer or a poster can delete a Draft.'));
         }
         Db::tx(static function () use ($entry): void {
             Db::exec('DELETE FROM fin_journal_lines WHERE entry_id = ?', [$entry['entry_id']]);
@@ -143,12 +141,12 @@ final class LedgerService
     public function reverse(array $entry, string $reason): string
     {
         if ($entry['status'] !== 'Posted' || $entry['source'] !== 'Manual') {
-            throw new RuleViolation('Only a posted manual entry can be reversed here. Correct system entries in the module that made them.');
+            throw new RuleViolation(__('Only a posted manual entry can be reversed here. Correct system entries in the module that made them.'));
         }
         if (Db::val("SELECT 1 FROM fin_journal WHERE source = 'Reversal' AND source_id = ?", [$entry['entry_id']])) {
-            throw new RuleViolation('This entry was already reversed.');
+            throw new RuleViolation(__('This entry was already reversed.'));
         }
-        $reversal = $this->journal->reverse($entry['entry_id'], date('Y-m-d'), 'Reversal of ' . $entry['entry_no'] . ': ' . mb_substr($reason ?: $entry['description'], 0, 200));
+        $reversal = $this->journal->reverse($entry['entry_id'], date('Y-m-d'), 'Reversal of '.$entry['entry_no'].': '.mb_substr($reason ?: $entry['description'], 0, 200));
         $this->audit->log('fin.journal.reverse', ['entry_no' => $entry['entry_no'], 'reason' => $reason]);
 
         return $reversal;
@@ -162,15 +160,15 @@ final class LedgerService
         $name = mb_substr($in['name'], 0, 128);
         $type = in_array($in['type'], self::ACCOUNT_TYPES, true) ? $in['type'] : null;
         $existing = Db::one('SELECT * FROM fin_accounts WHERE account_code = ?', [$code]);
-        if (strlen($code) < 4 || $name === '' || !$type) {
-            throw new RuleViolation('Enter a code of at least 4 digits, a name and a type.');
+        if (strlen($code) < 4 || $name === '' || ! $type) {
+            throw new RuleViolation(__('Enter a code of at least 4 digits, a name and a type.'));
         }
         $active = $in['is_active'] === '0' ? 0 : 1;
-        if (!$active && in_array($code, self::SYSTEM_ACCOUNTS, true)) {
-            throw new RuleViolation("The system posts to $code automatically, so it cannot be deactivated. You can rename it.");
+        if (! $active && in_array($code, self::SYSTEM_ACCOUNTS, true)) {
+            throw new RuleViolation(__('The system posts to :value1 automatically, so it cannot be deactivated. You can rename it.', ['value1' => $code]));
         }
         if ($existing && $existing['type'] !== $type && Db::val('SELECT 1 FROM fin_journal_lines WHERE account_code = ? LIMIT 1', [$code])) {
-            throw new RuleViolation('This account already has entries, so its type cannot change.');
+            throw new RuleViolation(__('This account already has entries, so its type cannot change.'));
         }
         $values = [$name, $type, $type === 'Asset' && $in['is_cash'] === '1' ? 1 : 0, $active, mb_substr($in['description'], 0, 255) ?: null, $code];
         if ($existing) {
@@ -210,6 +208,6 @@ final class LedgerService
 
     public static function accounts(bool $activeOnly = true): array
     {
-        return Db::all('SELECT * FROM fin_accounts' . ($activeOnly ? ' WHERE is_active = 1' : '') . ' ORDER BY account_code');
+        return Db::all('SELECT * FROM fin_accounts'.($activeOnly ? ' WHERE is_active = 1' : '').' ORDER BY account_code');
     }
 }

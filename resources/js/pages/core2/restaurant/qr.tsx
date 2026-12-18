@@ -90,14 +90,14 @@ function IncomingOrderCard({ order }: { order: QrOrder }) {
         <Card>
             <CardHeader className="flex flex-wrap items-center justify-between gap-2">
                 <CardTitle className="text-base">
-                    {order.ref_no} · {order.place}
+                    {order.ref_no}  {translate("·")} {order.place}
                 </CardTitle>
                 <span className={muted}>
-                    {order.outlet} · {order.order_type}
+                    {order.outlet}  {translate("·")} {order.order_type}
                 </span>
             </CardHeader>
             <CardContent className="space-y-3">
-                {order.guest_name && <p className="text-sm">Guest: {order.guest_name}</p>}
+                {order.guest_name && <p className="text-sm">{translate("Guest:")} {order.guest_name}</p>}
                 {order.notes && <p className={muted}>{translate("Note:")} {order.notes}</p>}
                 <div className="space-y-1 text-sm">
                     {order.lines.map((l, idx) => (
@@ -127,8 +127,7 @@ function IncomingOrderCard({ order }: { order: QrOrder }) {
                         variant="secondary"
                         onClick={() => router.post(`${base}/${order.qr_order_id}/accept`, { covers, open: true })}
                     >
-                        Accept &amp; Open POS
-                    </Button>
+                        {translate("Accept & Open POS")}</Button>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                     <Input
@@ -175,7 +174,7 @@ export default function Qr({ tabs, tab, data }: Props) {
 
     return (
         <AppLayout>
-            <Head title={`QR & Kiosks | ${tabs[tab] ?? 'QR'}`} />
+            <Head title={translate("QR & Kiosks | :value1", { value1: tabs[tab] ?? 'QR' })} />
             <div className="space-y-4">
                 {/* The module tabs are in main's tab row above the page (components/shell). */}
 
@@ -184,7 +183,7 @@ export default function Qr({ tabs, tab, data }: Props) {
                         {incomingData.orders.length === 0 ? (
                             <Card>
                                 <CardContent className="py-8 text-center">
-                                    <p className={muted}>No incoming QR or kiosk orders right now.</p>
+                                    <p className={muted}>{translate("No incoming QR or kiosk orders right now.")}</p>
                                 </CardContent>
                             </Card>
                         ) : (
@@ -201,20 +200,20 @@ export default function Qr({ tabs, tab, data }: Props) {
                     <div className="space-y-4">
                         <Card>
                             <CardHeader className="flex flex-wrap items-center justify-between gap-2">
-                                <CardTitle>QR ordering switch</CardTitle>
+                                <CardTitle>{translate("QR ordering switch")}</CardTitle>
                                 <Button
                                     size="sm"
                                     variant={codesData.qrEnabled ? 'destructive' : 'default'}
                                     onClick={() => router.post(`${base}/toggle`, { on: !codesData.qrEnabled })}
                                 >
-                                    {codesData.qrEnabled ? 'Turn QR ordering off' : 'Turn QR ordering on'}
+                                    {codesData.qrEnabled ? translate("Turn QR ordering off") : translate("Turn QR ordering on")}
                                 </Button>
                             </CardHeader>
                         </Card>
 
                         <Card>
                             <CardHeader className="flex flex-wrap items-center justify-between gap-2">
-                                <CardTitle>Table QR codes</CardTitle>
+                                <CardTitle>{translate("Table QR codes")}</CardTitle>
                                 <select
                                     aria-label={translate("Outlet")}
                                     className="hr-input h-9"
@@ -229,15 +228,15 @@ export default function Qr({ tabs, tab, data }: Props) {
                                 </select>
                             </CardHeader>
                             <CardContent>
-                                <DataTable label="Table QR codes" rows={codesData.tables} rowKey={(t) => String(t.table_id)} empty={translate("Nothing to show.")} columns={[
-    { label: translate("Table"), cell: (t) => <><strong>{t.name}</strong> ({t.seats} seats)</> },
-    { label: 'Ordering link', cell: (t) => <><a
+                                <DataTable label={translate("Table QR codes")} rows={codesData.tables} rowKey={(t) => String(t.table_id)} empty={translate("Nothing to show.")} columns={[
+    { label: translate("Table"), cell: (t) => <><strong>{t.name}</strong> ({t.seats}  {translate("seats)")}</> },
+    { label: translate("Ordering link"), cell: (t) => <><a
                                                             className="underline underline-offset-4"
                                                             href={`/booking/order.php?k=${encodeURIComponent(t.qr_key)}`}
                                                             target="_blank"
                                                             rel="noopener noreferrer"
                                                         >
-                                                            /booking/order.php?k={t.qr_key}
+                                                            {translate("/booking/order.php?k=")}{t.qr_key}
                                                         </a></> },
     { label: translate("Actions"), cell: (t) => <><Button
                                                             size="sm"
@@ -250,26 +249,25 @@ export default function Qr({ tabs, tab, data }: Props) {
                                                                 })
                                                             }
                                                         >
-                                                            New code
-                                                        </Button></> },
+                                                            {translate("New code")}</Button></> },
 ]} />
                             </CardContent>
                         </Card>
 
                         <Card>
                             <CardHeader>
-                                <CardTitle>Room QR codes</CardTitle>
+                                <CardTitle>{translate("Room QR codes")}</CardTitle>
                             </CardHeader>
                             <CardContent>
-                                <DataTable label="Room QR codes" rows={codesData.rooms} rowKey={(r) => String(r.room_id)} empty={translate("Nothing to show.")} columns={[
-    { label: translate("Room"), cell: (r) => <><strong>{translate("Room")} {r.room_no}</strong> (floor {r.floor})</> },
-    { label: 'Ordering link', cell: (r) => <><a
+                                <DataTable label={translate("Room QR codes")} rows={codesData.rooms} rowKey={(r) => String(r.room_id)} empty={translate("Nothing to show.")} columns={[
+    { label: translate("Room"), cell: (r) => <><strong>{translate("Room")} {r.room_no}</strong>  {translate("(floor")} {r.floor})</> },
+    { label: translate("Ordering link"), cell: (r) => <><a
                                                             className="underline underline-offset-4"
                                                             href={`/booking/order.php?k=${encodeURIComponent(r.qr_key)}`}
                                                             target="_blank"
                                                             rel="noopener noreferrer"
                                                         >
-                                                            /booking/order.php?k={r.qr_key}
+                                                            {translate("/booking/order.php?k=")}{r.qr_key}
                                                         </a></> },
     { label: translate("Actions"), cell: (r) => <><Button
                                                             size="sm"
@@ -282,8 +280,7 @@ export default function Qr({ tabs, tab, data }: Props) {
                                                                 })
                                                             }
                                                         >
-                                                            New code
-                                                        </Button></> },
+                                                            {translate("New code")}</Button></> },
 ]} />
                             </CardContent>
                         </Card>
@@ -294,7 +291,7 @@ export default function Qr({ tabs, tab, data }: Props) {
                     <div className="space-y-4">
                         <Card>
                             <CardHeader className="flex flex-wrap items-center justify-between gap-2">
-                                <CardTitle>Global kiosk settings</CardTitle>
+                                <CardTitle>{translate("Global kiosk settings")}</CardTitle>
                                 <div className="flex flex-wrap gap-2">
                                     <Button
                                         size="sm"
@@ -306,7 +303,7 @@ export default function Qr({ tabs, tab, data }: Props) {
                                             })
                                         }
                                     >
-                                        {kiosksData.kioskEnabled ? 'Pause all kiosks' : 'Enable all kiosks'}
+                                        {kiosksData.kioskEnabled ? translate("Pause all kiosks") : translate("Enable all kiosks")}
                                     </Button>
                                     <Button
                                         size="sm"
@@ -318,7 +315,7 @@ export default function Qr({ tabs, tab, data }: Props) {
                                             })
                                         }
                                     >
-                                        {kiosksData.kioskAiEnabled ? 'Hide AI helper' : 'Show AI helper'}
+                                        {kiosksData.kioskAiEnabled ? translate("Hide AI helper") : translate("Show AI helper")}
                                     </Button>
                                 </div>
                             </CardHeader>
@@ -327,10 +324,10 @@ export default function Qr({ tabs, tab, data }: Props) {
                         <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
                             <Card>
                                 <CardHeader>
-                                    <CardTitle>Kiosks</CardTitle>
+                                    <CardTitle>{translate("Kiosks")}</CardTitle>
                                 </CardHeader>
                                 <CardContent>
-                                    <DataTable label="Kiosks" rows={kiosksData.kiosks} rowKey={(k) => String(k.kiosk_id)} empty="No kiosks configured yet." columns={[
+                                    <DataTable label={translate("Kiosks")} rows={kiosksData.kiosks} rowKey={(k) => String(k.kiosk_id)} empty={translate("No kiosks configured yet.")} columns={[
     { label: translate("Kiosk"), cell: (k) => <><strong>{k.name}</strong>
                                                             <div className={muted}>
                                                                 <a
@@ -339,13 +336,12 @@ export default function Qr({ tabs, tab, data }: Props) {
                                                                     target="_blank"
                                                                     rel="noopener noreferrer"
                                                                 >
-                                                                    Open kiosk link ↗
-                                                                </a>
+                                                                    {translate("Open kiosk link ↗")}</a>
                                                             </div></> },
-    { label: 'Features', cell: (k) => <>{k.outlet_name ?? 'No food orders'}
-                                                            {k.takes_rooms ? ' · Room requests' : ''}</> },
+    { label: translate("Features"), cell: (k) => <>{k.outlet_name ?? translate("No food orders")}
+                                                            {k.takes_rooms ? translate(" · Room requests") : ''}</> },
     { label: translate("Status"), cell: (k) => <><Badge variant={k.is_active ? 'default' : 'outline'}>
-                                                                {k.is_active ? translate("Active") : 'Paused'}
+                                                                {k.is_active ? translate("Active") : translate("Paused")}
                                                             </Badge></> },
     { label: translate("Actions"), cell: (k) => <><div className="flex flex-wrap gap-1">
                                                                 <RowAction kind="edit"
@@ -362,8 +358,7 @@ export default function Qr({ tabs, tab, data }: Props) {
                                                                     variant="outline"
                                                                     onClick={() => router.post(`${base}/kiosks/${k.kiosk_id}/key`)}
                                                                 >
-                                                                    New link
-                                                                </Button>
+                                                                    {translate("New link")}</Button>
                                                                 <Button
                                                                     size="sm"
                                                                     variant="secondary"
@@ -382,7 +377,7 @@ export default function Qr({ tabs, tab, data }: Props) {
 
                             <Card className="h-fit">
                                 <CardHeader>
-                                    <CardTitle>{kioskForm.data.kiosk_id ? 'Edit kiosk' : 'Add kiosk'}</CardTitle>
+                                    <CardTitle>{kioskForm.data.kiosk_id ? translate("Edit kiosk") : translate("Add kiosk")}</CardTitle>
                                 </CardHeader>
                                 <CardContent>
                                     <form
@@ -398,18 +393,18 @@ export default function Qr({ tabs, tab, data }: Props) {
                                             <Input
                                                 required
                                                 maxLength={80}
-                                                placeholder="Lobby kiosk"
+                                                placeholder={translate("Lobby kiosk")}
                                                 value={kioskForm.data.name}
                                                 onChange={(e) => kioskForm.setData('name', e.target.value)}
                                             />
                                         </Field>
-                                        <Field label="Food orders outlet">
+                                        <Field label={translate("Food orders outlet")}>
                                             <select
                                                 className={selectClass}
                                                 value={kioskForm.data.outlet_id}
                                                 onChange={(e) => kioskForm.setData('outlet_id', e.target.value)}
                                             >
-                                                <option value="">No food orders</option>
+                                                <option value="">{translate("No food orders")}</option>
                                                 {kiosksData.outlets.map((o) => (
                                                     <option key={o.outlet_id} value={o.outlet_id}>
                                                         {o.name}
@@ -423,11 +418,9 @@ export default function Qr({ tabs, tab, data }: Props) {
                                                 checked={kioskForm.data.takes_rooms}
                                                 onChange={(e) => kioskForm.setData('takes_rooms', e.target.checked)}
                                             />
-                                            Accept room requests
-                                        </label>
+                                            {translate("Accept room requests")}</label>
                                         <Button type="submit" disabled={kioskForm.processing}>
-                                            Save kiosk
-                                        </Button>
+                                            {translate("Save kiosk")}</Button>
                                     </form>
                                 </CardContent>
                             </Card>

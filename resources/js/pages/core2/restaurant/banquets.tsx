@@ -125,8 +125,7 @@ function EventDetail({
         <div className="space-y-4">
             <p>
                 <Link className={linkClass} href={base}>
-                    ← Banquets
-                </Link>
+                    {translate("← Banquets")}</Link>
             </p>
             <div className="hr-split hr-split-form">
                 <div className="space-y-4">
@@ -134,7 +133,7 @@ function EventDetail({
                         <CardHeader className="flex flex-wrap items-center justify-between gap-2">
                             <CardTitle className="flex flex-wrap items-center gap-2">
                                 <span>
-                                    {evt.event_no} · {evt.event_name}
+                                    {evt.event_no}  {translate("·")} {evt.event_name}
                                 </span>
                                 <Badge>{evt.status}</Badge>
                             </CardTitle>
@@ -148,29 +147,28 @@ function EventDetail({
                                     {evt.contact_name ? ` · ${evt.contact_name}` : ''}
                                     {evt.contact_phone ? ` (${evt.contact_phone})` : ''}
                                 </dd>
-                                <dt className={muted}>Hall &amp; Date</dt>
+                                <dt className={muted}>{translate("Hall & Date")}</dt>
                                 <dd>
-                                    {evt.hall} · {evt.event_date} ({evt.start_time.slice(0, 5)} – {evt.end_time.slice(0, 5)}) · {evt.pax}  {translate("guests")}</dd>
+                                    {evt.hall}  {translate("·")} {evt.event_date} ({evt.start_time.slice(0, 5)} – {evt.end_time.slice(0, 5)}) · {evt.pax}  {translate("guests")}</dd>
                                 <dt className={muted}>{translate("Package")}</dt>
                                 <dd>
-                                    {evt.package ?? 'Standard'} · {money(evt.price_per_head)}/head · Other {money(evt.other_charges)}
+                                    {evt.package ?? translate("Standard")}  {translate("·")} {money(evt.price_per_head)}{translate("/head · Other")} {money(evt.other_charges)}
                                 </dd>
                                 <dt className={muted}>{translate("Total")}</dt>
                                 <dd>
-                                    <strong>{money(evt.total)}</strong> (service charge {money(evt.service_charge)})
+                                    <strong>{money(evt.total)}</strong>  {translate("(service charge")} {money(evt.service_charge)})
                                 </dd>
                                 <dt className={muted}>{translate("Deposit")}</dt>
                                 <dd>
-                                    {money(evt.deposit_paid)} paid of {money(evt.deposit_required)} required
-                                </dd>
+                                    {money(evt.deposit_paid)}  {translate("paid of")} {money(evt.deposit_required)}  {translate("required")}</dd>
                                 {evt.invoice_no && (
                                     <>
-                                        <dt className={muted}>FIN Invoice</dt>
+                                        <dt className={muted}>{translate("FIN Invoice")}</dt>
                                         <dd>
                                             <Link className={linkClass} href={`/fin/financials/receivables?id=${encodeURIComponent(evt.invoice_id ?? '')}`}>
                                                 {evt.invoice_no}
                                             </Link>{' '}
-                                            · {evt.invoice_status} (balance {money(evt.invoice_balance ?? 0)})
+                                            {translate("·")} {evt.invoice_status}  {translate("(balance")} {money(evt.invoice_balance ?? 0)})
                                         </dd>
                                     </>
                                 )}
@@ -187,7 +185,7 @@ function EventDetail({
                     {open && (
                         <Card>
                             <CardHeader>
-                                <CardTitle>Edit event details</CardTitle>
+                                <CardTitle>{translate("Edit event details")}</CardTitle>
                             </CardHeader>
                             <CardContent>
                                 <form
@@ -198,7 +196,7 @@ function EventDetail({
                                     }}
                                 >
                                     <div className="grid gap-3 sm:grid-cols-2">
-                                        <Field label="Event name" error={updateForm.errors.event_name}>
+                                        <Field label={translate("Event name")} error={updateForm.errors.event_name}>
                                             <Input
                                                 required
                                                 maxLength={160}
@@ -206,7 +204,7 @@ function EventDetail({
                                                 onChange={(e) => updateForm.setData('event_name', e.target.value)}
                                             />
                                         </Field>
-                                        <Field label={<>Event type<ManageTypesLink href="/core2/restaurant/banquet-event-types" permission="banquet.manage" /></>} error={updateForm.errors.event_type}>
+                                        <Field label={<>{translate("Event type")}<ManageTypesLink href="/core2/restaurant/banquet-event-types" permission="banquet.manage" /></>} error={updateForm.errors.event_type}>
                                             <select
                                                 className={selectClass}
                                                 value={updateForm.data.event_type}
@@ -221,7 +219,7 @@ function EventDetail({
                                         </Field>
                                     </div>
                                     <div className="grid gap-3 sm:grid-cols-4">
-                                        <Field label="Hall" error={updateForm.errors.facility_id}>
+                                        <Field label={translate("Hall")} error={updateForm.errors.facility_id}>
                                             <select
                                                 className={selectClass}
                                                 value={updateForm.data.facility_id}
@@ -260,7 +258,7 @@ function EventDetail({
                                         </Field>
                                     </div>
                                     <div className="grid gap-3 sm:grid-cols-4">
-                                        <Field label="Guests (pax)" error={updateForm.errors.pax}>
+                                        <Field label={translate("Guests (pax)")} error={updateForm.errors.pax}>
                                             <Input
                                                 type="number"
                                                 min={1}
@@ -268,7 +266,7 @@ function EventDetail({
                                                 onChange={(e) => updateForm.setData('pax', e.target.value)}
                                             />
                                         </Field>
-                                        <Field label="Price / head" error={updateForm.errors.price_per_head}>
+                                        <Field label={translate("Price / head")} error={updateForm.errors.price_per_head}>
                                             <Input
                                                 type="number"
                                                 min="0"
@@ -277,7 +275,7 @@ function EventDetail({
                                                 onChange={(e) => updateForm.setData('price_per_head', e.target.value)}
                                             />
                                         </Field>
-                                        <Field label="Other charges" error={updateForm.errors.other_charges}>
+                                        <Field label={translate("Other charges")} error={updateForm.errors.other_charges}>
                                             <Input
                                                 type="number"
                                                 min="0"
@@ -286,7 +284,7 @@ function EventDetail({
                                                 onChange={(e) => updateForm.setData('other_charges', e.target.value)}
                                             />
                                         </Field>
-                                        <Field label="Deposit required" error={updateForm.errors.deposit_required}>
+                                        <Field label={translate("Deposit required")} error={updateForm.errors.deposit_required}>
                                             <Input
                                                 type="number"
                                                 min="0"
@@ -309,11 +307,10 @@ function EventDetail({
                         <CardContent className="space-y-6 pt-6">
                             {evt.status === 'Inquiry' && (
                                 <div className="space-y-2">
-                                    <h3 className="font-semibold">Confirm event</h3>
-                                    <p className={muted}>Books {evt.hall} in ADM Facilities.</p>
+                                    <h3 className="font-semibold">{translate("Confirm event")}</h3>
+                                    <p className={muted}>{translate("Books")} {evt.hall}  {translate("in ADM Facilities.")}</p>
                                     <Button onClick={() => router.post(`${base}/${evt.event_id}/confirm`)}>
-                                        Confirm &amp; book hall
-                                    </Button>
+                                        {translate("Confirm & book hall")}</Button>
                                 </div>
                             )}
 
@@ -324,7 +321,7 @@ function EventDetail({
                                     depositForm.post(`${base}/${evt.event_id}/deposit`);
                                 }}
                             >
-                                <h3 className="font-semibold">Record deposit (FIN OR)</h3>
+                                <h3 className="font-semibold">{translate("Record deposit (FIN OR)")}</h3>
                                 <div className="grid gap-3 sm:grid-cols-2">
                                     <Field label={translate("Amount")} error={depositForm.errors.amount}>
                                         <Input
@@ -382,9 +379,9 @@ function EventDetail({
                                         completeForm.post(`${base}/${evt.event_id}/complete`);
                                     }}
                                 >
-                                    <h3 className="font-semibold">Complete &amp; bill (FIN invoice)</h3>
+                                    <h3 className="font-semibold">{translate("Complete & bill (FIN invoice)")}</h3>
                                     <div className="grid gap-3 sm:grid-cols-2">
-                                        <Field label="Final headcount" error={completeForm.errors.final_pax}>
+                                        <Field label={translate("Final headcount")} error={completeForm.errors.final_pax}>
                                             <Input
                                                 type="number"
                                                 min={1}
@@ -393,7 +390,7 @@ function EventDetail({
                                                 onChange={(e) => completeForm.setData('final_pax', e.target.value)}
                                             />
                                         </Field>
-                                        <Field label="Final other charges" error={completeForm.errors.final_other}>
+                                        <Field label={translate("Final other charges")} error={completeForm.errors.final_other}>
                                             <Input
                                                 type="number"
                                                 min="0"
@@ -404,8 +401,7 @@ function EventDetail({
                                         </Field>
                                     </div>
                                     <Button type="submit" disabled={completeForm.processing}>
-                                        Bill event
-                                    </Button>
+                                        {translate("Bill event")}</Button>
                                 </form>
                             )}
 
@@ -413,12 +409,12 @@ function EventDetail({
                                 className="space-y-3 border-t pt-4"
                                 onSubmit={(e: FormEvent) => {
                                     e.preventDefault();
-                                    if (window.confirm(`Cancel ${evt.event_no}?`)) {
+                                    if (window.confirm(translate("Cancel :value1?", { value1: evt.event_no }))) {
                                         cancelForm.post(`${base}/${evt.event_id}/cancel`);
                                     }
                                 }}
                             >
-                                <h3 className="font-semibold">Cancel event</h3>
+                                <h3 className="font-semibold">{translate("Cancel event")}</h3>
                                 <Field label={translate("Reason")} error={cancelForm.errors.reason}>
                                     <Input
                                         required
@@ -429,14 +425,14 @@ function EventDetail({
                                 </Field>
                                 {Number(evt.deposit_paid) > 0 && (
                                     <>
-                                        <Field label={`Deposit of ${money(evt.deposit_paid)}`}>
+                                        <Field label={translate("Deposit of :value1", { value1: money(evt.deposit_paid) })}>
                                             <select
                                                 className={selectClass}
                                                 value={cancelForm.data.deposit}
                                                 onChange={(e) => cancelForm.setData('deposit', e.target.value as 'keep' | 'refund')}
                                             >
-                                                <option value="keep">Keep as cancellation fee</option>
-                                                <option value="refund">Refund deposit</option>
+                                                <option value="keep">{translate("Keep as cancellation fee")}</option>
+                                                <option value="refund">{translate("Refund deposit")}</option>
                                             </select>
                                         </Field>
                                         {cancelForm.data.deposit === 'refund' && (
@@ -457,8 +453,7 @@ function EventDetail({
                                     </>
                                 )}
                                 <Button type="submit" variant="destructive" disabled={cancelForm.processing}>
-                                    Cancel event
-                                </Button>
+                                    {translate("Cancel event")}</Button>
                             </form>
                         </CardContent>
                     </Card>
@@ -502,7 +497,7 @@ function NewInquiryForm({
     return (
         <Card>
             <CardHeader>
-                <CardTitle>New event inquiry</CardTitle>
+                <CardTitle>{translate("New event inquiry")}</CardTitle>
             </CardHeader>
             <CardContent>
                 <form
@@ -513,13 +508,13 @@ function NewInquiryForm({
                     }}
                 >
                     <div className="grid gap-3 sm:grid-cols-2">
-                        <Field label="Existing customer" error={form.errors.customer_id}>
+                        <Field label={translate("Existing customer")} error={form.errors.customer_id}>
                             <select
                                 className={selectClass}
                                 value={form.data.customer_id}
                                 onChange={(e) => form.setData('customer_id', e.target.value)}
                             >
-                                <option value="">New customer below…</option>
+                                <option value="">{translate("New customer below…")}</option>
                                 {customers.map((c) => (
                                     <option key={c.value} value={c.value}>
                                         {c.label}
@@ -527,7 +522,7 @@ function NewInquiryForm({
                                 ))}
                             </select>
                         </Field>
-                        <Field label="Or new customer name" error={form.errors.new_customer}>
+                        <Field label={translate("Or new customer name")} error={form.errors.new_customer}>
                             <Input
                                 maxLength={160}
                                 value={form.data.new_customer}
@@ -560,7 +555,7 @@ function NewInquiryForm({
                         </Field>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
-                        <Field label="Event name" error={form.errors.event_name}>
+                        <Field label={translate("Event name")} error={form.errors.event_name}>
                             <Input
                                 required
                                 maxLength={160}
@@ -568,7 +563,7 @@ function NewInquiryForm({
                                 onChange={(e) => form.setData('event_name', e.target.value)}
                             />
                         </Field>
-                        <Field label={<>Event type<ManageTypesLink href="/core2/restaurant/banquet-event-types" permission="banquet.manage" /></>} error={form.errors.event_type}>
+                        <Field label={<>{translate("Event type")}<ManageTypesLink href="/core2/restaurant/banquet-event-types" permission="banquet.manage" /></>} error={form.errors.event_type}>
                             <select
                                 className={selectClass}
                                 required
@@ -584,7 +579,7 @@ function NewInquiryForm({
                         </Field>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-4">
-                        <Field label="Hall" error={form.errors.facility_id}>
+                        <Field label={translate("Hall")} error={form.errors.facility_id}>
                             <select
                                 className={selectClass}
                                 required
@@ -625,7 +620,7 @@ function NewInquiryForm({
                         </Field>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-4">
-                        <Field label="Guests (pax)" error={form.errors.pax}>
+                        <Field label={translate("Guests (pax)")} error={form.errors.pax}>
                             <Input
                                 type="number"
                                 min={1}
@@ -634,7 +629,7 @@ function NewInquiryForm({
                                 onChange={(e) => form.setData('pax', e.target.value)}
                             />
                         </Field>
-                        <Field label="Price / head" error={form.errors.price_per_head}>
+                        <Field label={translate("Price / head")} error={form.errors.price_per_head}>
                             <Input
                                 type="number"
                                 min="0"
@@ -644,7 +639,7 @@ function NewInquiryForm({
                                 onChange={(e) => form.setData('price_per_head', e.target.value)}
                             />
                         </Field>
-                        <Field label="Other charges" error={form.errors.other_charges}>
+                        <Field label={translate("Other charges")} error={form.errors.other_charges}>
                             <Input
                                 type="number"
                                 min="0"
@@ -653,7 +648,7 @@ function NewInquiryForm({
                                 onChange={(e) => form.setData('other_charges', e.target.value)}
                             />
                         </Field>
-                        <Field label="Deposit (blank: 50%)" error={form.errors.deposit_required}>
+                        <Field label={translate("Deposit (blank: 50%)")} error={form.errors.deposit_required}>
                             <Input
                                 type="number"
                                 min="0"
@@ -663,7 +658,7 @@ function NewInquiryForm({
                             />
                         </Field>
                     </div>
-                    <Field label="Package / Notes" error={form.errors.notes}>
+                    <Field label={translate("Package / Notes")} error={form.errors.notes}>
                         <textarea
                             className="w-full rounded-md border bg-background p-2 text-sm"
                             rows={2}
@@ -683,7 +678,7 @@ function NewInquiryForm({
 export default function Banquets({ tabs, tab, today, halls, customers, eventTypes, depositMethods, cashAccounts, view, events }: Props) {
     return (
         <AppLayout>
-            <Head title={`Banquets | ${tabs[tab] ?? 'Banquets'}`} />
+            <Head title={translate("Banquets | :value1", { value1: tabs[tab] ?? 'Banquets' })} />
             <div className="space-y-4">
                 {/* The module tabs are in main's tab row above the page (components/shell). */}
 
@@ -704,16 +699,16 @@ export default function Banquets({ tabs, tab, today, halls, customers, eventType
                             <CardTitle>{tabs[tab]}</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <DataTable label={translate("Records")} rows={events} rowKey={(evt) => String(evt.event_id)} empty="No banquet events here." columns={[
+                            <DataTable label={translate("Records")} rows={events} rowKey={(evt) => String(evt.event_id)} empty={translate("No banquet events here.")} columns={[
     { label: translate("Event"), cell: (evt) => <><Link className={linkClass} href={`${base}?id=${encodeURIComponent(evt.event_id)}`}>
-                                                        <strong>{evt.event_no}</strong> · {evt.event_name}
+                                                        <strong>{evt.event_no}</strong>  {translate("·")} {evt.event_name}
                                                     </Link>
                                                     <div className={muted}>{evt.event_type}</div></> },
     { label: translate("Customer"), cell: (evt) => evt.customer },
-    { label: 'Date &amp; Hall', cell: (evt) => <>{evt.event_date} · {evt.hall}
+    { label: translate("Date &amp; Hall"), cell: (evt) => <>{evt.event_date}  {translate("·")} {evt.hall}
                                                     <div className={muted}>{evt.pax}  {translate("guests")}</div></> },
     { label: translate("Total"), numeric: true, cell: (evt) => <>{money(evt.total)}
-                                                    <div className={muted}>Dep. {money(evt.deposit_paid)}</div></> },
+                                                    <div className={muted}>{translate("Dep.")} {money(evt.deposit_paid)}</div></> },
     { label: translate("Status"), cell: (evt) => <><Badge variant="outline">{evt.status}</Badge></> },
 ]} />
                         </CardContent>

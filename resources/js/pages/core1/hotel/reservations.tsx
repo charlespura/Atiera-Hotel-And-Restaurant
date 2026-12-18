@@ -179,7 +179,7 @@ function ReservationDetail({ view }: { view: DetailView }) {
     });
 
     const submitCancel = (noShow: boolean) => {
-        if (!noShow && !window.confirm(`Cancel ${res.res_no}?`)) {
+        if (!noShow && !window.confirm(translate("Cancel :value1?", { value1: res.res_no }))) {
             return;
         }
         cancelForm.transform((data) => ({ ...data, no_show: noShow }));
@@ -190,8 +190,7 @@ function ReservationDetail({ view }: { view: DetailView }) {
         <div className="space-y-4">
             <p>
                 <Link className={linkClass} href={base}>
-                    ← Reservations
-                </Link>
+                    {translate("← Reservations")}</Link>
             </p>
             <div className="hr-split hr-split-form">
                 <div className="space-y-4">
@@ -204,7 +203,7 @@ function ReservationDetail({ view }: { view: DetailView }) {
                             </CardTitle>
                             <span className={muted}>
                                 {res.source}
-                                {res.created_by ? '' : ' · from the booking page'}
+                                {res.created_by ? '' : translate(" · from the booking page")}
                             </span>
                         </CardHeader>
                         <CardContent className="space-y-3">
@@ -214,12 +213,11 @@ function ReservationDetail({ view }: { view: DetailView }) {
                                     <Link className={linkClass} href={`/core1/hotel/guests?id=${encodeURIComponent(res.guest_id)}`}>
                                         {res.guest_name}
                                     </Link>{' '}
-                                    · {[res.guest_phone, res.guest_email].filter(Boolean).join(' ')}
+                                    {translate("·")} {[res.guest_phone, res.guest_email].filter(Boolean).join(' ')}
                                 </dd>
                                 <dt className={muted}>{translate("Stay")}</dt>
                                 <dd>
-                                    {res.arrival} → {res.departure} · {view.nights}  {translate("night(s) ·")} {res.adults} adult(s)
-                                    {res.children > 0 ? `, ${res.children} child(ren)` : ''}
+                                    {res.arrival} → {res.departure}  {translate("·")} {view.nights}  {translate("night(s) ·")} {res.adults}  {translate("adult(s)")}{res.children > 0 ? translate(", :value1 child(ren)", { value1: res.children }) : ''}
                                 </dd>
                                 <dt className={muted}>{translate("Room")}</dt>
                                 <dd>
@@ -227,7 +225,7 @@ function ReservationDetail({ view }: { view: DetailView }) {
                                     {res.room_no ? (
                                         <>
                                             {' '}
-                                            · <strong>{translate("Room")} {res.room_no}</strong>
+                                            {translate("·")} <strong>{translate("Room")} {res.room_no}</strong>
                                         </>
                                     ) : (
                                         ' · not assigned yet'
@@ -235,17 +233,15 @@ function ReservationDetail({ view }: { view: DetailView }) {
                                 </dd>
                                 <dt className={muted}>{translate("Rate")}</dt>
                                 <dd>
-                                    {money(res.rate)} / night · {money(res.stay_total)} for the stay (VAT included)
-                                </dd>
+                                    {money(res.rate)}  {translate("/ night ·")} {money(res.stay_total)}  {translate("for the stay (VAT included)")}</dd>
                                 <dt className={muted}>{translate("Deposit")}</dt>
                                 <dd>
-                                    {money(view.heldDeposit)} received
-                                    {Number(res.deposit_required) > 0 ? ` of ${money(res.deposit_required)} asked` : ''}
+                                    {money(view.heldDeposit)}  {translate("received")}{Number(res.deposit_required) > 0 ? translate(" of :value1 asked", { value1: money(res.deposit_required) }) : ''}
                                 </dd>
                                 {res.customer_name && (
                                     <>
-                                        <dt className={muted}>Bill to</dt>
-                                        <dd>{res.customer_name} (city ledger)</dd>
+                                        <dt className={muted}>{translate("Bill to")}</dt>
+                                        <dd>{res.customer_name}  {translate("(city ledger)")}</dd>
                                     </>
                                 )}
                                 {res.special_requests && (
@@ -263,12 +259,11 @@ function ReservationDetail({ view }: { view: DetailView }) {
                             </dl>
                             {Boolean(res.blacklisted) && (
                                 <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                                    This guest is on the blacklist. See the guest profile.
-                                </p>
+                                    {translate("This guest is on the blacklist. See the guest profile.")}</p>
                             )}
                             {view.trips.length > 0 && (
                                 <div className="space-y-2 pt-2">
-                                    <h3 className="text-sm font-semibold">Transfers (LOG2)</h3>
+                                    <h3 className="text-sm font-semibold">{translate("Transfers (LOG2)")}</h3>
                                     <div className="space-y-1">
                                         {view.trips.map((trip) => (
                                             <div key={trip.trip_no} className="flex items-center justify-between rounded border px-3 py-2 text-sm">
@@ -291,15 +286,15 @@ function ReservationDetail({ view }: { view: DetailView }) {
                             <span className={muted}>{translate("Balance")} {money(view.balance)}</span>
                         </CardHeader>
                         <CardContent className="space-y-3">
-                            <DataTable label={translate("Folio")} rows={view.items} rowKey={(item) => String(item.item_id)} empty="No charges or payments yet." columns={[
+                            <DataTable label={translate("Folio")} rows={view.items} rowKey={(item) => String(item.item_id)} empty={translate("No charges or payments yet.")} columns={[
     { label: translate("Date"), cell: (item) => item.posted_date },
-    { label: translate("Item"), cell: (item) => <>{item.kind} · {item.description}</> },
+    { label: translate("Item"), cell: (item) => <>{item.kind}  {translate("·")} {item.description}</> },
     { label: translate("Amount"), numeric: true, cell: (item) => money(item.amount) },
 ]} />
                             {(res.status === 'Confirmed' || res.status === 'Checked in') && view.canOpenFrontdesk && (
                                 <Button asChild variant="secondary">
                                     <Link href={`/core1/hotel/frontdesk?id=${encodeURIComponent(res.reservation_id)}`}>
-                                        {res.status === 'Confirmed' ? 'Check in at the front desk' : 'Open at the front desk'}
+                                        {res.status === 'Confirmed' ? translate("Check in at the front desk") : translate("Open at the front desk")}
                                     </Link>
                                 </Button>
                             )}
@@ -311,11 +306,10 @@ function ReservationDetail({ view }: { view: DetailView }) {
                     <CardContent className="space-y-6 pt-6">
                         {res.status === 'Request' && (
                             <div className="space-y-3">
-                                <h3 className="font-semibold">Online booking request</h3>
+                                <h3 className="font-semibold">{translate("Online booking request")}</h3>
                                 <p className={muted}>
-                                    {view.availableCount ?? 0} {res.type_name} room(s) are free for these nights.
-                                </p>
-                                <Field label="Reason (needed to decline)" error={requestForm.errors.note}>
+                                    {view.availableCount ?? 0} {res.type_name}  {translate("room(s) are free for these nights.")}</p>
+                                <Field label={translate("Reason (needed to decline)")} error={requestForm.errors.note}>
                                     <Input
                                         maxLength={255}
                                         value={requestForm.data.note}
@@ -360,7 +354,7 @@ function ReservationDetail({ view }: { view: DetailView }) {
                                         <option value="">{translate("Select room…")}</option>
                                         {view.freeRooms.map((room) => (
                                             <option key={room.room_id} value={room.room_id}>
-                                                {translate("Room")} {room.room_no} · {room.housekeeping_status}
+                                                {translate("Room")} {room.room_no}  {translate("·")} {room.housekeeping_status}
                                             </option>
                                         ))}
                                     </select>
@@ -440,9 +434,9 @@ function ReservationDetail({ view }: { view: DetailView }) {
                                         modifyForm.post(`${base}/${res.reservation_id}/modify`);
                                     }}
                                 >
-                                    <h3 className="font-semibold">Change the stay</h3>
+                                    <h3 className="font-semibold">{translate("Change the stay")}</h3>
                                     <div className="grid gap-3 sm:grid-cols-2">
-                                        <Field label="Arrival" error={modifyForm.errors.arrival}>
+                                        <Field label={translate("Arrival")} error={modifyForm.errors.arrival}>
                                             <Input
                                                 type="date"
                                                 min={view.today}
@@ -468,7 +462,7 @@ function ReservationDetail({ view }: { view: DetailView }) {
                                                 onChange={(e) => modifyForm.setData('adults', e.target.value)}
                                             />
                                         </Field>
-                                        <Field label="Agreed rate (blank: price list)" error={modifyForm.errors.rate}>
+                                        <Field label={translate("Agreed rate (blank: price list)")} error={modifyForm.errors.rate}>
                                             <Input
                                                 type="number"
                                                 min="0"
@@ -493,14 +487,14 @@ function ReservationDetail({ view }: { view: DetailView }) {
                                     </Field>
                                     {view.heldDeposit > 0 && (
                                         <>
-                                            <Field label={`Deposit of ${money(view.heldDeposit)}`}>
+                                            <Field label={translate("Deposit of :value1", { value1: money(view.heldDeposit) })}>
                                                 <select
                                                     className={selectClass}
                                                     value={cancelForm.data.deposit}
                                                     onChange={(e) => cancelForm.setData('deposit', e.target.value as 'keep' | 'refund')}
                                                 >
-                                                    <option value="refund">Refund it</option>
-                                                    <option value="keep">Keep it as a cancellation fee</option>
+                                                    <option value="refund">{translate("Refund it")}</option>
+                                                    <option value="keep">{translate("Keep it as a cancellation fee")}</option>
                                                 </select>
                                             </Field>
                                             <Field label={translate("Refund from")}>
@@ -525,8 +519,7 @@ function ReservationDetail({ view }: { view: DetailView }) {
                                             disabled={cancelForm.processing}
                                             onClick={() => submitCancel(false)}
                                         >
-                                            Cancel reservation
-                                        </Button>
+                                            {translate("Cancel reservation")}</Button>
                                         {res.status === 'Confirmed' && res.arrival <= view.today && (
                                             <Button
                                                 type="button"
@@ -544,8 +537,7 @@ function ReservationDetail({ view }: { view: DetailView }) {
                         {(res.status === 'Confirmed' || res.status === 'Checked in') && view.canRequestTrip && (
                             <p className="pt-2">
                                 <Link className={linkClass} href={`/log2/fleet/trips?new=1&reservation=${encodeURIComponent(res.reservation_id)}`}>
-                                    Request an airport or city transfer (LOG2)
-                                </Link>
+                                    {translate("Request an airport or city transfer (LOG2)")}</Link>
                             </p>
                         )}
                     </CardContent>
@@ -576,7 +568,7 @@ function NewReservationForm({ data, today }: { data: NewTabData; today: string }
     return (
         <Card>
             <CardHeader>
-                <CardTitle>New reservation</CardTitle>
+                <CardTitle>{translate("New reservation")}</CardTitle>
             </CardHeader>
             <CardContent>
                 <form
@@ -604,15 +596,15 @@ function NewReservationForm({ data, today }: { data: NewTabData; today: string }
                     </div>
                     <Field label={translate("Room type")} error={form.errors.type_id}>
                         <select className={selectClass} required value={form.data.type_id} onChange={(e) => form.setData('type_id', e.target.value)}>
-                            <option value="">Select room type…</option>
+                            <option value="">{translate("Select room type…")}</option>
                             {data.types.map((t) => (
                                 <option key={t.type_id} value={t.type_id}>
-                                    {t.name} · {money(t.base_rate)}{translate("/night")}</option>
+                                    {t.name}  {translate("·")} {money(t.base_rate)}{translate("/night")}</option>
                             ))}
                         </select>
                     </Field>
                     <div className="grid gap-3 sm:grid-cols-2">
-                        <Field label="Arrival" error={form.errors.arrival}>
+                        <Field label={translate("Arrival")} error={form.errors.arrival}>
                             <Input type="date" required min={today} value={form.data.arrival} onChange={(e) => form.setData('arrival', e.target.value)} />
                         </Field>
                         <Field label={translate("Departure")} error={form.errors.departure}>
@@ -637,13 +629,13 @@ function NewReservationForm({ data, today }: { data: NewTabData; today: string }
                                 ))}
                             </select>
                         </Field>
-                        <Field label="Agreed rate (blank: price list)" error={form.errors.rate}>
+                        <Field label={translate("Agreed rate (blank: price list)")} error={form.errors.rate}>
                             <Input type="number" min="0" step="0.01" value={form.data.rate} onChange={(e) => form.setData('rate', e.target.value)} />
                         </Field>
                     </div>
-                    <Field label="Bill to company or agency (optional)" error={form.errors.customer_id}>
+                    <Field label={translate("Bill to company or agency (optional)")} error={form.errors.customer_id}>
                         <select className={selectClass} value={form.data.customer_id} onChange={(e) => form.setData('customer_id', e.target.value)}>
-                            <option value="">The guest pays</option>
+                            <option value="">{translate("The guest pays")}</option>
                             {data.customers.map((c) => (
                                 <option key={c.customer_id} value={c.customer_id}>
                                     {c.name}
@@ -651,24 +643,22 @@ function NewReservationForm({ data, today }: { data: NewTabData; today: string }
                             ))}
                         </select>
                     </Field>
-                    <Field label="Special requests" error={form.errors.special_requests}>
+                    <Field label={translate("Special requests")} error={form.errors.special_requests}>
                         <Input
                             maxLength={500}
-                            placeholder="Early check-in, extra bed, airport pickup…"
+                            placeholder={translate("Early check-in, extra bed, airport pickup…")}
                             value={form.data.special_requests}
                             onChange={(e) => form.setData('special_requests', e.target.value)}
                         />
                     </Field>
                     <p className={muted}>
-                        A deposit of {data.depositNights} night(s) is asked to hold the room. The public booking page is at{' '}
+                        {translate("A deposit of")} {data.depositNights}  {translate("night(s) is asked to hold the room. The public booking page is at")}{' '}
                         <a className={linkClass} href="/booking/index.php" target="_blank" rel="noopener noreferrer">
-                            /booking/
-                        </a>
+                            {translate("/booking/")}</a>
                         .
                     </p>
                     <Button type="submit" disabled={form.processing}>
-                        Book and confirm
-                    </Button>
+                        {translate("Book and confirm")}</Button>
                 </form>
             </CardContent>
         </Card>
@@ -680,13 +670,12 @@ export default function Reservations({ tabs, tab, today, view, data }: Props) {
 
     return (
         <AppLayout>
-            <Head title={`Reservations | ${tabs[tab] ?? 'Reservations'}`} />
+            <Head title={translate("Reservations | :value1", { value1: tabs[tab] ?? 'Reservations' })} />
             <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     {/* The module tabs are in main's tab row above the page (components/shell). */}
                     <a className={linkClass} href="/booking/index.php" target="_blank" rel="noopener noreferrer">
-                        Guest website ↗
-                    </a>
+                        {translate("Guest website ↗")}</a>
                 </div>
 
                 {view ? (
@@ -696,7 +685,7 @@ export default function Reservations({ tabs, tab, today, view, data }: Props) {
                 ) : tab === 'availability' ? (
                     <Card>
                         <CardHeader className="flex flex-wrap items-center justify-between gap-2">
-                            <CardTitle>Availability</CardTitle>
+                            <CardTitle>{translate("Availability")}</CardTitle>
                             <label className="flex items-center gap-2 text-sm text-muted-foreground">
                                 {translate("From")}<Input
                                     type="date"
@@ -745,8 +734,7 @@ export default function Reservations({ tabs, tab, today, view, data }: Props) {
                                 </table>
                             </div>
                             <p className={muted}>
-                                Rooms still free each night, after confirmed and in-house reservations and rooms that are out of order.
-                            </p>
+                                {translate("Rooms still free each night, after confirmed and in-house reservations and rooms that are out of order.")}</p>
                         </CardContent>
                     </Card>
                 ) : (
@@ -764,17 +752,17 @@ export default function Reservations({ tabs, tab, today, view, data }: Props) {
                                     type="search"
                                     name="q"
                                     defaultValue={searchData?.q ?? ''}
-                                    placeholder="Reference, guest name or email"
-                                    aria-label="Search reservations"
+                                    placeholder={translate("Reference, guest name or email")}
+                                    aria-label={translate("Search reservations")}
                                     className="w-64"
                                 />
                             </form>
                         </CardHeader>
                         <CardContent>
-                            <DataTable label={translate("Reservations")} rows={searchData?.reservations ?? []} rowKey={(r) => String(r.reservation_id)} empty={tab === 'requests' ? 'No online requests waiting.' : 'No reservations here.'} columns={[
+                            <DataTable label={translate("Reservations")} rows={searchData?.reservations ?? []} rowKey={(r) => String(r.reservation_id)} empty={tab === 'requests' ? translate("No online requests waiting.") : translate("No reservations here.")} columns={[
     { label: translate("Reservation"), cell: (r) => <><Link className={linkClass} href={`${base}?id=${encodeURIComponent(r.reservation_id)}`}><strong>{r.res_no}</strong></Link><div className={muted}>{r.source}</div></> },
     { label: translate("Guest"), cell: (r) => <>{r.guest_name} {Boolean(r.vip) && <Badge variant="secondary">{translate("VIP")}</Badge>}</> },
-    { label: translate("Stay"), cell: (r) => <>{r.arrival} → {r.departure}<div className={muted}>{r.nights ?? 0} night(s)</div></> },
+    { label: translate("Stay"), cell: (r) => <>{r.arrival} → {r.departure}<div className={muted}>{r.nights ?? 0}  {translate("night(s)")}</div></> },
     { label: translate("Room"), cell: (r) => <>{r.code}{r.room_no ? ` · ${r.room_no}` : ''}</> },
     { label: translate("Total"), numeric: true, cell: (r) => money(r.stay_total) },
     { label: translate("Status"), cell: (r) => <Badge variant={statusVariant(r.status)}>{r.status}</Badge> },

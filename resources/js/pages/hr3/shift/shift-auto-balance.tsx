@@ -76,10 +76,9 @@ function BalancePreview({ plan, people }: { plan: BalancePlan; people: Person[] 
     const skipped = plan.cells.filter((cell) => cell.status === 'skipped').length;
     return <>
         <p role="status" className="text-sm">
-            {plan.changes} to change · {plan.cells.length - plan.changes - skipped} kept or unchanged · {skipped} skipped
-        </p>
+            {plan.changes}  {translate("to change ·")} {plan.cells.length - plan.changes - skipped}  {translate("kept or unchanged ·")} {skipped}  {translate("skipped")}</p>
         {weeks.map((dates) => <div key={dates[0]} className="ui-table-scroll overflow-x-auto" tabIndex={0} role="region"
-            aria-label={`Preview starting ${dayLabel.format(new Date(`${dates[0]}T12:00:00`))}`}>
+            aria-label={translate("Preview starting :value1", { value1: dayLabel.format(new Date(`${dates[0]}T12:00:00`)) })}>
             <table className="ui-table w-full table-fixed text-left text-sm" style={{ minWidth: `${10 + dates.length * 8}rem` }}>
                 <colgroup><col className="w-40" /><col span={dates.length} /></colgroup>
                 <thead><tr><th scope="col">{translate("Employee")}</th>{dates.map((date) =>
@@ -92,7 +91,7 @@ function BalancePreview({ plan, people }: { plan: BalancePlan; people: Person[] 
                         return <td key={date} className={cell.status === 'skipped' ? 'bg-destructive/10' : ''}>
                             <strong className="block">{shiftLabel(cell.status === 'skipped' ? cell.current : cell.value)}</strong>
                             <span className="block text-xs text-muted-foreground">{cellStatus[cell.status]}
-                                {cell.status === 'replace' ? ` · Was ${shiftLabel(cell.current)}` : ''}
+                                {cell.status === 'replace' ? translate(" · Was :value1", { value1: shiftLabel(cell.current) }) : ''}
                             </span>
                             {cell.reasons.map((reason) => <span key={reason} className="mt-1 block text-xs">{reason}</span>)}
                         </td>;
@@ -124,15 +123,12 @@ export default function ShiftAutoBalance({
 
     return (
         <>
-            <Head title="Shift auto-balance" />
+            <Head title={translate("Shift auto-balance")} />
             <div className="space-y-6">
                 <header>
-                    <PageTitle title="Shift auto-balance" fallback />
+                    <PageTitle title={translate("Shift auto-balance")} fallback />
                     <p className="text-sm text-muted-foreground">
-                        Stagger weekly rest days and rotate selected shifts by
-                        week. Existing schedules, approved leave, attendance,
-                        and payroll locks are respected.
-                    </p>
+                        {translate("Stagger weekly rest days and rotate selected shifts by week. Existing schedules, approved leave, attendance, and payroll locks are respected.")}</p>
                 </header>
                 <FlashMessage />
                 <FormErrors errors={errors} />
@@ -140,7 +136,7 @@ export default function ShiftAutoBalance({
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>Who will be balanced</CardTitle>
+                        <CardTitle>{translate("Who will be balanced")}</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <form
@@ -229,9 +225,9 @@ export default function ShiftAutoBalance({
                                                 colSpan={3}
                                                 className="p-4 text-muted-foreground"
                                             >
-                                                {departmentId === '' ? 'Choose a department to see its positions.'
-                                                    : positions.length === 0 ? 'This department has no positions with active employees.'
-                                                        : 'Choose a position to see its active employees.'}
+                                                {departmentId === '' ? translate("Choose a department to see its positions.")
+                                                    : positions.length === 0 ? translate("This department has no positions with active employees.")
+                                                        : translate("Choose a position to see its active employees.")}
                                             </td>
                                         </tr>
                                     )}
@@ -243,7 +239,7 @@ export default function ShiftAutoBalance({
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>Balance the shifts</CardTitle>
+                        <CardTitle>{translate("Balance the shifts")}</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <form
@@ -281,18 +277,17 @@ export default function ShiftAutoBalance({
                                         defaultValue={previewSettings?.durationDays ?? durationDays}
                                         className="block rounded border bg-background p-2"
                                     >
-                                        <option value={7}>1 week</option>
-                                        <option value={14}>2 weeks</option>
-                                        <option value={21}>3 weeks</option>
-                                        <option value={30}>1 month</option>
+                                        <option value={7}>{translate("1 week")}</option>
+                                        <option value={14}>{translate("2 weeks")}</option>
+                                        <option value={21}>{translate("3 weeks")}</option>
+                                        <option value={30}>{translate("1 month")}</option>
                                     </select>
                                 </label>
                             </div>
 
                             <fieldset className="space-y-2">
                                 <legend className="text-sm font-medium">
-                                    Shifts to rotate through
-                                </legend>
+                                    {translate("Shifts to rotate through")}</legend>
                                 <div className="flex flex-wrap gap-x-5 gap-y-2">
                                     {shifts.map((shift) => (
                                         <label
@@ -314,9 +309,7 @@ export default function ShiftAutoBalance({
                                     ))}
                                     {shifts.length === 0 && (
                                         <p className="text-sm text-muted-foreground">
-                                            No active non-demo shifts are
-                                            available.
-                                        </p>
+                                            {translate("No active non-demo shifts are available.")}</p>
                                     )}
                                 </div>
                             </fieldset>
@@ -330,19 +323,11 @@ export default function ShiftAutoBalance({
                                     defaultChecked={previewSettings?.replace ?? false}
                                 />
                                 <span>
-                                    Replace days that are already scheduled.
-                                    Approved leave and days with a clock-in are
-                                    never changed.
-                                </span>
+                                    {translate("Replace days that are already scheduled. Approved leave and days with a clock-in are never changed.")}</span>
                             </label>
 
                             <p className="text-sm text-muted-foreground">
-                                Each employee gets one staggered rest day per
-                                week and keeps the same shift for that week.
-                                They move to the next selected shift each week.
-                                A shift that violates the configured minimum
-                                rest period becomes a rest day instead.
-                            </p>
+                                {translate("Each employee gets one staggered rest day per week and keeps the same shift for that week. They move to the next selected shift each week. A shift that violates the configured minimum rest period becomes a rest day instead.")}</p>
 
                             <Button
                                 type="submit"
@@ -350,19 +335,17 @@ export default function ShiftAutoBalance({
                                     people.length === 0 || shifts.length === 0
                                 }
                             >
-                                Generate preview
-                            </Button>
+                                {translate("Generate preview")}</Button>
                         </form>
                     </CardContent>
                 </Card>
                 {plan && previewSettings && (
                     <Card>
-                        <CardHeader><CardTitle>Proposed schedule</CardTitle></CardHeader>
+                        <CardHeader><CardTitle>{translate("Proposed schedule")}</CardTitle></CardHeader>
                         <CardContent className="space-y-4">
-                            {settingsChanged && <p role="status" className="hr-alert hr-alert-warning">Generate a new preview to use your updated settings.</p>}
+                            {settingsChanged && <p role="status" className="hr-alert hr-alert-warning">{translate("Generate a new preview to use your updated settings.")}</p>}
                             {plan.publishedWeeks.length > 0 && <p className="hr-alert hr-alert-warning">
-                                Changes in already published weeks notify the affected employees. Draft weeks still need to be published.
-                            </p>}
+                                {translate("Changes in already published weeks notify the affected employees. Draft weeks still need to be published.")}</p>}
                             <BalancePreview plan={plan} people={people} />
                             <form method="post" action={base} onSubmit={() => setApplying(true)}>
                                 <input type="hidden" name="_token" value={csrfToken} />
@@ -373,7 +356,7 @@ export default function ShiftAutoBalance({
                                 <input type="hidden" name="replace_existing" value={previewSettings.replace ? '1' : '0'} />
                                 <input type="hidden" name="reviewed" value={plan.fingerprint} />
                                 {previewSettings.shiftIds.map((id) => <input key={id} type="hidden" name="shift_ids[]" value={id} />)}
-                                <Button type="submit" disabled={applying || settingsChanged || plan.changes === 0}>Apply schedule</Button>
+                                <Button type="submit" disabled={applying || settingsChanged || plan.changes === 0}>{translate("Apply schedule")}</Button>
                             </form>
                         </CardContent>
                     </Card>

@@ -38,14 +38,14 @@ final class ApplicantFiles
         $extension = strtolower(pathinfo($relative, PATHINFO_EXTENSION));
         $folder = preg_replace('/[^a-z]/', '', strtolower($folder)) ?: '';
         if ($folder === '') {
-            throw new RuleViolation('The upload category is invalid.');
+            throw new RuleViolation(__('The upload category is invalid.'));
         }
         $copy = $folder.'/'.date('Y').'/'.bin2hex(random_bytes(16)).'.'.$extension;
         $root = rtrim((string) config('filesystems.disks.private_files.root'), DIRECTORY_SEPARATOR);
         $target = $root.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $copy);
         File::ensureDirectoryExists(dirname($target), 0775, true);
         if (! @copy($source, $target)) {
-            throw new RuleViolation('Could not attach your saved file. Please try again.');
+            throw new RuleViolation(__('Could not attach your saved file. Please try again.'));
         }
 
         return $this->track($copy);
@@ -90,12 +90,12 @@ final class ApplicantFiles
     {
         $applicant = auth('applicant')->user();
         if (! $applicant instanceof Applicant) {
-            throw new RuleViolation('Sign in to the careers portal before uploading a file.');
+            throw new RuleViolation(__('Sign in to the careers portal before uploading a file.'));
         }
         $applicantId = $applicant->applicant_id;
         $bucket = 'careers:upload:'.hash('sha256', (string) request()->ip());
         if (RateLimiter::tooManyAttempts($bucket, 20)) {
-            throw new RuleViolation('You have uploaded the maximum number of files for this hour. Please try again later.');
+            throw new RuleViolation(__('You have uploaded the maximum number of files for this hour. Please try again later.'));
         }
         RateLimiter::hit($bucket, 3600);
         $rows = DB::select(
@@ -131,10 +131,10 @@ final class ApplicantFiles
             }
         }
         if (count($paths) >= 20) {
-            throw new RuleViolation('You can keep up to 20 files in your careers account. Remove an old file before uploading another.');
+            throw new RuleViolation(__('You can keep up to 20 files in your careers account. Remove an old file before uploading another.'));
         }
         if ($bytes + max(0, $incomingBytes) > 30 * 1024 * 1024) {
-            throw new RuleViolation('Your careers files can use up to 30 MB in total. Remove an old file or choose a smaller file.');
+            throw new RuleViolation(__('Your careers files can use up to 30 MB in total. Remove an old file or choose a smaller file.'));
         }
     }
 

@@ -13,16 +13,14 @@ use Inertia\Response;
 
 final class RoomsController
 {
-    public function __construct(private RoomService $rooms, private RoomTypePhotos $photos)
-    {
-    }
+    public function __construct(private RoomService $rooms, private RoomTypePhotos $photos) {}
 
     public function legacy(Request $request): RedirectResponse
     {
         $query = $request->server('QUERY_STRING', '');
         $target = route('core1.rooms.index', absolute: false);
 
-        return redirect()->away($target . ($query === '' ? '' : '?' . $query), 308);
+        return redirect()->away($target.($query === '' ? '' : '?'.$query), 308);
     }
 
     public function index(Request $request): Response
@@ -63,7 +61,7 @@ final class RoomsController
         ]);
         $name = $this->rooms->saveType($type, $input);
 
-        return $this->backTo('types')->with('success', "Room type $name saved.");
+        return $this->backTo('types')->with('success', __('Room type :value1 saved.', ['value1' => $name]));
     }
 
     public function saveRoom(Request $request, ?string $room = null): RedirectResponse
@@ -77,7 +75,7 @@ final class RoomsController
         ]);
         $number = $this->rooms->saveRoom($room, $input);
 
-        return $this->backTo('types')->with('success', "Room $number saved.");
+        return $this->backTo('types')->with('success', __('Room :value1 saved.', ['value1' => $number]));
     }
 
     public function saveRate(Request $request): RedirectResponse
@@ -92,7 +90,7 @@ final class RoomsController
         ]);
         $name = $this->rooms->addRate($input);
 
-        return $this->backTo('rates')->with('success', "Seasonal rate $name saved.");
+        return $this->backTo('rates')->with('success', __('Seasonal rate :value1 saved.', ['value1' => $name]));
     }
 
     public function removeRate(string $rate): RedirectResponse
@@ -100,7 +98,7 @@ final class RoomsController
         Gate::authorize('room.manage');
         $this->rooms->deleteRate($rate);
 
-        return $this->backTo('rates')->with('info', 'Seasonal rate removed. Reservations already made keep their agreed rate.');
+        return $this->backTo('rates')->with('info', __('Seasonal rate removed. Reservations already made keep their agreed rate.'));
     }
 
     public function revenueDepartment(Request $request): RedirectResponse
@@ -109,7 +107,7 @@ final class RoomsController
         $input = $request->validate(['department_id' => ['nullable', 'string', 'max:36']]);
         $this->rooms->setRevenueDepartment($input['department_id'] ?? '');
 
-        return $this->backTo('types')->with('success', 'Room revenue now goes to the chosen department in FIN.');
+        return $this->backTo('types')->with('success', __('Room revenue now goes to the chosen department in FIN.'));
     }
 
     public function uploadPhoto(Request $request, string $type): RedirectResponse
@@ -118,7 +116,7 @@ final class RoomsController
         $input = $request->validate(['photo' => ['required', 'file'], 'caption' => ['nullable', 'string', 'max:160']]);
         $this->photos->upload($type, $input['photo'], $input['caption'] ?? null, $request->user()->user_id);
 
-        return $this->backTo('types', $type)->with('success', 'Photo added. It shows on the website now.');
+        return $this->backTo('types', $type)->with('success', __('Photo added. It shows on the website now.'));
     }
 
     public function showFirst(string $type, string $photo): RedirectResponse
@@ -126,7 +124,7 @@ final class RoomsController
         Gate::authorize('room.manage');
         $this->photos->first($type, $photo);
 
-        return $this->backTo('types', $type)->with('success', 'That photo is shown first now.');
+        return $this->backTo('types', $type)->with('success', __('That photo is shown first now.'));
     }
 
     public function removePhoto(string $type, string $photo): RedirectResponse
@@ -134,7 +132,7 @@ final class RoomsController
         Gate::authorize('room.manage');
         $this->photos->remove($type, $photo);
 
-        return $this->backTo('types', $type)->with('info', 'Photo removed from the website.');
+        return $this->backTo('types', $type)->with('info', __('Photo removed from the website.'));
     }
 
     private function typeData(Request $request): array

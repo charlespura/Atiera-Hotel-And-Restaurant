@@ -27,7 +27,7 @@ final class DiscordCallbackController
         [$expectedState, $back] = $this->consumeOAuthState($request);
 
         if ((string) ($validated['error'] ?? '') !== '') {
-            return redirect($back)->with('info', 'Discord was not connected.');
+            return redirect($back)->with('info', __('Discord was not connected.'));
         }
 
         $result = $discord->complete(

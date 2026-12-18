@@ -40,10 +40,10 @@ final class DiscordLinkService
     public function complete(string $employeeId, string $expectedState, string $state, string $code): array
     {
         if ($expectedState === '' || $state === '' || ! hash_equals($expectedState, $state)) {
-            return ['ok' => false, 'message' => 'This Discord link has expired. Open Connect with Discord again.'];
+            return ['ok' => false, 'message' => __('This Discord link has expired. Open Connect with Discord again.')];
         }
         if ($code === '') {
-            return ['ok' => false, 'message' => 'Discord did not finish the connection. Try again.'];
+            return ['ok' => false, 'message' => __('Discord did not finish the connection. Try again.')];
         }
 
         $clientId = (string) config('services.discord.client_id', '');
@@ -52,7 +52,7 @@ final class DiscordLinkService
         if ($clientId === '' || $clientSecret === '' || $redirectUri === '') {
             Log::error('Discord OAuth is not fully configured.');
 
-            return ['ok' => false, 'message' => 'Discord is not configured. Contact your administrator.'];
+            return ['ok' => false, 'message' => __('Discord is not configured. Contact your administrator.')];
         }
 
         try {
@@ -66,14 +66,14 @@ final class DiscordLinkService
         } catch (ConnectionException $exception) {
             Log::warning('Discord OAuth token exchange could not connect.', ['exception' => $exception]);
 
-            return ['ok' => false, 'message' => 'Discord could not be reached. Try again.'];
+            return ['ok' => false, 'message' => __('Discord could not be reached. Try again.')];
         }
 
         $accessToken = $tokenResponse->json('access_token');
         if (! $tokenResponse->successful() || ! is_string($accessToken) || $accessToken === '') {
             Log::warning('Discord OAuth token exchange failed.', ['status' => $tokenResponse->status()]);
 
-            return ['ok' => false, 'message' => 'Discord did not accept the connection. Try again.'];
+            return ['ok' => false, 'message' => __('Discord did not accept the connection. Try again.')];
         }
 
         try {
@@ -81,14 +81,14 @@ final class DiscordLinkService
         } catch (ConnectionException $exception) {
             Log::warning('Discord account lookup could not connect.', ['exception' => $exception]);
 
-            return ['ok' => false, 'message' => 'Discord could not share your account. Try again.'];
+            return ['ok' => false, 'message' => __('Discord could not share your account. Try again.')];
         }
 
         $discordId = $userResponse->json('id');
         if (! $userResponse->successful() || ! is_string($discordId) || $discordId === '') {
             Log::warning('Discord account lookup failed.', ['status' => $userResponse->status()]);
 
-            return ['ok' => false, 'message' => 'Discord did not share your account. Try again.'];
+            return ['ok' => false, 'message' => __('Discord did not share your account. Try again.')];
         }
 
         $username = $userResponse->json('username');
@@ -114,7 +114,7 @@ final class DiscordLinkService
                 'exception' => $exception,
             ]);
 
-            return ['ok' => false, 'message' => 'This Discord account could not be linked. It may already be connected to another employee.'];
+            return ['ok' => false, 'message' => __('This Discord account could not be linked. It may already be connected to another employee.')];
         }
 
         $this->audit->log('hr3.discord.link', ['employee_id' => $employeeId], [

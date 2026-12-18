@@ -47,8 +47,8 @@ export default function NoShift(props: Props) {
         end, error, missingDays, people, start,
     } = props;
 
-    return <><Head title="Employees without a schedule" /><div className="space-y-6">
-        <header><PageTitle title="Employees without a schedule" fallback /><p className="text-sm text-muted-foreground">{dateLabel(start, { month: 'long', day: 'numeric', year: 'numeric' })} – {dateLabel(end, { month: 'long', day: 'numeric', year: 'numeric' })}</p></header>
+    return <><Head title={translate("Employees without a schedule")} /><div className="space-y-6">
+        <header><PageTitle title={translate("Employees without a schedule")} fallback /><p className="text-sm text-muted-foreground">{dateLabel(start, { month: 'long', day: 'numeric', year: 'numeric' })} – {dateLabel(end, { month: 'long', day: 'numeric', year: 'numeric' })}</p></header>
 
         <Card><CardContent className="pt-6">
             <form method="get" action={base} className="flex flex-wrap items-end gap-3">
@@ -68,22 +68,22 @@ export default function NoShift(props: Props) {
                     <Card key={String(label)}><CardHeader><CardTitle>{label}</CardTitle></CardHeader><CardContent className="text-2xl font-semibold">{count}</CardContent></Card>)}
             </div>
             <div className="hr-split">
-                <Card><CardHeader><CardTitle>By employee <Link className="float-right text-sm font-normal underline" href="/hr3/shift/assign-shift">{translate("Assign shifts")}</Link></CardTitle></CardHeader>
+                <Card><CardHeader><CardTitle>{translate("By employee")} <Link className="float-right text-sm font-normal underline" href="/hr3/shift/assign-shift">{translate("Assign shifts")}</Link></CardTitle></CardHeader>
                     <CardContent><div className="ui-table-scroll overflow-x-auto"><DataTable label={translate("Records")} rows={people} rowKey={(person) => String(person.employee_id)} empty={translate("Nothing to show.")} columns={[
     { label: translate("Employee"), cell: (person) => <><strong>{person.first_name} {person.last_name}</strong>{person.employee_code && <small className="block text-muted-foreground">{person.employee_code}</small>}</> },
     { label: translate("Department"), cell: (person) => person.department_name ?? 'Unassigned' },
     { label: translate("Position"), cell: (person) => person.position_title ?? '—' },
     { label: translate("Days"), cell: (person) => person.missing.length },
-    { label: 'Dates without a schedule', cell: (person) => person.missing.map((date) => dateLabel(date)).join(', ') },
-]} />{people.length === 0 && <p className="py-5 text-sm text-muted-foreground">Everyone has a shift or a rest day on these dates.</p>}</div></CardContent>
+    { label: translate("Dates without a schedule"), cell: (person) => person.missing.map((date) => dateLabel(date)).join(', ') },
+]} />{people.length === 0 && <p className="py-5 text-sm text-muted-foreground">{translate("Everyone has a shift or a rest day on these dates.")}</p>}</div></CardContent>
                 </Card>
-                <Card><CardHeader><CardTitle>By date</CardTitle></CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full text-left text-sm">
-                    <thead><tr className="border-b"><th className="p-2">Date and who</th><th className="p-2 text-right">{translate("Employees")}</th></tr></thead>
+                <Card><CardHeader><CardTitle>{translate("By date")}</CardTitle></CardHeader><CardContent><div className="ui-table-scroll overflow-x-auto"><table className="ui-table w-full text-left text-sm">
+                    <thead><tr className="border-b"><th className="p-2">{translate("Date and who")}</th><th className="p-2 text-right">{translate("Employees")}</th></tr></thead>
                     <tbody>{Object.entries(byDate).map(([date, peopleForDate]) => <tr key={date} className="border-b">
                         <td className="p-2"><strong>{dateLabel(date, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}</strong><small className="block">{peopleForDate.map((person) => `${person.first_name} ${person.last_name}`).join(', ')}</small></td>
                         <td className="p-2 text-right">{peopleForDate.length}</td>
                     </tr>)}</tbody>
-                </table>{Object.keys(byDate).length === 0 && <p className="py-5 text-sm text-muted-foreground">No missing days.</p>}</div></CardContent></Card>
+                </table>{Object.keys(byDate).length === 0 && <p className="py-5 text-sm text-muted-foreground">{translate("No missing days.")}</p>}</div></CardContent></Card>
             </div>
         </>}
     </div></>;

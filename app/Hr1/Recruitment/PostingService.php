@@ -11,11 +11,10 @@ use Illuminate\Support\Str;
 final class PostingService
 {
     public const TRANSITIONS = ['publish' => ['Draft', 'Closed'], 'close' => ['Published']];
+
     public const TRANSITION_STATUS = ['publish' => 'Published', 'close' => 'Closed'];
 
-    public function __construct(private AuditTrail $audit)
-    {
-    }
+    public function __construct(private AuditTrail $audit) {}
 
     /** @return list<array{q: string, type: string, knockout: ?string}> */
     public static function parseQuestions(string $text): array
@@ -40,8 +39,8 @@ final class PostingService
     {
         $lines = [];
         foreach (json_decode((string) $json, true) ?: [] as $question) {
-            $lines[] = $question['q'] . ($question['type'] === 'yesno'
-                ? ' | yes/no' . (!empty($question['knockout']) ? ' | ' . $question['knockout'] : '')
+            $lines[] = $question['q'].($question['type'] === 'yesno'
+                ? ' | yes/no'.(! empty($question['knockout']) ? ' | '.$question['knockout'] : '')
                 : '');
         }
 
@@ -58,13 +57,13 @@ final class PostingService
         $opens = $input['opens_at'] ?: now()->toDateString();
         $closes = $input['closes_at'] ?: null;
         if ($requisition === null) {
-            throw new RuleViolation('Choose an approved manpower request.');
+            throw new RuleViolation(__('Choose an approved manpower request.'));
         }
         if ($input['title'] === '' || $input['description'] === '' || $input['qualifications'] === '') {
-            throw new RuleViolation('Title, description and qualifications are required.');
+            throw new RuleViolation(__('Title, description and qualifications are required.'));
         }
         if ($closes !== null && $closes < $opens) {
-            throw new RuleViolation('The closing date is before the opening date.');
+            throw new RuleViolation(__('The closing date is before the opening date.'));
         }
 
         $values = [
@@ -97,13 +96,13 @@ final class PostingService
     public function transition(string $postingId, string $action): ?string
     {
         $posting = $this->find($postingId);
-        if ($posting === null || !isset(self::TRANSITIONS[$action])
-            || !in_array($posting['status'], self::TRANSITIONS[$action], true)) {
+        if ($posting === null || ! isset(self::TRANSITIONS[$action])
+            || ! in_array($posting['status'], self::TRANSITIONS[$action], true)) {
             return null;
         }
         $status = self::TRANSITION_STATUS[$action];
         Db::exec('UPDATE job_postings SET status = ? WHERE posting_id = ?', [$status, $postingId]);
-        $this->audit->log('hr1.posting.' . $action, ['posting_id' => $postingId]);
+        $this->audit->log('hr1.posting.'.$action, ['posting_id' => $postingId]);
 
         return $status;
     }

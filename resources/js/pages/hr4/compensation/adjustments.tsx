@@ -90,7 +90,7 @@ function ProposeForm({
         });
     }
     return (
-        <Panel title="Propose an adjustment">
+        <Panel title={translate("Propose an adjustment")}>
             <form onSubmit={submit} className="space-y-4">
                 <Field label={translate("Employee")}>
                     <EmployeePicker required options={employees} value={form.data.employee_id} onChange={(id) => form.setData('employee_id', id)} />
@@ -122,12 +122,12 @@ function ProposeForm({
                         rows={2}
                         required
                         maxLength={500}
-                        placeholder="Annual merit increase, rating 4/5"
+                        placeholder={translate("Annual merit increase, rating 4/5")}
                         value={form.data.reason}
                         onChange={(e) => form.setData('reason', e.target.value)}
                     />
                 </Field>
-                <Button disabled={form.processing}>Propose</Button>
+                <Button disabled={form.processing}>{translate("Propose")}</Button>
             </form>
         </Panel>
     );
@@ -156,9 +156,7 @@ export default function SalaryAdjustments({
                 <header>
                     <PageTitle title={translate("Salary adjustments")} fallback />
                     <p className="text-sm text-muted-foreground">
-                        Merit increases and corrections; approval updates the
-                        employee's salary for payroll.
-                    </p>
+                        {translate("Merit increases and corrections; approval updates the employee's salary for payroll.")}</p>
                 </header>
                 <FlashMessage />
                 <div
@@ -172,7 +170,7 @@ export default function SalaryAdjustments({
                         label={translate("Salary adjustments")}
                         rows={rows}
                         rowKey={(row) => row.adjustment_id}
-                        empty="No salary adjustments yet."
+                        empty={translate("No salary adjustments yet.")}
                         columns={[
                             {
                                 label: translate("Employee"),
@@ -188,7 +186,7 @@ export default function SalaryAdjustments({
                                 ),
                             },
                             {
-                                label: 'Current → proposed',
+                                label: translate("Current → proposed"),
                                 numeric: true,
                                 cell: (row) => (
                                     <>
@@ -210,13 +208,13 @@ export default function SalaryAdjustments({
                                         {row.reason}
                                         <br />
                                         <small className="text-muted-foreground">
-                                            by {row.requester}
+                                            {translate("by")} {row.requester}
                                         </small>
                                     </>
                                 ),
                             },
                             {
-                                label: 'Effective',
+                                label: translate("Effective"),
                                 cell: (row) => date(row.effective_date),
                             },
                             {

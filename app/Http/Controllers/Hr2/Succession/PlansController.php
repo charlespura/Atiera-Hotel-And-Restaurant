@@ -48,7 +48,7 @@ final class PlansController
                 ]);
                 $succession->create((string) $input['position_id'], (string) ($input['incumbent'] ?? ''), (string) ($input['risk'] ?? 'Medium'), (string) ($input['notes'] ?? ''));
 
-                return back()->with('success', 'Succession plan created.');
+                return back()->with('success', __('Succession plan created.'));
             }
 
             if ($action === 'add_candidate') {
@@ -60,28 +60,28 @@ final class PlansController
                 ]);
                 $succession->saveCandidate($input['plan_id'], $input['employee_id'], (string) ($input['readiness'] ?? '1-2 years'), (string) ($input['development_plan'] ?? ''));
 
-                return back()->with('success', 'Candidate saved.');
+                return back()->with('success', __('Candidate saved.'));
             }
 
             if ($action === 'remove_candidate') {
                 $input = $request->validate(['plan_id' => ['required', 'string', 'max:36'], 'employee_id' => ['required', 'string', 'max:36']]);
                 $succession->removeCandidate($input['plan_id'], $input['employee_id']);
 
-                return back()->with('success', 'Candidate removed.');
+                return back()->with('success', __('Candidate removed.'));
             }
 
             if ($action === 'delete_plan') {
                 $request->validate(['plan_id' => ['required', 'string', 'max:36']]);
                 $succession->delete($planId);
 
-                return back()->with('info', 'Plan deleted.');
+                return back()->with('info', __('Plan deleted.'));
             }
 
-            return back()->with('warning', 'Choose a valid action.');
+            return back()->with('warning', __('Choose a valid action.'));
         } catch (RuleViolation $exception) {
             return back()->withInput()->with('danger', $exception->getMessage());
         } catch (QueryException) {
-            return back()->withInput()->with('danger', 'That position already has a succession plan.');
+            return back()->withInput()->with('danger', __('That position already has a succession plan.'));
         }
     }
 }

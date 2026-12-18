@@ -19,7 +19,7 @@ export default function ResetPassword({
 }: Props) {
     return (
         <PasswordLayout
-            title={invite ? 'Welcome to ATIERA' : 'Set your password'}
+            title={invite ? translate("Welcome to ATIERA") : translate("Set your password")}
         >
             {message && (
                 <p

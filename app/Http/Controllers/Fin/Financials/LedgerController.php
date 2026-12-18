@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Fin\Financials;
 
-use App\Http\Requests\Fin\Financials\LedgerRequest;
 use App\Fin\Financials\LedgerQueries;
 use App\Fin\Financials\LedgerService;
+use App\Http\Requests\Fin\Financials\LedgerRequest;
 use App\Support\Lookups;
 use App\Support\Me;
 use Illuminate\Http\RedirectResponse;
@@ -17,15 +17,13 @@ final class LedgerController
 {
     private const PER_PAGE = 50;
 
-    public function __construct(private LedgerService $ledger, private LedgerQueries $queries)
-    {
-    }
+    public function __construct(private LedgerService $ledger, private LedgerQueries $queries) {}
 
     public function legacy(Request $request): RedirectResponse
     {
         $query = $request->server('QUERY_STRING', '');
 
-        return redirect()->away(route('fin.ledger.index', absolute: false) . ($query === '' ? '' : '?' . $query), 308);
+        return redirect()->away(route('fin.ledger.index', absolute: false).($query === '' ? '' : '?'.$query), 308);
     }
 
     public function index(Request $request): Response
@@ -60,15 +58,15 @@ final class LedgerController
                 'lines' => $this->queries->entryLines((string) $entry['entry_id']),
                 'sourceUrl' => LedgerService::sourceUrl($entry),
                 'reversedBy' => $reversedBy,
-                'yearStart' => substr($entry['entry_date'], 0, 4) . '-01-01',
-                'canPost' => $entry['status'] === 'Draft' && $canApprove && !$mine,
+                'yearStart' => substr($entry['entry_date'], 0, 4).'-01-01',
+                'canPost' => $entry['status'] === 'Draft' && $canApprove && ! $mine,
                 'canDelete' => $entry['status'] === 'Draft' && ($mine || $canApprove),
-                'canReverse' => $entry['status'] === 'Posted' && $entry['source'] === 'Manual' && !$reversedBy && $canApprove,
+                'canReverse' => $entry['status'] === 'Posted' && $entry['source'] === 'Manual' && ! $reversedBy && $canApprove,
             ];
         }
 
         $data = [];
-        if (!$view) {
+        if (! $view) {
             $data = match ($tab) {
                 'new' => ['accounts' => $this->accountOptions(), 'departments' => Lookups::departments()],
                 'accounts' => $this->chart($request, $canApprove),
@@ -95,7 +93,7 @@ final class LedgerController
         $rows = array_values(array_filter((array) $request->validated('lines', []), 'is_array'));
         $id = $this->ledger->draft($this->date((string) $request->validated('entry_date')), trim((string) $request->validated('description')), $rows, Me::of($request->user()));
 
-        return to_route('fin.ledger.index', ['id' => $id])->with('success', 'Journal entry saved as Draft. Another person with posting rights must post it.');
+        return to_route('fin.ledger.index', ['id' => $id])->with('success', __('Journal entry saved as Draft. Another person with posting rights must post it.'));
     }
 
     public function post(Request $request, string $entry): RedirectResponse
@@ -104,7 +102,7 @@ final class LedgerController
         $row = $this->ledger->find($entry);
         $this->ledger->post($row, $request->user()->user_id);
 
-        return to_route('fin.ledger.index', ['id' => $row['entry_id']])->with('success', $row['entry_no'] . ' posted.');
+        return to_route('fin.ledger.index', ['id' => $row['entry_id']])->with('success', __(':value1 posted.', ['value1' => $row['entry_no']]));
     }
 
     public function destroy(Request $request, string $entry): RedirectResponse
@@ -112,7 +110,7 @@ final class LedgerController
         $row = $this->ledger->find($entry);
         $this->ledger->deleteDraft($row, $request->user()->user_id, Gate::allows('ledger.approve'));
 
-        return to_route('fin.ledger.index', ['tab' => 'journal'])->with('info', 'Draft deleted.');
+        return to_route('fin.ledger.index', ['tab' => 'journal'])->with('info', __('Draft deleted.'));
     }
 
     public function reverse(LedgerRequest $request, string $entry): RedirectResponse
@@ -120,7 +118,7 @@ final class LedgerController
         Gate::authorize('ledger.approve');
         $reversal = $this->ledger->reverse($this->ledger->find($entry), trim((string) $request->validated('reason')));
 
-        return to_route('fin.ledger.index', ['id' => $reversal])->with('success', 'Reversing entry posted.');
+        return to_route('fin.ledger.index', ['id' => $reversal])->with('success', __('Reversing entry posted.'));
     }
 
     public function saveAccount(LedgerRequest $request): RedirectResponse
@@ -128,7 +126,7 @@ final class LedgerController
         Gate::authorize('ledger.approve');
         $code = $this->ledger->saveAccount($request->safe()->only(['account_code', 'name', 'type', 'is_cash', 'is_active', 'description']));
 
-        return to_route('fin.ledger.index', ['tab' => 'accounts'])->with('success', "Account $code saved.");
+        return to_route('fin.ledger.index', ['tab' => 'accounts'])->with('success', __('Account :value1 saved.', ['value1' => $code]));
     }
 
     private function journal(Request $request, string $from, string $to): array
@@ -175,7 +173,7 @@ final class LedgerController
 
     private function accountOptions(): array
     {
-        return array_map(static fn (array $a): array => ['value' => $a['account_code'], 'label' => $a['account_code'] . ' · ' . $a['name']], LedgerService::accounts());
+        return array_map(static fn (array $a): array => ['value' => $a['account_code'], 'label' => $a['account_code'].' · '.$a['name']], LedgerService::accounts());
     }
 
     private function date(string $value): ?string

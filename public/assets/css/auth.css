@@ -225,7 +225,12 @@
 .auth-page .btn-outline svg { color: var(--accent); flex-shrink: 0; }
 .auth-divider { display: flex; align-items: center; gap: 12px; margin: 3px 0; color: var(--muted); font-size: 10px; }
 .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
-.auth-alternatives { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.auth-alternatives { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.auth-page .auth-alternatives .btn { min-width: 0; min-height: 44px; height: auto; white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }
+@media (max-width: 420px) {
+  .auth-alternatives { grid-template-columns: minmax(0, 1fr); }
+  .auth-page .demo-launch-note { display: none; }
+}
 .auth-alternatives .auth-passkey { grid-column: 1 / -1; }
 .auth-alternatives .auth-passkey[hidden] { display: none; }
 /* Second-step windows: "Send a new code" and "Use a different account" are small text buttons. */

@@ -54,7 +54,7 @@ function PositionForm({
         form.post(base, { preserveScroll: true, onSuccess: onClose });
     }
     return (
-        <FormModal title={row ? `Edit ${row.title}` : "Add position"} onClose={onClose}>
+        <FormModal title={row ? translate("Edit :value1", { value1: row.title }) : translate("Add position")} onClose={onClose}>
             <form onSubmit={submit} className="space-y-3">
                 <Field label={translate("Code")}>
                     <Input
@@ -90,7 +90,7 @@ function PositionForm({
                         onChange={(e) => form.setData("grade", e.target.value)}
                     />
                 </Field>
-                <Field label="Hours per week">
+                <Field label={translate("Hours per week")}>
                     <Input
                         type="number"
                         step="0.01"
@@ -118,7 +118,7 @@ export default function PositionTypes({
 }) {
     const [editing, setEditing] = useState<Position | "new" | null>(null);
     function remove(row: Position) {
-        if (window.confirm(`Delete ${row.title}?`)) {
+        if (window.confirm(translate("Delete :value1?", { value1: row.title }))) {
             router.post(
                 base,
                 { delete: row.position_id },
@@ -128,13 +128,12 @@ export default function PositionTypes({
     }
     return (
         <>
-            <Head title="Position types" />
+            <Head title={translate("Position types")} />
             <div className="space-y-4">
                 <header className="flex flex-wrap items-center justify-between gap-2">
-                    <PageTitle title="Position types" fallback />
+                    <PageTitle title={translate("Position types")} fallback />
                     <Button onClick={() => setEditing("new")}>
-                        Add position
-                    </Button>
+                        {translate("Add position")}</Button>
                 </header>
                 <FlashMessage />
                 <div className="hr-split hr-split-form">
@@ -153,12 +152,12 @@ export default function PositionTypes({
                             },
                             { label: translate("Grade"), cell: (row) => row.grade },
                             {
-                                label: "Hours/Week",
+                                label: translate("Hours/Week"),
                                 numeric: true,
                                 cell: (row) => row.default_hours_per_week,
                             },
                             {
-                                label: "Created At",
+                                label: translate("Created At"),
                                 cell: (row) => row.created_at,
                             },
                             {

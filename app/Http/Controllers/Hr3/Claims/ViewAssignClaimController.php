@@ -37,17 +37,17 @@ final class ViewAssignClaimController
 
                 return $back->with($error ? 'danger' : 'success', $error ?? 'Identity confirmed for five minutes.');
             }
-            if (!$lock->open($request)) {
-                return $back->with('danger', 'Verify your password before opening claims.');
+            if (! $lock->open($request)) {
+                return $back->with('danger', __('Verify your password before opening claims.'));
             }
             if ($request->input('amounts') === 'hide') {
                 $lock->showAmounts($request, false);
 
-                return $back->with('info', 'Amounts are hidden.');
+                return $back->with('info', __('Amounts are hidden.'));
             }
             if ($request->has('amounts')) {
                 $error = $lock->verify($request, $request->string('money_password')->toString(), 'show claim amounts');
-                if (!$error) {
+                if (! $error) {
                     $lock->showAmounts($request, true);
                     app(AuditTrail::class)->log('claims.amounts.reveal', [], ['description' => 'Showed claim amounts']);
                 }
@@ -63,7 +63,7 @@ final class ViewAssignClaimController
         if ($scope === 'department' && empty($me['department_id'])) {
             $scope = 'own';
         }
-        $props = ['locked' => !$lock->open($request), 'revealed' => $lock->revealed($request), 'scope' => $scope];
+        $props = ['locked' => ! $lock->open($request), 'revealed' => $lock->revealed($request), 'scope' => $scope];
         if ($props['locked']) {
             return Inertia::render('hr3/claims/view-assign-claim', $props);
         }
@@ -77,7 +77,7 @@ final class ViewAssignClaimController
         }
         foreach (['from_date', 'to_date'] as $field) {
             $date = preg_match('/^\d{4}-\d{2}-\d{2}$/D', $filters[$field]) ? DateTimeImmutable::createFromFormat('!Y-m-d', $filters[$field]) : false;
-            if (!$date || $date->format('Y-m-d') !== $filters[$field]) {
+            if (! $date || $date->format('Y-m-d') !== $filters[$field]) {
                 $filters[$field] = '';
             }
         }

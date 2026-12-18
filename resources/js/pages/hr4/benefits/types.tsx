@@ -47,7 +47,7 @@ function TypeForm({
     return (
         <Panel
             title={
-                type.benefit_type_id ? `Edit ${type.name}` : 'New benefit type'
+                type.benefit_type_id ? translate("Edit :value1", { value1: type.name }) : translate("New benefit type")
             }
             actions={
                 <Link className={linkClass} href={base}>
@@ -66,9 +66,7 @@ function TypeForm({
                 </Field>
                 {used > 0 && (
                     <p className="text-sm text-muted-foreground">
-                        This type is already used by plans, so its name is
-                        locked to preserve their records.
-                    </p>
+                        {translate("This type is already used by plans, so its name is locked to preserve their records.")}</p>
                 )}
                 <label className="flex items-center gap-2 text-sm">
                     <input
@@ -81,16 +79,15 @@ function TypeForm({
                             )
                         }
                     />
-                    Active (available for new plans)
-                </label>
-                <Button disabled={form.processing}>Save benefit type</Button>
+                    {translate("Active (available for new plans)")}</label>
+                <Button disabled={form.processing}>{translate("Save benefit type")}</Button>
             </form>
         </Panel>
     );
 }
 
 function remove(type: BenefitType) {
-    if (window.confirm(`Remove ${type.name}?`)) {
+    if (window.confirm(translate("Remove :value1?", { value1: type.name }))) {
         router.post(
             base,
             { action: 'delete', benefit_type_id: type.benefit_type_id },
@@ -107,8 +104,7 @@ export default function BenefitTypes({ types, editing, editingUsed }: Props) {
                 <header>
                     <PageTitle title={translate("Benefit types")} fallback />
                     <p className="text-sm text-muted-foreground">
-                        Used when HR creates a benefit plan.
-                    </p>
+                        {translate("Used when HR creates a benefit plan.")}</p>
                 </header>
                 <FlashMessage />
                 <div className="hr-split hr-split-form">
@@ -116,7 +112,7 @@ export default function BenefitTypes({ types, editing, editingUsed }: Props) {
                         label={translate("Benefit types")}
                         rows={types}
                         rowKey={(type) => type.benefit_type_id}
-                        empty="No benefit types yet."
+                        empty={translate("No benefit types yet.")}
                         columns={[
                             {
                                 label: translate("Type"),
@@ -162,24 +158,18 @@ export default function BenefitTypes({ types, editing, editingUsed }: Props) {
                             used={editingUsed}
                         />
                     ) : (
-                        <Panel title="How benefit types work">
+                        <Panel title={translate("How benefit types work")}>
                             <ol className="hr-timeline">
                                 <li>
-                                    Active types appear when HR creates a plan.
-                                </li>
+                                    {translate("Active types appear when HR creates a plan.")}</li>
                                 <li>
-                                    Types used by plans can be deactivated but
-                                    not deleted or renamed.
-                                </li>
+                                    {translate("Types used by plans can be deactivated but not deleted or renamed.")}</li>
                                 <li>
-                                    Plan enrollments and payroll deductions
-                                    continue to use their existing plans.
-                                </li>
+                                    {translate("Plan enrollments and payroll deductions continue to use their existing plans.")}</li>
                             </ol>
                             <Button asChild>
                                 <Link href={`${base}?edit=new`}>
-                                    + New benefit type
-                                </Link>
+                                    {translate("+ New benefit type")}</Link>
                             </Button>
                         </Panel>
                     )}

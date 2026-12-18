@@ -54,19 +54,19 @@ final class BoardController
                     return $back->with('danger', $error->getMessage());
                 }
 
-                return $back->with('success', "Posted. $sent people were notified.");
+                return $back->with('success', __('Posted. :value1 people were notified.', ['value1' => $sent]));
             }
             if ($action === 'ack') {
                 return $announcements->acknowledge($text('announcement_id'), $me['employee_id'] ?? null)
-                    ? $back->with('success', 'Thank you. Your acknowledgment was recorded.')
-                    : $back->with('warning', 'This announcement is not addressed to you.');
+                    ? $back->with('success', __('Thank you. Your acknowledgment was recorded.'))
+                    : $back->with('warning', __('This announcement is not addressed to you.'));
             }
             if ($action === 'archive') {
                 $a = $announcements->find($text('announcement_id'));
                 abort_unless($a && $announcements->manageable($a), 403);
                 $announcements->archive($a);
 
-                return $back->with('info', 'Archived. It no longer shows to employees.');
+                return $back->with('info', __('Archived. It no longer shows to employees.'));
             }
 
             return $back;

@@ -11,7 +11,8 @@
         "types:check": "tsc --noEmit",
         "test:js": "node --test tests/js/*.test.cjs",
         "test:react": "vp test run --config tests/react/vitest.config.mjs",
-        "i18n:audit": "node tools/i18n/audit.mjs"
+        "i18n:audit": "node tools/i18n/audit.mjs",
+        "i18n:check": "node tools/i18n/audit.mjs --check"
     },
     "dependencies": {
         "@inertiajs/react": "^3.0.0",

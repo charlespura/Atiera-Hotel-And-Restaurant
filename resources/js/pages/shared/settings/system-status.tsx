@@ -76,23 +76,23 @@ export default function SystemStatus(props: Props) {
                 <PageTitle title={translate("System status")} fallback />
                 <Stats>
                     <Stat
-                        label="Departments ready"
+                        label={translate("Departments ready")}
                         value={`${ready} of ${props.departments.length}`}
                         detail={
                             ready === props.departments.length
-                                ? "Every department is installed."
-                                : `${props.departments.length - ready} need setup, see below.`
+                                ? translate("Every department is installed.")
+                                : translate(":value1 need setup, see below.", { value1: props.departments.length - ready })
                         }
                     />
                     <Stat
-                        label="Changes this week"
+                        label={translate("Changes this week")}
                         value={week}
-                        detail="Recorded in the audit trail."
+                        detail={translate("Recorded in the audit trail.")}
                     />
                     <Stat
                         label={translate("Email")}
                         value={<StatusBadge status={DELIVERY[email.state]} />}
-                        detail={`${email.waiting} waiting · ${email.sent} sent this week`}
+                        detail={translate(":value1 waiting · :value2 sent this week", { value1: email.waiting, value2: email.sent })}
                     />
                     <Stat
                         label={translate("Discord")}
@@ -105,17 +105,17 @@ export default function SystemStatus(props: Props) {
                                 }
                             />
                         }
-                        detail={`${discord.sent} sent this week`}
+                        detail={translate(":value1 sent this week", { value1: discord.sent })}
                     />
                 </Stats>
 
-                <Panel title="Departments · setup is checked against the database tables; last change comes from the audit trail (viewing a page is not a change)">
-                    <DataTable label="Departments · setup is checked against the database tables; last change comes from the audit trail (viewing a page is not a change)" rows={props.departments} rowKey={(d) => String(d.code)} empty={translate("Nothing to show.")} columns={[
+                <Panel title={translate("Departments · setup is checked against the database tables; last change comes from the audit trail (viewing a page is not a change)")}>
+                    <DataTable label={translate("Departments · setup is checked against the database tables; last change comes from the audit trail (viewing a page is not a change)")} rows={props.departments} rowKey={(d) => String(d.code)} empty={translate("Nothing to show.")} columns={[
     { label: translate("Department"), cell: (d) => <><span className="mr-2 inline-block min-w-12 text-xs font-bold tracking-wide text-muted-foreground">
                                                 {d.code}
                                             </span>
                                             <strong>{d.name}</strong></> },
-    { label: 'Setup', cell: (d) => d.state === "ready" ? (
+    { label: translate("Setup"), cell: (d) => d.state === "ready" ? (
                                                 <StatusBadge status="Ready" />
                                             ) : d.state === "setup" ? (
                                                 <>
@@ -128,7 +128,7 @@ export default function SystemStatus(props: Props) {
                                                                     key={file}
                                                                 >
                                                                     {i
-                                                                        ? ", then "
+                                                                        ? translate(", then ")
                                                                         : ""}
                                                                     <code>
                                                                         {file}
@@ -136,7 +136,7 @@ export default function SystemStatus(props: Props) {
                                                                 </span>
                                                             ),
                                                         )}
-                                                        . Missing:{" "}
+                                                        {translate(". Missing:")}{" "}
                                                         {d.missing.join(", ")}.
                                                     </div>
                                                 </>
@@ -148,15 +148,13 @@ export default function SystemStatus(props: Props) {
                                                     </div>
                                                 </>
                                             ) },
-    { label: 'Last change', cell: (d) => <>{d.ago}
+    { label: translate("Last change"), cell: (d) => <>{d.ago}
                                             {d.week_changes > 0 && (
                                                 <div className="text-xs text-muted-foreground">
-                                                    {d.week_changes} change
-                                                    {d.week_changes === 1
+                                                    {d.week_changes}  {translate("change")}{d.week_changes === 1
                                                         ? ""
                                                         : "s"}{" "}
-                                                    this week
-                                                </div>
+                                                    {translate("this week")}</div>
                                             )}</> },
     { label: translate("Open"), cell: (d) => d.state === "ready" && (
                                                 <a
@@ -171,13 +169,10 @@ export default function SystemStatus(props: Props) {
                 <Panel
                     title={
                         <span className="inline-flex flex-wrap items-center gap-2">
-                            Database backups{" "}
+                            {translate("Database backups")}{" "}
                             <StatusBadge status={BACKUP[backups.state]} />
                             <small className="font-normal text-muted-foreground">
-                                Encrypted daily copies of {backups.database};
-                                each one is restored into a test database to
-                                prove it works.
-                            </small>
+                                {translate("Encrypted daily copies of")} {backups.database}{translate("; each one is restored into a test database to prove it works.")}</small>
                         </span>
                     }
                 >
@@ -187,52 +182,45 @@ export default function SystemStatus(props: Props) {
                         </div>
                     ))}
                     <dl className={kv}>
-                        <dt>Newest copy</dt>
-                        <dd>{backups.newest ?? "None yet"}</dd>
-                        <dt>Copies kept</dt>
+                        <dt>{translate("Newest copy")}</dt>
+                        <dd>{backups.newest ?? translate("None yet")}</dd>
+                        <dt>{translate("Copies kept")}</dt>
                         <dd>
-                            {backups.daily} daily (up to {backups.keepDaily}) ·{" "}
-                            {backups.weekly} weekly (up to {backups.keepWeekly})
+                            {backups.daily}  {translate("daily (up to")} {backups.keepDaily}) ·{" "}
+                            {backups.weekly}  {translate("weekly (up to")} {backups.keepWeekly})
                         </dd>
-                        <dt>Last restore test</dt>
-                        <dd>{backups.test ?? "None yet"}</dd>
+                        <dt>{translate("Last restore test")}</dt>
+                        <dd>{backups.test ?? translate("None yet")}</dd>
                     </dl>
                     <p className="mt-3 text-sm text-muted-foreground">
-                        Back up now, test a restore or download the newest copy
-                        on{" "}
+                        {translate("Back up now, test a restore or download the newest copy on")}{" "}
                         <Link
                             className={linkClass}
                             href="/shared/settings/system-health"
                         >
-                            Monitoring &amp; Maintenance
-                        </Link>
-                        . Daily job: <code>php artisan backup:run</code>.
+                            {translate("Monitoring & Maintenance")}</Link>
+                        {translate(". Daily job:")} <code>{translate("php artisan backup:run")}</code>.
                     </p>
                 </Panel>
 
                 <div className="grid gap-4 lg:grid-cols-2">
-                    <Panel title="Email and Discord delivery">
+                    <Panel title={translate("Email and Discord delivery")}>
                         <h3 className="mb-2 text-sm font-semibold">{translate("Email")}</h3>
                         {email.missing.length > 0 ? (
                             <Notice tone="info">
-                                {translate("Add")} {email.missing.join(", ")} to .env to send
-                                notification emails.
-                            </Notice>
+                                {translate("Add")} {email.missing.join(", ")}  {translate("to .env to send notification emails.")}</Notice>
                         ) : (
                             email.stuck && (
                                 <Notice>
-                                    {email.waiting} notification
-                                    {email.waiting === 1 ? " has" : "s have"}{" "}
-                                    waited {email.stuck_for}. The scheduled job{" "}
-                                    <code>php artisan notifications:email</code>{" "}
-                                    is probably not running. You can send them
-                                    now on{" "}
+                                    {email.waiting}  {translate("notification")}{email.waiting === 1 ? translate(" has") : translate("s have")}{" "}
+                                    {translate("waited")} {email.stuck_for}{translate(". The scheduled job")}{" "}
+                                    <code>{translate("php artisan notifications:email")}</code>{" "}
+                                    {translate("is probably not running. You can send them now on")}{" "}
                                     <Link
                                         className={linkClass}
                                         href="/shared/settings/email-notification"
                                     >
-                                        Email Settings
-                                    </Link>
+                                        {translate("Email Settings")}</Link>
                                     .
                                 </Notice>
                             )
@@ -248,32 +236,30 @@ export default function SystemStatus(props: Props) {
                                 {email.last_error && (
                                     <span className="text-muted-foreground">
                                         {" "}
-                                        · last error:{" "}
+                                        {translate("· last error:")}{" "}
                                         {email.last_error.slice(0, 120)}
                                     </span>
                                 )}
                             </dd>
-                            <dt>Last email</dt>
+                            <dt>{translate("Last email")}</dt>
                             <dd>{email.last_ago}</dd>
                         </dl>
                         <h3 className="mt-4 mb-2 text-sm font-semibold">
                             {translate("Discord")}</h3>
                         {!discord.configured && (
                             <Notice tone="info">
-                                Add DISCORD_BOT_TOKEN to .env to send shift and
-                                schedule messages on Discord.
-                            </Notice>
+                                {translate("Add DISCORD_BOT_TOKEN to .env to send shift and schedule messages on Discord.")}</Notice>
                         )}
                         <dl className={`${kv} mt-2`}>
                             <dt>{translate("Sent this week")}</dt>
                             <dd>{discord.sent}</dd>
                             <dt>{translate("Failed this week")}</dt>
                             <dd>{discord.failed}</dd>
-                            <dt>Last message</dt>
+                            <dt>{translate("Last message")}</dt>
                             <dd>{discord.last_ago}</dd>
                         </dl>
                     </Panel>
-                    <Panel title="Server settings · from .env; values are never shown">
+                    <Panel title={translate("Server settings · from .env; values are never shown")}>
                         <ul className="space-y-3.5">
                             {props.settings.map(([label, ok, note]) => (
                                 <li
@@ -289,14 +275,12 @@ export default function SystemStatus(props: Props) {
                             ))}
                         </ul>
                         <p className="mt-4 text-sm text-muted-foreground">
-                            Disk, memory, database connections and backups are
-                            on{" "}
+                            {translate("Disk, memory, database connections and backups are on")}{" "}
                             <Link
                                 className={linkClass}
                                 href="/shared/settings/system-health"
                             >
-                                Monitoring &amp; Maintenance
-                            </Link>
+                                {translate("Monitoring & Maintenance")}</Link>
                             .
                         </p>
                     </Panel>
@@ -304,18 +288,14 @@ export default function SystemStatus(props: Props) {
 
                 <details className="rounded-xl border bg-card p-4">
                     <summary className="cursor-pointer font-semibold">
-                        HR3 page visits
-                    </summary>
+                        {translate("HR3 page visits")}</summary>
                     <p className="my-3 text-sm text-muted-foreground">
-                        When each older HR3 page was last opened by anyone. This
-                        is information only: a page nobody opened recently still
-                        works.
-                    </p>
+                        {translate("When each older HR3 page was last opened by anyone. This is information only: a page nobody opened recently still works.")}</p>
                     <table className="ui-table w-full text-left text-sm [&_td]:px-3 [&_td]:py-1.5 [&_th]:px-3 [&_th]:py-1.5">
                         <thead className="border-b">
                             <tr>
                                 <th>{translate("Page")}</th>
-                                <th>Last opened</th>
+                                <th>{translate("Last opened")}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -334,8 +314,7 @@ export default function SystemStatus(props: Props) {
                                         colSpan={2}
                                         className="text-muted-foreground"
                                     >
-                                        No page visits recorded yet.
-                                    </td>
+                                        {translate("No page visits recorded yet.")}</td>
                                 </tr>
                             )}
                         </tbody>

@@ -54,19 +54,19 @@ function Stock({ data, storerooms, categories, canManage }: { data: StockData; s
     };
     const totalValue = data.rows.reduce((sum, r) => sum + r.value, 0);
 
-    return <Panel title={translate("Inventory")} actions={data.lowCount > 0 ? <Button variant="secondary" asChild><Link href="/log1/logistics/requests/create?prefill=low">Request purchase of {data.lowCount} low-stock item(s)</Link></Button> : null}>
+    return <Panel title={translate("Inventory")} actions={data.lowCount > 0 ? <Button variant="secondary" asChild><Link href="/log1/logistics/requests/create?prefill=low">{translate("Request purchase of")} {data.lowCount}  {translate("low-stock item(s)")}</Link></Button> : null}>
         <form className="flex flex-wrap items-center gap-3" role="search" onSubmit={(e: FormEvent<HTMLFormElement>) => { e.preventDefault(); go({ q: formText(new FormData(e.currentTarget), 'q') }); }}>
             <div className="w-56"><Select aria-label={translate("Category")} blank={translate("All categories")} options={categories} value={data.category} onChange={(e) => go({ category: e.target.value })} /></div>
-            <Input type="search" name="q" defaultValue={data.q} placeholder="Search item or SKU" aria-label="Search items" className="w-64" />
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={data.low} onChange={(e) => go({ low: e.target.checked })} /> Low stock only</label>
+            <Input type="search" name="q" defaultValue={data.q} placeholder={translate("Search item or SKU")} aria-label={translate("Search items")} className="w-64" />
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={data.low} onChange={(e) => go({ low: e.target.checked })} />  {translate("Low stock only")}</label>
         </form>
-        <DataTable label="Stock levels" rows={data.rows} rowKey={(r) => r.item_id} empty={'No items yet.' + (canManage ? ' Add them on the Items tab.' : '')} columns={[
-            { label: translate("Item"), cell: (r) => <><strong>{r.name}</strong> {r.total <= 0 ? <StatusBadge status="Out of stock" /> : r.low ? <StatusBadge status="Low stock" /> : null}<br /><small className="text-muted-foreground">{r.sku} · {r.category} · reorder at {qty(r.reorder_level)} {r.unit}</small></> },
+        <DataTable label={translate("Stock levels")} rows={data.rows} rowKey={(r) => r.item_id} empty={'No items yet.' + (canManage ? ' Add them on the Items tab.' : '')} columns={[
+            { label: translate("Item"), cell: (r) => <><strong>{r.name}</strong> {r.total <= 0 ? <StatusBadge status="Out of stock" /> : r.low ? <StatusBadge status="Low stock" /> : null}<br /><small className="text-muted-foreground">{r.sku}  {translate("·")} {r.category}  {translate("· reorder at")} {qty(r.reorder_level)} {r.unit}</small></> },
             ...storerooms.map((room) => ({ label: roomLabel(room), numeric: true, cell: (r: StockRow) => r.rooms[roomValue(room)] !== undefined ? qty(r.rooms[roomValue(room)]) : '—' })),
             { label: translate("Total"), numeric: true, cell: (r) => <><strong>{qty(r.total)}</strong> {r.unit}</> },
-            { label: 'Avg. cost', numeric: true, cell: (r) => money(r.avg_cost) },
+            { label: translate("Avg. cost"), numeric: true, cell: (r) => money(r.avg_cost) },
             { label: translate("Value"), numeric: true, cell: (r) => money(r.value) },
-        ]} footer={<tr><th colSpan={storerooms.length + 3} className="p-2 text-left">Stock value at average cost</th><td className="p-2 text-right tabular-nums">{money(totalValue)}</td></tr>} />
+        ]} footer={<tr><th colSpan={storerooms.length + 3} className="p-2 text-left">{translate("Stock value at average cost")}</th><td className="p-2 text-right tabular-nums">{money(totalValue)}</td></tr>} />
     </Panel>;
 }
 
@@ -83,24 +83,24 @@ function IssueForm({ view }: { view: RequestView }) {
     const open = req.status === 'Pending' || req.status === 'Partially issued';
 
     return <div className="space-y-3">
-        <DataTable label="Requested items" rows={view.lines} rowKey={(l) => l.line_id} empty={translate("No items.")} columns={[
+        <DataTable label={translate("Requested items")} rows={view.lines} rowKey={(l) => l.line_id} empty={translate("No items.")} columns={[
             { label: translate("Item"), cell: (l) => l.name },
             { label: translate("Requested"), numeric: true, cell: (l) => qty(l.qty_requested) + ' ' + l.unit },
             { label: translate("Issued"), numeric: true, cell: (l) => qty(l.qty_issued) },
-            { label: 'On hand', numeric: true, cell: (l) => qty(l.on_hand) },
+            { label: translate("On hand"), numeric: true, cell: (l) => qty(l.on_hand) },
             {
-                label: 'Issue now', cell: (l) => {
+                label: translate("Issue now"), cell: (l) => {
                     const left = Number(l.qty_requested) - Number(l.qty_issued);
-                    return open && left > 0.0005 ? <div><Input className="w-28" type="number" min="0" step="0.001" max={left} aria-label="Quantity to issue"
+                    return open && left > 0.0005 ? <div><Input className="w-28" type="number" min="0" step="0.001" max={left} aria-label={translate("Quantity to issue")}
                         value={form.data.issue[l.line_id] ?? ''} onChange={(e) => form.setData('issue', { ...form.data.issue, [l.line_id]: e.target.value })} /><InputError message={form.errors[`issue.${l.line_id}`]} /></div> : null;
                 },
             },
         ]} />
         {open && <div className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.close} onChange={(e) => form.setData('close', e.target.checked)} /> Close the request after this issue (the rest is not available)</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.close} onChange={(e) => form.setData('close', e.target.checked)} />  {translate("Close the request after this issue (the rest is not available)")}</label>
             <InputError message={form.errors.issue} />
-            <Button disabled={form.processing} onClick={() => form.post(base + '/requests/' + req.request_id + '/issue', { preserveScroll: true })}>Issue items</Button>
-            <Input className="w-64" maxLength={500} placeholder="Reason (to reject)" aria-label={translate("Reject reason")} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} />
+            <Button disabled={form.processing} onClick={() => form.post(base + '/requests/' + req.request_id + '/issue', { preserveScroll: true })}>{translate("Issue items")}</Button>
+            <Input className="w-64" maxLength={500} placeholder={translate("Reason (to reject)")} aria-label={translate("Reject reason")} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} />
             <InputError message={form.errors.note} />
             <Button variant="secondary" disabled={form.processing} onClick={() => form.post(base + '/requests/' + req.request_id + '/reject', { preserveScroll: true })}>{translate("Reject")}</Button>
         </div>}
@@ -112,15 +112,15 @@ function RequestDetail({ view, canManage, myEmployeeId }: { view: RequestView; c
     const canCancel = !canManage && req.employee_id === myEmployeeId && req.status === 'Pending';
 
     return <>
-        <p><Link className={linkClass} href={base + '?tab=requests'}>← All requests</Link></p>
-        <h2 className="font-semibold">{req.request_no} <StatusBadge status={req.status} /> <small className="font-normal text-muted-foreground">{req.department_name} · {req.requester} · {req.storeroom}</small></h2>
+        <p><Link className={linkClass} href={base + '?tab=requests'}>{translate("← All requests")}</Link></p>
+        <h2 className="font-semibold">{req.request_no} <StatusBadge status={req.status} /> <small className="font-normal text-muted-foreground">{req.department_name}  {translate("·")} {req.requester}  {translate("·")} {req.storeroom}</small></h2>
         <p className="text-sm">{req.purpose}{req.review_note && <><br /><small className="text-muted-foreground">{translate("Note:")} {req.review_note}</small></>}</p>
         {req.helpdesk_ticket_id && view.ticketVisible && <p><a className={linkClass} href={'/shared/helpdesk/ticket.php?id=' + encodeURIComponent(req.helpdesk_ticket_id)}>{translate("Open related helpdesk ticket")}</a></p>}
-        {canManage ? <IssueForm key={req.request_id + req.status} view={view} /> : <DataTable label="Requested items" rows={view.lines} rowKey={(l) => l.line_id} empty={translate("No items.")} columns={[
+        {canManage ? <IssueForm key={req.request_id + req.status} view={view} /> : <DataTable label={translate("Requested items")} rows={view.lines} rowKey={(l) => l.line_id} empty={translate("No items.")} columns={[
             { label: translate("Item"), cell: (l) => l.name },
             { label: translate("Requested"), numeric: true, cell: (l) => qty(l.qty_requested) + ' ' + l.unit },
             { label: translate("Issued"), numeric: true, cell: (l) => qty(l.qty_issued) },
-            { label: 'On hand', numeric: true, cell: (l) => qty(l.on_hand) },
+            { label: translate("On hand"), numeric: true, cell: (l) => qty(l.on_hand) },
         ]} />}
         {canCancel && <Button variant="destructive" onClick={() => router.post(base + '/requests/' + req.request_id + '/cancel', {}, { preserveScroll: true })}>{translate("Cancel request")}</Button>}
     </>;
@@ -142,15 +142,15 @@ function RequestForm({ data, storerooms, items }: { data: RequestsData; storeroo
     }
 
     return <form onSubmit={submit} className="space-y-3">
-        {t && <Notice tone="info">Stock request from {t.ticket_no}.</Notice>}
-        {data.pickDepartment && <Field label="For department" error={form.errors.department_id}><Select required blank={translate("Select department…")} options={data.departments} value={form.data.department_id} onChange={(e) => form.setData('department_id', e.target.value)} /></Field>}
-        <Field label="From storeroom" error={form.errors.storeroom_id}><Select required options={storerooms} value={form.data.storeroom_id} onChange={(e) => form.setData('storeroom_id', e.target.value)} /></Field>
-        <Field label={translate("Purpose")} error={form.errors.purpose}><Input required maxLength={255} placeholder="For example: Room amenities for floor 3" value={form.data.purpose} onChange={(e) => form.setData('purpose', e.target.value)} /></Field>
+        {t && <Notice tone="info">{translate("Stock request from")} {t.ticket_no}.</Notice>}
+        {data.pickDepartment && <Field label={translate("For department")} error={form.errors.department_id}><Select required blank={translate("Select department…")} options={data.departments} value={form.data.department_id} onChange={(e) => form.setData('department_id', e.target.value)} /></Field>}
+        <Field label={translate("From storeroom")} error={form.errors.storeroom_id}><Select required options={storerooms} value={form.data.storeroom_id} onChange={(e) => form.setData('storeroom_id', e.target.value)} /></Field>
+        <Field label={translate("Purpose")} error={form.errors.purpose}><Input required maxLength={255} placeholder={translate("For example: Room amenities for floor 3")} value={form.data.purpose} onChange={(e) => form.setData('purpose', e.target.value)} /></Field>
         {form.data.lines.map((line, i) => <div key={i} className="grid grid-cols-[1fr_110px] gap-2">
             <Field label={'Item ' + (i + 1)} error={form.errors[`lines.${i}.item_id`]}><Select blank="—" options={items} value={line.item_id} onChange={(e) => setLine(i, 'item_id', e.target.value)} /></Field>
             <Field label={translate("Qty")} error={form.errors[`lines.${i}.qty`]}><Input type="number" min="0" step="0.001" value={line.qty} onChange={(e) => setLine(i, 'qty', e.target.value)} /></Field>
         </div>)}
-        <p className="text-sm text-muted-foreground">Issued items are charged to your department's budget accounts in FIN.</p>
+        <p className="text-sm text-muted-foreground">{translate("Issued items are charged to your department's budget accounts in FIN.")}</p>
         <InputError message={form.errors.lines} />
         <Button disabled={form.processing}>{translate("Send request")}</Button>
     </form>;
@@ -160,7 +160,7 @@ function Requests({ data, canManage, canRequest, myEmployeeId, storerooms, items
     return <div className="hr-split hr-split-form">
         <Panel title={translate("Inventory")}>
             {data.view ? <RequestDetail view={data.view} canManage={canManage} myEmployeeId={myEmployeeId} />
-                : <DataTable label="Stock requests" rows={data.requests} rowKey={(r) => r.request_id} empty={translate("No requests yet.")} columns={[
+                : <DataTable label={translate("Stock requests")} rows={data.requests} rowKey={(r) => r.request_id} empty={translate("No requests yet.")} columns={[
                     { label: translate("Request"), cell: (r) => <><Link className={linkClass} href={base + query({ tab: 'requests', id: r.request_id })}><strong>{r.request_no}</strong></Link><br /><small className="text-muted-foreground">{dateTime(r.created_at)}</small></> },
                     { label: translate("Department"), cell: (r) => <>{r.department_name}<br /><small className="text-muted-foreground">{r.requester}</small></> },
                     { label: translate("Storeroom"), cell: (r) => r.storeroom },
@@ -168,8 +168,8 @@ function Requests({ data, canManage, canRequest, myEmployeeId, storerooms, items
                     { label: translate("Status"), cell: (r) => <StatusBadge status={r.status} /> },
                 ]} />}
         </Panel>
-        {canRequest ? <Panel title="Request items"><RequestForm data={data} storerooms={storerooms} items={items} /></Panel>
-            : <Panel title="Issuing"><p className="text-sm text-muted-foreground">Issue the requested quantities. The value is charged to the requesting department.</p></Panel>}
+        {canRequest ? <Panel title={translate("Request items")}><RequestForm data={data} storerooms={storerooms} items={items} /></Panel>
+            : <Panel title={translate("Issuing")}><p className="text-sm text-muted-foreground">{translate("Issue the requested quantities. The value is charged to the requesting department.")}</p></Panel>}
     </div>;
 }
 
@@ -190,15 +190,15 @@ function ItemForm({ item, categories }: { item: Item | null; categories: string[
 
     return <form onSubmit={submit} className="space-y-3">
         <Field label={translate("Name")} error={form.errors.name}><Input required maxLength={160} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} /></Field>
-        <Field label="SKU (blank: automatic)" error={form.errors.sku}><Input maxLength={32} value={form.data.sku} onChange={(e) => form.setData('sku', e.target.value)} /></Field>
+        <Field label={translate("SKU (blank: automatic)")} error={form.errors.sku}><Input maxLength={32} value={form.data.sku} onChange={(e) => form.setData('sku', e.target.value)} /></Field>
         <Field label={translate("Category")} error={form.errors.category}><Select options={categories} value={form.data.category} onChange={(e) => form.setData('category', e.target.value)} /></Field>
         <div className="grid grid-cols-2 gap-3">
-            <Field label={translate("Unit")} error={form.errors.unit}><Input maxLength={16} placeholder="kg, pc, box, L" value={form.data.unit} onChange={(e) => form.setData('unit', e.target.value)} /></Field>
-            <Field label="Reorder at" error={form.errors.reorder_level}><Input type="number" min="0" step="0.001" value={form.data.reorder_level} onChange={(e) => form.setData('reorder_level', e.target.value)} /></Field>
+            <Field label={translate("Unit")} error={form.errors.unit}><Input maxLength={16} placeholder={translate("kg, pc, box, L")} value={form.data.unit} onChange={(e) => form.setData('unit', e.target.value)} /></Field>
+            <Field label={translate("Reorder at")} error={form.errors.reorder_level}><Input type="number" min="0" step="0.001" value={form.data.reorder_level} onChange={(e) => form.setData('reorder_level', e.target.value)} /></Field>
         </div>
-        <Field label={translate("Status")} error={form.errors.is_active}><Select options={[{ value: '1', label: translate("Active") }, { value: '0', label: 'Inactive (cannot be requested)' }]} value={form.data.is_active} onChange={(e) => form.setData('is_active', e.target.value)} /></Field>
+        <Field label={translate("Status")} error={form.errors.is_active}><Select options={[{ value: '1', label: translate("Active") }, { value: '0', label: translate("Inactive (cannot be requested)") }]} value={form.data.is_active} onChange={(e) => form.setData('is_active', e.target.value)} /></Field>
         <div className="flex items-center gap-3">
-            <Button disabled={form.processing}>Save item</Button>
+            <Button disabled={form.processing}>{translate("Save item")}</Button>
             {item && <Link className={linkClass} href={base + '?tab=items'}>{translate("Cancel")}</Link>}
         </div>
     </form>;
@@ -209,12 +209,12 @@ function Items({ data, categories }: { data: ItemsData; categories: string[] }) 
 
     return <div className="hr-split hr-split-form">
         <Panel title={translate("Inventory")}>
-            <DataTable label="Items" rows={data.rows} rowKey={(i) => i.item_id} empty={translate("No items yet.")} columns={[
+            <DataTable label={translate("Items")} rows={data.rows} rowKey={(i) => i.item_id} empty={translate("No items yet.")} columns={[
                 { label: translate("Item"), cell: (i) => <><strong>{i.name}</strong><br /><small className="text-muted-foreground">{i.sku}</small></> },
                 { label: translate("Category"), cell: (i) => i.category },
                 { label: translate("Unit"), cell: (i) => i.unit },
-                { label: 'Reorder at', numeric: true, cell: (i) => qty(i.reorder_level) },
-                { label: 'Accounts', cell: (i) => <small>{i.accounts[0]} stock → {i.accounts[1]} when issued</small> },
+                { label: translate("Reorder at"), numeric: true, cell: (i) => qty(i.reorder_level) },
+                { label: translate("Accounts"), cell: (i) => <small>{i.accounts[0]}  {translate("stock →")} {i.accounts[1]}  {translate("when issued")}</small> },
                 { label: translate("Status"), cell: (i) => <StatusBadge status={Number(i.is_active) ? 'Active' : 'Inactive'} /> },
                 { label: translate("Action"), cell: (i) => <RowActionLink kind="edit" label={'Edit ' + i.name} href={base + query({ tab: 'items', edit: i.item_id })} /> },
             ]} />
@@ -243,10 +243,10 @@ function AdjustForm({ kind, title, help, storerooms, items }: { kind: string; ti
         <strong>{title}</strong>
         <small className="text-muted-foreground">{help}</small>
         <Field label={translate("Item")} error={form.errors.item_id}><Select required blank={translate("Select item…")} options={items} value={form.data.item_id} onChange={(e) => form.setData('item_id', e.target.value)} /></Field>
-        <Field error={form.errors.storeroom_id} label={kind === 'transfer' ? 'From storeroom' : translate("Storeroom")}><Select required options={storerooms} value={form.data.storeroom_id} onChange={(e) => form.setData('storeroom_id', e.target.value)} /></Field>
-        {kind === 'transfer' && <Field label="To storeroom" error={form.errors.to_storeroom_id}><Select required options={storerooms} value={form.data.to_storeroom_id} onChange={(e) => form.setData('to_storeroom_id', e.target.value)} /></Field>}
+        <Field error={form.errors.storeroom_id} label={kind === 'transfer' ? translate("From storeroom") : translate("Storeroom")}><Select required options={storerooms} value={form.data.storeroom_id} onChange={(e) => form.setData('storeroom_id', e.target.value)} /></Field>
+        {kind === 'transfer' && <Field label={translate("To storeroom")} error={form.errors.to_storeroom_id}><Select required options={storerooms} value={form.data.to_storeroom_id} onChange={(e) => form.setData('to_storeroom_id', e.target.value)} /></Field>}
         {kind === 'count'
-            ? <Field label="Counted quantity" error={form.errors.counted}><Input type="number" min="0" step="0.001" required value={form.data.counted} onChange={(e) => form.setData('counted', e.target.value)} /></Field>
+            ? <Field label={translate("Counted quantity")} error={form.errors.counted}><Input type="number" min="0" step="0.001" required value={form.data.counted} onChange={(e) => form.setData('counted', e.target.value)} /></Field>
             : <Field label={translate("Quantity")} error={form.errors.qty}><Input type="number" min="0.001" step="0.001" required value={form.data.qty} onChange={(e) => form.setData('qty', e.target.value)} /></Field>}
         {kind === 'opening' && <Field label={translate("Unit cost")} error={form.errors.unit_cost}><Input type="number" min="0.01" step="0.01" required value={form.data.unit_cost} onChange={(e) => form.setData('unit_cost', e.target.value)} /></Field>}
         <Field label={translate("Reason")} error={form.errors.reason}><Input required maxLength={255} value={form.data.reason} onChange={(e) => form.setData('reason', e.target.value)} /></Field>
@@ -261,11 +261,11 @@ function Adjust({ storerooms, items }: { storerooms: Option[]; items: Option[] }
                 {KINDS.map(([kind, title, help]) => <AdjustForm key={kind} kind={kind} title={title} help={help} storerooms={storerooms} items={items} />)}
             </div>
         </Panel>
-        <Panel title="Good practice">
+        <Panel title={translate("Good practice")}>
             <ol className="hr-timeline">
-                <li>Count the storerooms at month end, with someone from Finance.</li>
-                <li>Write a clear reason: it appears in the movement log and the audit trail.</li>
-                <li>Use opening stock only once, when you start using the system.</li>
+                <li>{translate("Count the storerooms at month end, with someone from Finance.")}</li>
+                <li>{translate("Write a clear reason: it appears in the movement log and the audit trail.")}</li>
+                <li>{translate("Use opening stock only once, when you start using the system.")}</li>
             </ol>
         </Panel>
     </div>;
@@ -273,9 +273,9 @@ function Adjust({ storerooms, items }: { storerooms: Option[]; items: Option[] }
 
 function Movements({ data, items }: { data: MovementsData; items: Option[] }) {
     return <Panel title={translate("Inventory")}>
-        <div className="w-80"><Select aria-label={translate("Item")} blank="All items" options={items} value={data.item}
+        <div className="w-80"><Select aria-label={translate("Item")} blank={translate("All items")} options={items} value={data.item}
             onChange={(e) => router.get(base + query({ tab: 'movements', item: e.target.value }), {}, { preserveState: true })} /></div>
-        <DataTable server={{ page: data.page, pages: data.pages, total: data.total, href: (page) => base + query({ tab: 'movements', item: data.item, page }) }} label="Stock movements" rows={data.rows} rowKey={(m) => m.movement_id} empty="No stock movements yet." columns={[
+        <DataTable server={{ page: data.page, pages: data.pages, total: data.total, href: (page) => base + query({ tab: 'movements', item: data.item, page }) }} label={translate("Stock movements")} rows={data.rows} rowKey={(m) => m.movement_id} empty={translate("No stock movements yet.")} columns={[
             { label: translate("When"), cell: (m) => <>{dateTime(m.created_at)}<br /><small className="text-muted-foreground">{m.username ?? ''}</small></> },
             { label: translate("Item"), cell: (m) => m.name },
             { label: translate("Storeroom"), cell: (m) => m.storeroom },

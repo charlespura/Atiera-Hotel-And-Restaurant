@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers\Careers;
 
-use App\Http\Controllers\Controller;
-use App\Models\Applicant;
 use App\Hr1\Recruitment\Careers\ApplicantAccountService;
 use App\Hr1\Recruitment\Careers\ApplicantApplications;
 use App\Hr1\Recruitment\Careers\ApplicantFiles;
 use App\Hr1\Recruitment\Careers\ApplicantProfileService;
 use App\Hr1\Recruitment\Careers\ApplicantSessionService;
 use App\Hr1\Recruitment\Careers\CareersCatalogService;
+use App\Http\Controllers\Controller;
+use App\Models\Applicant;
 use App\Support\FieldCrypto;
 use App\Support\Notifications\Notifier;
 use Illuminate\Http\JsonResponse;
@@ -106,11 +106,11 @@ final class CareersController extends Controller
         if ($action === 'verify') {
             $applicantId = $this->accounts->verifyEmail((string) $request->query('token', ''));
             if ($applicantId === null) {
-                return redirect('/careers/account')->with('danger', 'This verification link is invalid or expired. Sign in to get a new one.');
+                return redirect('/careers/account')->with('danger', __('This verification link is invalid or expired. Sign in to get a new one.'));
             }
             $sessions->start($request, Applicant::query()->findOrFail($applicantId));
 
-            return redirect('/careers')->with('success', 'Email verified. You can now apply for jobs.');
+            return redirect('/careers')->with('success', __('Email verified. You can now apply for jobs.'));
         }
         $app = auth('applicant')->user();
         if ($app && $app->email_verified_at && ! in_array($action, ['verify-pending', 'reset'], true)) {
@@ -136,24 +136,24 @@ final class CareersController extends Controller
                 'password' => ['required', 'string', 'min:8', 'same:password_confirm'], 'password_confirm' => ['required', 'string'], 'consent' => ['accepted']]);
             $email = mb_strtolower(trim($d['email']));
             if ($this->accounts->emailTaken($email)) {
-                return back()->withInput($request->except(['password', 'password_confirm']))->with('danger', 'An account with this email already exists. Sign in instead.');
+                return back()->withInput($request->except(['password', 'password_confirm']))->with('danger', __('An account with this email already exists. Sign in instead.'));
             }
             $app = Applicant::query()->findOrFail($this->accounts->register($email, $d));
             $this->sendVerification($app);
             $sessions->start($request, $app);
 
-            return redirect('/careers/account?action=verify-pending')->with('success', 'Account created. Check your email for the verification link.');
+            return redirect('/careers/account?action=verify-pending')->with('success', __('Account created. Check your email for the verification link.'));
         }
         if ($action === 'login') {
             $this->limit($request, 'login', 8);
             $request->validate(['email' => ['required', 'email', 'max:254'], 'password' => ['required', 'string']]);
             $app = Applicant::query()->where('email', mb_strtolower(trim((string) $request->input('email'))))->first();
             if (! $app || ! Hash::check((string) $request->input('password'), $app->password_hash)) {
-                return redirect('/careers/account?next='.rawurlencode($next))->with('danger', 'Email or password is incorrect.');
+                return redirect('/careers/account?next='.rawurlencode($next))->with('danger', __('Email or password is incorrect.'));
             }
             $sessions->start($request, $app);
 
-            return $app->email_verified_at ? redirect($next) : redirect('/careers/account?action=verify-pending')->with('warning', 'Please verify your email address first.');
+            return $app->email_verified_at ? redirect($next) : redirect('/careers/account?action=verify-pending')->with('warning', __('Please verify your email address first.'));
         }
         if ($action === 'resend') {
             $this->limit($request, 'resend', 3);
@@ -161,7 +161,7 @@ final class CareersController extends Controller
             if ($app && ! $app->email_verified_at) {
                 $this->sendVerification($app);
 
-                return redirect('/careers/account?action=verify-pending')->with('success', 'A new verification link was sent.');
+                return redirect('/careers/account?action=verify-pending')->with('success', __('A new verification link was sent.'));
             }
 
             return redirect('/careers/account?action=verify-pending');
@@ -176,28 +176,28 @@ final class CareersController extends Controller
                 $this->sendApplicantMail($app->email, 'Reset your ATIERA Careers password', '<p>Hi '.e($app->first_name).', use this link within one hour.</p><p><a href="'.e($url).'">Choose a new password</a></p>', $url);
             }
 
-            return redirect('/careers/account')->with('success', 'If an account uses that email, we sent a link to reset the password. It works for 1 hour.');
+            return redirect('/careers/account')->with('success', __('If an account uses that email, we sent a link to reset the password. It works for 1 hour.'));
         }
         if ($action === 'reset') {
             $d = $request->validate(['token' => ['required', 'string', 'size:64'], 'password' => ['required', 'string', 'min:8', 'same:password_confirm'], 'password_confirm' => ['required', 'string']]);
             $applicantId = $this->accounts->resetPassword($d['token'], $d['password']);
             if ($applicantId === null) {
-                return redirect('/careers/account?action=forgot')->with('danger', 'This reset link is invalid or expired. Ask for a new one.');
+                return redirect('/careers/account?action=forgot')->with('danger', __('This reset link is invalid or expired. Ask for a new one.'));
             }
             $sessions->start($request, Applicant::query()->findOrFail($applicantId));
 
-            return redirect('/careers/my-applications')->with('success', 'Your password was changed and you are signed in.');
+            return redirect('/careers/my-applications')->with('success', __('Your password was changed and you are signed in.'));
         }
         if ($action === 'logout') {
             $sessions->end($request);
 
-            return redirect('/careers')->with('info', 'You are signed out.');
+            return redirect('/careers')->with('info', __('You are signed out.'));
         }
         if ($action === 'keepalive') {
             return response()->json(['signedIn' => auth('applicant')->check()], 200, ['Cache-Control' => 'no-store']);
         }
 
-        return back()->with('danger', 'That account action is not available.');
+        return back()->with('danger', __('That account action is not available.'));
     }
 
     public function apply(Request $request, CareersCatalogService $catalog, ApplicantFiles $files, Notifier $notifier): Response|RedirectResponse
@@ -205,7 +205,7 @@ final class CareersController extends Controller
         $postingId = (string) ($request->query('posting') ?? $request->query('id') ?? $request->input('posting_id') ?? $request->input('posting') ?? '');
         $posting = collect($catalog->openPostings())->firstWhere('posting_id', $postingId);
         if (! $posting) {
-            return redirect('/careers')->with('warning', 'That job is no longer open.');
+            return redirect('/careers')->with('warning', __('That job is no longer open.'));
         }
         $app = auth('applicant')->user();
         if (! $app) {
@@ -215,7 +215,7 @@ final class CareersController extends Controller
             return redirect('/careers/account?action=verify-pending');
         }
         if ($this->applications->hasApplied($postingId, (string) $app->applicant_id)) {
-            return redirect('/careers/my-applications')->with('info', 'You already applied for this job.');
+            return redirect('/careers/my-applications')->with('info', __('You already applied for this job.'));
         }
         $questions = $catalog->questions($posting);
         if (! $request->isMethod('post')) {
@@ -247,7 +247,7 @@ final class CareersController extends Controller
                 ? ($known[$catalog->answerKey($question['q'])]['a'] ?? '')
                 : ($input[$question['q']] ?? '')));
             if ($answer === '') {
-                return back()->withInput()->with('danger', 'Please answer every screening question.');
+                return back()->withInput()->with('danger', __('Please answer every screening question.'));
             }
             $answers[$question['q']] = mb_substr($answer, 0, 1000);
             if (! empty($question['knockout']) && strcasecmp($answer, (string) $question['knockout']) !== 0) {
@@ -270,7 +270,7 @@ final class CareersController extends Controller
                 $resumeName = $files->displayName($request->file('resume'));
                 $uploadedResume = [$resume, $resumeName];
             } else {
-                return back()->withInput()->with('danger', 'Upload a resume or choose your saved resume.');
+                return back()->withInput()->with('danger', __('Upload a resume or choose your saved resume.'));
             }
             $new[] = $resume;
             $coverText = mb_substr(trim((string) ($quick ? $app->cover_letter_text : $request->input('cover_letter', ''))), 0, 5000);
@@ -289,7 +289,7 @@ final class CareersController extends Controller
                     $files->delete($path);
                 }
 
-                return back()->withInput()->with('danger', 'Choose a cover letter file or select no file.');
+                return back()->withInput()->with('danger', __('Choose a cover letter file or select no file.'));
             }
         } catch (\Throwable $e) {
             foreach ($new as $path) {
@@ -336,7 +336,7 @@ final class CareersController extends Controller
         $notifier->permission('recruitment.application.move', (string) $posting['department_id'], 'applications', $applicationId, 'New job application',
             $app->first_name.' '.$app->last_name.' applied for '.$posting['title'].' ('.$reference.').');
 
-        return redirect('/careers/my-applications?id='.$applicationId)->with('success', 'Application sent. Your reference number is '.$reference.'.');
+        return redirect('/careers/my-applications?id='.$applicationId)->with('success', __('Application sent. Your reference number is :value1.', ['value1' => $reference]));
     }
 
     public function myApplications(Request $request, FieldCrypto $crypto): Response|RedirectResponse
@@ -371,7 +371,7 @@ final class CareersController extends Controller
         $id = (string) $request->input('application_id', '');
         $row = $this->applications->findOwned($id, (string) $app->applicant_id);
         if (! $row) {
-            return redirect('/careers/my-applications')->with('danger', 'Application not found.');
+            return redirect('/careers/my-applications')->with('danger', __('Application not found.'));
         }
         $back = '/careers/my-applications?id='.rawurlencode($id);
         $action = (string) $request->input('action', '');
@@ -379,30 +379,30 @@ final class CareersController extends Controller
         if ($action === 'withdraw' && ! $closed) {
             $this->applications->withdraw($id, (string) $row->stage);
 
-            return redirect($back)->with('info', 'Your application was withdrawn.');
+            return redirect($back)->with('info', __('Your application was withdrawn.'));
         }
         if (in_array($action, ['accept_offer', 'decline_offer'], true)) {
             $offer = $this->applications->latestOffer($id);
             if (! $offer || $offer->status !== 'Sent' || $closed) {
-                return redirect($back)->with('warning', 'There is no offer waiting for your answer.');
+                return redirect($back)->with('warning', __('There is no offer waiting for your answer.'));
             }
             if ($offer->expires_at < now()->toDateString()) {
                 $this->applications->expireOffer((string) $offer->offer_id);
 
-                return redirect($back)->with('warning', 'This offer has expired. Please contact the recruiter.');
+                return redirect($back)->with('warning', __('This offer has expired. Please contact the recruiter.'));
             }
             $accept = $action === 'accept_offer';
             $this->applications->respondToOffer((string) $offer->offer_id, $id, $accept, array_keys(self::DOCS));
             $notifier->permission('recruitment.hire', (string) $row->department_id, 'job_offers', (string) $offer->offer_id, $accept ? 'Offer accepted' : 'Offer declined',
                 $app->first_name.' '.$app->last_name.($accept ? ' accepted' : ' declined').' the offer for '.$row->title.'.');
 
-            return redirect($back)->with('success', $accept ? 'Offer accepted. Please upload your pre-employment requirements below.' : 'You declined the offer.');
+            return redirect($back)->with('success', ($accept ? __('Offer accepted. Please upload your pre-employment requirements below.') : __('You declined the offer.')));
         }
         if ($action === 'upload_doc') {
             $type = (string) $request->input('doc_type', '');
             $doc = $this->applications->requirement($id, $type);
             if (! $doc || in_array($doc->status, ['Verified', 'Waived'], true) || $closed || ! isset(self::DOCS[$type])) {
-                return redirect($back)->with('warning', 'This requirement cannot be changed.');
+                return redirect($back)->with('warning', __('This requirement cannot be changed.'));
             }
             $request->validate(['file' => ['required', 'file', 'max:5120', 'mimes:pdf,jpg,jpeg,png'], 'id_number' => ['nullable', 'string', 'max:64']]);
             $path = $files->storeRequirement($request->file('file'));
@@ -412,7 +412,7 @@ final class CareersController extends Controller
             $notifier->permission('onboarding.document.verify', (string) $row->department_id, 'applicant_documents', (string) $doc->document_id,
                 'Applicant document to review', $app->first_name.' '.$app->last_name.' uploaded their '.self::DOCS[$type].' for '.$row->title.'.');
 
-            return redirect($back.'#requirements')->with('success', self::DOCS[$type].' uploaded. The recruiter will review it.');
+            return redirect($back.'#requirements')->with('success', __(':value1 uploaded. The recruiter will review it.', ['value1' => self::DOCS[$type]]));
         }
 
         return redirect($back);
@@ -434,7 +434,7 @@ final class CareersController extends Controller
             $this->profiles->saveDetails((string) $app->applicant_id, ['phone' => trim((string) ($d['phone'] ?? '')) ?: null, 'dob' => $d['dob'] ?? null,
                 'gender' => $d['gender'] ?? null, 'address' => trim((string) ($d['address'] ?? '')) ?: null]);
 
-            return back()->with('success', 'Your details were saved.');
+            return back()->with('success', __('Your details were saved.'));
         }
         if (in_array($action, ['resume_upload', 'cover_upload'], true)) {
             $this->limit($request, 'profile-upload', 20, 3600);
@@ -445,7 +445,7 @@ final class CareersController extends Controller
             $this->profiles->setFile((string) $app->applicant_id, $column, $path, $files->displayName($request->file('file')));
             $files->delete($old);
 
-            return back()->with('success', $column === 'resume' ? 'Resume saved. Quick apply will send this file.' : 'Cover letter file saved.');
+            return back()->with('success', ($column === 'resume' ? __('Resume saved. Quick apply will send this file.') : __('Cover letter file saved.')));
         }
         if (in_array($action, ['resume_remove', 'cover_remove'], true)) {
             $column = $action === 'resume_remove' ? 'resume' : 'cover_letter';
@@ -453,12 +453,12 @@ final class CareersController extends Controller
             $this->profiles->setFile((string) $app->applicant_id, $column, null, null);
             $files->delete($old);
 
-            return back()->with('info', 'File removed from your profile. Applications you already sent keep their own copy.');
+            return back()->with('info', __('File removed from your profile. Applications you already sent keep their own copy.'));
         }
         if ($action === 'cover_text') {
             $this->profiles->saveCoverText((string) $app->applicant_id, mb_substr(trim((string) $request->input('cover_letter', '')), 0, 5000) ?: null);
 
-            return back()->with('success', 'Cover letter saved.');
+            return back()->with('success', __('Cover letter saved.'));
         }
         if ($action === 'answers') {
             $saved = [];
@@ -475,10 +475,10 @@ final class CareersController extends Controller
             }
             $this->profiles->saveAnswers((string) $app->applicant_id, $saved);
 
-            return back()->with('success', 'Saved answers updated.');
+            return back()->with('success', __('Saved answers updated.'));
         }
 
-        return back()->with('danger', 'That profile action is not available.');
+        return back()->with('danger', __('That profile action is not available.'));
     }
 
     public function file(Request $request, ApplicantFiles $files): BinaryFileResponse

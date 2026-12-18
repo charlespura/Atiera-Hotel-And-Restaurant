@@ -74,12 +74,12 @@ final class ChatbotReviewController
         $id = $text('review_id');
         $item = $reviews->ready() ? $reviews->find($id) : null;
         if (! $item) {
-            return redirect(self::BASE)->with('danger', 'That answer is no longer here. It may have been deleted by the person who shared it, or after 90 days.');
+            return redirect(self::BASE)->with('danger', __('That answer is no longer here. It may have been deleted by the person who shared it, or after 90 days.'));
         }
         $status = $text('status');
         try {
             if (! in_array($status, ChatbotReviewService::STATUSES, true)) {
-                throw new RuleViolation('Choose a status.');
+                throw new RuleViolation(__('Choose a status.'));
             }
             $case = $status === 'Test case' ? ChatbotReviewService::testCase($id, [
                 'question' => $text('case_question'), 'category' => $text('case_category'), 'role' => $text('case_role'),
@@ -92,12 +92,12 @@ final class ChatbotReviewController
         } catch (Throwable $error) {
             Log::error('ATIERAbot review page: '.$error::class);
 
-            return redirect(self::BASE.'?id='.rawurlencode($id))->with('danger', 'Could not save. Please try again.');
+            return redirect(self::BASE.'?id='.rawurlencode($id))->with('danger', __('Could not save. Please try again.'));
         }
         $back = $text('back_status') !== '' ? $text('back_status') : 'New';
 
         return redirect(self::BASE.'?status='.rawurlencode($back))
-            ->with('success', $status === 'Test case' ? 'Saved as test case '.$case['id'].'. Download the test cases to add it to the evaluation.' : 'Marked '.$status.'.');
+            ->with('success', ($status === 'Test case' ? __('Saved as test case :value1. Download the test cases to add it to the evaluation.', ['value1' => $case['id']]) : __('Marked :value1.', ['value1' => $status])));
     }
 
     /** The answer, with the saved test case (or the defaults for a new one) for the form. */

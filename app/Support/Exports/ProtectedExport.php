@@ -231,11 +231,15 @@ final class ProtectedExport
      */
     public function table(array $ctx, string $title, array $columns, array $rows, array $meta = []): never
     {
-        $columns = array_values(array_map(static fn ($c): string => self::text($c), $columns));
+        $translatedTitle = __($title);
+        if (is_string($translatedTitle)) {
+            $title = $translatedTitle;
+        }
+        $columns = array_values(array_map(static fn ($c): string => __(self::text($c)), $columns));
         $rows = array_map(static fn ($row): array => array_map(static fn ($c): string => self::text($c), array_values((array) $row)), $rows);
         $filters = array_filter((array) ($meta['filters'] ?? []), static fn ($v): bool => is_scalar($v) && trim((string) $v) !== '');
-        $filterText = implode(' · ', array_map(static fn ($k, $v): string => $k.': '.$v, array_keys($filters), $filters));
-        $byLine = 'Exported by '.$ctx['by'].($ctx['role'] ? ' ('.$ctx['role'].')' : '').' on '.$ctx['at'].' · '.$ctx['id'].' · '.count($rows).' rows';
+        $filterText = implode(' · ', array_map(static fn ($k, $v): string => __($k).': '.$v, array_keys($filters), $filters));
+        $byLine = __('Exported by :name on :date · :id · :count rows', ['name' => $ctx['by'].($ctx['role'] ? ' ('.$ctx['role'].')' : ''), 'date' => $ctx['at'], 'id' => $ctx['id'], 'count' => count($rows)]);
         $fileBase = preg_replace('/[^A-Za-z0-9]+/', '_', $title).'_'.CarbonImmutable::now()->format('Y-m-d').'_'.$ctx['id'];
         $meta['rows'] = count($rows);
         $meta['filters'] = $filters;
@@ -243,13 +247,13 @@ final class ProtectedExport
 
         if ($ctx['format'] === 'pdf') {
             $mpdf = $this->mpdf($ctx, count($columns) > 6);
-            $mpdf->SetHTMLFooter('<table width="100%" style="font-size:7.5pt;color:#666"><tr><td>Confidential · '.$e($ctx['id']).' · '.$e($ctx['by']).'</td><td align="right">Page {PAGENO} of {nbpg}</td></tr></table>');
+            $mpdf->SetHTMLFooter('<table width="100%" style="font-size:7.5pt;color:#666"><tr><td>'.$e(__('Confidential')).' · '.$e($ctx['id']).' · '.$e($ctx['by']).'</td><td align="right">'.$e(__('Page :page of :total', ['page' => '{PAGENO}', 'total' => '{nbpg}'])).'</td></tr></table>');
             $html = '<style>body{font-family:dejavusans,sans-serif;color:#111}h1{font-size:14pt;margin:0 0 2px}.meta{color:#555;font-size:8pt;margin:0 0 8px}
                 table.data{width:100%;border-collapse:collapse;font-size:8pt}table.data th{background:#1f3a63;color:#fff;text-align:left;padding:4px 5px}
                 table.data td{border-bottom:1px solid #ddd;padding:4px 5px;vertical-align:top}table.data tr:nth-child(even) td{background:#f5f7fa}</style>'
                 .'<h1>'.$e($title).'</h1>'
                 .(! empty($meta['subtitle']) ? '<p class="meta">'.$e((string) $meta['subtitle']).'</p>' : '')
-                .'<p class="meta">'.$e($byLine).($filterText !== '' ? '<br>Filters: '.$e($filterText) : '').'</p>'
+                .'<p class="meta">'.$e($byLine).($filterText !== '' ? '<br>'.$e(__('Filters:')).' '.$e($filterText) : '').'</p>'
                 .'<table class="data" repeat_header="1"><thead><tr>';
             foreach ($columns as $column) {
                 $html .= '<th>'.$e($column).'</th>';
@@ -263,7 +267,7 @@ final class ProtectedExport
                 $html .= '</tr>';
             }
             if (! $rows) {
-                $html .= '<tr><td colspan="'.max(1, count($columns)).'">No rows.</td></tr>';
+                $html .= '<tr><td colspan="'.max(1, count($columns)).'">'.$e(__('No rows.')).'</td></tr>';
             }
             $mpdf->WriteHTML($html.'</tbody></table>');
             $this->finishMpdf($mpdf, $ctx, $fileBase.'.pdf', $meta);

@@ -126,7 +126,7 @@ final class ChatbotHr3
     {
         $user = $actor ? User::query()->find($actor) : null;
         if (! $user) {
-            return ['ok' => false, 'message' => 'Sign in again to decide this correction.'];
+            return ['ok' => false, 'message' => __('Sign in again to decide this correction.')];
         }
         try {
             $message = app(CorrectionService::class)->decide($correctionId, $decision === 'Approved' ? 'approve' : 'reject', $note, $user);

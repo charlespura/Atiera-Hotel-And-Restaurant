@@ -80,22 +80,22 @@ final class AnnouncementService
         $body = mb_substr(trim($in['body']), 0, 20000);
         $category = $in['category'];
         if (! Lookups::typeIsActive('announcement_category', $category)) {
-            throw new RuleViolation('Choose an active announcement type.');
+            throw new RuleViolation(__('Choose an active announcement type.'));
         }
         // Managers can only post to their own department.
         $department = $this->manageScope === 'all' ? ($in['department_id'] ?: null) : ($this->myDepartment ?: null);
         if ($this->manageScope !== 'all' && ! $department) {
-            throw new RuleViolation('Your account has no department, so you cannot post department announcements.');
+            throw new RuleViolation(__('Your account has no department, so you cannot post department announcements.'));
         }
         if ($title === '' || $body === '') {
-            throw new RuleViolation('Enter a title and the message.');
+            throw new RuleViolation(__('Enter a title and the message.'));
         }
         $attachment = null;
         if ($upload) {
             try {
                 $attachment = $this->uploads->store($upload, 'announcements', ['pdf']);
             } catch (RuleViolation $error) {
-                throw new RuleViolation('Attachment: '.$error->getMessage());
+                throw new RuleViolation(__('Attachment: :value1', ['value1' => $error->getMessage()]));
             }
         }
         $id = (string) Str::uuid();

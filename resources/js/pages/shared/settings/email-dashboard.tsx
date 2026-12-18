@@ -29,37 +29,37 @@ export default function EmailDashboard({ stats, pending }: Props) {
             : 0;
     return (
         <>
-            <Head title="Email dashboard" />
+            <Head title={translate("Email dashboard")} />
             <div className="space-y-4">
-                <PageTitle title="Email dashboard" fallback />
+                <PageTitle title={translate("Email dashboard")} fallback />
                 <Stats>
                     <Stat
                         label={translate("Pending notifications")}
                         value={pending}
-                        detail="Awaiting email"
+                        detail={translate("Awaiting email")}
                     />
                     <Stat
                         label={translate("Today")}
                         value={stats.today.total}
-                        detail={`${stats.today.sent} sent / ${stats.today.failed} failed`}
+                        detail={translate(":value1 sent / :value2 failed", { value1: stats.today.sent, value2: stats.today.failed })}
                     />
                     <Stat
                         label={translate("Last 7 days")}
                         value={stats.week.total}
-                        detail={`${stats.week.sent} sent / ${stats.week.failed} failed`}
+                        detail={translate(":value1 sent / :value2 failed", { value1: stats.week.sent, value2: stats.week.failed })}
                     />
                     <Stat
-                        label="Success rate"
+                        label={translate("Success rate")}
                         value={`${rate}%`}
                         detail={translate("Last 7 days")}
                     />
                 </Stats>
-                <Panel title="Latest email logs">
+                <Panel title={translate("Latest email logs")}>
                     <DataTable
-                        label="Latest email logs"
+                        label={translate("Latest email logs")}
                         rows={stats.latest}
                         rowKey={(l) => String(l.log_id)}
-                        empty="No emails have been sent yet."
+                        empty={translate("No emails have been sent yet.")}
                         columns={[
                             {
                                 label: translate("Time"),
@@ -73,7 +73,7 @@ export default function EmailDashboard({ stats, pending }: Props) {
                                             className="max-w-xs truncate"
                                             title={l.notification_title ?? ""}
                                         >
-                                            {l.notification_title ?? "N/A"}
+                                            {l.notification_title ?? translate("N/A")}
                                         </div>
                                         <small className="text-muted-foreground">
                                             {l.source_table ?? ""}
@@ -82,7 +82,7 @@ export default function EmailDashboard({ stats, pending }: Props) {
                                 ),
                             },
                             {
-                                label: "Recipient",
+                                label: translate("Recipient"),
                                 cell: (l) => l.recipient_email ?? "N/A",
                             },
                             {
@@ -94,7 +94,7 @@ export default function EmailDashboard({ stats, pending }: Props) {
                                 cell: (l) => <StatusBadge status={l.status} />,
                             },
                             {
-                                label: "Error",
+                                label: translate("Error"),
                                 cell: (l) =>
                                     l.error_message ? (
                                         <span

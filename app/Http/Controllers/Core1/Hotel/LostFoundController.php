@@ -20,15 +20,14 @@ final class LostFoundController
     public function __construct(
         private LostFoundService $lostFound,
         private Settings $settings,
-    ) {
-    }
+    ) {}
 
     public function legacy(Request $request): RedirectResponse
     {
         $query = $request->server('QUERY_STRING', '');
         $target = route('core1.lostfound.index', absolute: false);
 
-        return redirect()->away($target . ($query === '' ? '' : '?' . $query), 308);
+        return redirect()->away($target.($query === '' ? '' : '?'.$query), 308);
     }
 
     public function file(Request $request, string $item, string $kind): BinaryFileResponse
@@ -39,11 +38,11 @@ final class LostFoundController
         $row = $this->lostFound->find($item);
         $col = $kind === 'letter' ? 'authorization_path' : 'photo_path';
 
-        if (!$row || empty($row[$col]) || !($canManage || $canDispose || ($col === 'photo_path' && $row['reported_by'] === $me['user_id']))) {
+        if (! $row || empty($row[$col]) || ! ($canManage || $canDispose || ($col === 'photo_path' && $row['reported_by'] === $me['user_id']))) {
             abort(403, 'You cannot open this file.');
         }
         $disk = Storage::disk('private_files');
-        if (!$disk->exists((string) $row[$col])) {
+        if (! $disk->exists((string) $row[$col])) {
             abort(404);
         }
 
@@ -79,7 +78,7 @@ final class LostFoundController
 
         $itemId = $request->string('item')->toString();
         $item = $itemId !== '' ? $this->lostFound->find($itemId) : null;
-        if ($item && !($canManage || $canDispose || $item['reported_by'] === $me['user_id'])) {
+        if ($item && ! ($canManage || $canDispose || $item['reported_by'] === $me['user_id'])) {
             $item = null;
         }
         $inquiryId = $request->string('inquiry')->toString();
@@ -181,7 +180,7 @@ final class LostFoundController
         $new = $this->lostFound->report($me, $canManage, $input, $request->file('photo'));
 
         return redirect()->route('core1.lostfound.index', $canManage ? ['item' => $new['item_id']] : ['tab' => 'mine'])
-            ->with('success', 'Logged as ' . $new['tag_no'] . '. Write ' . $new['tag_no'] . ' on a tag, attach it to the item and bring it to the Lost & Found desk.');
+            ->with('success', __('Logged as :value1. Write :value2 on a tag, attach it to the item and bring it to the Lost & Found desk.', ['value1' => $new['tag_no'], 'value2' => $new['tag_no']]));
     }
 
     public function receive(Request $request, string $item): RedirectResponse
@@ -197,7 +196,7 @@ final class LostFoundController
         $this->lostFound->receive($row, Me::of($request->user()), $input);
 
         return redirect()->route('core1.lostfound.index', ['item' => $item])
-            ->with('success', ($row['tag_no'] ?? '') . ' is in storage.');
+            ->with('success', __(':value1 is in storage.', ['value1' => $row['tag_no'] ?? '']));
     }
 
     public function move(Request $request, string $item): RedirectResponse
@@ -207,7 +206,7 @@ final class LostFoundController
         $this->lostFound->move($row, Me::of($request->user()), $input['storage_location']);
 
         return redirect()->route('core1.lostfound.index', ['item' => $item])
-            ->with('success', ($row['tag_no'] ?? '') . ' moved.');
+            ->with('success', __(':value1 moved.', ['value1' => $row['tag_no'] ?? '']));
     }
 
     public function inquiryCreate(Request $request): RedirectResponse
@@ -227,7 +226,7 @@ final class LostFoundController
         $inquiry = $this->lostFound->createInquiry($input, $source, Me::of($request->user()));
 
         return redirect()->route('core1.lostfound.index', ['inquiry' => $inquiry['inquiry_id']])
-            ->with('success', 'Inquiry ' . $inquiry['ref_no'] . ' saved. Possible matches are listed below.');
+            ->with('success', __('Inquiry :value1 saved. Possible matches are listed below.', ['value1' => $inquiry['ref_no']]));
     }
 
     public function inquiryFromStay(Request $request, string $item): RedirectResponse
@@ -240,7 +239,7 @@ final class LostFoundController
             : 'Receive the item first, then match it.';
 
         return redirect()->route('core1.lostfound.index', ['item' => $item])
-            ->with('info', 'Inquiry ' . $inquiry['ref_no'] . ' for ' . $inquiry['guest_name'] . '. ' . $note);
+            ->with('info', __('Inquiry :value1 for :value2. :value3', ['value1' => $inquiry['ref_no'], 'value2' => $inquiry['guest_name'], 'value3' => $note]));
     }
 
     public function match(Request $request, string $item): RedirectResponse
@@ -251,9 +250,9 @@ final class LostFoundController
         $code = $this->lostFound->match($row, $inquiry, Me::of($request->user()));
 
         $redirect = redirect()->route('core1.lostfound.index', ['item' => $item])
-            ->with('success', ($row['tag_no'] ?? '') . ' matched to ' . ($inquiry['guest_name'] ?? '') . ' (' . ($inquiry['ref_no'] ?? '') . ').');
+            ->with('success', __(':value1 matched to :value2 (:value3).', ['value1' => $row['tag_no'] ?? '', 'value2' => $inquiry['guest_name'] ?? '', 'value3' => $inquiry['ref_no'] ?? '']));
         if ($code !== null) {
-            $redirect->with('warning', 'The guest has no email. Tell them their claim code by phone now; it is not shown again: ' . $code);
+            $redirect->with('warning', __('The guest has no email. Tell them their claim code by phone now; it is not shown again: :value1', ['value1' => $code]));
         }
 
         return $redirect;
@@ -266,7 +265,7 @@ final class LostFoundController
         $this->lostFound->unmatch($row, Me::of($request->user()), $input['reason']);
 
         return redirect()->route('core1.lostfound.index', ['item' => $item])
-            ->with('info', ($row['tag_no'] ?? '') . ' is back in storage; the inquiry is open again.');
+            ->with('info', __(':value1 is back in storage; the inquiry is open again.', ['value1' => $row['tag_no'] ?? '']));
     }
 
     public function resendCode(Request $request, string $item): RedirectResponse
@@ -279,7 +278,7 @@ final class LostFoundController
                 $code === null ? 'success' : 'warning',
                 $code === null
                     ? 'A new claim code was emailed to the guest.'
-                    : 'Tell the guest their new claim code by phone; it is not shown again: ' . $code,
+                    : 'Tell the guest their new claim code by phone; it is not shown again: '.$code,
             );
     }
 
@@ -299,7 +298,7 @@ final class LostFoundController
         $note = $this->lostFound->release($row, Me::of($request->user()), $input, $request->file('authorization'));
 
         return redirect()->route('core1.lostfound.index', ['item' => $item])
-            ->with('success', ($row['tag_no'] ?? '') . ': ' . $note);
+            ->with('success', ($row['tag_no'] ?? '').': '.$note);
     }
 
     public function proposeDisposal(Request $request, string $item): RedirectResponse
@@ -309,7 +308,7 @@ final class LostFoundController
         $this->lostFound->proposeDisposal($row, Me::of($request->user()), $input['reason']);
 
         return redirect()->route('core1.lostfound.index', ['item' => $item])
-            ->with('info', ($row['tag_no'] ?? '') . ' is waiting for disposal approval.');
+            ->with('info', __(':value1 is waiting for disposal approval.', ['value1' => $row['tag_no'] ?? '']));
     }
 
     public function decideDisposal(Request $request, string $item): RedirectResponse
@@ -331,7 +330,7 @@ final class LostFoundController
         );
 
         return redirect()->route('core1.lostfound.index', ['item' => $item])
-            ->with('success', ($row['tag_no'] ?? '') . ': ' . $result . '.');
+            ->with('success', ($row['tag_no'] ?? '').': '.$result.'.');
     }
 
     public function inquiryClose(Request $request, string $inquiry): RedirectResponse
@@ -341,6 +340,6 @@ final class LostFoundController
         $this->lostFound->closeInquiry($row, (string) ($input['note'] ?? ''));
 
         return redirect()->route('core1.lostfound.index', ['tab' => 'inquiries'])
-            ->with('info', 'Inquiry closed as not found. The guest was told.');
+            ->with('info', __('Inquiry closed as not found. The guest was told.'));
     }
 }

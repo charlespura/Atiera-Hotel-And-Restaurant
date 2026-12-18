@@ -50,7 +50,7 @@ final class MyAppraisalController
             $url = '/hr1/performance/my-appraisal?a='.rawurlencode($appraisalId);
             if ($input['action'] === 'self_review') {
                 if ($appraisal['status'] !== 'Self-review' || ! $open) {
-                    return redirect($url)->with('warning', 'Your self-review is not open.');
+                    return redirect($url)->with('warning', __('Your self-review is not open.'));
                 }
                 $review = $request->validate([
                     'score' => ['required', 'array'], 'self_comments' => ['required', 'string', 'max:3000'],
@@ -59,18 +59,18 @@ final class MyAppraisalController
                     $employee = $this->appraisals->employee($employeeId);
                     $this->selfReviews->submit($appraisal, $review['score'], $review['self_comments'], (string) ($employee['full_name'] ?? $user->username));
 
-                    return redirect($url)->with('success', 'Self-review sent to your manager.');
+                    return redirect($url)->with('success', __('Self-review sent to your manager.'));
                 } catch (RuleViolation $exception) {
                     return redirect($url)->with('danger', $exception->getMessage());
                 }
             }
             if (! $approved || ! empty($appraisal['acknowledged_at'])) {
-                return redirect($url)->with('warning', 'Nothing to acknowledge.');
+                return redirect($url)->with('warning', __('Nothing to acknowledge.'));
             }
             $remarks = $request->validate(['employee_remarks' => ['nullable', 'string', 'max:1000']]);
             $this->selfReviews->acknowledge($appraisalId, (string) ($remarks['employee_remarks'] ?? ''));
 
-            return redirect($url)->with('success', 'Thank you. Your acknowledgment is recorded.');
+            return redirect($url)->with('success', __('Thank you. Your acknowledgment is recorded.'));
         }
 
         return Inertia::render('hr1/performance/my-appraisal', [

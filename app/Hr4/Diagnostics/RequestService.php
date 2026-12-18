@@ -57,32 +57,32 @@ final class RequestService
     {
         $today = date('Y-m-d');
         if (! $profile) {
-            throw new RuleViolation('Your account is not linked to an employee record. Please contact HR.');
+            throw new RuleViolation(__('Your account is not linked to an employee record. Please contact HR.'));
         }
         if ($profile['missing']) {
-            throw new RuleViolation('Your profile is missing: '.implode(', ', $profile['missing']).'. Ask HR to update it first.');
+            throw new RuleViolation(__('Your profile is missing: :value1. Ask HR to update it first.', ['value1' => implode(', ', $profile['missing'])]));
         }
         if ($open) {
-            throw new RuleViolation('You already have a check-up request in progress ('.$open['ref_no'].', '.$open['status'].').');
+            throw new RuleViolation(__('You already have a check-up request in progress (:value1, :value2).', ['value1' => $open['ref_no'], 'value2' => $open['status']]));
         }
         $code = preg_match('/\(([^()]+)\)\s*$/', $typed, $match) ? $match[1] : $typed;
         $branch = Db::one('SELECT * FROM diag_branches WHERE is_active = 1 AND (code = ? OR name = ?) LIMIT 1', [$code, $typed]);
         $mobile = mb_substr($mobile, 0, 32);
         $email = mb_substr(strtolower($email), 0, 160);
         if (! $branch) {
-            throw new RuleViolation('Choose a diagnostic center from the list.');
+            throw new RuleViolation(__('Choose a diagnostic center from the list.'));
         }
         if (! $date || $date < $today) {
-            throw new RuleViolation('Choose a schedule date from today onwards. Past dates cannot be booked.');
+            throw new RuleViolation(__('Choose a schedule date from today onwards. Past dates cannot be booked.'));
         }
         if ($date > date('Y-m-d', (int) strtotime('+1 year'))) {
-            throw new RuleViolation('Book within the next 12 months.');
+            throw new RuleViolation(__('Book within the next 12 months.'));
         }
         if (! preg_match('/^[0-9+()\s-]{7,20}$/', $mobile)) {
-            throw new RuleViolation('Enter a valid mobile number, e.g. 0917 555 0192.');
+            throw new RuleViolation(__('Enter a valid mobile number, e.g. 0917 555 0192.'));
         }
         if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw new RuleViolation('Enter a valid email address.');
+            throw new RuleViolation(__('Enter a valid email address.'));
         }
         $values = [$profile['department_id'], $branch['branch_id'], $date, $profile['patient_name'], $profile['age'], $profile['gender'],
             $profile['position_title'], $profile['cost_center'], $mobile, $email];
@@ -92,7 +92,7 @@ final class RequestService
                                   cost_center = ?, mobile = ?, email = ?, status = ?, proposed_date = NULL, package_id = NULL, referral_file = NULL,
                                   referral_sent_to = NULL, signatory_name = NULL, approved_by = NULL, approved_at = NULL, endorsed_by = NULL, endorsed_at = NULL
                             WHERE request_id = ? AND status = ?', [...$values, Diagnostics::FOR_APPROVAL, $id, Diagnostics::RETURNED])) {
-                throw new RuleViolation('This request is no longer returned to you. Refresh and check its status.');
+                throw new RuleViolation(__('This request is no longer returned to you. Refresh and check its status.'));
             }
             $this->diagnostics->forget($editing['referral_file']);
             $ref = $editing['ref_no'];
@@ -134,19 +134,19 @@ final class RequestService
     {
         $id = $request['request_id'];
         if ($request['status'] !== Diagnostics::FOR_APPROVAL) {
-            throw new RuleViolation('This request is no longer waiting for approval.');
+            throw new RuleViolation(__('This request is no longer waiting for approval.'));
         }
         if ($this->diagnostics->isMine($me, $request)) {
-            throw new RuleViolation('You cannot approve your own request. Another HR approver must review it.');
+            throw new RuleViolation(__('You cannot approve your own request. Another HR approver must review it.'));
         }
         if (! Db::val('SELECT is_active FROM diag_branches WHERE branch_id = ?', [$request['branch_id']])) {
-            throw new RuleViolation($request['branch_name'].' is no longer an active clinic. Return the request so the employee can pick another one.');
+            throw new RuleViolation(__(':value1 is no longer an active clinic. Return the request so the employee can pick another one.', ['value1' => $request['branch_name']]));
         }
         $note = mb_substr($remarks, 0, 500);
         $package = Db::one('SELECT * FROM diag_packages WHERE package_id = ? AND is_active = 1', [$packageId])
             ?? $this->diagnostics->packageForTier($this->diagnostics->profile($request['employee_id'])['tier'] ?? 'Staff');
         if (! $package) {
-            throw new RuleViolation('There is no active check-up package. Add one in Clinic setup → Packages first.');
+            throw new RuleViolation(__('There is no active check-up package. Add one in Clinic setup → Packages first.'));
         }
         $draft = ['package_id' => $package['package_id'], 'package_code' => $package['code'], 'package_name' => $package['name'], 'package_tests' => $package['tests']] + $request;
         [$file, $signatory] = $this->diagnostics->makeReferral($draft);
@@ -158,7 +158,7 @@ final class RequestService
         );
         if (! $changed) {
             $this->diagnostics->forget($file);
-            throw new RuleViolation(self::STALE);
+            throw new RuleViolation(__(self::STALE));
         }
         $this->diagnostics->log($id, 'Approved', $note !== '' ? $note : 'Approved under '.$package['name'].'. Referral slip sent to '.$request['branch_name'].'.');
         [$sent, $to, $cc] = $this->diagnostics->emailReferral($draft, $file, 'new');
@@ -181,13 +181,13 @@ final class RequestService
         $id = $request['request_id'];
         $note = mb_substr($remarks, 0, 500);
         if ($request['status'] !== Diagnostics::FOR_APPROVAL) {
-            throw new RuleViolation('Only a request waiting for approval can be returned.');
+            throw new RuleViolation(__('Only a request waiting for approval can be returned.'));
         }
         if ($note === '') {
-            throw new RuleViolation('Add remarks so the employee knows what to fix.');
+            throw new RuleViolation(__('Add remarks so the employee knows what to fix.'));
         }
         if (! Db::exec('UPDATE diag_requests SET status = ? WHERE request_id = ? AND status = ?', [Diagnostics::RETURNED, $id, Diagnostics::FOR_APPROVAL])) {
-            throw new RuleViolation(self::STALE);
+            throw new RuleViolation(__(self::STALE));
         }
         $this->diagnostics->log($id, 'Returned', $note);
         $this->diagnostics->notifyPatient(
@@ -206,14 +206,14 @@ final class RequestService
     {
         $id = $request['request_id'];
         if ($request['status'] !== Diagnostics::PENDING) {
-            throw new RuleViolation('Only an approved request waiting for the clinic can be confirmed.');
+            throw new RuleViolation(__('Only an approved request waiting for the clinic can be confirmed.'));
         }
         $note = mb_substr($remarks, 0, 500);
         if (! Db::exec(
             'UPDATE diag_requests SET status = ?, endorsed_by = ?, endorsed_at = NOW() WHERE request_id = ? AND status = ?',
             [Diagnostics::ENDORSED, $me->user_id, $id, Diagnostics::PENDING],
         )) {
-            throw new RuleViolation(self::STALE);
+            throw new RuleViolation(__(self::STALE));
         }
         $this->diagnostics->log($id, 'Endorsed', $note !== '' ? $note : $request['branch_name'].' confirmed the schedule on '.Format::date($request['schedule_date']).'.', $note !== '');
         $this->diagnostics->notifyPatient(
@@ -235,18 +235,18 @@ final class RequestService
     {
         $id = $request['request_id'];
         if ($request['status'] !== Diagnostics::PENDING) {
-            throw new RuleViolation('The date can be changed only while the clinic has not confirmed yet.');
+            throw new RuleViolation(__('The date can be changed only while the clinic has not confirmed yet.'));
         }
         $mode = $mode === 'return' ? 'return' : 'direct';
         $reason = mb_substr($reason, 0, 300);
         if (! $newDate || $newDate < date('Y-m-d')) {
-            throw new RuleViolation('Choose a new date from today onwards.');
+            throw new RuleViolation(__('Choose a new date from today onwards.'));
         }
         if ($newDate === $request['schedule_date']) {
-            throw new RuleViolation('That is already the scheduled date.');
+            throw new RuleViolation(__('That is already the scheduled date.'));
         }
         if ($reason === '') {
-            throw new RuleViolation('Enter the reason or the clinic\'s note.');
+            throw new RuleViolation(__('Enter the reason or the clinic\'s note.'));
         }
         if ($mode === 'direct') {
             $draft = ['schedule_date' => $newDate] + $request;
@@ -254,7 +254,7 @@ final class RequestService
             if (! Db::exec('UPDATE diag_requests SET schedule_date = ?, status = ?, endorsed_by = ?, endorsed_at = NOW(), referral_file = ?, signatory_name = ?
                            WHERE request_id = ? AND status = ?', [$newDate, Diagnostics::ENDORSED, $me->user_id, $file, $signatory['name'], $id, Diagnostics::PENDING])) {
                 $this->diagnostics->forget($file);
-                throw new RuleViolation(self::STALE);
+                throw new RuleViolation(__(self::STALE));
             }
             $this->diagnostics->forget($request['referral_file']);
             $this->diagnostics->log($id, 'Rescheduled', 'Rescheduled from '.$request['schedule_date'].' to '.$newDate.' & confirmed. Reason: '.$reason);
@@ -268,7 +268,7 @@ final class RequestService
             $message = 'Schedule date updated to '.$newDate.' and endorsement confirmed! Notification sent to the patient and HR.';
         } else {
             if (! Db::exec('UPDATE diag_requests SET status = ?, proposed_date = ? WHERE request_id = ? AND status = ?', [Diagnostics::RETURNED, $newDate, $id, Diagnostics::PENDING])) {
-                throw new RuleViolation(self::STALE);
+                throw new RuleViolation(__(self::STALE));
             }
             $this->diagnostics->log($id, 'Returned for new date', 'The clinic proposes '.$newDate.' instead of '.$request['schedule_date'].'. Reason: '.$reason
                 .' Please confirm the new date (or choose another) and resubmit.');
@@ -291,21 +291,21 @@ final class RequestService
     {
         $id = $request['request_id'];
         if ($request['status'] !== Diagnostics::PENDING) {
-            throw new RuleViolation('The clinic can be changed only while it has not confirmed yet.');
+            throw new RuleViolation(__('The clinic can be changed only while it has not confirmed yet.'));
         }
         $branch = Db::one('SELECT * FROM diag_branches WHERE branch_id = ? AND is_active = 1', [$branchId]);
         $reason = mb_substr($reason, 0, 300);
         if (! $branch) {
-            throw new RuleViolation('Choose an active diagnostic center.');
+            throw new RuleViolation(__('Choose an active diagnostic center.'));
         }
         if ($branch['branch_id'] === $request['branch_id']) {
-            throw new RuleViolation('The request is already at '.$branch['name'].'.');
+            throw new RuleViolation(__('The request is already at :value1.', ['value1' => $branch['name']]));
         }
         if (! $newDate || ($newDate !== $request['schedule_date'] && $newDate < date('Y-m-d'))) {
-            throw new RuleViolation('The new schedule date must be today or later. Leave it blank to keep the current date.');
+            throw new RuleViolation(__('The new schedule date must be today or later. Leave it blank to keep the current date.'));
         }
         if ($reason === '') {
-            throw new RuleViolation('Enter the reason for the transfer.');
+            throw new RuleViolation(__('Enter the reason for the transfer.'));
         }
         $draft = ['branch_id' => $branch['branch_id'], 'branch_code' => $branch['code'], 'branch_name' => $branch['name'], 'branch_email' => $branch['email'],
             'branch_address' => $branch['address'], 'schedule_date' => $newDate] + $request;
@@ -316,7 +316,7 @@ final class RequestService
             [$branch['branch_id'], $newDate, $file, mb_substr(implode(', ', $to), 0, 255), $signatory['name'], $id, Diagnostics::PENDING],
         )) {
             $this->diagnostics->forget($file);
-            throw new RuleViolation(self::STALE);
+            throw new RuleViolation(__(self::STALE));
         }
         $this->diagnostics->forget($request['referral_file']);
         $this->diagnostics->log($id, 'Clinic changed', 'Diagnostic center changed from "'.$request['branch_name'].'" to "'.$branch['name'].'".'
@@ -339,10 +339,10 @@ final class RequestService
     {
         $id = $request['request_id'];
         if (! $this->diagnostics->isMine($me, $request) || $request['status'] !== Diagnostics::RETURNED) {
-            throw new RuleViolation('Only your own returned request can be cancelled.');
+            throw new RuleViolation(__('Only your own returned request can be cancelled.'));
         }
         if (! Db::exec('UPDATE diag_requests SET status = ? WHERE request_id = ? AND status = ?', [Diagnostics::CANCELLED, $id, Diagnostics::RETURNED])) {
-            throw new RuleViolation(self::STALE);
+            throw new RuleViolation(__(self::STALE));
         }
         $this->diagnostics->log($id, 'Cancelled', 'Cancelled by the employee.', false);
         $this->audit->log('diagnostics.request.cancel', ['ref_no' => $request['ref_no']], ['target_user_id' => $request['user_id']]);
@@ -356,23 +356,23 @@ final class RequestService
         $id = $request['request_id'];
         $today = date('Y-m-d');
         if (! $this->diagnostics->isMine($me, $request) || $request['status'] !== Diagnostics::ENDORSED) {
-            throw new RuleViolation('Only your own confirmed check-up can be completed.');
+            throw new RuleViolation(__('Only your own confirmed check-up can be completed.'));
         }
         if (! $actual || $actual > $today) {
-            throw new RuleViolation('Enter the date you actually had the check-up (today or earlier).');
+            throw new RuleViolation(__('Enter the date you actually had the check-up (today or earlier).'));
         }
         if ($actual < substr((string) $request['created_at'], 0, 10)) {
-            throw new RuleViolation('The check-up date cannot be before you filed the request.');
+            throw new RuleViolation(__('The check-up date cannot be before you filed the request.'));
         }
         if (! $upload) {
-            throw new RuleViolation('Please choose a file to upload.');
+            throw new RuleViolation(__('Please choose a file to upload.'));
         }
         $file = $this->uploads->store($upload, 'diagnostics', Diagnostics::ROUTING_TYPES, 10485760);
         $name = mb_substr((string) preg_replace('/[^\pL\pN ._()-]/u', '_', $upload->getClientOriginalName() ?: 'routing-slip'), 0, 160);
         if (! Db::exec('UPDATE diag_requests SET status = ?, actual_checkup_date = ?, routing_slip_file = ?, routing_slip_name = ?, completed_at = NOW()
                        WHERE request_id = ? AND status = ?', [Diagnostics::COMPLETED, $actual, $file, $name, $id, Diagnostics::ENDORSED])) {
             $this->diagnostics->forget($file);
-            throw new RuleViolation(self::STALE);
+            throw new RuleViolation(__(self::STALE));
         }
         $this->diagnostics->log($id, 'Check-up completed', 'Check-up done on '.$actual.'. Routing slip uploaded.', false);
         $this->notifier->permission(
@@ -392,25 +392,25 @@ final class RequestService
     {
         $id = $request['request_id'];
         if ($request['status'] !== Diagnostics::COMPLETED) {
-            throw new RuleViolation('Only a completed check-up can be billed.');
+            throw new RuleViolation(__('Only a completed check-up can be billed.'));
         }
         $soaRef = mb_substr($soaRef, 0, 40);
         $amount = round($amount, 2);
         if ($soaRef === '' || ! $soaDate || ! $due || $amount <= 0) {
-            throw new RuleViolation('Fill in the SOA number, SOA date, billing amount and payment due date.');
+            throw new RuleViolation(__('Fill in the SOA number, SOA date, billing amount and payment due date.'));
         }
         if ($amount > 999999) {
-            throw new RuleViolation('The billing amount looks too high. Check it and try again.');
+            throw new RuleViolation(__('The billing amount looks too high. Check it and try again.'));
         }
         if ($soaDate < $request['actual_checkup_date']) {
-            throw new RuleViolation('The SOA date cannot be before the check-up date ('.$request['actual_checkup_date'].').');
+            throw new RuleViolation(__('The SOA date cannot be before the check-up date (:value1).', ['value1' => $request['actual_checkup_date']]));
         }
         if ($due < $soaDate) {
-            throw new RuleViolation('The payment due date cannot be before the SOA date.');
+            throw new RuleViolation(__('The payment due date cannot be before the SOA date.'));
         }
         if (! Db::exec('UPDATE diag_requests SET status = ?, soa_ref = ?, soa_date = ?, soa_amount = ?, soa_due_date = ?, billed_by = ?, billed_at = NOW()
                        WHERE request_id = ? AND status = ?', [Diagnostics::BILLED, $soaRef, $soaDate, $amount, $due, $me->user_id, $id, Diagnostics::COMPLETED])) {
-            throw new RuleViolation(self::STALE);
+            throw new RuleViolation(__(self::STALE));
         }
         $this->diagnostics->log($id, 'Billed', 'SOA '.$soaRef.' of '.Format::money($amount).' encoded; due '.$due.'.', false);
         $this->audit->log('diagnostics.request.bill', ['ref_no' => $request['ref_no'], 'soa_ref' => $soaRef, 'amount' => $amount, 'due' => $due], ['target_user_id' => $request['user_id']]);

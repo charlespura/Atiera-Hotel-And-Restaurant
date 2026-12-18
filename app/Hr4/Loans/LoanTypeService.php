@@ -36,7 +36,7 @@ final class LoanTypeService
         $used = $before ? $this->usage($before['name']) : 0;
         $active = $active ? 1 : 0;
         if (! $before && $id !== '') {
-            throw new RuleViolation('Loan type not found.');
+            throw new RuleViolation(__('Loan type not found.'));
         }
         if ($before && $used) {
             // Existing loan labels drive payroll, final pay and accounting. Only availability may change.
@@ -58,16 +58,16 @@ final class LoanTypeService
         $expectedAccountType = $category === 'Company' ? 'Asset' : 'Liability';
         $validAgency = $category === 'Company' ? $agency === 'None' : ($agency !== '' && $agency !== 'None');
         if ($name === '') {
-            throw new RuleViolation('Loan type name is required.');
+            throw new RuleViolation(__('Loan type name is required.'));
         }
         if (! in_array($category, self::CATEGORIES, true) || ! $validAgency) {
-            throw new RuleViolation('Choose a company or government loan type and a matching agency.');
+            throw new RuleViolation(__('Choose a company or government loan type and a matching agency.'));
         }
         if (! $account || $account['type'] !== $expectedAccountType || ($category === 'Company' && (int) $account['is_cash'])) {
-            throw new RuleViolation($category === 'Company' ? 'Choose an active non-cash Asset receivable account for this loan type.' : 'Choose an active Liability account for this loan type.');
+            throw new RuleViolation(($category === 'Company' ? __('Choose an active non-cash Asset receivable account for this loan type.') : __('Choose an active Liability account for this loan type.')));
         }
         if (Db::val('SELECT 1 FROM hr_loan_types WHERE name = ? AND loan_type_id <> ?', [$name, $id])) {
-            throw new RuleViolation('A loan type with that name already exists.');
+            throw new RuleViolation(__('A loan type with that name already exists.'));
         }
         if ($before) {
             $after = ['name' => $name, 'category' => $category, 'agency' => $agency, 'account_code' => $accountCode, 'is_active' => $active];
@@ -91,7 +91,7 @@ final class LoanTypeService
     {
         $type = $this->find($id);
         if (! $type) {
-            throw new RuleViolation('Loan type not found.');
+            throw new RuleViolation(__('Loan type not found.'));
         }
         if ($this->usage($type['name'])) {
             Db::exec('UPDATE hr_loan_types SET is_active = 0 WHERE loan_type_id = ?', [$id]);

@@ -55,17 +55,17 @@ final class PlansController
                 $plans->save($text('plan_id'), ['name' => $text('name'), 'provider' => $text('provider'), 'type' => $text('type'), 'coverage' => $text('coverage'),
                     'employee_share' => $num('employee_share'), 'employer_share' => $num('employer_share')], $request->filled('is_active'));
 
-                return redirect(self::BASE)->with('success', 'Plan saved.');
+                return redirect(self::BASE)->with('success', __('Plan saved.'));
             }
             if ($action === 'enroll') {
                 $enrollments->enroll($text('employee_id'), $text('plan_id'), (int) $text('dependents'), (string) $request->user()->user_id);
 
-                return redirect(self::BASE)->with('success', 'Employee enrolled.');
+                return redirect(self::BASE)->with('success', __('Employee enrolled.'));
             }
             $status = $enrollments->decide($text('enrollment_id'), $action, (string) $request->user()->user_id);
 
             return $status === null ? redirect(self::BASE)
-                : redirect(self::BASE)->with('success', 'Enrollment '.strtolower($status).($status === 'Active' ? '. The employee share is deducted from the next payroll.' : '.'));
+                : redirect(self::BASE)->with('success', __('Enrollment :value1:value2', ['value1' => strtolower($status), 'value2' => $status === 'Active' ? '. The employee share is deducted from the next payroll.' : '.']));
         } catch (QueryException|RuleViolation $exception) {
             // The old page shows the same words for any database refusal (in practice a duplicate plan name).
             $message = $exception instanceof RuleViolation ? $exception->getMessage() : 'A plan with that name already exists.';

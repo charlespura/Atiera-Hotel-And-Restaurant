@@ -124,7 +124,7 @@ final class ConfigurableTypeService
     /** @return array<string, mixed> */
     public static function spec(string $group): array
     {
-        return self::GROUPS[$group] ?? throw new RuleViolation('Unknown dropdown type group.');
+        return self::GROUPS[$group] ?? throw new RuleViolation(__('Unknown dropdown type group.'));
     }
 
     public function find(string $group, string $id): ?array
@@ -186,15 +186,15 @@ final class ConfigurableTypeService
         $behaviorChanged = $before && ! $systemType && $before['behavior_key'] !== $behavior;
 
         if ($name === '') {
-            throw new RuleViolation('Type name is required.');
+            throw new RuleViolation(__('Type name is required.'));
         } elseif ($id !== '' && ! $before) {
-            throw new RuleViolation('Type not found.');
+            throw new RuleViolation(__('Type not found.'));
         } elseif ($systemType && $nameChanged) {
-            throw new RuleViolation('This built-in type is required by a system workflow and cannot be renamed or deactivated.');
+            throw new RuleViolation(__('This built-in type is required by a system workflow and cannot be renamed or deactivated.'));
         } elseif ($used && $behaviorChanged) {
-            throw new RuleViolation('This type is already used, so its workflow classification is locked.');
+            throw new RuleViolation(__('This type is already used, so its workflow classification is locked.'));
         } elseif (Db::val('SELECT 1 FROM hr_configurable_types WHERE group_key = ? AND name = ? AND type_id <> ?', [$group, $name, $id])) {
-            throw new RuleViolation('A type with that name already exists in this dropdown.');
+            throw new RuleViolation(__('A type with that name already exists in this dropdown.'));
         }
         $inactiveBehavior = in_array((string) $behavior, $spec['inactive_behaviors'] ?? [], true);
         $sortOrder = max(0, min(9999, (int) $in['sort_order']));
@@ -255,7 +255,7 @@ final class ConfigurableTypeService
 
             return 'Dropdown type added.';
         } catch (UniqueConstraintViolationException) {
-            throw new RuleViolation('A type with that name already exists in this dropdown.');
+            throw new RuleViolation(__('A type with that name already exists in this dropdown.'));
         }
     }
 

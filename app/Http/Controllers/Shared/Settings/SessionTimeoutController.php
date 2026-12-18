@@ -47,18 +47,18 @@ final class SessionTimeoutController
         $back = redirect(self::BASE);
         $minutes = is_numeric($m = $request->input('minutes')) ? (int) $m : 0;
         if (! $timeout->allowed($minutes)) {
-            return $back->with('danger', 'Choose between '.SessionTimeoutService::MIN_MINUTES.' and '.SessionTimeoutService::MAX_MINUTES.' minutes.');
+            return $back->with('danger', __('Choose between :value1 and :value2 minutes.', ['value1' => SessionTimeoutService::MIN_MINUTES, 'value2' => SessionTimeoutService::MAX_MINUTES]));
         }
         try {
             $before = $timeout->save($minutes, (string) $request->user()->user_id);
         } catch (Throwable $error) {
             Log::error('Session timeout page: '.$error->getMessage());
 
-            return $back->with('danger', 'Could not save. Import database/migrations/20261219_session_timeout.sql first.');
+            return $back->with('danger', __('Could not save. Import database/migrations/20261219_session_timeout.sql first.'));
         }
 
         return $before === $minutes
-            ? $back->with('info', 'Nothing changed.')
-            : $back->with('success', 'Session timeout set to '.$minutes.' minutes. It applies from each person\'s next page.');
+            ? $back->with('info', __('Nothing changed.'))
+            : $back->with('success', __('Session timeout set to :value1 minutes. It applies from each person\'s next page.', ['value1' => $minutes]));
     }
 }

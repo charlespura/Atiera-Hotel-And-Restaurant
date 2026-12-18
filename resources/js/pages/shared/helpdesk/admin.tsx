@@ -64,7 +64,7 @@ function CategoryForm({
                 className="h-9 w-48 rounded-md border bg-background px-3 text-sm"
             />
             <Input
-                aria-label="Category name"
+                aria-label={translate("Category name")}
                 required
                 maxLength={100}
                 className="w-48"
@@ -81,7 +81,7 @@ function CategoryForm({
                 />{" "}
                 {translate("Active")}</label>
             <Button size="sm" disabled={form.processing}>
-                {category ? translate("Save") : "Add category"}
+                {category ? translate("Save") : translate("Add category")}
             </Button>
         </form>
     );
@@ -109,7 +109,7 @@ function SlaForm({
             className="flex flex-wrap items-end gap-2"
         >
             <strong className="w-20 text-sm">{priority}</strong>
-            <Field label="Response (hours)">
+            <Field label={translate("Response (hours)")}>
                 <Input
                     type="number"
                     min={1}
@@ -122,7 +122,7 @@ function SlaForm({
                     }
                 />
             </Field>
-            <Field label="Resolution (hours)">
+            <Field label={translate("Resolution (hours)")}>
                 <Input
                     type="number"
                     min={1}
@@ -144,11 +144,11 @@ function SlaForm({
 export default function HelpdeskAdmin(props: Props) {
     return (
         <>
-            <Head title="Helpdesk settings" />
+            <Head title={translate("Helpdesk settings")} />
             <div className="space-y-4">
-                <PageTitle title="Helpdesk settings" fallback />
+                <PageTitle title={translate("Helpdesk settings")} fallback />
                 <FlashMessage />
-                <Panel title="Target times (SLA)">
+                <Panel title={translate("Target times (SLA)")}>
                     <div className="space-y-3">
                         {props.priorities.map((p) => (
                             <SlaForm
@@ -159,13 +159,13 @@ export default function HelpdeskAdmin(props: Props) {
                         ))}
                     </div>
                 </Panel>
-                <Panel title="Categories">
+                <Panel title={translate("Categories")}>
                     <CategoryForm departments={props.departments} />
                     <DataTable
-                        label="Categories"
+                        label={translate("Categories")}
                         rows={props.categories}
                         rowKey={(c) => c.category_id}
-                        empty="No categories."
+                        empty={translate("No categories.")}
                         columns={[
                             {
                                 label: translate("Category"),

@@ -14,12 +14,11 @@ const Floor = memo(function Floor() {
             <header className="lo-top">
                 <h1>{translate("Live Office")}</h1>
                 <a className="hr-link" href="/shared/executive/dashboard">
-                    ← GM dashboard
-                </a>
+                    {translate("← GM dashboard")}</a>
             </header>
             <main className="lo-page">
                 <div className="lo" id="lo-root">
-                    <section className="lo-main" aria-label="Office floor">
+                    <section className="lo-main" aria-label={translate("Office floor")}>
                         <div className="lo-toolbar">
                             <button
                                 type="button"
@@ -27,16 +26,16 @@ const Floor = memo(function Floor() {
                                 role="switch"
                                 aria-checked="true"
                                 data-lo-demo
-                                title="Sample workflows of every department, marked DEMO"
+                                title={translate("Sample workflows of every department, marked DEMO")}
                             >
                                 <span
                                     className="lo-switch-track"
                                     aria-hidden="true"
                                 ></span>
-                                Demo workflows{' '}
+                                {translate("Demo workflows")}{' '}
                             </button>
                             <div className="lo-field">
-                                <span id="lo-speed-label">Speed</span>
+                                <span id="lo-speed-label">{translate("Speed")}</span>
                                 <div
                                     className="lo-seg"
                                     role="group"
@@ -73,7 +72,7 @@ const Floor = memo(function Floor() {
                                     aria-haspopup="menu"
                                     aria-expanded="false"
                                     aria-pressed="false"
-                                    title="Follow one process across departments"
+                                    title={translate("Follow one process across departments")}
                                 >
                                     <svg
                                         viewBox="0 0 24 24"
@@ -88,12 +87,12 @@ const Floor = memo(function Floor() {
                                         <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
                                         <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
                                     </svg>{' '}
-                                    <span className="lo-btn-text">Story</span>
+                                    <span className="lo-btn-text">{translate("Story")}</span>
                                 </button>
                                 <div
                                     className="lo-story-menu"
                                     role="menu"
-                                    aria-label="Stories"
+                                    aria-label={translate("Stories")}
                                     data-lo-story-menu
                                     hidden
                                 ></div>
@@ -104,7 +103,7 @@ const Floor = memo(function Floor() {
                                     type="button"
                                     className="ui-button ui-button-secondary lo-btn"
                                     data-lo-reset
-                                    title="Show the whole floor"
+                                    title={translate("Show the whole floor")}
                                 >
                                     <svg
                                         viewBox="0 0 24 24"
@@ -129,8 +128,7 @@ const Floor = memo(function Floor() {
                                         ></rect>
                                     </svg>{' '}
                                     <span className="lo-btn-text">
-                                        Whole floor
-                                    </span>
+                                        {translate("Whole floor")}</span>
                                 </button>
                                 <button
                                     type="button"
@@ -184,30 +182,27 @@ const Floor = memo(function Floor() {
                         <div className="lo-stage" data-lo-stage data-sky="day">
                             <div className="lo-hud" aria-hidden="true">
                                 <span className="lo-pill" data-lo-daylight>
-                                    ☀️ Day shift
-                                </span>
+                                    {translate("☀️ Day shift")}</span>
                                 <span className="lo-pill is-hint" data-lo-hint>
-                                    Drag to rotate · Scroll to zoom · Right-drag
-                                    to move
-                                </span>
+                                    {translate("Drag to rotate · Scroll to zoom · Right-drag to move")}</span>
                             </div>
                             <div
                                 className="lo-caption"
                                 data-lo-caption
                                 hidden
                                 role="region"
-                                aria-label="Story"
+                                aria-label={translate("Story")}
                             >
                                 <div className="lo-cap-top">
                                     <span data-cap-story></span>
-                                    <span aria-hidden="true">·</span>
+                                    <span aria-hidden="true">{translate("·")}</span>
                                     <span data-cap-step></span>
                                     <button
                                         type="button"
                                         className="ui-icon-button lo-icon-btn"
                                         data-cap-stop
-                                        aria-label="Stop the story"
-                                        title="Stop the story"
+                                        aria-label={translate("Stop the story")}
+                                        title={translate("Stop the story")}
                                     >
                                         <svg
                                             viewBox="0 0 24 24"
@@ -251,7 +246,7 @@ const Floor = memo(function Floor() {
                                 data-lo-card
                                 hidden
                                 role="dialog"
-                                aria-label="Person details"
+                                aria-label={translate("Person details")}
                             >
                                 <div className="lo-card-top">
                                     <span
@@ -271,7 +266,7 @@ const Floor = memo(function Floor() {
                                         className="ui-icon-button lo-icon-btn"
                                         data-card-close
                                         aria-label={translate("Close")}
-                                        title="Close (Esc)"
+                                        title={translate("Close (Esc)")}
                                     >
                                         <svg
                                             viewBox="0 0 24 24"
@@ -293,7 +288,7 @@ const Floor = memo(function Floor() {
                                     data-card-status
                                 ></span>
                                 <dl>
-                                    <dt>Now</dt>
+                                    <dt>{translate("Now")}</dt>
                                     <dd>
                                         <span
                                             className="lo-badge"
@@ -302,7 +297,7 @@ const Floor = memo(function Floor() {
                                         ></span>{' '}
                                         <span data-card-now></span>
                                     </dd>
-                                    <dt>Live actions today</dt>
+                                    <dt>{translate("Live actions today")}</dt>
                                     <dd data-card-count></dd>
                                 </dl>
                                 <div className="lo-card-actions">
@@ -311,8 +306,7 @@ const Floor = memo(function Floor() {
                                         className="ui-button ui-button-primary lo-btn"
                                         data-card-follow
                                     >
-                                        Follow
-                                    </button>
+                                        {translate("Follow")}</button>
                                 </div>
                             </div>
                             <div className="lo-loading" data-lo-loading>
@@ -322,8 +316,7 @@ const Floor = memo(function Floor() {
                                         aria-hidden="true"
                                     ></span>
                                     <p data-lo-loading-text>
-                                        Building the office floor…
-                                    </p>
+                                        {translate("Building the office floor…")}</p>
                                 </div>
                             </div>
                             <div className="lo-session" data-lo-session hidden>
@@ -350,16 +343,13 @@ const Floor = memo(function Floor() {
                                         </svg>
                                     </span>
                                     <p>
-                                        Your session ended, so the Live Office
-                                        stopped.
-                                    </p>
+                                        {translate("Your session ended, so the Live Office stopped.")}</p>
                                     <p>
                                         <a
                                             className="hr-link"
                                             href="/index.php"
                                         >
-                                            Sign in again
-                                        </a>
+                                            {translate("Sign in again")}</a>
                                     </p>
                                 </div>
                             </div>
@@ -374,7 +364,7 @@ const Floor = memo(function Floor() {
                                 className="lo-zones"
                                 data-lo-zones
                                 role="group"
-                                aria-label="Go to a department"
+                                aria-label={translate("Go to a department")}
                             ></div>
                         </div>
                     </section>
@@ -387,8 +377,7 @@ const Floor = memo(function Floor() {
                                     data-lo-conn
                                     role="status"
                                 >
-                                    Connecting…
-                                </span>
+                                    {translate("Connecting…")}</span>
                             </div>
                             <div className="lo-stats">
                                 <div className="lo-stat">
@@ -408,7 +397,7 @@ const Floor = memo(function Floor() {
                                         <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
                                     </svg>
                                     <b data-lo-count-floor>0</b>
-                                    <span>On the floor</span>
+                                    <span>{translate("On the floor")}</span>
                                 </div>
                                 <div className="lo-stat">
                                     <svg
@@ -441,7 +430,7 @@ const Floor = memo(function Floor() {
                                         <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
                                     </svg>
                                     <b data-lo-count-live>0</b>
-                                    <span>Live actions</span>
+                                    <span>{translate("Live actions")}</span>
                                 </div>
                             </div>
                             <div
@@ -467,7 +456,7 @@ const Floor = memo(function Floor() {
                                     data-lo-filter="live"
                                     aria-pressed="false"
                                 >
-                                    Live{' '}
+                                    {translate("Live")}{' '}
                                     <span
                                         className="lo-seg-count"
                                         data-lo-filter-count="live"
@@ -480,7 +469,7 @@ const Floor = memo(function Floor() {
                                     data-lo-filter="demo"
                                     aria-pressed="false"
                                 >
-                                    Demo{' '}
+                                    {translate("Demo")}{' '}
                                     <span
                                         className="lo-seg-count"
                                         data-lo-filter-count="demo"
@@ -492,31 +481,24 @@ const Floor = memo(function Floor() {
                         </div>
                         <ul className="lo-log" data-lo-log></ul>
                         <div className="lo-empty" data-lo-empty hidden>
-                            <strong data-lo-empty-title>No activity yet</strong>
+                            <strong data-lo-empty-title>{translate("No activity yet")}</strong>
                             <span data-lo-empty-text>
-                                Actions show up here as people work.
-                            </span>
+                                {translate("Actions show up here as people work.")}</span>
                         </div>
                         <div className="lo-legend">
                             <div>
-                                <span className="lo-badge is-live">LIVE</span>
-                                Real action from the audit trail
-                            </div>
+                                <span className="lo-badge is-live">{translate("LIVE")}</span>
+                                {translate("Real action from the audit trail")}</div>
                             <div>
                                 <span className="lo-badge is-view">
-                                    VIEWING
-                                </span>
-                                Page someone has open (not logged)
-                            </div>
+                                    {translate("VIEWING")}</span>
+                                {translate("Page someone has open (not logged)")}</div>
                             <div>
-                                <span className="lo-badge">DEMO</span>Sample
-                                workflow of a department
-                            </div>
+                                <span className="lo-badge">{translate("DEMO")}</span>{translate("Sample workflow of a department")}</div>
                             <div>
-                                <span className="lo-badge is-story">STORY</span>
-                                One process followed across departments
-                            </div>
-                            <div>Click a person or a row to follow them.</div>
+                                <span className="lo-badge is-story">{translate("STORY")}</span>
+                                {translate("One process followed across departments")}</div>
+                            <div>{translate("Click a person or a row to follow them.")}</div>
                         </div>
                         <div
                             className="lo-sr"
@@ -526,7 +508,7 @@ const Floor = memo(function Floor() {
                     </aside>
                 </div>
                 <noscript>
-                    <p>The Live Office needs JavaScript.</p>
+                    <p>{translate("The Live Office needs JavaScript.")}</p>
                 </noscript>
             </main>
         </>
@@ -537,7 +519,7 @@ export default function LiveOffice({ config }: Props) {
     useEffect(() => mountOffice(config), [config]);
     return (
         <>
-            <Head title="Live Office · ATIERA" />
+            <Head title={translate("Live Office · ATIERA")} />
             <Floor />
         </>
     );

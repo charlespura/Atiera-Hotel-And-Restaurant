@@ -29,10 +29,10 @@ export default function Offers(props: Props) {
         <div className="space-y-4">
             <header><PageTitle title={translate("Job offers")} fallback /></header>
             <Card>
-                <CardHeader><CardTitle>{translate("Job offers")}</CardTitle><p>Offers need approval by someone other than the person who prepared them</p></CardHeader>
+                <CardHeader><CardTitle>{translate("Job offers")}</CardTitle><p>{translate("Offers need approval by someone other than the person who prepared them")}</p></CardHeader>
                 <CardContent className="space-y-4">
-                    <Pills label="Filter offers" current={props.status} items={props.filters.map((filter) => ({ value: filter.value, label: filter.label, href: filter.value ? `${base}?status=${encodeURIComponent(filter.value)}` : base }))} />
-                    <DataTable label={translate("Job offers")} rows={props.offers} rowKey={(offer) => offer.offer_id} empty="No offers." columns={[
+                    <Pills label={translate("Filter offers")} current={props.status} items={props.filters.map((filter) => ({ value: filter.value, label: filter.label, href: filter.value ? `${base}?status=${encodeURIComponent(filter.value)}` : base }))} />
+                    <DataTable label={translate("Job offers")} rows={props.offers} rowKey={(offer) => offer.offer_id} empty={translate("No offers.")} columns={[
                         { label: translate("Applicant"), cell: (offer) => <>{offer.applicant}<span className="block text-xs text-muted-foreground">{offer.reference_no}</span></> },
                         { label: translate("Position"), cell: (offer) => <>{offer.position_title ?? '—'}<span className="block text-xs text-muted-foreground">{offer.department_name ?? '—'}</span></> },
                         { label: translate("Salary"), numeric: true, cell: (offer) => money.format(Number(offer.salary_amount)), sort: (offer) => Number(offer.salary_amount) },

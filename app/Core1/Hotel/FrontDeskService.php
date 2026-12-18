@@ -29,14 +29,13 @@ final class FrontDeskService
         private Notifier $notifier,
         private Settings $settings,
         private AuditTrail $audit,
-    ) {
-    }
+    ) {}
 
     /** @return array{0: int, 1: float} */
     public function nightAudit(string $date, string $today): array
     {
         if ($date > $today) {
-            throw new RuleViolation('The night audit cannot run for a future date.');
+            throw new RuleViolation(__('The night audit cannot run for a future date.'));
         }
 
         $result = Db::tx(function () use ($date): array {
@@ -45,14 +44,14 @@ final class FrontDeskService
             $nextDay = date('Y-m-d', strtotime("$date +1 day"));
             foreach (Db::all("SELECT reservation_id FROM hotel_reservations WHERE status = 'Checked in' AND arrival <= ?", [$date]) as $row) {
                 $res = $this->hotel->findReservation((string) $row['reservation_id']);
-                if (!$res) {
+                if (! $res) {
                     continue;
                 }
                 $before = (int) Db::val("SELECT COUNT(*) FROM hotel_folio_items WHERE reservation_id = ? AND source = 'Room night'", [$res['reservation_id']]);
                 $nights += $this->hotel->postRoomNights($res, $nextDay);
                 $after = (int) Db::val("SELECT COUNT(*) FROM hotel_folio_items WHERE reservation_id = ? AND source = 'Room night'", [$res['reservation_id']]);
                 $value += (float) $res['rate'] * ($after - $before);
-                if (!empty($res['room_id']) && (string) $res['departure'] > $nextDay) {
+                if (! empty($res['room_id']) && (string) $res['departure'] > $nextDay) {
                     $this->hotel->createHousekeepingTask((string) $res['room_id'], $nextDay, 'Stayover clean');
                 }
             }
@@ -69,33 +68,33 @@ final class FrontDeskService
     public function checkIn(array $res, string $roomId, array $guestId, string $today): array
     {
         if ($res['status'] !== 'Confirmed' || (string) $res['arrival'] > $today) {
-            throw new RuleViolation('Only a confirmed reservation arriving today (or late) can check in.');
+            throw new RuleViolation(__('Only a confirmed reservation arriving today (or late) can check in.'));
         }
-        if (!empty($res['blacklisted'])) {
-            throw new RuleViolation('This guest is on the blacklist. A manager must clear the guest profile first.');
+        if (! empty($res['blacklisted'])) {
+            throw new RuleViolation(__('This guest is on the blacklist. A manager must clear the guest profile first.'));
         }
         $roomId = $roomId !== '' ? $roomId : (string) ($res['room_id'] ?? '');
         $room = $roomId !== ''
             ? Db::one('SELECT * FROM hotel_rooms WHERE room_id = ? AND type_id = ? AND is_active = 1', [$roomId, $res['type_id']])
             : null;
-        if (!$room) {
-            throw new RuleViolation('Assign a ' . $res['type_name'] . ' room first.');
+        if (! $room) {
+            throw new RuleViolation(__('Assign a :value1 room first.', ['value1' => $res['type_name']]));
         }
-        if (!in_array($room['housekeeping_status'], ['Clean', 'Inspected'], true)) {
-            throw new RuleViolation('Room ' . $room['room_no'] . ' is ' . strtolower((string) $room['housekeeping_status']) . '. Choose a clean room or ask housekeeping.');
+        if (! in_array($room['housekeeping_status'], ['Clean', 'Inspected'], true)) {
+            throw new RuleViolation(__('Room :value1 is :value2. Choose a clean room or ask housekeeping.', ['value1' => $room['room_no'], 'value2' => strtolower((string) $room['housekeeping_status'])]));
         }
 
         Db::tx(function () use ($res, $room, $today, $guestId): void {
             $this->hotel->lockRoom((string) $room['room_id']);
             $now = $this->hotel->lockReservation((string) $res['reservation_id']);
             if ($now['status'] !== 'Confirmed') {
-                throw new RuleViolation('This reservation was just checked in, cancelled or changed. Open it again.');
+                throw new RuleViolation(__('This reservation was just checked in, cancelled or changed. Open it again.'));
             }
             if (
-                !$this->hotel->roomFree((string) $room['room_id'], $today, (string) $now['departure'], (string) $now['reservation_id'])
+                ! $this->hotel->roomFree((string) $room['room_id'], $today, (string) $now['departure'], (string) $now['reservation_id'])
                 || Db::val("SELECT 1 FROM hotel_reservations WHERE room_id = ? AND status = 'Checked in' AND reservation_id <> ?", [$room['room_id'], $now['reservation_id']])
             ) {
-                throw new RuleViolation('Room ' . $room['room_no'] . ' is occupied or booked for part of this stay.');
+                throw new RuleViolation(__('Room :value1 is occupied or booked for part of this stay.', ['value1' => $room['room_no']]));
             }
 
             Db::exec("UPDATE hotel_reservations SET status = 'Checked in', room_id = ?, checked_in_at = ? WHERE reservation_id = ?", [$room['room_id'], date('Y-m-d H:i:s'), $res['reservation_id']]);
@@ -132,7 +131,7 @@ final class FrontDeskService
         ?string $formKey = null,
     ): float {
         if ($res['status'] !== 'Checked in') {
-            throw new RuleViolation('Charges are posted while the guest is in house.');
+            throw new RuleViolation(__('Charges are posted while the guest is in house.'));
         }
         $amount = JournalPoster::round($amount);
         if ($this->folio->hasFormKey((string) $res['reservation_id'], $formKey)) {
@@ -140,13 +139,13 @@ final class FrontDeskService
         }
         $description = mb_substr(trim($description), 0, 200);
         if ($amount <= 0 || $description === '') {
-            throw new RuleViolation('Enter the amount (VAT included) and a description.');
+            throw new RuleViolation(__('Enter the amount (VAT included) and a description.'));
         }
 
         if ($discount) {
             $balance = $this->folio->balance((string) $res['reservation_id']);
             if ($amount > $balance) {
-                throw new RuleViolation('The discount is more than the balance.');
+                throw new RuleViolation(__('The discount is more than the balance.'));
             }
             $managerAmount = (float) $this->settings->get('hotel_discount_manager_amount', 1000);
             $managerPercent = (float) $this->settings->get('hotel_discount_manager_percent', 10);
@@ -155,7 +154,7 @@ final class FrontDeskService
                 ? $this->overrides->require('frontdesk.supervise', (string) ($managerAuth['username'] ?? ''), (string) ($managerAuth['pin'] ?? ''))
                 : null;
 
-            $this->folio->post($res, 'Discount', 'Discount: ' . $description, -$amount, [
+            $this->folio->post($res, 'Discount', 'Discount: '.$description, -$amount, [
                 'requested_by' => $userId,
                 'approved_by' => $manager['user_id'] ?? null,
             ] + Folio::formKey($formKey));
@@ -180,13 +179,13 @@ final class FrontDeskService
             return $amount;
         }
         $method = in_array($method, HotelOperations::PAY_METHODS, true) ? $method : 'Cash';
-        if (!in_array($res['status'], ['Checked in', 'Checked out'], true) || $amount <= 0) {
-            throw new RuleViolation('Enter the amount received.');
+        if (! in_array($res['status'], ['Checked in', 'Checked out'], true) || $amount <= 0) {
+            throw new RuleViolation(__('Enter the amount received.'));
         }
         if ($method !== 'Cash' && trim($reference) === '') {
-            throw new RuleViolation('Enter the card approval or transfer reference.');
+            throw new RuleViolation(__('Enter the card approval or transfer reference.'));
         }
-        $this->folio->post($res, 'Payment', 'Payment · ' . $method, -$amount, [
+        $this->folio->post($res, 'Payment', 'Payment · '.$method, -$amount, [
             'method' => $method,
             'reference' => $reference,
             'cash_account' => $cashAccount !== '' ? $cashAccount : ($method === 'Cash' ? '1000' : '1010'),
@@ -199,8 +198,8 @@ final class FrontDeskService
     public function moveToCityLedger(array $res, string $customerId, string $userId): array
     {
         $customer = Db::one('SELECT * FROM fin_customers WHERE customer_id = ? AND is_active = 1', [$customerId !== '' ? $customerId : (string) $res['customer_id']]);
-        if (!$customer) {
-            throw new RuleViolation('Choose the company or agency, and make sure there is a balance to move.');
+        if (! $customer) {
+            throw new RuleViolation(__('Choose the company or agency, and make sure there is a balance to move.'));
         }
 
         // Lock the stay and read its balance inside the lock, so a double click or a second desk cannot move the same
@@ -209,7 +208,7 @@ final class FrontDeskService
             $now = $this->hotel->lockReservation((string) $res['reservation_id']);
             $balance = $this->folio->balance((string) $res['reservation_id']);
             if ($now['status'] !== 'Checked in' || $balance <= 0) {
-                throw new RuleViolation('Choose the company or agency, and make sure there is a balance to move.');
+                throw new RuleViolation(__('Choose the company or agency, and make sure there is a balance to move.'));
             }
             $invoiceId = (string) Str::uuid();
             $invoiceNo = $this->budgets->nextNumber('SI');
@@ -218,15 +217,15 @@ final class FrontDeskService
                  VALUES (?, ?, ?, ?, ?, ?, 'Core 1 folio', ?, ?, 0, ?, ?)",
                 [
                     $invoiceId, $invoiceNo, $customer['customer_id'], now()->toDateString(), now()->addDays((int) $customer['terms_days'])->toDateString(),
-                    'Stay ' . $res['res_no'] . ' · ' . $res['guest_name'], $res['reservation_id'],
+                    'Stay '.$res['res_no'].' · '.$res['guest_name'], $res['reservation_id'],
                     $balance, $balance, $userId,
                 ],
             );
             Db::exec(
                 'INSERT INTO fin_invoice_lines (line_id, invoice_id, description, account_code, department_id, amount) VALUES (?, ?, ?, ?, ?, ?)',
-                [(string) Str::uuid(), $invoiceId, 'Guest folio ' . $res['res_no'] . ' (room and charges, VAT included)', '1100', $this->folio->department(), $balance],
+                [(string) Str::uuid(), $invoiceId, 'Guest folio '.$res['res_no'].' (room and charges, VAT included)', '1100', $this->folio->department(), $balance],
             );
-            $this->folio->post($res, 'City ledger', 'Moved to ' . $customer['name'] . ' (' . $invoiceNo . ')', -$balance, [
+            $this->folio->post($res, 'City ledger', 'Moved to '.$customer['name'].' ('.$invoiceNo.')', -$balance, [
                 'source' => 'fin_invoices',
                 'source_id' => $invoiceId,
                 'customer_name' => $customer['name'],
@@ -244,9 +243,9 @@ final class FrontDeskService
     public function checkOut(array $res, string $today): array
     {
         if ($res['status'] !== 'Checked in') {
-            throw new RuleViolation('This guest is not in house.');
+            throw new RuleViolation(__('This guest is not in house.'));
         }
-        $until = max(min($today, (string) $res['departure']), date('Y-m-d', strtotime($res['arrival'] . ' +1 day')));
+        $until = max(min($today, (string) $res['departure']), date('Y-m-d', strtotime($res['arrival'].' +1 day')));
         $until = $today < $res['departure'] ? $until : (string) $res['departure'];
         $posted = Db::tx(fn (): int => $this->hotel->postRoomNights($res, $until));
         $balance = $this->folio->balance((string) $res['reservation_id']);
@@ -260,29 +259,29 @@ final class FrontDeskService
                 "UPDATE hotel_reservations SET status = 'Checked out', checked_out_at = ?, departure = ?, feedback_token = ? WHERE reservation_id = ?",
                 [date('Y-m-d H:i:s'), $until > $res['departure'] ? $res['departure'] : $until, $token, $res['reservation_id']],
             );
-            if (!empty($res['room_id'])) {
+            if (! empty($res['room_id'])) {
                 Db::exec("UPDATE hotel_rooms SET housekeeping_status = 'Dirty' WHERE room_id = ? AND housekeeping_status <> 'Out of order'", [$res['room_id']]);
                 $kind = Lookups::typeSystemName('housekeeping_task', 'checkout') ?? 'Checkout clean';
                 $this->hotel->createHousekeepingTask((string) $res['room_id'], date('Y-m-d'), $kind);
             }
         });
 
-        if (!empty($res['room_id'])) {
+        if (! empty($res['room_id'])) {
             $this->notifier->permission(
                 'housekeeping.manage',
                 null,
                 'hotel_hk_tasks',
                 (string) $res['room_id'],
                 'Room to clean',
-                'Room ' . ($res['room_no'] ?? '') . ' checked out and needs a check-out clean.',
+                'Room '.($res['room_no'] ?? '').' checked out and needs a check-out clean.',
             );
         }
 
-        $link = url('/booking/feedback.php?t=' . $token);
-        if (!empty($res['guest_email']) && !app()->isLocal()) {
+        $link = url('/booking/feedback.php?t='.$token);
+        if (! empty($res['guest_email']) && ! app()->isLocal()) {
             try {
                 $html = '<p>Thank you for your stay. Tell us how it went; it takes a minute.</p>'
-                    . '<p><a href="' . e($link) . '">Rate your stay</a></p>';
+                    .'<p><a href="'.e($link).'">Rate your stay</a></p>';
                 Mail::html($html, static function ($message) use ($res): void {
                     $message->to((string) $res['guest_email'])->subject('Thank you for staying at ATIERA');
                 });
@@ -299,7 +298,7 @@ final class FrontDeskService
     public function refundBalance(array $res, string $cashAccount, array $managerAuth, string $userId): float
     {
         if ($this->folio->balance((string) $res['reservation_id']) >= 0) {
-            throw new RuleViolation('There is nothing to refund.');
+            throw new RuleViolation(__('There is nothing to refund.'));
         }
         $manager = $this->overrides->require('frontdesk.supervise', (string) ($managerAuth['username'] ?? ''), (string) ($managerAuth['pin'] ?? ''));
 
@@ -309,7 +308,7 @@ final class FrontDeskService
             $this->hotel->lockReservation((string) $res['reservation_id']);
             $balance = $this->folio->balance((string) $res['reservation_id']);
             if ($balance >= 0) {
-                throw new RuleViolation('There is nothing to refund.');
+                throw new RuleViolation(__('There is nothing to refund.'));
             }
             $this->folio->post($res, 'Refund', 'Refund of overpayment', -$balance, [
                 'cash_account' => $cashAccount !== '' ? $cashAccount : '1000',

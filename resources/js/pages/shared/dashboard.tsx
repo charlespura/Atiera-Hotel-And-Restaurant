@@ -1,4 +1,4 @@
-import { intlLocale, t as translate } from '@/lib/i18n';
+import { tk, intlLocale, tc, t as translate  } from '@/lib/i18n';
 import { Head, router } from '@inertiajs/react';
 import {
     Activity,
@@ -359,14 +359,14 @@ const TONE: Record<Tone, string> = {
     neutral: 'bg-muted text-muted-foreground',
 };
 const STATE_LABELS: Record<string, string> = {
-    on_time: 'Present',
-    late: 'Late',
-    absent: 'Absent',
-    not_in: 'Not in',
-    leave: 'Leave',
-    holiday: 'Holiday',
-    upcoming: 'Shift',
-    off: 'Off',
+    on_time: tk('Present'),
+    late: tk('Late'),
+    absent: tk('Absent'),
+    not_in: tk('Not in'),
+    leave: tk('Leave'),
+    holiday: tk('Holiday'),
+    upcoming: tk('Shift'),
+    off: tk('Off'),
 };
 const STATE_CLASS: Record<string, string> = {
     on_time:
@@ -383,7 +383,7 @@ const STATE_CLASS: Record<string, string> = {
 const num = (value: number | string) =>
     Number(value).toFixed(1).replace(/\.0$/, '');
 const pct = (value: number | null) => (value === null ? '—' : `${num(value)}%`);
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const plural = (n: number, word: string) => tc(`:count ${word}|:count ${word}s`, n);
 const money = (value: number | string) =>
     '₱' +
     Number(value).toLocaleString(intlLocale(), {
@@ -745,7 +745,7 @@ function TodayRing({
             viewBox="0 0 100 100"
             className="size-28 shrink-0"
             role="img"
-            aria-label={`Doughnut chart: ${values[0]} on time, ${values[1]} late, ${values[2]} not in, ${values[3]} shifts not started, out of ${scheduled} expected employees`}
+            aria-label={translate("Doughnut chart: :value1 on time, :value2 late, :value3 not in, :value4 shifts not started, out of :value5 expected employees", { value1: values[0], value2: values[1], value3: values[2], value4: values[3], value5: scheduled })}
         >
             <circle
                 cx={50}
@@ -788,8 +788,7 @@ function TodayRing({
                 textAnchor="middle"
                 className="fill-muted-foreground text-[9px]"
             >
-                present
-            </text>
+                {translate("present")}</text>
         </svg>
     );
 }
@@ -850,7 +849,7 @@ function LeaveChart({
                                 month > thisMonth && 'opacity-40',
                             )}
                         >
-                            <title>{`${num(m.days)} day(s) ${month > thisMonth ? 'booked ahead' : 'taken'}`}</title>
+                            <title>{translate(":value1 day(s) :value2", { value1: num(m.days), value2: month > thisMonth ? 'booked ahead' : 'taken' })}</title>
                         </rect>
                         <text
                             x={cx}
@@ -1019,7 +1018,7 @@ function Snapshot({
                                 <td className="text-right">
                                     <a
                                         href={card.href}
-                                        aria-label={`Open ${card.label}`}
+                                        aria-label={translate("Open :value1", { value1: card.label })}
                                     >
                                         <ArrowUpRight
                                             className="size-4"
@@ -1064,8 +1063,8 @@ function Attention({ props }: { props: Props }) {
             }
             note={
                 props.covering.length
-                    ? `Includes requests you cover for ${props.covering.join(', ')} while they are away.`
-                    : `Overdue and decisions first. Approvals turn red after ${props.escalationDays} days.`
+                    ? translate("Includes requests you cover for :value1 while they are away.", { value1: props.covering.join(', ') })
+                    : translate("Overdue and decisions first. Approvals turn red after :value1 days.", { value1: props.escalationDays })
             }
             actions={
                 <div className="dash-meta">
@@ -1119,7 +1118,7 @@ function Attention({ props }: { props: Props }) {
                                             <>
                                                 <span className="is-late">
                                                     {translate("Overdue")}</span>{' '}
-                                                ·{' '}
+                                                {translate("·")}{' '}
                                             </>
                                         )}
                                         {todo.note}
@@ -1215,7 +1214,7 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                         ? props.filteredName || translate("Workforce")
                         : translate("My team")
                 }
-                note={`Attendance, leave and claims${props.scope === 'department' && props.departmentName ? ' for ' + props.departmentName : ''} · today and the ${period}`}
+                note={translate("Attendance, leave and claims:value1 · today and the :value2", { value1: props.scope === 'department' && props.departmentName ? ' for ' + props.departmentName : '', value2: period })}
                 actions={
                     <div className="flex flex-wrap items-center gap-2 text-sm">
                         {props.departments.length > 0 && (
@@ -1262,7 +1261,7 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                         icon="users"
                         value={people.active + people.on_leave}
                         href={links.employees}
-                        note={`${people.active} active · ${people.on_leave} on leave${people.new_this_month ? ` · ${people.new_this_month} joined this month` : ''}`}
+                        note={translate(":value1 active · :value2 on leave:value3", { value1: people.active, value2: people.on_leave, value3: people.new_this_month ? ` · ${people.new_this_month} joined this month` : '' })}
                     />
                     <Kpi
                         label={translate("On leave today")}
@@ -1271,7 +1270,7 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                         href={links.leave}
                         note={
                             w.pending_leave
-                                ? `${plural(w.pending_leave, 'leave request')} waiting for a decision`
+                                ? translate(":value1 waiting for a decision", { value1: plural(w.pending_leave, 'leave request') })
                                 : translate("No leave requests waiting")
                         }
                     />
@@ -1284,7 +1283,7 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                                 ? links.exceptions
                                 : links.time
                         }
-                        note={`On time ${pct(w.on_time_rate)} · ${period}${w.anomalies.count ? ' · ' + plural(w.anomalies.count, 'open exception') : ''}`}
+                        note={translate("On time :value1 · :value2:value3", { value1: pct(w.on_time_rate), value2: period, value3: w.anomalies.count ? ' · ' + plural(w.anomalies.count, 'open exception') : '' })}
                         extra={
                             <div
                                 className="mt-2 h-1.5 overflow-hidden rounded bg-muted"
@@ -1307,7 +1306,7 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                                 ? translate("Nothing waiting for a decision")
                                 : [
                                       pesoOpen
-                                          ? `${money(w.open_claims.amount)} in ${plural(pesoOpen, 'peso claim')}`
+                                          ? translate(':amount in :claims', { amount: money(w.open_claims.amount), claims: plural(pesoOpen, 'peso claim') })
                                           : '',
                                       w.open_claims.foreign
                                           ? `${w.open_claims.foreign} in other currencies`
@@ -1333,7 +1332,7 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                 <div className="xl:col-span-2">
                     <Card
                         id="dash-trend-title"
-                        title={`Attendance, ${period}`}
+                        title={translate("Attendance, :value1", { value1: period })}
                         aside={
                             <small className="text-xs text-muted-foreground">
                                 {translate("Present against expected (scheduled, not on leave)")}</small>
@@ -1482,8 +1481,7 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                                             row.state === 'late' ? (
                                                 <>
                                                     <Badge tone="warning">
-                                                        {row.minutes} min late
-                                                    </Badge>
+                                                        {row.minutes}  {translate("min late")}</Badge>
                                                     <strong className="mt-1 block">
                                                         {translate("In")} {row.in_at}
                                                     </strong>
@@ -1493,8 +1491,7 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                                                     <Badge tone="danger">
                                                         {translate("Not in")}</Badge>
                                                     <strong className="mt-1 block">
-                                                        {row.minutes} min
-                                                    </strong>
+                                                        {row.minutes}  {translate("min")}</strong>
                                                 </>
                                             )
                                         }
@@ -1503,10 +1500,9 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                             </ul>
                             {w.today_list_total > w.today_list.length && (
                                 <p className="mt-2 text-xs text-muted-foreground">
-                                    And{' '}
+                                    {translate("And")}{' '}
                                     {w.today_list_total - w.today_list.length}{' '}
-                                    more.
-                                </p>
+                                    {translate("more.")}</p>
                             )}
                         </>
                     ) : (
@@ -1561,7 +1557,7 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                                                 year: 'numeric',
                                             })}
                                             {month > props.thisMonth
-                                                ? ' (booked)'
+                                                ? translate(" (booked)")
                                                 : ''}
                                         </td>
                                         <td className="text-right">
@@ -1606,7 +1602,7 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                                             )}
                                             <div className="mt-1">
                                                 {row.end_date !== row.start_date
-                                                    ? `until ${date(row.end_date, { month: 'short', day: 'numeric' })}`
+                                                    ? translate("until :value1", { value1: date(row.end_date, { month: 'short', day: 'numeric' }) })
                                                     : translate("one day")}
                                             </div>
                                         </>
@@ -1620,10 +1616,8 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                     )}
                     {w.pending_leave > 0 && (
                         <p className="mt-2 text-xs text-muted-foreground">
-                            Not shown:{' '}
-                            {plural(w.pending_leave, 'leave request')} still
-                            waiting for a decision.
-                        </p>
+                            {translate("Not shown:")}{' '}
+                            {plural(w.pending_leave, 'leave request')}  {translate("still waiting for a decision.")}</p>
                     )}
                 </Card>
             </div>
@@ -1651,13 +1645,11 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                                             <div className="flex flex-col items-end gap-1">
                                                 {row.absent > 0 && (
                                                     <Badge tone="danger">
-                                                        {row.absent} absent
-                                                    </Badge>
+                                                        {row.absent}  {translate("absent")}</Badge>
                                                 )}
                                                 {row.late > 0 && (
                                                     <Badge tone="warning">
-                                                        {row.late} late
-                                                    </Badge>
+                                                        {row.late}  {translate("late")}</Badge>
                                                 )}
                                             </div>
                                         }
@@ -1665,21 +1657,18 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                                 ))}
                             </ul>
                             <p className="mt-2 text-xs text-muted-foreground">
-                                Absent: scheduled, no clock-in and no approved
-                                leave. Late: more than {props.grace} min after
-                                the shift started.
-                            </p>
+                                {translate("Absent: scheduled, no clock-in and no approved leave. Late: more than")} {props.grace}  {translate("min after the shift started.")}</p>
                         </>
                     ) : (
                         <Empty icon={Award}>
-                            No late arrivals or absences in the {period}.
+                            {translate("No late arrivals or absences in the")} {period}.
                         </Empty>
                     )}
                 </Card>
 
                 <Card
                     id="dash-head-title"
-                    title={`Headcount by ${w.headcount_by}`}
+                    title={translate("Headcount by :value1", { value1: w.headcount_by })}
                     aside={
                         <small className="text-xs text-muted-foreground">
                             {translate("Active and on leave")}</small>
@@ -1750,13 +1739,13 @@ function WorkforceView({ props, w }: { props: Props; w: Workforce }) {
                             <p className="mt-2 text-xs text-muted-foreground">
                                 {plural(claimTotal, 'claim')}  {translate("in the")} {period}.
                                 {foreign
-                                    ? ` Amounts add up peso claims only; ${foreign} in other currencies are counted, not added.`
+                                    ? translate(" Amounts add up peso claims only; :value1 in other currencies are counted, not added.", { value1: foreign })
                                     : ''}
                             </p>
                         </>
                     ) : (
                         <Empty icon={Receipt}>
-                            No claims filed in the {period}.
+                            {translate("No claims filed in the")} {period}.
                         </Empty>
                     )}
                 </Card>
@@ -1965,7 +1954,7 @@ function PersonalView({ props, p }: { props: Props; p: Personal }) {
                 id="dash-me-title"
                 icon={UserRound}
                 title={translate("My attendance and requests")}
-                note={`${props.monthName} so far, and the last 14 days`}
+                note={translate(":value1 so far, and the last 14 days", { value1: props.monthName })}
                 actions={
                     links.ess && (
                         <a
@@ -2014,13 +2003,12 @@ function PersonalView({ props, p }: { props: Props; p: Personal }) {
                             <>
                                 {m.present}{' '}
                                 <small className="text-sm font-normal text-muted-foreground">
-                                    {translate("of")} {m.scheduled} shifts
-                                </small>
+                                    {translate("of")} {m.scheduled}  {translate("shifts")}</small>
                             </>
                         }
                         note={
                             m.absent
-                                ? `${plural(m.absent, 'shift')} without a clock-in`
+                                ? translate(":value1 without a clock-in", { value1: plural(m.absent, 'shift') })
                                 : m.scheduled
                                   ? translate("No missed shifts")
                                   : translate("No shifts yet this month")
@@ -2032,14 +2020,14 @@ function PersonalView({ props, p }: { props: Props; p: Personal }) {
                         value={m.late}
                         note={
                             m.late
-                                ? `${m.late_minutes} min in total`
+                                ? translate(":value1 min in total", { value1: m.late_minutes })
                                 : translate("Always on time")
                         }
                         warn={m.late > 0}
                     />
                     {p.leave_main && (
                         <Kpi
-                            label={`${p.leave_main.name} left`}
+                            label={translate(":value1 left", { value1: p.leave_main.name })}
                             icon="plane"
                             value={
                                 <>
@@ -2050,7 +2038,7 @@ function PersonalView({ props, p }: { props: Props; p: Personal }) {
                             }
                             note={
                                 p.leave_sick
-                                    ? `${num(p.leave_sick.left)} days of sick leave left`
+                                    ? translate(":value1 days of sick leave left", { value1: num(p.leave_sick.left) })
                                     : translate("See all balances below")
                             }
                         />
@@ -2084,7 +2072,7 @@ function PersonalView({ props, p }: { props: Props; p: Personal }) {
                 <ol className="grid grid-cols-7 gap-2 sm:grid-cols-14">
                     {p.strip.map((day) => {
                         const title =
-                            `${date(day.date, { weekday: 'long', month: 'short', day: 'numeric' })}: ${day.state === 'holiday' ? 'Holiday · ' + (day.holiday ?? '') : STATE_LABELS[day.state]}` +
+                            `${date(day.date, { weekday: 'long', month: 'short', day: 'numeric' })}: ${day.state === 'holiday' ? 'Holiday · ' + (day.holiday ?? '') : translate(STATE_LABELS[day.state])}` +
                             (day.shift ? ' · ' + day.shift : '') +
                             (day.in_at ? ' · in ' + day.in_at : '') +
                             (day.minutes ? ` · ${day.minutes} min late` : '');
@@ -2107,7 +2095,7 @@ function PersonalView({ props, p }: { props: Props; p: Personal }) {
                                     {Number(day.date.slice(8, 10))}
                                 </b>
                                 <em className="not-italic">
-                                    {STATE_LABELS[day.state]}
+                                    {translate(STATE_LABELS[day.state])}
                                 </em>
                             </li>
                         );
@@ -2268,7 +2256,7 @@ export default function Dashboard(props: Props) {
                             {props.greeting}, {props.firstName}
                         </h3>
                         <p className="dash-sub">
-                            {date(props.todayDate, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} · {props.displayRole}
+                            {date(props.todayDate, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}  {translate("·")} {props.displayRole}
                             {props.departmentName
                                 ? ` · ${props.departmentName}`
                                 : ''}
@@ -2293,7 +2281,7 @@ export default function Dashboard(props: Props) {
                                         {action.count > 0 && (
                                             <span
                                                 className="dash-action-count"
-                                                aria-label={`${action.count} waiting`}
+                                                aria-label={translate(":value1 waiting", { value1: action.count })}
                                             >
                                                 {action.count}
                                             </span>

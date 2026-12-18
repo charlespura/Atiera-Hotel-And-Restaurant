@@ -11,9 +11,7 @@ use Inertia\Response;
 
 final class PostingsController
 {
-    public function __construct(private PostingService $postings)
-    {
-    }
+    public function __construct(private PostingService $postings) {}
 
     public function index(Request $request): Response
     {
@@ -75,6 +73,6 @@ final class PostingsController
 
         return $status === null
             ? back()
-            : back()->with('success', 'Posting is now ' . $status . '.');
+            : back()->with('success', __('Posting is now :value1.', ['value1' => $status]));
     }
 }

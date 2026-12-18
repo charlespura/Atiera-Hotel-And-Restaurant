@@ -58,8 +58,8 @@ function AddRole({
         >
             <Select
                 required
-                aria-label={`Role to add to ${user.username}`}
-                blank="Role…"
+                aria-label={translate("Role to add to :value1", { value1: user.username })}
+                blank={translate("Role…")}
                 options={choices.map((r) => ({
                     value: r.role_id,
                     label: r.name,
@@ -109,13 +109,13 @@ export default function Assignments(props: Props) {
                         <Field label={translate("Search")} className="max-w-xs">
                             <Input
                                 value={q}
-                                placeholder="Username, email or name"
+                                placeholder={translate("Username, email or name")}
                                 onChange={(e) => setQ(e.target.value)}
                             />
                         </Field>
                         <Field label={translate("Role")} className="max-w-xs">
                             <Select
-                                blank="Any role"
+                                blank={translate("Any role")}
                                 options={props.roles.map((r) => ({
                                     value: r.role_id,
                                     label: r.name,
@@ -127,12 +127,12 @@ export default function Assignments(props: Props) {
                         <Button>{translate("Filter")}</Button>
                     </form>
                 </Panel>
-                <Panel title="User roles · give each person every role they need; Employee covers self-service">
+                <Panel title={translate("User roles · give each person every role they need; Employee covers self-service")}>
                     <DataTable
                         label={translate("User roles")}
                         rows={props.users}
                         rowKey={(u) => u.user_id}
-                        empty="No users match."
+                        empty={translate("No users match.")}
                         columns={[
                             {
                                 label: translate("User"),
@@ -177,8 +177,7 @@ export default function Assignments(props: Props) {
                                 cell: (u) =>
                                     u.role_ids.length === 0 ? (
                                         <span className="text-muted-foreground">
-                                            No role (cannot use HR modules)
-                                        </span>
+                                            {translate("No role (cannot use HR modules)")}</span>
                                     ) : (
                                         <span className="flex flex-wrap gap-1">
                                             {u.role_ids.map((id) => {
@@ -194,11 +193,11 @@ export default function Assignments(props: Props) {
                                                                 props.me && (
                                                                 <button
                                                                     type="button"
-                                                                    aria-label={`Remove ${name}`}
-                                                                    title={`Remove ${name}`}
+                                                                    aria-label={translate("Remove :value1", { value1: name })}
+                                                                    title={translate("Remove :value1", { value1: name })}
                                                                     onClick={() =>
                                                                         window.confirm(
-                                                                            `Remove ${name} from ${u.username}?`,
+                                                                            translate("Remove :value1 from :value2?", { value1: name, value2: u.username }),
                                                                         ) &&
                                                                         router.post(
                                                                             url,
@@ -225,12 +224,11 @@ export default function Assignments(props: Props) {
                                     ),
                             },
                             {
-                                label: "Add role",
+                                label: translate("Add role"),
                                 cell: (u) =>
                                     u.user_id === props.me ? (
                                         <span className="text-sm text-muted-foreground">
-                                            Your own account
-                                        </span>
+                                            {translate("Your own account")}</span>
                                     ) : (
                                         <AddRole
                                             user={u}

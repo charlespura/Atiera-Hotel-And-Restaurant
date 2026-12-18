@@ -23,29 +23,26 @@ export default function SessionTimeout(props: Props) {
     }
     return (
         <>
-            <Head title="Session timeout" />
+            <Head title={translate("Session timeout")} />
             <div className="space-y-4">
-                <PageTitle title="Session timeout" fallback />
+                <PageTitle title={translate("Session timeout")} fallback />
                 <FlashMessage />
                 {!props.ready && (
                     <Notice>
                         {translate("Import")}{" "}
                         <strong>
-                            database/migrations/20261219_session_timeout.sql
-                        </strong>{" "}
-                        to change the timeout. Until then everyone is signed out
-                        after {props.defaultMinutes} minutes.
-                    </Notice>
+                            {translate("database/migrations/20261219_session_timeout.sql")}</strong>{" "}
+                        {translate("to change the timeout. Until then everyone is signed out after")} {props.defaultMinutes}  {translate("minutes.")}</Notice>
                 )}
                 <Panel
-                    title={`Sign out after inactivity · now ${props.current} minutes`}
+                    title={translate("Sign out after inactivity · now :value1 minutes", { value1: props.current })}
                 >
                     <form
                         onSubmit={submit}
                         className="flex flex-wrap items-end gap-3"
                     >
                         <Field
-                            label="Minutes without activity before someone is signed out"
+                            label={translate("Minutes without activity before someone is signed out")}
                             className="max-w-xs"
                         >
                             <Select
@@ -61,34 +58,25 @@ export default function SessionTimeout(props: Props) {
                             />
                         </Field>
                         <Button disabled={!props.ready || form.processing}>
-                            Save timeout
-                        </Button>
+                            {translate("Save timeout")}</Button>
                     </form>
                 </Panel>
                 <Panel title={translate("How it works")}>
                     <ul className="list-disc space-y-1 pl-5 text-sm">
                         <li>
-                            A warning appears one minute before sign-out, with a{" "}
-                            <strong>{translate("Stay signed in")}</strong> button.
-                        </li>
+                            {translate("A warning appears one minute before sign-out, with a")}{" "}
+                            <strong>{translate("Stay signed in")}</strong>  {translate("button.")}</li>
                         <li>
-                            Activity in any open ATIERA tab keeps all tabs
-                            signed in.
-                        </li>
+                            {translate("Activity in any open ATIERA tab keeps all tabs signed in.")}</li>
                         <li>
                             <strong>
                                 {props.strictRoles.join(", ") ||
-                                    "Roles with security.2fa.required"}
+                                    translate("Roles with security.2fa.required")}
                             </strong>{" "}
-                            are never given more than {props.strictMax} minutes:
-                            these accounts control users, pay and company money.
-                        </li>
+                            {translate("are never given more than")} {props.strictMax}  {translate("minutes: these accounts control users, pay and company money.")}</li>
                         <li>
-                            The new time applies from each person's next page.
-                            "Remember me" still signs people back in after a
-                            timeout.
-                        </li>
-                        <li>Every change is recorded in the audit trail.</li>
+                            {translate("The new time applies from each person's next page. \"Remember me\" still signs people back in after a timeout.")}</li>
+                        <li>{translate("Every change is recorded in the audit trail.")}</li>
                     </ul>
                 </Panel>
             </div>

@@ -99,7 +99,7 @@ function SettingsForm({
     return (
         <form onSubmit={submit} className="space-y-3 text-sm">
             <label className="grid gap-1">
-                <span>Rate (%)</span>
+                <span>{translate("Rate (%)")}</span>
                 <Input
                     type="number"
                     min={0}
@@ -115,7 +115,7 @@ function SettingsForm({
                 />
             </label>
             <fieldset className="space-y-1">
-                <legend className="mb-1">Bills that carry it</legend>
+                <legend className="mb-1">{translate("Bills that carry it")}</legend>
                 {allOrderTypes.map((type) => (
                     <label key={type} className="flex items-center gap-2">
                         <input
@@ -184,7 +184,7 @@ function PositionsForm({
         <form onSubmit={submit} className="space-y-3">
             <div className="max-h-[420px] overflow-y-auto">
                 <DataTable
-                    label="Managerial positions"
+                    label={translate("Managerial positions")}
                     rows={positions}
                     rowKey={(p) => p.position_id}
                     empty={translate("No positions yet.")}
@@ -207,13 +207,13 @@ function PositionsForm({
                             cell: (p) => Number(p.people),
                         },
                         {
-                            label: 'Managerial',
+                            label: translate("Managerial"),
                             cell: (p) => (
                                 <input
                                     type="checkbox"
                                     name={`managerial[${p.position_id}]`}
                                     value="1"
-                                    aria-label={`${p.title} is managerial`}
+                                    aria-label={translate(":value1 is managerial", { value1: p.title })}
                                     checked={
                                         form.data.managerial[p.position_id] ===
                                         '1'
@@ -234,8 +234,7 @@ function PositionsForm({
                     variant="secondary"
                     disabled={form.processing}
                 >
-                    Save positions
-                </Button>
+                    {translate("Save positions")}</Button>
             )}
         </form>
     );
@@ -262,31 +261,25 @@ export default function ServiceCharge(props: Props) {
                 <PageTitle title={translate("Service charge")} fallback />
                 <FlashMessage />
                 <Notice tone="info">
-                    RA 11360 (Service Charge Law): 100% of the service charge
-                    collected goes to the covered employees, shared equally by
-                    days worked, at least twice a month. Managerial employees
-                    are not covered. ATIERA adds {ratePercent}% to {bills} bills
-                    {banquets ? ' and banquets' : ''}; the part without VAT is
-                    shared here by every regular payroll.
-                </Notice>
+                    {translate("RA 11360 (Service Charge Law): 100% of the service charge collected goes to the covered employees, shared equally by days worked, at least twice a month. Managerial employees are not covered. ATIERA adds")} {ratePercent}{translate("% to")} {bills}  {translate("bills")}{banquets ? translate(" and banquets") : ''}{translate("; the part without VAT is shared here by every regular payroll.")}</Notice>
                 <div className="grid gap-3 sm:grid-cols-3">
                     <Stat
-                        label="Collected this month"
+                        label={translate("Collected this month")}
                         value={money(collectedThisMonth)}
-                        detail="Without VAT, from closed bills and banquets"
+                        detail={translate("Without VAT, from closed bills and banquets")}
                     />
                     <Stat
-                        label="Waiting to be shared"
+                        label={translate("Waiting to be shared")}
                         value={money(waiting)}
-                        detail="The next regular payroll shares it"
+                        detail={translate("The next regular payroll shares it")}
                     />
                     <Stat
-                        label="Shared by the last payroll"
+                        label={translate("Shared by the last payroll")}
                         value={money(last?.distributed ?? 0)}
                         detail={
                             last
-                                ? `${last.name} · ${Number(last.covered_count)} employee(s)`
-                                : 'No payroll yet'
+                                ? translate(":value1 · :value2 employee(s)", { value1: last.name, value2: Number(last.covered_count) })
+                                : translate("No payroll yet")
                         }
                     />
                 </div>
@@ -295,19 +288,17 @@ export default function ServiceCharge(props: Props) {
                         <Panel
                             title={
                                 <>
-                                    By payroll{' '}
+                                    {translate("By payroll")}{' '}
                                     <small className="font-normal text-muted-foreground">
-                                        Available = collected up to the period
-                                        end, minus what other payrolls shared
-                                    </small>
+                                        {translate("Available = collected up to the period end, minus what other payrolls shared")}</small>
                                 </>
                             }
                         >
                             <DataTable
-                                label="Service charge by payroll"
+                                label={translate("Service charge by payroll")}
                                 rows={pools}
                                 rowKey={(p) => p.period_id}
-                                empty="No regular payroll has been computed since the service charge started."
+                                empty={translate("No regular payroll has been computed since the service charge started.")}
                                 columns={[
                                     {
                                         label: translate("Payroll"),
@@ -333,7 +324,7 @@ export default function ServiceCharge(props: Props) {
                                         ),
                                     },
                                     {
-                                        label: 'Collected',
+                                        label: translate("Collected"),
                                         numeric: true,
                                         cell: (p) => money(p.collected),
                                     },
@@ -352,18 +343,18 @@ export default function ServiceCharge(props: Props) {
                                         ),
                                     },
                                     {
-                                        label: 'Staff · days',
+                                        label: translate("Staff · days"),
                                         numeric: true,
                                         cell: (p) =>
                                             `${Number(p.covered_count)} · ${p.days_shown}`,
                                     },
                                     {
-                                        label: 'Per day',
+                                        label: translate("Per day"),
                                         numeric: true,
                                         cell: (p) => money(p.per_day),
                                     },
                                     {
-                                        label: 'Carried',
+                                        label: translate("Carried"),
                                         numeric: true,
                                         cell: (p) => money(p.carried),
                                     },
@@ -376,20 +367,18 @@ export default function ServiceCharge(props: Props) {
                                     <>
                                         {selected.name}{' '}
                                         <small className="font-normal text-muted-foreground">
-                                            {shares.length} employee(s) ·{' '}
-                                            {money(selected.per_day)} per day
-                                            worked
-                                        </small>
+                                            {shares.length}  {translate("employee(s) ·")}{' '}
+                                            {money(selected.per_day)}  {translate("per day worked")}</small>
                                     </>
                                 }
                             >
                                 <DataTable
-                                    label={`Shares in ${selected.name}`}
+                                    label={translate("Shares in :value1", { value1: selected.name })}
                                     rows={shares}
                                     rowKey={(s) =>
                                         `${s.employee_code}-${s.name}`
                                     }
-                                    empty="Nobody received a share in this payroll (no service charge, or no days worked by covered staff)."
+                                    empty={translate("Nobody received a share in this payroll (no service charge, or no days worked by covered staff).")}
                                     columns={[
                                         {
                                             label: translate("Employee"),
@@ -398,7 +387,7 @@ export default function ServiceCharge(props: Props) {
                                                     {s.name}
                                                     <br />
                                                     <small className="text-muted-foreground">
-                                                        {s.employee_code} ·{' '}
+                                                        {s.employee_code}  {translate("·")}{' '}
                                                         {s.department_name ??
                                                             ''}
                                                     </small>
@@ -433,10 +422,9 @@ export default function ServiceCharge(props: Props) {
                         <Panel
                             title={
                                 <>
-                                    Managerial positions{' '}
+                                    {translate("Managerial positions")}{' '}
                                     <small className="font-normal text-muted-foreground">
-                                        Not covered: no share
-                                    </small>
+                                        {translate("Not covered: no share")}</small>
                                 </>
                             }
                         >

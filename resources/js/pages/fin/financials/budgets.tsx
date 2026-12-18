@@ -78,7 +78,7 @@ function BudgetForm({ year, departments, accounts, selectedDepartment, selectedA
     }
 
     return <Card>
-        <CardHeader><CardTitle>Set a budget for {year}</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{translate("Set a budget for")} {year}</CardTitle></CardHeader>
         <CardContent className="space-y-4">
             <form onSubmit={save} className="space-y-3">
                 <Field label={translate("Department")} error={form.errors.department_id}>
@@ -89,20 +89,20 @@ function BudgetForm({ year, departments, accounts, selectedDepartment, selectedA
                 </Field>
                 <Field label={translate("Account")} error={form.errors.account_code}>
                     <select className={selectClass} value={form.data.account_code} onChange={(event) => form.setData('account_code', event.target.value)} required>
-                        <option value="">Choose an account</option>
+                        <option value="">{translate("Choose an account")}</option>
                         {accounts.map((account) => <option key={account.account_code} value={account.account_code}>{account.account_code} {account.name}</option>)}
                     </select>
                 </Field>
-                <Field label="Amount for the year" error={form.errors.amount}>
+                <Field label={translate("Amount for the year")} error={form.errors.amount}>
                     <Input type="number" min="0" step="0.01" value={form.data.amount} onChange={(event) => form.setData('amount', event.target.value)} required />
                 </Field>
                 <Field label={translate("Notes")} error={form.errors.notes}>
                     <Input maxLength={255} value={form.data.notes} onChange={(event) => form.setData('notes', event.target.value)} />
                 </Field>
-                <Button disabled={form.processing}>Save budget</Button>
+                <Button disabled={form.processing}>{translate("Save budget")}</Button>
             </form>
             <Button type="button" variant="outline" disabled={copy.processing} onClick={() => copy.post(base + '/copy')}>
-                {translate("Copy")} {year - 1} budgets into {year}
+                {translate("Copy")} {year - 1}  {translate("budgets into")} {year}
             </Button>
         </CardContent>
     </Card>;
@@ -110,15 +110,15 @@ function BudgetForm({ year, departments, accounts, selectedDepartment, selectedA
 
 function BudgetRows({ rows, year }: Pick<Props, 'rows' | 'year'>) {
     return <DataTable<Budget>
-        label="Department and account budgets"
+        label={translate("Department and account budgets")}
         rows={rows}
         rowKey={(row) => row.department_id + '/' + row.account_code}
-        empty={`No budgets for ${year} yet.`}
+        empty={translate("No budgets for :value1 yet.", { value1: year })}
         columns={[
             { label: translate("Department"), cell: (row) => row.department_name ?? 'Unknown' },
             { label: translate("Account"), sort: (row) => row.account_code, cell: (row) => <Link className={linkClass} href={base + '?' + new URLSearchParams({ year: String(year), department: row.department_id, account: row.account_code })}>{row.account_code} {row.account_name}</Link> },
-            { label: 'Budget', numeric: true, sort: (row) => Number(row.budget), cell: (row) => <span className="tabular-nums">{money(row.budget)}</span> },
-            { label: 'Committed', numeric: true, sort: (row) => Number(row.committed), cell: (row) => <span className="tabular-nums">{money(row.committed)}</span> },
+            { label: translate("Budget"), numeric: true, sort: (row) => Number(row.budget), cell: (row) => <span className="tabular-nums">{money(row.budget)}</span> },
+            { label: translate("Committed"), numeric: true, sort: (row) => Number(row.committed), cell: (row) => <span className="tabular-nums">{money(row.committed)}</span> },
             { label: translate("Spent"), numeric: true, sort: (row) => Number(row.actual), cell: (row) => <span className="tabular-nums">{money(row.actual)}</span> },
             { label: translate("Left"), numeric: true, sort: (row) => remaining(row), cell: (row) => <span className="tabular-nums">{money(remaining(row))} {remaining(row) < 0 && <Badge variant="destructive">{translate("Over budget")}</Badge>}</span> },
             { label: translate("Used"), sort: (row) => used(row), cell: (row) => used(row) + '%' },
@@ -141,7 +141,7 @@ export default function Budgets(props: Props) {
         <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="hr-card-title" style={{ margin: 0 }}>{translate("Budgets")} {year}{!allDepartments && <span className="ml-2 text-sm font-normal text-muted-foreground">{translate("Your department")}</span>}</h2>
-                <nav aria-label="Budget year" className="flex gap-2">
+                <nav aria-label={translate("Budget year")} className="flex gap-2">
                     {years.map((option) => <Button key={option} asChild variant={option === year ? 'default' : 'outline'} size="sm">
                         <Link href={base + '?year=' + option} aria-current={option === year ? 'page' : undefined}>{option}</Link>
                     </Button>)}
@@ -156,16 +156,16 @@ export default function Budgets(props: Props) {
             </div>
             <div className={'grid items-start gap-4 ' + (canManage ? 'xl:grid-cols-[minmax(0,1fr)_320px]' : '')}>
                 <div className="min-w-0 space-y-4">
-                    <Card><CardHeader><CardTitle>Department and account budgets</CardTitle></CardHeader>
+                    <Card><CardHeader><CardTitle>{translate("Department and account budgets")}</CardTitle></CardHeader>
                         <CardContent><BudgetRows rows={rows} year={year} /></CardContent>
                     </Card>
                     {detail && <Card>
-                        <CardHeader><CardTitle>Usage for {detail.account}</CardTitle></CardHeader>
+                        <CardHeader><CardTitle>{translate("Usage for")} {detail.account}</CardTitle></CardHeader>
                         <CardContent><DataTable<Usage>
-                            label="Budget usage"
+                            label={translate("Budget usage")}
                             rows={detail.rows}
                             rowKey={(usage) => usage.usage_id}
-                            empty="Nothing has used this budget yet."
+                            empty={translate("Nothing has used this budget yet.")}
                             columns={[
                                 { label: translate("Record"), sort: (usage) => usage.source_label, cell: (usage) => <a className={linkClass} href={usage.source_url}>{usage.source_label}</a> },
                                 { label: translate("Kind"), cell: (usage) => usage.kind },
@@ -175,18 +175,18 @@ export default function Budgets(props: Props) {
                         /></CardContent>
                     </Card>}
                     <Card>
-                        <CardHeader><CardTitle>Approved over budget</CardTitle></CardHeader>
+                        <CardHeader><CardTitle>{translate("Approved over budget")}</CardTitle></CardHeader>
                         <CardContent><DataTable<Override>
-                            label="Approved over budget"
+                            label={translate("Approved over budget")}
                             rows={overrides}
                             rowKey={(override) => override.override_id}
-                            empty="No over-budget approvals."
+                            empty={translate("No over-budget approvals.")}
                             columns={[
                                 { label: translate("When"), sort: (override) => override.created_at, cell: (override) => <>{override.created_at}<span className="block text-muted-foreground">{override.username}</span></> },
-                                { label: 'Department and account', sort: (override) => `${override.department_name} ${override.account_code}`, cell: (override) => <>{override.department_name} {override.account_code}
+                                { label: translate("Department and account"), sort: (override) => `${override.department_name} ${override.account_code}`, cell: (override) => <>{override.department_name} {override.account_code}
                                     <a className={'block ' + linkClass} href={override.source_url}>{override.source_label}</a></> },
-                                { label: 'Needed', numeric: true, sort: (override) => Number(override.amount), cell: (override) => <span className="tabular-nums">{money(override.amount)}</span> },
-                                { label: 'Left then', numeric: true, sort: (override) => Number(override.available), cell: (override) => <span className="tabular-nums">{money(override.available)}</span> },
+                                { label: translate("Needed"), numeric: true, sort: (override) => Number(override.amount), cell: (override) => <span className="tabular-nums">{money(override.amount)}</span> },
+                                { label: translate("Left then"), numeric: true, sort: (override) => Number(override.available), cell: (override) => <span className="tabular-nums">{money(override.available)}</span> },
                                 { label: translate("Reason"), cell: (override) => override.reason },
                             ]}
                         /></CardContent>

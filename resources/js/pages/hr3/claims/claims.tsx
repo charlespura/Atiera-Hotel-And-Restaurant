@@ -1,4 +1,4 @@
-import { t as translate } from '@/lib/i18n';
+import { tk, t as translate  } from '@/lib/i18n';
 import { DataTable, ManageTypesLink } from '@/components/erp';
 import { ClaimsVerifyCard } from '@/components/claims-verify';
 import { PageTitle } from '@/components/shell/page-title';
@@ -204,13 +204,13 @@ type Column = {
     render?: (row: Row) => ReactNode;
 };
 function Table({ rows, columns }: { rows: Row[]; columns: Column[] }) {
-    return <DataTable label={columns[0]?.label ?? translate("Records")} rows={rows} rowKey={(row) => String(row.claim_id ?? row.expense_type_id ?? JSON.stringify(row))} empty={translate("No records found.")}
-        columns={columns.map((column) => ({ label: column.label, numeric: column.money, cell: (row: Row) => column.render ? column.render(row) : column.money ? amount(row[column.key]) : text(row[column.key]) }))} />;
+    return <DataTable label={translate(columns[0]?.label ?? '') || translate("Records")} rows={rows} rowKey={(row) => String(row.claim_id ?? row.expense_type_id ?? JSON.stringify(row))} empty={translate("No records found.")}
+        columns={columns.map((column) => ({ label: translate(column.label), numeric: column.money, cell: (row: Row) => column.render ? column.render(row) : column.money ? amount(row[column.key]) : text(row[column.key]) }))} />;
 }
 const claimColumns: Column[] = [
     {
         key: 'reference_id',
-        label: 'Reference',
+        label: tk('Reference'),
         render: (row) => (
             <Link
                 className="underline"
@@ -220,13 +220,13 @@ const claimColumns: Column[] = [
             </Link>
         ),
     },
-    { key: 'event_name', label: 'Event' },
-    { key: 'status', label: 'Status' },
-    { key: 'total_amount', label: 'Total', money: true },
-    { key: 'currency_code', label: 'Currency' },
+    { key: 'event_name', label: tk('Event') },
+    { key: 'status', label: tk('Status') },
+    { key: 'total_amount', label: tk('Total'), money: true },
+    { key: 'currency_code', label: tk('Currency') },
     {
         key: 'created_at',
-        label: 'Created / submitted',
+        label: tk('Created / submitted'),
         render: (row) => text(row.created_at ?? row.submitted_date),
     },
 ];
@@ -238,20 +238,18 @@ function ClaimDetail({ props }: { props: Props }) {
             <Card>
                 <CardHeader>
                     <CardTitle>
-                        Claim {claim.reference_id} · {claim.status}
+                        {translate("Claim")} {claim.reference_id}  {translate("·")} {claim.status}
                     </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
                     {claim.return_note && claim.status === 'Initiated' && (
                         <p role="alert">
-                            Returned for changes: {claim.return_note}
+                            {translate("Returned for changes:")} {claim.return_note}
                         </p>
                     )}
                     {!props.editable && (
                         <p className="text-sm text-muted-foreground">
-                            This claim is locked; expenses and receipts cannot
-                            change.
-                        </p>
+                            {translate("This claim is locked; expenses and receipts cannot change.")}</p>
                     )}
                     <dl className="grid grid-cols-2 gap-2 text-sm">
                         {[
@@ -283,7 +281,7 @@ function ClaimDetail({ props }: { props: Props }) {
                                         .replace(/^./, (c) =>
                                             c.toUpperCase(),
                                         )}{' '}
-                                    by{' '}
+                                    {translate("by")}{' '}
                                     {props.deciderNames?.[String(claim[key])] ??
                                         claim[key]}
                                 </p>
@@ -301,11 +299,11 @@ function ClaimDetail({ props }: { props: Props }) {
                             url={root + 'claims'}
                             action="add_expense"
                             hidden={{ claim_id: id }}
-                            label="Add expense"
+                            label={translate("Add expense")}
                             fields={[
                                 {
                                     name: 'expense_type_id',
-                                    label: 'Expense type',
+                                    label: translate("Expense type"),
                                     type: 'select',
                                     required: true,
                                     options: (props.expenseTypes ?? []).map(
@@ -351,7 +349,7 @@ function ClaimDetail({ props }: { props: Props }) {
             </Card>
             <Card>
                 <CardHeader>
-                    <CardTitle>Receipts and attachments</CardTitle>
+                    <CardTitle>{translate("Receipts and attachments")}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     {props.editable && (
@@ -359,11 +357,11 @@ function ClaimDetail({ props }: { props: Props }) {
                             url={root + 'claims'}
                             action="add_attachment"
                             hidden={{ claim_id: id }}
-                            label="Upload receipt"
+                            label={translate("Upload receipt")}
                             fields={[
                                 {
                                     name: 'file',
-                                    label: 'PDF, JPG or PNG, up to 5 MB',
+                                    label: translate("PDF, JPG or PNG, up to 5 MB"),
                                     type: 'file',
                                     required: true,
                                 },
@@ -383,7 +381,7 @@ function ClaimDetail({ props }: { props: Props }) {
                             { key: 'date_added', label: translate("Added") },
                             {
                                 key: 'action',
-                                label: 'View / download',
+                                label: translate("View / download"),
                                 render: (row) => (
                                     <a
                                         className="underline"
@@ -391,8 +389,7 @@ function ClaimDetail({ props }: { props: Props }) {
                                         rel="noopener"
                                         href={`${root}attachments/${row.attachment_id}`}
                                     >
-                                        Open receipt
-                                    </a>
+                                        {translate("Open receipt")}</a>
                                 ),
                             },
                         ]}
@@ -401,11 +398,11 @@ function ClaimDetail({ props }: { props: Props }) {
             </Card>
             <Card>
                 <CardHeader>
-                    <CardTitle>What you can do</CardTitle>
+                    <CardTitle>{translate("What you can do")}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-5">
                     {!(props.actions ?? []).length && (
-                        <p>Nothing is waiting on you for this claim.</p>
+                        <p>{translate("Nothing is waiting on you for this claim.")}</p>
                     )}
                     {props.actions?.map((action) => (
                         <Form
@@ -415,7 +412,7 @@ function ClaimDetail({ props }: { props: Props }) {
                             hidden={{ claim_id: id }}
                             label={
                                 action === 'return'
-                                    ? 'Return to employee'
+                                    ? translate("Return to employee")
                                     : action[0].toUpperCase() + action.slice(1)
                             }
                             confirm={
@@ -425,7 +422,7 @@ function ClaimDetail({ props }: { props: Props }) {
                                     'reject',
                                     'cancel',
                                 ].includes(action)
-                                    ? `${action[0].toUpperCase() + action.slice(1)} claim ${claim.reference_id}?`
+                                    ? translate(":value1 claim :value2?", { value1: action[0].toUpperCase() + action.slice(1), value2: claim.reference_id })
                                     : undefined
                             }
                             fields={
@@ -456,8 +453,7 @@ function ClaimDetail({ props }: { props: Props }) {
                         className="text-sm underline"
                         href={`${root}claims?reset=1`}
                     >
-                        New claim
-                    </Link>
+                        {translate("New claim")}</Link>
                 </CardContent>
             </Card>
         </>
@@ -471,14 +467,14 @@ export default function Claims(props: Props) {
     const url = root + 'claims';
     return (
         <>
-            <Head title="File a claim" />
+            <Head title={translate("File a claim")} />
             <div className="space-y-6">
-                <PageTitle title="File a claim" fallback />
+                <PageTitle title={translate("File a claim")} fallback />
                 <nav className="hr-actions text-sm"><Link
                         className="hr-link"
                         href="/hr3/claims/expenses-type"
                     >
-                        {translate("Expense types")}</Link><ManageTypesLink href="/hr3/claims/event-types" permission="claims.approve" label="Event types" /></nav>
+                        {translate("Expense types")}</Link><ManageTypesLink href="/hr3/claims/event-types" permission="claims.approve" label={translate("Event types")} /></nav>
                 {Object.entries(flash ?? {})
                     .filter(([, value]) => value)
                     .map(([key, value]) => (
@@ -525,7 +521,7 @@ export default function Claims(props: Props) {
                             <>
                                 <Card>
                                     <CardHeader>
-                                        <CardTitle>My claims</CardTitle>
+                                        <CardTitle>{translate("My claims")}</CardTitle>
                                     </CardHeader>
                                     <CardContent>
                                         <Table
@@ -537,14 +533,9 @@ export default function Claims(props: Props) {
                                 <Card>
                                     <CardHeader>
                                         <CardTitle>
-                                            Create claim request
-                                        </CardTitle>
+                                            {translate("Create claim request")}</CardTitle>
                                         <p className="text-sm text-muted-foreground">
-                                            Create a draft, add expenses and
-                                            receipts, then submit. Your manager
-                                            endorses it and Finance approves it
-                                            for payment.
-                                        </p>
+                                            {translate("Create a draft, add expenses and receipts, then submit. Your manager endorses it and Finance approves it for payment.")}</p>
                                     </CardHeader>
                                     <CardContent>
                                         <Form
@@ -559,7 +550,7 @@ export default function Claims(props: Props) {
                                                               '',
                                                       }
                                             }
-                                            label="Create claim"
+                                            label={translate("Create claim")}
                                             fields={[
                                                 ...(props.canManage
                                                     ? [

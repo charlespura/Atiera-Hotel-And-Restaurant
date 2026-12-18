@@ -37,10 +37,10 @@ final class SessionService
             $start = Carbon::createFromFormat('Y-m-d\TH:i', (string) $input['starts_at']);
             $end = Carbon::createFromFormat('Y-m-d\TH:i', (string) $input['ends_at']);
         } catch (\Throwable) {
-            throw new RuleViolation('Enter a title and an end time after the start time.');
+            throw new RuleViolation(__('Enter a title and an end time after the start time.'));
         }
         if (trim((string) $input['title']) === '' || $start === false || $end === false || $end <= $start) {
-            throw new RuleViolation('Enter a title and an end time after the start time.');
+            throw new RuleViolation(__('Enter a title and an end time after the start time.'));
         }
         $startsAt = $start->format('Y-m-d H:i:00');
         $endsAt = $end->format('Y-m-d H:i:00');
@@ -50,13 +50,13 @@ final class SessionService
             $facility = Db::one("SELECT * FROM facilities WHERE facility_id = ? AND type IN ('Room', 'Hall') AND is_active = 1", [$input['facility_id']]);
             if ($facility) {
                 if ($clash = FacilityService::clash($facility['facility_id'], $startsAt, $endsAt)) {
-                    throw new RuleViolation($facility['name'].' is already booked then ('.$clash['purpose'].'). Choose another room or time.');
+                    throw new RuleViolation(__(':value1 is already booked then (:value2). Choose another room or time.', ['value1' => $facility['name'], 'value2' => $clash['purpose']]));
                 }
                 if ($capacity && $facility['capacity'] && $capacity > (int) $facility['capacity']) {
-                    throw new RuleViolation($facility['name'].' holds up to '.(int) $facility['capacity'].' people.');
+                    throw new RuleViolation(__(':value1 holds up to :value2 people.', ['value1' => $facility['name'], 'value2' => (int) $facility['capacity']]));
                 }
                 if (empty($me['employee_id'])) {
-                    throw new RuleViolation('Your account needs an employee record to book a room.');
+                    throw new RuleViolation(__('Your account needs an employee record to book a room.'));
                 }
             }
         }
@@ -68,8 +68,7 @@ final class SessionService
             ? $this->budgets->check((int) $start->format('Y'), $departmentId, ['5800' => $cost])
             : ['ok' => true, 'lines' => []];
         if (! $check['ok'] && (! $canOverride || mb_strlen($reason) < 10)) {
-            throw new RuleViolation('Over the FIN training budget: '.$this->budgets->summary($check).'. '
-                .($canOverride ? 'Write the reason to approve it over budget.' : 'Ask Finance to raise the budget, or lower the cost.'));
+            throw new RuleViolation(__('Over the FIN training budget: :value1. :value2', ['value1' => $this->budgets->summary($check), 'value2' => $canOverride ? 'Write the reason to approve it over budget.' : 'Ask Finance to raise the budget, or lower the cost.']));
         }
         if (! $check['ok'] && ! $stepUpConfirmed) {
             throw new StepUpRequired('Confirm your identity before you create a session over budget.');

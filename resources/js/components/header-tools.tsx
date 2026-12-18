@@ -116,7 +116,7 @@ export function NotificationBell() {
                     className={iconButton}
                     aria-label={
                         unread
-                            ? `Notifications, ${unread} unread`
+                            ? translate("Notifications, :value1 unread", { value1: unread })
                             : translate("Notifications")
                     }
                 >
@@ -182,7 +182,7 @@ export function NotificationBell() {
                                         </span>
                                         <span className="mt-1 block text-[11px] text-[var(--muted)]">
                                             {ago(item.created_at)}
-                                            {unreadItem && <span className="sr-only"> · unread</span>}
+                                            {unreadItem && <span className="sr-only">  {translate("· unread")}</span>}
                                         </span>
                                     </span>
                                 </button>
@@ -194,8 +194,7 @@ export function NotificationBell() {
                     href="/shared/settings/view-notification"
                     className="block border-t border-[var(--border)] px-4 py-3 text-center text-sm font-medium text-[var(--accent)] hover:bg-[var(--surface-hover)]"
                 >
-                    View all notifications
-                </a>
+                    {translate("View all notifications")}</a>
             </DropdownMenuContent>
         </DropdownMenu>
     );
@@ -249,8 +248,8 @@ export function HeaderClock() {
                     type="button"
                     id="clockButton"
                     className="account-clock"
-                    title={drift || "Philippine time"}
-                    aria-label="Philippine time. Show today's shift and payroll dates"
+                    title={drift || translate("Philippine time")}
+                    aria-label={translate("Philippine time. Show today's shift and payroll dates")}
                 >
                     <time className="account-clock-time">
                         {timeText(now)}
@@ -295,8 +294,8 @@ export function FullscreenButton() {
             type="button"
             className={iconButton}
             aria-pressed={active}
-            aria-label={active ? "Exit fullscreen" : "Enter fullscreen"}
-            title={active ? "Exit fullscreen (Esc)" : "Enter fullscreen"}
+            aria-label={active ? translate("Exit fullscreen") : translate("Enter fullscreen")}
+            title={active ? translate("Exit fullscreen (Esc)") : translate("Enter fullscreen")}
             onClick={async () => {
                 try {
                     if (document.fullscreenElement)

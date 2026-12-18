@@ -70,37 +70,37 @@ function Editor({ props }: { props: Props }) {
 
     const requisitionLabel = (item: RequestChoice) => `${item.title} · ${item.department_name ?? 'Department'} · ${item.slots} slot(s)${Number(item.posting_count) ? ' · already posted' : ''}`;
     return <Card>
-        <CardHeader><CardTitle>{props.editing ? 'Edit job posting' : 'New job posting'}</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{props.editing ? translate("Edit job posting") : translate("New job posting")}</CardTitle></CardHeader>
         <CardContent>
-            {!props.approved.length ? <p className="text-sm text-muted-foreground">No approved manpower requests yet. <Link className="underline underline-offset-4" href="/hr1/recruitment/requisitions.php">Open requisitions</Link></p> :
+            {!props.approved.length ? <p className="text-sm text-muted-foreground">{translate("No approved manpower requests yet.")} <Link className="underline underline-offset-4" href="/hr1/recruitment/requisitions.php">{translate("Open requisitions")}</Link></p> :
                 <form className="space-y-3" onSubmit={(event) => submit(event, '0')}>
-                    <Field label="Approved manpower request" error={form.errors.requisition_id}>
+                    <Field label={translate("Approved manpower request")} error={form.errors.requisition_id}>
                         <select className={shortControl} required disabled={Boolean(props.editing)} value={form.data.requisition_id} onChange={(e) => form.setData('requisition_id', e.target.value)}>
-                            <option value="">Select approved request</option>
+                            <option value="">{translate("Select approved request")}</option>
                             {props.approved.map((item) => <option key={item.requisition_id} value={item.requisition_id}>{requisitionLabel(item)}</option>)}
                         </select>
                     </Field>
-                    <Field label="Job title" error={form.errors.title}><Input required maxLength={128} value={form.data.title} onChange={(e) => form.setData('title', e.target.value)} /></Field>
+                    <Field label={translate("Job title")} error={form.errors.title}><Input required maxLength={128} value={form.data.title} onChange={(e) => form.setData('title', e.target.value)} /></Field>
                     <Field label={translate("Description")} error={form.errors.description}><textarea className={control + ' min-h-28'} required maxLength={10000} value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} /></Field>
-                    <Field label="Qualifications" error={form.errors.qualifications}><textarea className={control + ' min-h-28'} required maxLength={10000} placeholder="One qualification per line" value={form.data.qualifications} onChange={(e) => form.setData('qualifications', e.target.value)} /></Field>
+                    <Field label={translate("Qualifications")} error={form.errors.qualifications}><textarea className={control + ' min-h-28'} required maxLength={10000} placeholder={translate("One qualification per line")} value={form.data.qualifications} onChange={(e) => form.setData('qualifications', e.target.value)} /></Field>
                     <Field label={translate("Screening questions")} error={form.errors.screening_questions}>
-                        <textarea className={control + ' min-h-24'} maxLength={5000} placeholder={'Do you have a health card? | yes/no | Yes\nExpected salary'} value={form.data.screening_questions} onChange={(e) => form.setData('screening_questions', e.target.value)} />
-                        <span className="text-xs text-muted-foreground">One per line. Add <code>| yes/no</code> for a Yes/No question and <code>| Yes</code> or <code>| No</code> for a knockout answer.</span>
+                        <textarea className={control + ' min-h-24'} maxLength={5000} placeholder={translate("Do you have a health card? | yes/no | Yes\nExpected salary")} value={form.data.screening_questions} onChange={(e) => form.setData('screening_questions', e.target.value)} />
+                        <span className="text-xs text-muted-foreground">{translate("One per line. Add")} <code>{translate("| yes/no")}</code>  {translate("for a Yes/No question and")} <code>{translate("| Yes")}</code>  {translate("or")} <code>{translate("| No")}</code>  {translate("for a knockout answer.")}</span>
                     </Field>
                     <div className="grid gap-3 sm:grid-cols-2">
-                        <Field label="Opens" error={form.errors.opens_at}><Input type="date" required value={form.data.opens_at} onChange={(e) => form.setData('opens_at', e.target.value)} /></Field>
-                        <Field label="Closes" error={form.errors.closes_at}><Input type="date" value={form.data.closes_at} onChange={(e) => form.setData('closes_at', e.target.value)} /></Field>
+                        <Field label={translate("Opens")} error={form.errors.opens_at}><Input type="date" required value={form.data.opens_at} onChange={(e) => form.setData('opens_at', e.target.value)} /></Field>
+                        <Field label={translate("Closes")} error={form.errors.closes_at}><Input type="date" value={form.data.closes_at} onChange={(e) => form.setData('closes_at', e.target.value)} /></Field>
                     </div>
-                    <Field label="Work location" error={form.errors.location}><Input maxLength={128} value={form.data.location} onChange={(e) => form.setData('location', e.target.value)} /></Field>
-                    <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.show_salary} onChange={(e) => form.setData('show_salary', e.target.checked)} /> Show the salary range on the careers page</label>
+                    <Field label={translate("Work location")} error={form.errors.location}><Input maxLength={128} value={form.data.location} onChange={(e) => form.setData('location', e.target.value)} /></Field>
+                    <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.show_salary} onChange={(e) => form.setData('show_salary', e.target.checked)} />  {translate("Show the salary range on the careers page")}</label>
                     <InputError message={form.errors.publish} />
                     <div className="flex flex-wrap gap-2">
                         {props.editing ? <Button type="submit" disabled={form.processing}>{translate("Save changes")}</Button> : <>
                             <Button type="button" disabled={form.processing} onClick={() => {
                                 form.transform((data) => ({ ...data, publish: '1' }));
                                 form.post(base, { preserveScroll: true });
-                            }}>Publish now</Button>
-                            <Button type="submit" variant="outline" disabled={form.processing}>Save as draft</Button>
+                            }}>{translate("Publish now")}</Button>
+                            <Button type="submit" variant="outline" disabled={form.processing}>{translate("Save as draft")}</Button>
                         </>}
                         {props.editing && <Link className="ui-button ui-button-secondary inline-flex h-9 items-center" href={base}>{translate("Cancel")}</Link>}
                     </div>
@@ -123,7 +123,7 @@ function PostingActions({ posting }: { posting: Posting }) {
     return <div className="flex flex-wrap gap-2">
         <RowActionLink kind="edit" href={base + '?edit=' + encodeURIComponent(posting.posting_id)} />
         {posting.status === 'Published' && <a className="ui-button ui-button-secondary inline-flex h-8 items-center" href={'/careers/index.php?id=' + encodeURIComponent(posting.posting_id)} target="_blank" rel="noopener">{translate("View")}</a>}
-        {(posting.status === 'Draft' || posting.status === 'Closed') && <Button size="sm" onClick={() => router.post(base + '/' + posting.posting_id + '/transition', { action: 'publish' }, { preserveScroll: true })}>Publish</Button>}
+        {(posting.status === 'Draft' || posting.status === 'Closed') && <Button size="sm" onClick={() => router.post(base + '/' + posting.posting_id + '/transition', { action: 'publish' }, { preserveScroll: true })}>{translate("Publish")}</Button>}
         {posting.status === 'Published' && <Button size="sm" variant="outline" onClick={() => router.post(base + '/' + posting.posting_id + '/transition', { action: 'close' }, { preserveScroll: true })}>{translate("Close")}</Button>}
     </div>;
 }
@@ -136,12 +136,12 @@ export default function Postings(props: Props) {
             <FlashMessage />
             <div className="hr-split hr-split-form">
                 <Card>
-                    <CardHeader><CardTitle>{translate("Job postings")}</CardTitle><p>Published postings appear on the public careers page</p></CardHeader>
+                    <CardHeader><CardTitle>{translate("Job postings")}</CardTitle><p>{translate("Published postings appear on the public careers page")}</p></CardHeader>
                     <CardContent>
-                        <DataTable label={translate("Job postings")} rows={props.postings} rowKey={(posting) => posting.posting_id} empty="No job postings yet. Create one from an approved manpower request." columns={[
-                            { label: translate("Job"), cell: (posting) => <><strong>{posting.title}</strong><br /><span className="text-xs text-muted-foreground">{posting.department_name ?? translate("Department")} · {posting.slots} slot(s)</span></>, sort: (posting) => posting.title },
-                            { label: 'Open dates', cell: (posting) => <span className="whitespace-nowrap">{dateOnly(posting.opens_at)} – {posting.closes_at ? dateOnly(posting.closes_at) : 'no end'}</span>, sort: (posting) => posting.opens_at },
-                            { label: translate("Applicants"), cell: (posting) => <><Link className="hr-link" href={'/hr1/applicants/pipeline.php?posting=' + encodeURIComponent(posting.posting_id)}>{posting.applicants} applied</Link>{Number(posting.hired) > 0 ? ' · ' + posting.hired + ' hired' : ''}</>, sort: (posting) => Number(posting.applicants) },
+                        <DataTable label={translate("Job postings")} rows={props.postings} rowKey={(posting) => posting.posting_id} empty={translate("No job postings yet. Create one from an approved manpower request.")} columns={[
+                            { label: translate("Job"), cell: (posting) => <><strong>{posting.title}</strong><br /><span className="text-xs text-muted-foreground">{posting.department_name ?? translate("Department")}  {translate("·")} {posting.slots}  {translate("slot(s)")}</span></>, sort: (posting) => posting.title },
+                            { label: translate("Open dates"), cell: (posting) => <span className="whitespace-nowrap">{dateOnly(posting.opens_at)} – {posting.closes_at ? dateOnly(posting.closes_at) : translate("no end")}</span>, sort: (posting) => posting.opens_at },
+                            { label: translate("Applicants"), cell: (posting) => <><Link className="hr-link" href={'/hr1/applicants/pipeline.php?posting=' + encodeURIComponent(posting.posting_id)}>{posting.applicants}  {translate("applied")}</Link>{Number(posting.hired) > 0 ? ' · ' + posting.hired + ' hired' : ''}</>, sort: (posting) => Number(posting.applicants) },
                             { label: translate("Status"), cell: (posting) => <StatusBadge status={posting.status} /> },
                             { label: translate("Actions"), cell: (posting) => <PostingActions posting={posting} /> },
                         ]} />

@@ -29,7 +29,7 @@ export default function Guest(props: Props) {
     const [generation, restart] = useState(0);
     return (
         <>
-            <Head title="ATIÉRA · Self-service" />
+            <Head title={t('ATIÉRA · Self-service')} />
             <div
                 className="k-app"
                 id="kiosk"
@@ -212,7 +212,7 @@ function Session({ api, logo, brand, renew }: Props & { renew: () => void }) {
         return (
             <div className="k-loading">
                 <img src={logo} alt="" width={44} height={56} />
-                <p>{error || 'Starting…'}</p>
+                <p>{error || t('Starting…')}</p>
             </div>
         );
     const controls = { data, w, go, busy, send };

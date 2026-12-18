@@ -205,28 +205,28 @@ final class DashboardService
             $late = $timed ? self::minutesLate($shift['starts'], $clock['first_in']) : 0;
             $isLate = $timed && strtotime($clock['first_in']) > strtotime($shift['starts']) + $grace;
             if (! empty($clock['last_out']) && strtotime($clock['last_out']) >= strtotime($clock['first_in'])) {
-                $day = array_merge($day, ['state' => 'out', 'tone' => 'success', 'text' => 'Clocked out '.self::time($clock['last_out']),
-                    'detail' => 'In '.self::time($clock['first_in']).' · '.self::num((float) $clock['hours']).' h worked']);
+                $day = array_merge($day, ['state' => 'out', 'tone' => 'success', 'text' => __('Clocked out :value1', ['value1' => self::time($clock['last_out'])]),
+                    'detail' => __('In :value1 · :value2 h worked', ['value1' => self::time($clock['first_in']), 'value2' => self::num((float) $clock['hours'])])]);
             } else {
-                $day = array_merge($day, ['state' => $isLate ? 'late' : 'in', 'tone' => $isLate ? 'warning' : 'success', 'text' => 'Clocked in '.self::time($clock['first_in']),
-                    'detail' => $timed ? ($isLate ? $late.' min late' : 'On time') : ($shift ? 'Still on shift' : 'No shift scheduled today')]);
+                $day = array_merge($day, ['state' => $isLate ? 'late' : 'in', 'tone' => $isLate ? 'warning' : 'success', 'text' => __('Clocked in :value1', ['value1' => self::time($clock['first_in'])]),
+                    'detail' => $timed ? ($isLate ? __(':minutes min late', ['minutes' => $late]) : __('On time')) : ($shift ? __('Still on shift') : __('No shift scheduled today'))]);
             }
         } elseif ($leave) {
-            $day = array_merge($day, ['state' => 'leave', 'tone' => 'info', 'text' => 'On '.$leave['leave_name'],
-                'detail' => $leave['end_date'] > $today ? 'Until '.Format::date($leave['end_date'], 'D, M j') : 'Back tomorrow']);
+            $day = array_merge($day, ['state' => 'leave', 'tone' => 'info', 'text' => __('On :value1', ['value1' => $leave['leave_name']]),
+                'detail' => ($leave['end_date'] > $today ? __('Until :value1', ['value1' => Format::date($leave['end_date'], 'D, M j')]) : __('Back tomorrow'))]);
         } elseif ($shift && ! $shift['starts']) {
-            $day = array_merge($day, ['state' => 'upcoming', 'tone' => 'info', 'text' => 'Working today', 'detail' => 'Not clocked in yet']);
+            $day = array_merge($day, ['state' => 'upcoming', 'tone' => 'info', 'text' => __('Working today'), 'detail' => __('Not clocked in yet')]);
         } elseif ($shift) {
             $starts = (int) strtotime($shift['starts']);
             if ($now < $starts + $grace) {
-                $day = array_merge($day, ['state' => 'upcoming', 'tone' => 'info', 'text' => 'Shift starts '.self::time($shift['starts']), 'detail' => 'Not clocked in yet']);
+                $day = array_merge($day, ['state' => 'upcoming', 'tone' => 'info', 'text' => __('Shift starts :value1', ['value1' => self::time($shift['starts'])]), 'detail' => __('Not clocked in yet')]);
             } elseif ($now < strtotime($shift['ends'])) {
-                $day = array_merge($day, ['state' => 'missing', 'tone' => 'danger', 'text' => 'Not clocked in yet', 'detail' => 'Shift started '.self::time($shift['starts'])]);
+                $day = array_merge($day, ['state' => 'missing', 'tone' => 'danger', 'text' => __('Not clocked in yet'), 'detail' => __('Shift started :value1', ['value1' => self::time($shift['starts'])])]);
             } else {
-                $day = array_merge($day, ['state' => 'missing', 'tone' => 'danger', 'text' => 'No clock-in recorded', 'detail' => 'Ask your supervisor to correct it']);
+                $day = array_merge($day, ['state' => 'missing', 'tone' => 'danger', 'text' => __('No clock-in recorded'), 'detail' => __('Ask your supervisor to correct it')]);
             }
         } elseif ($holiday) {
-            $day = array_merge($day, ['state' => 'holiday', 'tone' => 'info', 'text' => (string) $holiday, 'detail' => 'Holiday · no shift today']);
+            $day = array_merge($day, ['state' => 'holiday', 'tone' => 'info', 'text' => (string) $holiday, 'detail' => __('Holiday · no shift today')]);
         }
 
         return $day;
@@ -500,16 +500,15 @@ final class DashboardService
         foreach (Db::all('SELECT lr.created_at at, lt.leave_name, lr.start_date, lr.end_date, lr.total_days, lr.status FROM leave_requests lr
                           JOIN leave_types lt ON lt.leave_type_id = lr.leave_type_id WHERE lr.employee_id = ? ORDER BY lr.created_at DESC LIMIT 5', [$empId]) as $row) {
             $requests[] = ['type' => 'leave', 'at' => $row['at'], 'title' => $row['leave_name'], 'status' => $row['status'], 'href' => '/hr3/leave/assign-leave.php',
-                'detail' => Format::date($row['start_date'], 'M j').($row['end_date'] !== $row['start_date'] ? ' – '.Format::date($row['end_date'], 'M j') : '').' · '
-                    .self::num((float) $row['total_days']).' day(s)'];
+                'detail' => __(':value1:value2 · :value3 day(s)', ['value1' => Format::date($row['start_date'], 'M j'), 'value2' => $row['end_date'] !== $row['start_date'] ? ' – '.Format::date($row['end_date'], 'M j') : '', 'value3' => self::num((float) $row['total_days'])])];
         }
         foreach (Db::all('SELECT created_at at, reference_id, currency_code, total_amount, status FROM claims WHERE employee_id = ? ORDER BY created_at DESC LIMIT 5', [$empId]) as $row) {
             $requests[] = ['type' => 'claim', 'at' => $row['at'], 'title' => 'Claim '.($row['reference_id'] ?: ''), 'status' => $row['status'], 'href' => '/hr3/claims/view-assign-claim.php', 'detail' => self::amount($row)];
         }
         try {
             foreach (Db::all('SELECT created_at at, work_date, hours, status FROM overtime_requests WHERE employee_id = ? ORDER BY created_at DESC LIMIT 5', [$empId]) as $row) {
-                $requests[] = ['type' => 'overtime', 'at' => $row['at'], 'title' => 'Overtime', 'status' => $row['status'], 'href' => '/hr3/overtime/requests.php',
-                    'detail' => Format::date($row['work_date'], 'M j').' · '.rtrim(rtrim(number_format((float) $row['hours'], 2), '0'), '.').' h'];
+                $requests[] = ['type' => 'overtime', 'at' => $row['at'], 'title' => __('Overtime'), 'status' => $row['status'], 'href' => '/hr3/overtime/requests.php',
+                    'detail' => __(':value1 · :value2 h', ['value1' => Format::date($row['work_date'], 'M j'), 'value2' => rtrim(rtrim(number_format((float) $row['hours'], 2), '0'), '.')])];
             }
         } catch (Throwable $error) {
             $this->skip('overtime', $error);

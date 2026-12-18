@@ -49,7 +49,7 @@ final class AddShiftController
                         'is_overnight' => $request->boolean('is_overnight') ? 1 : 0,
                     ]);
                 } elseif (! $current) {
-                    return redirect($base)->with('danger', 'Shift not found.');
+                    return redirect($base)->with('danger', __('Shift not found.'));
                 } elseif ($action === 'toggle_active') {
                     $message = 'Shift switched '.($service->toggleActive($current) ? 'on' : 'off').'.';
                 } else {

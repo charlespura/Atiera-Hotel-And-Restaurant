@@ -12,16 +12,14 @@ use Illuminate\Support\Str;
 /** Fuel purchases (Dr 5600 for the department, Cr the cash account) and the LOG2 transport cost figures. */
 final class FuelService
 {
-    public function __construct(private JournalPoster $journal, private BudgetGuard $budgets, private AuditTrail $audit)
-    {
-    }
+    public function __construct(private JournalPoster $journal, private BudgetGuard $budgets, private AuditTrail $audit) {}
 
     /** Vehicles that can take fuel, labelled as the legacy option list labels them. */
     public function vehicleOptions(): array
     {
         return array_map(static fn (array $v): array => [
             'value' => $v['vehicle_id'],
-            'label' => $v['plate_no'] . ' · ' . $v['name'] . ' · ' . $v['seats'] . ' seats' . ($v['status'] !== 'Available' ? ' · ' . $v['status'] : ''),
+            'label' => $v['plate_no'].' · '.$v['name'].' · '.$v['seats'].' seats'.($v['status'] !== 'Available' ? ' · '.$v['status'] : ''),
         ], Db::all("SELECT vehicle_id, plate_no, name, seats, status FROM fleet_vehicles WHERE status <> 'Out of service' ORDER BY plate_no"));
     }
 
@@ -33,16 +31,16 @@ final class FuelService
     /**
      * Record fuel bought for a vehicle from the Fuel log form.
      *
-     * @param array{liters: float|string, amount: float|string, odometer?: int|string|null, station?: ?string, receipt_no?: ?string, paid_from?: ?string, department_id?: ?string} $in
+     * @param  array{liters: float|string, amount: float|string, odometer?: int|string|null, station?: ?string, receipt_no?: ?string, paid_from?: ?string, department_id?: ?string}  $in
      */
     public function record(string $vehicleId, string $date, array $in, string $actor): array
     {
         $vehicle = Db::one('SELECT * FROM fleet_vehicles WHERE vehicle_id = ?', [$vehicleId]);
-        if (!$vehicle) {
-            throw new RuleViolation('Choose the vehicle.');
+        if (! $vehicle) {
+            throw new RuleViolation(__('Choose the vehicle.'));
         }
         if ($date > date('Y-m-d')) {
-            throw new RuleViolation('The fuel date cannot be in the future.');
+            throw new RuleViolation(__('The fuel date cannot be in the future.'));
         }
         $odometer = ($in['odometer'] ?? '') !== '' && ($in['odometer'] ?? null) !== null ? (int) $in['odometer'] : null;
         $this->post(
@@ -67,10 +65,10 @@ final class FuelService
     public function post(array $vehicle, ?string $tripId, string $date, float $liters, float $amount, ?int $odometer, string $station, string $receipt, string $paidFrom, ?string $departmentId, string $actor): string
     {
         if ($liters <= 0 || $amount <= 0) {
-            throw new RuleViolation('Enter the liters and the amount paid.');
+            throw new RuleViolation(__('Enter the liters and the amount paid.'));
         }
-        if (!Db::val('SELECT 1 FROM fin_accounts WHERE account_code = ? AND is_cash = 1 AND is_active = 1', [$paidFrom])) {
-            throw new RuleViolation('Choose the cash account the fuel was paid from.');
+        if (! Db::val('SELECT 1 FROM fin_accounts WHERE account_code = ? AND is_cash = 1 AND is_active = 1', [$paidFrom])) {
+            throw new RuleViolation(__('Choose the cash account the fuel was paid from.'));
         }
         $departmentId = $departmentId ?: ($vehicle['department_id'] ?: null);
 
@@ -85,7 +83,7 @@ final class FuelService
                 'Fuel',
                 $id,
                 $date,
-                'Fuel ' . $vehicle['plate_no'] . ' · ' . self::qty($liters) . ' L' . ($station !== '' ? ' · ' . $station : ''),
+                'Fuel '.$vehicle['plate_no'].' · '.self::qty($liters).' L'.($station !== '' ? ' · '.$station : ''),
                 [JournalPoster::debit('5600', $amount, $departmentId, $vehicle['plate_no']), JournalPoster::credit($paidFrom, $amount, null, $receipt ?: 'Fuel')],
                 'Posted',
                 $actor,

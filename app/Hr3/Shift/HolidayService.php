@@ -13,9 +13,7 @@ use App\Support\Db;
  */
 final class HolidayService
 {
-    public function __construct(private AuditTrail $audit)
-    {
-    }
+    public function __construct(private AuditTrail $audit) {}
 
     public const PAY_RULES = ['regular' => 'Regular holiday (+100% for work)', 'special' => 'Special day (+30% for work)', 'none' => 'Normal day (no premium)'];
 
@@ -29,8 +27,8 @@ final class HolidayService
         $rows = Db::all("SELECT holiday_type_id, holiday_name, holiday_date, description FROM holidays
                          WHERE is_recurring_yearly = 1 AND status = 'Active' AND YEAR(holiday_date) = ?", [$fromYear]);
         foreach ($rows as $h) {
-            $next = ($fromYear + 1) . substr($h['holiday_date'], 4);
-            if (!checkdate((int) substr($next, 5, 2), (int) substr($next, 8, 2), $fromYear + 1)) {
+            $next = ($fromYear + 1).substr($h['holiday_date'], 4);
+            if (! checkdate((int) substr($next, 5, 2), (int) substr($next, 8, 2), $fromYear + 1)) {
                 continue; // February 29
             }
             $copied += Db::exec(
@@ -40,7 +38,8 @@ final class HolidayService
                 [$h['holiday_type_id'], $h['holiday_name'], $next, $h['description'], $userId, $h['holiday_name'], $fromYear + 1]
             );
         }
-        $this->record('schedule.holiday.copy', ['description' => "Copied $copied recurring holiday(s) from $fromYear to " . ($fromYear + 1)]);
+        $this->record('schedule.holiday.copy', ['description' => "Copied $copied recurring holiday(s) from $fromYear to ".($fromYear + 1)]);
+
         return $copied;
     }
 
@@ -56,24 +55,26 @@ final class HolidayService
      */
     public function saveHoliday(?array $before, array $row, string $userId): string
     {
-        if ($row['holiday_name'] === '' || !$row['holiday_date'] || !Db::val('SELECT 1 FROM holiday_types WHERE holiday_type_id = ?', [$row['holiday_type_id']])) {
-            throw new RuleViolation('Enter the holiday name, date and type.');
+        if ($row['holiday_name'] === '' || ! $row['holiday_date'] || ! Db::val('SELECT 1 FROM holiday_types WHERE holiday_type_id = ?', [$row['holiday_type_id']])) {
+            throw new RuleViolation(__('Enter the holiday name, date and type.'));
         }
         if ($before) {
             Db::exec('UPDATE holidays SET holiday_type_id = ?, holiday_name = ?, holiday_date = ?, description = ?, is_recurring_yearly = ?, status = ? WHERE holiday_id = ?', [...array_values($row), $before['holiday_id']]);
-            $this->record('schedule.holiday.update', ['description' => 'Changed the holiday ' . $row['holiday_name'], 'details' => ['holiday_id' => $before['holiday_id']],
+            $this->record('schedule.holiday.update', ['description' => 'Changed the holiday '.$row['holiday_name'], 'details' => ['holiday_id' => $before['holiday_id']],
                 'before' => array_intersect_key($before, $row), 'after' => $row]);
+
             return 'Holiday updated.';
         }
         Db::exec('INSERT INTO holidays (holiday_id, holiday_type_id, holiday_name, holiday_date, description, is_recurring_yearly, status, created_by) VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?)', [...array_values($row), $userId]);
-        $this->record('schedule.holiday.create', ['description' => 'Added the holiday ' . $row['holiday_name'] . ' on ' . $row['holiday_date']]);
+        $this->record('schedule.holiday.create', ['description' => 'Added the holiday '.$row['holiday_name'].' on '.$row['holiday_date']]);
+
         return 'Holiday added.';
     }
 
     public function deleteHoliday(array $holiday): void
     {
         Db::exec('DELETE FROM holidays WHERE holiday_id = ?', [$holiday['holiday_id']]);
-        $this->record('schedule.holiday.delete', ['description' => 'Deleted the holiday ' . $holiday['holiday_name'] . ' on ' . $holiday['holiday_date']]);
+        $this->record('schedule.holiday.delete', ['description' => 'Deleted the holiday '.$holiday['holiday_name'].' on '.$holiday['holiday_date']]);
     }
 
     public function findType(string $typeId): ?array
@@ -88,30 +89,32 @@ final class HolidayService
     public function saveType(?array $before, array $row): string
     {
         if ($row['type_name'] === '') {
-            throw new RuleViolation('Type name is required.');
+            throw new RuleViolation(__('Type name is required.'));
         }
         if ($before) {
             Db::exec('UPDATE holiday_types SET type_name = ?, description = ?, color_code = ?, is_paid = ?, pay_rule = ? WHERE holiday_type_id = ?', [...array_values($row), $before['holiday_type_id']]);
-            $this->record('schedule.holiday_type.update', ['description' => 'Changed the holiday type ' . $row['type_name'], 'details' => ['holiday_type_id' => $before['holiday_type_id']],
+            $this->record('schedule.holiday_type.update', ['description' => 'Changed the holiday type '.$row['type_name'], 'details' => ['holiday_type_id' => $before['holiday_type_id']],
                 'before' => array_intersect_key($before, $row), 'after' => $row]);
+
             return 'Holiday type updated.';
         }
         Db::exec('INSERT INTO holiday_types (holiday_type_id, type_name, description, color_code, is_paid, pay_rule) VALUES (UUID(), ?, ?, ?, ?, ?)', array_values($row));
-        $this->record('schedule.holiday_type.create', ['description' => 'Added the holiday type ' . $row['type_name']]);
+        $this->record('schedule.holiday_type.create', ['description' => 'Added the holiday type '.$row['type_name']]);
+
         return 'Holiday type added.';
     }
 
     /** Delete a holiday type no holiday uses. Throws RuleViolation when it is missing or used. */
     public function deleteType(?array $type): void
     {
-        if (!$type) {
-            throw new RuleViolation('Holiday type not found.');
+        if (! $type) {
+            throw new RuleViolation(__('Holiday type not found.'));
         }
         if (Db::val('SELECT 1 FROM holidays WHERE holiday_type_id = ? LIMIT 1', [$type['holiday_type_id']])) {
-            throw new RuleViolation('This holiday type is used by holidays, so it is kept. Change or delete those holidays first.');
+            throw new RuleViolation(__('This holiday type is used by holidays, so it is kept. Change or delete those holidays first.'));
         }
         Db::exec('DELETE FROM holiday_types WHERE holiday_type_id = ?', [$type['holiday_type_id']]);
-        $this->record('schedule.holiday_type.delete', ['description' => 'Deleted the holiday type ' . $type['type_name']]);
+        $this->record('schedule.holiday_type.delete', ['description' => 'Deleted the holiday type '.$type['type_name']]);
     }
 
     /** Every holiday type by name, with how many holidays use it ('used'). */
@@ -124,7 +127,7 @@ final class HolidayService
     public function holidays(int $year, int $month): array
     {
         return Db::all('SELECT h.*, t.type_name, t.color_code, t.is_paid AS type_is_paid, t.pay_rule FROM holidays h JOIN holiday_types t ON t.holiday_type_id = h.holiday_type_id
-                     WHERE YEAR(h.holiday_date) = ?' . ($month >= 1 && $month <= 12 ? ' AND MONTH(h.holiday_date) = ' . $month : '') . ' ORDER BY h.holiday_date', [$year]);
+                     WHERE YEAR(h.holiday_date) = ?'.($month >= 1 && $month <= 12 ? ' AND MONTH(h.holiday_date) = '.$month : '').' ORDER BY h.holiday_date', [$year]);
     }
 
     /** This year's holidays: total, this month, and active ones still to come. */
@@ -140,6 +143,7 @@ final class HolidayService
     {
         return Db::one("SELECT h.holiday_name, h.holiday_date, DATEDIFF(h.holiday_date, CURDATE()) AS days FROM holidays h WHERE h.holiday_date >= CURDATE() AND h.status = 'Active' ORDER BY h.holiday_date LIMIT 1");
     }
+
     /** Translate the legacy audit options without changing action names or details. */
     private function record(string $action, array $options): void
     {

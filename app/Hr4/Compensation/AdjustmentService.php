@@ -24,10 +24,10 @@ final class AdjustmentService
     {
         $employee = Lookups::employee($employeeId);
         if (! $employee || $proposed <= 0 || $reason === '') {
-            throw new RuleViolation('Choose an employee, a new salary and a reason.');
+            throw new RuleViolation(__('Choose an employee, a new salary and a reason.'));
         }
         if (Db::val("SELECT 1 FROM compensation_adjustments WHERE employee_id = ? AND status = 'Pending'", [$employee['employee_id']])) {
-            throw new RuleViolation('This employee already has a pending adjustment.', 1);
+            throw new RuleViolation(__('This employee already has a pending adjustment.'), 1);
         }
         $id = (string) Str::uuid();
         Db::exec(
@@ -46,10 +46,10 @@ final class AdjustmentService
     {
         $adj = Db::one("SELECT * FROM compensation_adjustments WHERE adjustment_id = ? AND status = 'Pending'", [$adjustmentId]);
         if (! $adj) {
-            throw new RuleViolation('This adjustment is no longer pending.', 1);
+            throw new RuleViolation(__('This adjustment is no longer pending.'), 1);
         }
         if ($adj['requested_by'] === $me['user_id']) {
-            throw new RuleViolation('You proposed this adjustment, so another approver must decide.');
+            throw new RuleViolation(__('You proposed this adjustment, so another approver must decide.'));
         }
         Db::tx(function () use ($adj, $action, $me) {
             Db::exec(

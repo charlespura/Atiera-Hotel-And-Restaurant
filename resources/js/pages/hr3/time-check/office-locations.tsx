@@ -211,93 +211,93 @@ export default function OfficeLocations(props: Props) {
 
     return (
         <>
-            <Head title="Office location and kiosks" />
+            <Head title={translate("Office location and kiosks")} />
             <div className="space-y-6">
                 <header>
-                    <PageTitle title="Office location and kiosks" fallback />
-                    <p className="mt-1 text-sm text-muted-foreground">Manage where and on which devices employees can clock in.</p>
+                    <PageTitle title={translate("Office location and kiosks")} fallback />
+                    <p className="mt-1 text-sm text-muted-foreground">{translate("Manage where and on which devices employees can clock in.")}</p>
                 </header>
                 <FlashMessage />
 
                 <section className="hr-card space-y-4">
                     <div className="hr-card-title">
-                        <span>Office locations</span>
-                        {!editing && <Link className="ui-button ui-button-primary" href={`${page}?edit=new`} preserveScroll>+ New office location</Link>}
+                        <span>{translate("Office locations")}</span>
+                        {!editing && <Link className="ui-button ui-button-primary" href={`${page}?edit=new`} preserveScroll>{translate("+ New office location")}</Link>}
                     </div>
-                    <DataTable label={translate("Records")} rows={props.locations} rowKey={(location) => String(location.id)} empty="No office locations yet." columns={[
+                    <DataTable label={translate("Records")} rows={props.locations} rowKey={(location) => String(location.id)} empty={translate("No office locations yet.")} columns={[
     { label: translate("Office"), cell: (location) => location.office_name },
-    { label: 'Latitude', numeric: true, cell: (location) => location.latitude },
-    { label: 'Longitude', numeric: true, cell: (location) => location.longitude },
-    { label: 'Radius', cell: (location) => <>{location.allowed_radius} m</> },
+    { label: translate("Latitude"), numeric: true, cell: (location) => location.latitude },
+    { label: translate("Longitude"), numeric: true, cell: (location) => location.longitude },
+    { label: translate("Radius"), cell: (location) => <>{location.allowed_radius}  {translate("m")}</> },
     { label: translate("Added"), cell: (location) => location.created_at },
     { label: translate("Actions"), cell: (location) => <><div className="ui-actions">
-                                        <RowActionLink kind="edit" label={`Edit ${location.office_name}`} href={`${page}?edit=${location.id}`} preserveScroll />
-                                        <form onSubmit={post} data-confirm={`Delete ${location.office_name}? Clock-in checked by location will no longer be accepted here.`}>
+                                        <RowActionLink kind="edit" label={translate("Edit :value1", { value1: location.office_name })} href={`${page}?edit=${location.id}`} preserveScroll />
+                                        <form onSubmit={post} data-confirm={translate("Delete :value1? Clock-in checked by location will no longer be accepted here.", { value1: location.office_name })}>
                                             <input type="hidden" name="action" value="delete" /><input type="hidden" name="id" value={location.id} />
-                                            <RowAction kind="delete" label={`Delete ${location.office_name}`} type="submit" />
+                                            <RowAction kind="delete" label={translate("Delete :value1", { value1: location.office_name })} type="submit" />
                                         </form>
                                     </div></> },
 ]} />
-                    <p className="text-sm text-muted-foreground">A clock-in checked by location is accepted inside the configured radius.</p>
+                    <p className="text-sm text-muted-foreground">{translate("A clock-in checked by location is accepted inside the configured radius.")}</p>
                 </section>
 
                 <div className={editing ? 'hr-split' : ''}>
                     <section className="hr-card space-y-3">
-                        <h2 className="hr-card-title">Map</h2>
-                        <div ref={mapElement} className={`${editing ? 'h-[420px]' : 'h-80'} rounded-md border`} aria-label="Map of office locations" />
-                        {editing && <p className="text-sm text-muted-foreground">Click the map to move the point.</p>}
+                        <h2 className="hr-card-title">{translate("Map")}</h2>
+                        <div ref={mapElement} className={`${editing ? 'h-[420px]' : 'h-80'} rounded-md border`} aria-label={translate("Map of office locations")} />
+                        {editing && <p className="text-sm text-muted-foreground">{translate("Click the map to move the point.")}</p>}
                     </section>
                     {editing && <section ref={formCard} className="hr-card space-y-4" style={{ scrollMarginTop: 16 }}>
-                        <h2 className="hr-card-title">{editingExisting ? `Edit ${props.editing?.office_name}` : 'New office location'}</h2>
+                        <h2 className="hr-card-title">{editingExisting ? translate("Edit :value1", { value1: props.editing?.office_name }) : translate("New office location")}</h2>
                     <form onSubmit={post} className="space-y-3">
                         <input type="hidden" name="action" value="save" /><input type="hidden" name="id" value={props.editing?.id ?? ''} />
-                        <label className="block space-y-1 text-sm"><span>Office name</span><input className="hr-input w-full" name="office_name" required maxLength={100} defaultValue={props.editing?.office_name ?? ''} /></label>
+                        <label className="block space-y-1 text-sm"><span>{translate("Office name")}</span><input className="hr-input w-full" name="office_name" required maxLength={100} defaultValue={props.editing?.office_name ?? ''} /></label>
                         <div className="grid gap-3 sm:grid-cols-2">
-                            <label className="space-y-1 text-sm"><span className="block">Latitude</span><input ref={latitudeRef} onInput={moveFromInputs} className="hr-input w-full" type="number" step="0.00000001" min="-90" max="90" name="latitude" required defaultValue={props.editing?.latitude ?? ''} /></label>
-                            <label className="space-y-1 text-sm"><span className="block">Longitude</span><input ref={longitudeRef} onInput={moveFromInputs} className="hr-input w-full" type="number" step="0.00000001" min="-180" max="180" name="longitude" required defaultValue={props.editing?.longitude ?? ''} /></label>
+                            <label className="space-y-1 text-sm"><span className="block">{translate("Latitude")}</span><input ref={latitudeRef} onInput={moveFromInputs} className="hr-input w-full" type="number" step="0.00000001" min="-90" max="90" name="latitude" required defaultValue={props.editing?.latitude ?? ''} /></label>
+                            <label className="space-y-1 text-sm"><span className="block">{translate("Longitude")}</span><input ref={longitudeRef} onInput={moveFromInputs} className="hr-input w-full" type="number" step="0.00000001" min="-180" max="180" name="longitude" required defaultValue={props.editing?.longitude ?? ''} /></label>
                         </div>
-                        <label className="block space-y-1 text-sm"><span>Allowed radius (meters)</span><input ref={radiusRef} onInput={moveFromInputs} className="hr-input w-full" type="number" min="1" name="allowed_radius" required defaultValue={props.editing?.allowed_radius ?? 100} /></label>
+                        <label className="block space-y-1 text-sm"><span>{translate("Allowed radius (meters)")}</span><input ref={radiusRef} onInput={moveFromInputs} className="hr-input w-full" type="number" min="1" name="allowed_radius" required defaultValue={props.editing?.allowed_radius ?? 100} /></label>
                         <div className="flex flex-wrap gap-2">
-                            <button type="button" onClick={useCurrentLocation} className="ui-button ui-button-secondary">Use my current location</button>
-                            <button className="ui-button ui-button-primary">{editingExisting ? 'Update location' : 'Save location'}</button>
+                            <button type="button" onClick={useCurrentLocation} className="ui-button ui-button-secondary">{translate("Use my current location")}</button>
+                            <button className="ui-button ui-button-primary">{editingExisting ? translate("Update location") : translate("Save location")}</button>
                             <Link className="ui-button ui-button-secondary" href={page} preserveScroll>{translate("Cancel")}</Link>
                         </div>
-                        <p className="text-sm text-muted-foreground" role="status">{locationStatus || 'Stand in the office and use your current location, or type the coordinates. Click the map to move the point.'}</p>
+                        <p className="text-sm text-muted-foreground" role="status">{locationStatus || translate("Stand in the office and use your current location, or type the coordinates. Click the map to move the point.")}</p>
                     </form>
                     </section>}
                 </div>
 
                 <section className="hr-card space-y-4">
                     <div>
-                        <h2 className="text-lg font-medium">Kiosk devices</h2>
-                        <p className="text-sm text-muted-foreground">{props.thisKiosk ? `This browser is the kiosk ${props.thisKiosk.name}.` : 'This browser is not a kiosk.'} With no kiosk registered, clock-in works on any device. Once one is registered, only registered kiosks can clock people in.</p>
+                        <h2 className="text-lg font-medium">{translate("Kiosk devices")}</h2>
+                        <p className="text-sm text-muted-foreground">{props.thisKiosk ? translate("This browser is the kiosk :value1.", { value1: props.thisKiosk.name }) : translate("This browser is not a kiosk.")}  {translate("With no kiosk registered, clock-in works on any device. Once one is registered, only registered kiosks can clock people in.")}</p>
                     </div>
                     <form onSubmit={post} className="flex flex-wrap items-end gap-3">
                         <input type="hidden" name="action" value="register_kiosk" />
-                        <label className="space-y-1 text-sm"><span className="block">{translate("Kiosk name")}</span><input className="hr-input" name="kiosk_name" required maxLength={100} placeholder="e.g. Lobby kiosk" /></label>
-                        <label className="space-y-1 text-sm"><span className="block">{translate("Office")}</span><select className="hr-input" name="kiosk_office_id"><option value="">Any office</option>{props.locations.map((location) => <option key={location.id} value={location.id}>{location.office_name}</option>)}</select></label>
-                        <button className="ui-button ui-button-secondary">Register this browser as a kiosk</button>
+                        <label className="space-y-1 text-sm"><span className="block">{translate("Kiosk name")}</span><input className="hr-input" name="kiosk_name" required maxLength={100} placeholder={translate("e.g. Lobby kiosk")} /></label>
+                        <label className="space-y-1 text-sm"><span className="block">{translate("Office")}</span><select className="hr-input" name="kiosk_office_id"><option value="">{translate("Any office")}</option>{props.locations.map((location) => <option key={location.id} value={location.id}>{location.office_name}</option>)}</select></label>
+                        <button className="ui-button ui-button-secondary">{translate("Register this browser as a kiosk")}</button>
                     </form>
-                    <DataTable label="Kiosk devices" rows={props.kiosks} rowKey={(kiosk) => String(kiosk.device_id)} empty="No kiosks registered: clock-in works on any device." columns={[
-    { label: translate("Kiosk"), cell: (kiosk) => <>{kiosk.name}{props.thisKiosk?.device_id === kiosk.device_id ? ' · This browser' : ''}</> },
+                    <DataTable label={translate("Kiosk devices")} rows={props.kiosks} rowKey={(kiosk) => String(kiosk.device_id)} empty={translate("No kiosks registered: clock-in works on any device.")} columns={[
+    { label: translate("Kiosk"), cell: (kiosk) => <>{kiosk.name}{props.thisKiosk?.device_id === kiosk.device_id ? translate(" · This browser") : ''}</> },
     { label: translate("Office"), cell: (kiosk) => kiosk.office_name || 'Any office' },
     { label: translate("Last used"), cell: (kiosk) => kiosk.last_used_at || 'Never' },
     { label: translate("Status"), cell: (kiosk) => kiosk.revoked_at ? 'Removed' : 'Active' },
-    { label: translate("Actions"), cell: (kiosk) => !kiosk.revoked_at && <form onSubmit={post} data-confirm={`Remove the kiosk ${kiosk.name}? It can no longer clock anyone in.`}>
+    { label: translate("Actions"), cell: (kiosk) => !kiosk.revoked_at && <form onSubmit={post} data-confirm={translate("Remove the kiosk :value1? It can no longer clock anyone in.", { value1: kiosk.name })}>
                                         <input type="hidden" name="action" value="revoke_kiosk" /><input type="hidden" name="device_id" value={kiosk.device_id} />
-                                        <RowAction kind="delete" label="Remove kiosk" type="submit" />
+                                        <RowAction kind="delete" label={translate("Remove kiosk")} type="submit" />
                                     </form> },
 ]} />
                 </section>
 
                 <section className="hr-card space-y-3">
-                    <h2 className="text-lg font-medium">Office network</h2>
+                    <h2 className="text-lg font-medium">{translate("Office network")}</h2>
                     <form onSubmit={post} className="flex flex-wrap items-end gap-3">
                         <input type="hidden" name="action" value="save_office_ips" />
-                        <label className="min-w-72 flex-1 space-y-1 text-sm"><span className="block">Allowed IP addresses or ranges</span><input className="hr-input w-full" name="office_ips" defaultValue={props.officeIps} placeholder="e.g. 203.0.113.10, 192.168.1.0/24" /></label>
-                        <button className="ui-button ui-button-secondary">Save network</button>
+                        <label className="min-w-72 flex-1 space-y-1 text-sm"><span className="block">{translate("Allowed IP addresses or ranges")}</span><input className="hr-input w-full" name="office_ips" defaultValue={props.officeIps} placeholder={translate("e.g. 203.0.113.10, 192.168.1.0/24")} /></label>
+                        <button className="ui-button ui-button-secondary">{translate("Save network")}</button>
                     </form>
-                    <p className="text-sm text-muted-foreground">Your address now: {props.clientIp}. Leave empty to allow any network.</p>
+                    <p className="text-sm text-muted-foreground">{translate("Your address now:")} {props.clientIp}{translate(". Leave empty to allow any network.")}</p>
                 </section>
             </div>
         </>

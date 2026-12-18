@@ -122,11 +122,11 @@ final class ShiftRequestService
             [$employeeId],
         );
         if (! $employee) {
-            return ['ok' => false, 'message' => 'Choose an employee.'];
+            return ['ok' => false, 'message' => __('Choose an employee.')];
         }
         $own = (string) $employee['employee_id'] === $requesterId;
         if (! $own && ! $this->access->can($user, 'schedule.manage', $employee)) {
-            return ['ok' => false, 'message' => 'You can file shift requests only for yourself or for employees in your department.'];
+            return ['ok' => false, 'message' => __('You can file shift requests only for yourself or for employees in your department.')];
         }
 
         $type = Db::one(
@@ -134,29 +134,29 @@ final class ShiftRequestService
             [(string) ($input['request_type'] ?? '')],
         );
         if (! $type) {
-            return ['ok' => false, 'message' => 'Choose a request type.'];
+            return ['ok' => false, 'message' => __('Choose a request type.')];
         }
         $behavior = self::behavior((string) $type['type_name'], (string) ($type['behavior_key'] ?? ''));
         if (! (int) $type['is_active']) {
             return ['ok' => false, 'message' => $behavior === 'half_day' ? 'Half day is filed as half-day leave.' : 'Choose a request type.'];
         }
         if ($behavior === 'half_day') {
-            return ['ok' => false, 'message' => 'Half day is filed as half-day leave.'];
+            return ['ok' => false, 'message' => __('Half day is filed as half-day leave.')];
         }
 
         $date = (string) ($input['request_date'] ?? '');
         $otherDate = (string) ($input['other_date'] ?? '');
         if (! self::validDate($date) || ($otherDate !== '' && ! self::validDate($otherDate))) {
-            return ['ok' => false, 'message' => 'Enter valid dates.'];
+            return ['ok' => false, 'message' => __('Enter valid dates.')];
         }
         $today = CarbonImmutable::today();
         foreach (array_filter([$date, $otherDate]) as $requestedDate) {
             $day = CarbonImmutable::parse($requestedDate);
             if ($day->lt($today)) {
-                return ['ok' => false, 'message' => 'Shift requests are for today or later. Past days are corrected by HR.'];
+                return ['ok' => false, 'message' => __('Shift requests are for today or later. Past days are corrected by HR.')];
             }
             if ($day->gt($today->addDays(60))) {
-                return ['ok' => false, 'message' => 'Shift requests can be filed up to 60 days ahead.'];
+                return ['ok' => false, 'message' => __('Shift requests can be filed up to 60 days ahead.')];
             }
         }
 
@@ -172,7 +172,7 @@ final class ShiftRequestService
                 || (string) $swapEmployee['employee_id'] === (string) $employee['employee_id']
                 || (string) $swapEmployee['department_id'] !== (string) $employee['department_id']
             ) {
-                return ['ok' => false, 'message' => 'Swap with a co-worker of the same department.'];
+                return ['ok' => false, 'message' => __('Swap with a co-worker of the same department.')];
             }
         }
         if (Db::val(
@@ -203,7 +203,7 @@ final class ShiftRequestService
 
         $pendingStatusId = $this->statusId('pending');
         if ($pendingStatusId === null) {
-            return ['ok' => false, 'message' => 'Shift request statuses are not configured.'];
+            return ['ok' => false, 'message' => __('Shift request statuses are not configured.')];
         }
         $requestId = (string) Str::uuid();
         $notes = mb_substr(trim((string) ($input['notes'] ?? '')), 0, 1000);
@@ -289,16 +289,16 @@ final class ShiftRequestService
                 || self::behavior((string) $request['request_type'], (string) ($request['request_behavior'] ?? '')) !== 'swap'
                 || (string) ($request['swap_employee_id'] ?? '') !== $employeeId
             ) {
-                return ['ok' => false, 'message' => 'Swap request not found.'];
+                return ['ok' => false, 'message' => __('Swap request not found.')];
             }
             if (strtolower((string) $request['status']) !== 'pending' || $request['peer_status'] !== 'Pending') {
-                return ['ok' => false, 'message' => 'This swap was already answered.'];
+                return ['ok' => false, 'message' => __('This swap was already answered.')];
             }
             $values = ['peer_status' => $accept ? 'Accepted' : 'Declined', 'peer_at' => now(), 'updated_at' => now()];
             if (! $accept) {
                 $rejectedId = $this->statusId('rejected');
                 if ($rejectedId === null) {
-                    return ['ok' => false, 'message' => 'Shift request statuses are not configured.'];
+                    return ['ok' => false, 'message' => __('Shift request statuses are not configured.')];
                 }
                 $values['status_id'] = $rejectedId;
             }
@@ -307,7 +307,7 @@ final class ShiftRequestService
                 ->where('peer_status', 'Pending')
                 ->update($values);
             if ($updated !== 1) {
-                return ['ok' => false, 'message' => 'This swap was already answered.'];
+                return ['ok' => false, 'message' => __('This swap was already answered.')];
             }
 
             return ['ok' => true, 'message' => $accept ? 'Swap accepted. It now waits for the manager.' : 'Swap declined.', 'request' => $request];
@@ -340,13 +340,13 @@ final class ShiftRequestService
             $result = LaravelDB::transaction(function () use ($user, $requestId, $approve, $note, $actorEmployeeId): array {
                 $request = $this->lockedRequest($requestId);
                 if (! $request) {
-                    return ['ok' => false, 'message' => 'Request not found.'];
+                    return ['ok' => false, 'message' => __('Request not found.')];
                 }
                 if ((string) $request['employee_id'] === $actorEmployeeId) {
-                    return ['ok' => false, 'message' => 'You cannot approve your own shift request.'];
+                    return ['ok' => false, 'message' => __('You cannot approve your own shift request.')];
                 }
                 if (! $this->access->can($user, 'schedule.manage', $request)) {
-                    return ['ok' => false, 'message' => 'Only the manager of this employee\'s department can decide this request.'];
+                    return ['ok' => false, 'message' => __('Only the manager of this employee\'s department can decide this request.')];
                 }
                 if (strtolower((string) $request['status']) !== 'pending') {
                     return ['ok' => false, 'message' => 'This request was already '.(string) $request['status'].'.'];
@@ -356,7 +356,7 @@ final class ShiftRequestService
                 if ($approve) {
                     $behavior = self::behavior((string) $request['request_type'], (string) ($request['request_behavior'] ?? ''));
                     if ($behavior === 'swap' && $request['peer_status'] !== 'Accepted') {
-                        return ['ok' => false, 'message' => 'The co-worker has not accepted the swap yet.'];
+                        return ['ok' => false, 'message' => __('The co-worker has not accepted the swap yet.')];
                     }
                     $changes = $this->changes($request);
                     if (is_string($changes)) {
@@ -371,7 +371,7 @@ final class ShiftRequestService
 
                 $statusId = $this->statusId($approve ? 'approved' : 'rejected');
                 if ($statusId === null) {
-                    return ['ok' => false, 'message' => 'Shift request statuses are not configured.'];
+                    return ['ok' => false, 'message' => __('Shift request statuses are not configured.')];
                 }
 
                 if ($approve) {
@@ -468,29 +468,29 @@ final class ShiftRequestService
         $result = LaravelDB::transaction(function () use ($user, $requestId): array {
             $request = $this->lockedRequest($requestId);
             if (! $request) {
-                return ['ok' => false, 'message' => 'Request not found.'];
+                return ['ok' => false, 'message' => __('Request not found.')];
             }
             $employeeId = (string) ($this->access->for($user)['employee_id'] ?? '');
             $own = (string) $request['employee_id'] === $employeeId;
             if (! $own && ! $this->access->can($user, 'schedule.manage', $request)) {
-                return ['ok' => false, 'message' => 'You cannot cancel this request.'];
+                return ['ok' => false, 'message' => __('You cannot cancel this request.')];
             }
             if (strtolower((string) $request['status']) !== 'pending') {
-                return ['ok' => false, 'message' => 'Only pending requests can be cancelled (approved ones changed the schedule: change the schedule instead).'];
+                return ['ok' => false, 'message' => __('Only pending requests can be cancelled (approved ones changed the schedule: change the schedule instead).')];
             }
             $cancelledId = $this->statusId('cancelled');
             if ($cancelledId === null) {
-                return ['ok' => false, 'message' => 'Shift request statuses are not configured.'];
+                return ['ok' => false, 'message' => __('Shift request statuses are not configured.')];
             }
             $updated = LaravelDB::table('employee_shift_requests')
                 ->where('request_id', $requestId)
                 ->where('status_id', $request['status_id'])
                 ->update(['status_id' => $cancelledId, 'updated_at' => now()]);
             if ($updated !== 1) {
-                return ['ok' => false, 'message' => 'This request was changed by someone else.'];
+                return ['ok' => false, 'message' => __('This request was changed by someone else.')];
             }
 
-            return ['ok' => true, 'message' => 'Request cancelled.', 'request' => $own ? $request : null];
+            return ['ok' => true, 'message' => __('Request cancelled.'), 'request' => $own ? $request : null];
         });
         if ($result['ok']) {
             $this->audit->log('shift.request.cancel', ['request_id' => $requestId], ['description' => 'Cancelled shift request '.$requestId]);

@@ -39,8 +39,7 @@ export default function Setting(props: Props) {
 
                 <Panel title={translate("Sign-in & security")}>
                     <p className="mb-3 text-sm text-muted-foreground">
-                        Two-factor authentication (
-                        <strong
+                        {translate("Two-factor authentication (")}<strong
                             className={
                                 props.twoFactor
                                     ? "text-emerald-700 dark:text-emerald-400"
@@ -49,36 +48,26 @@ export default function Setting(props: Props) {
                         >
                             {props.twoFactor ? translate('On') : translate('Off')}
                         </strong>
-                        ), passkeys, the browsers where you are signed in and
-                        your trusted browsers are on one page.
-                    </p>
+                        {translate("), passkeys, the browsers where you are signed in and your trusted browsers are on one page.")}</p>
                     <Button asChild>
                         <a href="/shared/user/security.php">
-                            Open Sign-in &amp; security
-                        </a>
+                            {translate("Open Sign-in & security")}</a>
                     </Button>
                 </Panel>
 
                 {props.reviewReady && (
-                    <Panel title="Answers you shared with ATIERAbot reviewers">
+                    <Panel title={translate("Answers you shared with ATIERAbot reviewers")}>
                         <p className="mb-3 text-sm text-muted-foreground">
-                            When you mark an ATIERAbot answer{" "}
-                            <strong>Incorrect</strong>, you can tick{" "}
-                            <strong>{translate("Share")}</strong> so the system admins can fix
-                            it. Only that question and answer is shared, with
-                            your name, emails, phone, ID numbers and peso
-                            amounts hidden. Admins do not see who sent it, and
-                            each one is deleted {props.retentionDays} days after
-                            you shared it. Nothing is shared unless you tick the
-                            box.
-                        </p>
+                            {translate("When you mark an ATIERAbot answer")}{" "}
+                            <strong>{translate("Incorrect")}</strong>{translate(", you can tick")}{" "}
+                            <strong>{translate("Share")}</strong>  {translate("so the system admins can fix it. Only that question and answer is shared, with your name, emails, phone, ID numbers and peso amounts hidden. Admins do not see who sent it, and each one is deleted")} {props.retentionDays}  {translate("days after you shared it. Nothing is shared unless you tick the box.")}</p>
                         {props.shared.length > 0 ? (
                             <div className="space-y-3">
                                 <DataTable
-                                    label="Answers you shared"
+                                    label={translate("Answers you shared")}
                                     rows={props.shared}
                                     rowKey={(r) => r.review_id}
-                                    empty="You have not shared any answers."
+                                    empty={translate("You have not shared any answers.")}
                                     columns={[
                                         {
                                             label: translate("Shared"),
@@ -97,7 +86,7 @@ export default function Setting(props: Props) {
                                             ),
                                         },
                                         {
-                                            label: "Deleted on",
+                                            label: translate("Deleted on"),
                                             cell: (r) => date(r.expires_at),
                                         },
                                     ]}
@@ -111,22 +100,18 @@ export default function Setting(props: Props) {
                                         )
                                     }
                                 >
-                                    Delete all {props.shared.length} now
-                                </Button>
+                                    {translate("Delete all")} {props.shared.length}  {translate("now")}</Button>
                             </div>
                         ) : (
                             <p className="text-sm text-muted-foreground">
-                                You have not shared any answers.
-                            </p>
+                                {translate("You have not shared any answers.")}</p>
                         )}
                     </Panel>
                 )}
 
                 <Panel title={translate("Discord")}>
                     <p className="mb-3 text-sm text-muted-foreground">
-                        Connect your Discord account to receive your shift
-                        schedules and updates directly in Discord. Choose what
-                        is sent in{" "}
+                        {translate("Connect your Discord account to receive your shift schedules and updates directly in Discord. Choose what is sent in")}{" "}
                         <Link
                             className="font-medium underline underline-offset-4"
                             href="/shared/settings/notification-preferences"
@@ -136,15 +121,13 @@ export default function Setting(props: Props) {
                     </p>
                     {!props.hasEmployee ? (
                         <Notice tone="info">
-                            Your account is not linked to an employee record, so
-                            Discord cannot be connected.
-                        </Notice>
+                            {translate("Your account is not linked to an employee record, so Discord cannot be connected.")}</Notice>
                     ) : props.discord ? (
                         <div className="flex flex-wrap items-center gap-3">
                             <span className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300">
-                                Connected as{" "}
+                                {translate("Connected as")}{" "}
                                 {props.discord.username ||
-                                    "your Discord account"}
+                                    translate("your Discord account")}
                             </span>
                             <Button
                                 variant="destructive"
@@ -155,8 +138,7 @@ export default function Setting(props: Props) {
                                     )
                                 }
                             >
-                                Disconnect
-                            </Button>
+                                {translate("Disconnect")}</Button>
                         </div>
                     ) : (
                         <Button

@@ -7,6 +7,7 @@ use App\Shared\Notifications\EmailDelivery;
 use App\Support\Access;
 use App\Support\Audit\AuditTrail;
 use App\Support\Db;
+use App\Support\Lookups;
 use App\Support\Notifications\Notifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
@@ -34,7 +35,7 @@ final class RosterService
     {
         $days = array_map(static fn (int $offset): string => CarbonImmutable::parse($monday)->addDays($offset)->toDateString(), range(0, 6));
         $out = ['days' => $days, 'employees' => [], 'cells' => [], 'notes' => [], 'restWork' => [], 'leave' => [], 'holidays' => []];
-        if (! \App\Support\Lookups::positionMatches($department, $position)) {
+        if (! Lookups::positionMatches($department, $position)) {
             return $out;
         }
 
@@ -690,15 +691,15 @@ final class RosterService
     {
         $monday = self::monday($monday);
         if (! $this->departmentExists($departmentId)) {
-            return ['ok' => false, 'message' => 'Choose a department.', 'notified' => 0];
+            return ['ok' => false, 'message' => __('Choose a department.'), 'notified' => 0];
         }
         if (! $this->access->can($user, 'schedule.manage', ['department_id' => $departmentId])) {
-            return ['ok' => false, 'message' => 'You can publish only your own department\'s roster.', 'notified' => 0];
+            return ['ok' => false, 'message' => __('You can publish only your own department\'s roster.'), 'notified' => 0];
         }
 
         $sunday = CarbonImmutable::parse($monday)->addDays(6)->toDateString();
         if ($sunday < CarbonImmutable::today()->toDateString()) {
-            return ['ok' => false, 'message' => 'That week is over.', 'notified' => 0];
+            return ['ok' => false, 'message' => __('That week is over.'), 'notified' => 0];
         }
         $publishFrom = $this->publishFrom();
         if ($monday < $publishFrom) {
@@ -709,12 +710,12 @@ final class RosterService
             ];
         }
         if ($this->publicationRecord($departmentId, $monday) !== null) {
-            return ['ok' => false, 'message' => 'That week is already published. Changes now tell each employee at once.', 'notified' => 0];
+            return ['ok' => false, 'message' => __('That week is already published. Changes now tell each employee at once.'), 'notified' => 0];
         }
 
         $week = $this->publicationWeek($departmentId, $monday);
         if ($week['shifts'] === 0) {
-            return ['ok' => false, 'message' => 'Nobody has a shift that week yet. Build the roster first.', 'notified' => 0];
+            return ['ok' => false, 'message' => __('Nobody has a shift that week yet. Build the roster first.'), 'notified' => 0];
         }
 
         $result = LaravelDB::transaction(function () use ($user, $departmentId, $monday): array {
@@ -727,7 +728,7 @@ final class RosterService
                 'people_notified' => 0,
             ]);
             if ($inserted !== 1) {
-                return ['ok' => false, 'message' => 'That week was just published by someone else.', 'notified' => 0];
+                return ['ok' => false, 'message' => __('That week was just published by someone else.'), 'notified' => 0];
             }
 
             $notified = 0;

@@ -139,7 +139,7 @@ function StatementTable({ title, rows, total, totalLabel, extra = [] }: {
         columns={[{ label: translate("Account") }, { label: translate("Amount"), numeric: true }]}
         rows={[...rows.map((row) => ({ id: row.account_code, cells: [accountLabel(row), money(row.cents / 100)] })), ...extra]}
         footer={total === undefined ? undefined : [totalLabel, money(total)]}
-        empty="No posted entries."
+        empty={translate("No posted entries.")}
     />;
 }
 
@@ -154,12 +154,12 @@ function AgingTable({ title, rows }: { title: string; rows: AgingRow[] }) {
             id: row.name,
             cells: [row.name, ...(Object.keys(buckets) as (keyof typeof buckets)[]).map((key) => row[key] === undefined ? '—' : money(row[key]))],
         }))}
-        empty="Nothing outstanding."
+        empty={translate("Nothing outstanding.")}
     />;
 }
 
 function MatchBadge({ matched }: { matched: boolean }) {
-    return <Badge variant={matched ? 'secondary' : 'destructive'}>{matched ? translate("Matched") : 'Not balanced'}</Badge>;
+    return <Badge variant={matched ? 'secondary' : 'destructive'}>{matched ? translate("Matched") : translate("Not balanced")}</Badge>;
 }
 
 function ReportBody({ report, from, to, department, canOpenPayments }: Props) {
@@ -168,50 +168,50 @@ function ReportBody({ report, from, to, department, canOpenPayments }: Props) {
             return <>
                 <StatCards items={[
                     { label: translate("Cash and bank"), value: money(report.cash) },
-                    { label: translate("Receivables"), value: money(report.receivables), detail: 'Unpaid customer invoices' },
-                    { label: translate("Payables"), value: money(report.payables), detail: 'Unpaid supplier bills after withholding' },
-                    { label: 'Stock value', value: money(report.stock), detail: 'LOG1 storerooms at average cost' },
-                    { label: 'Revenue this month', value: money(report.revenue) },
-                    { label: 'Expenses this month', value: money(report.expenses) },
-                    { label: 'Net income this month', value: money(report.netIncome) },
+                    { label: translate("Receivables"), value: money(report.receivables), detail: translate("Unpaid customer invoices") },
+                    { label: translate("Payables"), value: money(report.payables), detail: translate("Unpaid supplier bills after withholding") },
+                    { label: translate("Stock value"), value: money(report.stock), detail: translate("LOG1 storerooms at average cost") },
+                    { label: translate("Revenue this month"), value: money(report.revenue) },
+                    { label: translate("Expenses this month"), value: money(report.expenses) },
+                    { label: translate("Net income this month"), value: money(report.netIncome) },
                     {
-                        label: 'Waiting in FIN', value: report.toApprove + report.toRelease + report.budgetChecks + report.drafts,
+                        label: translate("Waiting in FIN"), value: report.toApprove + report.toRelease + report.budgetChecks + report.drafts,
                         detail: report.toApprove + ' to approve · ' + report.toRelease + ' to release · ' + report.budgetChecks + ' budget checks · ' + report.drafts + ' drafts',
                     },
                 ]} />
-                <ReportTable title="Approved payments waiting for release"
-                    columns={[{ label: 'Payee type' }, { label: 'Vouchers', numeric: true }, { label: translate("Amount"), numeric: true }]}
+                <ReportTable title={translate("Approved payments waiting for release")}
+                    columns={[{ label: translate("Payee type") }, { label: translate("Vouchers"), numeric: true }, { label: translate("Amount"), numeric: true }]}
                     rows={report.vouchers.map((voucher) => ({ id: voucher.payee_type, cells: [voucher.payee_type, voucher.count, money(voucher.amount)] }))}
                     empty={translate("Nothing waiting.")}
                 />
-                {canOpenPayments && <a className="inline-block font-medium underline underline-offset-4 print:hidden" href="/fin/financials/payables.php">Go to payments</a>}
+                {canOpenPayments && <a className="inline-block font-medium underline underline-offset-4 print:hidden" href="/fin/financials/payables.php">{translate("Go to payments")}</a>}
             </>;
         case 'trial':
             return <>
-                <ReportTable title="Trial balance"
+                <ReportTable title={translate("Trial balance")}
                     columns={[{ label: translate("Account") }, { label: translate("Type") }, { label: translate("Debit"), numeric: true }, { label: translate("Credit"), numeric: true }]}
                     rows={report.rows.map((row) => ({ id: row.account_code, cells: [accountLabel(row), row.type, row.debit ? money(row.debit) : '', row.credit ? money(row.credit) : ''] }))}
                     footer={[<>{translate("Total")} <MatchBadge matched={report.matched} /></>, '', money(report.debit), money(report.credit)]}
-                    empty="No posted entries yet."
+                    empty={translate("No posted entries yet.")}
                 />
                 <p className={muted}>{translate("As of")} {to}</p>
             </>;
         case 'income':
             return <>
                 <div className="grid items-start gap-4 lg:grid-cols-2">
-                    <StatementTable title="Revenue" rows={report.revenue} totalLabel="Total revenue" total={report.revenueTotal} />
+                    <StatementTable title={translate("Revenue")} rows={report.revenue} totalLabel="Total revenue" total={report.revenueTotal} />
                     <StatementTable title={translate("Expenses")} rows={report.expenses} totalLabel="Total expenses" total={report.expenseTotal} />
                 </div>
-                <p className="font-semibold tabular-nums">{report.netIncome >= 0 ? 'Net income' : 'Net loss'} <span className="ml-2">{money(report.netIncome)}</span></p>
-                <p className={muted}>{from}  {translate("to")} {to} · {department ? 'Lines posted with the selected department' : 'Whole hotel'}</p>
+                <p className="font-semibold tabular-nums">{report.netIncome >= 0 ? translate("Net income") : translate("Net loss")} <span className="ml-2">{money(report.netIncome)}</span></p>
+                <p className={muted}>{from}  {translate("to")} {to}  {translate("·")} {department ? translate("Lines posted with the selected department") : translate("Whole hotel")}</p>
             </>;
         case 'balance':
             return <>
                 <div className="grid items-start gap-4 lg:grid-cols-2">
                     <StatementTable title={translate("Assets")} rows={report.assets} totalLabel="Total assets" total={report.assetTotal} />
                     <div className="space-y-4">
-                        <StatementTable title="Liabilities" rows={report.liabilities} totalLabel="Total liabilities" total={report.liabilityTotal} />
-                        <StatementTable title="Equity" rows={report.equity} totalLabel="Total liabilities and equity" total={report.liabilitiesAndEquity}
+                        <StatementTable title={translate("Liabilities")} rows={report.liabilities} totalLabel="Total liabilities" total={report.liabilityTotal} />
+                        <StatementTable title={translate("Equity")} rows={report.equity} totalLabel="Total liabilities and equity" total={report.liabilitiesAndEquity}
                             extra={[{ id: 'earnings', cells: ['Earnings to date', money(report.earnings)] }]} />
                     </div>
                 </div>
@@ -219,24 +219,24 @@ function ReportBody({ report, from, to, department, canOpenPayments }: Props) {
             </>;
         case 'aging':
             return <>
-                <AgingTable title="Receivables (customers)" rows={report.receivables} />
-                <AgingTable title="Payables (suppliers)" rows={report.payables} />
+                <AgingTable title={translate("Receivables (customers)")} rows={report.receivables} />
+                <AgingTable title={translate("Payables (suppliers)")} rows={report.payables} />
             </>;
         case 'tax':
             return <>
                 <p className={muted}>{from}  {translate("to")} {to}</p>
                 <StatCards items={[
-                    { label: 'Output VAT (sales)', value: money(report.outputVat) },
-                    { label: 'Input VAT (purchases)', value: money(report.inputVat) },
-                    { label: report.netVat >= 0 ? 'VAT payable' : 'Excess input VAT', value: money(Math.abs(report.netVat)), detail: 'BIR 2550Q' },
+                    { label: translate("Output VAT (sales)"), value: money(report.outputVat) },
+                    { label: translate("Input VAT (purchases)"), value: money(report.inputVat) },
+                    { label: report.netVat >= 0 ? 'VAT payable' : 'Excess input VAT', value: money(Math.abs(report.netVat)), detail: translate("BIR 2550Q") },
                 ]} />
-                <ReportTable title="Expanded withholding tax per supplier"
-                    columns={[{ label: translate("Supplier") }, { label: 'TIN' }, { label: translate("Payments"), numeric: true }, { label: 'Income payment', numeric: true }, { label: 'Tax withheld', numeric: true }]}
+                <ReportTable title={translate("Expanded withholding tax per supplier")}
+                    columns={[{ label: translate("Supplier") }, { label: 'TIN' }, { label: translate("Payments"), numeric: true }, { label: translate("Income payment"), numeric: true }, { label: translate("Tax withheld"), numeric: true }]}
                     rows={report.withholding.map((row) => ({ id: row.supplier_id, cells: [row.name, row.tin ?? 'Missing', row.payments, money(row.base), money(row.withheld)] }))}
                     footer={['Total withheld', '', '', '', money(report.totalWithheld)]}
-                    empty="No tax withheld in this period."
+                    empty={translate("No tax withheld in this period.")}
                 />
-                <p className={muted}>Issue a BIR 2307 to each supplier. The total goes to the 1601-EQ.</p>
+                <p className={muted}>{translate("Issue a BIR 2307 to each supplier. The total goes to the 1601-EQ.")}</p>
             </>;
     }
 }
@@ -245,10 +245,10 @@ export default function Reports(props: Props) {
     const { report, tabs, from, to, department } = props;
     const title = tabs[report.tab];
 
-    return <AppLayout breadcrumbs={[{ title: 'Financial reports', href: base }]}>
+    return <AppLayout breadcrumbs={[{ title: translate("Financial reports"), href: base }]}>
         <Head title={title + ' | Financial reports'} />
         <div className="fin-report space-y-4 print:p-0">
-            <PageTitle title="Financial reports" fallback />
+            <PageTitle title={translate("Financial reports")} fallback />
             {/* The module tabs are in main's tab row above the page (components/shell). */}
             {report.tab !== 'summary' && report.tab !== 'aging' && <PeriodFilter key={[report.tab, from, to, department].join('/')} {...props} />}
             <ReportBody {...props} />

@@ -35,7 +35,7 @@ final class TasksController
         }
         $employee = $employeeId !== '' ? $this->tasks->employee($employeeId) : null;
         if ($employeeId !== '' && ! $employee) {
-            return redirect('/hr1/onboarding/tasks')->with('warning', 'Employee not found.');
+            return redirect('/hr1/onboarding/tasks')->with('warning', __('Employee not found.'));
         }
 
         $target = $employee ? [
@@ -94,12 +94,12 @@ final class TasksController
                     $input['due_date'] ?? null,
                 );
 
-                return back()->with('success', 'Task added.');
+                return back()->with('success', __('Task added.'));
             }
 
             abort_unless($this->access->can($user, 'onboarding.task.complete', $target), 403);
             if (empty($input['task_id'])) {
-                throw new RuleViolation('Choose an onboarding task.');
+                throw new RuleViolation(__('Choose an onboarding task.'));
             }
             if ($input['action'] === 'complete') {
                 $this->tasks->complete((string) $employee['employee_id'], $input['task_id'], $user);
@@ -107,7 +107,7 @@ final class TasksController
                 $this->tasks->reopen((string) $employee['employee_id'], $input['task_id']);
             }
 
-            return back()->with('success', $input['action'] === 'complete' ? 'Task completed.' : 'Task reopened.');
+            return back()->with('success', ($input['action'] === 'complete' ? __('Task completed.') : __('Task reopened.')));
         } catch (RuleViolation $exception) {
             return back()->with('danger', $exception->getMessage());
         }

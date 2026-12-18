@@ -55,8 +55,8 @@ function GradeForm({ grade }: { grade: Partial<Grade> }) {
         <Panel
             title={
                 grade.grade_id
-                    ? `Edit grade: ${grade.code} · ${grade.name}`
-                    : 'Add grade'
+                    ? translate("Edit grade: :value1 · :value2", { value1: grade.code, value2: grade.name })
+                    : translate("Add grade")
             }
             actions={
                 <Link className={linkClass} href={base}>
@@ -68,7 +68,7 @@ function GradeForm({ grade }: { grade: Partial<Grade> }) {
                     <Input
                         required
                         maxLength={16}
-                        placeholder="SG-5"
+                        placeholder={translate("SG-5")}
                         value={form.data.code}
                         onChange={(e) => form.setData('code', e.target.value)}
                     />
@@ -81,7 +81,7 @@ function GradeForm({ grade }: { grade: Partial<Grade> }) {
                         onChange={(e) => form.setData('name', e.target.value)}
                     />
                 </Field>
-                <Field label="Minimum">
+                <Field label={translate("Minimum")}>
                     <Input
                         required
                         type="number"
@@ -92,7 +92,7 @@ function GradeForm({ grade }: { grade: Partial<Grade> }) {
                         }
                     />
                 </Field>
-                <Field label="Maximum">
+                <Field label={translate("Maximum")}>
                     <Input
                         required
                         type="number"
@@ -141,12 +141,10 @@ export default function SalaryGrades({
                     <div>
                         <PageTitle title={translate("Salary grades")} fallback />
                         <p className="text-sm text-muted-foreground">
-                            Monthly ranges; employees outside their range are
-                            flagged.
-                        </p>
+                            {translate("Monthly ranges; employees outside their range are flagged.")}</p>
                     </div>
                     <Button asChild>
-                        <Link href={`${base}?edit=new`}>Add grade</Link>
+                        <Link href={`${base}?edit=new`}>{translate("Add grade")}</Link>
                     </Button>
                 </header>
                 <FlashMessage />
@@ -160,18 +158,18 @@ export default function SalaryGrades({
                     label={translate("Salary grades")}
                     rows={grades}
                     rowKey={(grade) => grade.grade_id}
-                    empty="No salary grades yet."
+                    empty={translate("No salary grades yet.")}
                     columns={[
                         {
                             label: translate("Grade"),
                             cell: (grade) => (
                                 <>
-                                    <strong>{grade.code}</strong> · {grade.name}
+                                    <strong>{grade.code}</strong>  {translate("·")} {grade.name}
                                 </>
                             ),
                         },
                         {
-                            label: 'Range',
+                            label: translate("Range"),
                             numeric: true,
                             cell: (grade) =>
                                 `${money(grade.min_salary)} – ${money(grade.max_salary)}`,
@@ -189,10 +187,8 @@ export default function SalaryGrades({
                                     {Number(grade.outside) > 0 && (
                                         <>
                                             {' '}
-                                            · <StatusBadge status="Hold" />{' '}
-                                            {Number(grade.outside)} outside
-                                            range
-                                        </>
+                                            {translate("·")} <StatusBadge status="Hold" />{' '}
+                                            {Number(grade.outside)}  {translate("outside range")}</>
                                     )}
                                 </>
                             ),
@@ -200,14 +196,14 @@ export default function SalaryGrades({
                         {
                             label: translate("Actions"),
                             cell: (grade) => (
-                                <RowActionLink kind="edit" label={`Edit ${grade.code}`} href={`${base}?edit=${grade.grade_id}`} />
+                                <RowActionLink kind="edit" label={translate("Edit :value1", { value1: grade.code })} href={`${base}?edit=${grade.grade_id}`} />
                             ),
                         },
                     ]}
                 />
-                <h2 className="text-lg font-semibold">Position grades</h2>
+                <h2 className="text-lg font-semibold">{translate("Position grades")}</h2>
                 <DataTable
-                    label="Position grades"
+                    label={translate("Position grades")}
                     rows={positions}
                     rowKey={(position) => position.position_id}
                     empty={translate("No positions yet.")}
@@ -227,7 +223,7 @@ export default function SalaryGrades({
                             label: translate("Grade"),
                             cell: (position) => (
                                 <select
-                                    aria-label={`Grade of ${position.title}`}
+                                    aria-label={translate("Grade of :value1", { value1: position.title })}
                                     className={selectClass + ' max-w-48'}
                                     value={position.grade ?? ''}
                                     onChange={(e) =>

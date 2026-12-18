@@ -11,16 +11,14 @@ use Inertia\Response;
 
 final class GuestsController
 {
-    public function __construct(private GuestService $guests)
-    {
-    }
+    public function __construct(private GuestService $guests) {}
 
     public function legacy(Request $request): RedirectResponse
     {
         $query = $request->server('QUERY_STRING', '');
         $target = route('core1.guests.index', absolute: false);
 
-        return redirect()->away($target . ($query === '' ? '' : '?' . $query), 308);
+        return redirect()->away($target.($query === '' ? '' : '?'.$query), 308);
     }
 
     public function index(Request $request): Response
@@ -67,7 +65,7 @@ final class GuestsController
         ]);
         $this->guests->save($profile, $data);
 
-        return to_route('core1.guests.index', ['id' => $guest])->with('success', 'Guest profile saved.');
+        return to_route('core1.guests.index', ['id' => $guest])->with('success', __('Guest profile saved.'));
     }
 
     public function feedback(Request $request, string $guest): RedirectResponse
@@ -85,6 +83,6 @@ final class GuestsController
             $data['comments'] ?? null,
         );
 
-        return to_route('core1.guests.index', ['id' => $guest])->with('success', 'Feedback saved.');
+        return to_route('core1.guests.index', ['id' => $guest])->with('success', __('Feedback saved.'));
     }
 }

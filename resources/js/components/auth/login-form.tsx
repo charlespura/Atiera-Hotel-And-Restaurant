@@ -244,7 +244,7 @@ export default function LoginForm({
                 aria-live="polite"
             >
                 <span id="btnText">
-                    {busy === 'password' ? 'Signing in…' : 'Sign In'}
+                    {busy === 'password' ? translate("Signing in…") : translate("Sign In")}
                 </span>
                 <svg
                     width="18"
@@ -287,7 +287,7 @@ export default function LoginForm({
                     </svg>
                     <span data-passkey-label>
                         {busy === 'passkey'
-                            ? 'Waiting for your passkey…'
+                            ? translate("Waiting for your passkey…")
                             : translate("Sign in with a passkey")}
                     </span>
                 </button>

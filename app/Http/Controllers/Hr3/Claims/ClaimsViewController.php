@@ -30,17 +30,17 @@ final class ClaimsViewController
 
                 return redirect(self::BASE)->with($error ? 'danger' : 'success', $error ?? 'Identity confirmed for five minutes.');
             }
-            if (!$lock->open($request)) {
-                return redirect(self::BASE)->with('danger', 'Verify your password before opening claims.');
+            if (! $lock->open($request)) {
+                return redirect(self::BASE)->with('danger', __('Verify your password before opening claims.'));
             }
             if ($request->input('amounts') === 'hide') {
                 $lock->showAmounts($request, false);
 
-                return redirect(self::BASE)->with('info', 'Amounts are hidden.');
+                return redirect(self::BASE)->with('info', __('Amounts are hidden.'));
             }
             if ($request->has('amounts')) {
                 $error = $lock->verify($request, $request->string('money_password')->toString(), 'show claim amounts');
-                if (!$error) {
+                if (! $error) {
                     $lock->showAmounts($request, true);
                     app(AuditTrail::class)->log('claims.amounts.reveal', [], ['description' => 'Showed claim amounts']);
                 }
@@ -50,7 +50,7 @@ final class ClaimsViewController
 
             return redirect(self::BASE);
         }
-        $props = ['locked' => !$lock->open($request), 'revealed' => $lock->revealed($request)];
+        $props = ['locked' => ! $lock->open($request), 'revealed' => $lock->revealed($request)];
         if ($props['locked']) {
             return Inertia::render('hr3/claims/claims-view', $props);
         }

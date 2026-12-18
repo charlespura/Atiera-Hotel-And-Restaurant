@@ -148,41 +148,41 @@ final class CorrectionService
         $forOther = $targetId !== $myEmployee;
         $person = DB::table('employees')->where('employee_id', $targetId)->first();
         if (! $person || ! $person->user_id) {
-            throw new RuleViolation(! $person ? 'Choose an employee with a linked account.' : 'This employee has no linked account, so attendance cannot be corrected.');
+            throw new RuleViolation((! $person ? __('Choose an employee with a linked account.') : __('This employee has no linked account, so attendance cannot be corrected.')));
         }
         if ($forOther && ($this->access->scope($actor, 'attendance.correction.approve') !== 'all' || $person->user_id === $actor->user_id)) {
-            throw new RuleViolation('Only HR can file a correction for another employee, and HR cannot file one for themselves.');
+            throw new RuleViolation(__('Only HR can file a correction for another employee, and HR cannot file one for themselves.'));
         }
         if (! $forOther && ! $this->access->scope($actor, 'attendance.correction.request')) {
-            throw new RuleViolation('You cannot file attendance corrections.');
+            throw new RuleViolation(__('You cannot file attendance corrections.'));
         }
         $date = (string) ($input['work_date'] ?? '');
         if (! preg_match('/^\d{4}-\d{2}-\d{2}$/D', $date) || ! CarbonImmutable::canBeCreatedFromFormat($date, '!Y-m-d') || $date > now()->toDateString()) {
-            throw new RuleViolation('Choose a valid work day that is not in the future.');
+            throw new RuleViolation(__('Choose a valid work day that is not in the future.'));
         }
         $daysBack = $forOther ? 62 : max(0, (int) $this->settings->get('attendance_correction_days', 7));
         if ($date < now()->subDays($daysBack)->toDateString()) {
-            throw new RuleViolation($forOther ? "Corrections can be entered up to {$daysBack} days back." : "Corrections can be filed up to {$daysBack} days after the work day. Talk to your manager.");
+            throw new RuleViolation(($forOther ? __('Corrections can be entered up to :value1 days back.', ['value1' => $daysBack]) : __('Corrections can be filed up to :value1 days after the work day. Talk to your manager.', ['value1' => $daysBack])));
         }
         $schedule = DB::table('employee_schedules as es')->join('shifts as s', 's.shift_id', '=', 'es.shift_id')
             ->where('es.employee_id', $targetId)->where('es.work_date', $date)->where('es.status', 'scheduled')
             ->first(['es.schedule_id', 'es.work_date', 's.start_time', 's.end_time', 's.is_overnight']);
         if (! $schedule) {
-            throw new RuleViolation('There is no scheduled shift on that work day.');
+            throw new RuleViolation(__('There is no scheduled shift on that work day.'));
         }
         if ($this->locked($date)) {
-            throw new RuleViolation('The cut-off for '.$date.' is closed: its attendance is final.');
+            throw new RuleViolation(__('The cut-off for :value1 is closed: its attendance is final.', ['value1' => $date]));
         }
         if (DB::table('attendance_corrections')->where('employee_id', $targetId)->where('work_date', $date)->where('status', 'Pending')->exists()) {
-            throw new RuleViolation($forOther ? 'This employee already has a pending correction for that date.' : 'You already have a pending correction for that date.');
+            throw new RuleViolation(($forOther ? __('This employee already has a pending correction for that date.') : __('You already have a pending correction for that date.')));
         }
         $reasonType = (string) ($input['reason_type'] ?? '');
         if (! isset(self::REASONS[$reasonType])) {
-            throw new RuleViolation('Choose the reason.');
+            throw new RuleViolation(__('Choose the reason.'));
         }
         $reason = mb_substr(trim((string) ($input['reason'] ?? '')), 0, 500);
         if ($reasonType === 'other' && $reason === '') {
-            throw new RuleViolation('Write what happened.');
+            throw new RuleViolation(__('Write what happened.'));
         }
         $current = DB::table('attendance')->where('schedule_id', $schedule->schedule_id)->first(['attendance_id', 'clock_in', 'clock_out']);
         [$clockIn, $clockOut] = $this->convertTimes($schedule, (string) ($input['clock_in'] ?? ''), (string) ($input['clock_out'] ?? ''), $current?->clock_in ? (string) $current->clock_in : null);
@@ -194,7 +194,7 @@ final class CorrectionService
             $clockOut = null;
         }
         if (! $clockIn && ! $clockOut) {
-            throw new RuleViolation('Enter the clock-in, the clock-out, or both; these are already the recorded times.');
+            throw new RuleViolation(__('Enter the clock-in, the clock-out, or both; these are already the recorded times.'));
         }
         $effectiveIn = $clockIn ?? ($current?->clock_in ? (string) $current->clock_in : null);
         $effectiveOut = $clockOut ?? ($current?->clock_out ? (string) $current->clock_out : null);
@@ -244,28 +244,28 @@ final class CorrectionService
         $correction = DB::table('attendance_corrections as c')->join('employees as e', 'e.employee_id', '=', 'c.employee_id')
             ->where('c.correction_id', $id)->first(['c.*', 'e.user_id', 'e.department_id', 'e.first_name', 'e.last_name']);
         if (! $correction || $correction->status !== 'Pending') {
-            throw new RuleViolation('This correction is no longer pending.');
+            throw new RuleViolation(__('This correction is no longer pending.'));
         }
         if ($correction->employee_id === $this->employeeId($actor) || $correction->user_id === $actor->user_id) {
-            throw new RuleViolation("You can't approve your own correction: it goes to your approver.");
+            throw new RuleViolation(__("You can't approve your own correction: it goes to your approver."));
         }
         $scope = $this->access->scope($actor, 'attendance.correction.approve');
         if (! $scope || ! $this->access->can($actor, 'attendance.correction.approve', [
             'employee_id' => $correction->employee_id,
             'department_id' => $correction->department_id,
         ])) {
-            throw new RuleViolation("Only the attendance approver of this employee's department can decide this.");
+            throw new RuleViolation(__("Only the attendance approver of this employee's department can decide this."));
         }
         if ($correction->source !== 'HR entry' && $correction->requested_by === $actor->user_id) {
-            throw new RuleViolation('You filed this correction; another approver must decide it.');
+            throw new RuleViolation(__('You filed this correction; another approver must decide it.'));
         }
         if ($this->locked((string) $correction->work_date)) {
-            throw new RuleViolation('The cut-off closed after this correction was filed: its attendance is final.');
+            throw new RuleViolation(__('The cut-off closed after this correction was filed: its attendance is final.'));
         }
         if ($action === 'reject') {
             $note = mb_substr(trim($note), 0, 500);
             if ($note === '') {
-                throw new RuleViolation('Add a short note so the employee knows why.');
+                throw new RuleViolation(__('Add a short note so the employee knows why.'));
             }
             DB::transaction(function () use ($correction, $id, $note, $actor): void {
                 DB::table('attendance_corrections')->where('correction_id', $id)->where('status', 'Pending')->update([
@@ -279,7 +279,7 @@ final class CorrectionService
         } elseif ($action === 'approve') {
             $current = DB::table('attendance')->where('schedule_id', $correction->schedule_id)->first(['attendance_id', 'clock_in', 'clock_out']);
             if (($current->clock_in ?? null) !== $correction->old_clock_in || ($current->clock_out ?? null) !== $correction->old_clock_out) {
-                throw new RuleViolation('Attendance changed after this correction was filed. Reject it and ask for a new correction.');
+                throw new RuleViolation(__('Attendance changed after this correction was filed. Reject it and ask for a new correction.'));
             }
             $in = $correction->clock_in ?? $current->clock_in ?? null;
             $out = $correction->clock_out ?? $current->clock_out ?? null;
@@ -317,7 +317,7 @@ final class CorrectionService
             });
             $message = 'Your attendance correction for '.$correction->work_date.' was approved; your timesheet will be recalculated.';
         } else {
-            throw new RuleViolation('Choose approve or reject.');
+            throw new RuleViolation(__('Choose approve or reject.'));
         }
         $this->audit->log('attendance.correction.'.$action, ['correction_id' => $id, 'employee_id' => $correction->employee_id, 'work_date' => $correction->work_date]);
         $this->notifier->user('employee', (string) $correction->user_id, $correction->department_id, 'attendance_corrections', $id,
@@ -332,7 +332,7 @@ final class CorrectionService
         $correction = DB::table('attendance_corrections')->where('correction_id', $id)->where('employee_id', $employeeId)
             ->where('status', 'Pending')->first();
         if (! $correction) {
-            throw new RuleViolation('Only your own pending corrections can be cancelled.');
+            throw new RuleViolation(__('Only your own pending corrections can be cancelled.'));
         }
         DB::transaction(function () use ($correction, $id): void {
             DB::table('attendance_corrections')->where('correction_id', $id)->where('status', 'Pending')->update(['status' => 'Cancelled']);
@@ -411,7 +411,7 @@ final class CorrectionService
                 return null;
             }
             if (! preg_match('/^([01]?\d|2[0-3]):([0-5]\d)$/D', $value, $match) && ! preg_match('/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?$/D', $value)) {
-                throw new RuleViolation('Enter valid times.');
+                throw new RuleViolation(__('Enter valid times.'));
             }
             $base = CarbonImmutable::parse(strlen($value) <= 5 ? $anchor->toDateString().' '.$value : $value);
             $choices = [$base, $base->subDay(), $base->addDay()];
@@ -432,17 +432,17 @@ final class CorrectionService
     private function checkTimes(\stdClass $schedule, ?string $clockIn, ?string $clockOut): void
     {
         if (! $clockIn) {
-            throw new RuleViolation('There is no clock-in that day: enter the start time too.');
+            throw new RuleViolation(__('There is no clock-in that day: enter the start time too.'));
         }
         [$start] = $this->shiftWindow((string) $schedule->work_date, (string) $schedule->start_time, (string) $schedule->end_time, (bool) $schedule->is_overnight);
         $in = CarbonImmutable::parse($clockIn);
         if (abs($in->getTimestamp() - $start->getTimestamp()) > 12 * 3600 || $in->isAfter(now()->addMinutes(5))) {
-            throw new RuleViolation('The clock-in is more than 12 hours from the shift start or is in the future. Check the date.');
+            throw new RuleViolation(__('The clock-in is more than 12 hours from the shift start or is in the future. Check the date.'));
         }
         if ($clockOut) {
             $out = CarbonImmutable::parse($clockOut);
             if (! $out->isAfter($in) || $out->diffInHours($in) > 20 || $out->isAfter(now()->addMinutes(5))) {
-                throw new RuleViolation('The clock-out must be after the clock-in, within 20 hours, and not in the future.');
+                throw new RuleViolation(__('The clock-out must be after the clock-in, within 20 hours, and not in the future.'));
             }
         }
     }

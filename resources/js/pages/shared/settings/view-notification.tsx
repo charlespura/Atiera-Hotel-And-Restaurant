@@ -192,8 +192,7 @@ export default function ViewNotification() {
                             <strong className="text-foreground">
                                 {unread}
                             </strong>{" "}
-                            unread
-                        </p>
+                            {translate("unread")}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                         <button
@@ -210,8 +209,7 @@ export default function ViewNotification() {
                                     className={`absolute top-[3px] left-[3px] size-3 rounded-full bg-background transition-transform ${unreadOnly ? "translate-x-3" : ""}`}
                                 />
                             </span>
-                            Unread only
-                        </button>
+                            {translate("Unread only")}</button>
                         <Button
                             variant="outline"
                             disabled={unread === 0}
@@ -257,7 +255,7 @@ export default function ViewNotification() {
                                 {code === "all" ? translate("All") : code}
                                 {count > 0 && (
                                     <span
-                                        aria-label={`${count} unread`}
+                                        aria-label={translate(":value1 unread", { value1: count })}
                                         className="min-w-[18px] rounded-full bg-red-100 px-1 text-[11px] leading-[18px] text-red-700 dark:bg-red-950 dark:text-red-300"
                                     >
                                         {count > 99 ? "99+" : count}
@@ -277,7 +275,7 @@ export default function ViewNotification() {
                                 <BellOff className="size-5" aria-hidden />
                             </span>
                             {codes.length > 0
-                                ? "No notifications match this filter"
+                                ? translate("No notifications match this filter")
                                 : translate("No notifications yet")}
                         </div>
                     ) : (
@@ -364,8 +362,7 @@ export default function ViewNotification() {
                                 )
                             }
                         >
-                            Load more
-                        </Button>
+                            {translate("Load more")}</Button>
                     </div>
                 )}
             </div>

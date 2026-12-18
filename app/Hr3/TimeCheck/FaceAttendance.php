@@ -239,7 +239,7 @@ final class FaceAttendance
             @unlink((string) $photoFile);
             Log::error('Python clock-in save failed: '.$error->getMessage());
 
-            return ['ok' => false, 'type' => 'error', 'action' => 'refuse', 'message' => '❌ The attendance could not be saved. Please try again.', 'speech' => ''];
+            return ['ok' => false, 'type' => 'error', 'action' => 'refuse', 'message' => __('❌ The attendance could not be saved. Please try again.'), 'speech' => ''];
         }
     }
 }

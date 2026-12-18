@@ -23,7 +23,7 @@ final class TemplatesController
         $editId = $request->string('edit')->trim()->toString();
         $editing = $editId !== '' ? $this->templates->find($editId) : null;
         if ($editId !== '' && ! $editing) {
-            return redirect('/hr1/onboarding/templates')->with('warning', 'Template not found.');
+            return redirect('/hr1/onboarding/templates')->with('warning', __('Template not found.'));
         }
 
         return Inertia::render('hr1/onboarding/templates', [
@@ -53,7 +53,7 @@ final class TemplatesController
                 'is_active' => $request->boolean('is_active'),
             ]);
 
-            return redirect('/hr1/onboarding/templates')->with('success', 'Template saved. New hires get this task from now on.');
+            return redirect('/hr1/onboarding/templates')->with('success', __('Template saved. New hires get this task from now on.'));
         } catch (RuleViolation $exception) {
             return back()->with('danger', $exception->getMessage());
         }
@@ -64,6 +64,6 @@ final class TemplatesController
         $input = $request->validate(['template_id' => ['required', 'string', 'max:36']]);
         $this->templates->delete($input['template_id']);
 
-        return redirect('/hr1/onboarding/templates')->with('info', 'Template deleted. Existing tasks are kept.');
+        return redirect('/hr1/onboarding/templates')->with('info', __('Template deleted. Existing tasks are kept.'));
     }
 }

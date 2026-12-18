@@ -25,8 +25,7 @@ final class ReservationService
         private BudgetGuard $budgets,
         private Settings $settings,
         private AuditTrail $audit,
-    ) {
-    }
+    ) {}
 
     public function deposits(string $reservationId): float
     {
@@ -50,19 +49,19 @@ final class ReservationService
         $phone = trim((string) ($in['phone'] ?? ''));
         $source = in_array($in['source'] ?? '', HotelOperations::SOURCES, true) ? (string) $in['source'] : 'Phone';
 
-        if (!$type || !$arrival || !$departure || $departure <= $arrival || $first === '' || $last === '') {
-            throw new RuleViolation('Enter the guest name, the room type, and an arrival before the departure.');
+        if (! $type || ! $arrival || ! $departure || $departure <= $arrival || $first === '' || $last === '') {
+            throw new RuleViolation(__('Enter the guest name, the room type, and an arrival before the departure.'));
         }
         if ($arrival < $today) {
-            throw new RuleViolation('The arrival date is in the past.');
+            throw new RuleViolation(__('The arrival date is in the past.'));
         }
-        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw new RuleViolation('Enter a valid email address.');
+        if ($email !== '' && ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new RuleViolation(__('Enter a valid email address.'));
         }
 
         $quote = $this->hotel->quote((string) $type['type_id'], $arrival, $departure, $adults + $children);
-        if (!$quote['fits']) {
-            throw new RuleViolation($type['name'] . ' sleeps up to ' . (int) $type['max_guests'] . ' guests.');
+        if (! $quote['fits']) {
+            throw new RuleViolation(__(':value1 sleeps up to :value2 guests.', ['value1' => $type['name'], 'value2' => (int) $type['max_guests']]));
         }
         $enteredRate = round((float) ($in['rate'] ?? 0), 2);
         $rate = $enteredRate > 0 ? $enteredRate : $quote['rate'];
@@ -73,11 +72,11 @@ final class ReservationService
         $no = Db::tx(function () use ($id, $first, $last, $email, $phone, $type, $arrival, $departure, $adults, $children, $rate, $quote, $source, $customer, $userId, $in): string {
             $this->hotel->lockType((string) $type['type_id']);
             if ($this->hotel->available((string) $type['type_id'], $arrival, $departure) < 1) {
-                throw new RuleViolation('No ' . $type['name'] . ' is free for every night of that stay. Check the Availability tab.');
+                throw new RuleViolation(__('No :value1 is free for every night of that stay. Check the Availability tab.', ['value1' => $type['name']]));
             }
             $guestId = $this->hotel->upsertGuest($first, $last, $email !== '' ? $email : null, $phone !== '' ? $phone : null);
             if (Db::val('SELECT blacklisted FROM hotel_guests WHERE guest_id = ?', [$guestId])) {
-                throw new RuleViolation('This guest is on the blacklist. Check the guest profile before booking.');
+                throw new RuleViolation(__('This guest is on the blacklist. Check the guest profile before booking.'));
             }
             $no = $this->budgets->nextNumber('RES');
             Db::exec(
@@ -107,10 +106,10 @@ final class ReservationService
             $this->hotel->lockType((string) $res['type_id']);
             $now = $this->hotel->lockReservation((string) $res['reservation_id']);
             if ($now['status'] !== 'Request') {
-                throw new RuleViolation('This is not a booking request (it may have just been confirmed or declined).');
+                throw new RuleViolation(__('This is not a booking request (it may have just been confirmed or declined).'));
             }
             if ($this->hotel->available((string) $now['type_id'], (string) $now['arrival'], (string) $now['departure']) < 1) {
-                throw new RuleViolation('The room type is now full for those dates. Offer another type, or decline the request.');
+                throw new RuleViolation(__('The room type is now full for those dates. Offer another type, or decline the request.'));
             }
             Db::exec(
                 "UPDATE hotel_reservations SET status = 'Confirmed', confirmed_by = ?, deposit_required = ? WHERE reservation_id = ?",
@@ -118,12 +117,12 @@ final class ReservationService
             );
         });
 
-        if (!empty($res['guest_email']) && !app()->isLocal()) {
+        if (! empty($res['guest_email']) && ! app()->isLocal()) {
             $this->sendGuestMail(
                 (string) $res['guest_email'],
-                'Your ATIERA booking ' . $res['res_no'] . ' is confirmed',
-                '<p>Dear ' . e((string) $res['guest_name']) . ',</p><p>Your ' . e((string) $res['type_name']) . ' from ' . e(Format::date((string) $res['arrival'])) . ' to ' . e(Format::date((string) $res['departure']))
-                . ' is confirmed (reference ' . e((string) $res['res_no']) . '). Check-in is from ' . e((string) $this->settings->get('hotel_checkin_time', '14:00')) . '.</p><p>ATIERA Hotel &amp; Restaurant</p>',
+                'Your ATIERA booking '.$res['res_no'].' is confirmed',
+                '<p>Dear '.e((string) $res['guest_name']).',</p><p>Your '.e((string) $res['type_name']).' from '.e(Format::date((string) $res['arrival'])).' to '.e(Format::date((string) $res['departure']))
+                .' is confirmed (reference '.e((string) $res['res_no']).'). Check-in is from '.e((string) $this->settings->get('hotel_checkin_time', '14:00')).'.</p><p>ATIERA Hotel &amp; Restaurant</p>',
             );
         }
 
@@ -134,15 +133,15 @@ final class ReservationService
     {
         $note = mb_substr(trim($note), 0, 255);
         if ($res['status'] !== 'Request' || $note === '') {
-            throw new RuleViolation('Write why the request is declined (for example: fully booked).');
+            throw new RuleViolation(__('Write why the request is declined (for example: fully booked).'));
         }
         Db::exec("UPDATE hotel_reservations SET status = 'Cancelled', cancel_reason = ? WHERE reservation_id = ?", [$note, $res['reservation_id']]);
 
-        if (!empty($res['guest_email']) && !app()->isLocal()) {
+        if (! empty($res['guest_email']) && ! app()->isLocal()) {
             $this->sendGuestMail(
                 (string) $res['guest_email'],
-                'About your ATIERA booking request ' . $res['res_no'],
-                '<p>Dear ' . e((string) $res['guest_name']) . ',</p><p>We are sorry, we cannot confirm your request: ' . e($note) . '.</p><p>ATIERA Hotel &amp; Restaurant</p>',
+                'About your ATIERA booking request '.$res['res_no'],
+                '<p>Dear '.e((string) $res['guest_name']).',</p><p>We are sorry, we cannot confirm your request: '.e($note).'.</p><p>ATIERA Hotel &amp; Restaurant</p>',
             );
         }
     }
@@ -154,19 +153,19 @@ final class ReservationService
             "SELECT * FROM hotel_rooms WHERE room_id = ? AND type_id = ? AND is_active = 1 AND housekeeping_status <> 'Out of order'",
             [$roomId, $res['type_id']],
         );
-        if (!in_array($res['status'], ['Confirmed', 'Checked in'], true) || !$room) {
-            throw new RuleViolation('Choose a ' . $res['type_name'] . ' room that is not out of order.');
+        if (! in_array($res['status'], ['Confirmed', 'Checked in'], true) || ! $room) {
+            throw new RuleViolation(__('Choose a :value1 room that is not out of order.', ['value1' => $res['type_name']]));
         }
 
         Db::tx(function () use ($res, $room, $today): void {
             $this->hotel->lockRoom((string) $room['room_id']);
             $now = $this->hotel->lockReservation((string) $res['reservation_id']);
-            if (!in_array($now['status'], ['Confirmed', 'Checked in'], true)) {
-                throw new RuleViolation('This reservation is no longer confirmed or in house.');
+            if (! in_array($now['status'], ['Confirmed', 'Checked in'], true)) {
+                throw new RuleViolation(__('This reservation is no longer confirmed or in house.'));
             }
             $from = max((string) $now['arrival'], $now['status'] === 'Checked in' ? $today : (string) $now['arrival']);
-            if (!$this->hotel->roomFree((string) $room['room_id'], $from, (string) $now['departure'], (string) $now['reservation_id'])) {
-                throw new RuleViolation('Room ' . $room['room_no'] . ' is taken for part of this stay.');
+            if (! $this->hotel->roomFree((string) $room['room_id'], $from, (string) $now['departure'], (string) $now['reservation_id'])) {
+                throw new RuleViolation(__('Room :value1 is taken for part of this stay.', ['value1' => $room['room_no']]));
             }
             Db::exec('UPDATE hotel_reservations SET room_id = ? WHERE reservation_id = ?', [$room['room_id'], $now['reservation_id']]);
         });
@@ -178,8 +177,8 @@ final class ReservationService
     public function modify(array $res, ?string $arrival, ?string $departure, int $adults, ?string $rateInput, string $today): array
     {
         $adults = max(1, $adults);
-        if (!in_array($res['status'], ['Request', 'Confirmed'], true) || !$arrival || !$departure || $departure <= $arrival || $arrival < $today) {
-            throw new RuleViolation('Only a future reservation can be changed, with an arrival before the departure.');
+        if (! in_array($res['status'], ['Request', 'Confirmed'], true) || ! $arrival || ! $departure || $departure <= $arrival || $arrival < $today) {
+            throw new RuleViolation(__('Only a future reservation can be changed, with an arrival before the departure.'));
         }
         $quote = $this->hotel->quote((string) $res['type_id'], $arrival, $departure, $adults + (int) $res['children']);
         $enteredRate = round((float) ($rateInput ?? 0), 2);
@@ -187,22 +186,22 @@ final class ReservationService
 
         $unassigned = Db::tx(function () use ($res, $arrival, $departure, $adults, $rate, $quote): bool {
             $this->hotel->lockType((string) $res['type_id']);
-            if (!empty($res['room_id'])) {
+            if (! empty($res['room_id'])) {
                 $this->hotel->lockRoom((string) $res['room_id']);
             }
             $now = $this->hotel->lockReservation((string) $res['reservation_id']);
-            if (!in_array($now['status'], ['Request', 'Confirmed'], true)) {
-                throw new RuleViolation('Only a future reservation can be changed (this one changed status meanwhile).');
+            if (! in_array($now['status'], ['Request', 'Confirmed'], true)) {
+                throw new RuleViolation(__('Only a future reservation can be changed (this one changed status meanwhile).'));
             }
             if ($now['room_id'] !== $res['room_id']) {
-                throw new RuleViolation('Someone changed the room on this reservation just now. Open it again and repeat the change.');
+                throw new RuleViolation(__('Someone changed the room on this reservation just now. Open it again and repeat the change.'));
             }
             if ($now['status'] === 'Confirmed' && $this->hotel->available((string) $now['type_id'], $arrival, $departure, (string) $now['reservation_id']) < 1) {
-                throw new RuleViolation('No ' . $res['type_name'] . ' is free for the new dates.');
+                throw new RuleViolation(__('No :value1 is free for the new dates.', ['value1' => $res['type_name']]));
             }
-            $unassigned = !empty($now['room_id']) && !$this->hotel->roomFree((string) $now['room_id'], $arrival, $departure, (string) $now['reservation_id']);
+            $unassigned = ! empty($now['room_id']) && ! $this->hotel->roomFree((string) $now['room_id'], $arrival, $departure, (string) $now['reservation_id']);
             Db::exec(
-                'UPDATE hotel_reservations SET arrival = ?, departure = ?, adults = ?, rate = ?, stay_total = ?, room_id = ' . ($unassigned ? 'NULL' : 'room_id') . ' WHERE reservation_id = ?',
+                'UPDATE hotel_reservations SET arrival = ?, departure = ?, adults = ?, rate = ?, stay_total = ?, room_id = '.($unassigned ? 'NULL' : 'room_id').' WHERE reservation_id = ?',
                 [$arrival, $departure, $adults, JournalPoster::round($rate), JournalPoster::round($rate * $quote['nights']), $now['reservation_id']],
             );
 
@@ -222,12 +221,12 @@ final class ReservationService
         }
         $method = in_array($method, HotelOperations::PAY_METHODS, true) ? $method : 'Cash';
         if ($res['status'] !== 'Confirmed' || $amount <= 0) {
-            throw new RuleViolation('Deposits are taken on confirmed reservations before check-in. After check-in, record payments at the front desk.');
+            throw new RuleViolation(__('Deposits are taken on confirmed reservations before check-in. After check-in, record payments at the front desk.'));
         }
         if ($method !== 'Cash' && trim($reference) === '') {
-            throw new RuleViolation('Enter the card approval or transfer reference.');
+            throw new RuleViolation(__('Enter the card approval or transfer reference.'));
         }
-        $this->folio->post($res, 'Deposit', 'Deposit · ' . $method, -$amount, [
+        $this->folio->post($res, 'Deposit', 'Deposit · '.$method, -$amount, [
             'method' => $method,
             'reference' => $reference,
             'cash_account' => $cashAccount ?: '1010',
@@ -242,14 +241,14 @@ final class ReservationService
     {
         $action = $noShow ? 'no_show' : 'cancel';
         $note = mb_substr(trim($note), 0, 255);
-        if (!in_array($res['status'], ['Request', 'Confirmed'], true)) {
-            throw new RuleViolation('Only a reservation that has not checked in can be cancelled.');
+        if (! in_array($res['status'], ['Request', 'Confirmed'], true)) {
+            throw new RuleViolation(__('Only a reservation that has not checked in can be cancelled.'));
         }
         if ($noShow && $res['arrival'] > $today) {
-            throw new RuleViolation('A no-show can only be recorded on or after the arrival date.');
+            throw new RuleViolation(__('A no-show can only be recorded on or after the arrival date.'));
         }
-        if ($note === '' && !$noShow) {
-            throw new RuleViolation('Write the reason for cancelling.');
+        if ($note === '' && ! $noShow) {
+            throw new RuleViolation(__('Write the reason for cancelling.'));
         }
         $held = $this->deposits((string) $res['reservation_id']);
         $keep = $keepDeposit || $noShow;
@@ -260,7 +259,7 @@ final class ReservationService
                     'Cancellation fee',
                     $res['reservation_id'],
                     date('Y-m-d'),
-                    $res['res_no'] . ': deposit kept (' . ($action === 'no_show' ? 'no-show' : 'cancellation') . ')',
+                    $res['res_no'].': deposit kept ('.($action === 'no_show' ? 'no-show' : 'cancellation').')',
                     [
                         JournalPoster::debit('2300', $held),
                         JournalPoster::credit('4900', $held, $this->folio->department(), 'Cancellation / no-show fee'),
@@ -282,7 +281,7 @@ final class ReservationService
             );
         });
 
-        $this->audit->log('core1.reservation.' . $action, ['res_no' => $res['res_no'], 'deposit' => $held, 'deposit_kept' => $keep]);
+        $this->audit->log('core1.reservation.'.$action, ['res_no' => $res['res_no'], 'deposit' => $held, 'deposit_kept' => $keep]);
 
         return [$held, $keep];
     }
@@ -322,7 +321,7 @@ final class ReservationService
                JOIN hotel_room_types t ON t.type_id = r.type_id
                LEFT JOIN hotel_rooms rm ON rm.room_id = r.room_id
               WHERE $where
-              ORDER BY " . ($tab === 'all' ? 'r.created_at DESC' : 'r.arrival, r.created_at'),
+              ORDER BY ".($tab === 'all' ? 'r.created_at DESC' : 'r.arrival, r.created_at'),
             $params,
         );
 

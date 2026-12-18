@@ -37,7 +37,7 @@ function DepartmentForm({
         form.post(base, { preserveScroll: true, onSuccess: onClose });
     }
     return (
-        <FormModal title={row ? `Edit ${row.name}` : "Add department"} onClose={onClose}>
+        <FormModal title={row ? translate("Edit :value1", { value1: row.name }) : translate("Add department")} onClose={onClose}>
             <form onSubmit={submit} className="space-y-3">
                 <Field label={translate("Code")}>
                     <Input
@@ -71,7 +71,7 @@ function DepartmentForm({
 export default function DepartmentTypes({ rows }: { rows: Department[] }) {
     const [editing, setEditing] = useState<Department | "new" | null>(null);
     function remove(row: Department) {
-        if (window.confirm(`Delete ${row.name}?`)) {
+        if (window.confirm(translate("Delete :value1?", { value1: row.name }))) {
             router.post(
                 base,
                 { delete: row.department_id },
@@ -81,13 +81,12 @@ export default function DepartmentTypes({ rows }: { rows: Department[] }) {
     }
     return (
         <>
-            <Head title="Department types" />
+            <Head title={translate("Department types")} />
             <div className="space-y-4">
                 <header className="flex flex-wrap items-center justify-between gap-2">
-                    <PageTitle title="Department types" fallback />
+                    <PageTitle title={translate("Department types")} fallback />
                     <Button onClick={() => setEditing("new")}>
-                        Add department
-                    </Button>
+                        {translate("Add department")}</Button>
                 </header>
                 <FlashMessage />
                 <div className="hr-split hr-split-form">
@@ -95,7 +94,7 @@ export default function DepartmentTypes({ rows }: { rows: Department[] }) {
                         label={translate("Departments")}
                         rows={rows}
                         rowKey={(row) => row.department_id}
-                        empty="No departments yet."
+                        empty={translate("No departments yet.")}
                         columns={[
                             { label: translate("Code"), cell: (row) => row.code },
                             { label: translate("Name"), cell: (row) => row.name },

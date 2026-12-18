@@ -12,16 +12,14 @@ use Inertia\Response;
 
 final class CostsController
 {
-    public function __construct(private FuelService $fuel)
-    {
-    }
+    public function __construct(private FuelService $fuel) {}
 
     public function legacy(Request $request): RedirectResponse
     {
         $query = $request->server('QUERY_STRING', '');
         $target = route('log2.costs.index', absolute: false);
 
-        return redirect()->away($target . ($query === '' ? '' : '?' . $query), 308);
+        return redirect()->away($target.($query === '' ? '' : '?'.$query), 308);
     }
 
     public function index(Request $request): Response
@@ -73,7 +71,7 @@ final class CostsController
         $vehicle = $this->fuel->record($data['vehicle_id'], $data['fuel_date'] ?? date('Y-m-d'), $data, $request->user()->user_id);
 
         return to_route('log2.costs.index', ['tab' => 'fuel'])
-            ->with('success', 'Fuel for ' . $vehicle['plate_no'] . ' recorded and posted to FIN.');
+            ->with('success', __('Fuel for :value1 recorded and posted to FIN.', ['value1' => $vehicle['plate_no']]));
     }
 
     private function date(string $value): ?string

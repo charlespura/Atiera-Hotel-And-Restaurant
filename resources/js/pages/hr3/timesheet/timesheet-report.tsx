@@ -72,14 +72,12 @@ export default function TimesheetReport(props: Props) {
 
     return (
         <>
-            <Head title="Timesheet report" />
+            <Head title={translate("Timesheet report")} />
             <div className="space-y-6">
                 <header>
-                    <PageTitle title="Timesheet report" fallback />
+                    <PageTitle title={translate("Timesheet report")} fallback />
                     <p className="mt-1 text-sm text-muted-foreground">
-                        One employee's timesheets for a date range, with the
-                        totals
-                    </p>
+                        {translate("One employee's timesheets for a date range, with the totals")}</p>
                 </header>
 
                 {selected && (
@@ -87,7 +85,7 @@ export default function TimesheetReport(props: Props) {
                         <Stat
                             label={translate("Total hours")}
                             value={hm(stats.totalHours)}
-                            note={`${rows.length} timesheet(s)`}
+                            note={translate(":value1 timesheet(s)", { value1: rows.length })}
                         />
                         <Stat
                             label={translate("Overtime")}
@@ -102,7 +100,7 @@ export default function TimesheetReport(props: Props) {
                         <Stat
                             label={translate("Approved")}
                             value={`${stats.approved} / ${rows.length}`}
-                            note="Timesheets approved"
+                            note={translate("Timesheets approved")}
                         />
                     </section>
                 )}
@@ -111,13 +109,13 @@ export default function TimesheetReport(props: Props) {
                     <div>
                         <h2 className="font-semibold">
                             {selected
-                                ? props.selectedName || 'Timesheet records'
-                                : 'Timesheet report'}
+                                ? props.selectedName || translate("Timesheet records")
+                                : translate("Timesheet report")}
                         </h2>
                         <p className="text-sm text-muted-foreground">
                             {selected
                                 ? rangeNote
-                                : 'Pick an employee and a date range'}
+                                : translate("Pick an employee and a date range")}
                         </p>
                     </div>
                     <form
@@ -147,13 +145,12 @@ export default function TimesheetReport(props: Props) {
                             />
                         </label>
                         <button className="ui-button ui-button-secondary">
-                            Show report
-                        </button>
+                            {translate("Show report")}</button>
                     </form>
 
                     {selected ? (
                         <>
-                            <DataTable label={translate("Records")} rows={rows} rowKey={(row) => String(row.timesheet_id)} empty="No timesheets found for this employee and dates." columns={[
+                            <DataTable label={translate("Records")} rows={rows} rowKey={(row) => String(row.timesheet_id)} empty={translate("No timesheets found for this employee and dates.")} columns={[
     { label: translate("Period"), cell: (row) => <>{dateLabel(
                                                         row.period_start,
                                                     )}
@@ -186,9 +183,7 @@ export default function TimesheetReport(props: Props) {
                         </>
                     ) : (
                         <p className="text-sm text-muted-foreground">
-                            No employee selected. Choose an employee and a date
-                            range above, then select Show report.
-                        </p>
+                            {translate("No employee selected. Choose an employee and a date range above, then select Show report.")}</p>
                     )}
                 </section>
             </div>

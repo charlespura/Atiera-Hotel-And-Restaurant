@@ -12,22 +12,20 @@ use Inertia\Response;
 /** CORE2 Tables and table reservations: bookings, online requests, seating to POS, and table setup. */
 final class TablesController
 {
-    public function __construct(private TableService $tables)
-    {
-    }
+    public function __construct(private TableService $tables) {}
 
     public function legacy(Request $request): RedirectResponse
     {
         $query = $request->server('QUERY_STRING', '');
         $target = route('core2.tables.index', absolute: false);
 
-        return redirect()->away($target . ($query === '' ? '' : '?' . $query), 308);
+        return redirect()->away($target.($query === '' ? '' : '?'.$query), 308);
     }
 
     public function index(Request $request): Response
     {
         $day = $request->string('day')->toString();
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $day)) {
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $day)) {
             $day = date('Y-m-d');
         }
         $outlets = $this->tables->outlets();
@@ -74,7 +72,7 @@ final class TablesController
         $at = $this->tables->book($input['outlet_id'], $input['day'], $input, (string) $request->user()->user_id);
 
         return redirect()->route('core2.tables.index', ['outlet' => $input['outlet_id'], 'day' => $input['day'], 'tab' => 'bookings'])
-            ->with('success', 'Table booked for ' . $input['guest_name'] . ' at ' . date('g:i A', strtotime($at)) . '.');
+            ->with('success', __('Table booked for :value1 at :value2.', ['value1' => $input['guest_name'], 'value2' => date('g:i A', strtotime($at))]));
     }
 
     public function confirm(Request $request, string $booking): RedirectResponse
@@ -84,7 +82,7 @@ final class TablesController
         $table = $this->tables->confirm($b, (string) ($input['table_id'] ?? ''), (string) $request->user()->user_id);
 
         return redirect()->route('core2.tables.index', ['outlet' => $b['outlet_id'], 'tab' => 'requests'])
-            ->with('success', $b['booking_no'] . ' confirmed' . ($table ? ' on table ' . $table['name'] : '') . '. The guest is emailed.');
+            ->with('success', __(':value1 confirmed:value2. The guest is emailed.', ['value1' => $b['booking_no'], 'value2' => $table ? ' on table '.$table['name'] : '']));
     }
 
     public function decline(Request $request, string $booking): RedirectResponse
@@ -94,7 +92,7 @@ final class TablesController
         $this->tables->decline($b, $input['note'], (string) $request->user()->user_id);
 
         return redirect()->route('core2.tables.index', ['outlet' => $b['outlet_id'], 'tab' => 'requests'])
-            ->with('info', $b['booking_no'] . ' declined. The guest is emailed with your note.');
+            ->with('info', __(':value1 declined. The guest is emailed with your note.', ['value1' => $b['booking_no']]));
     }
 
     public function seat(Request $request, string $booking): RedirectResponse
@@ -103,7 +101,7 @@ final class TablesController
         $input = $request->validate(['table_id' => ['nullable', 'string', 'max:36']]);
         $orderId = $this->tables->seat($b, (string) ($input['table_id'] ?? ''), Me::of($request->user()));
 
-        return redirect('/core2/restaurant/pos.php?outlet=' . rawurlencode((string) $b['outlet_id']) . '&order=' . rawurlencode($orderId));
+        return redirect('/core2/restaurant/pos.php?outlet='.rawurlencode((string) $b['outlet_id']).'&order='.rawurlencode($orderId));
     }
 
     public function close(Request $request, string $booking): RedirectResponse
@@ -113,7 +111,7 @@ final class TablesController
         $this->tables->close($b, $input['status']);
 
         return redirect()->route('core2.tables.index', ['outlet' => $b['outlet_id'], 'tab' => 'bookings'])
-            ->with('info', 'Booking ' . ($input['status'] === 'Cancelled' ? 'cancelled.' : 'marked no-show.'));
+            ->with('info', __('Booking :value1', ['value1' => $input['status'] === 'Cancelled' ? 'cancelled.' : 'marked no-show.']));
     }
 
     public function saveTable(Request $request): RedirectResponse
@@ -128,6 +126,6 @@ final class TablesController
         $name = $this->tables->saveTable($input['outlet_id'], $input);
 
         return redirect()->route('core2.tables.index', ['outlet' => $input['outlet_id'], 'tab' => 'setup'])
-            ->with('success', "Table $name saved.");
+            ->with('success', __('Table :value1 saved.', ['value1' => $name]));
     }
 }

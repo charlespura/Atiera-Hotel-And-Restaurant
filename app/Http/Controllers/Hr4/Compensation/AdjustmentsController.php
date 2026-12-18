@@ -37,11 +37,11 @@ final class AdjustmentsController
                     $adjustments->propose($text('employee_id'), is_numeric($request->input('proposed_salary')) ? (float) $request->input('proposed_salary') : 0.0,
                         $text('reason'), $valid && $valid->format('Y-m-d') === $date ? $date : null, (string) $user->user_id);
 
-                    return redirect(self::BASE)->with('success', 'Adjustment proposed. An approver must review it.');
+                    return redirect(self::BASE)->with('success', __('Adjustment proposed. An approver must review it.'));
                 }
                 $adjustments->decide($text('adjustment_id'), $action, ['user_id' => (string) $user->user_id]);
 
-                return redirect(self::BASE)->with('success', $action === 'approve' ? 'Approved. The new salary is used from the next payroll computation.' : 'Adjustment rejected.');
+                return redirect(self::BASE)->with('success', ($action === 'approve' ? __('Approved. The new salary is used from the next payroll computation.') : __('Adjustment rejected.')));
             } catch (RuleViolation $exception) {
                 return redirect(self::BASE)->with($exception->getCode() === 1 ? 'warning' : 'danger', $exception->getMessage());
             }

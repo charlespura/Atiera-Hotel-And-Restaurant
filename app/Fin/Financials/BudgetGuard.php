@@ -12,9 +12,7 @@ use Illuminate\Support\Str;
 /** Shared budget checks, commitments, releases, and Finance Manager overrides. */
 final class BudgetGuard
 {
-    public function __construct(private AuditTrail $audit)
-    {
-    }
+    public function __construct(private AuditTrail $audit) {}
 
     /** @return array{budget: float, committed: float, actual: float, available: float} */
     public function status(int $year, string $departmentId, string $account, ?array $excludeSource = null): array
@@ -29,7 +27,7 @@ final class BudgetGuard
             $sql .= ' AND NOT (source = ? AND source_id = ?)';
             array_push($params, $excludeSource[0], $excludeSource[1]);
         }
-        $usage = array_column(Db::all($sql . ' GROUP BY kind', $params), 'total', 'kind');
+        $usage = array_column(Db::all($sql.' GROUP BY kind', $params), 'total', 'kind');
         $committed = (float) ($usage['Committed'] ?? 0);
         $actual = (float) ($usage['Actual'] ?? 0);
 
@@ -72,10 +70,10 @@ final class BudgetGuard
     {
         $parts = [];
         foreach ($check['lines'] as $line) {
-            if (!$line['ok']) {
-                $parts[] = $line['account'] . ' ' . $line['name'] . ': needs ' . Format::money($line['need'])
-                    . ', ' . Format::money(max(0, $line['available']))
-                    . ' left' . ($line['budget'] <= 0 ? ' (no budget set)' : '');
+            if (! $line['ok']) {
+                $parts[] = $line['account'].' '.$line['name'].': needs '.Format::money($line['need'])
+                    .', '.Format::money(max(0, $line['available']))
+                    .' left'.($line['budget'] <= 0 ? ' (no budget set)' : '');
             }
         }
 
@@ -113,11 +111,11 @@ final class BudgetGuard
             default => null,
         };
         if ($requester && (string) $requester === (string) $actor['user_id']) {
-            throw new RuleViolation('The person who filed this request cannot approve its budget override.');
+            throw new RuleViolation(__('The person who filed this request cannot approve its budget override.'));
         }
 
         foreach ($check['lines'] as $line) {
-            if (!$line['ok']) {
+            if (! $line['ok']) {
                 Db::exec(
                     'INSERT INTO fin_budget_overrides (override_id, source, source_id, department_id, account_code, amount, available, reason, approved_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
                     [(string) Str::uuid(), $source, $sourceId, $departmentId, $line['account'], $line['need'], $line['available'], mb_substr($reason, 0, 500), $actor['user_id']],
@@ -159,6 +157,6 @@ final class BudgetGuard
             }
         }
 
-        return sprintf('%s-%d-%0' . ($prefix === 'JE' ? 6 : 4) . 'd', $prefix, $year, $number > 0 ? $number : 1);
+        return sprintf('%s-%d-%0'.($prefix === 'JE' ? 6 : 4).'d', $prefix, $year, $number > 0 ? $number : 1);
     }
 }

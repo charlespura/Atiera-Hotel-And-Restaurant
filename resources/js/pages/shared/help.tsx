@@ -118,7 +118,7 @@ function DemoDialog({ demos, close }: { demos: Demo[]; close: () => void }) {
         <Dialog open onOpenChange={(open) => !open && close()}>
             <DialogContent className="max-h-[92vh] max-w-4xl overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>See your workspace in action</DialogTitle>
+                    <DialogTitle>{translate("See your workspace in action")}</DialogTitle>
                 </DialogHeader>
                 <p className="text-sm text-muted-foreground">
                     {translate("A narrated walkthrough of the actual system · Names masked · Forms shown without submitting")}</p>
@@ -162,7 +162,7 @@ function DemoDialog({ demos, close }: { demos: Demo[]; close: () => void }) {
                     <a href={demo.source}>{translate("Download the demonstration")}</a>.
                 </video>
                 <nav
-                    aria-label={`${demo.label} chapters`}
+                    aria-label={translate(":value1 chapters", { value1: demo.label })}
                     className="flex flex-wrap gap-2"
                 >
                     {demo.chapters.map((c, i) => (
@@ -210,11 +210,9 @@ export default function Help(props: Props) {
             <Head title={translate("System Help")} />
             <div className="space-y-4">
                 <PageTitle title={translate("System Help")} fallback />
-                <Panel title="How to do your work: step by step">
+                <Panel title={translate("How to do your work: step by step")}>
                     <p className="mb-4 text-sm text-muted-foreground">
-                        Click a task to see the steps. You only see the tasks
-                        your account can do.
-                    </p>
+                        {translate("Click a task to see the steps. You only see the tasks your account can do.")}</p>
                     {props.guides.map((group) => (
                         <div key={group.group} className="mb-5">
                             <h2 className="mb-2 text-xs font-bold tracking-wider text-muted-foreground uppercase">
@@ -246,8 +244,7 @@ export default function Help(props: Props) {
                                         {g.notes.length > 0 && (
                                             <>
                                                 <p className="mt-3 mb-1.5 text-[13px] font-semibold">
-                                                    Good to know
-                                                </p>
+                                                    {translate("Good to know")}</p>
                                                 <ul className="ml-5 list-disc space-y-1 text-muted-foreground">
                                                     {g.notes.map((note) => (
                                                         <li
@@ -266,28 +263,24 @@ export default function Help(props: Props) {
                         </div>
                     ))}
                     <p className="text-sm text-muted-foreground">
-                        Stuck? Ask ATIERAbot, or ask your supervisor.
-                    </p>
+                        {translate("Stuck? Ask ATIERAbot, or ask your supervisor.")}</p>
                 </Panel>
                 {props.demos.length > 0 && (
-                    <Panel title="See HR3 in action">
+                    <Panel title={translate("See HR3 in action")}>
                         <p className="mb-3 text-sm text-muted-foreground">
-                            A narrated introduction to your workspace, from
-                            attendance and schedules to leave, claims, and
-                            ATIERAbot.
-                        </p>
+                            {translate("A narrated introduction to your workspace, from attendance and schedules to leave, claims, and ATIERAbot.")}</p>
                         <Button
                             variant="outline"
                             aria-haspopup="dialog"
                             onClick={() => setDemoOpen(true)}
                         >
-                            ▶ Watch the HR3 walkthrough{" "}
+                            {translate("▶ Watch the HR3 walkthrough")}{" "}
                             <span className="text-xs text-muted-foreground">
                                 {translate("With narration")}</span>
                         </Button>
                     </Panel>
                 )}
-                <Panel title="User Manual · quick guide to the main HR3 modules">
+                <Panel title={translate("User Manual · quick guide to the main HR3 modules")}>
                     <div className="grid gap-3 md:grid-cols-2">
                         {MODULES.map(([name, text]) => (
                             <div key={name} className="rounded-xl border p-4">
@@ -299,7 +292,7 @@ export default function Help(props: Props) {
                         ))}
                     </div>
                 </Panel>
-                <Panel title="Chatbot Help · use these commands in ATIERAbot">
+                <Panel title={translate("Chatbot Help · use these commands in ATIERAbot")}>
                     <div className="grid gap-3 text-sm md:grid-cols-2">
                         {COMMANDS.filter(
                             ([, , staff]) => !staff || props.staffCommands,

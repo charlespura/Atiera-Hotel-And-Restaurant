@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Fin\Financials;
 
-use App\Http\Requests\Fin\Financials\BudgetRequest;
 use App\Fin\Financials\BudgetService;
+use App\Http\Requests\Fin\Financials\BudgetRequest;
 use App\Support\Access;
 use App\Support\Format;
 use App\Support\Lookups;
@@ -15,16 +15,14 @@ use Inertia\Response;
 
 final class BudgetsController
 {
-    public function __construct(private BudgetService $budgets)
-    {
-    }
+    public function __construct(private BudgetService $budgets) {}
 
     public function legacy(Request $request): RedirectResponse
     {
         $query = $request->server('QUERY_STRING', '');
         $target = route('fin.budgets.index', absolute: false);
 
-        return redirect()->away($target . ($query === '' ? '' : '?' . $query), 308);
+        return redirect()->away($target.($query === '' ? '' : '?'.$query), 308);
     }
 
     public function index(Request $request, Access $access): Response
@@ -40,7 +38,7 @@ final class BudgetsController
         $detail = null;
         if ($detailDepartment !== '' && $account !== '' && ($allDepartments || $detailDepartment === $department)) {
             $detail = [
-                'account' => trim($account . ' ' . $this->budgets->accountName($account)),
+                'account' => trim($account.' '.$this->budgets->accountName($account)),
                 'rows' => $this->budgets->usage($year, $detailDepartment, $account),
             ];
         }
@@ -77,7 +75,7 @@ final class BudgetsController
         $name = $this->budgets->accountName($account);
 
         return to_route('fin.budgets.index', ['year' => $year])
-            ->with('success', "Budget saved: $account $name " . Format::money($amount) . " for $year.");
+            ->with('success', __('Budget saved: :value1 :value2 :value3 for :value4.', ['value1' => $account, 'value2' => $name, 'value3' => Format::money($amount), 'value4' => $year]));
     }
 
     public function copy(BudgetRequest $request): RedirectResponse
@@ -88,7 +86,7 @@ final class BudgetsController
 
         return to_route('fin.budgets.index', ['year' => $year])
             ->with($count ? 'success' : 'info', $count
-                ? "$count budget line(s) copied from " . ($year - 1) . '. Adjust them as needed.'
+                ? "$count budget line(s) copied from ".($year - 1).'. Adjust them as needed.'
                 : 'Nothing new to copy.');
     }
 

@@ -18,16 +18,14 @@ use Inertia\Response;
 /** CORE1 Housekeeping: cleaning tasks, room inspection, room status, and maintenance reporting. */
 final class HousekeepingController
 {
-    public function __construct(private HousekeepingService $housekeeping, private HotelQueries $hotelQueries)
-    {
-    }
+    public function __construct(private HousekeepingService $housekeeping, private HotelQueries $hotelQueries) {}
 
     public function legacy(Request $request): RedirectResponse
     {
         $query = $request->server('QUERY_STRING', '');
         $target = route('core1.housekeeping.index', absolute: false);
 
-        return redirect()->away($target . ($query === '' ? '' : '?' . $query), 308);
+        return redirect()->away($target.($query === '' ? '' : '?'.$query), 308);
     }
 
     public function index(Request $request, Access $access): Response
@@ -35,7 +33,7 @@ final class HousekeepingController
         $me = Me::of($request->user());
         $canManage = Gate::allows('housekeeping.manage');
         $date = $request->string('date')->toString();
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
             $date = date('Y-m-d');
         }
 
@@ -90,7 +88,7 @@ final class HousekeepingController
         [$employee, $warning] = $this->housekeeping->assign($row, (string) ($input['employee_id'] ?? ''));
 
         $redirect = redirect()->route('core1.housekeeping.index', ['date' => $input['date'] ?? date('Y-m-d'), 'tab' => 'tasks'])
-            ->with('success', 'Room ' . $row['room_no'] . ($employee ? ' assigned to ' . $employee['full_name'] . '.' : ' unassigned.'));
+            ->with('success', __('Room :value1:value2', ['value1' => $row['room_no'], 'value2' => $employee ? ' assigned to '.$employee['full_name'].'.' : ' unassigned.']));
         if ($warning) {
             $redirect->with('warning', $warning);
         }
@@ -108,7 +106,7 @@ final class HousekeepingController
 
         $redirect = redirect()->route('core1.housekeeping.index', ['date' => $input['date'] ?? date('Y-m-d'), 'tab' => 'tasks']);
         if ($started) {
-            $redirect->with('info', 'Room ' . $row['room_no'] . ' in progress.');
+            $redirect->with('info', __('Room :value1 in progress.', ['value1' => $row['room_no']]));
         }
 
         return $redirect;
@@ -126,7 +124,7 @@ final class HousekeepingController
         $this->housekeeping->finish($row, (string) ($input['notes'] ?? ''));
 
         return redirect()->route('core1.housekeeping.index', ['date' => $input['date'] ?? date('Y-m-d'), 'tab' => 'tasks'])
-            ->with('success', 'Room ' . $row['room_no'] . ' done. A supervisor inspects it next.');
+            ->with('success', __('Room :value1 done. A supervisor inspects it next.', ['value1' => $row['room_no']]));
     }
 
     public function inspect(Request $request, string $task): RedirectResponse
@@ -145,8 +143,8 @@ final class HousekeepingController
             ->with(
                 $passed ? 'success' : 'warning',
                 $passed
-                    ? 'Room ' . $row['room_no'] . ' inspected and ready to sell.'
-                    : 'Room ' . $row['room_no'] . ' sent back to the attendant.',
+                    ? 'Room '.$row['room_no'].' inspected and ready to sell.'
+                    : 'Room '.$row['room_no'].' sent back to the attendant.',
             );
     }
 
@@ -162,7 +160,7 @@ final class HousekeepingController
         $room = $this->housekeeping->plan($input['room_id'], $input['kind'], $input['date'], (string) ($input['notes'] ?? ''));
 
         return redirect()->route('core1.housekeeping.index', ['date' => $input['date'], 'tab' => 'plan'])
-            ->with('success', $input['kind'] . ' planned for room ' . $room['room_no'] . ' (' . Format::date($input['date'], 'M j') . ').');
+            ->with('success', __(':value1 planned for room :value2 (:value3).', ['value1' => $input['kind'], 'value2' => $room['room_no'], 'value3' => Format::date($input['date'], 'M j')]));
     }
 
     public function roomStatus(Request $request, string $room): RedirectResponse
@@ -175,7 +173,7 @@ final class HousekeepingController
         [$row, $status] = $this->housekeeping->setRoomStatus($room, $input['status'], (string) ($input['note'] ?? ''));
 
         return redirect()->route('core1.housekeeping.index', ['tab' => 'rooms'])
-            ->with('success', 'Room ' . $row['room_no'] . ' is now ' . strtolower($status) . '.');
+            ->with('success', __('Room :value1 is now :value2.', ['value1' => $row['room_no'], 'value2' => strtolower($status)]));
     }
 
     public function reportProblem(Request $request): RedirectResponse
@@ -195,15 +193,15 @@ final class HousekeepingController
         );
 
         return redirect()->route('core1.housekeeping.index', ['date' => $input['date'] ?? date('Y-m-d'), 'tab' => 'tasks'])
-            ->with('success', "$woNo sent to maintenance (LOG1).");
+            ->with('success', __(':value1 sent to maintenance (LOG1).', ['value1' => $woNo]));
     }
 
     /** @return array<string, mixed> */
     private function requireTask(string $id): array
     {
         $task = $this->housekeeping->task($id);
-        if (!$task) {
-            throw new RuleViolation('Task not found.');
+        if (! $task) {
+            throw new RuleViolation(__('Task not found.'));
         }
 
         return $task;
@@ -211,8 +209,8 @@ final class HousekeepingController
 
     private function authorizeTaskActor(array $task, ?string $employeeId): void
     {
-        $mine = !empty($task['employee_id']) && $task['employee_id'] === $employeeId;
-        if (!Gate::allows('housekeeping.manage') && !$mine) {
+        $mine = ! empty($task['employee_id']) && $task['employee_id'] === $employeeId;
+        if (! Gate::allows('housekeeping.manage') && ! $mine) {
             abort(403, 'This room is assigned to someone else.');
         }
     }

@@ -166,7 +166,7 @@ function EditDialog({
                             />
                         </Field>
                     </div>
-                    <Field label="Clock-in face photo (JPG, PNG or WebP, up to 5 MB; replaces the current one)" error={form.errors.reference_image}>
+                    <Field label={translate("Clock-in face photo (JPG, PNG or WebP, up to 5 MB; replaces the current one)")} error={form.errors.reference_image}>
                         <Input
                             type="file"
                             accept="image/jpeg,image/png,image/webp"
@@ -178,7 +178,7 @@ function EditDialog({
                             }
                         />
                     </Field>
-                    <Field label="Phone (also updates the employee record)" error={form.errors.phone}>
+                    <Field label={translate("Phone (also updates the employee record)")} error={form.errors.phone}>
                         <Input
                             type="tel"
                             inputMode="numeric"
@@ -256,21 +256,19 @@ export default function UserProfile(props: Props) {
                             <a href="/shared/user/create-user">
                                 {props.canManage
                                     ? translate("Create account")
-                                    : "Create account for my department"}
+                                    : translate("Create account for my department")}
                             </a>
                         </Button>
                     )}
                 </div>
                 {props.oneTime && (
                     <Notice tone="info">
-                        One-time password for{" "}
+                        {translate("One-time password for")}{" "}
                         <strong>{props.oneTime.username}</strong>:{" "}
                         <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-base select-all">
                             {props.oneTime.password}
                         </code>{" "}
-                        (shown only now; works {props.oneTime.hours} hours; they
-                        must change it at first sign-in)
-                    </Notice>
+                        {translate("(shown only now; works")} {props.oneTime.hours}  {translate("hours; they must change it at first sign-in)")}</Notice>
                 )}
                 <Stats>
                     <Stat
@@ -280,27 +278,27 @@ export default function UserProfile(props: Props) {
                     <Stat
                         label={translate("User accounts")}
                         value={t.users.toLocaleString()}
-                        detail={`${t.recent} added in the last 30 days`}
+                        detail={translate(":value1 added in the last 30 days", { value1: t.recent })}
                     />
                     <Stat
-                        label="Email verified"
+                        label={translate("Email verified")}
                         value={t.verified.toLocaleString()}
-                        detail={`${percent(t.verified)} verified · ${t.pending_verification} waiting`}
+                        detail={translate(":value1 verified · :value2 waiting", { value1: percent(t.verified), value2: t.pending_verification })}
                     />
                     <Stat
-                        label="Signed in (30 days)"
+                        label={translate("Signed in (30 days)")}
                         value={`${t.active} / ${t.inactive}`}
-                        detail="Active / not signed in"
+                        detail={translate("Active / not signed in")}
                     />
                 </Stats>
                 <Panel
-                    title={`Accounts · ${props.rows.length}`}
+                    title={translate("Accounts · :value1", { value1: props.rows.length })}
                 >
                     <DataTable
                         label={translate("User accounts")}
                         rows={props.rows}
                         rowKey={(r) => r.user_id}
-                        empty="No accounts match."
+                        empty={translate("No accounts match.")}
                         columns={[
                             {
                                 label: translate("Account"),
@@ -312,7 +310,7 @@ export default function UserProfile(props: Props) {
                                                 onClick={() =>
                                                     setPhoto(r.photo)
                                                 }
-                                                aria-label={`View ${r.username}'s photo`}
+                                                aria-label={translate("View :value1's photo", { value1: r.username })}
                                                 className="size-10 flex-none cursor-zoom-in overflow-hidden rounded-full border"
                                             >
                                                 <img
@@ -362,7 +360,7 @@ export default function UserProfile(props: Props) {
                             { label: translate("Roles"), cell: (r) => r.roles || "—" },
                             { label: translate("Phone"), cell: (r) => r.phone || "—" },
                             {
-                                label: "Timezone · language",
+                                label: translate("Timezone · language"),
                                 cell: (r) => (
                                     <small className="text-muted-foreground">
                                         {[
@@ -379,22 +377,20 @@ export default function UserProfile(props: Props) {
                                 cell: (r) =>
                                     !r.can ? (
                                         <span className="text-muted-foreground">
-                                            View only
-                                        </span>
+                                            {translate("View only")}</span>
                                     ) : !r.can.edit ? (
                                         <span
                                             className="text-muted-foreground"
                                             title={r.blocked ?? ""}
                                         >
-                                            Super Admin only
-                                        </span>
+                                            {translate("Super Admin only")}</span>
                                     ) : (
                                         <div className="flex gap-1.5">
                                             <button
                                                 type="button"
                                                 className={`${iconButton} ui-action-edit`}
                                                 title={translate("Edit")}
-                                                aria-label={`Edit ${r.username}`}
+                                                aria-label={translate("Edit :value1", { value1: r.username })}
                                                 onClick={() => setEditing(r)}
                                             >
                                                 <Pencil className="size-4" />
@@ -403,8 +399,8 @@ export default function UserProfile(props: Props) {
                                                 <button
                                                     type="button"
                                                     className={iconButton}
-                                                    title="Resend invite"
-                                                    aria-label={`Resend invite to ${r.username}`}
+                                                    title={translate("Resend invite")}
+                                                    aria-label={translate("Resend invite to :value1", { value1: r.username })}
                                                     onClick={() =>
                                                         act(r, "invite")
                                                     }
@@ -416,8 +412,8 @@ export default function UserProfile(props: Props) {
                                                 <button
                                                     type="button"
                                                     className={iconButton}
-                                                    title="Give a one-time password"
-                                                    aria-label={`Give ${r.username} a one-time password`}
+                                                    title={translate("Give a one-time password")}
+                                                    aria-label={translate("Give :value1 a one-time password", { value1: r.username })}
                                                     onClick={() =>
                                                         act(
                                                             r,
@@ -435,7 +431,7 @@ export default function UserProfile(props: Props) {
                                                         type="button"
                                                         className={iconButton}
                                                         title={translate("Turn off")}
-                                                        aria-label={`Turn off ${r.username}`}
+                                                        aria-label={translate("Turn off :value1", { value1: r.username })}
                                                         onClick={() =>
                                                             act(
                                                                 r,
@@ -451,7 +447,7 @@ export default function UserProfile(props: Props) {
                                                         type="button"
                                                         className={iconButton}
                                                         title={translate("Turn on")}
-                                                        aria-label={`Turn on ${r.username}`}
+                                                        aria-label={translate("Turn on :value1", { value1: r.username })}
                                                         onClick={() =>
                                                             act(r, "enable")
                                                         }
@@ -464,7 +460,7 @@ export default function UserProfile(props: Props) {
                                                     type="button"
                                                     className={`${iconButton} ui-action-delete`}
                                                     title={translate("Delete")}
-                                                    aria-label={`Delete ${r.username}`}
+                                                    aria-label={translate("Delete :value1", { value1: r.username })}
                                                     onClick={() =>
                                                         act(
                                                             r,
@@ -494,11 +490,11 @@ export default function UserProfile(props: Props) {
                 <Dialog open onOpenChange={(open) => !open && setPhoto(null)}>
                     <DialogContent className="max-w-fit">
                         <DialogHeader>
-                            <DialogTitle>Face photo</DialogTitle>
+                            <DialogTitle>{translate("Face photo")}</DialogTitle>
                         </DialogHeader>
                         <img
                             src={photo}
-                            alt="Face photo"
+                            alt={translate("Face photo")}
                             className="mx-auto max-h-[80vh] max-w-[85vw] rounded"
                         />
                     </DialogContent>

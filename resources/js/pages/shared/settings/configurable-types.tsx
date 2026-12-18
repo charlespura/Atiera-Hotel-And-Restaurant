@@ -84,7 +84,7 @@ function TypeDialog({
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>
-                        {type ? `Edit type: ${type.name}` : 'Add type'}
+                        {type ? translate("Edit type: :value1", { value1: type.name }) : translate("Add type")}
                     </DialogTitle>
                 </DialogHeader>
                 {error && (
@@ -118,7 +118,7 @@ function TypeDialog({
                         </Field>
                     )}
                     {spec.behaviors && (
-                        <Field label="Classification">
+                        <Field label={translate("Classification")}>
                             <Select
                                 disabled={lockedBehavior}
                                 options={behaviors.map(([value, label]) => ({
@@ -134,12 +134,9 @@ function TypeDialog({
                     )}
                     {type && type.used > 0 && !type.system && (
                         <p className="text-sm text-muted-foreground">
-                            This type is in use. Renaming it updates the linked
-                            records, while its classification stays locked. You
-                            can also deactivate it for new records.
-                        </p>
+                            {translate("This type is in use. Renaming it updates the linked records, while its classification stays locked. You can also deactivate it for new records.")}</p>
                     )}
-                    <Field label="Display order">
+                    <Field label={translate("Display order")}>
                         <Input
                             type="number"
                             min={0}
@@ -152,14 +149,10 @@ function TypeDialog({
                     </Field>
                     {type?.system ? (
                         <p className="text-sm text-muted-foreground">
-                            This built-in type is needed by a system workflow
-                            and stays active.
-                        </p>
+                            {translate("This built-in type is needed by a system workflow and stays active.")}</p>
                     ) : inactive ? (
                         <p className="text-sm text-muted-foreground">
-                            This workflow is handled in Leave and cannot be
-                            offered as a shift request, so it stays inactive.
-                        </p>
+                            {translate("This workflow is handled in Leave and cannot be offered as a shift request, so it stays inactive.")}</p>
                     ) : (
                         <label className="flex items-center gap-2 text-sm">
                             <input
@@ -169,15 +162,13 @@ function TypeDialog({
                                     form.setData('is_active', e.target.checked)
                                 }
                             />
-                            Active (offered in new records)
-                        </label>
+                            {translate("Active (offered in new records)")}</label>
                     )}
                     <div className="flex justify-end gap-2">
                         <Button type="button" variant="outline" onClick={close}>
                             {translate("Cancel")}</Button>
                         <Button type="submit" disabled={form.processing}>
-                            Save type
-                        </Button>
+                            {translate("Save type")}</Button>
                     </div>
                 </form>
             </DialogContent>
@@ -214,8 +205,7 @@ export default function ConfigurableTypes(props: Props) {
                     <strong>{t.name}</strong>
                     {t.system && (
                         <small className="ml-1.5 text-muted-foreground">
-                            Built in
-                        </small>
+                            {translate("Built in")}</small>
                     )}
                 </>
             ),
@@ -231,7 +221,7 @@ export default function ConfigurableTypes(props: Props) {
         ...(spec.behaviors
             ? [
                   {
-                      label: 'Classification',
+                      label: translate("Classification"),
                       cell: (t: Type) =>
                           (t.behavior_key &&
                               spec.behaviors?.[t.behavior_key]) ||
@@ -246,8 +236,8 @@ export default function ConfigurableTypes(props: Props) {
                 <StatusBadge status={t.is_active ? 'Active' : 'Inactive'} />
             ),
         },
-        { label: 'Usage', numeric: true, cell: (t: Type) => t.used },
-        { label: 'Sort order', numeric: true, cell: (t: Type) => t.sort_order },
+        { label: translate("Usage"), numeric: true, cell: (t: Type) => t.used },
+        { label: translate("Sort order"), numeric: true, cell: (t: Type) => t.sort_order },
         {
             label: translate("Actions"),
             cell: (t: Type) => (
@@ -255,8 +245,8 @@ export default function ConfigurableTypes(props: Props) {
                     <button
                         type="button"
                         className={`${iconButton} ui-action-edit`}
-                        aria-label={`Edit ${t.name}`}
-                        title={`Edit ${t.name}`}
+                        aria-label={translate("Edit :value1", { value1: t.name })}
+                        title={translate("Edit :value1", { value1: t.name })}
                         onClick={() => setEditing(t)}
                     >
                         <Pencil className="size-4" />
@@ -286,8 +276,7 @@ export default function ConfigurableTypes(props: Props) {
                 actions={
                     <Button onClick={() => setEditing('new')}>
                         <Plus className="size-4" />
-                        Add type
-                    </Button>
+                        {translate("Add type")}</Button>
                 }
             >
                 <DataTable
@@ -308,8 +297,8 @@ export default function ConfigurableTypes(props: Props) {
                     rowKey={(t) => t.type_id}
                     empty={
                         props.types.length
-                            ? 'No matching types. Try changing your filters.'
-                            : 'Choose Add type to create the first option.'
+                            ? translate("No matching types. Try changing your filters.")
+                            : translate("Choose Add type to create the first option.")
                     }
                     columns={columns}
                 />
@@ -318,10 +307,10 @@ export default function ConfigurableTypes(props: Props) {
                 related.length > 0 && (
                     <details className="rounded-xl border bg-card p-4 text-sm">
                         <summary className="cursor-pointer font-medium">
-                            Related HR3 settings ({related.length})
+                            {translate("Related HR3 settings (")}{related.length})
                         </summary>
                         <nav
-                            aria-label="HR3 configuration pages"
+                            aria-label={translate("HR3 configuration pages")}
                             className="mt-3 flex flex-wrap gap-x-5 gap-y-2"
                         >
                             {related.map((r) => (

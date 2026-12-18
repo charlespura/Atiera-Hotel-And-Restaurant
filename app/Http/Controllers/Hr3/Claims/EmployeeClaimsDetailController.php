@@ -26,7 +26,7 @@ final class EmployeeClaimsDetailController
         $id = $request->query('employee_id', '');
         $id = is_string($id) ? trim($id) : '';
         $employee = $id !== '' ? $claims->employee($id) : null;
-        if (!$employee) {
+        if (! $employee) {
             return redirect('/hr3/claims/claims');
         }
         abort_unless($access->can($request->user(), 'claims.view', $employee), 403, 'You can only view claims you are allowed to see.');
@@ -38,17 +38,17 @@ final class EmployeeClaimsDetailController
 
                 return redirect($url)->with($error ? 'danger' : 'success', $error ?? 'Identity confirmed for five minutes.');
             }
-            if (!$lock->open($request)) {
-                return redirect($url)->with('danger', 'Verify your password before opening claims.');
+            if (! $lock->open($request)) {
+                return redirect($url)->with('danger', __('Verify your password before opening claims.'));
             }
             if ($request->input('amounts') === 'hide') {
                 $lock->showAmounts($request, false);
 
-                return redirect($url)->with('info', 'Amounts are hidden.');
+                return redirect($url)->with('info', __('Amounts are hidden.'));
             }
             if ($request->has('amounts')) {
                 $error = $lock->verify($request, $request->string('money_password')->toString(), 'show claim amounts');
-                if (!$error) {
+                if (! $error) {
                     $lock->showAmounts($request, true);
                     app(AuditTrail::class)->log('claims.amounts.reveal', [], ['description' => 'Showed claim amounts']);
                 }
@@ -58,7 +58,7 @@ final class EmployeeClaimsDetailController
 
             return redirect($url);
         }
-        $props = ['locked' => !$lock->open($request), 'revealed' => $lock->revealed($request)];
+        $props = ['locked' => ! $lock->open($request), 'revealed' => $lock->revealed($request)];
         if ($props['locked']) {
             return Inertia::render('hr3/claims/employee-claims-detail', $props);
         }

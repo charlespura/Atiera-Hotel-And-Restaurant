@@ -60,8 +60,7 @@ function IdentityCheck({ row }: { row: SignInRequest }) {
             {row.flags.length > 0 && (
                 <div>
                     <span className="hr-badge hr-badge-danger">
-                        Check carefully
-                    </span>
+                        {translate("Check carefully")}</span>
                     <ul className="mt-1 list-disc pl-4 text-muted-foreground">
                         {row.flags.map((flag) => (
                             <li key={flag}>{flag}</li>
@@ -91,9 +90,9 @@ function ResolveForm({
     }
 
     return (
-        <FormModal title={`Resolve ${row.request_no}`} onClose={onClose}>
+        <FormModal title={translate("Resolve :value1", { value1: row.request_no })} onClose={onClose}>
             <form onSubmit={submit} className="space-y-3">
-                <Field label="What was done">
+                <Field label={translate("What was done")}>
                     <Input
                         required
                         maxLength={500}
@@ -106,7 +105,7 @@ function ResolveForm({
                 <ModalFooter
                     onCancel={onClose}
                     processing={form.processing}
-                    label="Mark resolved"
+                    label={translate("Mark resolved")}
                 />
             </form>
         </FormModal>
@@ -129,15 +128,12 @@ export default function SignInRequests({
                 <PageTitle title={translate("Sign-in requests")} fallback />
                 <FlashMessage />
                 <Notice>
-                    Anyone can send this form. Confirm who the person is before
-                    you reset or unlock an account. A match only means the name
-                    and contact are on file, which a coworker could also know.
-                </Notice>
+                    {translate("Anyone can send this form. Confirm who the person is before you reset or unlock an account. A match only means the name and contact are on file, which a coworker could also know.")}</Notice>
                 <DataTable
                     label={translate("Sign-in requests")}
                     rows={requests}
                     rowKey={(row) => row.request_id}
-                    empty="No sign-in requests."
+                    empty={translate("No sign-in requests.")}
                     columns={[
                         {
                             label: translate("Request"),
@@ -160,7 +156,7 @@ export default function SignInRequests({
                             ),
                         },
                         {
-                            label: 'Identity check',
+                            label: translate("Identity check"),
                             cell: (row) => <IdentityCheck row={row} />,
                         },
                         {
@@ -197,7 +193,7 @@ export default function SignInRequests({
                                 row.status === 'Open' ? (
                                     <RowAction
                                         kind="approve"
-                                        label="Mark resolved"
+                                        label={translate("Mark resolved")}
                                         onClick={() => setResolving(row)}
                                     />
                                 ) : null,

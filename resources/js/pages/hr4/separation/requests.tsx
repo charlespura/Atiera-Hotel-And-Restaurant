@@ -113,8 +113,7 @@ function Certificate({ props }: { props: Props }) {
                     className={linkClass}
                     href={detailHref(separation.separation_id)}
                 >
-                    ← Back
-                </Link>
+                    {translate("← Back")}</Link>
                 <Button
                     type="button"
                     variant="outline"
@@ -130,18 +129,15 @@ function Certificate({ props }: { props: Props }) {
                 <h2 className="text-center text-xl font-semibold tracking-[.1em]">
                     {translate("CERTIFICATE OF EMPLOYMENT")}</h2>
                 <p>
-                    This is to certify that{" "}
-                    <strong>{employee.full_name}</strong> was employed by ATIERA
-                    Hotel &amp; Restaurant as{" "}
+                    {translate("This is to certify that")}{" "}
+                    <strong>{employee.full_name}</strong>  {translate("was employed by ATIERA Hotel & Restaurant as")}{" "}
                     <strong>{employee.position_title}</strong>  {translate("in the")}{" "}
-                    {employee.department_name} department from{" "}
+                    {employee.department_name}  {translate("department from")}{" "}
                     <strong>{coe.hired}</strong>  {translate("to")}{" "}
                     <strong>{coe.last_day}</strong>.
                 </p>
                 <p>
-                    This certification is issued upon the request of the
-                    above-named person for whatever legal purpose it may serve.
-                </p>
+                    {translate("This certification is issued upon the request of the above-named person for whatever legal purpose it may serve.")}</p>
                 <p>{translate("Issued on")} {coe.issued}.</p>
                 <p className="mt-12">
                     ______________________________
@@ -186,10 +182,10 @@ function Clearance({ props }: { props: Props }) {
                 label={translate("Clearance")}
                 rows={items}
                 rowKey={(item) => item.area}
-                empty="No clearance items."
+                empty={translate("No clearance items.")}
                 columns={[
                     {
-                        label: "Area",
+                        label: translate("Area"),
                         cell: (item) => (
                             <>
                                 <strong>{item.area}</strong>
@@ -199,7 +195,7 @@ function Clearance({ props }: { props: Props }) {
                                         <>
                                             <br />
                                             <small className="text-muted-foreground">
-                                                Open in HR3:{" "}
+                                                {translate("Open in HR3:")}{" "}
                                                 {hr3Issues.join(", ")}
                                             </small>
                                         </>
@@ -210,7 +206,7 @@ function Clearance({ props }: { props: Props }) {
                                         <>
                                             <br />
                                             <small className="text-muted-foreground">
-                                                Still issued:{" "}
+                                                {translate("Still issued:")}{" "}
                                                 {openAssets
                                                     .map(
                                                         (a) =>
@@ -228,11 +224,11 @@ function Clearance({ props }: { props: Props }) {
                         cell: (item) => <StatusBadge status={item.status} />,
                     },
                     {
-                        label: "Signed",
+                        label: translate("Signed"),
                         cell: (item) =>
                             item.signed_at ? (
                                 <>
-                                    {item.username} · {dateTime(item.signed_at)}
+                                    {item.username}  {translate("·")} {dateTime(item.signed_at)}
                                     {item.remarks && (
                                         <>
                                             <br />
@@ -260,7 +256,7 @@ function Clearance({ props }: { props: Props }) {
                                         name="remarks"
                                         placeholder={translate("Remarks")}
                                         maxLength={500}
-                                        aria-label={`${item.area} remarks`}
+                                        aria-label={translate(":value1 remarks", { value1: item.area })}
                                     />
                                     <Button
                                         type="submit"
@@ -312,10 +308,10 @@ function ExitInterviewForm({ props }: { props: Props }) {
         </Field>
     );
     return (
-        <Panel title="Exit interview">
+        <Panel title={translate("Exit interview")}>
             <form onSubmit={submit} className="space-y-3">
                 <div className="grid gap-3 sm:grid-cols-4">
-                    <Field label="Main reason">
+                    <Field label={translate("Main reason")}>
                         <Select
                             options={mainReasons}
                             value={form.data.main_reason}
@@ -336,8 +332,7 @@ function ExitInterviewForm({ props }: { props: Props }) {
                             form.setData("would_return", e.target.checked)
                         }
                     />
-                    Would return / recommend ATIERA
-                </label>
+                    {translate("Would return / recommend ATIERA")}</label>
                 <Field label={translate("Comments")}>
                     <textarea
                         className="hr-input min-h-16 w-full"
@@ -353,8 +348,7 @@ function ExitInterviewForm({ props }: { props: Props }) {
                     variant="secondary"
                     disabled={form.processing}
                 >
-                    {exit ? "Update" : translate("Save")} exit interview
-                </Button>
+                    {exit ? translate("Update") : translate("Save")}  {translate("exit interview")}</Button>
             </form>
         </Panel>
     );
@@ -379,7 +373,7 @@ function FinalPayPanel({ props }: { props: Props }) {
             <>
                 {money(finalPay.final_salary)}{" "}
                 <small className="text-muted-foreground">
-                    {Number(finalPay.unpaid_days)} day(s) from{" "}
+                    {Number(finalPay.unpaid_days)}  {translate("day(s) from")}{" "}
                     {date(finalPay.salary_from)}
                 </small>
             </>,
@@ -389,8 +383,7 @@ function FinalPayPanel({ props }: { props: Props }) {
             <>
                 {money(finalPay.leave_pay)}{" "}
                 <small className="text-muted-foreground">
-                    {String(finalPay.leave_days)} convertible day(s)
-                </small>
+                    {String(finalPay.leave_days)}  {translate("convertible day(s)")}</small>
             </>,
         ],
         ["13th month (pro-rated)", money(finalPay.thirteenth_month)],
@@ -404,9 +397,7 @@ function FinalPayPanel({ props }: { props: Props }) {
                 {loanDeduction < loanBalance && (
                     <small className="text-muted-foreground">
                         {" "}
-                        {money(loanBalance - loanDeduction)} more is owed than
-                        final pay covers
-                    </small>
+                        {money(loanBalance - loanDeduction)}  {translate("more is owed than final pay covers")}</small>
                 )}
             </>,
         ]);
@@ -419,9 +410,9 @@ function FinalPayPanel({ props }: { props: Props }) {
         <Panel
             title={
                 <span>
-                    Final pay{" "}
+                    {translate("Final pay")}{" "}
                     <small className="font-normal text-muted-foreground">
-                        {completed ? "final" : "estimate"}
+                        {completed ? translate("final") : translate("estimate")}
                     </small>
                 </span>
             }
@@ -439,8 +430,8 @@ function FinalPayPanel({ props }: { props: Props }) {
                         type="number"
                         step="0.01"
                         min={0}
-                        aria-label="Other deductions"
-                        title="Unreturned items and other deductions (loans in HR4 Loans are deducted automatically)"
+                        aria-label={translate("Other deductions")}
+                        title={translate("Unreturned items and other deductions (loans in HR4 Loans are deducted automatically)")}
                         value={form.data.other_deductions}
                         onChange={(e) =>
                             form.setData("other_deductions", e.target.value)
@@ -451,22 +442,19 @@ function FinalPayPanel({ props }: { props: Props }) {
                         variant="outline"
                         disabled={form.processing}
                     >
-                        Update deductions
-                    </Button>
+                        {translate("Update deductions")}</Button>
                 </form>
             )}
             {completed && Number(separation.final_pay_amount) > 0 && (
                 <p className="text-sm">
                     {separation.final_pay_paid_at ? (
                         <>
-                            <StatusBadge status="Paid" /> by FIN on{" "}
+                            <StatusBadge status="Paid" />  {translate("by FIN on")}{" "}
                             {dateTime(separation.final_pay_paid_at)}
                         </>
                     ) : (
                         <>
-                            <StatusBadge status="Pending" /> waiting for release
-                            in FIN → Payments
-                            {finalPayVoucher
+                            <StatusBadge status="Pending" />  {translate("waiting for release in FIN → Payments")}{finalPayVoucher
                                 ? ` (${finalPayVoucher.voucher_no})`
                                 : ""}
                         </>
@@ -474,9 +462,7 @@ function FinalPayPanel({ props }: { props: Props }) {
                 </p>
             )}
             <p className="text-xs text-muted-foreground">
-                DOLE requires final pay within 30 days of separation. Taxes on
-                final pay are not computed here.
-            </p>
+                {translate("DOLE requires final pay within 30 days of separation. Taxes on final pay are not computed here.")}</p>
         </Panel>
     );
 }
@@ -492,19 +478,16 @@ function Complete({ props }: { props: Props }) {
         event.preventDefault();
         if (
             confirm(
-                "Complete this separation? This deactivates the account.\n\nThe employee is set to Terminated, their login and HR3 clock-in are disabled and future shifts are removed.",
+                translate("Complete this separation? This deactivates the account.\n\nThe employee is set to Terminated, their login and HR3 clock-in are disabled and future shifts are removed."),
             )
         ) {
             form.post(`${base}/complete`, { preserveScroll: true });
         }
     }
     return (
-        <Panel title="Complete separation">
+        <Panel title={translate("Complete separation")}>
             <p className="text-sm text-muted-foreground">
-                Sets the employee to Terminated, deactivates their login (blocks
-                HR3 sign-in and clock-in), removes shifts after the last day and
-                records the final pay.
-            </p>
+                {translate("Sets the employee to Terminated, deactivates their login (blocks HR3 sign-in and clock-in), removes shifts after the last day and records the final pay.")}</p>
             <form onSubmit={submit}>
                 <Button
                     type="submit"
@@ -512,12 +495,11 @@ function Complete({ props }: { props: Props }) {
                     disabled={form.processing || unsigned}
                     title={
                         unsigned
-                            ? "Every clearance item must be signed first."
+                            ? translate("Every clearance item must be signed first.")
                             : undefined
                     }
                 >
-                    Complete separation
-                </Button>
+                    {translate("Complete separation")}</Button>
             </form>
         </Panel>
     );
@@ -538,15 +520,14 @@ function Detail({ props }: { props: Props }) {
         <>
             <p>
                 <Link className={linkClass} href={base}>
-                    ← All separations
-                </Link>
+                    {translate("← All separations")}</Link>
             </p>
             <div className="hr-split hr-split-form">
                 <div className="space-y-4">
                     <Panel
                         title={
                             <span className="flex flex-wrap items-center gap-2">
-                                {employee.full_name} · {separation.type}{" "}
+                                {employee.full_name}  {translate("·")} {separation.type}{" "}
                                 <StatusBadge status={separation.status} />
                             </span>
                         }
@@ -559,8 +540,7 @@ function Detail({ props }: { props: Props }) {
                                             "&coe=1",
                                         )}
                                     >
-                                        Certificate of Employment
-                                    </Link>
+                                        {translate("Certificate of Employment")}</Link>
                                 </Button>
                             ) : undefined
                         }
@@ -584,8 +564,7 @@ function Detail({ props }: { props: Props }) {
                                         type="submit"
                                         disabled={decide.processing}
                                     >
-                                        Approve and start clearance
-                                    </Button>
+                                        {translate("Approve and start clearance")}</Button>
                                 </form>
                                 <form onSubmit={post("reject")}>
                                     <Button
@@ -627,7 +606,7 @@ function NewSeparation({ props }: { props: Props }) {
         form.post(base);
     }
     return (
-        <Panel title="Record a separation">
+        <Panel title={translate("Record a separation")}>
             <form onSubmit={submit} className="space-y-3">
                 <Field label={translate("Employee")}>
                     <EmployeePicker required options={props.employees ?? []} value={form.data.employee_id} onChange={(id) => form.setData("employee_id", id)} />
@@ -637,7 +616,7 @@ function NewSeparation({ props }: { props: Props }) {
                         <>
                             {translate("Type")}{props.canManageTypes && (
                                 <>
-                                    {" · "}
+                                    {translate(" · ")}
                                     <Link
                                         className={linkClass}
                                         href="/hr4/separation/types"
@@ -655,7 +634,7 @@ function NewSeparation({ props }: { props: Props }) {
                         onChange={(e) => form.setData("type", e.target.value)}
                     />
                 </Field>
-                <Field label="Last working day">
+                <Field label={translate("Last working day")}>
                     <Input
                         type="date"
                         required
@@ -678,8 +657,7 @@ function NewSeparation({ props }: { props: Props }) {
                     {translate("Save")}</Button>
             </form>
             <p className="text-sm text-muted-foreground">
-                Employees file their own resignation in Self-Service.
-            </p>
+                {translate("Employees file their own resignation in Self-Service.")}</p>
         </Panel>
     );
 }
@@ -696,14 +674,12 @@ function List({ props }: { props: Props }) {
         >
             <Panel title={translate("Separations")}>
                 <p className="text-sm text-muted-foreground">
-                    Resignation → approval → clearance → final pay → account
-                    closed
-                </p>
+                    {translate("Resignation → approval → clearance → final pay → account closed")}</p>
                 <DataTable
                     label={translate("Separations")}
                     rows={props.list}
                     rowKey={(s) => s.separation_id}
-                    empty="No separations."
+                    empty={translate("No separations.")}
                     columns={[
                         {
                             label: translate("Employee"),

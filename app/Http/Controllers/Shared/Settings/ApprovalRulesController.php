@@ -48,6 +48,6 @@ final class ApprovalRulesController
             return redirect(self::BASE)->with('danger', $error->getMessage());
         }
 
-        return redirect(self::BASE)->with('success', 'Payment and manager approval limits saved.');
+        return redirect(self::BASE)->with('success', __('Payment and manager approval limits saved.'));
     }
 }

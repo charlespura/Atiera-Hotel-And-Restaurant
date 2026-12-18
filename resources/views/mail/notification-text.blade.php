@@ -1,15 +1,15 @@
-{!! $module !!}{!! $needsAction ? ' - Action needed' : '' !!}
+{!! $module !!}{!! $needsAction ? ' - '.__('Action needed') : '' !!}
 
 {!! $title !!}
 
-Hi {!! $name !!},
+{!! __('Hi :name,', ['name' => $name]) !!}
 
 {!! $body !!}
 
 {!! $label !!}: {!! $openUrl !!}
 
 {!! $date !!}
-All notifications: {!! $allUrl !!}
+{!! __('All notifications') !!}: {!! $allUrl !!}
 
 --
-This is an automatic message from {!! $appName !!}. Please don't reply. To change which emails you get, open Settings > Notification Preferences.
+{!! __('This is an automatic message from :app. Please do not reply. To change your emails, open Settings → Notification Preferences.', ['app' => $appName]) !!}

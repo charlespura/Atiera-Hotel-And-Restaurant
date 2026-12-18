@@ -26,36 +26,32 @@ export default function Feedback({ csrf, token, stay }: Props) {
     return (
         <GuestLayout title={translate("Rate your stay")}>
             <section className="site-wrap site-panel site-narrow">
-                <p className="site-eyebrow">Guest feedback</p>
+                <p className="site-eyebrow">{translate("Guest feedback")}</p>
                 {!stay ? (
                     <>
                         <h1>{translate("Rate your stay")}</h1>
                         <p className="site-muted">
-                            This link is not valid. Please use the link from
-                            your check-out email.
-                        </p>
+                            {translate("This link is not valid. Please use the link from your check-out email.")}</p>
                     </>
                 ) : stay.answered ? (
                     <>
-                        <h1>Thank you, {stay.first_name}</h1>
+                        <h1>{translate("Thank you,")} {stay.first_name}</h1>
                         <p className="site-muted">
-                            We received your feedback for your stay from{' '}
-                            {stay.arrival_text}  {translate("to")} {stay.departure_text}. We
-                            hope to see you again.
-                        </p>
+                            {translate("We received your feedback for your stay from")}{' '}
+                            {stay.arrival_text}  {translate("to")} {stay.departure_text}{translate(". We hope to see you again.")}</p>
                     </>
                 ) : (
                     <>
-                        <h1>How was your stay, {stay.first_name}?</h1>
+                        <h1>{translate("How was your stay,")} {stay.first_name}?</h1>
                         <p className="site-muted">
-                            {stay.type_name} · {stay.arrival_text}  {translate("to")}{' '}
-                            {stay.departure_text} · {stay.res_no}
+                            {stay.type_name}  {translate("·")} {stay.arrival_text}  {translate("to")}{' '}
+                            {stay.departure_text}  {translate("·")} {stay.res_no}
                         </p>
                         <form method="post" className="site-form">
                             <input type="hidden" name="_token" value={csrf} />
                             <input type="hidden" name="t" value={token} />
                             <fieldset className="site-rating">
-                                <legend>Your rating</legend>
+                                <legend>{translate("Your rating")}</legend>
                                 {ratings.map(([value, label]) => (
                                     <label key={value}>
                                         <input
@@ -69,7 +65,7 @@ export default function Feedback({ csrf, token, stay }: Props) {
                                 ))}
                             </fieldset>
                             <label className="site-field">
-                                <span>Tell us more (optional)</span>
+                                <span>{translate("Tell us more (optional)")}</span>
                                 <textarea
                                     name="comments"
                                     rows={4}
@@ -80,8 +76,7 @@ export default function Feedback({ csrf, token, stay }: Props) {
                                 className="ui-button ui-button-primary site-btn"
                                 type="submit"
                             >
-                                Send feedback
-                            </button>
+                                {translate("Send feedback")}</button>
                         </form>
                     </>
                 )}

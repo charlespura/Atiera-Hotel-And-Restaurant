@@ -11,9 +11,7 @@ use Illuminate\Support\Str;
 /** The single Laravel entry point for balanced FIN journal postings. */
 final class JournalPoster
 {
-    public function __construct(private BudgetGuard $budgets)
-    {
-    }
+    public function __construct(private BudgetGuard $budgets) {}
 
     /** @param array<string, mixed> $line */
     public static function debit(string $account, int|float|string $amount, ?string $departmentId = null, ?string $memo = null): array
@@ -35,7 +33,7 @@ final class JournalPoster
     /**
      * A source event may be posted once. A repeated call returns its original entry id.
      *
-     * @param list<array{account: string, debit?: int|float|string, credit?: int|float|string, department_id?: ?string, memo?: ?string}> $lines
+     * @param  list<array{account: string, debit?: int|float|string, credit?: int|float|string, department_id?: ?string, memo?: ?string}>  $lines
      */
     public function post(
         string $source,
@@ -71,22 +69,22 @@ final class JournalPoster
         }
 
         if ($clean === []) {
-            throw new RuleViolation('The journal entry has no amounts.');
+            throw new RuleViolation(__('The journal entry has no amounts.'));
         }
         if (abs($debits - $credits) >= 0.005) {
-            throw new RuleViolation('The journal entry does not balance: debits ' . Format::money($debits) . ', credits ' . Format::money($credits) . '.');
+            throw new RuleViolation(__('The journal entry does not balance: debits :value1, credits :value2.', ['value1' => Format::money($debits), 'value2' => Format::money($credits)]));
         }
 
         $codes = array_values(array_unique(array_column($clean, 'account')));
         $known = array_column(
-            Db::all('SELECT account_code FROM fin_accounts WHERE is_active = 1 AND account_code IN (' . implode(', ', array_fill(0, count($codes), '?')) . ')', $codes),
+            Db::all('SELECT account_code FROM fin_accounts WHERE is_active = 1 AND account_code IN ('.implode(', ', array_fill(0, count($codes), '?')).')', $codes),
             'account_code',
         );
         if ($missing = array_diff($codes, $known)) {
-            throw new RuleViolation('Unknown or inactive account: ' . implode(', ', $missing) . '. Check the chart of accounts.');
+            throw new RuleViolation(__('Unknown or inactive account: :value1. Check the chart of accounts.', ['value1' => implode(', ', $missing)]));
         }
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
-            throw new RuleViolation('Enter a valid journal date.');
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            throw new RuleViolation(__('Enter a valid journal date.'));
         }
 
         return Db::tx(function () use ($source, $sourceId, $date, $description, $clean, $status, $createdBy): string {

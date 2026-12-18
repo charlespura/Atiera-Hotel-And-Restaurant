@@ -71,7 +71,7 @@ export default function ExportProtection(props: Props) {
     function reveal(id: string) {
         if (
             window.confirm(
-                `Show the password of ${id}? Use this only when the person who received the file lost the password. The lookup is recorded in the audit trail.`,
+                translate("Show the password of :value1? Use this only when the person who received the file lost the password. The lookup is recorded in the audit trail.", { value1: id }),
             )
         ) {
             router.post(
@@ -83,70 +83,55 @@ export default function ExportProtection(props: Props) {
     }
     return (
         <>
-            <Head title="Export protection" />
+            <Head title={translate("Export protection")} />
             <div className="space-y-4">
-                <PageTitle title="Export protection" fallback />
+                <PageTitle title={translate("Export protection")} fallback />
                 <FlashMessage />
                 {!props.ready && (
                     <Notice>
                         {translate("Import")}{" "}
                         <strong>
-                            database/migrations/20261124_export_protection.sql
-                        </strong>{" "}
-                        to use export protection. Until then every report uses
-                        its default level below.
-                    </Notice>
+                            {translate("database/migrations/20261124_export_protection.sql")}</strong>{" "}
+                        {translate("to use export protection. Until then every report uses its default level below.")}</Notice>
                 )}
                 {props.revealed && (
                     <Notice tone="info">
-                        Password of <strong>{props.revealed.id}</strong> (
-                        {props.revealed.label}, exported by {props.revealed.by}
+                        {translate("Password of")} <strong>{props.revealed.id}</strong> (
+                        {props.revealed.label}{translate(", exported by")} {props.revealed.by}
                         ):{" "}
                         <code className="text-lg tracking-wider">
                             {props.revealed.password ??
-                                "could not be decrypted"}
+                                translate("could not be decrypted")}
                         </code>
                         <br />
                         <small>
-                            This lookup was recorded in the audit trail.
-                        </small>
+                            {translate("This lookup was recorded in the audit trail.")}</small>
                     </Notice>
                 )}
-                <Panel title="How exports are protected">
+                <Panel title={translate("How exports are protected")}>
                     <ul className="list-disc space-y-1 pl-5 text-sm">
                         <li>
-                            <strong>One-time password:</strong> every exported
-                            file gets its own new password, shown once to the
-                            person exporting it. Sharing it opens only that one
-                            file, never anyone's account.
-                        </li>
+                            <strong>{translate("One-time password:")}</strong>  {translate("every exported file gets its own new password, shown once to the person exporting it. Sharing it opens only that one file, never anyone's account.")}</li>
                         <li>
-                            <strong>Confirm identity:</strong> the person also
-                            re-enters their own login password first.
-                        </li>
+                            <strong>{translate("Confirm identity:")}</strong>  {translate("the person also re-enters their own login password first.")}</li>
                         <li>
-                            PDF files are locked directly. Excel and CSV files
-                            come inside a ZIP locked with AES-256 (open with
-                            7-Zip, WinRAR, The Unarchiver or Keka).
-                        </li>
+                            {translate("PDF files are locked directly. Excel and CSV files come inside a ZIP locked with AES-256 (open with 7-Zip, WinRAR, The Unarchiver or Keka).")}</li>
                         <li>
-                            Every file shows "Confidential", its export ID and
-                            who exported it. Every export is in the audit trail.
-                        </li>
+                            {translate("Every file shows \"Confidential\", its export ID and who exported it. Every export is in the audit trail.")}</li>
                     </ul>
                 </Panel>
                 <form onSubmit={save}>
                     <Panel
-                        title={`Protection per report · ${props.canManage ? "changes apply to the next export" : "only administrators can change these"}`}
+                        title={translate("Protection per report · :value1", { value1: props.canManage ? "changes apply to the next export" : "only administrators can change these" })}
                     >
                         <DataTable
-                            label="Protection per report"
+                            label={translate("Protection per report")}
                             rows={props.reports}
                             rowKey={(r) => r.key}
                             empty=""
                             columns={[
                                 {
-                                    label: "Report",
+                                    label: translate("Report"),
                                     cell: (r) => (
                                         <>
                                             <strong>{r.label}</strong>
@@ -154,7 +139,7 @@ export default function ExportProtection(props: Props) {
                                                 <>
                                                     <br />
                                                     <small className="text-muted-foreground">
-                                                        Default:{" "}
+                                                        {translate("Default:")}{" "}
                                                         {
                                                             props.levels[
                                                                 r.default
@@ -176,11 +161,11 @@ export default function ExportProtection(props: Props) {
                                     ),
                                 },
                                 {
-                                    label: "Protection",
+                                    label: translate("Protection"),
                                     cell: (r) =>
                                         props.canManage ? (
                                             <Select
-                                                aria-label={`Protection for ${r.label}`}
+                                                aria-label={translate("Protection for :value1", { value1: r.label })}
                                                 options={levelOptions}
                                                 value={form.data.level[r.key]}
                                                 onChange={(e) =>
@@ -200,13 +185,12 @@ export default function ExportProtection(props: Props) {
                         />
                         {props.canManage && (
                             <Button className="mt-3" disabled={form.processing}>
-                                Save protection
-                            </Button>
+                                {translate("Save protection")}</Button>
                         )}
                     </Panel>
                 </form>
                 <Panel
-                    title={`Recent exports · last 100 · locked files can be downloaded by their creator for ${props.hours} hours`}
+                    title={translate("Recent exports · last 100 · locked files can be downloaded by their creator for :value1 hours", { value1: props.hours })}
                     actions={
                         <form
                             className="flex gap-2"
@@ -217,7 +201,7 @@ export default function ExportProtection(props: Props) {
                         >
                             <Input
                                 value={q}
-                                placeholder="Export ID, report or name"
+                                placeholder={translate("Export ID, report or name")}
                                 onChange={(e) => setQ(e.target.value)}
                             />
                             <Button variant="outline">{translate("Search")}</Button>
@@ -225,18 +209,18 @@ export default function ExportProtection(props: Props) {
                     }
                 >
                     <DataTable
-                        label="Recent exports"
+                        label={translate("Recent exports")}
                         rows={props.recent}
                         rowKey={(r) => r.export_id}
-                        empty="No exports yet."
+                        empty={translate("No exports yet.")}
                         columns={[
                             {
-                                label: "Export ID",
+                                label: translate("Export ID"),
                                 cell: (r) => <code>{r.export_id}</code>,
                             },
-                            { label: "Report", cell: (r) => r.report_label },
+                            { label: translate("Report"), cell: (r) => r.report_label },
                             {
-                                label: "Exported by",
+                                label: translate("Exported by"),
                                 cell: (r) => r.exported_by_name,
                             },
                             {
@@ -252,8 +236,7 @@ export default function ExportProtection(props: Props) {
                                             ` · ${r.row_count} rows`}
                                         <br />
                                         <small className="text-muted-foreground">
-                                            {r.download_count} download(s)
-                                            {r.has_password &&
+                                            {r.download_count}  {translate("download(s)")}{r.has_password &&
                                                 !r.available &&
                                                 " · file removed"}
                                         </small>
@@ -261,7 +244,7 @@ export default function ExportProtection(props: Props) {
                                 ),
                             },
                             {
-                                label: "Protection",
+                                label: translate("Protection"),
                                 cell: (r) => (
                                     <StatusBadge
                                         status={

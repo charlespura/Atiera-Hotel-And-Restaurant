@@ -23,8 +23,7 @@ final class Folio
     public function __construct(
         private JournalPoster $journals,
         private Settings $settings,
-    ) {
-    }
+    ) {}
 
     public function balance(string $reservationId): float
     {
@@ -62,8 +61,8 @@ final class Folio
     /**
      * Add one folio line and its journal entry. Charges are positive and payments negative.
      *
-     * @param array<string, mixed> $reservation
-     * @param array<string, mixed> $options
+     * @param  array<string, mixed>  $reservation
+     * @param  array<string, mixed>  $options
      * @return string Folio item id
      */
     public function post(array $reservation, string $kind, string $description, float $amount, array $options = []): string
@@ -80,7 +79,7 @@ final class Folio
 
         $amount = JournalPoster::round($amount);
         $date = (string) ($options['date'] ?? date('Y-m-d'));
-        $memo = (string) $reservation['res_no'] . ' · ' . (string) ($reservation['guest_name'] ?? '');
+        $memo = (string) $reservation['res_no'].' · '.(string) ($reservation['guest_name'] ?? '');
         $departmentId = $options['department_id'] ?? $this->department();
         $cashAccount = (string) ($options['cash_account'] ?? '1000');
 
@@ -111,7 +110,7 @@ final class Folio
                 'Folio',
                 $itemId,
                 $date,
-                (string) $reservation['res_no'] . ': ' . $description,
+                (string) $reservation['res_no'].': '.$description,
                 $lines,
                 'Posted',
                 Auth::id(),
@@ -142,23 +141,23 @@ final class Folio
     }
 
     /**
-     * @param array<string, mixed> $options
+     * @param  array<string, mixed>  $options
      * @return list<array<string, mixed>>
      */
     private function paymentLines(string $kind, float $amount, string $cashAccount, array $options, string $memo): array
     {
-        if (!Db::val('SELECT 1 FROM fin_accounts WHERE account_code = ? AND is_cash = 1 AND is_active = 1', [$cashAccount])) {
-            throw new RuleViolation('Choose the cash or bank account the money went into.');
+        if (! Db::val('SELECT 1 FROM fin_accounts WHERE account_code = ? AND is_cash = 1 AND is_active = 1', [$cashAccount])) {
+            throw new RuleViolation(__('Choose the cash or bank account the money went into.'));
         }
 
         return [
-            JournalPoster::debit($cashAccount, -$amount, null, (string) ($options['method'] ?? 'Cash') . ' ' . (string) ($options['reference'] ?? '')),
+            JournalPoster::debit($cashAccount, -$amount, null, (string) ($options['method'] ?? 'Cash').' '.(string) ($options['reference'] ?? '')),
             JournalPoster::credit($kind === 'Deposit' ? '2300' : '1100', -$amount, null, $memo),
         ];
     }
 
     /**
-     * @param array<string, mixed> $options
+     * @param  array<string, mixed>  $options
      * @return list<array<string, mixed>>
      */
     private function chargeLines(string $kind, string $description, float $amount, ?string $departmentId, string $memo, array $options): array

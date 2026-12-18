@@ -43,13 +43,13 @@ final class InboxController
                 $backup = $text('backup_user_id');
                 try {
                     $names = $backups->set($approver, $backup, $date('starts_on'), $date('ends_on'), $me);
-                    $back->with('success', ($names[$backup] ?? 'The backup').' is now the backup approver for '.($approver === $me ? 'you' : ($names[$approver] ?? 'this approver')).'.');
+                    $back->with('success', __(':value1 is now the backup approver for :value2.', ['value1' => $names[$backup] ?? 'The backup', 'value2' => $approver === $me ? 'you' : ($names[$approver] ?? 'this approver')]));
                 } catch (RuleViolation $error) {
                     $back->with('danger', $error->getMessage());
                 }
             }
             if ($text('action') === 'remove_backup' && $backups->remove($approver)) {
-                $back->with('info', 'Backup approver removed.');
+                $back->with('info', __('Backup approver removed.'));
             }
 
             return $back;

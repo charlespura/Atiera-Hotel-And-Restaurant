@@ -94,10 +94,10 @@ final class SeparationService
     {
         $target = $this->employee($employeeId);
         if (! $target || ! in_array($type, $this->types(), true) || ! $lastDay || $reason === '') {
-            throw new RuleViolation('Choose the employee, type, last day and reason.');
+            throw new RuleViolation(__('Choose the employee, type, last day and reason.'));
         }
         if (Db::val("SELECT 1 FROM separations WHERE employee_id = ? AND status IN ('Pending','Clearance')", [$target['employee_id']])) {
-            throw new RuleViolation('This employee already has a separation in progress.');
+            throw new RuleViolation(__('This employee already has a separation in progress.'));
         }
         $id = (string) Str::uuid();
         Db::exec('INSERT INTO separations (separation_id, employee_id, type, reason, last_day, filed_by) VALUES (?, ?, ?, ?, ?, ?)',
@@ -110,7 +110,7 @@ final class SeparationService
     public function approve(array $separation, array $employee, string $userId): void
     {
         if ($separation['status'] !== 'Pending') {
-            throw new RuleViolation('Only a pending separation can be approved.');
+            throw new RuleViolation(__('Only a pending separation can be approved.'));
         }
         Db::tx(function () use ($separation, $userId): void {
             Db::exec("UPDATE separations SET status = 'Clearance', approved_by = ?, approved_at = ? WHERE separation_id = ?",
@@ -141,11 +141,10 @@ final class SeparationService
     public function sign(string $separationId, string $area, array $employee, string $remarks, string $userId): void
     {
         if ($area === 'HR3' && ($issues = $this->hr3Issues($employee))) {
-            throw new RuleViolation('HR3 cannot clear yet: '.implode(', ', $issues).'.');
+            throw new RuleViolation(__('HR3 cannot clear yet: :value1.', ['value1' => implode(', ', $issues)]));
         }
         if ($area === 'Logistics' && ($assets = $this->openAssets($employee['employee_id']))) {
-            throw new RuleViolation('Logistics cannot clear yet: still issued '.implode(', ', array_map(static fn (array $a): string => $a['asset_tag'].' '.$a['name'], $assets))
-                .'. Record the return in LOG1 → Assets (or mark it lost and add a deduction).');
+            throw new RuleViolation(__('Logistics cannot clear yet: still issued :value1. Record the return in LOG1 → Assets (or mark it lost and add a deduction).', ['value1' => implode(', ', array_map(static fn (array $a): string => $a['asset_tag'].' '.$a['name'], $assets))]));
         }
         Db::exec("UPDATE clearance_items SET status = 'Cleared', remarks = ?, signed_by = ?, signed_at = ? WHERE separation_id = ? AND area = ?",
             [$remarks !== '' ? $remarks : null, $userId, date('Y-m-d H:i:s'), $separationId, $area]);
@@ -178,10 +177,10 @@ final class SeparationService
     public function complete(array $separation, array $employee, string $userId): float
     {
         if ($separation['status'] !== 'Clearance') {
-            throw new RuleViolation('Approve the separation and finish clearance first.');
+            throw new RuleViolation(__('Approve the separation and finish clearance first.'));
         }
         if ((int) Db::val("SELECT COUNT(*) FROM clearance_items WHERE separation_id = ? AND status <> 'Cleared'", [$separation['separation_id']]) > 0) {
-            throw new RuleViolation('Every clearance item must be signed first.');
+            throw new RuleViolation(__('Every clearance item must be signed first.'));
         }
         $finalPay = $this->computeFinalPay($separation, $employee);
         $this->close($separation, $employee, $finalPay, $userId);

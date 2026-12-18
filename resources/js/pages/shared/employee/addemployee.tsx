@@ -97,8 +97,7 @@ export default function AddEmployee(props: Props) {
                         className={linkClass}
                         href="/shared/employee/employee"
                     >
-                        ← All employees
-                    </Link>
+                        {translate("← All employees")}</Link>
                 </p>
                 <PageTitle title={translate("Add employee")} fallback />
                 <FlashMessage />
@@ -139,8 +138,8 @@ export default function AddEmployee(props: Props) {
                             {text("dob", "Date of birth", "date")}
                             <Field label={translate("Gender")}>
                                 <Select
-                                    blank="Select Gender"
-                                    options={["Male", "Female", "Other"]}
+                                    blank={translate("Select Gender")}
+                                    options={[{value: "Male", label: translate("Male", undefined, 'status')}, {value: "Female", label: translate("Female", undefined, 'status')}, {value: "Other", label: translate("Other", undefined, 'status')}]}
                                     value={form.data.gender}
                                     onChange={(e) =>
                                         form.setData("gender", e.target.value)
@@ -149,7 +148,7 @@ export default function AddEmployee(props: Props) {
                             </Field>
                         </div>
                     </Panel>
-                    <Panel title="Contact information">
+                    <Panel title={translate("Contact information")}>
                         <div className="grid gap-3 sm:grid-cols-2">
                             {text(
                                 "personal_email",
@@ -164,14 +163,14 @@ export default function AddEmployee(props: Props) {
                             })}
                         </div>
                     </Panel>
-                    <Panel title="Employment details">
+                    <Panel title={translate("Employment details")}>
                         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                             {text("hire_date", "Hire date", "date", true)}
                             {text("end_date", "End date", "date")}
                             <Field label={translate("Department")}>
                                 <Select
                                     required
-                                    blank="Select Department"
+                                    blank={translate("Select Department")}
                                     options={props.departments.map((d) => ({
                                         value: d.department_id,
                                         label: d.name,
@@ -207,7 +206,7 @@ export default function AddEmployee(props: Props) {
                             <Field
                                 label={
                                     <>
-                                        Employment type ·{" "}
+                                        {translate("Employment type ·")}{" "}
                                         <Link
                                             className={linkClass}
                                             href="/shared/employee/contract-type"
@@ -217,7 +216,7 @@ export default function AddEmployee(props: Props) {
                                 }
                             >
                                 <Select
-                                    blank="No employment type"
+                                    blank={translate("No employment type")}
                                     options={props.contracts.map((c) => ({
                                         value: c.contract_type_id,
                                         label: c.name,
@@ -234,7 +233,7 @@ export default function AddEmployee(props: Props) {
                             <Field label={translate("Status")}>
                                 <Select
                                     required
-                                    blank="Select Status"
+                                    blank={translate("Select Status")}
                                     options={props.statuses.map((s) => ({
                                         value: String(s.status_id),
                                         label: s.name,
@@ -278,14 +277,10 @@ export default function AddEmployee(props: Props) {
                                 }
                             />
                             <span>
-                                <strong>Create a sign-in account</strong>
+                                <strong>{translate("Create a sign-in account")}</strong>
                                 <br />
                                 <small className="text-muted-foreground">
-                                    With the Employee role. An invite is emailed
-                                    to the personal email; without one, a
-                                    one-time password is shown here. Add more
-                                    roles later in Create account or Roles.
-                                </small>
+                                    {translate("With the Employee role. An invite is emailed to the personal email; without one, a one-time password is shown here. Add more roles later in Create account or Roles.")}</small>
                             </span>
                         </label>
                     )}

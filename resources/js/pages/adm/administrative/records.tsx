@@ -60,15 +60,15 @@ function Upload({ uploadCategories, accessLevels, departments, canManageCategori
         form.post(base, { forceFormData: true });
     }
 
-    return <Panel title="Add a document">
+    return <Panel title={translate("Add a document")}>
         <form className="space-y-3" onSubmit={submit}>
             <Field label={translate("Title")} error={form.errors.title}>
                 <Input required maxLength={200} value={form.data.title} onChange={(e) => form.setData('title', e.target.value)} />
             </Field>
-            <Field label={<>{translate("Category")}{canManageCategories && <> · <a className={link} href="/adm/administrative/record-categories">{translate("Manage categories")}</a></>}</>} error={form.errors.category}>
+            <Field label={<>{translate("Category")}{canManageCategories && <>  {translate("·")} <a className={link} href="/adm/administrative/record-categories">{translate("Manage categories")}</a></>}</>} error={form.errors.category}>
                 <Select required options={uploadCategories} value={form.data.category} onChange={(e) => form.setData('category', e.target.value)} />
             </Field>
-            <Field label="Who can see it" error={form.errors.access}>
+            <Field label={translate("Who can see it")} error={form.errors.access}>
                 <Select options={accessLevels} value={form.data.access} onChange={(e) => form.setData('access', e.target.value)} />
             </Field>
             <Field label={translate("Department")} error={form.errors.department_id}>
@@ -77,17 +77,17 @@ function Upload({ uploadCategories, accessLevels, departments, canManageCategori
                     {departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}
                 </select>
             </Field>
-            <Field label="Keep for (years)" error={form.errors.retention_years}>
-                <Input type="number" min="1" max="100" placeholder="Leave blank to keep permanently"
+            <Field label={translate("Keep for (years)")} error={form.errors.retention_years}>
+                <Input type="number" min="1" max="100" placeholder={translate("Leave blank to keep permanently")}
                     value={form.data.retention_years} onChange={(e) => form.setData('retention_years', e.target.value)} />
             </Field>
             <Field label={translate("Description")} error={form.errors.description}>
                 <Input maxLength={500} value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} />
             </Field>
-            <Field label="File (PDF, DOCX or image, up to 10 MB)" error={form.errors.file}>
+            <Field label={translate("File (PDF, DOCX or image, up to 10 MB)")} error={form.errors.file}>
                 <Input type="file" required accept={allowedFiles} onChange={(e) => form.setData('file', e.target.files?.[0] ?? null)} />
             </Field>
-            <Button disabled={form.processing}>Save to records</Button>
+            <Button disabled={form.processing}>{translate("Save to records")}</Button>
         </form>
     </Panel>;
 }
@@ -110,13 +110,13 @@ function VersionUpload({ target }: { target: string }) {
     }
 
     return <form className="space-y-3" onSubmit={submit}>
-        <Field label="New file (PDF, DOCX or image, up to 10 MB)" error={form.errors.file}>
+        <Field label={translate("New file (PDF, DOCX or image, up to 10 MB)")} error={form.errors.file}>
             <Input type="file" required accept={allowedFiles} onChange={(e) => form.setData('file', e.target.files?.[0] ?? null)} />
         </Field>
         <Field label={translate("What changed")} error={form.errors.note}>
             <Input maxLength={500} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} />
         </Field>
-        <Button disabled={form.processing}>Save version</Button>
+        <Button disabled={form.processing}>{translate("Save version")}</Button>
     </form>;
 }
 
@@ -127,42 +127,42 @@ function Detail({ document, canManage, versions, linked, disposalDue }: Pick<Pro
         <Link className={link + ' text-sm'} href={base}>{translate("All documents")}</Link>
         <div className="hr-split hr-split-form">
             <Panel title={document.title}>
-                <p className="text-sm"><Badge variant="secondary">{document.status}</Badge> · Version {document.current_version}</p>
+                <p className="text-sm"><Badge variant="secondary">{document.status}</Badge>  {translate("· Version")} {document.current_version}</p>
                 <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
                     <dt className="font-medium">{translate("Category")}</dt><dd>{document.category}</dd>
                     <dt className="font-medium">{translate("Access")}</dt><dd>{document.access}{document.department_name && ' · ' + document.department_name}</dd>
-                    <dt className="font-medium">Retention</dt><dd>{document.dispose_after ? 'Dispose after ' + document.dispose_after : 'Keep permanently'}</dd>
+                    <dt className="font-medium">{translate("Retention")}</dt><dd>{document.dispose_after ? 'Dispose after ' + document.dispose_after : translate("Keep permanently")}</dd>
                     {document.description && <><dt className="font-medium">{translate("Description")}</dt><dd>{document.description}</dd></>}
                     {linked.length > 0 && <><dt className="font-medium">{translate("Legal items")}</dt><dd className="grid gap-1">
                         {linked.map((matter) => <Link key={matter.matter_id} className={link}
-                            href={'/adm/administrative/legal?id=' + encodeURIComponent(matter.matter_id)}>{matter.type} · {matter.title}</Link>)}
+                            href={'/adm/administrative/legal?id=' + encodeURIComponent(matter.matter_id)}>{matter.type}  {translate("·")} {matter.title}</Link>)}
                     </dd></>}
                 </dl>
                 <div className="space-y-2">
-                    <h2 className="font-semibold">Versions</h2>
-                    {versions.length === 0 && <p className="text-sm text-muted-foreground">No versions recorded.</p>}
+                    <h2 className="font-semibold">{translate("Versions")}</h2>
+                    {versions.length === 0 && <p className="text-sm text-muted-foreground">{translate("No versions recorded.")}</p>}
                     {versions.map((version) => <article key={version.version_id} className="flex flex-wrap items-start justify-between gap-3 rounded-md border p-3 text-sm">
                         <div>
-                            <p><strong>v{version.version_no}</strong> · {version.original_name} · {Math.round(version.file_size / 1024)} KB</p>
-                            <p className="text-muted-foreground">{version.uploaded_by_name} · {version.created_at}</p>
+                            <p><strong>v{version.version_no}</strong>  {translate("·")} {version.original_name}  {translate("·")} {Math.round(version.file_size / 1024)} KB</p>
+                            <p className="text-muted-foreground">{version.uploaded_by_name}  {translate("·")} {version.created_at}</p>
                             {version.note && <p>{version.note}</p>}
                         </div>
-                        {version.available ? <a className={link} target="_blank" rel="noopener" href={base + '/downloads/' + encodeURIComponent(version.version_id)}>Open file</a> :
+                        {version.available ? <a className={link} target="_blank" rel="noopener" href={base + '/downloads/' + encodeURIComponent(version.version_id)}>{translate("Open file")}</a> :
                             <span className="text-muted-foreground">{translate("Deleted")}</span>}
                     </article>)}
                 </div>
             </Panel>
-            {canManage && document.status !== 'Disposed' && <Panel title="Manage document">
+            {canManage && document.status !== 'Disposed' && <Panel title={translate("Manage document")}>
                 {document.status === 'Active' && <VersionUpload target={target} />}
                 <div className="flex flex-wrap gap-2">
                     <Button type="button" variant="outline" onClick={() => router.post(target + '/archive', { archive: document.status === 'Active' }, { preserveScroll: true })}>
-                        {document.status === 'Active' ? translate("Archive") : 'Restore'}
+                        {document.status === 'Active' ? translate("Archive") : translate("Restore")}
                     </Button>
                     {disposalDue && <Button type="button" variant="destructive" onClick={() => {
-                        if (window.confirm('Dispose of this document and permanently delete its files?')) {
+                        if (window.confirm(translate("Dispose of this document and permanently delete its files?"))) {
                             router.post(target + '/dispose', {}, { preserveScroll: true });
                         }
-                    }}>Dispose</Button>}
+                    }}>{translate("Dispose")}</Button>}
                 </div>
             </Panel>}
         </div>
@@ -180,13 +180,13 @@ function Register(props: Props) {
 
     return <div className={canManage ? 'grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : ''}>
         <div className="space-y-5">
-            {due.length > 0 && <Panel title="Due for disposal">
+            {due.length > 0 && <Panel title={translate("Due for disposal")}>
                 {due.map((document) => <div key={document.document_id} className="rounded-md border p-3 text-sm">
                     <Link className={link} href={recordUrl(document.document_id)}>{document.title}</Link>
-                    <p>Dispose after {document.dispose_after}</p>
+                    <p>{translate("Dispose after")} {document.dispose_after}</p>
                 </div>)}
             </Panel>}
-            <Panel title="Document register">
+            <Panel title={translate("Document register")}>
                 <form className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_1fr_auto]" onSubmit={filter}>
                     <Field label={translate("Search")}>
                         <Input maxLength={200} value={filters.q} onChange={(e) => setFilters({ ...filters, q: e.target.value })} />
@@ -202,7 +202,7 @@ function Register(props: Props) {
                     </Field>
                     <Button variant="outline">{translate("Filter")}</Button>
                 </form>
-                {items.length === 0 && <p className="text-sm text-muted-foreground">No documents found.</p>}
+                {items.length === 0 && <p className="text-sm text-muted-foreground">{translate("No documents found.")}</p>}
                 {items.map((document) => <article key={document.document_id} className="rounded-md border p-3 text-sm">
                     <Link className={link} href={recordUrl(document.document_id)}>{document.title}</Link>
                     <p>{[document.category, document.access, document.department_name, 'v' + document.current_version, document.updated_at?.slice(0, 10)].filter(Boolean).join(' · ')}</p>
@@ -217,9 +217,9 @@ function Register(props: Props) {
 export default function Records(props: Props) {
 
     return <>
-        <Head title={props.view?.title ?? 'Documents & records'} />
+        <Head title={props.view?.title ?? translate("Documents & records")} />
         <div className="space-y-5">
-            <PageTitle title="Documents & records" fallback />
+            <PageTitle title={translate("Documents & records")} fallback />
             <FlashMessage />
             {props.view ? <Detail key={props.view.document_id} document={props.view} {...props} /> : <Register {...props} />}
         </div>

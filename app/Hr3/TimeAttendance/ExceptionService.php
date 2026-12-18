@@ -105,7 +105,7 @@ final class ExceptionService
     public function recheck(?string $from, ?string $to, User $actor): string
     {
         if (! in_array($this->access->scope($actor, 'attendance.correction.approve'), ['department', 'all'], true)) {
-            throw new RuleViolation('Only attendance approvers run the check.');
+            throw new RuleViolation(__('Only attendance approvers run the check.'));
         }
 
         return $this->checkRange($from, $to, $actor);
@@ -131,7 +131,7 @@ final class ExceptionService
         $to = min($to ?? $today, $today);
         $from ??= now()->subDays(14)->toDateString();
         if ($from > $to) {
-            throw new RuleViolation('The start date must be on or before the end date.');
+            throw new RuleViolation(__('The start date must be on or before the end date.'));
         }
         if ((strtotime($to) - strtotime($from)) / 86400 > 62) {
             $from = CarbonImmutable::parse($to)->subDays(62)->toDateString();
@@ -427,14 +427,14 @@ final class ExceptionService
         $exception = $this->find($id);
         $actorEmployeeId = (string) ($this->access->for($actor)['employee_id'] ?? '');
         if ($exception->employee_id !== $actorEmployeeId) {
-            throw new RuleViolation('You can explain only your own attendance.');
+            throw new RuleViolation(__('You can explain only your own attendance.'));
         }
         if ($exception->status !== 'Open') {
-            throw new RuleViolation('This exception is already '.strtolower($exception->status).'.');
+            throw new RuleViolation(__('This exception is already :value1.', ['value1' => strtolower($exception->status)]));
         }
         $note = mb_substr(trim($note), 0, 500);
         if ($note === '') {
-            throw new RuleViolation('Write what happened.');
+            throw new RuleViolation(__('Write what happened.'));
         }
         DB::table('attendance_exceptions')->where('exception_id', $id)->where('status', 'Open')->update([
             'status' => 'Explained', 'employee_note' => $note, 'explained_at' => now(),
@@ -456,32 +456,32 @@ final class ExceptionService
     {
         $exception = $this->find($id);
         if (! in_array($exception->status, ['Open', 'Explained'], true)) {
-            throw new RuleViolation('This exception was already '.strtolower($exception->status).'.');
+            throw new RuleViolation(__('This exception was already :value1.', ['value1' => strtolower($exception->status)]));
         }
         $scope = $this->access->scope($actor, 'attendance.correction.approve');
         if (! in_array($scope, ['department', 'all'], true) || ! $this->access->can($actor, 'attendance.correction.approve', [
             'employee_id' => $exception->employee_id, 'department_id' => $exception->department_id,
         ]) || ($exception->owner === 'hr' && $scope !== 'all')) {
-            throw new RuleViolation($exception->owner === 'hr' ? 'HR decides this one.' : "Only the attendance approver of this employee's department can decide this.");
+            throw new RuleViolation((($exception->owner === 'hr' ? __('HR decides this one.') : __('Only the attendance approver of this employee\'s department can decide this.'))));
         }
         if ($exception->employee_id === (string) ($this->access->for($actor)['employee_id'] ?? '')) {
-            throw new RuleViolation('Your own attendance goes to your manager.');
+            throw new RuleViolation(__('Your own attendance goes to your manager.'));
         }
         if ($this->locked((string) $exception->work_date)) {
-            throw new RuleViolation('The cut-off or payroll for '.$exception->work_date.' is closed: it is final.');
+            throw new RuleViolation(__('The cut-off or payroll for :value1 is closed: it is final.', ['value1' => $exception->work_date]));
         }
         $allowed = $this->resolutions((string) $exception->type);
         if (! isset($allowed[$resolution])) {
-            throw new RuleViolation('Choose what to do with this exception.');
+            throw new RuleViolation(__('Choose what to do with this exception.'));
         }
         $note = mb_substr(trim($note), 0, 500);
         if (in_array($resolution, ['excused', 'dismissed', 'not_them'], true) && $note === '') {
-            throw new RuleViolation('Add a short note explaining this decision.');
+            throw new RuleViolation(__('Add a short note explaining this decision.'));
         }
         if ($exception->type === 'absent') {
             $absence = DB::table('absences')->where('schedule_id', $exception->schedule_id)->first(['absence_id']);
             if (! $absence) {
-                throw new RuleViolation('The absence is no longer recorded.');
+                throw new RuleViolation(__('The absence is no longer recorded.'));
             }
             if ($resolution !== 'dismissed') {
                 $decision = ['unexcused' => 'unexcused', 'excused' => 'excused', 'covered_by_leave' => 'leave'][$resolution];
@@ -516,7 +516,7 @@ final class ExceptionService
         $exception = DB::table('attendance_exceptions as x')->join('employees as e', 'e.employee_id', '=', 'x.employee_id')
             ->where('x.exception_id', $id)->first(['x.*', 'e.user_id', 'e.department_id', 'e.first_name', 'e.last_name']);
         if (! $exception) {
-            throw new RuleViolation('Exception not found.');
+            throw new RuleViolation(__('Exception not found.'));
         }
         $exception->name = trim($exception->first_name.' '.$exception->last_name);
 
@@ -553,17 +553,17 @@ final class ExceptionService
             'employee_id' => $exception->employee_id,
             'department_id' => $exception->department_id,
         ])) {
-            throw new RuleViolation('You do not approve overtime for this employee.');
+            throw new RuleViolation(__('You do not approve overtime for this employee.'));
         }
         if (! Schema::hasTable('overtime_requests') || DB::table('overtime_requests')->where('employee_id', $exception->employee_id)
             ->where('work_date', $exception->work_date)->where('status', 'Pending')->exists()) {
-            throw new RuleViolation('There is a pending overtime request for that day: decide it in Overtime & OB first.');
+            throw new RuleViolation(__('There is a pending overtime request for that day: decide it in Overtime & OB first.'));
         }
         $day = DB::table('attendance as a')->join('employee_schedules as es', 'es.schedule_id', '=', 'a.schedule_id')
             ->join('shifts as s', 's.shift_id', '=', 'es.shift_id')->where('a.schedule_id', $exception->schedule_id)
             ->whereNotNull('a.clock_out')->first(['a.clock_out', 's.start_time', 's.end_time', 's.is_overnight']);
         if (! $day) {
-            throw new RuleViolation('There is no clock-out for that day.');
+            throw new RuleViolation(__('There is no clock-out for that day.'));
         }
         [, $end] = $this->window((string) $exception->work_date, (string) $day->start_time, (string) $day->end_time, (bool) $day->is_overnight);
         $approved = (float) DB::table('overtime_requests')->where('employee_id', $exception->employee_id)
@@ -572,7 +572,7 @@ final class ExceptionService
         $finish = CarbonImmutable::parse((string) $day->clock_out);
         $hours = round(($finish->getTimestamp() - $start->getTimestamp()) / 3600, 2);
         if ($hours < 0.25) {
-            throw new RuleViolation('The overtime is already approved.');
+            throw new RuleViolation(__('The overtime is already approved.'));
         }
         $id = (string) Str::uuid();
         DB::table('overtime_requests')->insert([

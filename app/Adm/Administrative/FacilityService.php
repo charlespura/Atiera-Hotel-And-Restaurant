@@ -13,9 +13,7 @@ use Illuminate\Support\Str;
 /** One reservation calendar shared by ADM facilities, CORE2 banquets, and HR2 training. */
 final class FacilityService
 {
-    public function __construct(private Notifier $notifier, private AuditTrail $audit)
-    {
-    }
+    public function __construct(private Notifier $notifier, private AuditTrail $audit) {}
 
     /** The approved booking that overlaps [start, end), if any. */
     public static function clash(string $facilityId, string $start, string $end, string $exceptId = '', bool $lock = false): ?array
@@ -65,30 +63,30 @@ final class FacilityService
     public function reserve(array $actor, bool $autoApprove, array $input): string
     {
         if (empty($actor['employee_id'])) {
-            throw new RuleViolation('Your account is not linked to an employee record. Please contact HR.');
+            throw new RuleViolation(__('Your account is not linked to an employee record. Please contact HR.'));
         }
 
         return Db::tx(function () use ($actor, $autoApprove, $input): string {
             $facility = LaravelDB::table('facilities')->where('facility_id', $input['facility_id'])->where('is_active', 1)
                 ->lockForUpdate()->first();
             if ($facility === null) {
-                throw new RuleViolation('Choose a facility.');
+                throw new RuleViolation(__('Choose a facility.'));
             }
 
-            $start = $input['date'] . ' ' . $input['start_time'] . ':00';
-            $end = $input['date'] . ' ' . $input['end_time'] . ':00';
+            $start = $input['date'].' '.$input['start_time'].':00';
+            $end = $input['date'].' '.$input['end_time'].':00';
             if ($end <= $start) {
-                throw new RuleViolation('Enter the date and a start time before the end time.');
+                throw new RuleViolation(__('Enter the date and a start time before the end time.'));
             }
             if (CarbonImmutable::parse($start)->isPast()) {
-                throw new RuleViolation('Choose a time in the future.');
+                throw new RuleViolation(__('Choose a time in the future.'));
             }
             $attendees = $input['attendees'] ?? null;
             if ($attendees && $facility->capacity && $attendees > $facility->capacity) {
-                throw new RuleViolation($facility->name . ' holds up to ' . $facility->capacity . ' people.');
+                throw new RuleViolation(__(':value1 holds up to :value2 people.', ['value1' => $facility->name, 'value2' => $facility->capacity]));
             }
             if ($clash = self::clash($facility->facility_id, $start, $end, lock: true)) {
-                throw new RuleViolation($facility->name . ' is already booked ' . self::span($clash) . ' for ' . $clash['purpose'] . '.');
+                throw new RuleViolation(__(':value1 is already booked :value2 for :value3.', ['value1' => $facility->name, 'value2' => self::span($clash), 'value3' => $clash['purpose']]));
             }
 
             $id = (string) Str::uuid();
@@ -105,15 +103,15 @@ final class FacilityService
                 'reviewed_by' => $autoApprove ? $actor['user_id'] : null,
                 'reviewed_at' => $autoApprove ? now()->toDateTimeString() : null,
             ]);
-            if (!$autoApprove) {
+            if (! $autoApprove) {
                 $this->notifier->permission(
                     'facility.manage', null, 'facility_reservations', $id, 'Facility reservation',
-                    $actor['name'] . ' wants ' . $facility->name . ' on ' . CarbonImmutable::parse($start)->format('M j g:i A')
-                        . '–' . CarbonImmutable::parse($end)->format('g:i A') . ': ' . $input['purpose'] . '.',
+                    $actor['name'].' wants '.$facility->name.' on '.CarbonImmutable::parse($start)->format('M j g:i A')
+                        .'–'.CarbonImmutable::parse($end)->format('g:i A').': '.$input['purpose'].'.',
                 );
             }
 
-            return $facility->name . ($autoApprove ? ' booked.' : ' requested. You will be notified when it is approved.');
+            return $facility->name.($autoApprove ? ' booked.' : ' requested. You will be notified when it is approved.');
         });
     }
 
@@ -121,11 +119,11 @@ final class FacilityService
     {
         $booking = LaravelDB::table('facility_reservations')->where('reservation_id', $id)
             ->whereIn('status', ['Pending', 'Approved']);
-        if (!$canManage) {
+        if (! $canManage) {
             $booking->where('employee_id', $employeeId ?? '');
         }
-        if (!$booking->update(['status' => 'Cancelled'])) {
-            throw new RuleViolation('This booking cannot be cancelled.');
+        if (! $booking->update(['status' => 'Cancelled'])) {
+            throw new RuleViolation(__('This booking cannot be cancelled.'));
         }
     }
 
@@ -135,15 +133,14 @@ final class FacilityService
             $facilityId = LaravelDB::table('facility_reservations')->where('reservation_id', $id)->value('facility_id');
             $facility = LaravelDB::table('facilities')->where('facility_id', $facilityId)->lockForUpdate()->first();
             $booking = LaravelDB::table('facility_reservations')->where('reservation_id', $id)->lockForUpdate()->first();
-            if (!$facility || !$booking || $booking->status !== 'Pending') {
-                throw new RuleViolation('This booking is no longer pending.');
+            if (! $facility || ! $booking || $booking->status !== 'Pending') {
+                throw new RuleViolation(__('This booking is no longer pending.'));
             }
             if ($approve && ($clash = self::clash($booking->facility_id, $booking->start_at, $booking->end_at, $id, true))) {
-                throw new RuleViolation('It clashes with ' . $clash['name'] . "'s approved booking (" . self::span($clash)
-                    . '). Reject it or ask them to change the time.');
+                throw new RuleViolation(__('It clashes with :value1\'s approved booking (:value2). Reject it or ask them to change the time.', ['value1' => $clash['name'], 'value2' => self::span($clash)]));
             }
-            if (!$approve && ($note === null || $note === '')) {
-                throw new RuleViolation('Add a short note so the requester knows why it was rejected.');
+            if (! $approve && ($note === null || $note === '')) {
+                throw new RuleViolation(__('Add a short note so the requester knows why it was rejected.'));
             }
 
             $status = $approve ? 'Approved' : 'Rejected';
@@ -154,13 +151,13 @@ final class FacilityService
                 'review_note' => $note,
             ]);
             $recipient = LaravelDB::table('employees')->where('employee_id', $booking->employee_id)->value('user_id');
-            $this->audit->log('adm.facility.' . ($approve ? 'approve' : 'reject'), [
+            $this->audit->log('adm.facility.'.($approve ? 'approve' : 'reject'), [
                 'reservation_id' => $id, 'facility' => $facility->name,
             ], ['target_user_id' => $recipient]);
             if ($recipient) {
                 $this->notifier->user(
-                    'employee', $recipient, null, 'facility_reservations', $id, $facility->name . ' booking ' . strtolower($status),
-                    self::span((array) $booking) . ' was ' . strtolower($status) . ($note ? ': ' . $note : '.'),
+                    'employee', $recipient, null, 'facility_reservations', $id, $facility->name.' booking '.strtolower($status),
+                    self::span((array) $booking).' was '.strtolower($status).($note ? ': '.$note : '.'),
                 );
             }
 
@@ -171,15 +168,15 @@ final class FacilityService
     public function save(?string $id, array $values): void
     {
         $existing = $id !== null ? $this->find($id) : null;
-        if ($id !== null && !$existing) {
-            throw new RuleViolation('Choose a facility.');
+        if ($id !== null && ! $existing) {
+            throw new RuleViolation(__('Choose a facility.'));
         }
-        if (!in_array($values['type'], $this->types(), true) && ($existing['type'] ?? null) !== $values['type']) {
-            throw new RuleViolation('Choose an active facility type.');
+        if (! in_array($values['type'], $this->types(), true) && ($existing['type'] ?? null) !== $values['type']) {
+            throw new RuleViolation(__('Choose an active facility type.'));
         }
         $duplicate = LaravelDB::table('facilities')->where('name', $values['name'])->where('facility_id', '<>', $id ?? '');
         if ($duplicate->exists()) {
-            throw new RuleViolation('A facility with that name already exists.');
+            throw new RuleViolation(__('A facility with that name already exists.'));
         }
         if ($id === null) {
             LaravelDB::table('facilities')->insert($values + ['facility_id' => (string) Str::uuid()]);
@@ -228,7 +225,7 @@ final class FacilityService
 
     private static function withName(array $row): array
     {
-        $row['name'] = trim(($row['first_name'] ?? '') . ' ' . ($row['last_name'] ?? ''));
+        $row['name'] = trim(($row['first_name'] ?? '').' '.($row['last_name'] ?? ''));
         unset($row['first_name'], $row['last_name']);
 
         return $row;
@@ -240,6 +237,6 @@ final class FacilityService
         $start = CarbonImmutable::parse((string) $reservation['start_at']);
         $end = CarbonImmutable::parse((string) $reservation['end_at']);
 
-        return $start->format('D, M j') . ' · ' . $start->format('g:i A') . ' – ' . $end->format('g:i A');
+        return $start->format('D, M j').' · '.$start->format('g:i A').' – '.$end->format('g:i A');
     }
 }

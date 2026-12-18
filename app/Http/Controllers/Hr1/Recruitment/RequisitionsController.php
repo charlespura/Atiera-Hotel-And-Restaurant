@@ -13,9 +13,7 @@ use Inertia\Response;
 
 final class RequisitionsController
 {
-    public function __construct(private RequisitionService $requisitions)
-    {
-    }
+    public function __construct(private RequisitionService $requisitions) {}
 
     public function index(Request $request, Access $access): Response
     {
@@ -26,7 +24,7 @@ final class RequisitionsController
         $createScope = $access->scope($user, 'recruitment.requisition.create') ?? '';
         $approveScope = $access->scope($user, 'recruitment.requisition.approve');
         $status = $request->string('status')->trim()->toString();
-        if (!in_array($status, RequisitionService::STATUSES, true)) {
+        if (! in_array($status, RequisitionService::STATUSES, true)) {
             $status = '';
         }
 
@@ -99,7 +97,7 @@ final class RequisitionsController
         abort_if($row === null, 404);
         $this->requisitions->cancel($row, $request->user());
 
-        return back()->with('info', 'Request cancelled.');
+        return back()->with('info', __('Request cancelled.'));
     }
 
     private function decide(Request $request, string $requisition, bool $overBudgetRoute): RedirectResponse

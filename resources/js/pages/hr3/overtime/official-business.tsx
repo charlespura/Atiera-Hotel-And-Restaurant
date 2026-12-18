@@ -130,9 +130,7 @@ export default function OfficialBusiness(props: Props) {
                 <header>
                     <PageTitle title={translate("Official business")} fallback />
                     <p className="mt-1 text-sm text-muted-foreground">
-                        Request work-related travel and review submissions in
-                        your approval scope.
-                    </p>
+                        {translate("Request work-related travel and review submissions in your approval scope.")}</p>
                 </header>
                 <FlashMessage />
 
@@ -171,10 +169,10 @@ export default function OfficialBusiness(props: Props) {
                                                         {dateLabel(
                                                             item.work_date,
                                                         )}{' '}
-                                                        ·{' '}
+                                                        {translate("·")}{' '}
                                                         <strong>
                                                             {item.whole_day
-                                                                ? 'Whole day'
+                                                                ? translate("Whole day")
                                                                 : hoursLabel(
                                                                       item.hours,
                                                                   )}
@@ -183,7 +181,7 @@ export default function OfficialBusiness(props: Props) {
                                                     <p className="text-sm text-muted-foreground">
                                                         {item.span}
                                                         {item.filed_late
-                                                            ? ' · Filed late'
+                                                            ? translate(" · Filed late")
                                                             : ''}
                                                     </p>
                                                 </div>
@@ -191,13 +189,11 @@ export default function OfficialBusiness(props: Props) {
                                             <div className="grid gap-3 text-sm sm:grid-cols-2">
                                                 <p>
                                                     <strong>
-                                                        Destination:
-                                                    </strong>{' '}
+                                                        {translate("Destination:")}</strong>{' '}
                                                     {item.destination}
                                                     <br />
                                                     <strong>
-                                                        Purpose:
-                                                    </strong>{' '}
+                                                        {translate("Purpose:")}</strong>{' '}
                                                     {item.purpose}
                                                 </p>
                                                 <p>
@@ -249,8 +245,7 @@ export default function OfficialBusiness(props: Props) {
                                     {translate("My requests")}</h2>
                                 {props.mine.length === 0 ? (
                                     <p className="text-sm text-muted-foreground">
-                                        No official business filed yet.
-                                    </p>
+                                        {translate("No official business filed yet.")}</p>
                                 ) : (
                                     props.mine.map((item) => (
                                         <article
@@ -260,9 +255,9 @@ export default function OfficialBusiness(props: Props) {
                                             <div>
                                                 <p className="font-medium">
                                                     {dateLabel(item.work_date)}{' '}
-                                                    ·{' '}
+                                                    {translate("·")}{' '}
                                                     {item.whole_day
-                                                        ? 'Whole day'
+                                                        ? translate("Whole day")
                                                         : `${item.span} · ${hoursLabel(item.hours)}`}
                                                 </p>
                                                 <p className="text-sm">
@@ -315,12 +310,12 @@ export default function OfficialBusiness(props: Props) {
                                         className="border-t pt-3 text-sm"
                                     >
                                         <p>
-                                            <strong>{item.name}</strong> ·{' '}
-                                            {dateLabel(item.work_date)} ·{' '}
+                                            <strong>{item.name}</strong>  {translate("·")}{' '}
+                                            {dateLabel(item.work_date)}  {translate("·")}{' '}
                                             {item.whole_day
-                                                ? 'Whole day'
+                                                ? translate("Whole day")
                                                 : hoursLabel(item.hours)}{' '}
-                                            · {translate(item.status, undefined, 'status')}
+                                            {translate("·")} {translate(item.status, undefined, 'status')}
                                         </p>
                                         <p className="text-muted-foreground">
                                             {item.destination} — {item.purpose}
@@ -362,8 +357,7 @@ export default function OfficialBusiness(props: Props) {
                                         name="whole_day"
                                         value="1"
                                     />{' '}
-                                    Whole day
-                                </label>
+                                    {translate("Whole day")}</label>
                                 <div className="grid gap-3 sm:grid-cols-2">
                                     <label className="block space-y-1 text-sm">
                                         <span>{translate("From")}</span>
@@ -381,9 +375,7 @@ export default function OfficialBusiness(props: Props) {
                                             name="end_time"
                                         />
                                         <small className="text-muted-foreground">
-                                            End earlier than start means the
-                                            next day.
-                                        </small>
+                                            {translate("End earlier than start means the next day.")}</small>
                                     </label>
                                 </div>
                                 <label className="block space-y-1 text-sm">
@@ -406,11 +398,7 @@ export default function OfficialBusiness(props: Props) {
                                     />
                                 </label>
                                 <p className="text-sm text-muted-foreground">
-                                    Approved official business is not counted as
-                                    absent, late or undertime, and payroll does
-                                    not deduct it. File before you go; in an
-                                    emergency, file within 7 days.
-                                </p>
+                                    {translate("Approved official business is not counted as absent, late or undertime, and payroll does not deduct it. File before you go; in an emergency, file within 7 days.")}</p>
                                 <button className="ui-button ui-button-secondary">
                                     {translate("Send for approval")}</button>
                             </form>

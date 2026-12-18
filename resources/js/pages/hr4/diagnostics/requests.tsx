@@ -158,7 +158,7 @@ function Steps({
     status: string;
 }) {
     return (
-        <ol className="grid gap-2 sm:grid-cols-5" aria-label="Request progress">
+        <ol className="grid gap-2 sm:grid-cols-5" aria-label={translate("Request progress")}>
             {steps.map((label, index) => {
                 const number = index + 1;
                 let state =
@@ -224,7 +224,7 @@ function ReceiptCard({
             <div className="min-w-0 flex-1 space-y-1 text-sm">
                 <strong className="text-base">{receipt.title}</strong>
                 <div className="flex items-center gap-2">
-                    Request ID: <code>{refNo}</code>
+                    {translate("Request ID:")} <code>{refNo}</code>
                     <Button
                         type="button"
                         size="sm"
@@ -234,19 +234,19 @@ function ReceiptCard({
                             setCopied(true);
                         }}
                     >
-                        {copied ? 'Copied' : translate("Copy")}
+                        {copied ? translate("Copied") : translate("Copy")}
                     </Button>
                 </div>
                 <ul className="list-disc pl-5">
                     <li>{receipt.line}</li>
                     <li>
                         {receipt.sent
-                            ? 'Confirmation email sent to'
-                            : 'Email not sent (see the message above); it was meant for'}
+                            ? translate("Confirmation email sent to")
+                            : translate("Email not sent (see the message above); it was meant for")}
                         : {receipt.to.join(', ') || '—'}
                     </li>
                     {receipt.cc.length > 0 && (
-                        <li>CC: {receipt.cc.join(', ')}</li>
+                        <li>{translate("CC:")} {receipt.cc.join(', ')}</li>
                     )}
                 </ul>
             </div>
@@ -269,15 +269,15 @@ function Detail(props: DetailProps) {
     const referralShown = !['For Approval', 'Returned', 'Cancelled'].includes(
         view.status,
     );
-    const pending = <span className="text-muted-foreground">Pending HR</span>;
+    const pending = <span className="text-muted-foreground">{translate("Pending HR")}</span>;
 
     return (
         <>
-            <Head title={`Request ${view.ref_no}`} />
+            <Head title={translate("Request :value1", { value1: view.ref_no })} />
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-3">
                     <h2 className="hr-card-title" style={{ margin: 0 }}>
-                        Request details: {view.ref_no}
+                        {translate("Request details:")} {view.ref_no}
                     </h2>
                     <StatusBadge status={view.status} />
                 </div>
@@ -296,8 +296,7 @@ function Detail(props: DetailProps) {
                         target="_blank"
                         rel="noopener"
                     >
-                        referral slip
-                    </a>
+                        {translate("referral slip")}</a>
                 </Notice>
             ))}
             {props.receipt && (
@@ -307,49 +306,48 @@ function Detail(props: DetailProps) {
             <Steps steps={props.steps} step={props.step} status={view.status} />
             {view.latest_note && (
                 <Notice tone="warning">
-                    <strong>Latest remarks / audit note:</strong>{' '}
+                    <strong>{translate("Latest remarks / audit note:")}</strong>{' '}
                     {view.latest_note}
                 </Notice>
             )}
 
             <Panel title={translate("Request")}>
                 <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <Fact label="Patient name, age & gender">
-                        {view.patient_name} ({view.age} yrs old / {view.gender})
+                    <Fact label={translate("Patient name, age & gender")}>
+                        {view.patient_name} ({view.age}  {translate("yrs old /")} {view.gender})
                     </Fact>
                     <Fact label={translate("Position")}>{view.position_title}</Fact>
                     <Fact label={translate("Cost center")}>{view.cost_center}</Fact>
-                    <Fact label="Diagnostic center branch">
+                    <Fact label={translate("Diagnostic center branch")}>
                         {view.branch_name}{' '}
                         <small className="text-muted-foreground">
                             ({view.branch_code})
                         </small>
                     </Fact>
-                    <Fact label="Requested schedule date">
+                    <Fact label={translate("Requested schedule date")}>
                         {view.schedule_date}{' '}
                         <small className="text-muted-foreground">
                             {view.weekday}
                         </small>
                     </Fact>
-                    <Fact label="Contact details">
+                    <Fact label={translate("Contact details")}>
                         {view.mobile} | {view.email}
                     </Fact>
                     <Fact label={translate("Package")}>
                         {view.package_name ??
                             (props.autoPackage ? (
                                 <>
-                                    Assigned on approval:{' '}
+                                    {translate("Assigned on approval:")}{' '}
                                     <strong>{props.autoPackage.name}</strong>{' '}
                                     <small className="text-muted-foreground">
-                                        ({props.tier} level)
-                                    </small>
+                                        ({props.tier}  {translate("level)")}</small>
                                 </>
                             ) : (
                                 'Assigned on approval'
                             ))}
                     </Fact>
                     <Fact label={translate("Filed")}>{dateTime(view.created_at)}</Fact>
-                    <Fact label="Referral slip & auto-email target" wide>
+                    <Fact label={translate("Referral slip & auto-email target")} wide>
                         {referralShown ? (
                             <>
                                 {props.files.referral ? (
@@ -359,28 +357,25 @@ function Detail(props: DetailProps) {
                                         target="_blank"
                                         rel="noopener"
                                     >
-                                        <FileText className="size-4" /> REF-
-                                        {view.ref_no}.pdf
-                                    </a>
+                                        <FileText className="size-4" />  {translate("REF-")}{view.ref_no}{translate(".pdf")}</a>
                                 ) : (
                                     <>
-                                        REF-{view.ref_no}.pdf{' '}
+                                        {translate("REF-")}{view.ref_no}{translate(".pdf")}{' '}
                                         <small className="text-muted-foreground">
-                                            (sample record: no file kept)
-                                        </small>
+                                            {translate("(sample record: no file kept)")}</small>
                                     </>
                                 )}
                                 {' → '}{translate("Sent to")}{' '}
                                 {view.referral_sent_to || view.branch_email}{' '}
                                 <small className="text-muted-foreground">
-                                    · signed by {view.signatory_name}
+                                    {translate("· signed by")} {view.signatory_name}
                                 </small>
                             </>
                         ) : (
                             <>
                                 {translate("Pending approval")}{' '}
                                 <span className="text-muted-foreground">
-                                    (Target: {view.branch_email})
+                                    {translate("(Target:")} {view.branch_email})
                                 </span>
                             </>
                         )}
@@ -392,8 +387,7 @@ function Detail(props: DetailProps) {
                 <Panel
                     title={
                         <span className="flex items-center gap-2">
-                            <BadgeCheck className="size-4" /> Approver review
-                        </span>
+                            <BadgeCheck className="size-4" />  {translate("Approver review")}</span>
                     }
                 >
                     <form
@@ -401,7 +395,7 @@ function Detail(props: DetailProps) {
                         onSubmit={(event) => postForm(event, url)}
                     >
                         {hidden}
-                        <Field label="Package on the referral slip">
+                        <Field label={translate("Package on the referral slip")}>
                             <select
                                 className={selectClass}
                                 name="package_id"
@@ -417,65 +411,56 @@ function Detail(props: DetailProps) {
                                         {p.name}
                                         {props.autoPackage?.package_id ===
                                         p.package_id
-                                            ? ' (automatic for this position)'
+                                            ? translate(" (automatic for this position)")
                                             : ''}
                                     </option>
                                 ))}
                             </select>
                         </Field>
-                        <Field label="Remarks (required if returning to the requestor)">
+                        <Field label={translate("Remarks (required if returning to the requestor)")}>
                             <textarea
                                 className={textareaClass}
                                 name="remarks"
                                 rows={2}
                                 maxLength={500}
-                                placeholder="Approval notes or reason for return…"
+                                placeholder={translate("Approval notes or reason for return…")}
                             />
                         </Field>
                         <div className="flex flex-wrap gap-2">
                             <Button
                                 name="action"
                                 value="approve"
-                                data-confirm={`Approve this request? The referral slip will be generated and emailed to ${view.branch_name}.`}
+                                data-confirm={translate("Approve this request? The referral slip will be generated and emailed to :value1.", { value1: view.branch_name })}
                             >
-                                <Check className="size-4" /> Approve &amp;
-                                auto-generate referral slip
-                            </Button>
+                                <Check className="size-4" />  {translate("Approve & auto-generate referral slip")}</Button>
                             <Button
                                 variant="destructive"
                                 name="action"
                                 value="return"
                                 data-confirm="Return this request to the employee with your remarks?"
                             >
-                                <Undo2 className="size-4" /> Return to requestor
-                            </Button>
+                                <Undo2 className="size-4" />  {translate("Return to requestor")}</Button>
                         </div>
                     </form>
                 </Panel>
             )}
             {view.status === 'For Approval' && !canApprove && mine && (
                 <Notice tone="info">
-                    Your request is waiting for HR approval. You will get a
-                    notification when it is approved or returned.
-                </Notice>
+                    {translate("Your request is waiting for HR approval. You will get a notification when it is approved or returned.")}</Notice>
             )}
 
             {view.status === 'Returned' && mine && (
                 <Panel
                     title={
                         <span className="flex items-center gap-2">
-                            <Undo2 className="size-4" /> Returned to you
-                        </span>
+                            <Undo2 className="size-4" />  {translate("Returned to you")}</span>
                     }
                 >
                     <p className="text-sm">
                         {view.proposed_date ? (
                             <>
-                                The clinic proposed a new date:{' '}
-                                <strong>{view.proposed_date}</strong>. Open the
-                                form to confirm it (or choose another date) and
-                                resubmit.
-                            </>
+                                {translate("The clinic proposed a new date:")}{' '}
+                                <strong>{view.proposed_date}</strong>{translate(". Open the form to confirm it (or choose another date) and resubmit.")}</>
                         ) : (
                             'HR sent this request back. Read the remarks above, fix the form and resubmit, or cancel the request.'
                         )}
@@ -488,9 +473,7 @@ function Detail(props: DetailProps) {
                                     encodeURIComponent(view.request_id)
                                 }
                             >
-                                <Pencil className="size-4" /> Edit scheduling
-                                form
-                            </Link>
+                                <Pencil className="size-4" />  {translate("Edit scheduling form")}</Link>
                         </Button>
                         <form
                             onSubmit={(event) =>
@@ -518,20 +501,15 @@ function Detail(props: DetailProps) {
                     <Panel
                         title={
                             <span className="flex items-center gap-2">
-                                <MailCheck className="size-4" /> Diagnostic
-                                center confirmation
-                            </span>
+                                <MailCheck className="size-4" />  {translate("Diagnostic center confirmation")}</span>
                         }
                     >
                         <p className="text-sm">
-                            Referral slip has been auto-emailed to{' '}
+                            {translate("Referral slip has been auto-emailed to")}{' '}
                             <strong>
                                 {view.referral_sent_to || view.branch_email}
                             </strong>{' '}
-                            (patient &amp; HR CC'd). Select the diagnostic
-                            center's confirmation, reschedule, or branch
-                            transfer action:
-                        </p>
+                            {translate("(patient & HR CC'd). Select the diagnostic center's confirmation, reschedule, or branch transfer action:")}</p>
                         <form
                             onSubmit={(event) =>
                                 postForm(
@@ -543,15 +521,11 @@ function Detail(props: DetailProps) {
                         >
                             {hidden}
                             <Button name="action" value="confirm">
-                                <CheckCheck className="size-4" /> Confirm
-                                endorsement
-                            </Button>
+                                <CheckCheck className="size-4" />  {translate("Confirm endorsement")}</Button>
                         </form>
                         <details className="rounded-md border p-3">
                             <summary className="flex cursor-pointer items-center gap-2 text-sm font-medium">
-                                <CalendarClock className="size-4" /> Reschedule
-                                date
-                            </summary>
+                                <CalendarClock className="size-4" />  {translate("Reschedule date")}</summary>
                             <form
                                 className="mt-3 space-y-3"
                                 onSubmit={(event) =>
@@ -569,7 +543,7 @@ function Detail(props: DetailProps) {
                                     value="reschedule"
                                 />
                                 <div className="grid gap-3 md:grid-cols-2">
-                                    <Field label="New proposed / confirmed date *">
+                                    <Field label={translate("New proposed / confirmed date *")}>
                                         <Input
                                             type="date"
                                             name="new_date"
@@ -577,40 +551,37 @@ function Detail(props: DetailProps) {
                                             min={props.today}
                                         />
                                     </Field>
-                                    <Field label="Update mode">
+                                    <Field label={translate("Update mode")}>
                                         <Select
                                             name="mode"
                                             options={[
                                                 {
                                                     value: 'direct',
-                                                    label: 'Direct update & confirm endorsement',
+                                                    label: translate("Direct update & confirm endorsement"),
                                                 },
                                                 {
                                                     value: 'return',
-                                                    label: 'Return to patient for confirmation',
+                                                    label: translate("Return to patient for confirmation"),
                                                 },
                                             ]}
                                         />
                                     </Field>
                                 </div>
-                                <Field label="Reason / diagnostic center notes *">
+                                <Field label={translate("Reason / diagnostic center notes *")}>
                                     <Input
                                         name="reason"
                                         required
                                         maxLength={300}
-                                        placeholder="e.g. Slot full on the requested date; moved to the next available schedule"
+                                        placeholder={translate("e.g. Slot full on the requested date; moved to the next available schedule")}
                                     />
                                 </Field>
                                 <Button type="submit">
-                                    Apply new schedule date
-                                </Button>
+                                    {translate("Apply new schedule date")}</Button>
                             </form>
                         </details>
                         <details className="rounded-md border p-3">
                             <summary className="flex cursor-pointer items-center gap-2 text-sm font-medium">
-                                <MapPin className="size-4" /> Change diagnostic
-                                center
-                            </summary>
+                                <MapPin className="size-4" />  {translate("Change diagnostic center")}</summary>
                             <form
                                 className="mt-3 space-y-3"
                                 onSubmit={(event) =>
@@ -628,7 +599,7 @@ function Detail(props: DetailProps) {
                                     value="change_branch"
                                 />
                                 <div className="grid gap-3 md:grid-cols-2">
-                                    <Field label="New diagnostic center branch *">
+                                    <Field label={translate("New diagnostic center branch *")}>
                                         <select
                                             className={selectClass}
                                             name="branch_id"
@@ -636,8 +607,7 @@ function Detail(props: DetailProps) {
                                             defaultValue=""
                                         >
                                             <option value="">
-                                                Select a clinic…
-                                            </option>
+                                                {translate("Select a clinic…")}</option>
                                             {props.branches.map((b) => (
                                                 <option
                                                     key={b.branch_id}
@@ -648,29 +618,28 @@ function Detail(props: DetailProps) {
                                             ))}
                                         </select>
                                     </Field>
-                                    <Field label="Optional new schedule date">
+                                    <Field label={translate("Optional new schedule date")}>
                                         <Input
                                             type="date"
                                             name="new_date"
                                             min={props.today}
                                         />
                                         <small className="font-normal text-muted-foreground">
-                                            Leave blank to keep{' '}
+                                            {translate("Leave blank to keep")}{' '}
                                             {view.schedule_date}.
                                         </small>
                                     </Field>
                                 </div>
-                                <Field label="Reason *">
+                                <Field label={translate("Reason *")}>
                                     <Input
                                         name="reason"
                                         required
                                         maxLength={300}
-                                        placeholder="e.g. Branch closed for renovation; employee relocated"
+                                        placeholder={translate("e.g. Branch closed for renovation; employee relocated")}
                                     />
                                 </Field>
                                 <Button type="submit">
-                                    Update branch &amp; re-send referral slip
-                                </Button>
+                                    {translate("Update branch & re-send referral slip")}</Button>
                             </form>
                         </details>
                     </Panel>
@@ -679,26 +648,19 @@ function Detail(props: DetailProps) {
                 !canApprove &&
                 mine && (
                     <Notice tone="info">
-                        HR approved your request and sent the referral slip to{' '}
-                        {view.branch_name}. You will be notified once the clinic
-                        confirms your schedule.
-                    </Notice>
+                        {translate("HR approved your request and sent the referral slip to")}{' '}
+                        {view.branch_name}{translate(". You will be notified once the clinic confirms your schedule.")}</Notice>
                 )}
 
             {view.status === 'Confirmed / Endorsed' && mine && (
                 <Panel
                     title={
                         <span className="flex items-center gap-2">
-                            <ClipboardCheck className="size-4" /> Post check-up
-                            completion
-                        </span>
+                            <ClipboardCheck className="size-4" />  {translate("Post check-up completion")}</span>
                     }
                 >
                     <p className="text-sm text-muted-foreground">
-                        After attending your scheduled check-up, enter the
-                        actual check-up date and upload the signed routing slip
-                        (PDF, JPG, PNG or Word, up to 10 MB).
-                    </p>
+                        {translate("After attending your scheduled check-up, enter the actual check-up date and upload the signed routing slip (PDF, JPG, PNG or Word, up to 10 MB).")}</p>
                     <form
                         encType="multipart/form-data"
                         className="space-y-3"
@@ -713,7 +675,7 @@ function Detail(props: DetailProps) {
                         {hidden}
                         <input type="hidden" name="action" value="complete" />
                         <div className="grid gap-3 md:grid-cols-2">
-                            <Field label="Actual check-up date *">
+                            <Field label={translate("Actual check-up date *")}>
                                 <Input
                                     type="date"
                                     name="actual_date"
@@ -726,7 +688,7 @@ function Detail(props: DetailProps) {
                                     }
                                 />
                             </Field>
-                            <Field label="Upload routing slip *">
+                            <Field label={translate("Upload routing slip *")}>
                                 <Input
                                     type="file"
                                     name="routing_slip"
@@ -736,33 +698,25 @@ function Detail(props: DetailProps) {
                             </Field>
                         </div>
                         <Button type="submit">
-                            <Send className="size-4" /> Submit routing slip
-                            &amp; complete
-                        </Button>
+                            <Send className="size-4" />  {translate("Submit routing slip & complete")}</Button>
                     </form>
                 </Panel>
             )}
             {view.status === 'Confirmed / Endorsed' && !mine && (
                 <Notice tone="info">
-                    Endorsed. Waiting for {view.patient_name} to attend the
-                    check-up and upload the routing slip.
-                </Notice>
+                    {translate("Endorsed. Waiting for")} {view.patient_name}  {translate("to attend the check-up and upload the routing slip.")}</Notice>
             )}
 
             {view.status === 'Completed' && canBill && (
                 <Panel
                     title={
                         <span className="flex items-center gap-2">
-                            <Receipt className="size-4" /> HR billing &amp; SOA
-                            encoding (for reporting)
-                        </span>
+                            <Receipt className="size-4" />  {translate("HR billing & SOA encoding (for reporting)")}</span>
                     }
                 >
                     <p className="text-sm text-muted-foreground">
-                        The patient's check-up is marked as{' '}
-                        <strong>{translate("Completed")}</strong>. Encode the diagnostic
-                        center's billing details below.
-                    </p>
+                        {translate("The patient's check-up is marked as")}{' '}
+                        <strong>{translate("Completed")}</strong>{translate(". Encode the diagnostic center's billing details below.")}</p>
                     <form
                         className="space-y-3"
                         onSubmit={(event) =>
@@ -776,15 +730,15 @@ function Detail(props: DetailProps) {
                         {hidden}
                         <input type="hidden" name="action" value="bill" />
                         <div className="grid gap-3 md:grid-cols-2">
-                            <Field label="SOA number *">
+                            <Field label={translate("SOA number *")}>
                                 <Input
                                     name="soa_ref"
                                     required
                                     maxLength={40}
-                                    placeholder="e.g. SOA-2026-1104"
+                                    placeholder={translate("e.g. SOA-2026-1104")}
                                 />
                             </Field>
-                            <Field label="SOA date *">
+                            <Field label={translate("SOA date *")}>
                                 <Input
                                     type="date"
                                     name="soa_date"
@@ -792,7 +746,7 @@ function Detail(props: DetailProps) {
                                     min={view.actual_checkup_date ?? undefined}
                                 />
                             </Field>
-                            <Field label="Billing amount (PHP) *">
+                            <Field label={translate("Billing amount (PHP) *")}>
                                 <Input
                                     type="number"
                                     name="soa_amount"
@@ -803,7 +757,7 @@ function Detail(props: DetailProps) {
                                     placeholder="0.00"
                                 />
                             </Field>
-                            <Field label="Payment due date *">
+                            <Field label={translate("Payment due date *")}>
                                 <Input
                                     type="date"
                                     name="soa_due_date"
@@ -813,9 +767,7 @@ function Detail(props: DetailProps) {
                             </Field>
                         </div>
                         <Button type="submit">
-                            <Save className="size-4" /> Save SOA details &amp;
-                            close request
-                        </Button>
+                            <Save className="size-4" />  {translate("Save SOA details & close request")}</Button>
                     </form>
                 </Panel>
             )}
@@ -824,16 +776,14 @@ function Detail(props: DetailProps) {
                 <Panel
                     title={
                         <span className="flex items-center gap-2">
-                            <FileCheck2 className="size-4" /> Check-up &amp;
-                            billing record
-                        </span>
+                            <FileCheck2 className="size-4" />  {translate("Check-up & billing record")}</span>
                     }
                 >
                     <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-                        <Fact label="Actual check-up date">
+                        <Fact label={translate("Actual check-up date")}>
                             {view.actual_checkup_date}
                         </Fact>
-                        <Fact label="Routing slip">
+                        <Fact label={translate("Routing slip")}>
                             {props.files.routing ? (
                                 <a
                                     className="underline"
@@ -841,15 +791,14 @@ function Detail(props: DetailProps) {
                                     target="_blank"
                                     rel="noopener"
                                 >
-                                    {view.routing_slip_name || 'Routing slip'}
+                                    {view.routing_slip_name || translate("Routing slip")}
                                 </a>
                             ) : (
                                 <span className="text-muted-foreground">
-                                    Sample record: no file kept
-                                </span>
+                                    {translate("Sample record: no file kept")}</span>
                             )}
                         </Fact>
-                        <Fact label="SOA # / date">
+                        <Fact label={translate("SOA # / date")}>
                             {view.soa_ref
                                 ? `${view.soa_ref} · ${view.soa_date}`
                                 : pending}
@@ -859,7 +808,7 @@ function Detail(props: DetailProps) {
                                 ? money(view.soa_amount)
                                 : pending}
                         </Fact>
-                        <Fact label="Payment due date">
+                        <Fact label={translate("Payment due date")}>
                             {view.soa_due_date ?? pending}
                         </Fact>
                     </dl>
@@ -899,10 +848,10 @@ function List(props: ListProps) {
     const filtered = props.search !== '' || props.status !== '';
     return (
         <>
-            <Head title="Diagnostic scheduling" />
+            <Head title={translate("Diagnostic scheduling")} />
             <PageTitle title={translate("Digital Diagnostic Scheduling")} fallback />
             <FlashMessage />
-            <Panel title="Schedule requests">
+            <Panel title={translate("Schedule requests")}>
                 <form
                     method="get"
                     className="flex flex-wrap items-end gap-3"
@@ -913,7 +862,7 @@ function List(props: ListProps) {
                             type="search"
                             name="q"
                             defaultValue={props.search}
-                            placeholder="Ref #, name, position, branch or status…"
+                            placeholder={translate("Ref #, name, position, branch or status…")}
                         />
                     </Field>
                     <Field label={translate("Status")}>
@@ -925,7 +874,7 @@ function List(props: ListProps) {
                                 event.currentTarget.form?.requestSubmit()
                             }
                         >
-                            <option value="">All statuses ({total})</option>
+                            <option value="">{translate("All statuses (")}{total})</option>
                             {props.statuses.map((option) => (
                                 <option key={option} value={option}>
                                     {option} ({props.counts[option] ?? 0})
@@ -938,9 +887,7 @@ function List(props: ListProps) {
                     {props.canRequest && (
                         <Button asChild>
                             <Link href="/hr4/diagnostics/new">
-                                <Plus className="size-4" /> Create schedule
-                                request
-                            </Link>
+                                <Plus className="size-4" />  {translate("Create schedule request")}</Link>
                         </Button>
                     )}
                 </form>
@@ -950,19 +897,19 @@ function List(props: ListProps) {
                     </p>
                 )}
                 <DataTable<Row>
-                    label="Schedule requests"
+                    label={translate("Schedule requests")}
                     rows={props.rows}
                     rowKey={(row) => row.request_id}
                     empty={
                         filtered
-                            ? 'No requests match your search.'
+                            ? translate("No requests match your search.")
                             : props.canRequest
-                              ? 'No schedule requests yet. Use "Create schedule request" to book your check-up.'
-                              : 'No schedule requests yet.'
+                              ? translate("No schedule requests yet. Use \"Create schedule request\" to book your check-up.")
+                              : translate("No schedule requests yet.")
                     }
                     columns={[
                         {
-                            label: 'Ref #',
+                            label: translate("Ref #"),
                             cell: (row) => (
                                 <Link
                                     className="underline"
@@ -989,11 +936,11 @@ function List(props: ListProps) {
                             cell: (row) => row.position_title,
                         },
                         {
-                            label: 'Diagnostic center branch',
+                            label: translate("Diagnostic center branch"),
                             cell: (row) => row.branch_name,
                         },
                         {
-                            label: 'Schedule date',
+                            label: translate("Schedule date"),
                             cell: (row) => row.schedule_date,
                         },
                         {

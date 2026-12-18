@@ -77,8 +77,8 @@ export default function DiagnosticNew({
             <Head
                 title={
                     editing
-                        ? `Edit request ${editing.ref_no}`
-                        : 'New scheduling form'
+                        ? translate("Edit request :value1", { value1: editing.ref_no })
+                        : translate("New scheduling form")
                 }
             />
             <div className="space-y-4">
@@ -102,14 +102,11 @@ export default function DiagnosticNew({
                 >
                     {!profile && (
                         <Notice tone="warning">
-                            Your account is not linked to an employee record, so
-                            the form cannot fill in your details. Please contact
-                            HR.
-                        </Notice>
+                            {translate("Your account is not linked to an employee record, so the form cannot fill in your details. Please contact HR.")}</Notice>
                     )}
                     {profile && open && (
                         <Notice tone="info">
-                            You already have a check-up request in progress:{' '}
+                            {translate("You already have a check-up request in progress:")}{' '}
                             <Link
                                 className="underline"
                                 href={
@@ -120,31 +117,23 @@ export default function DiagnosticNew({
                             >
                                 {open.ref_no}
                             </Link>{' '}
-                            ({open.status}). You can file a new one once it is
-                            completed or cancelled.
-                        </Notice>
+                            ({open.status}{translate("). You can file a new one once it is completed or cancelled.")}</Notice>
                     )}
                     {profile && !open && profile.missing.length > 0 && (
                         <Notice tone="warning">
-                            Your employee profile is missing:{' '}
-                            <strong>{profile.missing.join(', ')}</strong>. The
-                            referral slip needs these, so ask HR to update your
-                            profile (or send a request in Self-Service → Profile
-                            requests).
-                        </Notice>
+                            {translate("Your employee profile is missing:")}{' '}
+                            <strong>{profile.missing.join(', ')}</strong>{translate(". The referral slip needs these, so ask HR to update your profile (or send a request in Self-Service → Profile requests).")}</Notice>
                     )}
                     {profile &&
                         !open &&
                         profile.missing.length === 0 &&
                         branches.length === 0 && (
                             <Notice tone="warning">
-                                No diagnostic centers are set up yet. Please ask
-                                HR to add one in Clinic setup.
-                            </Notice>
+                                {translate("No diagnostic centers are set up yet. Please ask HR to add one in Clinic setup.")}</Notice>
                         )}
                     {editing?.latest_note && (
                         <Notice tone="warning">
-                            <strong>HR remarks:</strong> {editing.latest_note}
+                            <strong>{translate("HR remarks:")}</strong> {editing.latest_note}
                         </Notice>
                     )}
 
@@ -168,13 +157,13 @@ export default function DiagnosticNew({
                             )}
                             <fieldset disabled={blocked} className="space-y-4">
                                 <div className="grid gap-3 md:grid-cols-2">
-                                    <Field label="Branch / location *">
+                                    <Field label={translate("Branch / location *")}>
                                         <Input
                                             name="branch"
                                             list="dg-branches"
                                             required
                                             autoComplete="off"
-                                            placeholder="Select or type a diagnostic branch…"
+                                            placeholder={translate("Select or type a diagnostic branch…")}
                                             value={branch}
                                             onChange={(event) =>
                                                 setBranch(
@@ -200,11 +189,11 @@ export default function DiagnosticNew({
                                             }
                                         >
                                             {match
-                                                ? `✓ Configured branch (${match.code}) · ${match.address} · Auto-referral email: ${match.email}`
-                                                : 'Select from the active configured branches or type a branch name.'}
+                                                ? translate("✓ Configured branch (:value1) · :value2 · Auto-referral email: :value3", { value1: match.code, value2: match.address, value3: match.email })
+                                                : translate("Select from the active configured branches or type a branch name.")}
                                         </small>
                                     </Field>
-                                    <Field label="Date of schedule *">
+                                    <Field label={translate("Date of schedule *")}>
                                         <Input
                                             type="date"
                                             name="schedule_date"
@@ -215,7 +204,7 @@ export default function DiagnosticNew({
                                         />
                                         {editing?.proposed_date && (
                                             <small className="font-normal text-muted-foreground">
-                                                The clinic proposed{' '}
+                                                {translate("The clinic proposed")}{' '}
                                                 {editing.proposed_date}.
                                             </small>
                                         )}
@@ -228,11 +217,11 @@ export default function DiagnosticNew({
                                             readOnly
                                         />
                                     </Field>
-                                    <Field label="Age">
+                                    <Field label={translate("Age")}>
                                         <Input
                                             value={profile.age ?? ''}
                                             readOnly
-                                            placeholder="No date of birth"
+                                            placeholder={translate("No date of birth")}
                                         />
                                     </Field>
                                     <Field label={translate("Gender")}>
@@ -251,7 +240,7 @@ export default function DiagnosticNew({
                                             placeholder={translate("Not set")}
                                         />
                                     </Field>
-                                    <Field label="Cost center (auto-filled)">
+                                    <Field label={translate("Cost center (auto-filled)")}>
                                         <Input
                                             value={profile.cost_center}
                                             readOnly
@@ -260,7 +249,7 @@ export default function DiagnosticNew({
                                     </Field>
                                 </div>
                                 <div className="grid gap-3 md:grid-cols-2">
-                                    <Field label="Mobile number *">
+                                    <Field label={translate("Mobile number *")}>
                                         <Input
                                             name="mobile"
                                             type="tel"
@@ -270,7 +259,7 @@ export default function DiagnosticNew({
                                             placeholder="0917 555 0192"
                                         />
                                     </Field>
-                                    <Field label="Email address *">
+                                    <Field label={translate("Email address *")}>
                                         <Input
                                             name="email"
                                             type="email"
@@ -281,15 +270,11 @@ export default function DiagnosticNew({
                                     </Field>
                                 </div>
                                 <p className="text-sm text-muted-foreground">
-                                    Name, age, gender, position and cost center
-                                    come from your employee profile.
-                                    {pkg && (
+                                    {translate("Name, age, gender, position and cost center come from your employee profile.")}{pkg && (
                                         <>
                                             {' '}
-                                            Your position gets{' '}
-                                            <strong>{pkg.name}</strong>; HR
-                                            confirms the package when approving.
-                                        </>
+                                            {translate("Your position gets")}{' '}
+                                            <strong>{pkg.name}</strong>{translate("; HR confirms the package when approving.")}</>
                                     )}
                                 </p>
                                 <div className="flex gap-2">
@@ -317,7 +302,7 @@ export default function DiagnosticNew({
                                             if (
                                                 (changed || branch !== '') &&
                                                 !window.confirm(
-                                                    'Discard this form? Everything you entered will be cleared.',
+                                                    translate("Discard this form? Everything you entered will be cleared."),
                                                 )
                                             ) {
                                                 return;
@@ -325,12 +310,11 @@ export default function DiagnosticNew({
                                             router.visit(LIST);
                                         }}
                                     >
-                                        Discard
-                                    </Button>
+                                        {translate("Discard")}</Button>
                                     <Button type="submit">
                                         <Send className="size-4" />{' '}
                                         {editing
-                                            ? 'Resubmit request'
+                                            ? translate("Resubmit request")
                                             : translate("Submit request")}
                                     </Button>
                                 </div>

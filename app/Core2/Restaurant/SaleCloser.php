@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\DB as LaravelDB;
 final class SaleCloser
 {
     private const PAY_METHODS = ['Cash', 'Card', 'E-wallet'];
+
     private const ORDER_TYPES = ['Dine-in', 'Take-out', 'Room service'];
 
     public function __construct(
@@ -27,30 +28,29 @@ final class SaleCloser
         private AuditTrail $audit,
         private Notifier $notify,
         private Settings $settings,
-    ) {
-    }
+    ) {}
 
     /**
-     * @param array<string, mixed> $order
-     * @param array<string, mixed> $options
+     * @param  array<string, mixed>  $order
+     * @param  array<string, mixed>  $options
      */
     public function close(array $order, string $mode, array $options): void
     {
         Db::tx(function () use ($order, $mode, $options): void {
             $row = LaravelDB::table('rest_orders')->where('order_id', $order['order_id'])->lockForUpdate()->first();
             if ($row === null || $row->status !== 'Open') {
-                throw new RuleViolation('This order is already closed.');
+                throw new RuleViolation(__('This order is already closed.'));
             }
             $order = (array) $row;
             $outlet = Db::one('SELECT name AS outlet, storeroom_id, department_id FROM rest_outlets WHERE outlet_id = ?', [$order['outlet_id']]);
             if ($outlet === null) {
-                throw new RuleViolation('This outlet is no longer available.');
+                throw new RuleViolation(__('This outlet is no longer available.'));
             }
             $order = array_merge($order, $outlet);
 
             $totals = $this->recalculate((string) $order['order_id']);
             if ($totals['total'] <= 0) {
-                throw new RuleViolation('The order has nothing to bill.');
+                throw new RuleViolation(__('The order has nothing to bill.'));
             }
             $order = array_merge($order, $totals);
             $sales = $this->salesByKind($order);
@@ -62,11 +62,11 @@ final class SaleCloser
             if ($mode === 'room') {
                 $reservationId = trim((string) ($options['reservation_id'] ?? ''));
                 $reservation = Db::one('SELECT * FROM hotel_reservations WHERE reservation_id = ?', [$reservationId]);
-                if (!$reservation || $reservation['status'] !== 'Checked in') {
-                    throw new RuleViolation('Choose a guest who is checked in.');
+                if (! $reservation || $reservation['status'] !== 'Checked in') {
+                    throw new RuleViolation(__('Choose a guest who is checked in.'));
                 }
                 $guest = Db::one('SELECT first_name, last_name FROM hotel_guests WHERE guest_id = ?', [$reservation['guest_id']]);
-                $reservation['guest_name'] = trim((string) ($guest['first_name'] ?? '') . ' ' . (string) ($guest['last_name'] ?? ''));
+                $reservation['guest_name'] = trim((string) ($guest['first_name'] ?? '').' '.(string) ($guest['last_name'] ?? ''));
 
                 $revenue = array_values(array_filter([
                     ['4100', $sales['Food'], $departmentId],
@@ -76,7 +76,7 @@ final class SaleCloser
                 $this->folio->post(
                     $reservation,
                     'Restaurant',
-                    $order['outlet'] . ' · ' . $order['order_no'],
+                    $order['outlet'].' · '.$order['order_no'],
                     (float) $order['total'],
                     ['source' => 'rest_orders', 'source_id' => $order['order_id'], 'revenue' => $revenue],
                 );
@@ -90,24 +90,24 @@ final class SaleCloser
             } else {
                 $method = in_array($options['method'] ?? '', self::PAY_METHODS, true) ? $options['method'] : 'Cash';
                 $cashAccount = (string) ($options['cash_account'] ?? ($method === 'Cash' ? '1000' : '1010'));
-                if (!Db::val('SELECT 1 FROM fin_accounts WHERE account_code = ? AND is_cash = 1 AND is_active = 1', [$cashAccount])) {
-                    throw new RuleViolation('Choose the cash or bank account.');
+                if (! Db::val('SELECT 1 FROM fin_accounts WHERE account_code = ? AND is_cash = 1 AND is_active = 1', [$cashAccount])) {
+                    throw new RuleViolation(__('Choose the cash or bank account.'));
                 }
                 $tendered = $method === 'Cash' ? (float) ($options['tendered'] ?? 0) : (float) $order['total'];
                 if ($method === 'Cash' && $tendered + 0.004 < (float) $order['total']) {
-                    throw new RuleViolation('The cash received is less than the total of ' . Format::money($order['total']) . '.');
+                    throw new RuleViolation(__('The cash received is less than the total of :value1.', ['value1' => Format::money($order['total'])]));
                 }
                 $reference = trim((string) ($options['reference'] ?? ''));
                 if ($method !== 'Cash' && $reference === '') {
-                    throw new RuleViolation('Enter the card approval or e-wallet reference.');
+                    throw new RuleViolation(__('Enter the card approval or e-wallet reference.'));
                 }
 
                 [$foodNet, $foodVat] = $this->vatSplit($sales['Food']);
                 [$beverageNet, $beverageVat] = $this->vatSplit($sales['Beverage']);
                 $this->journals->post('POS sale', (string) $order['order_id'], date('Y-m-d'),
-                    $order['order_no'] . ' · ' . $order['outlet'] . ' · ' . $method,
+                    $order['order_no'].' · '.$order['outlet'].' · '.$method,
                     [
-                        JournalPoster::debit($cashAccount, (float) $order['total'], null, $method . ' ' . $reference),
+                        JournalPoster::debit($cashAccount, (float) $order['total'], null, $method.' '.$reference),
                         JournalPoster::credit('4100', $foodNet, $departmentId, 'Food sales'),
                         JournalPoster::credit('4110', $beverageNet, $departmentId, 'Beverage sales'),
                         JournalPoster::credit('2200', $foodVat + $beverageVat + $serviceVat, null, 'Output VAT'),
@@ -239,15 +239,15 @@ final class SaleCloser
                 ];
             }
             if ($take + 0.0005 < (float) $need['need']) {
-                $short[] = $need['name'] . ' ' . StockLedger::quantity((float) $need['need'] - $take) . ' ' . $need['unit'];
+                $short[] = $need['name'].' '.StockLedger::quantity((float) $need['need'] - $take).' '.$need['unit'];
             }
         }
         if ($issued !== [] && $departmentId !== null) {
-            $this->stock->postIssue('POS cost of sales', $order['order_id'], $departmentId, 'Cost of sales ' . $order['order_no'], $issued);
+            $this->stock->postIssue('POS cost of sales', $order['order_id'], $departmentId, 'Cost of sales '.$order['order_no'], $issued);
         }
         if ($short !== []) {
             Db::exec('UPDATE rest_orders SET stock_note = ? WHERE order_id = ?', [
-                'Storeroom short: ' . mb_substr(implode(', ', $short), 0, 480),
+                'Storeroom short: '.mb_substr(implode(', ', $short), 0, 480),
                 $order['order_id'],
             ]);
             $this->notify->permission(
@@ -256,7 +256,7 @@ final class SaleCloser
                 'rest_orders',
                 $order['order_id'],
                 'Recipe stock short',
-                $order['order_no'] . ' used more than the storeroom shows: ' . implode(', ', $short) . '. Check the count.',
+                $order['order_no'].' used more than the storeroom shows: '.implode(', ', $short).'. Check the count.',
             );
         }
     }

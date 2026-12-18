@@ -96,7 +96,7 @@ function ChangeForm({ props, employee }: { props: Props; employee: Employee }) {
         form.post(base, { preserveScroll: true });
     }
     return (
-        <Panel title="Transfer or promote">
+        <Panel title={translate("Transfer or promote")}>
             <form onSubmit={submit} className="space-y-3">
                 <Field label={translate("Change")}>
                     <Select
@@ -135,7 +135,7 @@ function ChangeForm({ props, employee }: { props: Props; employee: Employee }) {
                         type="number"
                         step="0.01"
                         min={0}
-                        placeholder={`${employee.salary_amount ?? ""} (unchanged)`}
+                        placeholder={translate(":value1 (unchanged)", { value1: employee.salary_amount ?? "" })}
                         value={form.data.salary}
                         onChange={(e) => form.setData("salary", e.target.value)}
                     />
@@ -158,11 +158,9 @@ function ChangeForm({ props, employee }: { props: Props; employee: Employee }) {
                         }
                     />
                 </Field>
-                <Button disabled={form.processing}>Save change</Button>
+                <Button disabled={form.processing}>{translate("Save change")}</Button>
                 <p className="text-sm text-muted-foreground">
-                    For salary-only changes use Compensation → Salary
-                    adjustments (needs approval).
-                </p>
+                    {translate("For salary-only changes use Compensation → Salary adjustments (needs approval).")}</p>
             </form>
         </Panel>
     );
@@ -172,9 +170,9 @@ export default function JobHistory(props: Props) {
     const { employee, history, documents, canSensitive } = props;
     return (
         <>
-            <Head title="201 file and job history" />
+            <Head title={translate("201 file and job history")} />
             <div className="space-y-4">
-                <PageTitle title="201 file and job history" fallback />
+                <PageTitle title={translate("201 file and job history")} fallback />
                 <FlashMessage />
                 <Panel>
                     <Field label={translate("Employee")} className="max-w-md">
@@ -230,7 +228,7 @@ export default function JobHistory(props: Props) {
                                             "Staff login",
                                             employee.user_id ? (
                                                 <>
-                                                    {employee.user_email} ·{" "}
+                                                    {employee.user_email}  {translate("·")}{" "}
                                                     <StatusBadge
                                                         status={
                                                             Number(
@@ -253,16 +251,15 @@ export default function JobHistory(props: Props) {
                                             className={linkClass}
                                             href={`/shared/employee/government-ids?employee=${encodeURIComponent(props.employeeId)}`}
                                         >
-                                            Government IDs and bank account →
-                                        </a>
+                                            {translate("Government IDs and bank account →")}</a>
                                     </p>
                                 )}
                             </Panel>
-                            <Panel title="Job history">
+                            <Panel title={translate("Job history")}>
                                 <ol className="space-y-3 text-sm">
                                     {history.map((h) => (
                                         <li key={h.history_id}>
-                                            <strong>{h.change_type}</strong> ·{" "}
+                                            <strong>{h.change_type}</strong>  {translate("·")}{" "}
                                             {date(h.effective_date)}
                                             {(h.from_pos !== h.to_pos ||
                                                 h.from_dept !== h.to_dept) && (
@@ -302,25 +299,24 @@ export default function JobHistory(props: Props) {
                                             )}
                                             <br />
                                             <time className="text-xs text-muted-foreground">
-                                                {h.username ?? "system"} ·{" "}
+                                                {h.username ?? translate("system")}  {translate("·")}{" "}
                                                 {dateTime(h.created_at)}
                                             </time>
                                         </li>
                                     ))}
                                     {history.length === 0 && (
                                         <li className="text-muted-foreground">
-                                            No history recorded yet.
-                                        </li>
+                                            {translate("No history recorded yet.")}</li>
                                     )}
                                 </ol>
                             </Panel>
                             {canSensitive && (
-                                <Panel title="201 file documents">
+                                <Panel title={translate("201 file documents")}>
                                     <DataTable
-                                        label="201 file documents"
+                                        label={translate("201 file documents")}
                                         rows={documents}
                                         rowKey={(d) => d.doc_id}
-                                        empty="No documents."
+                                        empty={translate("No documents.")}
                                         columns={[
                                             {
                                                 label: translate("Document"),

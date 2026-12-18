@@ -78,19 +78,19 @@ export default function Roles({ roles, canManage }: Props) {
                             : ""
                     }
                 >
-                    <Panel title="Roles · a user can have several roles; they get the widest scope of each permission">
+                    <Panel title={translate("Roles · a user can have several roles; they get the widest scope of each permission")}>
                         <DataTable
                             label={translate("Roles")}
                             rows={roles}
                             rowKey={(r) => r.role_id}
-                            empty="No roles yet."
+                            empty={translate("No roles yet.")}
                             columns={[
                                 {
                                     label: translate("Role"),
                                     cell: (r) =>
                                         canManage && !r.builtIn ? (
                                             <TextSave
-                                                label={`Name of ${r.name}`}
+                                                label={translate("Name of :value1", { value1: r.name })}
                                                 initial={r.name}
                                                 maxLength={64}
                                                 onSave={(name) =>
@@ -106,8 +106,7 @@ export default function Roles({ roles, canManage }: Props) {
                                                 <strong>{r.name}</strong>
                                                 {r.builtIn && (
                                                     <small className="ml-1 text-muted-foreground">
-                                                        built-in
-                                                    </small>
+                                                        {translate("built-in")}</small>
                                                 )}
                                             </>
                                         ),
@@ -117,7 +116,7 @@ export default function Roles({ roles, canManage }: Props) {
                                     cell: (r) =>
                                         canManage ? (
                                             <TextSave
-                                                label={`Description of ${r.name}`}
+                                                label={translate("Description of :value1", { value1: r.name })}
                                                 initial={r.description ?? ""}
                                                 maxLength={255}
                                                 onSave={(description) =>
@@ -144,7 +143,7 @@ export default function Roles({ roles, canManage }: Props) {
                                     ),
                                 },
                                 {
-                                    label: "Permissions",
+                                    label: translate("Permissions"),
                                     cell: (r) => (
                                         <Link
                                             className={linkClass}
@@ -166,7 +165,7 @@ export default function Roles({ roles, canManage }: Props) {
                                             <RowAction kind="delete"
                                                 onClick={() =>
                                                     window.confirm(
-                                                        `Delete the role "${r.name}"?`,
+                                                        translate("Delete the role \":value1\"?", { value1: r.name }),
                                                     ) &&
                                                     post({
                                                         action: "delete",
@@ -179,13 +178,13 @@ export default function Roles({ roles, canManage }: Props) {
                         />
                     </Panel>
                     {canManage && (
-                        <Panel title="New role">
+                        <Panel title={translate("New role")}>
                             <form onSubmit={create} className="space-y-3">
                                 <Field label={translate("Name")} error={form.errors.name}>
                                     <Input
                                         required
                                         maxLength={64}
-                                        placeholder="Front Office Supervisor"
+                                        placeholder={translate("Front Office Supervisor")}
                                         value={form.data.name}
                                         onChange={(e) =>
                                             form.setData("name", e.target.value)
@@ -205,16 +204,10 @@ export default function Roles({ roles, canManage }: Props) {
                                     />
                                 </Field>
                                 <Button disabled={form.processing}>
-                                    Create role
-                                </Button>
+                                    {translate("Create role")}</Button>
                             </form>
                             <p className="mt-3 text-sm text-muted-foreground">
-                                Only a Super Admin can create, rename, describe
-                                or delete roles. A new role starts with no
-                                permissions. Built-in roles cannot be renamed or
-                                deleted, and roles that still have users cannot
-                                be deleted.
-                            </p>
+                                {translate("Only a Super Admin can create, rename, describe or delete roles. A new role starts with no permissions. Built-in roles cannot be renamed or deleted, and roles that still have users cannot be deleted.")}</p>
                         </Panel>
                     )}
                 </div>

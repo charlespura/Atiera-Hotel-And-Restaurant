@@ -82,14 +82,14 @@ function Decision({
                 className="min-w-40"
                 maxLength={500}
                 placeholder={translate("Note (needed to reject)")}
-                aria-label={`Note for ${loan.name}`}
+                aria-label={translate("Note for :value1", { value1: loan.name })}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
             />
             <Button
                 size="sm"
                 disabled={own}
-                title={own ? 'Your own loan' : undefined}
+                title={own ? translate("Your own loan") : undefined}
                 onClick={() => send('approve')}
             >
                 {translate("Approve")}</Button>
@@ -115,7 +115,7 @@ function Stop({ loan, url }: { loan: Loan; url: string }) {
     }
     return (
         <details>
-            <summary className="cursor-pointer text-sm underline">Stop</summary>
+            <summary className="cursor-pointer text-sm underline">{translate("Stop")}</summary>
             <form
                 onSubmit={submit}
                 className="mt-2 flex flex-wrap items-center gap-2"
@@ -124,14 +124,13 @@ function Stop({ loan, url }: { loan: Loan; url: string }) {
                     className="min-w-48"
                     maxLength={500}
                     required
-                    placeholder="Why (e.g. paid in full at the cashier)"
-                    aria-label="Why deductions stop"
+                    placeholder={translate("Why (e.g. paid in full at the cashier)")}
+                    aria-label={translate("Why deductions stop")}
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                 />
                 <Button size="sm" variant="destructive">
-                    Stop deductions
-                </Button>
+                    {translate("Stop deductions")}</Button>
             </form>
         </details>
     );
@@ -173,7 +172,7 @@ function GovernmentForm({
     }
     return (
         <form onSubmit={submit} className="space-y-4">
-            <Field label={<>{translate("Loan type")}{manageTypes && <> · {manageTypes}</>}</>} error={form.errors.loan_type}>
+            <Field label={<>{translate("Loan type")}{manageTypes && <>  {translate("·")} {manageTypes}</>}</>} error={form.errors.loan_type}>
                 <Select
                     required
                     options={types}
@@ -188,14 +187,14 @@ function GovernmentForm({
                 <Input
                     required
                     maxLength={40}
-                    placeholder="From the agency billing"
+                    placeholder={translate("From the agency billing")}
                     value={form.data.reference_no}
                     onChange={(e) =>
                         form.setData('reference_no', e.target.value)
                     }
                 />
             </Field>
-            <Field label="Monthly amortization" error={form.errors.monthly_amortization}>
+            <Field label={translate("Monthly amortization")} error={form.errors.monthly_amortization}>
                 <Input
                     type="number"
                     required
@@ -207,7 +206,7 @@ function GovernmentForm({
                     }
                 />
             </Field>
-            <Field label="Months still to pay" error={form.errors.months}>
+            <Field label={translate("Months still to pay")} error={form.errors.months}>
                 <Input
                     type="number"
                     required
@@ -217,7 +216,7 @@ function GovernmentForm({
                     onChange={(e) => form.setData('months', e.target.value)}
                 />
             </Field>
-            <Field label="First payroll ending on or after" error={form.errors.start_date}>
+            <Field label={translate("First payroll ending on or after")} error={form.errors.start_date}>
                 <Input
                     type="date"
                     required
@@ -226,12 +225,8 @@ function GovernmentForm({
                 />
             </Field>
             <p className="text-sm text-muted-foreground">
-                Half of the monthly amortization is deducted from each
-                semi-monthly payroll. SSS and Pag-IBIG types appear on their
-                agency remittance reports; other agencies appear in Other loan
-                remittances.
-            </p>
-            <Button disabled={form.processing}>Add to payroll</Button>
+                {translate("Half of the monthly amortization is deducted from each semi-monthly payroll. SSS and Pag-IBIG types appear on their agency remittance reports; other agencies appear in Other loan remittances.")}</p>
+            <Button disabled={form.processing}>{translate("Add to payroll")}</Button>
         </form>
     );
 }
@@ -255,7 +250,7 @@ export default function LoanRequests(props: Props) {
     const cancel = (loan: Loan) => {
         if (
             window.confirm(
-                'Cancel this approved loan? Its FIN payment voucher is voided.',
+                translate("Cancel this approved loan? Its FIN payment voucher is voided."),
             )
         ) {
             router.post(
@@ -278,19 +273,19 @@ export default function LoanRequests(props: Props) {
                 <Stats>
                     <Stat label={translate("Waiting for approval")} value={queue.length} />
                     <Stat
-                        label="Waiting for Finance"
+                        label={translate("Waiting for Finance")}
                         value={approved.length}
-                        detail="Approved, not paid out yet"
+                        detail={translate("Approved, not paid out yet")}
                     />
                     <Stat
-                        label="Owed to the company"
+                        label={translate("Owed to the company")}
                         value={money(outstanding.company)}
-                        detail="Active company loan types"
+                        detail={translate("Active company loan types")}
                     />
                     <Stat
-                        label="Government loans"
+                        label={translate("Government loans")}
                         value={money(outstanding.government)}
-                        detail="Still to deduct and remit"
+                        detail={translate("Still to deduct and remit")}
                     />
                 </Stats>
                 <div
@@ -303,7 +298,7 @@ export default function LoanRequests(props: Props) {
                     <div className="min-w-0 space-y-4">
                         {canApprove && (
                             <Panel
-                                title={`Waiting for your approval · ${queue.length} request(s)`}
+                                title={translate("Waiting for your approval · :value1 request(s)", { value1: queue.length })}
                             >
                                 <DataTable
                                     label={translate("Waiting for your approval")}
@@ -319,7 +314,7 @@ export default function LoanRequests(props: Props) {
                                                     <small className="block text-muted-foreground">
                                                         {loan.department_name ??
                                                             ''}{' '}
-                                                        · salary{' '}
+                                                        {translate("· salary")}{' '}
                                                         {money(
                                                             loan.salary_amount,
                                                         )}
@@ -333,7 +328,7 @@ export default function LoanRequests(props: Props) {
                                                 <>
                                                     {loan.loan_type}
                                                     <small className="block text-muted-foreground">
-                                                        {loan.loan_no} ·{' '}
+                                                        {loan.loan_no}  {translate("·")}{' '}
                                                         {date(loan.created_at)}
                                                     </small>
                                                 </>
@@ -346,7 +341,7 @@ export default function LoanRequests(props: Props) {
                                                 money(loan.principal),
                                         },
                                         {
-                                            label: 'Repayment',
+                                            label: translate("Repayment"),
                                             cell: (loan) =>
                                                 `${money(loan.installment)} × ${Number(loan.installments)} payroll(s)`,
                                         },
@@ -372,13 +367,11 @@ export default function LoanRequests(props: Props) {
                             </Panel>
                         )}
                         {canApprove && approved.length > 0 && (
-                            <Panel title="Approved, waiting for Finance">
+                            <Panel title={translate("Approved, waiting for Finance")}>
                                 <p className="text-sm text-muted-foreground">
-                                    Released in FIN → Payments; deductions start
-                                    after that
-                                </p>
+                                    {translate("Released in FIN → Payments; deductions start after that")}</p>
                                 <DataTable
-                                    label="Approved, waiting for Finance"
+                                    label={translate("Approved, waiting for Finance")}
                                     rows={approved}
                                     rowKey={(loan) => loan.loan_id}
                                     empty=""
@@ -415,7 +408,7 @@ export default function LoanRequests(props: Props) {
                         )}
                         <Panel title={translate("Loans")}>
                             <Pills
-                                label="Show loans"
+                                label={translate("Show loans")}
                                 current={show}
                                 items={[
                                     ['open', 'Active'],
@@ -433,8 +426,8 @@ export default function LoanRequests(props: Props) {
                                 rowKey={(loan) => loan.loan_id}
                                 empty={
                                     show === 'open'
-                                        ? 'No active loans.'
-                                        : 'No loans here.'
+                                        ? translate("No active loans.")
+                                        : translate("No loans here.")
                                 }
                                 columns={[
                                     {
@@ -443,7 +436,7 @@ export default function LoanRequests(props: Props) {
                                             <>
                                                 {loan.name}
                                                 <small className="block text-muted-foreground">
-                                                    {loan.employee_code} ·{' '}
+                                                    {loan.employee_code}  {translate("·")}{' '}
                                                     {loan.department_name ?? ''}
                                                 </small>
                                             </>
@@ -523,13 +516,12 @@ export default function LoanRequests(props: Props) {
                         </Panel>
                     </div>
                     {canManage && (
-                        <Panel title="Add a government loan">
+                        <Panel title={translate("Add a government loan")}>
                             {governmentLoanTypes.length === 0 ? (
                                 <p className="text-sm text-muted-foreground">
-                                    No active government loan types are
-                                    configured.{' '}
+                                    {translate("No active government loan types are configured.")}{' '}
                                     {manageTypes ||
-                                        'Ask a company-wide payroll manager to add one.'}
+                                        translate("Ask a company-wide payroll manager to add one.")}
                                 </p>
                             ) : (
                                 <GovernmentForm

@@ -103,10 +103,10 @@ function Locked({ who }: { who: string }) {
     return (
         <span
             className="text-muted-foreground"
-            title={`Only ${who} changes this`}
+            title={translate("Only :value1 changes this", { value1: who })}
         >
             <Lock className="size-3.5" aria-hidden />
-            <span className="sr-only">Only {who} changes this</span>
+            <span className="sr-only">{translate("Only")} {who}  {translate("changes this")}</span>
         </span>
     );
 }
@@ -188,7 +188,7 @@ export default function Profile(props: Props) {
             return (
                 <span
                     className={`${chip} border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300`}
-                    title={`Waiting for approval: ${props.pending[field]}`}
+                    title={translate("Waiting for approval: :value1", { value1: props.pending[field] })}
                 >
                     <Clock className="size-3.5" aria-hidden />
                     {translate("Pending")}</span>
@@ -199,17 +199,16 @@ export default function Profile(props: Props) {
                 type="button"
                 className={actionClass}
                 onClick={() => openRequest(field)}
-                aria-label={`Request a change to ${props.requestLabels[field].toLowerCase()}`}
+                aria-label={translate("Request a change to :value1", { value1: props.requestLabels[field].toLowerCase() })}
             >
                 <Send className="size-3.5" aria-hidden />
-                Request change
-            </button>
+                {translate("Request change")}</button>
         );
     };
     const pendingNote = (field: RequestField) =>
         props.pending[field] !== undefined ? (
             <small className="text-amber-700 dark:text-amber-400">
-                Requested: {props.pending[field]}
+                {translate("Requested:")} {props.pending[field]}
             </small>
         ) : null;
     const hr = <Locked who="HR" />;
@@ -224,7 +223,7 @@ export default function Profile(props: Props) {
             <Head title={translate("My profile")} />
             <div className="space-y-5">
                 <section
-                    aria-label="Profile summary"
+                    aria-label={translate("Profile summary")}
                     className="flex flex-wrap items-center gap-x-6 gap-y-5 rounded-xl border bg-card p-5"
                 >
                     {props.photoUrl ? (
@@ -232,7 +231,7 @@ export default function Profile(props: Props) {
                             type="button"
                             className="size-24 flex-none cursor-zoom-in overflow-hidden rounded-full border"
                             onClick={() => setPhotoOpen(true)}
-                            aria-label="View profile photo"
+                            aria-label={translate("View profile photo")}
                         >
                             <img
                                 src={props.photoUrl}
@@ -261,8 +260,8 @@ export default function Profile(props: Props) {
                                   ]
                                       .filter(Boolean)
                                       .join(" · ") ||
-                                  "No employee record linked"
-                                : "No employee record linked"}
+                                  translate("No employee record linked")
+                                : translate("No employee record linked")}
                         </p>
                         <div className="flex flex-wrap gap-1.5">
                             <span
@@ -282,24 +281,21 @@ export default function Profile(props: Props) {
                                 <span
                                     className={`${chip} border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300`}
                                 >
-                                    Email not verified
-                                </span>
+                                    {translate("Email not verified")}</span>
                             )}
                             {pendingCount > 0 && (
                                 <span
                                     className={`${chip} border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300`}
                                 >
                                     <Clock className="size-3.5" aria-hidden />
-                                    {pendingCount} waiting for approval
-                                </span>
+                                    {pendingCount}  {translate("waiting for approval")}</span>
                             )}
                         </div>
                     </div>
                     <div className="flex flex-wrap gap-2">
                         <Button onClick={openMine}>
                             <Pencil aria-hidden />
-                            Edit my details
-                        </Button>
+                            {translate("Edit my details")}</Button>
                         {props.canRequest && (
                             <Button
                                 variant="outline"
@@ -311,8 +307,7 @@ export default function Profile(props: Props) {
                         {props.canEditEmployee && (
                             <Button asChild variant="outline">
                                 <a href={employeeRecord}>
-                                    Edit employee record
-                                </a>
+                                    {translate("Edit employee record")}</a>
                             </Button>
                         )}
                         {props.canManageAccount && (
@@ -326,12 +321,11 @@ export default function Profile(props: Props) {
 
                 {props.dateProblems.length > 0 && (
                     <Notice>
-                        <strong>Your employee record has date mistakes:</strong>{" "}
+                        <strong>{translate("Your employee record has date mistakes:")}</strong>{" "}
                         {props.dateProblems.join(" ")}{" "}
                         {props.canEditEmployee ? (
                             <a className={linkClass} href={employeeRecord}>
-                                Fix them in the employee record
-                            </a>
+                                {translate("Fix them in the employee record")}</a>
                         ) : (
                             "Ask HR to correct them."
                         )}
@@ -341,22 +335,18 @@ export default function Profile(props: Props) {
                 <p className="flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-1">
                         <Pencil className="size-3.5" aria-hidden />
-                        You can edit
-                    </span>
+                        {translate("You can edit")}</span>
                     {props.canRequest && (
                         <span className="inline-flex items-center gap-1">
-                            <Send className="size-3.5" aria-hidden />A manager
-                            approves the change
-                        </span>
+                            <Send className="size-3.5" aria-hidden />{translate("A manager approves the change")}</span>
                     )}
                     <span className="inline-flex items-center gap-1">
                         <Lock className="size-3.5" aria-hidden />
-                        Only HR or a user admin changes it
-                    </span>
+                        {translate("Only HR or a user admin changes it")}</span>
                 </p>
 
                 <div className="grid items-start gap-5 lg:grid-cols-2">
-                    <Panel title="Personal">
+                    <Panel title={translate("Personal")}>
                         <dl>
                             <Row
                                 label={translate("Full name")}
@@ -366,7 +356,7 @@ export default function Profile(props: Props) {
                             {employee && (
                                 <>
                                     <Row
-                                        label="Preferred name"
+                                        label={translate("Preferred name")}
                                         value={employee.details.preferred_name}
                                         action={request("preferred_name")}
                                         note={pendingNote("preferred_name")}
@@ -403,7 +393,7 @@ export default function Profile(props: Props) {
                                         note={pendingNote("phone")}
                                     />
                                     <Row
-                                        label="Personal email"
+                                        label={translate("Personal email")}
                                         value={employee.details.personal_email}
                                         action={request("personal_email")}
                                         note={pendingNote("personal_email")}
@@ -424,7 +414,7 @@ export default function Profile(props: Props) {
                             {employee && (
                                 <>
                                     <Row
-                                        label="Emergency contact"
+                                        label={translate("Emergency contact")}
                                         value={
                                             employee.details
                                                 .emergency_contact_name
@@ -437,7 +427,7 @@ export default function Profile(props: Props) {
                                         )}
                                     />
                                     <Row
-                                        label="Relationship"
+                                        label={translate("Relationship")}
                                         value={
                                             employee.details
                                                 .emergency_contact_relation
@@ -450,7 +440,7 @@ export default function Profile(props: Props) {
                                         )}
                                     />
                                     <Row
-                                        label="Emergency number"
+                                        label={translate("Emergency number")}
                                         value={
                                             employee.details
                                                 .emergency_contact_phone
@@ -471,13 +461,12 @@ export default function Profile(props: Props) {
                             title={translate("Employment")}
                             actions={
                                 <small className="text-xs text-muted-foreground">
-                                    Kept by HR
-                                </small>
+                                    {translate("Kept by HR")}</small>
                             }
                         >
                             <dl>
                                 <Row
-                                    label="Employee code"
+                                    label={translate("Employee code")}
                                     value={employee.code}
                                     action={hr}
                                 />
@@ -502,7 +491,7 @@ export default function Profile(props: Props) {
                                     action={hr}
                                 />
                                 <Row
-                                    label="Hire date"
+                                    label={translate("Hire date")}
                                     value={
                                         employee.hire_date
                                             ? date(employee.hire_date) +
@@ -565,8 +554,7 @@ export default function Profile(props: Props) {
                                 className={actionClass}
                                 href="/shared/user/security.php"
                             >
-                                Password &amp; sign-in
-                            </a>
+                                {translate("Password & sign-in")}</a>
                         }
                     >
                         <dl>
@@ -576,7 +564,7 @@ export default function Profile(props: Props) {
                                 action={admin}
                             />
                             <Row
-                                label="Sign-in email"
+                                label={translate("Sign-in email")}
                                 value={account.email}
                                 action={admin}
                             />
@@ -599,7 +587,7 @@ export default function Profile(props: Props) {
                                 action={edit}
                             />
                             <Row
-                                label="Member since"
+                                label={translate("Member since")}
                                 value={
                                     account.created_at
                                         ? date(account.created_at)
@@ -614,7 +602,7 @@ export default function Profile(props: Props) {
             <Dialog open={mineOpen} onOpenChange={setMineOpen}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Edit my details</DialogTitle>
+                        <DialogTitle>{translate("Edit my details")}</DialogTitle>
                     </DialogHeader>
                     {errors.mine && (
                         <p role="alert" className="text-sm text-destructive">
@@ -682,11 +670,8 @@ export default function Profile(props: Props) {
                         </Field>
                         {employee && (
                             <p className="text-sm text-muted-foreground">
-                                Your mobile number, personal email, preferred
-                                name and emergency contact are changed through{" "}
-                                <strong>{translate("Request a change")}</strong>, so a manager
-                                can check them.
-                            </p>
+                                {translate("Your mobile number, personal email, preferred name and emergency contact are changed through")}{" "}
+                                <strong>{translate("Request a change")}</strong>{translate(", so a manager can check them.")}</p>
                         )}
                         <div className="flex justify-end gap-2">
                             <Button
@@ -708,7 +693,7 @@ export default function Profile(props: Props) {
                         <DialogHeader>
                             <DialogTitle>
                                 {locked && ask.data.field_name
-                                    ? `Request a change: ${props.requestLabels[ask.data.field_name]}`
+                                    ? translate("Request a change: :value1", { value1: props.requestLabels[ask.data.field_name] })
                                     : translate("Request a change")}
                             </DialogTitle>
                         </DialogHeader>
@@ -751,7 +736,7 @@ export default function Profile(props: Props) {
                                     }
                                 />
                             </Field>
-                            <Field label="Reason (optional)">
+                            <Field label={translate("Reason (optional)")}>
                                 <Input
                                     maxLength={500}
                                     value={ask.data.reason}
@@ -761,8 +746,7 @@ export default function Profile(props: Props) {
                                 />
                             </Field>
                             <p className="text-sm text-muted-foreground">
-                                A manager approves it before it changes. Track
-                                it in{" "}
+                                {translate("A manager approves it before it changes. Track it in")}{" "}
                                 <a
                                     className={linkClass}
                                     href="/hr2/ess/profile-requests"
@@ -789,11 +773,11 @@ export default function Profile(props: Props) {
                 <Dialog open={photoOpen} onOpenChange={setPhotoOpen}>
                     <DialogContent className="max-w-fit">
                         <DialogHeader>
-                            <DialogTitle>Profile photo</DialogTitle>
+                            <DialogTitle>{translate("Profile photo")}</DialogTitle>
                         </DialogHeader>
                         <img
                             src={props.photoUrl}
-                            alt="Profile photo"
+                            alt={translate("Profile photo")}
                             className="mx-auto max-h-[80vh] max-w-[85vw] rounded"
                         />
                     </DialogContent>

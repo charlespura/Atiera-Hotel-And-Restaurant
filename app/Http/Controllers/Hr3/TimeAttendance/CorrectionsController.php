@@ -61,7 +61,7 @@ final class CorrectionsController
                     'file' => $service->file($data, $user),
                     'approve', 'reject' => $service->decide((string) ($data['correction_id'] ?? ''), (string) $data['action'], (string) ($data['note'] ?? ''), $user),
                     'cancel' => $service->cancel((string) ($data['correction_id'] ?? ''), $user),
-                    default => throw new RuleViolation('Choose a valid correction action.'),
+                    default => throw new RuleViolation(__('Choose a valid correction action.')),
                 };
 
                 return redirect($back)->with('success', $message);

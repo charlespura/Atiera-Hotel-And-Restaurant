@@ -133,7 +133,7 @@ function Step({
         <li>
             {label}{' '}
             <span className="text-muted-foreground">
-                {at ? `${name} · ${dateTime(at)}` : 'not yet'}
+                {at ? `${name} · ${dateTime(at)}` : translate("not yet")}
             </span>
         </li>
     );
@@ -170,9 +170,9 @@ function Actions({ props }: { props: Props }) {
                     <Button type="submit" disabled={form.processing}>
                         {period.status === 'Open'
                             ? period.run_type === '13th Month'
-                                ? 'Compute 13th-month pay'
-                                : 'Compute payroll from HR3'
-                            : 'Recompute'}
+                                ? translate("Compute 13th-month pay")
+                                : translate("Compute payroll from HR3")
+                            : translate("Recompute")}
                     </Button>
                 </form>
             )}
@@ -195,9 +195,7 @@ function Actions({ props }: { props: Props }) {
                                     )
                                 }
                             />
-                            I checked the {hr3Missing.length} employee(s)
-                            without HR3 records
-                        </label>
+                            {translate("I checked the")} {hr3Missing.length}  {translate("employee(s) without HR3 records")}</label>
                     )}
                     <Button
                         type="submit"
@@ -214,8 +212,7 @@ function Actions({ props }: { props: Props }) {
                         variant="secondary"
                         disabled={form.processing}
                     >
-                        Send back
-                    </Button>
+                        {translate("Send back")}</Button>
                 </form>
             )}
             {period.status === 'Approved' &&
@@ -229,13 +226,11 @@ function Actions({ props }: { props: Props }) {
                                     : '')
                             }
                         >
-                            Release in FIN → Payments
-                        </Link>
+                            {translate("Release in FIN → Payments")}</Link>
                     </Button>
                 ) : (
                     <span className="text-sm text-muted-foreground">
-                        Waiting for Finance to release it in FIN
-                        {voucher ? ` (${voucher.voucher_no})` : ''}.
+                        {translate("Waiting for Finance to release it in FIN")}{voucher ? ` (${voucher.voucher_no})` : ''}.
                     </span>
                 ))}
         </div>
@@ -258,8 +253,7 @@ function Detail({ props }: { props: Props }) {
         <>
             <p>
                 <Link className={linkClass} href={base}>
-                    ← All periods
-                </Link>
+                    {translate("← All periods")}</Link>
             </p>
             <Panel
                 title={
@@ -269,8 +263,7 @@ function Detail({ props }: { props: Props }) {
                 }
             >
                 <p className="text-sm text-muted-foreground">
-                    {date(period.start_date)} – {date(period.end_date)} · pay
-                    date {date(period.pay_date)}
+                    {date(period.start_date)} – {date(period.end_date)}  {translate("· pay date")} {date(period.pay_date)}
                 </p>
                 <ol className="flex flex-wrap gap-6 text-sm">
                     <Step
@@ -291,21 +284,13 @@ function Detail({ props }: { props: Props }) {
                 </ol>
                 {thirteenth && (
                     <Notice tone="info">
-                        13th-month pay for {period.year}: 1/12 of each
-                        employee's basic pay earned in the year, from released
-                        payslips plus the monthly salary for half-months with no
-                        released payroll. No SSS, PhilHealth or Pag-IBIG;
-                        tax-exempt up to {money(props.thirteenthTaxExempt)}. By
-                        law, pay it on or before December 24.
-                    </Notice>
+                        {translate("13th-month pay for")} {period.year}{translate(": 1/12 of each employee's basic pay earned in the year, from released payslips plus the monthly salary for half-months with no released payroll. No SSS, PhilHealth or Pag-IBIG; tax-exempt up to")} {money(props.thirteenthTaxExempt)}{translate(". By law, pay it on or before December 24.")}</Notice>
                 )}
                 {pool && Number(pool.available) > 0 && (
                     <Notice tone="info">
-                        Service charge (RA 11360): {money(pool.distributed)}{' '}
-                        shared among {Number(pool.covered_count)} covered
-                        employee(s) by days worked ({money(pool.per_day)} a day)
-                        {Number(pool.carried) > 0
-                            ? `; ${money(pool.carried)} waits for the next payroll`
+                        {translate("Service charge (RA 11360):")} {money(pool.distributed)}{' '}
+                        {translate("shared among")} {Number(pool.covered_count)}  {translate("covered employee(s) by days worked (")}{money(pool.per_day)}  {translate("a day)")}{Number(pool.carried) > 0
+                            ? translate("; :value1 waits for the next payroll", { value1: money(pool.carried) })
                             : ''}
                         .{' '}
                         <Link
@@ -322,21 +307,18 @@ function Detail({ props }: { props: Props }) {
                             className={linkClass}
                             href={`/hr3/timesheet/cutoff?start=${encodeURIComponent(period.start_date)}`}
                         >
-                            Cut-off checklist
-                        </Link>
+                            {translate("Cut-off checklist")}</Link>
                     </Notice>
                 )}
                 {!thirteenth && open && pendingTimesheets > 0 && (
                     <Notice>
-                        {pendingTimesheets} HR3 timesheet(s) in this period are
-                        still Pending and will not be paid. Approve them in{' '}
+                        {pendingTimesheets}  {translate("HR3 timesheet(s) in this period are still Pending and will not be paid. Approve them in")}{' '}
                         <Link
                             className={linkClass}
                             href="/hr3/timesheet/timesheet"
                         >
                             {translate("Timesheet")}</Link>
-                        , then compute again.
-                    </Notice>
+                        {translate(", then compute again.")}</Notice>
                 )}
                 <Actions props={props} />
             </Panel>
@@ -345,26 +327,24 @@ function Detail({ props }: { props: Props }) {
                     <Stat label={translate("Employees")} value={totals.employees} />
                     <Stat label={translate("Gross pay")} value={money(totals.gross)} />
                     <Stat
-                        label="Statutory + tax"
+                        label={translate("Statutory + tax")}
                         value={money(totals.statutory)}
-                        detail={`Employer share on top: ${money(totals.employer_share)}`}
+                        detail={translate("Employer share on top: :value1", { value1: money(totals.employer_share) })}
                     />
                     <Stat label={translate("Net pay")} value={money(totals.net)} />
                 </Stats>
             )}
             <Panel title={translate("Payslips")}>
                 <p className="text-sm text-muted-foreground">
-                    From approved HR3 timesheets, attendance, unpaid leave and
-                    HR4 benefits
-                </p>
+                    {translate("From approved HR3 timesheets, attendance, unpaid leave and HR4 benefits")}</p>
                 <DataTable
                     label={translate("Payslips")}
                     rows={payslips}
                     rowKey={(p) => p.payslip_id}
                     empty={
                         period.status === 'Open'
-                            ? 'Not computed yet.'
-                            : 'No employees with a salary in this period.'
+                            ? translate("Not computed yet.")
+                            : translate("No employees with a salary in this period.")
                     }
                     columns={[
                         {
@@ -374,28 +354,28 @@ function Detail({ props }: { props: Props }) {
                                     {p.name}
                                     <br />
                                     <small className="text-muted-foreground">
-                                        {p.employee_code} · {p.department_name}
+                                        {p.employee_code}  {translate("·")} {p.department_name}
                                     </small>
                                 </>
                             ),
                         },
                         {
-                            label: 'HR3 data',
+                            label: translate("HR3 data"),
                             cell: (p) => (
                                 <small>
                                     {thirteenth
                                         ? p.notes
-                                        : `${Number(p.timesheet_count)} timesheet(s) · OT ${p.ot_shown}h · ND ${p.nd_shown}h · late ${Number(p.late_minutes)}m${Number(p.unpaid_leave_days) > 0 ? ` · unpaid ${p.unpaid_shown}d` : ''}`}
+                                        : translate(":value1 timesheet(s) · OT :value2h · ND :value3h · late :value4m:value5", { value1: Number(p.timesheet_count), value2: p.ot_shown, value3: p.nd_shown, value4: Number(p.late_minutes), value5: Number(p.unpaid_leave_days) > 0 ? ` · unpaid ${p.unpaid_shown}d` : '' })}
                                 </small>
                             ),
                         },
                         {
-                            label: 'Basic',
+                            label: translate("Basic"),
                             numeric: true,
                             cell: (p) => money(p.basic_pay),
                         },
                         {
-                            label: 'OT / ND / holiday',
+                            label: translate("OT / ND / holiday"),
                             numeric: true,
                             cell: (p) => (
                                 <>
@@ -408,7 +388,7 @@ function Detail({ props }: { props: Props }) {
                                         <>
                                             <br />
                                             <small className="text-muted-foreground">
-                                                + SC {money(p.service_charge)}
+                                                {translate("+ SC")} {money(p.service_charge)}
                                             </small>
                                         </>
                                     )}
@@ -416,7 +396,7 @@ function Detail({ props }: { props: Props }) {
                             ),
                         },
                         {
-                            label: 'Late, UT, unpaid',
+                            label: translate("Late, UT, unpaid"),
                             numeric: true,
                             cell: (p) =>
                                 money(
@@ -470,11 +450,11 @@ function NewPeriod({ suggested }: Pick<Props, 'suggested'>) {
     }
     return (
         <form onSubmit={submit} className="space-y-3">
-            <Field label="Name (optional)" error={form.errors.name}>
+            <Field label={translate("Name (optional)")} error={form.errors.name}>
                 <Input
                     name="name"
                     maxLength={64}
-                    placeholder="Nov 1–15, 2026"
+                    placeholder={translate("Nov 1–15, 2026")}
                     value={form.data.name}
                     onChange={(e) => form.setData('name', e.target.value)}
                 />
@@ -513,8 +493,7 @@ function NewPeriod({ suggested }: Pick<Props, 'suggested'>) {
                 />
             </Field>
             <Button type="submit" disabled={form.processing}>
-                Create period
-            </Button>
+                {translate("Create period")}</Button>
         </form>
     );
 }
@@ -562,8 +541,7 @@ function NewThirteenth({
                         }
                     />
                     <small className="font-normal text-muted-foreground">
-                        On or before December 24.
-                    </small>
+                        {translate("On or before December 24.")}</small>
                 </Field>
             </div>
             <Button
@@ -571,8 +549,7 @@ function NewThirteenth({
                 variant="secondary"
                 disabled={form.processing}
             >
-                Create 13th-month run
-            </Button>
+                {translate("Create 13th-month run")}</Button>
         </form>
     );
 }
@@ -580,15 +557,14 @@ function NewThirteenth({
 function List({ props }: { props: Props }) {
     return (
         <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
-            <Panel title="Payroll periods">
+            <Panel title={translate("Payroll periods")}>
                 <p className="text-sm text-muted-foreground">
-                    Semi-monthly, matching HR3's 15-day timesheets
-                </p>
+                    {translate("Semi-monthly, matching HR3's 15-day timesheets")}</p>
                 <DataTable
-                    label="Payroll periods"
+                    label={translate("Payroll periods")}
                     rows={props.periods}
                     rowKey={(p) => p.period_id}
-                    empty="No payroll periods yet."
+                    empty={translate("No payroll periods yet.")}
                     columns={[
                         {
                             label: translate("Period"),
@@ -633,7 +609,7 @@ function List({ props }: { props: Props }) {
                 />
             </Panel>
             {props.can.run && (
-                <Panel title="New period">
+                <Panel title={translate("New period")}>
                     <NewPeriod suggested={props.suggested} />
                     <NewThirteenth
                         years={props.years}

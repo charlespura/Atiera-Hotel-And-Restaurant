@@ -113,7 +113,7 @@ final class DashboardOverview
                     $age = ApprovalInbox::age($group['items'][0]['since'] ?? null);
                     $meta = NotificationRoutes::meta((string) $group['source']);
                     $todos[] = ['dept' => $meta['department'], 'label' => $group['label'], 'count' => (int) $group['count'],
-                        'note' => 'Waiting for your decision · oldest '.($age === 0 ? 'today' : $age.' day'.($age === 1 ? '' : 's')),
+                        'note' => __('Waiting for your decision · oldest :value1', ['value1' => $age === 0 ? 'today' : $age.' day'.($age === 1 ? '' : 's')]),
                         'href' => $group['link'] ?? '/shared/approvals/inbox.php', 'icon' => $meta['icon'],
                         'tone' => $age >= $limit ? 'danger' : 'warning', 'overdue' => $age >= $limit, 'approval' => true];
                     $result['approvals'] += (int) $group['count'];
@@ -131,7 +131,7 @@ final class DashboardOverview
                 $params = $deptOnly ? [$dept] : [];
                 $open = (int) Db::val("SELECT COUNT(*) FROM job_postings jp JOIN job_requisitions jr ON jr.requisition_id = jp.requisition_id WHERE jp.status = 'Published'$where", $params);
                 $pending = (int) Db::val("SELECT COUNT(*) FROM job_requisitions jr WHERE jr.status = 'Pending'$where", $params);
-                $card('HR1', 'Open job postings', $open, $pending.' requisition(s) pending approval', $this->recruitmentLanding(), 'briefcase', 'info');
+                $card('HR1', __('Open job postings'), $open, __(':value1 requisition(s) pending approval', ['value1' => $pending]), $this->recruitmentLanding(), 'briefcase', 'info');
             }
             if ($this->can('recruitment.application.view')) {
                 [$sql, $params] = $this->applicationScope();
@@ -139,38 +139,38 @@ final class DashboardOverview
                                          WHERE a.stage IN ('New','Screening','Shortlisted','Assessment','Interview','Offer') AND $sql", $params);
                 $fresh = (int) Db::val("SELECT COUNT(*) FROM applications a JOIN job_postings jp ON jp.posting_id = a.posting_id JOIN job_requisitions jr ON jr.requisition_id = jp.requisition_id
                                         WHERE a.stage = 'New' AND $sql", $params);
-                $card('HR1', 'Applicants in progress', $active, $fresh.' new, not screened yet', '/hr1/applicants/pipeline.php', 'user-search', 'purple');
-                $todo('HR1', 'New applicants to screen', $fresh, 'Applied and not screened yet', '/hr1/applicants/pipeline.php', 'user-search', 'info');
+                $card('HR1', __('Applicants in progress'), $active, __(':value1 new, not screened yet', ['value1' => $fresh]), '/hr1/applicants/pipeline.php', 'user-search', 'purple');
+                $todo('HR1', __('New applicants to screen'), $fresh, __('Applied and not screened yet'), '/hr1/applicants/pipeline.php', 'user-search', 'info');
             }
             if ($this->can('recruitment.interview.feedback')) {
                 $scorecards = (int) Db::val("SELECT COUNT(*) FROM interview_panel ip JOIN interviews i ON i.interview_id = ip.interview_id
                                              WHERE ip.employee_id = ? AND ip.submitted_at IS NULL AND i.status <> 'Cancelled' AND i.scheduled_at <= NOW()", [$empId]);
-                $todo('HR1', 'Interview scorecards to submit', $scorecards, 'Interviews you sat on', '/hr1/applicants/pipeline.php', 'clipboard-pen', 'warning');
+                $todo('HR1', __('Interview scorecards to submit'), $scorecards, __('Interviews you sat on'), '/hr1/applicants/pipeline.php', 'clipboard-pen', 'warning');
             }
             if ($this->atLeast('onboarding.task.view', 'department')) {
                 [$sql, $params] = $scope('onboarding.task.view');
                 $row = Db::one("SELECT COUNT(DISTINCT t.employee_id) people, COALESCE(SUM(t.due_date < CURDATE()), 0) overdue FROM onboarding_tasks t JOIN employees e ON e.employee_id = t.employee_id
                                 WHERE t.completed_at IS NULL AND $sql", $params);
-                $card('HR1', 'New hires onboarding', (int) $row['people'], (int) $row['overdue'].' overdue task(s)', '/hr1/onboarding/tasks.php', 'clipboard-check', 'success', (int) $row['overdue'] > 0);
-                $todo('HR1', 'Overdue onboarding tasks', (int) $row['overdue'], 'New hires waiting on a past-due step', '/hr1/onboarding/tasks.php', 'clipboard-check', 'danger');
+                $card('HR1', __('New hires onboarding'), (int) $row['people'], __(':value1 overdue task(s)', ['value1' => (int) $row['overdue']]), '/hr1/onboarding/tasks.php', 'clipboard-check', 'success', (int) $row['overdue'] > 0);
+                $todo('HR1', __('Overdue onboarding tasks'), (int) $row['overdue'], __('New hires waiting on a past-due step'), '/hr1/onboarding/tasks.php', 'clipboard-check', 'danger');
             }
             if ($this->canAny('probation.review.submit', 'probation.review.approve')) {
                 [$sql, $params] = $this->scope('probation.review.approve') === 'all' ? ['1 = 1', []] : $scope('probation.review.submit');
                 $due = (int) Db::val("SELECT COUNT(*) FROM probation_reviews r JOIN employees e ON e.employee_id = r.employee_id
                                       WHERE r.status IN ('Due','Returned') AND r.due_date <= DATE_ADD(CURDATE(), INTERVAL 30 DAY) AND e.status IN (1,2) AND $sql", $params);
-                $card('HR1', 'Probation reviews due', $due, 'Due within 30 days', '/hr1/performance/probation.php', 'award', 'warning');
+                $card('HR1', __('Probation reviews due'), $due, __('Due within 30 days'), '/hr1/performance/probation.php', 'award', 'warning');
                 if ($this->can('probation.review.submit')) {
                     [$sql, $params] = $scope('probation.review.submit');
                     $mine = (int) Db::val("SELECT COUNT(*) FROM probation_reviews r JOIN employees e ON e.employee_id = r.employee_id
                                            WHERE r.status IN ('Due','Returned') AND r.due_date <= DATE_ADD(CURDATE(), INTERVAL 7 DAY) AND e.status IN (1,2) AND e.employee_id <> ? AND $sql", [$empId, ...$params]);
-                    $todo('HR1', 'Probation reviews to write', $mine, 'Due within 7 days', '/hr1/performance/probation.php', 'award', 'warning');
+                    $todo('HR1', __('Probation reviews to write'), $mine, __('Due within 7 days'), '/hr1/performance/probation.php', 'award', 'warning');
                 }
             }
             if ($this->canAny('performance.review', 'performance.manage')) {
                 [$sql, $params] = $this->scope('performance.manage') === 'all' ? ['1 = 1', []] : $scope('performance.review');
                 $toDo = (int) Db::val("SELECT COUNT(*) FROM appraisals a JOIN appraisal_cycles c ON c.cycle_id = a.cycle_id AND c.status = 'Open'
                                        JOIN employees e ON e.employee_id = a.employee_id WHERE a.status IN ('Goal setting','Manager review','Returned') AND e.employee_id <> ? AND $sql", [$empId, ...$params]);
-                $card('HR1', 'Appraisals in progress', $toDo, 'Open cycle · goals or ratings not done', '/hr1/performance/appraisals.php', 'target', 'warning');
+                $card('HR1', __('Appraisals in progress'), $toDo, __('Open cycle · goals or ratings not done'), '/hr1/performance/appraisals.php', 'target', 'warning');
             }
         } catch (Throwable $error) {
             $this->skip('HR1', $error);
@@ -182,7 +182,7 @@ final class DashboardOverview
                 $upcoming = (int) Db::val("SELECT COUNT(*) FROM training_sessions WHERE status = 'Scheduled' AND starts_at BETWEEN NOW() AND DATE_ADD(NOW(), INTERVAL 14 DAY)");
                 $incomplete = (int) Db::val("SELECT COUNT(*) FROM course_enrollments x JOIN courses c ON c.course_id = x.course_id JOIN employees e ON e.employee_id = x.employee_id
                                              WHERE c.is_mandatory = 1 AND x.status <> 'Completed' AND e.status IN (1,2)");
-                $card('HR2', 'Training next 14 days', $upcoming, $incomplete.' required course(s) not finished', '/hr2/training/sessions.php', 'graduation-cap', 'purple');
+                $card('HR2', __('Training next 14 days'), $upcoming, __(':value1 required course(s) not finished', ['value1' => $incomplete]), '/hr2/training/sessions.php', 'graduation-cap', 'purple');
             }
         } catch (Throwable $error) {
             $this->skip('HR2', $error);
@@ -201,22 +201,22 @@ final class DashboardOverview
                         default => 'Released',
                     };
                     if ($period['status'] === 'Open' && $this->can('payroll.run')) {
-                        $todo('HR4', 'Payroll to compute', 1, (string) $period['name'], '/hr4/payroll/periods.php', 'calculator', 'info');
+                        $todo('HR4', __('Payroll to compute'), 1, (string) $period['name'], '/hr4/payroll/periods.php', 'calculator', 'info');
                     }
                     if ($period['status'] === 'Approved' && $this->can('payroll.release')) {
-                        $todo('HR4', 'Payroll to release', 1, $period['name'].' · approved', '/hr4/payroll/periods.php', 'banknote', 'warning');
+                        $todo('HR4', __('Payroll to release'), 1, __(':value1 · approved', ['value1' => $period['name']]), '/hr4/payroll/periods.php', 'banknote', 'warning');
                     }
                 }
-                $card('HR4', 'Payroll · '.($period['name'] ?? 'no period'), $period['status'] ?? '—', $next, '/hr4/payroll/periods.php', 'wallet', 'info');
+                $card('HR4', __('Payroll · :value1', ['value1' => $period['name'] ?? 'no period']), $period['status'] ?? '—', $next, '/hr4/payroll/periods.php', 'wallet', 'info');
             }
             if ($this->can('diagnostic.bill')) {
                 $toBill = (int) Db::val("SELECT COUNT(*) FROM diag_requests WHERE status = 'Completed'");
-                $todo('HR4', 'Check-ups to bill (SOA)', $toBill, 'Completed check-ups without a statement of account', '/hr4/diagnostics/requests.php?status=Completed', 'stethoscope', 'info');
+                $todo('HR4', __('Check-ups to bill (SOA)'), $toBill, __('Completed check-ups without a statement of account'), '/hr4/diagnostics/requests.php?status=Completed', 'stethoscope', 'info');
             }
             if ($this->canAny('separation.approve', 'separation.clearance.sign')) {
                 [$sql, $params] = $this->scope('separation.approve') === 'all' ? ['1 = 1', []] : $scope('separation.clearance.sign');
                 $row = Db::one("SELECT COALESCE(SUM(s.status = 'Pending'), 0) pending, COALESCE(SUM(s.status = 'Clearance'), 0) clearance FROM separations s JOIN employees e ON e.employee_id = s.employee_id WHERE $sql", $params);
-                $card('HR4', 'Separations in progress', (int) $row['pending'] + (int) $row['clearance'], (int) $row['pending'].' to approve · '.(int) $row['clearance'].' in clearance', '/hr4/separation/requests.php', 'log-out', 'danger');
+                $card('HR4', __('Separations in progress'), (int) $row['pending'] + (int) $row['clearance'], __(':value1 to approve · :value2 in clearance', ['value1' => (int) $row['pending'], 'value2' => (int) $row['clearance']]), '/hr4/separation/requests.php', 'log-out', 'danger');
             }
         } catch (Throwable $error) {
             $this->skip('HR4', $error);
@@ -226,20 +226,20 @@ final class DashboardOverview
         try {
             if ($this->can('visitor.manage')) {
                 $row = Db::one("SELECT COALESCE(SUM(status = 'Inside'), 0) inside, COALESCE(SUM(status = 'Expected' AND DATE(expected_at) = CURDATE()), 0) expected FROM visitors");
-                $card('ADM', 'Visitors inside', (int) $row['inside'], (int) $row['expected'].' more expected today', '/adm/administrative/visitors.php', 'id-card', 'info');
+                $card('ADM', __('Visitors inside'), (int) $row['inside'], __(':value1 more expected today', ['value1' => (int) $row['expected']]), '/adm/administrative/visitors.php', 'id-card', 'info');
             }
             if ($this->can('legal.view')) {
                 $legalWhere = $this->scope('legal.view') === 'all' ? '' : ' AND department_id = ?';
                 $row = Db::one("SELECT COALESCE(SUM(end_date < CURDATE()), 0) expired, COALESCE(SUM(end_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 30 DAY)), 0) soon
                                  FROM legal_matters WHERE status = 'Open' AND end_date IS NOT NULL$legalWhere", $legalWhere ? [$dept] : []);
-                $card('ADM', 'Contracts and permits', (int) $row['expired'] + (int) $row['soon'], (int) $row['soon'].' expiring in 30 days · '.(int) $row['expired'].' expired', '/adm/administrative/legal.php', 'scale', 'warning', (int) $row['expired'] > 0);
-                $todo('ADM', 'Expired contracts or permits', (int) $row['expired'], 'Renew or close them', '/adm/administrative/legal.php', 'scale', 'danger');
-                $todo('ADM', 'Contracts or permits expiring', (int) $row['soon'], 'Within 30 days', '/adm/administrative/legal.php', 'scale', 'warning');
+                $card('ADM', __('Contracts and permits'), (int) $row['expired'] + (int) $row['soon'], __(':value1 expiring in 30 days · :value2 expired', ['value1' => (int) $row['soon'], 'value2' => (int) $row['expired']]), '/adm/administrative/legal.php', 'scale', 'warning', (int) $row['expired'] > 0);
+                $todo('ADM', __('Expired contracts or permits'), (int) $row['expired'], __('Renew or close them'), '/adm/administrative/legal.php', 'scale', 'danger');
+                $todo('ADM', __('Contracts or permits expiring'), (int) $row['soon'], __('Within 30 days'), '/adm/administrative/legal.php', 'scale', 'warning');
             }
             if ($this->can('records.manage')) {
                 $due = (int) Db::val("SELECT COUNT(*) FROM records_documents WHERE status <> 'Disposed' AND dispose_after <= CURDATE()");
-                $card('ADM', 'Records due for disposal', $due, 'Retention period ended', '/adm/administrative/records.php', 'archive', 'neutral');
-                $todo('ADM', 'Records to dispose of', $due, 'Retention period ended', '/adm/administrative/records.php', 'archive', 'info');
+                $card('ADM', __('Records due for disposal'), $due, __('Retention period ended'), '/adm/administrative/records.php', 'archive', 'neutral');
+                $todo('ADM', __('Records to dispose of'), $due, __('Retention period ended'), '/adm/administrative/records.php', 'archive', 'info');
             }
         } catch (Throwable $error) {
             $this->skip('ADM', $error);
@@ -258,36 +258,36 @@ final class DashboardOverview
                 }
                 if ($this->can('purchase.order')) {
                     $waiting['to order'] = (int) Db::val("SELECT COUNT(*) FROM purchase_requests WHERE status = 'Approved'");
-                    $todo('LOG1', 'Approved requests to order', $waiting['to order'], 'Turn them into purchase orders', '/log1/logistics/requests.php', 'shopping-cart', 'info');
+                    $todo('LOG1', __('Approved requests to order'), $waiting['to order'], __('Turn them into purchase orders'), '/log1/logistics/requests.php', 'shopping-cart', 'info');
                 }
                 if ($this->can('purchase.po.approve')) {
                     $waiting['PO to approve'] = (int) Db::val("SELECT COUNT(*) FROM purchase_orders WHERE status = 'Pending approval'");
                 }
-                $card('LOG1', 'Purchasing', array_sum($waiting), implode(' · ', array_map(static fn ($k, $v) => "$v $k", array_keys($waiting), $waiting)), '/log1/logistics/requests.php', 'shopping-cart', 'info');
+                $card('LOG1', __('Purchasing'), array_sum($waiting), implode(' · ', array_map(static fn ($k, $v) => "$v $k", array_keys($waiting), $waiting)), '/log1/logistics/requests.php', 'shopping-cart', 'info');
             }
             if ($this->can('inventory.manage')) {
                 $low = count(app(StockLedger::class)->lowStock());
                 $receive = (int) Db::val("SELECT COUNT(*) FROM purchase_orders WHERE status IN ('Issued', 'Partially received')");
                 $issue = (int) Db::val("SELECT COUNT(*) FROM stock_requests WHERE status IN ('Pending', 'Partially issued')");
-                $card('LOG1', 'Low stock items', $low, "$receive deliveries expected · $issue request(s) to issue", '/log1/logistics/inventory.php', 'package', 'warning', $low > 0);
-                $todo('LOG1', 'Items at or below reorder level', $low, 'Request or order more', '/log1/logistics/inventory.php', 'package', 'warning');
+                $card('LOG1', __('Low stock items'), $low, __(':value1 deliveries expected · :value2 request(s) to issue', ['value1' => $receive, 'value2' => $issue]), '/log1/logistics/inventory.php', 'package', 'warning', $low > 0);
+                $todo('LOG1', __('Items at or below reorder level'), $low, __('Request or order more'), '/log1/logistics/inventory.php', 'package', 'warning');
             }
             if ($this->can('maintenance.manage')) {
                 $row = Db::one("SELECT COUNT(*) n, COALESCE(SUM(priority IN ('High', 'Urgent')), 0) urgent FROM maintenance_orders WHERE status IN ('Open', 'In progress')");
-                $card('LOG1', 'Open work orders', (int) $row['n'], (int) $row['urgent'].' high or urgent', '/log1/logistics/assets.php?tab=maintenance', 'wrench', 'warning');
-                $todo('LOG1', 'High or urgent work orders', (int) $row['urgent'], 'Open or in progress', '/log1/logistics/assets.php?tab=maintenance', 'wrench', 'danger');
+                $card('LOG1', __('Open work orders'), (int) $row['n'], __(':value1 high or urgent', ['value1' => (int) $row['urgent']]), '/log1/logistics/assets.php?tab=maintenance', 'wrench', 'warning');
+                $todo('LOG1', __('High or urgent work orders'), (int) $row['urgent'], __('Open or in progress'), '/log1/logistics/assets.php?tab=maintenance', 'wrench', 'danger');
             }
             if ($this->canAny('disbursement.approve', 'disbursement.release')) {
                 app(HrVoucherSync::class)->sync(); // approved HR payments become FIN vouchers, as on the FIN pages
                 $queue = PayablesService::queueCounts();
                 $due = (float) Db::val("SELECT COALESCE(SUM(net_amount), 0) FROM fin_vouchers WHERE status IN ('Pending approval', 'Approved')");
-                $card('FIN', 'Payments waiting', Format::money($due), $queue['to_approve'].' to approve · '.$queue['to_release'].' to release', '/fin/financials/payables.php', 'banknote', 'success');
+                $card('FIN', __('Payments waiting'), Format::money($due), __(':value1 to approve · :value2 to release', ['value1' => $queue['to_approve'], 'value2' => $queue['to_release']]), '/fin/financials/payables.php', 'banknote', 'success');
             }
             if ($this->can('fin.reports.view')) {
                 $cash = (float) Db::val("SELECT COALESCE(SUM(l.debit - l.credit), 0) FROM fin_journal_lines l JOIN fin_journal j ON j.entry_id = l.entry_id
                                          JOIN fin_accounts a ON a.account_code = l.account_code WHERE j.status = 'Posted' AND a.is_cash = 1");
                 $ar = (float) Db::val("SELECT COALESCE(SUM(total - paid_amount), 0) FROM fin_invoices WHERE status IN ('Unpaid', 'Partially paid') AND due_date < CURDATE()");
-                $card('FIN', 'Cash and bank', Format::money($cash), 'Overdue receivables '.Format::money($ar), '/fin/financials/reports.php', 'landmark', 'success');
+                $card('FIN', __('Cash and bank'), Format::money($cash), __('Overdue receivables :value1', ['value1' => Format::money($ar)]), '/fin/financials/reports.php', 'landmark', 'success');
             }
         } catch (Throwable $error) {
             $this->skip('LOG1 / FIN', $error);
@@ -298,34 +298,34 @@ final class DashboardOverview
             if ($this->can('executive.dashboard.view')) {
                 $rooms = max(1, (int) Db::val('SELECT COUNT(*) FROM hotel_rooms WHERE is_active = 1'));
                 $inHouse = (int) Db::val("SELECT COUNT(*) FROM hotel_reservations WHERE status = 'Checked in'");
-                $card('CORE1', 'Occupancy tonight', round($inHouse / $rooms * 100).'%', "$inHouse of $rooms rooms · open the GM dashboard", '/shared/executive/dashboard.php', 'bed-double', 'info');
+                $card('CORE1', __('Occupancy tonight'), round($inHouse / $rooms * 100).'%', __(':value1 of :value2 rooms · open the GM dashboard', ['value1' => $inHouse, 'value2' => $rooms]), '/shared/executive/dashboard.php', 'bed-double', 'info');
             }
             if ($this->can('frontdesk.manage')) {
                 $row = Db::one("SELECT COALESCE(SUM(status = 'Confirmed' AND arrival <= CURDATE()), 0) arrivals, COALESCE(SUM(status = 'Checked in' AND departure <= CURDATE()), 0) departures,
                                       COALESCE(SUM(status = 'Checked in'), 0) inhouse FROM hotel_reservations");
-                $card('CORE1', 'Front desk today', (int) $row['arrivals'] + (int) $row['departures'], (int) $row['arrivals'].' arrivals · '.(int) $row['departures'].' departures · '.(int) $row['inhouse'].' in house', '/core1/hotel/frontdesk.php', 'concierge-bell', 'info');
-                $todo('CORE1', 'Guests to check in', (int) $row['arrivals'], 'Arriving today or earlier', '/core1/hotel/frontdesk.php', 'log-in', 'info');
-                $todo('CORE1', 'Guests to check out', (int) $row['departures'], 'Departing today or earlier', '/core1/hotel/frontdesk.php', 'log-out', 'info');
+                $card('CORE1', __('Front desk today'), (int) $row['arrivals'] + (int) $row['departures'], __(':value1 arrivals · :value2 departures · :value3 in house', ['value1' => (int) $row['arrivals'], 'value2' => (int) $row['departures'], 'value3' => (int) $row['inhouse']]), '/core1/hotel/frontdesk.php', 'concierge-bell', 'info');
+                $todo('CORE1', __('Guests to check in'), (int) $row['arrivals'], __('Arriving today or earlier'), '/core1/hotel/frontdesk.php', 'log-in', 'info');
+                $todo('CORE1', __('Guests to check out'), (int) $row['departures'], __('Departing today or earlier'), '/core1/hotel/frontdesk.php', 'log-out', 'info');
             }
             if ($this->can('reservation.manage')) {
                 $requests = (int) Db::val("SELECT COUNT(*) FROM hotel_reservations WHERE status = 'Request'");
-                $card('CORE1', 'Online booking requests', $requests, $requests ? 'Waiting for confirmation' : 'None waiting', '/core1/hotel/reservations.php', 'calendar-check', 'info');
+                $card('CORE1', __('Online booking requests'), $requests, ($requests ? __('Waiting for confirmation') : __('None waiting')), '/core1/hotel/reservations.php', 'calendar-check', 'info');
             }
             if ($this->can('housekeeping.manage')) {
                 $row = Db::one("SELECT (SELECT COUNT(*) FROM hotel_rooms WHERE is_active = 1 AND housekeeping_status = 'Dirty') dirty,
                                       (SELECT COUNT(*) FROM hotel_hk_tasks WHERE task_date = CURDATE() AND status IN ('Pending', 'In progress')) open,
                                       (SELECT COUNT(*) FROM hotel_hk_tasks WHERE task_date = CURDATE() AND status = 'Done') inspect");
-                $card('CORE1', 'Housekeeping tasks today', (int) $row['open'], (int) $row['dirty'].' dirty rooms · '.(int) $row['inspect'].' to inspect', '/core1/hotel/housekeeping.php', 'sparkles', 'purple');
-                $todo('CORE1', 'Rooms to inspect', (int) $row['inspect'], 'Cleaned today, waiting for inspection', '/core1/hotel/housekeeping.php', 'sparkles', 'info');
-                $todo('CORE1', 'Dirty rooms', (int) $row['dirty'], 'Assign a room attendant', '/core1/hotel/housekeeping.php', 'bed-double', 'warning');
+                $card('CORE1', __('Housekeeping tasks today'), (int) $row['open'], __(':value1 dirty rooms · :value2 to inspect', ['value1' => (int) $row['dirty'], 'value2' => (int) $row['inspect']]), '/core1/hotel/housekeeping.php', 'sparkles', 'purple');
+                $todo('CORE1', __('Rooms to inspect'), (int) $row['inspect'], __('Cleaned today, waiting for inspection'), '/core1/hotel/housekeeping.php', 'sparkles', 'info');
+                $todo('CORE1', __('Dirty rooms'), (int) $row['dirty'], __('Assign a room attendant'), '/core1/hotel/housekeeping.php', 'bed-double', 'warning');
             }
             if ($this->can('lostfound.manage')) {
                 $row = Db::one("SELECT (SELECT COUNT(*) FROM lost_items WHERE status IN ('In storage', 'Matched')) stored,
                                       (SELECT COUNT(*) FROM lost_items WHERE status = 'Reported') to_receive,
                                       (SELECT COUNT(*) FROM lost_inquiries WHERE status = 'Open') inquiries");
-                $card('CORE1', 'Lost & Found', (int) $row['stored'], 'items in storage · '.(int) $row['inquiries'].' guest inquiries open', '/core1/hotel/lost-found.php', 'search', 'info');
-                $todo('CORE1', 'Found items to receive', (int) $row['to_receive'], 'Logged by staff, not yet at the desk', '/core1/hotel/lost-found.php?tab=storage', 'package', 'warning');
-                $todo('CORE1', 'Guests looking for an item', (int) $row['inquiries'], 'Match or close their inquiry', '/core1/hotel/lost-found.php?tab=inquiries', 'message-square', 'info');
+                $card('CORE1', __('Lost & Found'), (int) $row['stored'], __('items in storage · :value1 guest inquiries open', ['value1' => (int) $row['inquiries']]), '/core1/hotel/lost-found.php', 'search', 'info');
+                $todo('CORE1', __('Found items to receive'), (int) $row['to_receive'], __('Logged by staff, not yet at the desk'), '/core1/hotel/lost-found.php?tab=storage', 'package', 'warning');
+                $todo('CORE1', __('Guests looking for an item'), (int) $row['inquiries'], __('Match or close their inquiry'), '/core1/hotel/lost-found.php?tab=inquiries', 'message-square', 'info');
             }
             if ($this->can('schedule.manage') && Db::val('SELECT 1 FROM hotel_rooms LIMIT 1')) {
                 // CORE1/CORE2 → HR3: plan staff for the busiest nights and the banquets coming up.
@@ -333,21 +333,21 @@ final class DashboardOverview
                 $peakDay = array_search(max(array_column($forecast, 'pct')), array_column($forecast, 'pct'), true);
                 $peak = array_values($forecast)[$peakDay];
                 $events = Db::one("SELECT COUNT(*) n, COALESCE(SUM(pax), 0) pax FROM rest_events WHERE status = 'Confirmed' AND event_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 7 DAY)");
-                $card('HR3', 'Staffing outlook (7 days)', $peak['pct'].'%', 'Busiest night '.Format::date(array_keys($forecast)[$peakDay], 'D M j').' · '.(int) $events['n'].' banquet(s), '.(int) $events['pax'].' guests', '/hr3/staffing/planner.php', 'trending-up', 'purple');
+                $card('HR3', __('Staffing outlook (7 days)'), $peak['pct'].'%', __('Busiest night :value1 · :value2 banquet(s), :value3 guests', ['value1' => Format::date(array_keys($forecast)[$peakDay], 'D M j'), 'value2' => (int) $events['n'], 'value3' => (int) $events['pax']]), '/hr3/staffing/planner.php', 'trending-up', 'purple');
             }
             if ($this->can('pos.supervise')) {
                 $row = Db::one("SELECT COUNT(*) n, COALESCE(SUM(total), 0) total FROM rest_orders WHERE status IN ('Paid', 'Charged to room') AND DATE(closed_at) = CURDATE()");
                 $open = (int) Db::val("SELECT COUNT(*) FROM rest_orders WHERE status = 'Open'");
-                $card('CORE2', 'Restaurant sales today', Format::money($row['total']), (int) $row['n'].' bills · '.$open.' open orders', '/core2/restaurant/pos.php', 'utensils', 'warning');
+                $card('CORE2', __('Restaurant sales today'), Format::money($row['total']), __(':value1 bills · :value2 open orders', ['value1' => (int) $row['n'], 'value2' => $open]), '/core2/restaurant/pos.php', 'utensils', 'warning');
             }
             if ($this->can('trip.dispatch')) {
                 $row = Db::one("SELECT COALESCE(SUM(status = 'Requested'), 0) requested, COALESCE(SUM(status IN ('Approved', 'Dispatched') AND DATE(depart_at) = CURDATE()), 0) today FROM fleet_trips");
-                $card('LOG2', 'Trips today', (int) $row['today'], (int) $row['requested'].' waiting to be approved', '/log2/fleet/trips.php', 'route', 'info');
+                $card('LOG2', __('Trips today'), (int) $row['today'], __(':value1 waiting to be approved', ['value1' => (int) $row['requested']]), '/log2/fleet/trips.php', 'route', 'info');
             }
             if ($this->can('vehicle.manage')) {
                 $expiring = count(app(VehicleService::class)->expiring(30));
-                $card('LOG2', 'Fleet documents', $expiring, $expiring ? 'Registration, insurance or licenses to renew' : 'All valid for 30 days', '/log2/fleet/vehicles.php', 'car', 'danger', $expiring > 0);
-                $todo('LOG2', 'Fleet documents to renew', $expiring, 'Registration, insurance or licenses within 30 days', '/log2/fleet/vehicles.php', 'car', 'warning');
+                $card('LOG2', __('Fleet documents'), $expiring, ($expiring ? __('Registration, insurance or licenses to renew') : __('All valid for 30 days')), '/log2/fleet/vehicles.php', 'car', 'danger', $expiring > 0);
+                $todo('LOG2', __('Fleet documents to renew'), $expiring, __('Registration, insurance or licenses within 30 days'), '/log2/fleet/vehicles.php', 'car', 'warning');
             }
         } catch (Throwable $error) {
             $this->skip('CORE / LOG2', $error);
@@ -358,15 +358,15 @@ final class DashboardOverview
             if ($empId !== '' && $this->can('ess.profile.update')) {
                 $tasks = (int) Db::val('SELECT COUNT(*) FROM onboarding_tasks WHERE employee_id = ? AND completed_at IS NULL', [$empId]);
                 $courses = (int) Db::val("SELECT COUNT(*) FROM course_enrollments x JOIN courses c ON c.course_id = x.course_id WHERE x.employee_id = ? AND x.status <> 'Completed' AND c.is_mandatory = 1", [$empId]);
-                $todo('ME', 'My onboarding tasks', $tasks, 'Steps HR asked you to finish', '/hr2/ess/home.php', 'list-checks', 'info');
-                $todo('ME', 'Required courses to finish', $courses, 'Learning', '/hr2/learning/courses.php', 'book-open', 'info');
+                $todo('ME', __('My onboarding tasks'), $tasks, __('Steps HR asked you to finish'), '/hr2/ess/home.php', 'list-checks', 'info');
+                $todo('ME', __('Required courses to finish'), $courses, __('Learning'), '/hr2/learning/courses.php', 'book-open', 'info');
             }
             if ($empId !== '') {
                 $unread = (int) Db::val("SELECT COUNT(*) FROM announcements a
                                          LEFT JOIN announcement_acknowledgments k ON k.announcement_id = a.announcement_id AND k.employee_id = ?
                                         WHERE a.status = 'Published' AND a.requires_ack = 1 AND k.employee_id IS NULL
                                           AND (a.expires_on IS NULL OR a.expires_on >= CURDATE()) AND (a.department_id IS NULL OR a.department_id = ?)", [$empId, $dept]);
-                $todo('ME', 'Announcements to acknowledge', $unread, 'Read them and confirm', '/shared/announcements/board.php', 'megaphone', 'info');
+                $todo('ME', __('Announcements to acknowledge'), $unread, __('Read them and confirm'), '/shared/announcements/board.php', 'megaphone', 'info');
             }
         } catch (Throwable $error) {
             $this->skip('self-service', $error);

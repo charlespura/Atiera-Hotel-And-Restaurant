@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Export ready | ATIERA</title>
+<title>{{ __('Export ready | ATIERA') }}</title>
 @include('partials.page-assets')
 @verbatim
 <style>
@@ -21,35 +21,31 @@
 </head>
 <body>
 <main class="export-box">
-  <h1>Your export is ready</h1>
+  <h1>{{ __('Your export is ready') }}</h1>
   <dl class="hr-kv">
-    <dt>Report</dt><dd>{{ $ctx['label'] }}</dd>
-    <dt>Export ID</dt><dd><code>{{ $ctx['id'] }}</code></dd>
-    <dt>File</dt><dd>{{ $fileName }}</dd>
+    <dt>{{ __('Report') }}</dt><dd>{{ $ctx['label'] }}</dd>
+    <dt>{{ __('Export ID') }}</dt><dd><code>{{ $ctx['id'] }}</code></dd>
+    <dt>{{ __('File') }}</dt><dd>{{ $fileName }}</dd>
   </dl>
   <div class="export-password">
-    <span>One-time password for this file</span>
+    <span>{{ __('One-time password for this file') }}</span>
     <strong id="export-password">{{ $ctx['password'] }}</strong>
-    <button class="ui-button ui-button-secondary" type="button" id="copy-password">Copy password</button>
+    <button class="ui-button ui-button-secondary" type="button" id="copy-password">{{ __('Copy password') }}</button>
   </div>
-  <p class="export-warning">This password is shown only once and opens only this file. Send the file and the password
-     <strong>separately</strong> (for example, the file by email and the password by chat or text message).
-     If it is lost, an admin can look it up under Settings › Export protection.</p>
+  <p class="export-warning">{{ __('This password is shown only once and opens only this file. Send the file and password separately, for example by email and chat. If lost, an admin can look it up in Settings → Export protection.') }}</p>
   @if ($inner)
-    <p class="export-note">The {{ $inner }} file is inside a ZIP locked with AES-256.
-       Open it with <strong>7-Zip</strong> or <strong>WinRAR</strong> (Windows), or <strong>The Unarchiver</strong> or <strong>Keka</strong> (Mac).
-       The built-in Windows and Mac ZIP tools cannot open AES-locked files.</p>
+    <p class="export-note">{{ __('The :type file is in a ZIP locked with AES-256. Open it with 7-Zip or WinRAR on Windows, or The Unarchiver or Keka on Mac. Built-in ZIP tools cannot open AES-locked files.', ['type' => $inner]) }}</p>
   @else
-    <p class="export-note">Any PDF reader asks for this password when the file is opened.</p>
+    <p class="export-note">{{ __('Any PDF reader asks for this password when the file is opened.') }}</p>
   @endif
-  <div class="export-actions"><a class="ui-button ui-button-primary" href="{{ $download }}">Download file</a>
-    <button class="ui-button ui-button-secondary" type="button" onclick="window.close(); history.back();">Close</button></div>
-  <p class="export-note">The download link works for {{ $hours }} hours, only for you.</p>
+  <div class="export-actions"><a class="ui-button ui-button-primary" href="{{ $download }}">{{ __('Download file') }}</a>
+    <button class="ui-button ui-button-secondary" type="button" onclick="window.close(); history.back();">{{ __('Close') }}</button></div>
+  <p class="export-note">{{ __('The download link works for :hours hours, only for you.', ['hours' => $hours]) }}</p>
 </main>
 <script>
 document.getElementById("copy-password").addEventListener("click", function () {
   var text = document.getElementById("export-password").textContent, button = this;
-  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { button.textContent = "Copied"; },
+  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { button.textContent = @json(__('Copied')); },
     function () { var r = document.createRange(); r.selectNodeContents(document.getElementById("export-password")); getSelection().removeAllRanges(); getSelection().addRange(r); });
 });
 </script>
