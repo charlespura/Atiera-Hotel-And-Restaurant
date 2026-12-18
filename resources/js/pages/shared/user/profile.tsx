@@ -1,3 +1,4 @@
+import PersonalData, { type PersonalDataProps } from "./personal-data";
 import { t as translate } from '@/lib/i18n';
 import { Head, useForm } from "@inertiajs/react";
 import { Clock, Lock, Pencil, Send } from "lucide-react";
@@ -22,7 +23,7 @@ type RequestField =
     | "emergency_contact_name"
     | "emergency_contact_relation"
     | "emergency_contact_phone";
-type Props = {
+type Props = PersonalDataProps & {
     account: {
         username: string;
         email: string;
@@ -597,6 +598,7 @@ export default function Profile(props: Props) {
                         </dl>
                     </Panel>
                 </div>
+                <PersonalData today={props.today} dataSections={props.dataSections} history={props.history} />
             </div>
 
             <Dialog open={mineOpen} onOpenChange={setMineOpen}>

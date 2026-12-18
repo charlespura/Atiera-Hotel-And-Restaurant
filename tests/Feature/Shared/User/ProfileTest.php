@@ -2,11 +2,14 @@
 
 namespace Tests\Feature\Shared\User;
 
+use App\Shared\User\PersonalData;
 use App\Support\PrivateFile;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia;
+use Tests\Feature\Exports\ExportSchema;
 use Tests\Feature\Hr4\Hr4Schema;
 use Tests\TestCase;
 
@@ -128,5 +131,47 @@ final class ProfileTest extends TestCase
         $this->assertDatabaseHas('user_profiles', ['user_id' => 'u-sys', 'phone' => '09179998888', 'address' => null, 'timezone' => 'Asia/Manila']);
         $this->post($this->base, ['action' => 'request', 'field_name' => 'phone', 'new_value' => '09171112222'])
             ->assertSessionHasErrors(['request' => 'You do not have permission to request profile changes.']);
+    }
+
+    public function test_personal_exports_require_confirmation_and_respect_permissions(): void
+    {
+        $root = ExportSchema::create();
+        $this->beforeApplicationDestroyed(fn () => File::deleteDirectory($root));
+        $this->actingAs(Hr4Schema::user('ana'));
+        $url = $this->base.'/download?format=pdf&sections[]=';
+        $this->getJson($url.'pay&from=2026-01-01&to=2026-12-01')->assertUnprocessable()->assertJsonValidationErrors('sections.0');
+        $this->get($url.'personal')->assertRedirectContains('/shared/user/step-up');
+        foreach (['pdf', 'xlsx'] as $format) {
+            $this->withSession(['step_up_until' => time() + 600])->get($this->base."/download?format=$format&sections[]=personal&user_id=other")
+                ->assertOk()->assertSee('Your export is ready');
+            $this->assertDatabaseHas('report_exports', ['exported_by' => 'ana', 'report_key' => 'my_data', 'format' => $format, 'protection' => 'confirm']);
+        }
+    }
+
+    public function test_history_only_shows_own_events_and_changed_field_names(): void
+    {
+        $this->actingAs(Hr4Schema::user('ana'));
+        foreach (['ana', 'ben'] as $id) {
+            DB::table('user_audit_logs')->insert(['audit_id' => $id, 'target_user_id' => $id, 'action' => 'auth.login.failed', 'details' => '{}', 'created_at' => now()]);
+            DB::table('user_audit_logs')->insert(['audit_id' => $id.'edit', 'actor_user_id' => $id, 'action' => 'user.profile.self_update',
+                'details' => '{"changes":{"address":{"from":"private old address"}}}', 'created_at' => now()]);
+        }
+        $this->get($this->base)->assertOk()->assertDontSee('private old address')->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('history.activity', 1)->where('history.activity.0.1', 'Failed sign-in')
+            ->has('history.changes', 1)->where('history.changes.0.1', 'Address'));
+    }
+
+    public function test_pay_summaries_filter_by_owner_release_and_date_even_for_all_scope(): void
+    {
+        $user = Hr4Schema::user('ana', ['payslip.view' => 'all']);
+        DB::table('employees')->insert(['employee_id' => 'e1', 'user_id' => 'ana', 'employee_code' => 'E1', 'first_name' => 'Ana', 'last_name' => 'Cruz', 'department_id' => 'd1', 'position_id' => 'p1', 'status' => '1']);
+        DB::statement('CREATE TABLE payroll_periods (period_id int, name text, status text, pay_date date)');
+        DB::statement('CREATE TABLE payslips (employee_id text, period_id int, gross_pay int, total_deductions int, net_pay int)');
+        DB::statement("INSERT INTO payroll_periods VALUES (1,'December','Released','2026-12-01'), (2,'Draft','Draft','2026-12-02'), (3,'November','Released','2026-11-30')");
+        DB::statement("INSERT INTO payslips VALUES ('e1',1,100,10,90), ('e2',1,200,10,190), ('e1',2,300,10,290), ('e1',3,400,10,390)");
+        $this->actingAs($user)->getJson($this->base.'/download?sections[]=pay&format=pdf&from=2026-12-31&to=2026-12-01')->assertJsonValidationErrors('to');
+        $data = app(PersonalData::class);
+        $this->assertArrayHasKey('pay', $data->sections($user));
+        $this->assertSame([['Payslip', '2026-12-01', 'December', 'Gross 100 · Deductions 10 · Net 90']], $data->rows($user, ['pay'], '2026-12-01', '2026-12-31'));
     }
 }

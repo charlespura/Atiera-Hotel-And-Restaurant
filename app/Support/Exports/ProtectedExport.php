@@ -136,6 +136,11 @@ final class ProtectedExport
     /** The protection level for a report: the admin's choice, or the default. */
     public function level(string $key): string
     {
+        // Personal downloads can include pay records. Always require fresh confirmation.
+        if ($key === 'my_data') {
+            return 'confirm';
+        }
+
         $default = self::REPORTS[$key][2] ?? 'password';
         try {
             $level = (string) (Db::val('SELECT protection FROM report_export_settings WHERE report_key = ?', [$key]) ?? $default);
